@@ -57,7 +57,19 @@
     g.addM(box, "stone", 0, 10.05, -1.75, 24.8, 0.3, 0.6); g.addM(box, "stoneDark", 0, 9.82, -1.85, 24.4, 0.16, 0.45);
     // 圓頂
     g.addM(cyl, winB, 0, 17.9, -8, 5, 1.6, 5);
-    g.addM(new THREE.SphereGeometry(5, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), "glassBlue", 0, 18.7, -8).castShadow = false;
+    g.addM(new THREE.SphereGeometry(5, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2), "glazeCyan", 0, 18.7, -8);       // 青色琉璃穹頂
+    // 穹頂環廊：圓形基座、16 根立柱、柱間拱門、金色頂環（白金神殿的多層次輪廓）
+    g.addM(new THREE.CylinderGeometry(7.3, 7.6, 0.6, 48), "stoneDark", 0, 17.4, -8);
+    g.addM(new THREE.TorusGeometry(7.45, 0.12, 6, 64), "gold", 0, 17.72, -8, 1, 1, 1, 0, Math.PI / 2);
+    var colG = new THREE.CylinderGeometry(0.2, 0.24, 3.2, 10), archG = new THREE.TorusGeometry(1.25, 0.14, 6, 14, Math.PI);
+    for (var ci = 0; ci < 16; ci++) {
+      var ca = ci / 16 * Math.PI * 2, ma = (ci + 0.5) / 16 * Math.PI * 2;
+      g.addM(colG, "stone", Math.cos(ca) * 6.6, 19.3, -8 + Math.sin(ca) * 6.6);
+      g.addM(box, "gold", Math.cos(ca) * 6.6, 20.95, -8 + Math.sin(ca) * 6.6, 0.55, 0.14, 0.55);
+      g.addM(archG, "stone", Math.cos(ma) * 6.6, 19.68, -8 + Math.sin(ma) * 6.6, 1, 1, 1, -ma + Math.PI / 2);
+    }
+    g.addM(new THREE.TorusGeometry(6.6, 0.22, 8, 64), "stone", 0, 21.05, -8, 1, 1, 1, 0, Math.PI / 2);
+    g.addM(new THREE.TorusGeometry(6.6, 0.1, 6, 64), "gold", 0, 21.3, -8, 1, 1, 1, 0, Math.PI / 2);
     for (var k = 0; k < 12; k++) g.addM(new THREE.TorusGeometry(5, 0.08, 4, 20, Math.PI), "gold", 0, 18.7, -8, 1, 1, 1, k / 12 * Math.PI);
     g.addM(cone, "gold", 0, 18.7 + 5 + 4.5, -8, 0.7, 9, 0.7);
     // 兩座主塔＋外側尖塔
@@ -66,7 +78,7 @@
       [4, 9, 14].forEach(function (h) { g.addM(new THREE.TorusGeometry(1.32, 0.12, 6, 20), "gold", sd * 9.6, h, -2.6, 1, 1, 1, 0, Math.PI / 2); });
       g.addM(cone, "blueRoof", sd * 9.6, 18 + 3.6, -2.6, 1.7, 7.2, 1.7);
       g.addM(cyl, winW, sd * 15.5, 4.5, -7.5, 3.2, 9, 3.2);                    // 側翼圓樓
-      g.addM(new THREE.SphereGeometry(3.2, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), "glassBlue", sd * 15.5, 9, -7.5);
+      g.addM(new THREE.SphereGeometry(3.2, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), "glazeCyan", sd * 15.5, 9, -7.5);
       g.addM(cyl, "stone", sd * 13.6, 6.5, -3.4, 0.8, 13, 0.8);
       g.addM(cone, "blueRoof", sd * 13.6, 13 + 2.5, -3.4, 1.0, 5, 1.0);
       g.addM(new THREE.PlaneGeometry(1.5, 4.6), "banner", sd * 5.6, 6.2, -0.75);
@@ -91,6 +103,10 @@
       g.addM(new THREE.TorusGeometry(1.75, 0.14, 6, 24), "gold", sd * 9.6, 18.1, -2.6, 1, 1, 1, 0, Math.PI / 2);
     });
     this.batch.addObject(g);
+    // 發光符文環：穹頂腰間、兩側圓樓
+    this.runeRing(x, y + 20.3, zf - 8, 5.35, 0.8, "#9fefff", 0.08, false, 8);
+    this.runeRing(x, y + 23.6, zf - 8, 3.9, 0.55, "#ffe39a", -0.12, false, 6);
+    [-15.5, 15.5].forEach(function (wx) { this.runeRing(x + wx, y + 10.6, zf - 7.5, 3.45, 0.45, "#9fefff", 0.1, false, 5); }, this);
     // 第二層正面的玫瑰窗（發光）
     var rose = new THREE.Mesh(new THREE.CircleGeometry(1.9, 40), new THREE.MeshBasicMaterial({ map: this.tex.emblem("star", "#bff3ff"), transparent: true, depthWrite: false }));
     var rc = Math.cos(o.rot || 0), rs = Math.sin(o.rot || 0);
@@ -131,7 +147,7 @@
     this.put(new THREE.TorusGeometry(1.25, 0.1, 6, 30), "gold", x, y + 2.1, z, 0, 1, 1, 1, { cast: false }, Math.PI / 2);
     // 地面上的光環
     [[6, 0.07, "gold"], [8.2, 0.07, "gold"], [5.2, 0.12, "glowCyan"]].forEach(function (r) { self.put(new THREE.TorusGeometry(r[0], r[1], 4, 96), r[2], x, y + 0.02, z, 0, 1, 1, 0.3, { cast: false }, Math.PI / 2); });
-    var tex = this.tex.earth(), globe = new THREE.Mesh(new THREE.SphereGeometry(2.1, 40, 24), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: this.lin("#bfe8ff"), emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.1 }));
+    var tex = this.tex.earth(), globe = new THREE.Mesh(new THREE.SphereGeometry(2.1, 40, 24), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: this.lin("#bfe8ff"), emissiveIntensity: 0.95, roughness: 0.3, metalness: 0.1 }));
     globe.position.set(x, y + 4.4, z); globe.castShadow = true; this.live.add(globe);
     var ringMat = this.mat("gold"), r1 = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.06, 6, 80), ringMat), r2 = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.05, 6, 80), ringMat);
     [r1, r2].forEach(function (r) { r.position.copy(globe.position); self.live.add(r); });
@@ -140,6 +156,8 @@
     var jets = [];
     if (!this.low) for (var i = 0; i < 8; i++) { var s = new THREE.Sprite(this.spriteMat("jet", "#e9fbff", 0.7, null, true)); s.scale.set(0.5, 0.5, 1); this.live.add(s); jets.push({ s: s, a: i / 8 * Math.PI * 2, k: i / 8 }); }
     this.light(x, y + 4.4, z, "#8fdcff", 2.4, 16);
+    this.runeRing(x, y + 0.03, z, 9.4, 0.7, "#ffe39a", 0.03, true, 10);                // 廣場地面的金色符文環
+    this.runeRing(x, y + 0.04, z, 6.9, 0.45, "#9fefff", -0.05, true, 8);
     this.anims.push(function (t, dt) {
       globe.rotation.y = t * 0.25;
       r1.rotation.set(Math.PI / 2 + 0.45, t * 0.5, 0); r2.rotation.set(Math.PI / 2 - 0.5, -t * 0.35, 0.3);

@@ -115,6 +115,23 @@
       } };
     })();
 
+    /* ---------- 瀑布水霧粒子：底部翻起的白霧、頂端濺起的水花 ---------- */
+    var mist = (function () {
+      var F = c.fallsList || []; if (low || !F.length) return null;
+      var per = hi ? 14 : 7, n = F.length * per, P = particles(n, c.tex.glow(), "#ffffff", hi ? 1.6 : 1.3, false), S = [];
+      F.forEach(function (f) { for (var i = 0; i < per; i++) S.push({ f: f, t: R() * 3, top: i < per * 0.25, ox: (R() - 0.5) * f.wd, sp: 0.6 + R() * 0.8 }); });
+      P.m.opacity = 0.55;
+      return { update: function (dt, k) {
+        P.p.visible = k > 0.02; if (!P.p.visible) return;
+        S.forEach(function (q, i) {
+          q.t += dt * q.sp; if (q.t > 3) q.t -= 3; var u = q.t / 3, f = q.f, cs = Math.cos(f.ang), sn = Math.sin(f.ang), px = f.x + sn * q.ox, pz = f.z - cs * q.ox;
+          if (q.top) { P.pos[i * 3] = px + cs * (0.6 + u * 1.6); P.pos[i * 3 + 1] = f.y + Math.sin(u * Math.PI) * 0.8 - u * 1.2; P.pos[i * 3 + 2] = pz + sn * (0.6 + u * 1.6); }
+          else { P.pos[i * 3] = px + cs * (1.2 + u * 3); P.pos[i * 3 + 1] = f.y - f.len * 0.9 + u * 4; P.pos[i * 3 + 2] = pz + sn * (1.2 + u * 3); }
+        });
+        P.g.attributes.position.needsUpdate = true;
+      } };
+    })();
+
     /* ---------- 天光光束（從雲縫灑下的光，中畫質以上） ---------- */
     var shafts = (function () {
       if (low) return null;
@@ -129,7 +146,7 @@
         if (!on) return;
         mat.opacity = k * (0.16 + 0.12 * dusk); mat.color.copy(L("#fff2c8")).lerp(L("#ffb070"), dusk);
         var tilt = Math.atan2(Math.hypot(sunDir.x, sunDir.z), Math.max(0.2, sunDir.y)) * 0.6, az = Math.atan2(sunDir.x, sunDir.z);
-        list.forEach(function (m) { m.rotation.set(0, 0, 0); m.rotateY(az); m.rotateX(-tilt); m.lookAt(camera.position.x, m.position.y, camera.position.z); m.rotateZ(Math.sin(az) * tilt * 0.8); m.scale.x = 0.8 + 0.25 * Math.sin(t * 0.3 + m.userData.ph); });
+        list.forEach(function (m) { m.rotation.set(0, 0, 0); m.rotateY(az); m.rotateX(-tilt); m.lookAt(camera.position.x, m.position.y, camera.position.z); m.rotateZ(Math.sin(az) * tilt * 0.8); m.scale.x = 0.8 + 0.25 * Math.sin(t * 0.3 + m.userData.ph); m.visible = camera.position.y < 9 && Math.hypot(camera.position.x - m.position.x, camera.position.z - m.position.z) > 14; });   // 鏡頭太靠近時隱藏（避免看到光束平面的邊）
       } };
     })();
 
@@ -169,6 +186,7 @@
       if (flies) flies.update(t, fxNow.life * day * (1 - dusk));
       if (petals) petals.update(t, dt, fxNow.life, night);
       if (fireflies) fireflies.update(t, fxNow.spark * Math.max(night, dusk * 0.35));
+      if (mist) mist.update(dt, fxNow.water);
       dir.copy(st.sunDir);
       if (shafts) shafts.update(t, fxNow.rays * day * (dir.y > 0.05 ? 1 : 0), dir, dusk);
       if (flare) {

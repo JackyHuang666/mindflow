@@ -414,6 +414,7 @@
     Object.keys(this.mats).forEach(function (k) { if (/^(road\d|bridgeDeck)/.test(k)) d(k, "d_floor", 0.5, 0.45, 0.8 * B, 0.8); if (/^win(Cyan|Warm|Violet)/.test(k)) d(k, "d_wall", 0.5, 0.25, 1.0 * B, 0.5); });
     ["goldRoof", "violetRoof", "blueRoof"].forEach(function (k) { d(k, "d_roof", 0.9, 0.45, 1.6 * B, 0.7); });
     ["rock", "rockDark", "earth"].forEach(function (k) { d(k, "d_rock", 0.16, 0.55, 2.2 * B, 0.6); });
+    d("gold", "d_gold", 1.1, 0.35, 1.3 * B, 0.5);                          // 金邊雕花
     d("trunk", "d_rock", 1.6, 0.5, 1.4 * B, 0.5); d("worldTrunk", "d_rock", 0.6, 0.35, 1.6 * B, 0.5);
     // 水面：波紋法線＋天空反射
     var wn = this.dataTex("n_water", 3), w = this.mats.water;
@@ -456,6 +457,7 @@
       case "glass": m = glow(std({ color: L("#d6f2ff"), metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.3, depthWrite: false, emissive: L("#7fd3ff"), emissiveIntensity: 0.22, side: THREE.DoubleSide }), 0.22); break;
       case "glassViolet": m = glow(std({ color: L("#e2d2ff"), metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.42, depthWrite: false, emissive: L("#a06cf5"), emissiveIntensity: 0.4, side: THREE.DoubleSide }), 0.4); break;
       case "glassBlue": m = glow(std({ color: L("#a8d8ff"), metalness: 0.6, roughness: 0.06, transparent: true, opacity: 0.6, depthWrite: false, emissive: L("#3f9be6"), emissiveIntensity: 0.45, side: THREE.DoubleSide }), 0.45); break;
+      case "glazeCyan": m = glow(new THREE.MeshPhysicalMaterial({ color: L("#5fd2e8"), metalness: 0.35, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, emissive: L("#1aa6c8"), emissiveIntensity: 0.35, reflectivity: 0.8 }), 0.35); break;
       case "water": m = glow(std({ color: L("#6fd6ff"), roughness: 0.05, metalness: 0.4, emissive: L("#26a8e6"), emissiveIntensity: 0.55, transparent: true, opacity: 0.9 }), 0.55); break;
       case "winWarm": m = glow(std({ map: t.windows("warm"), emissiveMap: t.windows("warm"), emissive: L("#ffffff"), emissiveIntensity: 0.5, roughness: 0.5 }), 0.5); break;
       case "winCyan": m = glow(std({ map: t.windows("cyan"), emissiveMap: t.windows("cyan"), emissive: L("#ffffff"), emissiveIntensity: 0.5, roughness: 0.5 }), 0.5); break;
@@ -617,8 +619,8 @@
     if (!this.low) (this.lampPts || (this.lampPts = [])).push([x, y + 2.15, z]);
   };
   /** 蓬鬆的樹冠塊：表面有起伏的圓球（畫質高時更圓滑） */
-  P.puff = function (variant) {
-    var THREE = this.THREE, det = this.q === "high" || this.q === "ultra" ? 2 : 1;
+  P.puff = function (variant, detail) {
+    var THREE = this.THREE, det = detail != null ? detail : this.q === "high" || this.q === "ultra" ? 2 : 1;
     return this.geo("puff" + det + "_" + variant, function () {
       var g = new THREE.IcosahedronGeometry(1, det), p = g.attributes.position, r = rng(900 + variant), v = new THREE.Vector3(), nor = new Float32Array(p.count * 3);
       var bumps = []; for (var i = 0; i < 7; i++) bumps.push(new THREE.Vector3(r() - 0.5, r() - 0.3, r() - 0.5).normalize());
@@ -668,7 +670,9 @@
       var cardM = kind === "pink" ? "petalCard" : kind === "gold" ? "leafCardGold" : (r() < 0.5 ? "leafCard" : "leafCard2");
       if (cards) {
         // 內層較暗的葉團（填滿空隙）＋外層一片片葉子
+        // 多層次不規則樹冠：主葉團＋兩團深淺不同、偏移的副葉團
         this.put(this.puff((r() * 4) | 0), leafs[0], x, y + 2.45 * s, z, r() * 6, 0.95 * s, 0.75 * s, 0.95 * s, { cast: false });
+        for (var pl = 0; pl < 2; pl++) { var pa = r() * 6.28, pd = (0.45 + r() * 0.3) * s, ps = (0.55 + r() * 0.2) * s; this.put(this.puff(4 + pl, 1), leafs[(pl + 1) % leafs.length], x + Math.cos(pa) * pd, y + (2.1 + r() * 0.8) * s, z + Math.sin(pa) * pd, r() * 6, ps, ps * 0.8, ps, { cast: false }); }
         this.put(kind === "pink" ? this.cardCluster((r() * 4) | 0, nC + 14, 0.46, 1.25, 0.95, 1.25) : this.cardCluster((r() * 4) | 0, nC, 0.62, 1.3, 1.0, 1.3), cardM, x, y + 2.45 * s, z, r() * 6, s, s, s);
         if (kind !== "pink") this.put(this.cardCluster(4 + ((r() * 3) | 0), 12, 0.5, 0.8, 0.6, 0.8), cardM, x + (r() - 0.5) * 0.8 * s, y + 3.1 * s, z + (r() - 0.5) * 0.8 * s, r() * 6, s, s, s);
       } else {
@@ -731,13 +735,16 @@
   P.waterfall = function (x, y, z, ang, wd, len) {
     var THREE = this.THREE, self = this;
     if (!this.fallMat) {
-      var t = this.art.fall ? this.artTex("fall", 1, 1.5) : this.tex.fall(); if (!this.art.fall) t.repeat.set(1, 2);
+      // 流動瀑布動態紋理：Canvas 每幀往下流（底圖用主畫面瀑布筆觸），沒有時改用捲動貼圖
+      var t = NS.FlowTexture ? NS.FlowTexture(THREE, this.art.fall) : (this.art.fall ? this.artTex("fall", 1, 1.5) : this.tex.fall()); if (!NS.FlowTexture && !this.art.fall) t.repeat.set(1, 2);
+      if (NS.FlowTexture) t.repeat.set(1, 1.5);
       this.fallMat = new THREE.MeshBasicMaterial({ map: t, color: this.lin("#f4fcff"), transparent: true, opacity: this.art.fall ? 0.88 : 0.95, depthWrite: false, side: THREE.DoubleSide, fog: true });
-      this.anims.push(function (tt) { t.offset.y = (tt * (self.waterSpeed == null ? 1 : self.waterSpeed) * 0.9) % 1; });
+      this.anims.push(function (tt, dt) { var sp = self.waterSpeed == null ? 1 : self.waterSpeed; if (t.step) t.step(dt || 0.016, sp); else t.offset.y = (tt * sp * 0.9) % 1; });
     }
     var g = new THREE.PlaneGeometry(wd, len, 1, 6), p = g.attributes.position;
     for (var i = 0; i < p.count; i++) { var k = (p.getY(i) + len / 2) / len; p.setZ(i, Math.pow(clamp(1 - k, 0, 1), 2.2) * 1.8); }   // 上緣往外拋出一點的弧線
     g.translate(0, -len / 2, 0);
+    (this.fallsList || (this.fallsList = [])).push({ x: x, y: y, z: z, ang: ang, wd: wd, len: len });
     var m = new THREE.Mesh(g, this.fallMat); m.position.set(x, y, z); m.rotation.y = Math.PI / 2 - ang; m.userData.live = true; m.renderOrder = 2;
     this.live.add(m);
     // 瀑布頂端的白色水花、底部的水霧雲團
@@ -757,6 +764,22 @@
   P.light = function (x, y, z, color, intensity, dist) {
     if (this.low || this.lights.length >= (this.phone ? 3 : 6)) return null;
     var l = new this.THREE.PointLight(this.lin(color), intensity, dist, 2); l.position.set(x, y, z); l.userData.base = intensity; this.live.add(l); this.lights.push(l); return l;
+  };
+  /** 發光符文環：flat＝平放在地面；否則是直立的光帶。會慢慢旋轉 */
+  P.runeRing = function (x, y, z, r, wd, color, speed, flat, repeat) {
+    var THREE = this.THREE, img = this.art.runes; if (!img) return null;
+    var t = new THREE.CanvasTexture(img); t.wrapS = THREE.RepeatWrapping; t.repeat.set(repeat || Math.max(2, Math.round(r / 2)), 1);
+    var seg = 128, geo;
+    if (flat) {
+      var pos = [], uv = [], idx = [];
+      for (var i = 0; i <= seg; i++) { var a = i / seg * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); pos.push(c * (r - wd / 2), 0, sn * (r - wd / 2), c * (r + wd / 2), 0, sn * (r + wd / 2)); uv.push(i / seg, 0, i / seg, 1); if (i < seg) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+      geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    } else geo = new THREE.CylinderGeometry(r, r, wd, seg, 1, true);
+    var m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, color: this.lin(color), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.renderOrder = 3; this.live.add(m);
+    this.glowables.push({ m: m.material, base: 1, kind: "basic" });
+    this.anims.push(function (tt) { m.rotation.y = tt * (speed || 0.05); m.material.opacity = 0.75 + 0.25 * Math.sin(tt * 1.5 + r); });
+    return m;
   };
   /** 地名牌（靠近時才清楚顯示） */
   P.label = function (x, y, z, text, sub, tint) {
@@ -891,6 +914,38 @@
     var sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), seaMat);
     sea.rotation.x = -Math.PI / 2; sea.position.y = o.seaY || -30; this.live.add(sea); this.seaMat = seaMat;
     this.anims.push(function (t) { seaT.offset.set(t * 0.0015, t * 0.0008); });
+    // 多層天空：高空卷雲層（緩慢旋轉的半透明穹頂）
+    if (!this.low) {
+      var cc = document.createElement("canvas"); cc.width = 1024; cc.height = 256; var cx2 = cc.getContext("2d"), cr = rng(88);
+      for (var ci = 0; ci < 260; ci++) { var px = cr() * 1024, py = 30 + Math.pow(cr(), 1.6) * 200, lw = 40 + cr() * 160, g2 = cx2.createRadialGradient(px, py, 0, px, py, lw);
+        g2.addColorStop(0, "rgba(255,255,255," + (0.12 + cr() * 0.22) + ")"); g2.addColorStop(1, "rgba(255,255,255,0)"); cx2.save(); cx2.translate(px, py); cx2.scale(1, 0.12 + cr() * 0.1); cx2.translate(-px, -py); cx2.fillStyle = g2; cx2.fillRect(px - lw, py - lw, lw * 2, lw * 2);
+        [-1024, 1024].forEach(function (o) { cx2.save(); cx2.translate(o, 0); cx2.fillRect(px - lw, py - lw, lw * 2, lw * 2); cx2.restore(); }); cx2.restore(); }
+      var ct = new THREE.CanvasTexture(cc); ct.wrapS = THREE.RepeatWrapping; ct.encoding = THREE.sRGBEncoding;
+      var cirrus = new THREE.Mesh(new THREE.SphereGeometry(660, 48, 12, 0, Math.PI * 2, 0.1, Math.PI * 0.42), new THREE.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false, opacity: 0.9 }));
+      cirrus.renderOrder = -9; this.live.add(cirrus); this.cirrus = cirrus;
+      this.anims.push(function (t) { cirrus.rotation.y = t * 0.004; });
+    }
+    // 翻湧雲海：用雜訊即時起伏的雲層（頂點位移＋光照），浮島像是從雲裡升起
+    if (!this.low) {
+      var seg = this.q === "high" || this.q === "ultra" ? 200 : this.phone ? 90 : 130, R0 = 380;
+      var sg = new THREE.PlaneGeometry(R0 * 2, R0 * 2, seg, seg); sg.rotateX(-Math.PI / 2);
+      var NZ = "float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }" +
+        "float fb(vec2 p){ float a = 0.0, m = 0.5; for (int i = 0; i < 4; i++) { a += n2(p) * m; p *= 2.03; m *= 0.5; } return a; }";
+      this.seaU = { uTime: { value: 0 }, uLit: { value: L("#ffffff") }, uShade: { value: L("#b9cbe6") }, uSun: { value: new THREE.Vector3(-0.35, 0.8, 0.55) }, uFogC: { value: L("#dcecfb") }, uFogD: { value: 0.0036 }, uOp: { value: 1 } };
+      var sea2 = new THREE.Mesh(sg, new THREE.ShaderMaterial({
+        uniforms: this.seaU, transparent: true, fog: false,
+        vertexShader: "uniform float uTime; varying vec3 vW; varying vec3 vN; varying float vE; varying float vH;" + NZ +
+          "float H(vec2 q){ return fb(q * 0.016 + uTime * vec2(0.006, 0.004)) * 11.0 + fb(q * 0.05 - uTime * vec2(0.01, 0.004)) * 3.0; }" +
+          "void main(){ vec3 p = position; float h = H(p.xz); p.y += h; float e = 1.5; vN = normalize(vec3(H(p.xz - vec2(e, 0.0)) - H(p.xz + vec2(e, 0.0)), 2.0 * e, H(p.xz - vec2(0.0, e)) - H(p.xz + vec2(0.0, e))));" +
+          " vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vE = length(position.xz) / " + R0.toFixed(1) + "; vH = h / 14.0; gl_Position = projectionMatrix * viewMatrix * w; }",
+        fragmentShader: "uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uSun; uniform vec3 uFogC; uniform float uFogD; uniform float uOp; varying vec3 vW; varying vec3 vN; varying float vE; varying float vH;" +
+          "void main(){ float l = dot(normalize(vN), normalize(uSun)) * 0.5 + 0.5; vec3 c = mix(uShade, uLit, smoothstep(0.25, 0.95, l) * (0.55 + 0.45 * vH));" +
+          " float d = length(vW - cameraPosition); float f = 1.0 - exp(-uFogD * uFogD * d * d); c = mix(c, uFogC, clamp(f, 0.0, 1.0));" +
+          " gl_FragColor = vec4(c, uOp * (1.0 - smoothstep(0.7, 1.0, vE))); }"
+      }));
+      sea2.position.set(0, (o.seaY || -30) + 6, -8); sea2.renderOrder = 0; this.live.add(sea2);
+      var seaU = this.seaU; this.anims.push(function (t) { seaU.uTime.value = t; });
+    }
     // 立體積雲：一團團白色蓬鬆球（雲海表面的雲浪、浮島下方的雲、地平線上的大積雲）
     var nNear = this.low ? 30 : this.phone ? 45 : 110, nFar = this.low ? 10 : this.phone ? 18 : 30;
     var cloudCluster = function (cx, cy, cz, size, flat) {
@@ -928,6 +983,11 @@
       }
       g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
     })();
+    var mtnC = new THREE.MeshBasicMaterial({ color: L("#d6e4f5"), fog: false, vertexColors: true }); this.mtnMats.push(mtnC);
+    for (var m2 = 0; m2 < 26; m2++) {                                                     // 更遠一層、更淡的山脈剪影
+      var a4 = m2 / 26 * Math.PI * 2 + 0.12 + r() * 0.15, d4 = 600 + r() * 60, h4 = 90 + r() * 150, w4 = 70 + r() * 70;
+      this.batch.add(cone, mtnC, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a4) * d4, -60 + h4 / 2, Math.sin(a4) * d4), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(w4, h4, w4)), { cast: false, receive: false });
+    }
     for (var m = 0; m < 34; m++) {
       var am = m / 34 * Math.PI * 2 + r() * 0.15, dm = 380 + r() * 120, hm = 50 + r() * 120, wm = 40 + r() * 50;
       var mm = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(am) * dm, -40 + hm / 2, Math.sin(am) * dm), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(wm, hm, wm));
@@ -968,7 +1028,9 @@
     if (this.seaMat) this.seaMat.color.copy(T.sea);
     if (this.mats.cloud) { this.mats.cloud.color.copy(T.cloud); this.mats.cloud.emissive.copy(T.cloud); this.mats.cloud.emissiveIntensity = T.cloudGlow; }
     Object.keys(this.mats).forEach(function (k) { if (k.indexOf("sprcloud") === 0) self.mats[k].color.copy(T.cloud); });
-    if (this.mtnMats) { this.mtnMats[0].color.copy(T.mtn).multiplyScalar(0.85); this.mtnMats[1].color.copy(T.mtn); }
+    if (this.mtnMats) { this.mtnMats[0].color.copy(T.mtn).multiplyScalar(0.85); this.mtnMats[1].color.copy(T.mtn); if (this.mtnMats[2]) this.mtnMats[2].color.copy(T.mtn).lerp(T.hor, 0.55); }
+    if (this.cirrus) { this.cirrus.material.color.copy(T.cloud); this.cirrus.material.opacity = 0.9 - T.night * 0.55; }
+    if (this.seaU) { this.seaU.uLit.value.copy(T.cloud); this.seaU.uShade.value.copy(T.cloud).lerp(T.mid, 0.45).multiplyScalar(0.8); this.seaU.uSun.value.copy(T.skySun).setY(Math.max(0.25, T.skySun.y)); this.seaU.uFogC.value.copy(T.fog); this.seaU.uFogD.value = T.dens; }
     if (this.fallMat) this.fallMat.color.copy(T.fall);
     if (this.mistMat) this.mistMat.color.copy(T.cloud);
     var g = T.glow; this.glow = g;

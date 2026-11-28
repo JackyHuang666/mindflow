@@ -36,24 +36,24 @@
   renderer.shadowMap.enabled = Q !== "low"; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   var lin = function (h) { return new THREE.Color(h).convertSRGBToLinear(); };
   var scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(lin(MAP.fog.color), MAP.fog.near, MAP.fog.far);
+  scene.fog = new THREE.FogExp2(lin(MAP.fog.color), 0.0042);                 // 指數霧：高空雲海的霧氣景深
   var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 780);
   var hemi = new THREE.HemisphereLight(lin("#cfe6ff"), lin("#cdb48a"), 0.72); scene.add(hemi);
   var sun = new THREE.DirectionalLight(lin(MAP.sun.color), MAP.sun.intensity), SUN = new THREE.Vector3().fromArray(MAP.sun.dir).normalize();
   sun.castShadow = renderer.shadowMap.enabled;
-  var SM = Q === "mid" ? 1024 : 2048; sun.shadow.mapSize.set(SM, SM);
+  var SM = Q === "mid" ? (phone ? 1024 : 2048) : 4096; sun.shadow.mapSize.set(SM, SM);   // 高解析度柔和陰影（PCFSoftShadowMap）
   (function (c) { c.left = c.bottom = -18; c.right = c.top = 18; c.near = 1; c.far = 120; })(sun.shadow.camera);
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
 
   /* ===== 手繪貼圖（從主畫面與分鏡圖裁出，tex/）：先載入再建圖；載入失敗時改用程式貼圖 ===== */
-  var ART = { foliage: "foliage.jpg", blossom: "blossom.jpg", cliff: "cliff.jpg", fall: "fall.jpg", bark: "bark.jpg", marble: "marble.jpg", cloud: "cloud.jpg", cloudSprite: "cloud_sprite.png",
-    d_wall: "d_wall.jpg", d_floor: "d_floor.jpg", d_roof: "d_roof.jpg", d_rock: "d_rock.jpg", n_water: "n_water.jpg", leaves: "leaves.png", petals: "petals.png" };
-  if (Q === "low") ["d_wall", "d_floor", "d_roof", "d_rock", "n_water", "leaves", "petals"].forEach(function (k) { delete ART[k]; });
+  var ART = { foliage: "foliage.jpg", blossom: "blossom.jpg", cliff: "cliff.jpg", fall: "fall.jpg", bark: "bark.jpg", marble: "marble.jpg", cloud: "cloud.jpg", cloudSprite: "cloud_sprite.png" };
   var art = {}, artBase = window.WORLD_TEX_BASE || "tex/";
   Promise.all(Object.keys(ART).map(function (k) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { art[k] = im; ok(); }; im.onerror = function () { ok(); }; im.src = artBase + ART[k] + "?v=1"; }); }))
     .then(start);
   function start() {
+  // 程式化 PBR 細節貼圖：用 Canvas 在執行時畫出大理石磚紋、石牆、屋瓦、凹凸岩石、金邊雕花、水波法線、葉片（world-tex.js）
+  if (Q !== "low" && MW.genTextures) { var GT = MW.genTextures(phone || Q === "mid" ? 256 : 512); Object.keys(GT).forEach(function (k) { if (k !== "ms") art[k] = GT[k]; }); }
   /* ===== 建立地圖 ===== */
   var c = MW.createContext(THREE, scene, { quality: Q, phone: phone, art: art, aniso: Math.min(4, renderer.capabilities.getMaxAnisotropy()) });
   var t0b = performance.now();
@@ -65,14 +65,14 @@
   // 反射：金色、玻璃、水面會映出天空（材質依種類設定反射強度）
   Object.keys(c.mats).forEach(function (k) {
     var m = c.mats[k]; if (!m || !m.isMeshStandardMaterial) return;
-    m.envMapIntensity = /^(gold|goldRoof|glass|glassBlue|glassViolet|water|blueRoof|violetRoof)/.test(k) ? 1.1 : /^(stone|pave|road)/.test(k) ? 0.3 : 0.2;
+    m.envMapIntensity = /^(gold|goldRoof|glass|glassBlue|glassViolet|glazeCyan|water|blueRoof|violetRoof)/.test(k) ? 1.1 : /^(stone|pave|road)/.test(k) ? 0.3 : 0.2;
   });
 
   /* ===== 時段：白天／黃昏／夜晚（依時間＝跟學院主畫面相同的規則） ===== */
   var TOD = {
-    day: { top: "#1f6fe0", mid: "#6fb6ff", hor: "#e8f5ff", sunCol: "#fff2d0", sunDir: [-0.35, 0.8, 0.55], skySun: [-0.35, 0.55, -0.75], sunSize: 1, sun: "#fff1d8", sunI: 1.7, hemiS: "#cfe6ff", hemiG: "#d8c08f", hemiI: 0.45, fog: "#d6ebfc", near: 110, far: 520, exp: 0.82, glow: 1, stars: 0, sea: "#ffffff", cloud: "#ffffff", cloudGlow: 0.32, mtn: "#c3d8f2", fall: "#f4fcff", bloom: 0.42, thr: 0.86, sat: 1.12, tint: "#ffffff", lift: "#000000", dusk: 0, night: 0 },
-    dusk: { top: "#33478f", mid: "#e7908a", hor: "#ffcf8f", sunCol: "#ffb060", sunDir: [-0.3, 0.3, -0.9], skySun: [-0.3, 0.06, -0.95], sunSize: 2.4, sun: "#ffb27a", sunI: 1.2, hemiS: "#ffc8a6", hemiG: "#7a5a5a", hemiI: 0.55, fog: "#f2bc98", near: 90, far: 460, exp: 0.98, glow: 1.6, stars: 0.12, sea: "#ffd9bf", cloud: "#ffcfb0", cloudGlow: 0.42, mtn: "#c9a3b8", fall: "#ffe9d6", bloom: 0.38, thr: 0.92, sat: 1.18, tint: "#fff0e0", lift: "#140600", dusk: 1, night: 0 },
-    night: { top: "#040a22", mid: "#0f2352", hor: "#29457a", sunCol: "#cfe0ff", sunDir: [0.45, 0.7, -0.45], skySun: [0.4, 0.45, -0.8], sunSize: 1.5, sun: "#9db6ff", sunI: 0.5, hemiS: "#5f78c0", hemiG: "#1a1d33", hemiI: 0.45, fog: "#16294f", near: 70, far: 380, exp: 1.05, glow: 2.4, stars: 1, sea: "#55689a", cloud: "#6b80b2", cloudGlow: 0.22, mtn: "#3b5285", fall: "#bcd6ff", bloom: 0.9, thr: 0.72, sat: 1.1, tint: "#e6eeff", lift: "#00040e", dusk: 0, night: 1 }
+    day: { top: "#1f6fe0", mid: "#6fb6ff", hor: "#e8f5ff", sunCol: "#fff2d0", sunDir: [-0.35, 0.8, 0.55], skySun: [-0.35, 0.55, -0.75], sunSize: 1, sun: "#fff1d8", sunI: 1.7, hemiS: "#cfe6ff", hemiG: "#d8c08f", hemiI: 0.45, fog: "#d6ebfc", near: 110, far: 520, dens: 0.0029, exp: 0.82, glow: 1, stars: 0, sea: "#ffffff", cloud: "#ffffff", cloudGlow: 0.32, mtn: "#c3d8f2", fall: "#f4fcff", bloom: 0.42, thr: 0.86, sat: 1.12, tint: "#ffffff", lift: "#000000", dusk: 0, night: 0 },
+    dusk: { top: "#33478f", mid: "#e7908a", hor: "#ffcf8f", sunCol: "#ffb060", sunDir: [-0.3, 0.3, -0.9], skySun: [-0.3, 0.06, -0.95], sunSize: 2.4, sun: "#ffb27a", sunI: 1.2, hemiS: "#ffc8a6", hemiG: "#7a5a5a", hemiI: 0.55, fog: "#f2bc98", near: 90, far: 460, dens: 0.0044, exp: 0.98, glow: 1.6, stars: 0.12, sea: "#ffd9bf", cloud: "#ffcfb0", cloudGlow: 0.42, mtn: "#c9a3b8", fall: "#ffe9d6", bloom: 0.38, thr: 0.92, sat: 1.18, tint: "#fff0e0", lift: "#140600", dusk: 1, night: 0 },
+    night: { top: "#040a22", mid: "#0f2352", hor: "#29457a", sunCol: "#cfe0ff", sunDir: [0.45, 0.7, -0.45], skySun: [0.4, 0.45, -0.8], sunSize: 1.5, sun: "#9db6ff", sunI: 0.5, hemiS: "#5f78c0", hemiG: "#1a1d33", hemiI: 0.45, fog: "#16294f", near: 70, far: 380, dens: 0.0058, exp: 1.05, glow: 2.4, stars: 1, sea: "#55689a", cloud: "#6b80b2", cloudGlow: 0.22, mtn: "#3b5285", fall: "#bcd6ff", bloom: 0.9, thr: 0.72, sat: 1.1, tint: "#e6eeff", lift: "#00040e", dusk: 0, night: 1 }
   };
   function prep(p) { var o = {}; Object.keys(p).forEach(function (k) { var v = p[k]; o[k] = typeof v === "string" ? lin(v) : Array.isArray(v) ? new THREE.Vector3().fromArray(v).normalize() : v; }); return o; }
   Object.keys(TOD).forEach(function (k) { TOD[k] = prep(TOD[k]); });
@@ -88,7 +88,7 @@
   var todCur = TOD[wantedTime()], todFrom = todCur, todTo = todCur, todK = 1, todName = wantedTime(), envDirty = true, POST = null;
   function applyTod(T) {
     c.applyTime(T);
-    scene.fog.color.copy(T.fog); scene.fog.near = T.near; scene.fog.far = T.far;
+    scene.fog.color.copy(T.fog); scene.fog.density = T.dens;
     hemi.color.copy(T.hemiS); hemi.groundColor.copy(T.hemiG); hemi.intensity = T.hemiI;
     sun.color.copy(T.sun); sun.intensity = T.sunI; SUN.copy(T.sunDir);
     renderer.toneMappingExposure = T.exp;
@@ -129,21 +129,27 @@
   /* ===== 柔光暈（畫質高／超高才開；中畫質用光暈貼圖代替；低畫質關閉） ===== */
   function loadScript(src) { return new Promise(function (ok, no) { var e = d.createElement("script"); e.src = src; e.onload = ok; e.onerror = no; d.head.appendChild(e); }); }
   var FX = MW.createFX({ THREE: THREE, scene: scene, camera: camera, renderer: renderer, ctx: c, quality: Q, phone: phone });
-  if (Q === "high" || Q === "ultra") {
+  var FULL = Q === "high" || Q === "ultra";
+  if (Q !== "low") {
     var EX = window.WORLD_THREE_EXAMPLES || "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/";
-    ["shaders/CopyShader.js", "shaders/LuminosityHighPassShader.js", "shaders/BokehShader.js", "shaders/SSAOShader.js", "math/SimplexNoise.js", "postprocessing/EffectComposer.js", "postprocessing/RenderPass.js", "postprocessing/ShaderPass.js", "postprocessing/UnrealBloomPass.js", "postprocessing/BokehPass.js", "postprocessing/SSAOPass.js"]
+    (FULL ? ["shaders/CopyShader.js", "shaders/LuminosityHighPassShader.js", "shaders/BokehShader.js", "shaders/SSAOShader.js", "math/SimplexNoise.js", "postprocessing/EffectComposer.js", "postprocessing/RenderPass.js", "postprocessing/ShaderPass.js", "postprocessing/UnrealBloomPass.js", "postprocessing/BokehPass.js", "postprocessing/SSAOPass.js"]
+      : ["shaders/CopyShader.js", "shaders/LuminosityHighPassShader.js", "postprocessing/EffectComposer.js", "postprocessing/RenderPass.js", "postprocessing/ShaderPass.js", "postprocessing/UnrealBloomPass.js"])
       .reduce(function (p, f) { return p.then(function () { return loadScript(EX + f); }); }, Promise.resolve())
       .then(function () {
         var W = renderer.domElement.clientWidth || innerWidth, H = renderer.domElement.clientHeight || innerHeight;
         var rt = new THREE.WebGLRenderTarget(W, H, { type: renderer.capabilities.isWebGL2 ? THREE.HalfFloatType : THREE.UnsignedByteType });
         var comp = new THREE.EffectComposer(renderer, rt);
-        // 環境光遮蔽（角落、牆腳、樹下的柔和陰影）；它自己會畫一次場景，所以取代一般的 RenderPass
-        var ssao = new THREE.SSAOPass(scene, camera, W, H); ssao.kernelRadius = 0.9; ssao.minDistance = 0.0002; ssao.maxDistance = 0.006; comp.addPass(ssao);
-        // 螢幕光束 → 景深 → 柔光暈 → 手繪濾鏡 → 電影調色（線性 → sRGB）
-        var god = new THREE.ShaderPass(FX.godRaysShader); comp.addPass(god);
-        var bokeh = new THREE.BokehPass(scene, camera, { focus: 7, aperture: 0.00002, maxblur: 0.0028, width: W, height: H }); comp.addPass(bokeh);
-        var bloom = new THREE.UnrealBloomPass(new THREE.Vector2(W, H), todCur.bloom, 0.55, todCur.thr); comp.addPass(bloom);
-        var paint = new THREE.ShaderPass(FX.paintShader); paint.enabled = false;           // 精緻半寫實：不用手繪濾鏡
+        var ssao = null, god = null, bokeh = null, paint = null;
+        if (FULL) {
+          // 環境光遮蔽（角落、牆腳、樹下的柔和陰影）；它自己會畫一次場景，所以取代一般的 RenderPass
+          ssao = new THREE.SSAOPass(scene, camera, W, H); ssao.kernelRadius = 0.9; ssao.minDistance = 0.0002; ssao.maxDistance = 0.006; comp.addPass(ssao);
+          // 螢幕光束 → 景深
+          god = new THREE.ShaderPass(FX.godRaysShader); comp.addPass(god);
+          bokeh = new THREE.BokehPass(scene, camera, { focus: 7, aperture: 0.00002, maxblur: 0.0028, width: W, height: H }); comp.addPass(bokeh);
+        } else comp.addPass(new THREE.RenderPass(scene, camera));
+        // 泛光：地球、水晶、能量光束、光門發出藍金色輝光（中畫質用半解析度，比較省電）
+        var bloom = new THREE.UnrealBloomPass(new THREE.Vector2(FULL ? W : W / 2, FULL ? H : H / 2), todCur.bloom, FULL ? 0.55 : 0.45, todCur.thr); comp.addPass(bloom);
+        paint = new THREE.ShaderPass(FX.paintShader); paint.enabled = false;
         var grade = new THREE.ShaderPass(FX.gradeShader); comp.addPass(grade);
         POST = { comp: comp, bloom: bloom, grade: grade, god: god, bokeh: bokeh, paint: paint, ssao: ssao };
         resize(); applyTod(todCur);
@@ -219,7 +225,7 @@
     player.object.visible = cam.cur > 0.9;                                   // 鏡頭被擠到角色身上時暫時隱藏角色
     sun.position.set(P.x + SUN.x * 50, P.y + SUN.y * 50, P.z + SUN.z * 50); sun.target.position.set(P.x, P.y, P.z);
   }
-  function resize() { var cv = renderer.domElement, W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight; renderer.setSize(W, H, false); if (typeof POST !== "undefined" && POST) { POST.comp.setPixelRatio(renderer.getPixelRatio()); POST.comp.setSize(W, H); POST.paint.uniforms.res.value.set(W * renderer.getPixelRatio(), H * renderer.getPixelRatio()); } camera.aspect = W / H; camera.fov = W < H ? 62 : 50; camera.updateProjectionMatrix(); }
+  function resize() { var cv = renderer.domElement, W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight; renderer.setSize(W, H, false); if (typeof POST !== "undefined" && POST) { POST.comp.setPixelRatio(renderer.getPixelRatio()); POST.comp.setSize(W, H); if (POST.paint) POST.paint.uniforms.res.value.set(W * renderer.getPixelRatio(), H * renderer.getPixelRatio()); } camera.aspect = W / H; camera.fov = W < H ? 62 : 50; camera.updateProjectionMatrix(); }
   addEventListener("resize", resize); resize();
   (function () { var lw = -1, lh = -1; function chk() { var cv = renderer.domElement; if (cv.clientWidth !== lw || cv.clientHeight !== lh) { lw = cv.clientWidth; lh = cv.clientHeight; resize(); } } addEventListener("orientationchange", function () { [80, 250, 500, 900, 1500].forEach(function (t) { setTimeout(chk, t); }); }); if (window.visualViewport) visualViewport.addEventListener("resize", chk); setInterval(chk, 400); })();
 
@@ -335,6 +341,7 @@
     if (!POST) return;
     POST.bloom.strength = T.bloom * (0.35 + 0.65 * F.rays);
     var g = POST.grade.uniforms; g.sat.value = 1 + (T.sat - 1) * 0.6 * F.grade; g.vig.value = 0.3 * F.grade; g.grain.value = 0.012 * F.grade; g.time.value = t;
+    if (!POST.god) { g.grain.value = 0; return; }                      // 中畫質：只有泛光與調色
     _sv.copy(camera.position).addScaledVector(SUN, 500).project(camera);
     var on = _sv.z < 1 && Math.abs(_sv.x) < 1.3 && Math.abs(_sv.y) < 1.3 ? 1 : 0;
     POST.god.uniforms.sun.value.set(_sv.x * 0.5 + 0.5, _sv.y * 0.5 + 0.5); POST.god.uniforms.k.value = on * F.rays * day * (1 + 0.3 * T.dusk);
