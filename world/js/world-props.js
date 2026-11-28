@@ -252,6 +252,7 @@
       var kind = o.kinds[(r() * o.kinds.length) | 0], s = (o.sMin || 0.9) + r() * ((o.sMax || 1.4) - (o.sMin || 0.9));
       if (kind === "bush") self.bush(x, o.y, z, s * 0.7, r() < 0.5 ? "leafDark" : "leaf");
       else if (kind === "flowers") self.flowerBed(x, o.y, z, s * 0.8, o.flower || "pink");
+      else if (kind === "liteRound" || kind === "litePink") self.tree(x, o.y, z, s * 0.9, kind === "litePink" ? "pink" : "round", o.solid, true);
       else self.tree(x, o.y, z, s, kind, o.solid);
       n++;
     }

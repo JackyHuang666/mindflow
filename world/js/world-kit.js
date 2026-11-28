@@ -22,7 +22,12 @@
     var qx = ax + dx * t - px, qz = az + dz * t - pz;
     return { d: Math.sqrt(qx * qx + qz * qz), t: t };
   }
-  NS.util = { rng: rng, clamp: clamp, segDist: segDist };
+  /** 浮島懸崖的截面：上半部幾乎垂直（帶兩道岩階），下半部才收尖；k＝0（頂）～1（底） */
+  function cliffR(k) {
+    if (k < 0.58) return 1 - k * 0.08 + (k > 0.16 && k < 0.22 ? 0.05 : 0) - (k > 0.22 ? 0.035 : 0) + (k > 0.36 && k < 0.41 ? 0.04 : 0) - (k > 0.41 ? 0.03 : 0);
+    var u = (k - 0.58) / 0.42; return Math.max(0.04, (0.92 - 0.06) * (1 - Math.pow(u, 1.35)) + 0.04 * (1 - u));
+  }
+  NS.util = { rng: rng, clamp: clamp, segDist: segDist, cliffR: cliffR };
 
   /* ================================================================ 物理：可走區域（地面高度）＋障礙物 */
   function Physics() {
@@ -114,8 +119,8 @@
     if (this.blocked(x, z, y, 0.25)) return true;
     for (var i = 0; i < this.solids.length; i++) {
       var s = this.solids[i]; if (y > s.top + 0.15 || y < s.bottom) continue;
-      var dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz, k = (s.top - y) / (s.top - s.bottom);   // 浮島下方越往下越窄
-      if (dx * dx + dz * dz < (1 - k * 0.85) * (1 - k * 0.85)) return true;
+      var dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz, k = (s.top - y) / (s.top - s.bottom), cr = cliffR(k) * 0.95;   // 懸崖截面
+      if (dx * dx + dz * dz < cr * cr) return true;
     }
     return false;
   };
@@ -449,8 +454,8 @@
       case "pink": m = this.art.blossom ? std({ map: this.artTex("blossom", 2, 2), color: L("#ffffff"), roughness: 0.8, emissive: L("#6a2040"), emissiveIntensity: 0.18 }) : std({ color: L("#f7a6c8"), roughness: 0.75, emissive: L("#6a2040"), emissiveIntensity: 0.18 }); break;
       case "pink2": m = this.art.blossom ? std({ map: this.artTex("blossom", 2, 2), color: L("#ffe6f0"), roughness: 0.8, emissive: L("#6a3048"), emissiveIntensity: 0.18 }) : std({ color: L("#ffd2e6"), roughness: 0.75, emissive: L("#6a3048"), emissiveIntensity: 0.15 }); break;
       case "flower": m = std({ color: L("#ffffff"), roughness: 0.7, emissive: L("#ffffff"), emissiveIntensity: 0.12 }); break;
-      case "leafCard": case "leafCard2": case "leafCardGold": case "leafCardDark": case "petalCard":
-        m = std({ map: this.artTex(key === "petalCard" ? "petals" : "leaves", 1, 1), color: L({ leafCard: "#ffffff", leafCard2: "#e2f5a8", leafCardGold: "#f6eb9a", leafCardDark: "#9cc488", petalCard: "#ffffff" }[key]),
+      case "leafCard": case "leafCard2": case "leafCardGold": case "leafCardDark": case "petalCard": case "vineCard":
+        m = std({ map: this.artTex(key === "petalCard" ? "petals" : "leaves", 1, 1), color: L({ leafCard: "#ffffff", leafCard2: "#e2f5a8", leafCardGold: "#f6eb9a", leafCardDark: "#9cc488", petalCard: "#ffffff", vineCard: "#7fb86a" }[key]),
           alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75, emissive: L(key === "petalCard" ? "#5a2038" : "#1a3a0e"), emissiveIntensity: 0.22 });
         m.userData.alphaCard = true; break;
       case "cloud": m = std({ map: this.artTex("cloud", 1, 1), color: L("#ffffff"), roughness: 1, emissive: L("#ffffff"), emissiveIntensity: 0.32, emissiveMap: this.artTex("cloud", 1, 1) }); break;
@@ -501,18 +506,25 @@
     if (o.pave) this.put(top, o.paveMat || "pave", o.x, h + 0.01, o.z, o.paveRot || 0, o.pave, 1, o.pave, { cast: false });
     // 側邊土層＋岩石底座（越往下越窄、邊緣不規則）
     this.put(this.geo("band", function () { return new THREE.CylinderGeometry(1, 0.96, 1, 40, 1, true); }), "earth", o.x, h - 0.6, o.z, 0, R * sx, 1.15, R * sz, { cast: false });
-    var depth = o.depth || R * 1.4, seed = o.seed || ((o.x * 31 + o.z * 17) | 0);
-    var key = "under" + seed;
+    var tall = o.walk === false && !o.grass ? 1 : 1.45;                             // 主要浮島：高聳的懸崖
+    var depth = (o.depth || R * 1.4) * tall, seed = o.seed || ((o.x * 31 + o.z * 17) | 0);
+    var key = "cliff" + seed;
     var under = this.geo(key, function () {
-      var rr = rng(seed), pts = [], n = 9;
-      for (var i = 0; i <= n; i++) { var k = i / n, rad = (1 - Math.pow(k, 1.5)) * (0.92 + rr() * 0.12) + 0.04; pts.push(new THREE.Vector2(Math.max(0.02, rad * (k > 0.95 ? 0.2 : 1)), -k)); }
-      var g = new THREE.LatheGeometry(pts, 18), p = g.attributes.position;
-      for (var j = 0; j < p.count; j++) { var y = p.getY(j); if (y > -0.02) continue; var s = 1 + (rr() - 0.5) * 0.28; p.setX(j, p.getX(j) * s); p.setZ(j, p.getZ(j) * s); p.setY(j, y + (rr() - 0.5) * 0.05); }
+      // 懸崖：近乎垂直的岩壁、兩道岩階、直向的岩脊（每座島的起伏都不同）
+      var rr = rng(seed), pts = [], n = 22, ph = rr() * 6.28, ph2 = rr() * 6.28;
+      for (var i = 0; i <= n; i++) { var k = i / n; pts.push(new THREE.Vector2(cliffR(k), -k)); }
+      var g = new THREE.LatheGeometry(pts, 40), p = g.attributes.position;
+      for (var j = 0; j < p.count; j++) {
+        var x = p.getX(j), z = p.getZ(j), y = p.getY(j), a = Math.atan2(z, x), k = -y;
+        var ridge = 1 + 0.07 * Math.sin(a * 7 + ph) + 0.045 * Math.sin(a * 13 + ph2 + k * 3) + 0.035 * Math.sin(a * 23 + k * 9);
+        var s = k < 0.02 ? 1 : ridge * (1 + (rr() - 0.5) * 0.05); p.setX(j, x * s); p.setZ(j, z * s);
+      }
       g.computeVertexNormals(); return g;
     });
     this.put(under, o.dark ? "rockDark" : "rock", o.x, h - 1.15, o.z, (seed % 7) * 0.4, R * sx, depth, R * sz, { cast: false });
     this.phys.solids.push({ x: o.x, z: o.z, rx: R * sx, rz: R * sz, top: h, bottom: h - 1.15 - depth });
     (o.falls || []).forEach(function (f) { self.waterfall(o.x + Math.cos(f.a) * R * sx * 0.98, h - 0.15, o.z + Math.sin(f.a) * R * sz * 0.98, f.a, f.w || 3, f.len || depth * 0.9); });
+    if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || []); });
     if (reg && o.rail !== false) this.railJobs.push(function () { self.railCircle(reg, o.x, o.z, r + 0.1, h, o.lamps); });
     return reg;
   };
@@ -574,6 +586,26 @@
     return reg;
   };
 
+  /** 崖頂邊緣一圈灌木與小樹、崖壁垂下的藤蔓（避開橋頭、瀑布） */
+  P.cliffGreen = function (x, z, R, sx, sz, h, owner, falls) {
+    var THREE = this.THREE, r = rng((x * 13 + z * 7) | 0), ph = this.phys, per = Math.PI * 2 * R * ((sx || 1) + (sz || 1)) / 2;
+    var nearFall = function (a) { return falls.some(function (f) { var d = Math.abs(((a - f.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI); return d < 0.22; }); };
+    var vine = this.geo("vine", function () { var g = new THREE.PlaneGeometry(1, 1, 1, 4); g.translate(0, -0.5, 0); var p = g.attributes.position; for (var i = 0; i < p.count; i++) p.setZ(i, Math.pow(-p.getY(i), 1.5) * 0.25); return g; });
+    var nB = Math.round(per / (this.q === "high" || this.q === "ultra" ? 1.5 : 2.2)), nV = Math.round(per / 2.4);
+    for (var i = 0; i < nB; i++) {
+      var a = i / nB * Math.PI * 2 + r() * 0.08, rad = R * (0.9 + r() * 0.08), bx = x + Math.cos(a) * rad * (sx || 1), bz = z + Math.sin(a) * rad * (sz || 1);
+      if (ph.covered(bx, bz, owner, 1.2) || nearFall(a)) continue;
+      if (r() < 0.32) this.tree(bx, h, bz, 0.55 + r() * 0.45, r() < 0.2 ? "pink" : "round", false, true);
+      else this.bush(bx, h - 0.05, bz, 0.7 + r() * 0.6, r() < 0.5 ? "leaf" : "leafDark");
+    }
+    if (!this.art.leaves) return;
+    for (var v = 0; v < nV; v++) {
+      var av = r() * Math.PI * 2; if (nearFall(av)) continue;
+      var vx = x + Math.cos(av) * R * (sx || 1) * 1.01, vz = z + Math.sin(av) * R * (sz || 1) * 1.01; if (ph.covered(vx, vz, owner, 1.2)) continue;
+      var L = 2 + r() * 5;
+      this.put(vine, r() < 0.5 ? "vineCard" : "leafCardDark", vx, h - 0.1, vz, Math.PI / 2 - av, 1.2 + r() * 1.2, L, 1, { cast: false });
+    }
+  };
   /* ---------------- 欄杆（遇到其他通道或建築自動留缺口） ---------------- */
   P.railLine = function (pts, owner, force, lampEvery) {
     var THREE = this.THREE, phys = this.phys, self = this, posts = [], acc = 0, nextLamp = lampEvery ? lampEvery * 0.5 : 1e9, spacing = 1.15;
@@ -650,8 +682,16 @@
       var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
     });
   };
-  P.tree = function (x, y, z, s, kind, solid) {
+  P.tree = function (x, y, z, s, kind, solid, lite) {
     var THREE = this.THREE, r = this.rand, cards = !!this.art.leaves && !this.low, nC = this.q === "high" || this.q === "ultra" ? 34 : 24;
+    if (lite && cards && kind !== "cypress") {                                       // 輕量樹（島緣、遠處）：樹幹＋一團葉＋葉片
+      this.put(this.geo("trunkTaper", function () { return new THREE.CylinderGeometry(0.1, 0.2, 1, 8); }), "trunk", x, y + 0.95 * s, z, r() * 6, s, 1.9 * s, s);
+      var lk = kind === "pink" ? ["pink", "petalCard"] : [r() < 0.5 ? "leaf" : "leafDark", r() < 0.5 ? "leafCard" : "leafCard2"];
+      this.put(this.puff((r() * 4) | 0, 1), lk[0], x, y + 2.4 * s, z, r() * 6, 1.05 * s, 0.82 * s, 1.05 * s);
+      this.put(this.cardCluster((r() * 4) | 0, 18, 0.7, 1.3, 1.0, 1.3), lk[1], x, y + 2.45 * s, z, r() * 6, s, s, s, { cast: false });
+      if (kind === "pink") (this.pinkTrees || (this.pinkTrees = [])).push([x, y + 2.3 * s, z, s]);
+      return;
+    }
     s = s || 1; kind = kind || "round";
     if (kind === "cypress") {
       this.cyl("trunk", x, y + 0.4 * s, z, 0.12 * s, 0.16 * s, 0.8 * s, 6);
@@ -723,7 +763,7 @@
   };
   P.bush = function (x, y, z, s, matKey) {
     var r = this.rand;
-    for (var i = 0; i < 3; i++) { var a = r() * 6.28, d = i ? 0.45 * s : 0, sc = (i ? 0.55 : 0.7) * s; this.put(this.puff(i), matKey || "leafDark", x + Math.cos(a) * d, y + 0.35 * s, z + Math.sin(a) * d, r() * 6, sc, sc * 0.75, sc, { cast: false }); }
+    for (var i = 0; i < 3; i++) { var a = r() * 6.28, d = i ? 0.45 * s : 0, sc = (i ? 0.55 : 0.7) * s; this.put(this.puff(i, 1), matKey || "leafDark", x + Math.cos(a) * d, y + 0.35 * s, z + Math.sin(a) * d, r() * 6, sc, sc * 0.75, sc, { cast: false }); }
     if (r() < 0.5) for (var f = 0; f < 5; f++) { var af = r() * 6.28; this.put(this.geo("dot", function () { return new this.THREE.IcosahedronGeometry(0.12, 0); }.bind(this)), r() < 0.5 ? "pink" : "flower", x + Math.cos(af) * 0.55 * s, y + (0.4 + r() * 0.35) * s, z + Math.sin(af) * 0.55 * s, 0, 1, 1, 1, { cast: false }); }
   };
   P.flowerBed = function (x, y, z, r, colorKey) {
@@ -749,7 +789,9 @@
     this.live.add(m);
     // 瀑布頂端的白色水花、底部的水霧雲團
     for (var k = 0; k < 3; k++) this.put(this.puff(k), "cloud", x + Math.cos(ang) * (0.6 + k * 0.2) + Math.sin(ang) * (k - 1) * wd * 0.3, y - 0.2, z + Math.sin(ang) * (0.6 + k * 0.2) - Math.cos(ang) * (k - 1) * wd * 0.3, k, wd * 0.22, wd * 0.14, wd * 0.22, { cast: false });
-    for (var q = 0; q < (this.low ? 2 : 5); q++) { var ox = (q - 2) * wd * 0.35, sz = wd * (0.7 + q % 2 * 0.3); this.put(this.puff(q % 4), "cloud", x + Math.cos(ang) * (1.6 + q % 2) + Math.sin(ang) * ox, y - len * 0.93 + (q % 2) * 1.2, z + Math.sin(ang) * (1.6 + q % 2) - Math.cos(ang) * ox, q, sz, sz * 0.6, sz, { cast: false }); }
+    if (this.art.cloudSprite) { var mm = this.mistSprMat || (this.mistSprMat = (function () { var t = new THREE.Texture(self.art.cloudSprite); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("cloudMist", "#ffffff", 0.9, t); })());
+      for (var q = 0; q < (this.low ? 1 : 3); q++) { var ms = wd * (3.2 + q); var sp = new THREE.Sprite(mm); sp.position.set(x + Math.cos(ang) * (2 + q) + Math.sin(ang) * (q - 1) * wd * 0.5, y - len * 0.9 + q * 1.5, z + Math.sin(ang) * (2 + q) - Math.cos(ang) * (q - 1) * wd * 0.5); sp.scale.set(ms, ms * 0.55, 1); this.live.add(sp); } }
+    else for (var q2 = 0; q2 < (this.low ? 2 : 5); q2++) { var ox = (q2 - 2) * wd * 0.35, sz = wd * (0.7 + q2 % 2 * 0.3); this.put(this.puff(q2 % 4), "cloud", x + Math.cos(ang) * (1.6 + q2 % 2) + Math.sin(ang) * ox, y - len * 0.93 + (q2 % 2) * 1.2, z + Math.sin(ang) * (1.6 + q2 % 2) - Math.cos(ang) * ox, q2, sz, sz * 0.6, sz, { cast: false }); }
   };
   P.spriteMat = function (key, color, opacity, tex, additive) {
     var k = "spr" + key + color + opacity; if (this.mats[k]) return this.mats[k];
@@ -955,12 +997,25 @@
         self.put(self.puff(i % 4), "cloud", cx + Math.cos(a) * dd, cy + (i ? r() * size * 0.35 : size * 0.2), cz + Math.sin(a) * dd * (flat ? 1 : 0.6), r() * 6, sc, sc * (flat ? 0.45 : 0.7), sc, { cast: false, receive: false });
       }
     };
-    for (var i = 0; i < nNear; i++) { var a = r() * Math.PI * 2, d = 20 + Math.sqrt(r()) * 110; cloudCluster(Math.cos(a) * d, (o.seaY || -30) + 3 + r() * 10, Math.sin(a) * d - 8, 5 + r() * 7, true); }
-    for (var j = 0; j < nFar; j++) { var a2 = r() * Math.PI * 2, d2 = 170 + r() * 170; cloudCluster(Math.cos(a2) * d2, -10 + r() * 45, Math.sin(a2) * d2, 14 + r() * 16, false); }
-    var cloudTex = this.tex.cloud();
-    if (this.art.cloudSprite) { cloudTex = new THREE.Texture(this.art.cloudSprite); cloudTex.needsUpdate = true; cloudTex.encoding = THREE.sRGBEncoding; }
-    var nC = this.low ? 8 : this.phone ? 16 : 26, cm = this.spriteMat("cloud", "#ffffff", 0.92, cloudTex);
-    for (var k = 0; k < nC; k++) { var a3 = r() * Math.PI * 2, d3 = 60 + r() * 260, sc3 = 18 + r() * 40, cl = new THREE.Sprite(cm); cl.position.set(Math.cos(a3) * d3, -20 + r() * 12, Math.sin(a3) * d3); cl.scale.set(sc3, sc3 * 0.45, 1); this.live.add(cl); }
+    // 雲：使用從主畫面與參考圖裁出的手繪雲片（3 種），分「浮島下方雲層」與「遠方雲團」兩層；沒有手繪雲時才用立體雲球
+    var spr = [this.art.cloudSprite, this.art.cloudSprite2, this.art.cloudSprite3].filter(Boolean).map(function (img, i) { var t = new THREE.Texture(img); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("cloud" + i, "#ffffff", 0.95, t); });
+    if (spr.length) {
+      var nLow = this.low ? 30 : this.phone ? 60 : 110, nHi = this.low ? 10 : this.phone ? 22 : 40;
+      for (var i = 0; i < nLow; i++) { var a = r() * Math.PI * 2, d = 18 + Math.sqrt(r()) * 150, sc = 20 + r() * 40, cl = new THREE.Sprite(spr[i % spr.length]); cl.position.set(Math.cos(a) * d, (o.seaY || -30) + 4 + r() * 14, Math.sin(a) * d - 8); cl.scale.set(sc * (r() < 0.5 ? -1 : 1), sc * 0.55, 1); this.live.add(cl); }
+      for (var j = 0; j < nHi; j++) { var a2 = r() * Math.PI * 2, d2 = 140 + r() * 260, sc2 = 50 + r() * 80, c2 = new THREE.Sprite(spr[j % spr.length]); c2.position.set(Math.cos(a2) * d2, -12 + r() * 50, Math.sin(a2) * d2); c2.scale.set(sc2, sc2 * 0.55, 1); this.live.add(c2); }
+    } else {
+      for (var i2 = 0; i2 < nNear; i2++) { var a5 = r() * Math.PI * 2, d5 = 20 + Math.sqrt(r()) * 110; cloudCluster(Math.cos(a5) * d5, (o.seaY || -30) + 3 + r() * 10, Math.sin(a5) * d5 - 8, 5 + r() * 7, true); }
+      for (var j2 = 0; j2 < nFar; j2++) { var a6 = r() * Math.PI * 2, d6 = 170 + r() * 170; cloudCluster(Math.cos(a6) * d6, -10 + r() * 45, Math.sin(a6) * d6, 14 + r() * 16, false); }
+      var cm = this.spriteMat("cloud", "#ffffff", 0.92, this.tex.cloud());
+      for (var k = 0; k < 20; k++) { var a3 = r() * Math.PI * 2, d3 = 60 + r() * 260, sc3 = 18 + r() * 40, cl3 = new THREE.Sprite(cm); cl3.position.set(Math.cos(a3) * d3, -20 + r() * 12, Math.sin(a3) * d3); cl3.scale.set(sc3, sc3 * 0.45, 1); this.live.add(cl3); }
+    }
+    // 360° 手繪地平線：參考圖上緣的天空、遠山、石柱浮島與雲海，繞成一圈（取代程式產生的遠山）
+    if (this.art.horizon) {
+      var ht = new THREE.Texture(this.art.horizon); ht.needsUpdate = true; ht.encoding = THREE.sRGBEncoding; ht.wrapS = THREE.RepeatWrapping;
+      var HR = 640, HH = Math.PI * 2 * HR / 16;                                        // 原圖比例 16:1
+      var hz = new THREE.Mesh(new THREE.CylinderGeometry(HR, HR, HH, 96, 1, true), new THREE.MeshBasicMaterial({ map: ht, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false }));
+      hz.position.y = -6 + HH * 0.27; hz.renderOrder = -8; this.live.add(hz); this.horizonMesh = hz;
+    }
     // 低空霧帶：浮島之間緩慢飄移的薄霧（空氣透視、層次感）
     if (!this.low && this.art.cloudSprite) {
       var mt = new THREE.Texture(this.art.cloudSprite); mt.needsUpdate = true; mt.encoding = THREE.sRGBEncoding;
@@ -984,11 +1039,11 @@
       g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
     })();
     var mtnC = new THREE.MeshBasicMaterial({ color: L("#d6e4f5"), fog: false, vertexColors: true }); this.mtnMats.push(mtnC);
-    for (var m2 = 0; m2 < 26; m2++) {                                                     // 更遠一層、更淡的山脈剪影
+    for (var m2 = 0; m2 < (this.art.horizon ? 0 : 26); m2++) {                                                     // 更遠一層、更淡的山脈剪影
       var a4 = m2 / 26 * Math.PI * 2 + 0.12 + r() * 0.15, d4 = 600 + r() * 60, h4 = 90 + r() * 150, w4 = 70 + r() * 70;
       this.batch.add(cone, mtnC, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a4) * d4, -60 + h4 / 2, Math.sin(a4) * d4), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(w4, h4, w4)), { cast: false, receive: false });
     }
-    for (var m = 0; m < 34; m++) {
+    for (var m = 0; m < (this.art.horizon ? 0 : 34); m++) {
       var am = m / 34 * Math.PI * 2 + r() * 0.15, dm = 380 + r() * 120, hm = 50 + r() * 120, wm = 40 + r() * 50;
       var mm = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(am) * dm, -40 + hm / 2, Math.sin(am) * dm), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(wm, hm, wm));
       this.batch.add(cone, m % 2 ? mtnA : mtnB, mm, { cast: false, receive: false });
@@ -1029,6 +1084,7 @@
     if (this.mats.cloud) { this.mats.cloud.color.copy(T.cloud); this.mats.cloud.emissive.copy(T.cloud); this.mats.cloud.emissiveIntensity = T.cloudGlow; }
     Object.keys(this.mats).forEach(function (k) { if (k.indexOf("sprcloud") === 0) self.mats[k].color.copy(T.cloud); });
     if (this.mtnMats) { this.mtnMats[0].color.copy(T.mtn).multiplyScalar(0.85); this.mtnMats[1].color.copy(T.mtn); if (this.mtnMats[2]) this.mtnMats[2].color.copy(T.mtn).lerp(T.hor, 0.55); }
+    if (this.horizonMesh) this.horizonMesh.material.color.copy(T.cloud).multiplyScalar(1 - T.night * 0.3);
     if (this.cirrus) { this.cirrus.material.color.copy(T.cloud); this.cirrus.material.opacity = 0.9 - T.night * 0.55; }
     if (this.seaU) { this.seaU.uLit.value.copy(T.cloud); this.seaU.uShade.value.copy(T.cloud).lerp(T.mid, 0.45).multiplyScalar(0.8); this.seaU.uSun.value.copy(T.skySun).setY(Math.max(0.25, T.skySun.y)); this.seaU.uFogC.value.copy(T.fog); this.seaU.uFogD.value = T.dens; }
     if (this.fallMat) this.fallMat.color.copy(T.fall);

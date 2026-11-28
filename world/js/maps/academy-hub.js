@@ -115,9 +115,10 @@
         [yv, 22, 26, 8.5, 0, ["pink", "pink", "pink", "flowers", "bush"], [[14.6, 25.6, lifeV.door[0], lifeV.door[1]]], "pink"]
       ];
       vil.forEach(function (v, i) {
-        c.scatter({ x: v[1], z: v[2], rMin: v[3] * 0.45, rMax: v[3] - 1.1, y: v[4], count: 9, kinds: v[5], keep: v[6].map(function (k) { return k.concat([2.8]); }), owner: v[0], avoidWalk: false, solid: true, pad: 1.1, flower: v[7], seed: 100 + i });
+        c.scatter({ x: v[1], z: v[2], rMin: v[3] * 0.45, rMax: v[3] - 1.1, y: v[4], count: 14, kinds: v[5], keep: v[6].map(function (k) { return k.concat([2.8]); }), owner: v[0], avoidWalk: false, solid: true, pad: 1.1, flower: v[7], seed: 100 + i });
       });
-      c.scatter({ x: 0, z: -12, rMin: 4, rMax: 19, sz: 1.35, y: -0.25, count: 70, kinds: ["round", "round", "pink", "cypress", "bush", "bush", "flowers"], avoidWalk: true, pad: 1.4, seed: 7 });
+      c.scatter({ x: 0, z: -12, rMin: 4, rMax: 19, sz: 1.35, y: -0.25, count: 80, kinds: ["round", "round", "pink", "cypress", "bush", "bush", "flowers"], avoidWalk: true, pad: 1.4, seed: 7 });
+      c.scatter({ x: 0, z: -12, rMin: 6, rMax: 19.5, sz: 1.35, y: -0.25, count: 150, kinds: ["liteRound", "liteRound", "litePink", "bush", "bush"], avoidWalk: true, pad: 1.0, seed: 8 });   // 茂密的花園
     }
   };
 })(window);

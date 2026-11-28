@@ -47,9 +47,9 @@
   scene.add(sun, sun.target);
 
   /* ===== 手繪貼圖（從主畫面與分鏡圖裁出，tex/）：先載入再建圖；載入失敗時改用程式貼圖 ===== */
-  var ART = { foliage: "foliage.jpg", blossom: "blossom.jpg", cliff: "cliff.jpg", fall: "fall.jpg", bark: "bark.jpg", marble: "marble.jpg", cloud: "cloud.jpg", cloudSprite: "cloud_sprite.png" };
+  var ART = { foliage: "foliage.jpg", blossom: "blossom.jpg", cliff: "cliff.jpg", fall: "fall.jpg", bark: "bark.jpg", marble: "marble.jpg", cloud: "cloud.jpg", cloudSprite: "cloud_sprite.png", cloudSprite2: "cloud_sprite2.png", cloudSprite3: "cloud_sprite3.png", horizon: "horizon.png" };
   var art = {}, artBase = window.WORLD_TEX_BASE || "tex/";
-  Promise.all(Object.keys(ART).map(function (k) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { art[k] = im; ok(); }; im.onerror = function () { ok(); }; im.src = artBase + ART[k] + "?v=1"; }); }))
+  Promise.all(Object.keys(ART).map(function (k) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { art[k] = im; ok(); }; im.onerror = function () { ok(); }; im.src = artBase + ART[k] + "?v=2"; }); }))
     .then(start);
   function start() {
   // 程式化 PBR 細節貼圖：用 Canvas 在執行時畫出大理石磚紋、石牆、屋瓦、凹凸岩石、金邊雕花、水波法線、葉片（world-tex.js）
@@ -143,6 +143,9 @@
         if (FULL) {
           // 環境光遮蔽（角落、牆腳、樹下的柔和陰影）；它自己會畫一次場景，所以取代一般的 RenderPass
           ssao = new THREE.SSAOPass(scene, camera, W, H); ssao.kernelRadius = 0.9; ssao.minDistance = 0.0002; ssao.maxDistance = 0.006; comp.addPass(ssao);
+          // 遠處（雲海、天空背景）的深度精度不夠，會出現假的條紋陰影：只在 70 公尺內做環境光遮蔽，越遠越淡
+          ssao.ssaoMaterial.fragmentShader = ssao.ssaoMaterial.fragmentShader.replace("gl_FragColor = vec4( vec3( 1.0 - occlusion ), 1.0 );", "gl_FragColor = vec4( vec3( 1.0 - occlusion * (1.0 - smoothstep( 35.0, 70.0, -viewZ )) ), 1.0 );");
+          ssao.ssaoMaterial.needsUpdate = true;
           // 螢幕光束 → 景深
           god = new THREE.ShaderPass(FX.godRaysShader); comp.addPass(god);
           bokeh = new THREE.BokehPass(scene, camera, { focus: 7, aperture: 0.00002, maxblur: 0.0028, width: W, height: H }); comp.addPass(bokeh);
@@ -367,7 +370,7 @@
 
   // 給自動化測試使用
   window.__world = { THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
-    get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
+    get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
     toSpawn: toSpawn, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };
   }
 })();
