@@ -37,7 +37,7 @@
     g.addM(box, "gold", 0, 17.1, -8, 15.6, 0.3, 8.6);
     // 中央拱門與光之世界樹
     g.addM(box, "stone", 0, 1 + 7, -1.6, 9, 14, 1.4);
-    g.addM(new THREE.PlaneGeometry(6, 10.5), new THREE.MeshBasicMaterial({ map: this.tex.portal("cyan"), transparent: false }), 0, 1 + 5.25, -0.89);
+    g.addM(new THREE.PlaneGeometry(6, 10.5), new THREE.MeshBasicMaterial({ map: this.tex.portal("cyan"), transparent: true }), 0, 1 + 5.25, -0.89);
     g.addM(new THREE.TorusGeometry(3.6, 0.28, 6, 24, Math.PI), "gold", 0, 1 + 10.6, -0.85);
     g.addM(box, "gold", -3.3, 1 + 5.3, -0.85, 0.35, 10.6, 0.3); g.addM(box, "gold", 3.3, 1 + 5.3, -0.85, 0.35, 10.6, 0.3);
     // 列柱

@@ -1,7 +1,8 @@
 # SWT MindFlow 3D 地圖系統（world/）
 
 依「遊戲主畫面」與 3D 分鏡圖重建的 3D 學院全景，玩家可以用原本的背包客角色自由走動。
-全部景物都由程式產生（three.js r128），不需要下載模型檔，也沒有新增任何外部套件。
+景物由程式產生（three.js r128），材質貼圖取自使用者自己的主畫面與分鏡圖（`tex/`），不需要下載模型檔。
+時段（依時間／白天／黃昏／夜晚）與 6 種畫面效果跟學院主畫面「效果設定」同步（主畫面提供 `window.__mfFx`）。
 
 - 入口：角色檔案 →「角色」分頁 → 練習場卡片 →「🏛️ 3D 學院全景（自由探索）」
 - 直接開啟：`world/index.html?char=boy-ai`（`girl-ai` 是女生背包客；`&q=low|mid|high|ultra` 指定畫質）
@@ -16,7 +17,9 @@
 | `js/world-kit.js` | **共用積木**：可走區域與碰撞（Physics）、靜態網格合併（Batcher）、程式貼圖、浮島、橋、平台、階梯、欄杆、樹、玻璃圓頂、殿堂、涼亭、瀑布、天空與雲海 |
 | `js/world-props.js` | **共用大型景物**：中央聖殿、能量地球噴泉、世界樹、蓮花池、冥想光影、漂浮徽章、自動種樹 |
 | `js/maps/academy-hub.js` | 這張地圖的配置（所有座標都在這裡） |
-| `js/world.js` | 執行：載入地圖、放入角色、第三人稱鏡頭、入口、小地圖、主迴圈 |
+| `js/world-fx.js` | 與主畫面相同的 6 種畫面效果、時段特效、高畫質後製（螢幕光束、景深、手繪濾鏡、電影調色）、進場空拍 |
+| `tex/` | 從主畫面與 3D 分鏡圖裁出的手繪貼圖（樹葉、櫻花、岩壁、瀑布、世界樹樹皮、大理石、雲），已做成無縫貼圖 |
+| `js/world.js` | 執行：載入地圖、放入角色、第三人稱鏡頭、入口、小地圖、與主畫面設定同步、主迴圈 |
 
 ## 新增一張地圖
 
@@ -50,6 +53,8 @@
 |---|---|---|---|---|
 | three.js r128 | 3D 引擎（專案原本就在用，由 cdnjs 載入） | https://github.com/mrdoob/three.js | MIT | 可以 |
 | GLTFLoader（three.js examples） | 讀取背包客模型（原本就在用） | 同上 | MIT | 可以 |
+| EffectComposer、RenderPass、ShaderPass、UnrealBloomPass、BokehPass、CopyShader、LuminosityHighPassShader、BokehShader（three.js r128 examples） | 高畫質後製：柔光暈、景深；由 jsdelivr 動態載入，只在高／超高畫質使用 | https://github.com/mrdoob/three.js/tree/r128/examples/js | MIT | 可以 |
+| `tex/` 手繪貼圖 | 從使用者提供的主畫面、3D 分鏡 2 裁切後做成無縫貼圖 | 本專案素材 | 本專案所有 | 依原圖的使用權 |
 | 程式生成的場景、貼圖 | 本專案自行撰寫 | — | 本專案所有 | 可以 |
 
 沒有使用 Blender、Poly Haven、Kenney 的檔案。之後如果要換成更精緻的模型，優先從 Poly Haven（CC0）或 Kenney（CC0）取得，

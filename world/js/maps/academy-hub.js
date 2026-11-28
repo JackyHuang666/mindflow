@@ -17,6 +17,8 @@
     sky: { top: "#2a74d8", mid: "#86c4ff", horizon: "#eef7ff" },
     fog: { color: "#dcecfb", near: 90, far: 420 },
     sun: { dir: [-0.35, 0.8, 0.55], color: "#fff0d6", intensity: 1.75 },
+    // 進場空拍：[鏡頭 x, y, z, 看向 x, y, z]；最後一點＝玩家身後的跟隨鏡頭位置（銜接不跳動）
+    intro: { dur: 12, path: [[-78, 58, 96, 0, 8, -20], [-30, 42, 58, 0, 8, -18], [26, 34, 26, -4, 12, -30], [44, 28, -12, 32, 14, -45], [12, 20, 0, 0, 10, -30], [2, 8, 30, 0, 2, 20], [0, 3.15, 39.4, 0, 1.17, 33.2]] },
     build: function (c) {
       var PI = Math.PI;
       c.environment({ seed: 77, seaY: -32 });

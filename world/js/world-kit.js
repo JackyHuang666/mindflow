@@ -183,7 +183,8 @@
       pave: function () {
         return canvasTex("pave", 1024, 1024, function (c, W, H) {
           c.fillStyle = "#efe6d8"; c.fillRect(0, 0, W, H);
-          noise(c, W, H, 3000, 0.25, ["#ffffff", "#e2d5c0", "#d8cbb6"], 3, 6);
+          if (T.art.marble) { for (var mx = 0; mx < W; mx += 256) for (var my = 0; my < H; my += 256) c.drawImage(T.art.marble, mx, my, 256, 256); c.fillStyle = "rgba(246,238,226,.45)"; c.fillRect(0, 0, W, H); }
+          else noise(c, W, H, 3000, 0.25, ["#ffffff", "#e2d5c0", "#d8cbb6"], 3, 6);
           var cx = W / 2, cy = H / 2; c.lineWidth = 3;
           for (var r = 60; r < W / 2; r += 64) { c.strokeStyle = "rgba(160,140,110,.35)"; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); }
           for (var k = 0; k < 48; k++) { var a = k / 48 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60); c.lineTo(cx + Math.cos(a) * W / 2, cy + Math.sin(a) * W / 2); c.stroke(); }
@@ -199,6 +200,7 @@
           for (var y = 0; y < H; y += 32) for (var x = (y / 32) % 2 ? -32 : 0; x < W; x += 64) {
             var l = 222 + (r() * 22 | 0); c.fillStyle = "rgb(" + (l + 8) + "," + l + "," + (l - 14) + ")"; c.fillRect(x + 2, y + 2, 60, 28);
           }
+          if (T.art.marble) { c.globalAlpha = 0.35; c.drawImage(T.art.marble, 0, 0, W, H); c.globalAlpha = 1; }
           noise(c, W, H, 900, 0.18, ["#fff", "#cbbca3"], 5, 3);
           c.fillStyle = "#d4a64a"; c.fillRect(0, 0, 6, H); c.fillRect(W - 6, 0, 6, H);
         }, { repeat: true });
@@ -232,10 +234,14 @@
       },
       portal: function (tone) {
         return canvasTex("portal-" + tone, 256, 512, function (c, W, H) {
-          var col = tone === "gold" ? ["255,236,170", "255,190,90"] : tone === "violet" ? ["240,220,255", "170,120,255"] : ["220,250,255", "90,200,255"];
+          var col = tone === "gold" ? ["255,236,170", "255,190,90"] : tone === "violet" ? ["240,220,255", "170,120,255"] : ["220,250,255", "90,200,255"];   // cyanPlain＝藍色光門（沒有世界樹圖案）
           var g = c.createRadialGradient(W / 2, H * 0.48, 10, W / 2, H * 0.48, W * 0.75); g.addColorStop(0, "rgba(" + col[0] + ",1)"); g.addColorStop(0.55, "rgba(" + col[1] + ",.9)"); g.addColorStop(1, "rgba(" + col[1] + ",.25)");
           c.fillStyle = g; c.fillRect(0, 0, W, H);
           c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 5; c.beginPath(); c.arc(W / 2, H * 0.42, W * 0.36, 0, 7); c.stroke();
+          // 拱門形狀的光門（上方半圓、門框金線、中央光柱）
+          c.globalCompositeOperation = "destination-in"; c.beginPath(); c.moveTo(0, H); c.lineTo(0, W / 2); c.arc(W / 2, W / 2, W / 2, Math.PI, 0); c.lineTo(W, H); c.fill(); c.globalCompositeOperation = "source-over";
+          c.strokeStyle = "rgba(255,226,150,.95)"; c.lineWidth = 10; c.beginPath(); c.moveTo(5, H); c.lineTo(5, W / 2); c.arc(W / 2, W / 2, W / 2 - 5, Math.PI, 0); c.lineTo(W - 5, H); c.stroke();
+          var lg = c.createLinearGradient(W * 0.35, 0, W * 0.65, 0); lg.addColorStop(0, "rgba(255,255,255,0)"); lg.addColorStop(0.5, "rgba(255,255,255,.55)"); lg.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = lg; c.fillRect(W * 0.35, W * 0.3, W * 0.3, H);
           if (tone === "cyan") {                                     // 中央聖殿：光之世界樹
             c.fillStyle = "rgba(255,226,150,.95)"; c.fillRect(W / 2 - 7, H * 0.42, 14, H * 0.3);
             [[0, -40, 60], [-46, -10, 44], [46, -10, 44], [-24, -44, 40], [26, -46, 40]].forEach(function (b) { c.beginPath(); c.arc(W / 2 + b[0], H * 0.42 + b[1], b[2], 0, 7); c.fillStyle = "rgba(170,240,160,.9)"; c.fill(); });
@@ -320,6 +326,7 @@
         });
       }
     };
+    T.art = {};
     T.dispose = function () { Object.keys(cache).forEach(function (k) { cache[k].dispose(); }); };
     return T;
   }
@@ -330,15 +337,24 @@
     this.q = opt.quality || "mid"; this.low = this.q === "low"; this.phone = !!opt.phone;
     this.phys = new Physics();
     this.batch = new Batcher(THREE);
-    this.tex = makeTextures(THREE, opt.aniso || 1);
+    this.tex = makeTextures(THREE, opt.aniso || 1); this.tex.art = opt.art || {};
     this.mats = {}; this.geos = {};
     this.anims = []; this.labels = []; this.portals = []; this.railJobs = []; this.lights = [];
     this.glowables = []; this.glowSprites = []; this.glow = 1;   // 時段切換時調整：發光材質、光暈、點光源的強度
     this.root = new THREE.Group(); this.root.name = "World"; scene.add(this.root);
     this.live = new THREE.Group(); this.live.name = "WorldLive"; scene.add(this.live);
     this.rand = rng(opt.seed || 1234);
+    this.art = opt.art || {};   // 從主畫面與分鏡圖裁出的手繪貼圖（HTMLImageElement），沒有時改用程式貼圖
   }
   var P = Ctx.prototype;
+  /** 手繪貼圖（同一張只建立一次）；rx, ry 是重複次數 */
+  P.artTex = function (key, rx, ry) {
+    var img = this.art[key]; if (!img) return null;
+    var k = "art_" + key + "_" + (rx || 1) + "x" + (ry || 1); if (this.mats[k]) return this.mats[k];
+    var THREE = this.THREE, t = new THREE.Texture(img); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = this.opt.aniso || 1;
+    this.mats[k] = t; this._artTex = (this._artTex || []).concat(t); return t;
+  };
   P.lin = function (hex) { return new this.THREE.Color(hex).convertSRGBToLinear(); };
 
   /** 共用材質（同一個 key 只建立一次） */
@@ -358,19 +374,19 @@
       case "pave": m = std({ map: t.pave(), roughness: 0.4, metalness: 0.05 }); break;
       case "road": m = std({ map: t.road(), roughness: 0.45 }); break;
       case "grass": m = std({ map: t.grass(), roughness: 0.95, emissive: L("#2c5a12"), emissiveIntensity: 0.12 }); break;
-      case "rock": m = std({ map: t.rock(), color: L("#f2ece2"), roughness: 0.92, flatShading: true }); break;
-      case "rockDark": m = std({ map: t.rock(), color: L("#d4ccc0"), roughness: 0.92, flatShading: true }); break;
+      case "rock": m = this.art.cliff ? std({ map: this.artTex("cliff", 3, 2), color: L("#f6f0e8"), roughness: 0.9, emissive: L("#20283c"), emissiveIntensity: 0.25 }) : std({ map: t.rock(), color: L("#f2ece2"), roughness: 0.92, flatShading: true }); break;
+      case "rockDark": m = this.art.cliff ? std({ map: this.artTex("cliff", 3, 2), color: L("#c8cfe6"), roughness: 0.9, emissive: L("#1a2030"), emissiveIntensity: 0.25 }) : std({ map: t.rock(), color: L("#d4ccc0"), roughness: 0.92, flatShading: true }); break;
       case "earth": m = std({ color: L("#b39268"), roughness: 1 }); break;
       case "trunk": m = std({ color: L("#a57a4e"), roughness: 0.85 }); break;
-      case "worldTrunk": m = glow(std({ color: L("#e2b97c"), roughness: 0.6, emissive: L("#c07a20"), emissiveIntensity: 0.4 }), 0.4); break;
-      case "leaf": m = std({ color: L("#5fb544"), roughness: 0.8, emissive: L("#1f5a12"), emissiveIntensity: 0.18 }); break;
-      case "leaf2": m = std({ color: L("#93d454"), roughness: 0.8, emissive: L("#3a6a10"), emissiveIntensity: 0.18 }); break;
-      case "leafDark": m = std({ color: L("#3e9440"), roughness: 0.85, emissive: L("#123f12"), emissiveIntensity: 0.15 }); break;
-      case "leafGold": m = glow(std({ color: L("#cfe266"), roughness: 0.7, emissive: L("#8a7a10"), emissiveIntensity: 0.3 }), 0.3); break;
-      case "pink": m = std({ color: L("#f7a6c8"), roughness: 0.75, emissive: L("#6a2040"), emissiveIntensity: 0.18 }); break;
-      case "pink2": m = std({ color: L("#ffd2e6"), roughness: 0.75, emissive: L("#6a3048"), emissiveIntensity: 0.15 }); break;
+      case "worldTrunk": m = this.art.bark ? glow(std({ map: this.artTex("bark", 3, 2), emissiveMap: this.artTex("bark", 3, 2), color: L("#ffffff"), roughness: 0.55, emissive: L("#ffd08a"), emissiveIntensity: 0.55 }), 0.55) : glow(std({ color: L("#e2b97c"), roughness: 0.6, emissive: L("#c07a20"), emissiveIntensity: 0.4 }), 0.4); break;
+      case "leaf": m = this.art.foliage ? std({ map: this.artTex("foliage", 2, 2), color: L("#ffffff"), roughness: 0.8, emissive: L("#1f4a10"), emissiveIntensity: 0.2 }) : std({ color: L("#5fb544"), roughness: 0.8, emissive: L("#1f5a12"), emissiveIntensity: 0.18 }); break;
+      case "leaf2": m = this.art.foliage ? std({ map: this.artTex("foliage", 2, 2), color: L("#e8ffb0"), roughness: 0.8, emissive: L("#3a6a10"), emissiveIntensity: 0.2 }) : std({ color: L("#93d454"), roughness: 0.8, emissive: L("#3a6a10"), emissiveIntensity: 0.18 }); break;
+      case "leafDark": m = this.art.foliage ? std({ map: this.artTex("foliage", 2, 2), color: L("#a8d89a"), roughness: 0.8, emissive: L("#103a10"), emissiveIntensity: 0.15 }) : std({ color: L("#3e9440"), roughness: 0.85, emissive: L("#123f12"), emissiveIntensity: 0.15 }); break;
+      case "leafGold": m = this.art.foliage ? glow(std({ map: this.artTex("foliage", 2, 2), color: L("#fff0a8"), roughness: 0.8, emissive: L("#8a7a10"), emissiveIntensity: 0.3 }), 0.3) : glow(std({ color: L("#cfe266"), roughness: 0.7, emissive: L("#8a7a10"), emissiveIntensity: 0.3 }), 0.3); break;
+      case "pink": m = this.art.blossom ? std({ map: this.artTex("blossom", 2, 2), color: L("#ffffff"), roughness: 0.8, emissive: L("#6a2040"), emissiveIntensity: 0.18 }) : std({ color: L("#f7a6c8"), roughness: 0.75, emissive: L("#6a2040"), emissiveIntensity: 0.18 }); break;
+      case "pink2": m = this.art.blossom ? std({ map: this.artTex("blossom", 2, 2), color: L("#ffe6f0"), roughness: 0.8, emissive: L("#6a3048"), emissiveIntensity: 0.18 }) : std({ color: L("#ffd2e6"), roughness: 0.75, emissive: L("#6a3048"), emissiveIntensity: 0.15 }); break;
       case "flower": m = std({ color: L("#ffffff"), roughness: 0.7, emissive: L("#ffffff"), emissiveIntensity: 0.12 }); break;
-      case "cloud": m = std({ color: L("#ffffff"), roughness: 1, emissive: L("#ffffff"), emissiveIntensity: 0.32 }); break;
+      case "cloud": m = std({ map: this.artTex("cloud", 1, 1), color: L("#ffffff"), roughness: 1, emissive: L("#ffffff"), emissiveIntensity: 0.32, emissiveMap: this.artTex("cloud", 1, 1) }); break;
       case "glass": m = glow(std({ color: L("#d6f2ff"), metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.3, depthWrite: false, emissive: L("#7fd3ff"), emissiveIntensity: 0.22, side: THREE.DoubleSide }), 0.22); break;
       case "glassViolet": m = glow(std({ color: L("#e2d2ff"), metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.42, depthWrite: false, emissive: L("#a06cf5"), emissiveIntensity: 0.4, side: THREE.DoubleSide }), 0.4); break;
       case "glassBlue": m = glow(std({ color: L("#a8d8ff"), metalness: 0.6, roughness: 0.06, transparent: true, opacity: 0.6, depthWrite: false, emissive: L("#3f9be6"), emissiveIntensity: 0.45, side: THREE.DoubleSide }), 0.45); break;
@@ -564,6 +580,8 @@
         var a = i / (n - 1) * 6.28 + r(), top = i === 0, d = top ? 0 : (0.6 + r() * 0.25) * s, sc = (top ? 1.05 : 0.68 + r() * 0.2) * s;
         this.put(this.puff(i % 4), leafs[i % leafs.length], x + Math.cos(a) * d, y + (top ? 2.55 : 1.95 + r() * 0.5) * s, z + Math.sin(a) * d, r() * 6, sc, sc * 0.85, sc);
       }
+      if (kind === "pink") (this.pinkTrees || (this.pinkTrees = [])).push([x, y + 2.3 * s, z, s]);
+      else (this.trees || (this.trees = [])).push([x, y + 2.3 * s, z, s]);
       if (kind === "pink" && !this.low) for (var f = 0; f < 6; f++) { var af = r() * 6.28; this.put(this.geo("dot", function () { return new THREE.IcosahedronGeometry(0.12, 0); }), "pink2", x + Math.cos(af) * (0.6 + r() * 1.2) * s, y + 0.06, z + Math.sin(af) * (0.6 + r() * 1.2) * s, 0, 1.2, 0.3, 1.2, { cast: false }); }
     }
     if (solid) this.phys.addCircleObstacle(x, z, 0.32 * s, y, y + 2.5 * s);
@@ -574,6 +592,7 @@
     if (r() < 0.5) for (var f = 0; f < 5; f++) { var af = r() * 6.28; this.put(this.geo("dot", function () { return new this.THREE.IcosahedronGeometry(0.12, 0); }.bind(this)), r() < 0.5 ? "pink" : "flower", x + Math.cos(af) * 0.55 * s, y + (0.4 + r() * 0.35) * s, z + Math.sin(af) * 0.55 * s, 0, 1, 1, 1, { cast: false }); }
   };
   P.flowerBed = function (x, y, z, r, colorKey) {
+    (this.flowers || (this.flowers = [])).push([x, y, z, r]);
     var THREE = this.THREE, n = Math.round(r * r * 5), rr = this.rand, dot = this.geo("dot", function () { return new THREE.IcosahedronGeometry(0.12, 0); });
     this.put(this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; }), "leafDark", x, y + 0.03, z, 0, r, 1, r, { cast: false });
     for (var i = 0; i < n; i++) { var a = rr() * 6.28, d = Math.sqrt(rr()) * r * 0.92; this.put(dot, rr() < 0.6 ? colorKey || "pink" : "flower", x + Math.cos(a) * d, y + 0.12 + rr() * 0.1, z + Math.sin(a) * d, 0, 1, 1, 1, { cast: false }); }
@@ -581,9 +600,9 @@
   P.waterfall = function (x, y, z, ang, wd, len) {
     var THREE = this.THREE, self = this;
     if (!this.fallMat) {
-      var t = this.tex.fall(); t.repeat.set(1, 2);
-      this.fallMat = new THREE.MeshBasicMaterial({ map: t, color: this.lin("#f4fcff"), transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide, fog: true });
-      this.anims.push(function (tt) { t.offset.y = (tt * 0.9) % 1; });
+      var t = this.art.fall ? this.artTex("fall", 1, 1.5) : this.tex.fall(); if (!this.art.fall) t.repeat.set(1, 2);
+      this.fallMat = new THREE.MeshBasicMaterial({ map: t, color: this.lin("#f4fcff"), transparent: true, opacity: this.art.fall ? 0.88 : 0.95, depthWrite: false, side: THREE.DoubleSide, fog: true });
+      this.anims.push(function (tt) { t.offset.y = (tt * (self.waterSpeed == null ? 1 : self.waterSpeed) * 0.9) % 1; });
     }
     var g = new THREE.PlaneGeometry(wd, len, 1, 6), p = g.attributes.position;
     for (var i = 0; i < p.count; i++) { var k = (p.getY(i) + len / 2) / len; p.setZ(i, Math.pow(clamp(1 - k, 0, 1), 2.2) * 1.8); }   // 上緣往外拋出一點的弧線
@@ -621,7 +640,7 @@
   P.glassDome = function (o) {
     var THREE = this.THREE, r = o.r, y = o.y, self = this, glass = o.glass || "glass", drumH = o.drumH || 2.4;
     var g = new THREE.Group(); g.position.set(o.x, y, o.z); g.rotation.y = o.rot || 0;
-    var add = function (geo, mk, px, py, pz, ry, sx, sy, sz, rx, rz) { var m = new THREE.Mesh(geo, self.mat(mk)); m.position.set(px, py, pz); m.rotation.set(rx || 0, ry || 0, rz || 0, "YXZ"); m.scale.set(sx || 1, sy || 1, sz || 1); g.add(m); return m; };
+    var add = function (geo, mk, px, py, pz, ry, sx, sy, sz, rx, rz) { var m = new THREE.Mesh(geo, typeof mk === "string" ? self.mat(mk) : mk); m.position.set(px, py, pz); m.rotation.set(rx || 0, ry || 0, rz || 0, "YXZ"); m.scale.set(sx || 1, sy || 1, sz || 1); g.add(m); return m; };
     add(new THREE.CylinderGeometry(r + 0.9, r + 1.1, 0.5, 40), "stoneDark", 0, 0.25 - 0.2, 0);
     add(new THREE.CylinderGeometry(r, r, drumH, 32, 1, true), o.win || "winCyan", 0, drumH / 2, 0);
     add(new THREE.TorusGeometry(r + 0.05, 0.14, 6, 40), "gold", 0, drumH, 0, 0, 1, 1, 1, Math.PI / 2);
@@ -642,7 +661,7 @@
     add(new THREE.OctahedronGeometry(0.4, 0), "glowCyan", 0, drumH + r + 1.1, 0, 0, 1, 1.8, 1);
     // 正門（朝區域 +Z）
     add(new THREE.BoxGeometry(2.6, 3.2, 0.9), "stone", 0, 1.6, r + 0.55);
-    add(new THREE.PlaneGeometry(1.7, 2.5), "glow" + (o.glow || "Cyan"), 0, 1.3, r + 1.01);
+    add(new THREE.PlaneGeometry(1.7, 2.5), new THREE.MeshBasicMaterial({ map: this.tex.portal(o.glow === "Violet" ? "violet" : "cyanPlain"), transparent: true }), 0, 1.3, r + 1.01);
     this.batch.addObject(g);
     // 內部的光（不合併，才能有動畫）
     if (o.inner) { var s = this.glowSprite(o.x, y + drumH * 0.6, o.z, r * 1.6, o.inner, 0.55); this.anims.push(function (t) { s.material.opacity = 0.45 + Math.sin(t * 1.6) * 0.12; }); }
@@ -690,7 +709,7 @@
     // 正門與門廊
     add(box, "stone", 0, 0.6 + 1.7, dp / 2 + 0.8, 3.8, 3.4, 1.6);
     add(gab, roof, 0, 0.6 + 3.4, dp / 2 + 0.8, 4.4, 1.4, 1.9, 0);
-    add(new THREE.PlaneGeometry(2.2, 2.6), o.door || "glowGold", 0, 0.6 + 1.3, dp / 2 + 1.61);
+    add(new THREE.PlaneGeometry(2.2, 2.6), new THREE.MeshBasicMaterial({ map: this.tex.portal("gold"), transparent: true }), 0, 0.6 + 1.3, dp / 2 + 1.61);
     [-1.6, 1.6].forEach(function (cx) { add(cyl, "stone", cx, 0.6 + 1.7, dp / 2 + 1.7, 0.18, 3.4, 0.18); });
     // 屋脊金線、四角小尖塔、門前燈籠
     var pin = new THREE.ConeGeometry(0.25, 1.4, 8);
@@ -735,11 +754,11 @@
     }));
     sky.renderOrder = -10; sky.frustumCulled = false; this.live.add(sky); this.sky = sky; this.skyU = U;
     // 雲海：大平面（底色）＋流動貼圖
-    var seaT = this.tex.cloudSea(); seaT.repeat.set(7, 7);
+    var seaT = this.art.cloud ? this.artTex("cloud", 9, 9) : this.tex.cloudSea(); if (!this.art.cloud) seaT.repeat.set(7, 7);
     var seaMat = new THREE.MeshBasicMaterial({ map: seaT, color: L("#ffffff"), fog: true });
     var sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), seaMat);
     sea.rotation.x = -Math.PI / 2; sea.position.y = o.seaY || -30; this.live.add(sea); this.seaMat = seaMat;
-    this.anims.push(function (t) { seaT.offset.set(t * 0.002, t * 0.001); });
+    this.anims.push(function (t) { seaT.offset.set(t * 0.0015, t * 0.0008); });
     // 立體積雲：一團團白色蓬鬆球（雲海表面的雲浪、浮島下方的雲、地平線上的大積雲）
     var nNear = this.low ? 30 : this.phone ? 45 : 110, nFar = this.low ? 10 : this.phone ? 18 : 30;
     var cloudCluster = function (cx, cy, cz, size, flat) {
@@ -751,7 +770,9 @@
     };
     for (var i = 0; i < nNear; i++) { var a = r() * Math.PI * 2, d = 20 + Math.sqrt(r()) * 110; cloudCluster(Math.cos(a) * d, (o.seaY || -30) + 3 + r() * 10, Math.sin(a) * d - 8, 5 + r() * 7, true); }
     for (var j = 0; j < nFar; j++) { var a2 = r() * Math.PI * 2, d2 = 170 + r() * 170; cloudCluster(Math.cos(a2) * d2, -10 + r() * 45, Math.sin(a2) * d2, 14 + r() * 16, false); }
-    var nC = this.low ? 8 : this.phone ? 16 : 26, cm = this.spriteMat("cloud", "#ffffff", 0.8, this.tex.cloud());
+    var cloudTex = this.tex.cloud();
+    if (this.art.cloudSprite) { cloudTex = new THREE.Texture(this.art.cloudSprite); cloudTex.needsUpdate = true; cloudTex.encoding = THREE.sRGBEncoding; }
+    var nC = this.low ? 8 : this.phone ? 16 : 26, cm = this.spriteMat("cloud", "#ffffff", 0.92, cloudTex);
     for (var k = 0; k < nC; k++) { var a3 = r() * Math.PI * 2, d3 = 60 + r() * 260, sc3 = 18 + r() * 40, cl = new THREE.Sprite(cm); cl.position.set(Math.cos(a3) * d3, -20 + r() * 12, Math.sin(a3) * d3); cl.scale.set(sc3, sc3 * 0.45, 1); this.live.add(cl); }
     // 遠山（淡藍、受天空顏色影響）
     var mtnA = new THREE.MeshBasicMaterial({ color: L("#9dbbe6"), fog: false }), mtnB = new THREE.MeshBasicMaterial({ color: L("#c3d8f2"), fog: false }); this.mtnMats = [mtnA, mtnB];

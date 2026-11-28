@@ -50,3 +50,14 @@ html.mfc-touch .desk-only { display: none !important; }
   .wchip { padding: 7px 9px; font-size: 12px; }
   #wTitle { display: none; }
 }
+
+/* 進場空拍：電影黑邊、片名、略過鈕；空拍時隱藏操作介面 */
+.wbars i { position: absolute; z-index: 44; left: 0; right: 0; height: 0; background: #000; transition: height .8s ease; pointer-events: none; }
+.wbars i:first-child { top: 0; } .wbars i:last-child { bottom: 0; }
+html.intro .wbars i { height: 9vh; }
+.wintro { position: absolute; z-index: 45; left: 0; right: 0; bottom: 14vh; text-align: center; opacity: 0; pointer-events: none; transition: opacity 1.2s; text-shadow: 0 2px 14px rgba(0,20,60,.6); }
+.wintro b { display: block; font-size: clamp(26px, 5vw, 52px); letter-spacing: .18em; color: #fff6dc; }
+.wintro small { display: block; margin-top: 6px; font-size: clamp(12px, 1.6vw, 17px); letter-spacing: .12em; color: #e6f0ff; }
+html.intro .wintro { opacity: 1; transition-delay: 1.2s; }
+.wskip { position: absolute; z-index: 46; right: calc(16px + var(--sa-r)); bottom: calc(9vh + 14px + var(--sa-b)); }
+html.intro .whud, html.intro .wmap, html.intro .wkeys, html.intro .mfc-joy, html.intro .mfc-actions, html.intro .wprompt, html.intro .wtoast { opacity: 0 !important; pointer-events: none !important; }
