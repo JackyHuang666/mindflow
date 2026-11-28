@@ -24,32 +24,15 @@
     var THREE = o.THREE, scene = o.scene, camera = o.camera, renderer = o.renderer, c = o.ctx, Q = o.quality, phone = o.phone, low = Q === "low", hi = Q === "high" || Q === "ultra";
     var L = function (h) { return new THREE.Color(h).convertSRGBToLinear(); }, R = rng(4242);
     var root = new THREE.Group(); root.name = "FX"; scene.add(root);
-    var U = { uTime: { value: 0 }, uSway: { value: 1 }, uCloudK: { value: 0.22 }, uCloudT: { value: 0 } };   // 所有注入著色器共用
+    if (!c.sharedU) c.enhance(new THREE.MeshBasicMaterial(), {});   // 建立共用 uniform
+    var U = c.sharedU;
     var api = { U: U, systems: {} };
 
-    /* ---------- 共用：在材質著色器加入「雲影」與「樹葉擺動」 ---------- */
-    var NOISE = "float fxH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }" +
-      "float fxN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fxH(i), fxH(i + vec2(1.0, 0.0)), f.x), mix(fxH(i + vec2(0.0, 1.0)), fxH(i + vec2(1.0, 1.0)), f.x), f.y); }";
-    function inject(m, kind) {
-      if (!m || m.userData.fxDone) return; m.userData.fxDone = true;
-      var prev = m.onBeforeCompile;
-      m.onBeforeCompile = function (sh, r) {
-        if (prev) prev(sh, r);
-        sh.uniforms.uTime = U.uTime; sh.uniforms.uSway = U.uSway; sh.uniforms.uCloudK = U.uCloudK; sh.uniforms.uCloudT = U.uCloudT;
-        sh.vertexShader = "uniform float uTime; uniform float uSway; varying vec3 vFxW;\n" + sh.vertexShader;
-        if (kind === "leaf") sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>",
-          "#include <begin_vertex>\n vec4 fxw = modelMatrix * vec4(transformed, 1.0); float fxk = uSway * (0.05 + 0.03 * sin(fxw.x * 0.13 + fxw.z * 0.07));" +
-          " transformed.x += sin(uTime * 1.7 + fxw.x * 0.6 + fxw.y * 0.9) * fxk; transformed.z += cos(uTime * 1.3 + fxw.z * 0.6 + fxw.y * 0.7) * fxk * 0.8;");
-        sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n vFxW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-        sh.fragmentShader = "uniform float uCloudK; uniform float uCloudT; varying vec3 vFxW;\n" + NOISE + "\n" + sh.fragmentShader.replace("#include <dithering_fragment>",
-          "#include <dithering_fragment>\n vec2 fxq = vFxW.xz * 0.022 + vec2(uCloudT * 0.012, uCloudT * 0.007); float fxc = smoothstep(0.5, 0.78, fxN(fxq) * 0.65 + fxN(fxq * 2.3) * 0.35);" +
-          " gl_FragColor.rgb *= 1.0 - uCloudK * fxc;");
-      };
-      m.needsUpdate = true;
-    }
-    ["grass", "pave", "road", "stone", "stoneDark", "earth", "rock", "rockDark", "winWarm", "winCyan", "winViolet", "goldRoof", "violetRoof", "blueRoof", "water"].forEach(function (k) { if (c.mats[k]) inject(c.mats[k], "ground"); });
-    Object.keys(c.mats).forEach(function (k) { var m = c.mats[k]; if (m && m.isMaterial && /^(road\d|bridgeDeck|winCyan@|winWarm@)/.test(k)) inject(m, "ground"); });
-    if (!low) ["leaf", "leaf2", "leafDark", "leafGold", "pink", "pink2"].forEach(function (k) { if (c.mats[k]) inject(c.mats[k], "leaf"); });
+    /* ---------- 雲影、樹葉擺動（材質強化，見 world-kit.js 的 enhance） ---------- */
+    ["grass", "pave", "road", "stone", "stoneDark", "earth", "rock", "rockDark", "winWarm", "winCyan", "winViolet", "goldRoof", "violetRoof", "blueRoof", "water"].forEach(function (k) { c.enhance(c.mats[k], { cloud: true }); });
+    Object.keys(c.mats).forEach(function (k) { if (/^(road\d|bridgeDeck|winCyan@|winWarm@)/.test(k)) c.enhance(c.mats[k], { cloud: true }); });
+    if (!low) ["leaf", "leaf2", "leafDark", "leafGold", "pink", "pink2", "leafCard", "leafCard2", "leafCardGold", "petalCard"].forEach(function (k) { c.enhance(c.mats[k], { sway: "leaf" }); });
+    if (c.grassMat) c.enhance(c.grassMat, { sway: "grass", cloud: true });
 
     /* ---------- 飛鳥群（白天、黃昏；夜晚回巢） ---------- */
     var birds = (function () {

@@ -40,8 +40,21 @@
     g.addM(new THREE.PlaneGeometry(6, 10.5), new THREE.MeshBasicMaterial({ map: this.tex.portal("cyan"), transparent: true }), 0, 1 + 5.25, -0.89);
     g.addM(new THREE.TorusGeometry(3.6, 0.28, 6, 24, Math.PI), "gold", 0, 1 + 10.6, -0.85);
     g.addM(box, "gold", -3.3, 1 + 5.3, -0.85, 0.35, 10.6, 0.3); g.addM(box, "gold", 3.3, 1 + 5.3, -0.85, 0.35, 10.6, 0.3);
-    // 列柱
-    [-10.8, -8.6, -6.4, 6.4, 8.6, 10.8].forEach(function (cx) { g.addM(cyl, "stone", cx, 1 + 4.5, -1.2, 0.36, 9, 0.36); g.addM(cyl, "gold", cx, 1 + 9.1, -1.2, 0.5, 0.25, 0.5); });
+    // 列柱（柱座、柱身、柱頭）
+    [-10.8, -8.6, -6.4, 6.4, 8.6, 10.8].forEach(function (cx) {
+      g.addM(box, "stoneDark", cx, 1.2, -1.2, 0.95, 0.4, 0.95); g.addM(cyl, "stone", cx, 1.5, -1.2, 0.46, 0.25, 0.46);
+      g.addM(new THREE.CylinderGeometry(1, 1, 1, 16), "stone", cx, 1 + 4.6, -1.2, 0.34, 8.2, 0.34);
+      g.addM(new THREE.TorusGeometry(0.36, 0.07, 6, 16), "gold", cx, 9.35, -1.2, 1, 1, 1, 0, Math.PI / 2);
+      g.addM(cyl, "stone", cx, 9.6, -1.2, 0.5, 0.4, 0.5); g.addM(box, "stone", cx, 9.92, -1.2, 1.1, 0.26, 1.1);
+    });
+    // 正面立體窗框：窗間壁柱＋拱形窗楣（有真實的凹凸與陰影）
+    [-11.4, -9.7, -7.5, -5.3, 5.3, 7.5, 9.7, 11.4].forEach(function (px) { g.addM(box, "stone", px, 5.5, -1.85, 0.42, 8.6, 0.32); });
+    [-8.6, -6.4, 6.4, 8.6, -10.55, 10.55].forEach(function (wx) {
+      g.addM(new THREE.TorusGeometry(0.85, 0.1, 6, 16, Math.PI), "stone", wx, 7.1, -1.86, 1, 1, 1);
+      g.addM(box, "stone", wx, 3.3, -1.86, 1.9, 0.18, 0.3);
+    });
+    // 簷口（多層線腳）
+    g.addM(box, "stone", 0, 10.05, -1.75, 24.8, 0.3, 0.6); g.addM(box, "stoneDark", 0, 9.82, -1.85, 24.4, 0.16, 0.45);
     // 圓頂
     g.addM(cyl, winB, 0, 17.9, -8, 5, 1.6, 5);
     g.addM(new THREE.SphereGeometry(5, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), "glassBlue", 0, 18.7, -8).castShadow = false;
@@ -157,6 +170,10 @@
       ends.push([cb * R, H, sb * R]);
       for (var l = 0; l < 4; l++) { var sc = (2.3 + r() * 1.5) * S; this.put(blob, leaves[(b + l) % 4], x + cb * R + (r() - 0.5) * 3.4 * S, y + H + (r() - 0.2) * 2 * S, z + sb * R + (r() - 0.5) * 3.4 * S, r() * 3, sc, sc * 0.72, sc); }
       for (var q = 0; q < 2; q++) this.put(oct, "glowCyan", x + cb * R * (0.5 + q * 0.3), y + H * 0.82 - 1.6 * S, z + sb * R * (0.5 + q * 0.3), 0, S * 1.3, S * 2.2, S * 1.3, { cast: false });
+    }
+    if (this.art.leaves && !this.low) {                                         // 樹冠外層一片片葉子
+      ends.forEach(function (e, i) { self.put(self.cardCluster(10 + (i % 3), 46, 0.3, 1.25, 0.8, 1.25), i % 3 ? "leafCard" : "leafCardGold", x + e[0], y + e[1] + 0.6 * S, z + e[2], i, 3.2 * S, 3.2 * S, 3.2 * S); });
+      this.put(this.cardCluster(13, 70, 0.26, 1.4, 0.7, 1.4), "leafCard2", x, y + 17.5 * S, z, 0, 4.5 * S, 4.5 * S, 4.5 * S);
     }
     for (var t2 = 0; t2 < 8; t2++) { var sc2 = (3 + r() * 1.6) * S, at = r() * 6.28, dt2 = r() * 3.5 * S; this.put(blob, leaves[t2 % 4], x + Math.cos(at) * dt2, y + (16.5 + r() * 2.5) * S, z + Math.sin(at) * dt2, r() * 3, sc2, sc2 * 0.7, sc2); }
     // 正門（朝 rot 方向）與能量環

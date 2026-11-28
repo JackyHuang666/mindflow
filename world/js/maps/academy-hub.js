@@ -24,7 +24,7 @@
       c.environment({ seed: 77, seaY: -32 });
 
       /* ---------- 中央浮島（只是外觀，可走的範圍由廣場、階梯、平台決定） ---------- */
-      c.island({ x: 0, z: -12, r: 18.4, h: -0.25, sz: 1.35, walk: false, rail: false, depth: 30, seed: 3,
+      c.island({ x: 0, z: -12, r: 18.4, h: -0.25, sz: 1.35, walk: false, rail: false, grass: true, depth: 30, seed: 3,
         falls: [{ a: PI * 0.92, w: 5, len: 26 }, { a: PI * 0.08, w: 5, len: 26 }, { a: PI * 0.62, w: 3, len: 22 }, { a: PI * 0.38, w: 3, len: 22 }] });
 
       /* ---------- 觀景台 → 雲端步道 → 能量核心廣場 ---------- */

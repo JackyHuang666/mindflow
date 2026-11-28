@@ -37,7 +37,7 @@
   var lin = function (h) { return new THREE.Color(h).convertSRGBToLinear(); };
   var scene = new THREE.Scene();
   scene.fog = new THREE.Fog(lin(MAP.fog.color), MAP.fog.near, MAP.fog.far);
-  var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1600);
+  var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 780);
   var hemi = new THREE.HemisphereLight(lin("#cfe6ff"), lin("#cdb48a"), 0.72); scene.add(hemi);
   var sun = new THREE.DirectionalLight(lin(MAP.sun.color), MAP.sun.intensity), SUN = new THREE.Vector3().fromArray(MAP.sun.dir).normalize();
   sun.castShadow = renderer.shadowMap.enabled;
@@ -47,7 +47,9 @@
   scene.add(sun, sun.target);
 
   /* ===== 手繪貼圖（從主畫面與分鏡圖裁出，tex/）：先載入再建圖；載入失敗時改用程式貼圖 ===== */
-  var ART = { foliage: "foliage.jpg", blossom: "blossom.jpg", cliff: "cliff.jpg", fall: "fall.jpg", bark: "bark.jpg", marble: "marble.jpg", cloud: "cloud.jpg", cloudSprite: "cloud_sprite.png" };
+  var ART = { foliage: "foliage.jpg", blossom: "blossom.jpg", cliff: "cliff.jpg", fall: "fall.jpg", bark: "bark.jpg", marble: "marble.jpg", cloud: "cloud.jpg", cloudSprite: "cloud_sprite.png",
+    d_wall: "d_wall.jpg", d_floor: "d_floor.jpg", d_roof: "d_roof.jpg", d_rock: "d_rock.jpg", n_water: "n_water.jpg", leaves: "leaves.png", petals: "petals.png" };
+  if (Q === "low") ["d_wall", "d_floor", "d_roof", "d_rock", "n_water", "leaves", "petals"].forEach(function (k) { delete ART[k]; });
   var art = {}, artBase = window.WORLD_TEX_BASE || "tex/";
   Promise.all(Object.keys(ART).map(function (k) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { art[k] = im; ok(); }; im.onerror = function () { ok(); }; im.src = artBase + ART[k] + "?v=1"; }); }))
     .then(start);
@@ -57,6 +59,7 @@
   var t0b = performance.now();
   MAP.build(c);
   var stats = c.finish();
+  c.realism();                                                            // 寫實細節：石材、地磚、屋瓦、岩層的凹凸與粗糙度、水波
   stats.buildMs = Math.round(performance.now() - t0b);
   var phys = c.phys;
   // 反射：金色、玻璃、水面會映出天空（材質依種類設定反射強度）
@@ -128,20 +131,21 @@
   var FX = MW.createFX({ THREE: THREE, scene: scene, camera: camera, renderer: renderer, ctx: c, quality: Q, phone: phone });
   if (Q === "high" || Q === "ultra") {
     var EX = window.WORLD_THREE_EXAMPLES || "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/";
-    ["shaders/CopyShader.js", "shaders/LuminosityHighPassShader.js", "shaders/BokehShader.js", "postprocessing/EffectComposer.js", "postprocessing/RenderPass.js", "postprocessing/ShaderPass.js", "postprocessing/UnrealBloomPass.js", "postprocessing/BokehPass.js"]
+    ["shaders/CopyShader.js", "shaders/LuminosityHighPassShader.js", "shaders/BokehShader.js", "shaders/SSAOShader.js", "math/SimplexNoise.js", "postprocessing/EffectComposer.js", "postprocessing/RenderPass.js", "postprocessing/ShaderPass.js", "postprocessing/UnrealBloomPass.js", "postprocessing/BokehPass.js", "postprocessing/SSAOPass.js"]
       .reduce(function (p, f) { return p.then(function () { return loadScript(EX + f); }); }, Promise.resolve())
       .then(function () {
         var W = renderer.domElement.clientWidth || innerWidth, H = renderer.domElement.clientHeight || innerHeight;
         var rt = new THREE.WebGLRenderTarget(W, H, { type: renderer.capabilities.isWebGL2 ? THREE.HalfFloatType : THREE.UnsignedByteType });
         var comp = new THREE.EffectComposer(renderer, rt);
-        comp.addPass(new THREE.RenderPass(scene, camera));
+        // 環境光遮蔽（角落、牆腳、樹下的柔和陰影）；它自己會畫一次場景，所以取代一般的 RenderPass
+        var ssao = new THREE.SSAOPass(scene, camera, W, H); ssao.kernelRadius = 0.9; ssao.minDistance = 0.0002; ssao.maxDistance = 0.006; comp.addPass(ssao);
         // 螢幕光束 → 景深 → 柔光暈 → 手繪濾鏡 → 電影調色（線性 → sRGB）
         var god = new THREE.ShaderPass(FX.godRaysShader); comp.addPass(god);
         var bokeh = new THREE.BokehPass(scene, camera, { focus: 7, aperture: 0.00002, maxblur: 0.0028, width: W, height: H }); comp.addPass(bokeh);
         var bloom = new THREE.UnrealBloomPass(new THREE.Vector2(W, H), todCur.bloom, 0.55, todCur.thr); comp.addPass(bloom);
-        var paint = new THREE.ShaderPass(FX.paintShader); comp.addPass(paint);
+        var paint = new THREE.ShaderPass(FX.paintShader); paint.enabled = false;           // 精緻半寫實：不用手繪濾鏡
         var grade = new THREE.ShaderPass(FX.gradeShader); comp.addPass(grade);
-        POST = { comp: comp, bloom: bloom, grade: grade, god: god, bokeh: bokeh, paint: paint };
+        POST = { comp: comp, bloom: bloom, grade: grade, god: god, bokeh: bokeh, paint: paint, ssao: ssao };
         resize(); applyTod(todCur);
       })
       .catch(function (e) { console.warn("柔光暈載入失敗，改用一般畫面", e); });
@@ -330,8 +334,7 @@
     if (c.lampMat) c.lampMat.size = (1.6 + c.glow * 0.7) * (0.6 + 0.4 * F.halo);
     if (!POST) return;
     POST.bloom.strength = T.bloom * (0.35 + 0.65 * F.rays);
-    var g = POST.grade.uniforms; g.sat.value = 1 + (T.sat - 1) * F.grade; g.vig.value = 0.38 * F.grade; g.grain.value = 0.028 * F.grade; g.time.value = t;
-    POST.paint.uniforms.k.value = 0.55 * F.grade;
+    var g = POST.grade.uniforms; g.sat.value = 1 + (T.sat - 1) * 0.6 * F.grade; g.vig.value = 0.3 * F.grade; g.grain.value = 0.012 * F.grade; g.time.value = t;
     _sv.copy(camera.position).addScaledVector(SUN, 500).project(camera);
     var on = _sv.z < 1 && Math.abs(_sv.x) < 1.3 && Math.abs(_sv.y) < 1.3 ? 1 : 0;
     POST.god.uniforms.sun.value.set(_sv.x * 0.5 + 0.5, _sv.y * 0.5 + 0.5); POST.god.uniforms.k.value = on * F.rays * day * (1 + 0.3 * T.dusk);

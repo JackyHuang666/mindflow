@@ -141,18 +141,21 @@
     var THREE = this.THREE, out = [];
     this.groups.forEach(function (g) {
       var n = 0; g.parts.forEach(function (p) { n += p.attributes.position.count; });
-      var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), o = 0;
+      var hasCol = g.parts.some(function (p) { return !!p.attributes.color; });
+      var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = hasCol ? new Float32Array(n * 3).fill(1) : null, o = 0;
       g.parts.forEach(function (p) {
         var c = p.attributes.position.count;
         pos.set(p.attributes.position.array, o * 3);
         if (p.attributes.normal) nor.set(p.attributes.normal.array, o * 3);
         if (p.attributes.uv) uv.set(p.attributes.uv.array, o * 2);
+        if (col && p.attributes.color) col.set(p.attributes.color.array, o * 3);
         o += c; p.dispose();
       });
       var geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
       geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      if (col) geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
       geo.computeBoundingSphere();
       var mesh = new THREE.Mesh(geo, g.mat); mesh.castShadow = g.cast; mesh.receiveShadow = g.receive; mesh.matrixAutoUpdate = false;
       parent.add(mesh); out.push(mesh);
@@ -186,8 +189,8 @@
           if (T.art.marble) { for (var mx = 0; mx < W; mx += 256) for (var my = 0; my < H; my += 256) c.drawImage(T.art.marble, mx, my, 256, 256); c.fillStyle = "rgba(246,238,226,.45)"; c.fillRect(0, 0, W, H); }
           else noise(c, W, H, 3000, 0.25, ["#ffffff", "#e2d5c0", "#d8cbb6"], 3, 6);
           var cx = W / 2, cy = H / 2; c.lineWidth = 3;
-          for (var r = 60; r < W / 2; r += 64) { c.strokeStyle = "rgba(160,140,110,.35)"; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); }
-          for (var k = 0; k < 48; k++) { var a = k / 48 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60); c.lineTo(cx + Math.cos(a) * W / 2, cy + Math.sin(a) * W / 2); c.stroke(); }
+          if (!T.art.d_floor) for (var r = 60; r < W / 2; r += 64) { c.strokeStyle = "rgba(160,140,110,.35)"; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); }
+          if (!T.art.d_floor) for (var k = 0; k < 48; k++) { var a = k / 48 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60); c.lineTo(cx + Math.cos(a) * W / 2, cy + Math.sin(a) * W / 2); c.stroke(); }
           c.strokeStyle = "#d8a948"; c.lineWidth = 8;
           [190, 300, 470].forEach(function (rr) { c.beginPath(); c.arc(cx, cy, rr, 0, 7); c.stroke(); });
           c.lineWidth = 4; for (var j = 0; j < 12; j++) { var b = j / 12 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(b) * 190, cy + Math.sin(b) * 190); c.lineTo(cx + Math.cos(b) * 300, cy + Math.sin(b) * 300); c.stroke(); }
@@ -197,7 +200,7 @@
         return canvasTex("road", 256, 256, function (c, W, H) {
           c.fillStyle = "#ece2d2"; c.fillRect(0, 0, W, H);
           var r = rng(11);
-          for (var y = 0; y < H; y += 32) for (var x = (y / 32) % 2 ? -32 : 0; x < W; x += 64) {
+          if (!T.art.d_floor) for (var y = 0; y < H; y += 32) for (var x = (y / 32) % 2 ? -32 : 0; x < W; x += 64) {
             var l = 222 + (r() * 22 | 0); c.fillStyle = "rgb(" + (l + 8) + "," + l + "," + (l - 14) + ")"; c.fillRect(x + 2, y + 2, 60, 28);
           }
           if (T.art.marble) { c.globalAlpha = 0.35; c.drawImage(T.art.marble, 0, 0, W, H); c.globalAlpha = 1; }
@@ -357,6 +360,65 @@
   };
   P.lin = function (hex) { return new this.THREE.Color(hex).convertSRGBToLinear(); };
 
+  /* ---------------- 材質強化：世界座標細節（明暗、凹凸、粗糙度）、雲影、隨風擺動 ----------------
+   同一個材質可以疊加多種強化；每種組合有自己的著色器快取鍵（three r128 預設用 onBeforeCompile 原始碼當快取鍵，
+   不設定的話不同強化的材質會共用錯的著色器）。 */
+  P.dataTex = function (key, rx) {
+    var img = this.art[key]; if (!img) return null;
+    var k = "data_" + key; if (this.mats[k]) return this.mats[k];
+    var THREE = this.THREE, t = new THREE.Texture(img); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.opt.aniso || 1;
+    if (rx) t.repeat.set(rx, rx);
+    return (this.mats[k] = t);
+  };
+  P.enhance = function (m, feat) {
+    if (!m || !m.isMaterial) return;
+    var f = m.userData.feat || (m.userData.feat = {}); Object.keys(feat).forEach(function (k) { f[k] = feat[k]; });
+    var U = this.sharedU || (this.sharedU = { uTime: { value: 0 }, uSway: { value: 1 }, uCloudK: { value: 0 }, uCloudT: { value: 0 } });
+    m.extensions = m.extensions || {}; m.extensions.derivatives = true;
+    var key = "mfx|" + (f.detail ? f.detail.tex.uuid + ":" + f.detail.scale + ":" + f.detail.alb + ":" + f.detail.bump + ":" + f.detail.rough : "") + "|" + (f.cloud ? 1 : 0) + "|" + (f.sway || "");
+    m.customProgramCacheKey = function () { return key; };
+    m.onBeforeCompile = function (sh) {
+      sh.uniforms.uTime = U.uTime; sh.uniforms.uSway = U.uSway; sh.uniforms.uCloudK = U.uCloudK; sh.uniforms.uCloudT = U.uCloudT;
+      var V = "uniform float uTime; uniform float uSway; varying vec3 vFxW; varying vec3 vFxN;\n", Fh = "uniform float uCloudK; uniform float uCloudT; varying vec3 vFxW; varying vec3 vFxN;\n" +
+        "float fxH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }" +
+        "float fxN(vec2 p){ vec2 i = floor(p), q = fract(p); q = q * q * (3.0 - 2.0 * q); return mix(mix(fxH(i), fxH(i + vec2(1.0, 0.0)), q.x), mix(fxH(i + vec2(0.0, 1.0)), fxH(i + vec2(1.0, 1.0)), q.x), q.y); }\n";
+      sh.vertexShader = V + sh.vertexShader;
+      var wpos = "vec4 fxw = modelMatrix * vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n fxw = modelMatrix * instanceMatrix * vec4(transformed, 1.0);\n#endif\n";
+      if (f.sway) sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n" + wpos +
+        (f.sway === "grass" ? " float fxk = uSway * 0.12 * transformed.y;" : " float fxk = uSway * (0.05 + 0.03 * sin(fxw.x * 0.13 + fxw.z * 0.07));") +
+        " transformed.x += sin(uTime * 1.7 + fxw.x * 0.6 + fxw.z * 0.4) * fxk; transformed.z += cos(uTime * 1.3 + fxw.z * 0.6 + fxw.x * 0.3) * fxk * 0.8;");
+      sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n {" + wpos + " vFxW = fxw.xyz; }\n vFxN = normalize(mat3(modelMatrix) * objectNormal);");
+      var F = sh.fragmentShader;
+      if (f.detail) {
+        sh.uniforms.uDTex = { value: f.detail.tex };
+        Fh += "uniform sampler2D uDTex; vec3 fxD = vec3(0.5);" +
+          "vec3 fxTri(vec3 p, vec3 n){ vec3 b = pow(abs(n), vec3(4.0)); b /= (b.x + b.y + b.z); return texture2D(uDTex, p.zy).rgb * b.x + texture2D(uDTex, p.xz).rgb * b.y + texture2D(uDTex, p.xy).rgb * b.z; }" +
+          "vec3 fxBump(vec3 sp, vec3 sn, vec2 dH){ vec3 sx = dFdx(sp), sy = dFdy(sp); vec3 r1 = cross(sy, sn), r2 = cross(sn, sx); float det = dot(sx, r1) * (gl_FrontFacing ? 1.0 : -1.0); return normalize(abs(det) * sn - sign(det) * (dH.x * r1 + dH.y * r2)); }\n";
+        var D = f.detail, sc = (+D.scale).toFixed(4);
+        F = F.replace("#include <map_fragment>", "#include <map_fragment>\n fxD = fxTri(vFxW * " + sc + ", normalize(vFxN)); diffuseColor.rgb *= mix(1.0, fxD.r * 1.12, " + (+D.alb).toFixed(3) + ");");
+        if (F.indexOf("#include <roughnessmap_fragment>") >= 0) F = F.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * mix(1.0, 0.55 + fxD.b * 0.9, " + (+D.rough).toFixed(3) + "), 0.04, 1.0);");
+        F = F.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = fxBump(-vViewPosition, normal, vec2(dFdx(fxD.g), dFdy(fxD.g)) * " + (+D.bump).toFixed(3) + ");");
+      }
+      if (f.cloud) F = F.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n vec2 fxq = vFxW.xz * 0.022 + vec2(uCloudT * 0.012, uCloudT * 0.007); float fxc = smoothstep(0.5, 0.78, fxN(fxq) * 0.65 + fxN(fxq * 2.3) * 0.35); gl_FragColor.rgb *= 1.0 - uCloudK * fxc;");
+      sh.fragmentShader = Fh + F;
+    };
+    m.needsUpdate = true;
+  };
+  /** 依畫質套用寫實細節（地圖建完後呼叫一次） */
+  P.realism = function () {
+    if (this.low) return;
+    var self = this, d = function (k, tex, scale, alb, bump, rough) { var m = self.mats[k], t = self.dataTex(tex); if (m && m.isMaterial && t) self.enhance(m, { detail: { tex: t, scale: scale, alb: alb, bump: bump, rough: rough } }); };
+    var hiQ = this.q === "high" || this.q === "ultra", B = hiQ ? 1 : 0.7;
+    d("stone", "d_wall", 0.5, 0.22, 0.7 * B, 0.5); d("stoneDark", "d_wall", 0.5, 0.3, 0.9 * B, 0.5);
+    d("pave", "d_floor", 0.5, 0.45, 0.8 * B, 0.8); d("road", "d_floor", 0.5, 0.45, 0.8 * B, 0.8);
+    Object.keys(this.mats).forEach(function (k) { if (/^(road\d|bridgeDeck)/.test(k)) d(k, "d_floor", 0.5, 0.45, 0.8 * B, 0.8); if (/^win(Cyan|Warm|Violet)/.test(k)) d(k, "d_wall", 0.5, 0.25, 1.0 * B, 0.5); });
+    ["goldRoof", "violetRoof", "blueRoof"].forEach(function (k) { d(k, "d_roof", 0.9, 0.45, 1.6 * B, 0.7); });
+    ["rock", "rockDark", "earth"].forEach(function (k) { d(k, "d_rock", 0.16, 0.55, 2.2 * B, 0.6); });
+    d("trunk", "d_rock", 1.6, 0.5, 1.4 * B, 0.5); d("worldTrunk", "d_rock", 0.6, 0.35, 1.6 * B, 0.5);
+    // 水面：波紋法線＋天空反射
+    var wn = this.dataTex("n_water", 3), w = this.mats.water;
+    if (wn && w) { w.normalMap = wn; w.normalScale.set(0.5, 0.5); w.roughness = 0.04; w.metalness = 0.35; w.needsUpdate = true; this.anims.push(function (t) { wn.offset.set(t * 0.02, t * 0.013); }); }
+  };
   /** 共用材質（同一個 key 只建立一次） */
   P.mat = function (key) {
     if (this.mats[key]) return this.mats[key];
@@ -386,6 +448,10 @@
       case "pink": m = this.art.blossom ? std({ map: this.artTex("blossom", 2, 2), color: L("#ffffff"), roughness: 0.8, emissive: L("#6a2040"), emissiveIntensity: 0.18 }) : std({ color: L("#f7a6c8"), roughness: 0.75, emissive: L("#6a2040"), emissiveIntensity: 0.18 }); break;
       case "pink2": m = this.art.blossom ? std({ map: this.artTex("blossom", 2, 2), color: L("#ffe6f0"), roughness: 0.8, emissive: L("#6a3048"), emissiveIntensity: 0.18 }) : std({ color: L("#ffd2e6"), roughness: 0.75, emissive: L("#6a3048"), emissiveIntensity: 0.15 }); break;
       case "flower": m = std({ color: L("#ffffff"), roughness: 0.7, emissive: L("#ffffff"), emissiveIntensity: 0.12 }); break;
+      case "leafCard": case "leafCard2": case "leafCardGold": case "leafCardDark": case "petalCard":
+        m = std({ map: this.artTex(key === "petalCard" ? "petals" : "leaves", 1, 1), color: L({ leafCard: "#ffffff", leafCard2: "#e2f5a8", leafCardGold: "#f6eb9a", leafCardDark: "#9cc488", petalCard: "#ffffff" }[key]),
+          alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75, emissive: L(key === "petalCard" ? "#5a2038" : "#1a3a0e"), emissiveIntensity: 0.22 });
+        m.userData.alphaCard = true; break;
       case "cloud": m = std({ map: this.artTex("cloud", 1, 1), color: L("#ffffff"), roughness: 1, emissive: L("#ffffff"), emissiveIntensity: 0.32, emissiveMap: this.artTex("cloud", 1, 1) }); break;
       case "glass": m = glow(std({ color: L("#d6f2ff"), metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.3, depthWrite: false, emissive: L("#7fd3ff"), emissiveIntensity: 0.22, side: THREE.DoubleSide }), 0.22); break;
       case "glassViolet": m = glow(std({ color: L("#e2d2ff"), metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.42, depthWrite: false, emissive: L("#a06cf5"), emissiveIntensity: 0.4, side: THREE.DoubleSide }), 0.4); break;
@@ -426,6 +492,7 @@
   P.island = function (o) {
     var THREE = this.THREE, r = o.r, h = o.h, R = r + (o.rim == null ? 1.6 : o.rim), sx = o.sx || 1, sz = o.sz || 1, self = this;
     var reg = o.walk === false ? null : this.phys.addCircle(o.x, o.z, r, h, o.tag);
+    if (o.grass === true || (o.walk !== false && o.grass !== false)) (this.grassAreas || (this.grassAreas = [])).push({ x: o.x, z: o.z, R: r + (o.rim == null ? 1.6 : o.rim) - 0.25, sx: o.sx, sz: o.sz, h: h - (o.grassDrop || 0.04), top: h, pave: o.pave || 0 });
     // 草地頂面
     var top = this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; });
     this.put(top, "grass", o.x, h - (o.grassDrop || 0.04), o.z, 0, R * sx, 1, R * sz, { cast: false });
@@ -565,26 +632,90 @@
       return g;
     });
   };
+  /** 葉片卡群：在橢球殼上隨機擺放的葉片小方塊，法線朝外（葉叢受光柔和、不會一片亮一片暗） */
+  P.cardCluster = function (variant, n, card, rx, ry, rz) {
+    var THREE = this.THREE, key = "cards" + variant + "_" + n + "_" + card + "_" + rx + ry + rz;
+    return this.geo(key, function () {
+      var r = rng(300 + variant), pos = [], nor = [], uv = [], idx = [], q = new THREE.Quaternion(), e = new THREE.Euler(), u = new THREE.Vector3(), v = new THREE.Vector3(), dir = new THREE.Vector3();
+      for (var i = 0; i < n; i++) {
+        dir.set(r() * 2 - 1, r() * 1.6 - 0.6, r() * 2 - 1).normalize(); var k = 0.55 + r() * 0.45;
+        var cx = dir.x * rx * k, cy = dir.y * ry * k, cz = dir.z * rz * k, sz = card * (0.75 + r() * 0.5);
+        e.set(r() * 6.28, r() * 6.28, r() * 6.28); q.setFromEuler(e); u.set(1, 0, 0).applyQuaternion(q).multiplyScalar(sz / 2); v.set(0, 1, 0).applyQuaternion(q).multiplyScalar(sz / 2);
+        var nn = new THREE.Vector3(cx, cy * 0.7 + 0.25 * ry, cz).normalize(), b = pos.length / 3, fl = r() < 0.5;
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) { pos.push(cx + u.x * c[0] + v.x * c[1], cy + u.y * c[0] + v.y * c[1], cz + u.z * c[0] + v.z * c[1]); nor.push(nn.x, nn.y, nn.z); uv.push(fl ? (1 - c[0]) / 2 : (c[0] + 1) / 2, (c[1] + 1) / 2); });
+        idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      }
+      var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+    });
+  };
   P.tree = function (x, y, z, s, kind, solid) {
-    var THREE = this.THREE, r = this.rand;
+    var THREE = this.THREE, r = this.rand, cards = !!this.art.leaves && !this.low, nC = this.q === "high" || this.q === "ultra" ? 34 : 24;
     s = s || 1; kind = kind || "round";
     if (kind === "cypress") {
       this.cyl("trunk", x, y + 0.4 * s, z, 0.12 * s, 0.16 * s, 0.8 * s, 6);
-      var cone = this.geo("cypress", function () { var g = new THREE.SphereGeometry(1, 12, 10); g.scale(1, 1, 1); var p = g.attributes.position; for (var i = 0; i < p.count; i++) { var yy = p.getY(i), k = Math.pow((1 - yy) / 2, 0.75) * 1.15; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return g; });
-      this.put(cone, "leafDark", x, y + 2.3 * s, z, r() * 3, 0.62 * s, 1.9 * s, 0.62 * s);
+      var cone = this.geo("cypress", function () { var g = new THREE.SphereGeometry(1, 12, 10); var p = g.attributes.position; for (var i = 0; i < p.count; i++) { var yy = p.getY(i), k = Math.pow((1 - yy) / 2, 0.75) * 1.15; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return g; });
+      this.put(cone, "leafDark", x, y + 2.3 * s, z, r() * 3, 0.56 * s, 1.85 * s, 0.56 * s);
+      if (cards) this.put(this.cardCluster((r() * 4) | 0, 16, 0.55, 0.75, 1.9, 0.75), "leafCardDark", x, y + 2.3 * s, z, r() * 6, s, s, s, { cast: true });
     } else {
-      this.cyl("trunk", x, y + 0.9 * s, z, 0.13 * s, 0.24 * s, 1.8 * s, 8);
-      var leafs = kind === "pink" ? ["pink", "pink2", "pink"] : kind === "gold" ? ["leafGold", "leaf2", "leafGold"] : ["leaf", "leaf2", "leaf"];
-      var n = kind === "pink" ? 7 : 6;
-      for (var i = 0; i < n; i++) {
-        var a = i / (n - 1) * 6.28 + r(), top = i === 0, d = top ? 0 : (0.6 + r() * 0.25) * s, sc = (top ? 1.05 : 0.68 + r() * 0.2) * s;
-        this.put(this.puff(i % 4), leafs[i % leafs.length], x + Math.cos(a) * d, y + (top ? 2.55 : 1.95 + r() * 0.5) * s, z + Math.sin(a) * d, r() * 6, sc, sc * 0.85, sc);
+      // 樹幹（略微傾斜）＋三根分枝
+      var lean = (r() - 0.5) * 0.12, la = r() * 6.28;
+      this.put(this.geo("trunkTaper", function () { return new THREE.CylinderGeometry(0.1, 0.2, 1, 8); }), "trunk", x, y + 0.95 * s, z, la, s, 1.9 * s, s, null, lean);
+      for (var bi = 0; bi < 3; bi++) {
+        var ba = la + bi * 2.1 + r() * 0.5, tilt = 0.7 + r() * 0.35;
+        this.put(this.geo("branch", function () { var g = new THREE.CylinderGeometry(0.045, 0.085, 1, 6); g.translate(0, 0.5, 0); return g; }), "trunk", x + Math.sin(ba) * 0.05 * s, y + 1.55 * s, z + Math.cos(ba) * 0.05 * s, ba, s, (0.9 + r() * 0.3) * s, s, null, tilt);
+      }
+      var leafs = kind === "pink" ? ["pink", "pink2"] : kind === "gold" ? ["leafGold", "leaf2"] : ["leafDark", "leaf"];
+      var cardM = kind === "pink" ? "petalCard" : kind === "gold" ? "leafCardGold" : (r() < 0.5 ? "leafCard" : "leafCard2");
+      if (cards) {
+        // 內層較暗的葉團（填滿空隙）＋外層一片片葉子
+        this.put(this.puff((r() * 4) | 0), leafs[0], x, y + 2.45 * s, z, r() * 6, 0.95 * s, 0.75 * s, 0.95 * s, { cast: false });
+        this.put(kind === "pink" ? this.cardCluster((r() * 4) | 0, nC + 14, 0.46, 1.25, 0.95, 1.25) : this.cardCluster((r() * 4) | 0, nC, 0.62, 1.3, 1.0, 1.3), cardM, x, y + 2.45 * s, z, r() * 6, s, s, s);
+        if (kind !== "pink") this.put(this.cardCluster(4 + ((r() * 3) | 0), 12, 0.5, 0.8, 0.6, 0.8), cardM, x + (r() - 0.5) * 0.8 * s, y + 3.1 * s, z + (r() - 0.5) * 0.8 * s, r() * 6, s, s, s);
+      } else {
+        var n = kind === "pink" ? 7 : 6, lf = kind === "pink" ? ["pink", "pink2", "pink"] : kind === "gold" ? ["leafGold", "leaf2", "leafGold"] : ["leaf", "leaf2", "leaf"];
+        for (var i = 0; i < n; i++) {
+          var a = i / (n - 1) * 6.28 + r(), top = i === 0, d = top ? 0 : (0.6 + r() * 0.25) * s, sc = (top ? 1.05 : 0.68 + r() * 0.2) * s;
+          this.put(this.puff(i % 4), lf[i % lf.length], x + Math.cos(a) * d, y + (top ? 2.55 : 1.95 + r() * 0.5) * s, z + Math.sin(a) * d, r() * 6, sc, sc * 0.85, sc);
+        }
       }
       if (kind === "pink") (this.pinkTrees || (this.pinkTrees = [])).push([x, y + 2.3 * s, z, s]);
       else (this.trees || (this.trees = [])).push([x, y + 2.3 * s, z, s]);
       if (kind === "pink" && !this.low) for (var f = 0; f < 6; f++) { var af = r() * 6.28; this.put(this.geo("dot", function () { return new THREE.IcosahedronGeometry(0.12, 0); }), "pink2", x + Math.cos(af) * (0.6 + r() * 1.2) * s, y + 0.06, z + Math.sin(af) * (0.6 + r() * 1.2) * s, 0, 1.2, 0.3, 1.2, { cast: false }); }
     }
     if (solid) this.phys.addCircleObstacle(x, z, 0.32 * s, y, y + 2.5 * s);
+  };
+  /** 立體小草（InstancedMesh）：長在浮島草地上，避開石板、步道、建築 */
+  P.grassField = function () {
+    var THREE = this.THREE, n = { low: 0, mid: this.phone ? 4000 : 5500, high: 16000, ultra: 22000 }[this.q] || 0; if (!n || !this.grassAreas) return;
+    var blade = (function () {
+      var pos = [], col = [], idx = [], base = new THREE.Color(0x2f6a1e), tip = new THREE.Color(0xbfe27a);
+      for (var b = 0; b < 4; b++) {
+        var a = b / 4 * Math.PI + 0.3, ca = Math.cos(a), sa = Math.sin(a), h = 0.26 + (b % 2) * 0.1, bend = 0.06 + b * 0.02, k = pos.length / 3;
+        [[-0.016, 0, 0], [0.016, 0, 0], [0.009, h * 0.55, bend * 0.4], [-0.009, h * 0.55, bend * 0.4], [0, h, bend]].forEach(function (p) { pos.push(p[0] * ca - p[2] * sa, p[1], p[0] * sa + p[2] * ca); var c = base.clone().lerp(tip, p[1] / h); col.push(c.r, c.g, c.b); });
+        idx.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 3, k + 2, k + 4);
+      }
+      var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map(function (v, i) { return i % 3 === 1 ? 1 : 0; }), 3)); return g;   // 法線朝上：草地受光一致
+    })();
+    var mat = this.grassMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, emissive: this.lin("#1a3a0a"), emissiveIntensity: 0.2 });
+    var areas = this.grassAreas, tot = 0; areas.forEach(function (a) { a.w = a.R * a.R * (a.sx || 1) * (a.sz || 1); tot += a.w; });
+    var mesh = new THREE.InstancedMesh(blade, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), r = rng(808), ph = this.phys, cnt = 0, cl = new THREE.Color();
+    var skip = function (x, z, a) {
+      var dx = x - a.x, dz = z - a.z; if (a.pave && dx * dx + dz * dz < (a.pave + 0.25) * (a.pave + 0.25)) return true;
+      for (var i = 0; i < ph.regions.length; i++) { var g = ph.regions[i]; if (g.type === "circle" && g.tag !== "plaza" && Math.abs(g.h - a.top) < 0.01) continue; if (ph.heightIn(g, x, z, -0.2) != null) return true; }
+      return ph.blocked(x, z, null, 0.15);
+    };
+    areas.forEach(function (a) {
+      var k = Math.round(n * a.w / tot), tries = 0, made = 0;
+      while (made < k && tries++ < k * 6 && cnt < n) {
+        var ang = r() * 6.28, rad = Math.sqrt(r()) * a.R * 0.97, x = a.x + Math.cos(ang) * rad * (a.sx || 1), z = a.z + Math.sin(ang) * rad * (a.sz || 1);
+        if (skip(x, z, a)) continue;
+        var sc = 0.6 + r() * 0.6; e.set(0, r() * 6.28, (r() - 0.5) * 0.2); q.setFromEuler(e);
+        m4.compose(new THREE.Vector3(x, a.h - 0.02, z), q, new THREE.Vector3(sc, sc * (0.8 + r() * 0.5), sc)); mesh.setMatrixAt(cnt, m4);
+        cl.setHSL(0.24 + r() * 0.06, 0.55, 0.45 + r() * 0.2); mesh.setColorAt(cnt, cl); cnt++; made++;
+      }
+    });
+    mesh.count = cnt; mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false; this.live.add(mesh); this.grass = mesh;
   };
   P.bush = function (x, y, z, s, matKey) {
     var r = this.rand;
@@ -737,7 +868,7 @@
     o = o || {};
     var THREE = this.THREE, self = this, L = this.lin.bind(this), r = rng(o.seed || 77);
     var U = { top: { value: L("#1f6fe0") }, mid: { value: L("#6fb6ff") }, hor: { value: L("#e6f4ff") }, sunCol: { value: L("#fff2d0") }, sunDir: { value: new THREE.Vector3(-0.35, 0.55, -0.75).normalize() }, stars: { value: 0 }, sunSize: { value: 1 } };
-    var sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), new THREE.ShaderMaterial({
+    var sky = new THREE.Mesh(new THREE.SphereGeometry(720, 48, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U,
       vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
       fragmentShader: [
@@ -746,6 +877,7 @@
         "void main(){",
         "  vec3 d = normalize(vP); float h = d.y;",
         "  vec3 c = h > 0.12 ? mix(mid, top, smoothstep(0.12, 0.8, h)) : mix(hor, mid, smoothstep(-0.08, 0.12, h));",
+        "  c = mix(c, hor * 1.04, exp(-abs(h) * 14.0) * 0.55);",                 // 地平線的空氣霧化
         "  float s = max(dot(d, normalize(sunDir)), 0.0);",
         "  c += sunCol * (smoothstep(0.9993 - 0.0006 * sunSize, 0.9997, s) * 2.2 + pow(s, 80.0) * 0.6 + pow(s, 7.0) * 0.22 + pow(s, 2.0) * 0.06 * (1.0 - h));",
         "  if (stars > 0.0 && h > 0.0) { vec2 g = vec2(atan(d.z, d.x) * 180.0, h * 260.0); vec2 id = floor(g); float st = step(0.985, h21(id)) * h21(id + 7.0); vec2 f = fract(g) - 0.5; c += vec3(0.9, 0.95, 1.0) * st * smoothstep(0.35, 0.0, length(f)) * stars * 1.6 * smoothstep(0.0, 0.25, h); }",
@@ -774,9 +906,28 @@
     if (this.art.cloudSprite) { cloudTex = new THREE.Texture(this.art.cloudSprite); cloudTex.needsUpdate = true; cloudTex.encoding = THREE.sRGBEncoding; }
     var nC = this.low ? 8 : this.phone ? 16 : 26, cm = this.spriteMat("cloud", "#ffffff", 0.92, cloudTex);
     for (var k = 0; k < nC; k++) { var a3 = r() * Math.PI * 2, d3 = 60 + r() * 260, sc3 = 18 + r() * 40, cl = new THREE.Sprite(cm); cl.position.set(Math.cos(a3) * d3, -20 + r() * 12, Math.sin(a3) * d3); cl.scale.set(sc3, sc3 * 0.45, 1); this.live.add(cl); }
+    // 低空霧帶：浮島之間緩慢飄移的薄霧（空氣透視、層次感）
+    if (!this.low && this.art.cloudSprite) {
+      var mt = new THREE.Texture(this.art.cloudSprite); mt.needsUpdate = true; mt.encoding = THREE.sRGBEncoding;
+      var mm2 = new THREE.MeshBasicMaterial({ map: mt, color: L("#ffffff"), transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide, fog: true }); this.mistMat = mm2;
+      var mists = [];
+      for (var mi = 0; mi < (this.phone ? 10 : 18); mi++) {
+        var ma = r() * 6.28, md = 18 + r() * 60, ms = 26 + r() * 30, mp = new THREE.Mesh(new THREE.PlaneGeometry(ms, ms * 0.68), mm2);
+        mp.rotation.x = -Math.PI / 2; mp.rotation.z = r() * 6.28; mp.position.set(Math.cos(ma) * md, -6 - r() * 10, Math.sin(ma) * md - 8); mp.userData.v = 0.3 + r() * 0.4; mp.renderOrder = 1; this.live.add(mp); mists.push(mp);
+      }
+      this.anims.push(function (t, dt) { mists.forEach(function (m) { m.position.x += m.userData.v * (dt || 0.016); if (m.position.x > 90) m.position.x = -90; }); });
+    }
     // 遠山（淡藍、受天空顏色影響）
-    var mtnA = new THREE.MeshBasicMaterial({ color: L("#9dbbe6"), fog: false }), mtnB = new THREE.MeshBasicMaterial({ color: L("#c3d8f2"), fog: false }); this.mtnMats = [mtnA, mtnB];
-    var cone = new THREE.ConeGeometry(1, 1, 7);
+    // 遠山：有稜線起伏、山腳隱入霧中（頂點顏色由上到下變淡）
+    var mtnA = new THREE.MeshBasicMaterial({ color: L("#9dbbe6"), fog: false, vertexColors: true }), mtnB = new THREE.MeshBasicMaterial({ color: L("#c3d8f2"), fog: false, vertexColors: true }); this.mtnMats = [mtnA, mtnB];
+    var cone = (function () {
+      var g = new THREE.ConeGeometry(1, 1, 14, 6), p = g.attributes.position, col = [], rr = rng(61);
+      for (var i = 0; i < p.count; i++) {
+        var y = p.getY(i) + 0.5, a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + (Math.sin(a * 3 + y * 5) * 0.18 + (rr() - 0.5) * 0.16) * (1 - y);
+        p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); var sh = 0.82 + 0.18 * Math.max(0, Math.cos(a - 2.2)) ; var t = 0.78 + 0.22 * y; col.push(t * sh, t * sh, t * (0.9 + 0.1 * sh));
+      }
+      g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+    })();
     for (var m = 0; m < 34; m++) {
       var am = m / 34 * Math.PI * 2 + r() * 0.15, dm = 380 + r() * 120, hm = 50 + r() * 120, wm = 40 + r() * 50;
       var mm = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(am) * dm, -40 + hm / 2, Math.sin(am) * dm), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(wm, hm, wm));
@@ -819,6 +970,7 @@
     Object.keys(this.mats).forEach(function (k) { if (k.indexOf("sprcloud") === 0) self.mats[k].color.copy(T.cloud); });
     if (this.mtnMats) { this.mtnMats[0].color.copy(T.mtn).multiplyScalar(0.85); this.mtnMats[1].color.copy(T.mtn); }
     if (this.fallMat) this.fallMat.color.copy(T.fall);
+    if (this.mistMat) this.mistMat.color.copy(T.cloud);
     var g = T.glow; this.glow = g;
     this.glowables.forEach(function (q) {
       if (q.kind === "emissive") q.m.emissiveIntensity = q.base * g;
@@ -842,7 +994,10 @@
   P.finish = function () {
     this.railJobs.forEach(function (f) { f(); }); this.railJobs = [];
     this._lampGlows();
+    this.grassField();
     this.meshes = this.batch.build(this.root);
+    var THREE = this.THREE;
+    this.meshes.forEach(function (m) { if (m.material.userData.alphaCard) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.material.map, alphaTest: 0.45 }); });
     var tris = 0; this.meshes.forEach(function (m) { tris += m.geometry.attributes.position.count / 3; });
     this.stats = { staticMeshes: this.meshes.length, staticTris: Math.round(tris), materials: Object.keys(this.mats).length };
     return this.stats;
