@@ -1,6 +1,6 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261129-150137"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261129-150749"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
-<script src="diag.js?v=6"></script>
+<script src="diag.js?v=7"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -5499,7 +5499,10 @@
   function stageBg(on) { document.getElementById("stage").style.backgroundImage = on ? 'url("' + srcFor(scene) + '")' : "none"; }
   stageBg(true);
   // 無 3D 安全模式（v129）：上次一打開就當機（顯示卡卡死）或網址 ?safe=1 時，完全不建立 3D，改用靜態畫面
-  if ((window.MF_SAFE || 0) >= 3 && window.MF_TEST !== "main") return fallback("<b>🛡️ 安全模式：先不使用 3D 畫面</b><br>這台電腦上次開啟 3D 時停止回應，所以先用靜態畫面顯示，遊戲功能都可以正常使用。<br>" +
+  // 輕量 3D（v131）：只用一個簡單的著色器畫場景圖（保留鏡頭、村莊路牌、時段色調），不編譯霧氣、光暈、後製等複雜著色器
+  //   給讓顯示卡驅動卡死的電腦使用（例：AMD Radeon 0x15BF 內建顯示卡）。?test=lite 測試
+  var LITE = window.MF_TEST === "lite" || window.MF_LITE === true;
+  if ((window.MF_SAFE || 0) >= 3 && window.MF_TEST !== "main" && !LITE) return fallback("<b>🛡️ 安全模式：先不使用 3D 畫面</b><br>這台電腦上次開啟 3D 時停止回應，所以先用靜態畫面顯示，遊戲功能都可以正常使用。<br>" +
     '<button type="button" onclick="try{MFDiag.setSafe(0)}catch(e){}location.replace(location.pathname)" style="margin-top:8px;padding:6px 14px;border-radius:999px;border:0;background:#f4cf73;color:#3a2a00;font:inherit;font-weight:700;cursor:pointer">嘗試開啟 3D</button>');
   var gl = canvas.getContext("webgl", { antialias: false, alpha: false, failIfMajorPerformanceCaveat: false }) || canvas.getContext("experimental-webgl", { antialias: false, alpha: false });
   if (!gl) return fallback("<b>這個瀏覽器的 3D 繪圖（WebGL）目前無法使用</b>，先以靜態畫面顯示。<br>請到瀏覽器設定開啟「使用圖形加速／硬體加速」後重新開啟，或改用最新版 Chrome、Edge。");
@@ -5841,7 +5844,15 @@
     return { p: pr, u: u };
   }
   var P = {};
+  var LITE_F = "precision highp float; uniform sampler2D uImg; uniform float uDusk, uNight, uBright, uContrast, uSat; varying vec2 vImg; varying vec3 vDir; const vec2 IMG = vec2(1280.0, 720.0);" +
+    "void main(){ vec2 p = vImg; bool o = p.x < 0.0 || p.y < 0.0 || p.x > IMG.x || p.y > IMG.y;" +
+    " vec2 m = clamp(vec2(p.x < 0.0 ? -p.x : (p.x > IMG.x ? 2.0 * IMG.x - p.x : p.x), p.y < 0.0 ? -p.y : (p.y > IMG.y ? 2.0 * IMG.y - p.y : p.y)), vec2(0.0), IMG);" +
+    " vec3 c = o ? texture2D(uImg, m / IMG, 4.0).rgb * 0.9 + 0.08 : texture2D(uImg, m / IMG).rgb;" +
+    " c = mix(c, c * vec3(1.06, 0.9, 0.78), uDusk * 0.45); c = mix(c, c * vec3(0.36, 0.42, 0.7), uNight * 0.8);" +
+    " c *= uBright; c = (c - 0.5) * uContrast + 0.5; float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, uSat);" +
+    " gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }";
   function makeProgs() {
+    if (LITE) { P.lite = program(MAIN_V, LITE_F, ["uMVP", "uImg", "uDusk", "uNight", "uBright", "uContrast", "uSat"]); return; }
     P.fog = program(FULL_V, FOG_F, ["uTime", "uDusk", "uNight", "uYaw", "uFQ", "uHalf", "uF", "uR", "uU", "uTh", "uAspect"]);
     P.main = program(MAIN_V, MAIN_F, ["uTime", "uDusk", "uNight", "uMVP", "uImg", "uTexel", "uHalo", "uSpark", "uWater", "uLife", "uRays", "uSun", "uLamp", "uLampC", "uSettle", "uMain", "uPulse", "uPetal", "uCenter", "uYaw", "uFQ", "uFow", "uReveal"]);
     P.bird = program(BIRD_V, BIRD_F, ["uMVP", "uBird", "uNight", "uDusk"]);
@@ -6624,6 +6635,19 @@
     stage.style.cursor = hover && !focus && pointers.size === 0 ? "pointer" : "";
     updatePlates();
     if (glLost || !scene.tex) return;
+
+    if (LITE) {   // 輕量 3D：一次畫完直接上畫面
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+      gl.clearColor(0.81, 0.88, 0.95, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(P.lite.p); var lu = P.lite.u;
+      gl.uniformMatrix4fv(lu.uMVP, false, new Float32Array(VP));
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.tex); gl.uniform1i(lu.uImg, 0);
+      gl.uniform1f(lu.uDusk, dusk); gl.uniform1f(lu.uNight, night);
+      gl.uniform1f(lu.uBright, gfx.bright / 100); gl.uniform1f(lu.uContrast, gfx.contrast / 100); gl.uniform1f(lu.uSat, gfx.sat / 100);
+      attrib(P.lite.p, "aPos", mainPosBuf, 3); attrib(P.lite.p, "aImg", mainImgBuf, 2); gl.drawArrays(gl.TRIANGLES, 0, 6); resetAttribs();
+      if (!glChecked && ++glFrames >= 8) { glChecked = true; canvas.classList.add("live"); setTimeout(function () { if (canvas.classList.contains("live")) stageBg(false); }, 800); }
+      return;
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, RT.scene.fb); gl.viewport(0, 0, W, H);
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);

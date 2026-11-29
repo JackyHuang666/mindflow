@@ -116,7 +116,7 @@
   window.MF_SAFE = SAFE.lv || 0;
   // 找出哪一種 3D 讓電腦當機（v130）：?test=main（只開主畫面 3D）／pet（只開寵物 3D）／intro（只播序章影片與粒子）／video（只播序章影片，不加粒子）
   //   測試時其他 3D 都維持安全模式，而且不改變這台裝置存的保護等級
-  var tm = /[?&]test=(main|pet|intro|video)(&|$)/.exec(qs); window.MF_TEST = tm ? tm[1] : "";
+  var tm = /[?&]test=(main|lite|pet|intro|video)(&|$)/.exec(qs); window.MF_TEST = tm ? tm[1] : "";
   if (window.MF_TEST) window.MF_SAFE = 3;
   setTimeout(function () { if (SAFE.lv > 0 && SAFE.lv < 3) { SAFE.lv--; delete SAFE.raised; saveSafe(); crumb("用滿 10 分鐘，省電保護降為第 " + SAFE.lv + " 級"); } }, 600000);
   crumb("開啟頁面" + (SAFE.lv ? "（省電保護第 " + SAFE.lv + " 級）" : ""));
