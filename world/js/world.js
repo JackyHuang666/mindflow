@@ -12,6 +12,7 @@
   var EMBED = QS.get("embed") === "1" && window.parent !== window;
   if (EMBED) d.documentElement.classList.add("embed");
   var MAP = MW.maps[QS.get("map") || "academy-hub"] || MW.maps["academy-hub"];
+  var WS = MAP.scale || 1, FS = WS > 1 ? WS * 0.8 : 1;                        // 地圖比例（地圖放大時霧也要變淡）
   var BASE = window.WORLD_CHAR_BASE || "../character/";
 
   /* ===== 輸入（沿用角色系統：左手搖桿、右手技能；電腦 WASD） ===== */
@@ -37,12 +38,13 @@
   var lin = function (h) { return new THREE.Color(h).convertSRGBToLinear(); };
   var scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(lin(MAP.fog.color), 0.0042);                 // 指數霧：高空雲海的霧氣景深
-  var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 780);
+  var camera = new THREE.PerspectiveCamera(50, 1, WS > 1 ? 0.25 : 0.1, WS > 1 ? 780 * WS * 1.3 : 780);
   var hemi = new THREE.HemisphereLight(lin("#cfe6ff"), lin("#cdb48a"), 0.72); scene.add(hemi);
   var sun = new THREE.DirectionalLight(lin(MAP.sun.color), MAP.sun.intensity), SUN = new THREE.Vector3().fromArray(MAP.sun.dir).normalize();
   sun.castShadow = renderer.shadowMap.enabled;
   var SM = Q === "mid" ? (phone ? 1024 : 2048) : 4096; sun.shadow.mapSize.set(SM, SM);   // 高解析度柔和陰影（PCFSoftShadowMap）
-  (function (c) { c.left = c.bottom = -18; c.right = c.top = 18; c.near = 1; c.far = 120; })(sun.shadow.camera);
+  var SHR = WS > 1 ? 42 : 18, SUND = WS > 1 ? 160 : 50;                      // 陰影範圍（以玩家為中心）
+  (function (c) { c.left = c.bottom = -SHR; c.right = c.top = SHR; c.near = 1; c.far = SUND * 2.6; })(sun.shadow.camera);
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
 
@@ -55,7 +57,7 @@
   // 程式化 PBR 細節貼圖：用 Canvas 在執行時畫出大理石磚紋、石牆、屋瓦、凹凸岩石、金邊雕花、水波法線、葉片（world-tex.js）
   if (Q !== "low" && MW.genTextures) { var GT = MW.genTextures(phone || Q === "mid" ? 256 : 512); Object.keys(GT).forEach(function (k) { if (k !== "ms") art[k] = GT[k]; }); }
   /* ===== 建立地圖 ===== */
-  var c = MW.createContext(THREE, scene, { quality: Q, phone: phone, art: art, aniso: Math.min(4, renderer.capabilities.getMaxAnisotropy()) });
+  var c = MW.createContext(THREE, scene, { quality: Q, phone: phone, art: art, scale: WS, aniso: Math.min(4, renderer.capabilities.getMaxAnisotropy()) });
   var t0b = performance.now();
   MAP.build(c);
   var stats = c.finish();
@@ -75,7 +77,7 @@
     night: { top: "#040a22", mid: "#0f2352", hor: "#29457a", sunCol: "#cfe0ff", sunDir: [0.45, 0.7, -0.45], skySun: [0.4, 0.45, -0.8], sunSize: 1.5, sun: "#9db6ff", sunI: 0.5, hemiS: "#5f78c0", hemiG: "#1a1d33", hemiI: 0.45, fog: "#16294f", near: 70, far: 380, dens: 0.0058, exp: 1.05, glow: 2.4, stars: 1, sea: "#55689a", cloud: "#6b80b2", cloudGlow: 0.22, mtn: "#3b5285", fall: "#bcd6ff", bloom: 0.9, thr: 0.72, sat: 1.1, tint: "#e6eeff", lift: "#00040e", dusk: 0, night: 1 }
   };
   function prep(p) { var o = {}; Object.keys(p).forEach(function (k) { var v = p[k]; o[k] = typeof v === "string" ? lin(v) : Array.isArray(v) ? new THREE.Vector3().fromArray(v).normalize() : v; }); return o; }
-  Object.keys(TOD).forEach(function (k) { TOD[k] = prep(TOD[k]); });
+  Object.keys(TOD).forEach(function (k) { TOD[k].dens /= FS; TOD[k] = prep(TOD[k]); });
   function mixT(a, b, k) { var o = {}; Object.keys(a).forEach(function (n) { var x = a[n], y = b[n]; o[n] = x.isColor ? x.clone().lerp(y, k) : x.isVector3 ? x.clone().lerp(y, k).normalize() : x + (y - x) * k; }); return o; }
   var TIME_KEY = "mf-world-time", TIME_ORDER = ["auto", "day", "dusk", "night"], TIME_LABEL = { auto: "🕒 依時間", day: "☀️ 白天", dusk: "🌇 黃昏", night: "🌙 夜晚" };
   var timeMode = QS.get("time"); if (TIME_ORDER.indexOf(timeMode) < 0) { try { timeMode = localStorage.getItem(TIME_KEY); } catch (e) { timeMode = null; } } if (TIME_ORDER.indexOf(timeMode) < 0) timeMode = "auto";
@@ -142,7 +144,7 @@
         var ssao = null, god = null, bokeh = null, paint = null;
         if (FULL) {
           // 環境光遮蔽（角落、牆腳、樹下的柔和陰影）；它自己會畫一次場景，所以取代一般的 RenderPass
-          ssao = new THREE.SSAOPass(scene, camera, W, H); ssao.kernelRadius = 0.9; ssao.minDistance = 0.0002; ssao.maxDistance = 0.006; comp.addPass(ssao);
+          ssao = new THREE.SSAOPass(scene, camera, W, H); ssao.kernelRadius = 0.9; ssao.minDistance = 0.0002 * 780 / camera.far; ssao.maxDistance = 0.006 * 780 / camera.far; comp.addPass(ssao);
           // 遠處（雲海、天空背景）的深度精度不夠，會出現假的條紋陰影：只在 70 公尺內做環境光遮蔽，越遠越淡
           ssao.ssaoMaterial.fragmentShader = ssao.ssaoMaterial.fragmentShader.replace("gl_FragColor = vec4( vec3( 1.0 - occlusion ), 1.0 );", "gl_FragColor = vec4( vec3( 1.0 - occlusion * (1.0 - smoothstep( 35.0, 70.0, -viewZ )) ), 1.0 );");
           ssao.ssaoMaterial.needsUpdate = true;
@@ -185,8 +187,8 @@
   $("wChar").onclick = function () { if (AI.length < 2) return; charIdx = (charIdx + 1) % AI.length; applyChar(); var q = new URLSearchParams(location.search); q.set("char", AI[charIdx].id); history.replaceState(null, "", "?" + q); };
 
   /* ===== 鏡頭：第三人稱斜後方跟隨；拖曳旋轉（左右＋上下）、滾輪／雙指縮放、避開建築與地形 ===== */
-  var cam = { yaw: 0, pitch: 0.32, dist: 6.5, cur: 6.5, min: 2.2, max: 16, target: new THREE.Vector3(), manualT: 9, pitchD: 0 };
-  var PRESETS = [[3.6, 0.22, "近"], [6.5, 0.32, "中"], [11, 0.5, "遠"]], preset = 1;
+  var cam = { yaw: 0, pitch: 0.32, dist: 6.5, cur: 6.5, min: 2.2, max: WS > 1 ? 70 : 16, target: new THREE.Vector3(), manualT: 9, pitchD: 0 };
+  var PRESETS = [[3.6, 0.22, "近"], [6.5, 0.32, "中"], [11, 0.5, "遠"]].concat(WS > 1 ? [[42, 0.42, "全景"]] : []), preset = 1;
   (function camInput() {
     var ch = input.camHandler, pts = new Map();
     ch.multi = true;                                                     // 讓第二根手指也能落在鏡頭區（雙指縮放）
@@ -215,7 +217,7 @@
     var cp = Math.cos(cam.pitch);
     _dir.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
     // 鏡頭碰撞：從角色往鏡頭方向逐段檢查，碰到建築、浮島或地面就拉近
-    var allow = cam.dist, steps = 22;
+    var allow = cam.dist, steps = cam.dist > 20 ? 44 : 22;
     for (var i = 1; i <= steps; i++) {
       var t = 0.5 + (cam.dist - 0.5) * i / steps;
       _p.copy(cam.target).addScaledVector(_dir, t);
@@ -226,7 +228,7 @@
     camera.position.copy(cam.target).addScaledVector(_dir, cam.cur);
     camera.lookAt(cam.target.x, cam.target.y + 0.12, cam.target.z);
     player.object.visible = cam.cur > 0.9;                                   // 鏡頭被擠到角色身上時暫時隱藏角色
-    sun.position.set(P.x + SUN.x * 50, P.y + SUN.y * 50, P.z + SUN.z * 50); sun.target.position.set(P.x, P.y, P.z);
+    sun.position.set(P.x + SUN.x * SUND, P.y + SUN.y * SUND, P.z + SUN.z * SUND); sun.target.position.set(P.x, P.y, P.z);
   }
   function resize() { var cv = renderer.domElement, W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight; renderer.setSize(W, H, false); if (typeof POST !== "undefined" && POST) { POST.comp.setPixelRatio(renderer.getPixelRatio()); POST.comp.setSize(W, H); if (POST.paint) POST.paint.uniforms.res.value.set(W * renderer.getPixelRatio(), H * renderer.getPixelRatio()); } camera.aspect = W / H; camera.fov = W < H ? 62 : 50; camera.updateProjectionMatrix(); }
   addEventListener("resize", resize); resize();
@@ -320,12 +322,13 @@
     if (!readyFlag) { s.moveX = s.moveY = s.mag = 0; s.actions.length = 0; }
     phys.prev.x = C.pos.x; phys.prev.z = C.pos.z;
     player.update(dt, cam.yaw, s);
-    if (C.pos.y < -20) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點
+    if (C.pos.y < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點
     setActBtn();
     checkPortal();
     if (todK < 1) { todK = Math.min(1, todK + dt / 1.6); var e = todK * todK * (3 - 2 * todK); todCur = mixT(todFrom, todTo, e); applyTod(todCur); if (todK >= 1) envDirty = true; }
     if (envDirty) updateEnv();
     c.update(clockT, dt, camera.position);
+    if (c.grassAround) c.grassAround(C.pos.x, C.pos.z);                       // 大地圖：小草跟著玩家周圍重排
     FX.update(clockT, dt, { fx: FXSET, dusk: todCur.dusk, night: todCur.night, sunDir: SUN });
     effects(clockT);
     if (intro) { if (intro.update(rawDt)) endIntro(); } else updateCamera(dt, false, s.mag > 0.05, s);
@@ -349,7 +352,7 @@
     var on = _sv.z < 1 && Math.abs(_sv.x) < 1.3 && Math.abs(_sv.y) < 1.3 ? 1 : 0;
     POST.god.uniforms.sun.value.set(_sv.x * 0.5 + 0.5, _sv.y * 0.5 + 0.5); POST.god.uniforms.k.value = on * F.rays * day * (1 + 0.3 * T.dusk);
     POST.god.uniforms.col.value.copy(T.sun);
-    var bu = POST.bokeh.uniforms; bu.focus.value = intro ? 40 : camera.position.distanceTo(cam.target); bu.aperture.value = 0.00002 * F.grade;
+    var bu = POST.bokeh.uniforms; bu.focus.value = intro ? 40 * WS : camera.position.distanceTo(cam.target); bu.aperture.value = 0.00002 * F.grade;
   }
 
   /* ===== 進場空拍運鏡（每次開啟播放一次；點一下或按任意鍵略過） ===== */

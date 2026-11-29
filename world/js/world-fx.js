@@ -22,7 +22,7 @@
 
   function createFX(o) {
     var THREE = o.THREE, scene = o.scene, camera = o.camera, renderer = o.renderer, c = o.ctx, Q = o.quality, phone = o.phone, low = Q === "low", hi = Q === "high" || Q === "ultra";
-    var L = function (h) { return new THREE.Color(h).convertSRGBToLinear(); }, R = rng(4242);
+    var L = function (h) { return new THREE.Color(h).convertSRGBToLinear(); }, R = rng(4242), S = c.S || 1, BS = S > 1 ? 2.5 : 1;   // BS：大地圖的鳥群尺寸
     var root = new THREE.Group(); root.name = "FX"; scene.add(root);
     if (!c.sharedU) c.enhance(new THREE.MeshBasicMaterial(), {});   // 建立共用 uniform
     var U = c.sharedU;
@@ -40,17 +40,17 @@
       var pos = new Float32Array(n * 6 * 3), g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       var mat = new THREE.MeshBasicMaterial({ color: L("#2a3344"), side: THREE.DoubleSide, transparent: true, opacity: 0.9, fog: true });
       var mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; root.add(mesh);
-      var B = []; for (var i = 0; i < n; i++) B.push({ ph: R() * 6.28, off: [(R() - 0.5) * 7, (R() - 0.5) * 2.5, (R() - 0.5) * 7], sp: 0.85 + R() * 0.3, fl: 7 + R() * 3 });
+      var B = []; for (var i = 0; i < n; i++) B.push({ ph: R() * 6.28, off: [(R() - 0.5) * 7 * BS, (R() - 0.5) * 2.5 * BS, (R() - 0.5) * 7 * BS], sp: 0.85 + R() * 0.3, fl: 7 + R() * 3 });
       return { mesh: mesh, mat: mat, update: function (t, vis, dusk) {
         mesh.visible = vis > 0.02; if (!mesh.visible) return; mat.opacity = 0.9 * vis; mat.color.copy(L("#2a3344")).lerp(L("#3a2430"), dusk);
-        var cx = Math.cos(t * 0.05) * 38, cz = Math.sin(t * 0.05) * 30 - 10, cy = 24 + Math.sin(t * 0.13) * 4, hd = t * 0.05 + Math.PI / 2;
+        var cx = Math.cos(t * 0.05 / Math.sqrt(S)) * 38 * S * 0.5, cz = Math.sin(t * 0.05 / Math.sqrt(S)) * 30 * S * 0.5 - 10 * S, cy = 24 * (S > 1 ? 2.5 : 1) + Math.sin(t * 0.13) * 4, hd = t * 0.05 / Math.sqrt(S) + Math.PI / 2;
         var fx = Math.cos(hd), fz = Math.sin(hd), k = 0;
         B.forEach(function (b) {
-          var px = cx + b.off[0] + Math.sin(t * 0.3 + b.ph) * 1.2, py = cy + b.off[1] + Math.sin(t * 0.5 + b.ph) * 0.6, pz = cz + b.off[2], fl = Math.sin(t * b.fl + b.ph) * 0.35, sp = 0.55;
+          var px = cx + b.off[0] + Math.sin(t * 0.3 + b.ph) * 1.2 * BS, py = cy + b.off[1] + Math.sin(t * 0.5 + b.ph) * 0.6 * BS, pz = cz + b.off[2], fl = Math.sin(t * b.fl + b.ph) * 0.35 * BS, sp = 0.55 * BS;
           var sx = -fz, sz = fx;                                   // 翅膀方向（垂直飛行方向）
           [-1, 1].forEach(function (sd) {
-            pos[k++] = px + fx * 0.25; pos[k++] = py; pos[k++] = pz + fz * 0.25;
-            pos[k++] = px - fx * 0.15; pos[k++] = py; pos[k++] = pz - fz * 0.15;
+            pos[k++] = px + fx * 0.25 * BS; pos[k++] = py; pos[k++] = pz + fz * 0.25 * BS;
+            pos[k++] = px - fx * 0.15 * BS; pos[k++] = py; pos[k++] = pz - fz * 0.15 * BS;
             pos[k++] = px + sx * sp * sd; pos[k++] = py + fl; pos[k++] = pz + sz * sp * sd;
           });
         });
@@ -118,15 +118,15 @@
     /* ---------- 瀑布水霧粒子：底部翻起的白霧、頂端濺起的水花 ---------- */
     var mist = (function () {
       var F = c.fallsList || []; if (low || !F.length) return null;
-      var per = hi ? 14 : 7, n = F.length * per, P = particles(n, c.tex.glow(), "#ffffff", hi ? 1.6 : 1.3, false), S = [];
-      F.forEach(function (f) { for (var i = 0; i < per; i++) S.push({ f: f, t: R() * 3, top: i < per * 0.25, ox: (R() - 0.5) * f.wd, sp: 0.6 + R() * 0.8 }); });
+      var per = hi ? 14 : 7, n = F.length * per, P = particles(n, c.tex.glow(), "#ffffff", (hi ? 1.6 : 1.3) * (S > 1 ? S * 0.6 : 1), false), Q2 = [];
+      F.forEach(function (f) { for (var i = 0; i < per; i++) Q2.push({ f: f, t: R() * 3, top: i < per * 0.25, ox: (R() - 0.5) * f.wd, sp: 0.6 + R() * 0.8 }); });
       P.m.opacity = 0.55;
       return { update: function (dt, k) {
         P.p.visible = k > 0.02; if (!P.p.visible) return;
-        S.forEach(function (q, i) {
-          q.t += dt * q.sp; if (q.t > 3) q.t -= 3; var u = q.t / 3, f = q.f, cs = Math.cos(f.ang), sn = Math.sin(f.ang), px = f.x + sn * q.ox, pz = f.z - cs * q.ox;
-          if (q.top) { P.pos[i * 3] = px + cs * (0.6 + u * 1.6); P.pos[i * 3 + 1] = f.y + Math.sin(u * Math.PI) * 0.8 - u * 1.2; P.pos[i * 3 + 2] = pz + sn * (0.6 + u * 1.6); }
-          else { P.pos[i * 3] = px + cs * (1.2 + u * 3); P.pos[i * 3 + 1] = f.y - f.len * 0.9 + u * 4; P.pos[i * 3 + 2] = pz + sn * (1.2 + u * 3); }
+        Q2.forEach(function (q, i) {
+          q.t += dt * q.sp; if (q.t > 3) q.t -= 3; var u = q.t / 3, f = q.f, cs = Math.cos(f.ang), sn = Math.sin(f.ang), px = f.x + sn * q.ox, pz = f.z - cs * q.ox, k = Math.max(1, f.wd / 4);
+          if (q.top) { P.pos[i * 3] = px + cs * (0.6 + u * 1.6) * k; P.pos[i * 3 + 1] = f.y + (Math.sin(u * Math.PI) * 0.8 - u * 1.2) * k; P.pos[i * 3 + 2] = pz + sn * (0.6 + u * 1.6) * k; }
+          else { P.pos[i * 3] = px + cs * (1.2 + u * 3) * k; P.pos[i * 3 + 1] = f.y - f.len * 0.9 + u * 4 * k; P.pos[i * 3 + 2] = pz + sn * (1.2 + u * 3) * k; }
         });
         P.g.attributes.position.needsUpdate = true;
       } };
@@ -139,14 +139,14 @@
       var mat = new THREE.MeshBasicMaterial({ map: tex, color: L("#fff2c8"), transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
       var spots = [[0, -6, 9], [-12, 4, 6], [12, -2, 7], [-6, 22, 5], [8, 14, 6], [-30, 4, 6], [28, 4, 6], [0, -30, 10], [32, -42, 8]];
       var list = spots.map(function (s, i) {
-        var m = new THREE.Mesh(new THREE.PlaneGeometry(s[2], 46), mat); m.position.set(s[0], 14, s[1]); m.userData.ph = i * 1.7; root.add(m); return m;
+        var K = S > 1 ? S * 0.6 : 1, m = new THREE.Mesh(new THREE.PlaneGeometry(s[2] * K, 46 * K), mat); m.position.set(s[0] * S, 14 * K, s[1] * S); m.userData.ph = i * 1.7; root.add(m); return m;
       });
       return { mat: mat, update: function (t, k, sunDir, dusk) {
         var on = k > 0.01; list.forEach(function (m) { m.visible = on; });
         if (!on) return;
         mat.opacity = k * (0.16 + 0.12 * dusk); mat.color.copy(L("#fff2c8")).lerp(L("#ffb070"), dusk);
         var tilt = Math.atan2(Math.hypot(sunDir.x, sunDir.z), Math.max(0.2, sunDir.y)) * 0.6, az = Math.atan2(sunDir.x, sunDir.z);
-        list.forEach(function (m) { m.rotation.set(0, 0, 0); m.rotateY(az); m.rotateX(-tilt); m.lookAt(camera.position.x, m.position.y, camera.position.z); m.rotateZ(Math.sin(az) * tilt * 0.8); m.scale.x = 0.8 + 0.25 * Math.sin(t * 0.3 + m.userData.ph); m.visible = camera.position.y < 9 && Math.hypot(camera.position.x - m.position.x, camera.position.z - m.position.z) > 14; });   // 鏡頭太靠近時隱藏（避免看到光束平面的邊）
+        list.forEach(function (m) { m.rotation.set(0, 0, 0); m.rotateY(az); m.rotateX(-tilt); m.lookAt(camera.position.x, m.position.y, camera.position.z); m.rotateZ(Math.sin(az) * tilt * 0.8); m.scale.x = 0.8 + 0.25 * Math.sin(t * 0.3 + m.userData.ph); m.visible = camera.position.y < 9 * (S > 1 ? 6 : 1) && Math.hypot(camera.position.x - m.position.x, camera.position.z - m.position.z) > 14 * (S > 1 ? S * 0.6 : 1); });   // 鏡頭太靠近時隱藏（避免看到光束平面的邊）
       } };
     })();
 
@@ -191,7 +191,7 @@
       if (shafts) shafts.update(t, fxNow.rays * day * (dir.y > 0.05 ? 1 : 0), dir, dusk);
       if (flare) {
         var occ = false;                                                            // 太陽方向被建築或浮島擋住就不顯示
-        for (var i = 1; i <= 10 && !occ; i++) { probe.copy(camera.position).addScaledVector(dir, i * 6); if (c.phys.solidAt(probe.x, probe.y, probe.z)) occ = true; }
+        for (var i = 1; i <= 10 && !occ; i++) { probe.copy(camera.position).addScaledVector(dir, i * 6 * (S > 1 ? S * 0.6 : 1)); if (c.phys.solidAt(probe.x, probe.y, probe.z)) occ = true; }
         flare.on = flare.update(dt, fxNow.rays * fxNow.grade * day * (0.7 + 0.5 * dusk), dir, occ);
       }
     };

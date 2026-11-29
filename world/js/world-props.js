@@ -26,9 +26,11 @@
 
   /** 中央聖殿（智慧殿堂）：正面中心在 (x, y, zf)，朝 +Z（rot 可轉向） */
   P.palace = function (o) {
-    var THREE = this.THREE, c = this, x = o.x, y = o.y, zf = o.z, g = grp(this, x, y, zf, o.rot);
+    // 大地圖：台基不跟著放大（整座往下沉，大門底部＝平台地面）
+    var S = this.S, THREE = this.THREE, c = this, yG = o.y * S, x = o.x * S, y = yG - (S > 1 ? S - 0.15 : 0), zf = o.z * S, g = grp(this, x, y, zf, o.rot); g.scale.setScalar(S);
     var box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 14), cone = new THREE.ConeGeometry(1, 1, 14), oct = new THREE.OctahedronGeometry(1, 0);
-    var winA = this.matRepeat("winCyan", 6, 2), winB = this.matRepeat("winCyan", 4, 1.5), winW = this.matRepeat("winCyan", 2, 1.6);
+    var WK = S > 1 ? 3 : 1;                                                         // 放大後窗格加密（每扇窗約 8～10 公尺）
+    var winA = this.matRepeat("winCyan", 6 * WK, 2 * WK), winB = this.matRepeat("winCyan", 4 * WK, 1.5 * WK), winW = this.matRepeat("winCyan", 2 * WK, 1.6 * WK);
     g.addM(box, "stoneDark", 0, -0.8, -6.5, 31, 3.7, 13);                       // 台基（往下接到浮島）
     g.addM(box, winA, 0, 1 + 4.5, -7, 24, 9, 10);                              // 主體
     [1.2, 5.6, 10.1].forEach(function (h) { g.addM(box, "gold", 0, h, -1.95, 24.4, 0.3, 0.3); });
@@ -104,72 +106,77 @@
     });
     this.batch.addObject(g);
     // 發光符文環：穹頂腰間、兩側圓樓
-    this.runeRing(x, y + 20.3, zf - 8, 5.35, 0.8, "#9fefff", 0.08, false, 8);
-    this.runeRing(x, y + 23.6, zf - 8, 3.9, 0.55, "#ffe39a", -0.12, false, 6);
-    [-15.5, 15.5].forEach(function (wx) { this.runeRing(x + wx, y + 10.6, zf - 7.5, 3.45, 0.45, "#9fefff", 0.1, false, 5); }, this);
+    this.runeRing(x, y + 20.3 * S, zf - 8 * S, 5.35 * S, 0.8 * S, "#9fefff", 0.08, false, 8 * WK);
+    this.runeRing(x, y + 23.6 * S, zf - 8 * S, 3.9 * S, 0.55 * S, "#ffe39a", -0.12, false, 6 * WK);
+    [-15.5, 15.5].forEach(function (wx) { this.runeRing(x + wx * S, y + 10.6 * S, zf - 7.5 * S, 3.45 * S, 0.45 * S, "#9fefff", 0.1, false, 5 * WK); }, this);
     // 第二層正面的玫瑰窗（發光）
-    var rose = new THREE.Mesh(new THREE.CircleGeometry(1.9, 40), new THREE.MeshBasicMaterial({ map: this.tex.emblem("star", "#bff3ff"), transparent: true, depthWrite: false }));
+    var rose = new THREE.Mesh(new THREE.CircleGeometry(1.9 * S, 40), new THREE.MeshBasicMaterial({ map: this.tex.emblem("star", "#bff3ff"), transparent: true, depthWrite: false }));
     var rc = Math.cos(o.rot || 0), rs = Math.sin(o.rot || 0);
-    rose.position.set(x + rs * -3.93, y + 14.2, zf + rc * -3.93); rose.rotation.y = o.rot || 0; this.live.add(rose);
-    this.glowSprite(x + rs * -3.6, y + 14.2, zf + rc * -3.6, 6, "#9fe9ff", 0.45);
-    [-4.4, 4.4].forEach(function (lx) { this.glowSprite(x + lx, y + 2.2, zf + 0.4, 2.4, "#ffe2a0", 0.7); this.lamp(x + lx, y, zf + 0.6); }, this);
+    rose.position.set(x + rs * -3.93 * S, y + 14.2 * S, zf + rc * -3.93 * S); rose.rotation.y = o.rot || 0; this.live.add(rose);
+    this.glowSprite(x + rs * -3.6 * S, y + 14.2 * S, zf + rc * -3.6 * S, 6 * S, "#9fe9ff", 0.45);
+    [-4.4, 4.4].forEach(function (lx) { this.glowSprite(x + lx * S, y + 2.2 * S, zf + 0.4 * S, 2.4 * Math.max(1, S * 0.3), "#ffe2a0", 0.7); }, this);
+    [-1, 1].forEach(function (sd) { [5.5, 9, 12.5].forEach(function (lz) { this.lamp(x + sd * 4.4 * S, yG, zf + lz); this.glowSprite(x + sd * 4.4 * S, yG + 2.15, zf + lz, 1.8, "#bff3ff", 0.55); }, this); }, this);   // 大門前的燈柱（真人尺寸）
     // 發光水晶與天空光環（動畫）
     var self = this, crystals = [];
     [[0, 18.7 + 10.5, -8, 1.3], [-9.6, 26.6, -2.6, 0.7], [9.6, 26.6, -2.6, 0.7], [-13.6, 19.4, -3.4, 0.5], [13.6, 19.4, -3.4, 0.5]].forEach(function (p) {
-      var m = new THREE.Mesh(oct, self.mat("glowCyan")); m.scale.set(p[3], p[3] * 1.8, p[3]); m.position.set(x + p[0], y + p[1], zf + p[2]); self.live.add(m); crystals.push(m);
-      self.glowSprite(x + p[0], y + p[1], zf + p[2], p[3] * 6, "#9fe9ff", 0.6);
+      var m = new THREE.Mesh(oct, self.mat("glowCyan")); m.scale.set(p[3] * S, p[3] * 1.8 * S, p[3] * S); m.position.set(x + p[0] * S, y + p[1] * S, zf + p[2] * S); self.live.add(m); crystals.push(m);
+      self.glowSprite(x + p[0] * S, y + p[1] * S, zf + p[2] * S, p[3] * 6 * S, "#9fe9ff", 0.6);
     });
-    var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.6, 70, 12, 1, true), new THREE.MeshBasicMaterial({ color: this.lin("#bdf3ff"), transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    beam.position.set(x, y + 30 + 35, zf - 8); this.live.add(beam);
+    var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * S, 0.6 * S, 70 * S, 12, 1, true), new THREE.MeshBasicMaterial({ color: this.lin("#bdf3ff"), transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    beam.position.set(x, y + 65 * S, zf - 8 * S); this.live.add(beam);
     var rings = [[10, "#9fe9ff", 0.12], [15, "#d9b8ff", -0.08], [21, "#ffffff", 0.05]].map(function (r, i) {
-      var m = new THREE.Mesh(new THREE.TorusGeometry(r[0], 0.22, 6, 96), new THREE.MeshBasicMaterial({ color: self.lin(r[1]), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
-      m.position.set(x, y + 62 + i * 1.5, zf - 8); m.rotation.x = Math.PI / 2 + r[2]; m.userData.sp = (i % 2 ? -1 : 1) * (0.06 + i * 0.03); self.live.add(m); return m;
+      var m = new THREE.Mesh(new THREE.TorusGeometry(r[0] * S, 0.22 * S, 6, 96), new THREE.MeshBasicMaterial({ color: self.lin(r[1]), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.position.set(x, y + (62 + i * 1.5) * S, zf - 8 * S); m.rotation.x = Math.PI / 2 + r[2]; m.userData.sp = (i % 2 ? -1 : 1) * (0.06 + i * 0.03); self.live.add(m); return m;
     });
-    this.glowSprite(x, y + 62, zf - 8, 26, "#cfefff", 0.45);
-    this.light(x, y + 5, zf + 3, "#9fe9ff", 2.2, 22);
+    this.glowSprite(x, y + 62 * S, zf - 8 * S, 26 * S, "#cfefff", 0.45);
+    this.light(x, y + 5 * S, zf + 3 * S, "#9fe9ff", 2.2, 22 * S);
     this.anims.push(function (t) {
-      crystals.forEach(function (m, i) { m.rotation.y = t * 0.8 + i; m.position.y += Math.sin(t * 1.5 + i) * 0.004; });
+      crystals.forEach(function (m, i) { m.rotation.y = t * 0.8 + i; m.position.y += Math.sin(t * 1.5 + i) * 0.004 * S; });
       rings.forEach(function (m) { m.rotation.z = t * m.userData.sp; });
       beam.material.opacity = 0.26 + Math.sin(t * 2) * 0.06;
     });
     var cs = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0);
-    this.phys.addBoxObstacle(x - sn * 7.5, zf - cs * 7.5, 37, 15, o.rot || 0, y - 3, y + 40);
-    return { door: [x + sn * 1.6, zf + cs * 1.6] };
+    this.phys.addBoxObstacle(x - sn * 7.5 * S, zf - cs * 7.5 * S, 37 * S, 15 * S, o.rot || 0, y - 3 * S, y + 40 * S);
+    var dd = S > 1 ? 2.6 : 1.6;                                                     // 入口感應點：大門前
+    return { door: [x + sn * dd, zf + cs * dd] };
   };
 
   /** 能量核心：旋轉的地球＋金色軌道環＋噴泉水池 */
   P.globeFountain = function (o) {
-    var THREE = this.THREE, x = o.x, y = o.y, z = o.z, self = this;
-    this.cyl("stoneDark", x, y + 0.3, z, 4.3, 4.5, 0.6, 40);
-    this.put(this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; }), "water", x, y + 0.56, z, 0, 3.95, 1, 3.95, { cast: false });
-    this.put(new THREE.TorusGeometry(4.35, 0.12, 6, 48), "gold", x, y + 0.62, z, 0, 1, 1, 1, { cast: false }, Math.PI / 2);
-    this.cyl("stone", x, y + 1.3, z, 1.2, 1.7, 1.6, 20);
-    this.put(new THREE.TorusGeometry(1.25, 0.1, 6, 30), "gold", x, y + 2.1, z, 0, 1, 1, 1, { cast: false }, Math.PI / 2);
+    var S = this.S, THREE = this.THREE, x = o.x * S, y = o.y * S, z = o.z * S, self = this;
+    var g0 = grp(this, x, y, z, 0); g0.scale.setScalar(S);
+    g0.addM(new THREE.CylinderGeometry(4.3, 4.5, 0.6, 40), "stoneDark", 0, 0.3, 0);
+    g0.addM(new THREE.CircleGeometry(3.95, 48), "water", 0, 0.56, 0, 1, 1, 1, 0, -Math.PI / 2);
+    g0.addM(new THREE.TorusGeometry(4.35, 0.12, 6, 48), "gold", 0, 0.62, 0, 1, 1, 1, 0, Math.PI / 2);
+    g0.addM(new THREE.CylinderGeometry(1.2, 1.7, 1.6, 20), "stone", 0, 1.3, 0);
+    g0.addM(new THREE.TorusGeometry(1.25, 0.1, 6, 30), "gold", 0, 2.1, 0, 1, 1, 1, 0, Math.PI / 2);
     // 地面上的光環
-    [[6, 0.07, "gold"], [8.2, 0.07, "gold"], [5.2, 0.12, "glowCyan"]].forEach(function (r) { self.put(new THREE.TorusGeometry(r[0], r[1], 4, 96), r[2], x, y + 0.02, z, 0, 1, 1, 0.3, { cast: false }, Math.PI / 2); });
-    var tex = this.tex.earth(), globe = new THREE.Mesh(new THREE.SphereGeometry(2.1, 40, 24), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: this.lin("#bfe8ff"), emissiveIntensity: 0.95, roughness: 0.3, metalness: 0.1 }));
-    globe.position.set(x, y + 4.4, z); globe.castShadow = true; this.live.add(globe);
-    var ringMat = this.mat("gold"), r1 = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.06, 6, 80), ringMat), r2 = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.05, 6, 80), ringMat);
+    [[6, 0.07, "gold"], [8.2, 0.07, "gold"], [5.2, 0.12, "glowCyan"]].forEach(function (r) { g0.addM(new THREE.TorusGeometry(r[0], r[1], 4, 96), r[2], 0, 0.002, 0, 1, 1, 0.3 / S, 0, Math.PI / 2); });
+    g0.children.forEach(function (m) { m.userData.batch = { cast: false }; });
+    this.batch.addObject(g0);
+    var tex = this.tex.earth(), globe = new THREE.Mesh(new THREE.SphereGeometry(2.1 * S, 40, 24), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: this.lin("#bfe8ff"), emissiveIntensity: 0.95, roughness: 0.3, metalness: 0.1 }));
+    globe.position.set(x, y + 4.4 * S, z); globe.castShadow = true; this.live.add(globe);
+    var ringMat = this.mat("gold"), r1 = new THREE.Mesh(new THREE.TorusGeometry(2.9 * S, 0.06 * S, 6, 80), ringMat), r2 = new THREE.Mesh(new THREE.TorusGeometry(3.3 * S, 0.05 * S, 6, 80), ringMat);
     [r1, r2].forEach(function (r) { r.position.copy(globe.position); self.live.add(r); });
-    var halo = this.glowSprite(x, y + 4.4, z, 9, "#8fdcff", 0.55);
+    var halo = this.glowSprite(x, y + 4.4 * S, z, 9 * S, "#8fdcff", 0.55);
     // 噴泉水柱（四道向外的細水流，用發光小粒子表現）
     var jets = [];
-    if (!this.low) for (var i = 0; i < 8; i++) { var s = new THREE.Sprite(this.spriteMat("jet", "#e9fbff", 0.7, null, true)); s.scale.set(0.5, 0.5, 1); this.live.add(s); jets.push({ s: s, a: i / 8 * Math.PI * 2, k: i / 8 }); }
-    this.light(x, y + 4.4, z, "#8fdcff", 2.4, 16);
-    this.runeRing(x, y + 0.03, z, 9.4, 0.7, "#ffe39a", 0.03, true, 10);                // 廣場地面的金色符文環
-    this.runeRing(x, y + 0.04, z, 6.9, 0.45, "#9fefff", -0.05, true, 8);
+    if (!this.low) for (var i = 0; i < 8; i++) { var s = new THREE.Sprite(this.spriteMat("jet", "#e9fbff", 0.7, null, true)); s.scale.set(0.5 * S, 0.5 * S, 1); this.live.add(s); jets.push({ s: s, a: i / 8 * Math.PI * 2, k: i / 8 }); }
+    this.light(x, y + 4.4 * S, z, "#8fdcff", 2.4, 16 * S);
+    this.runeRing(x, y + 0.03, z, 9.4 * S, 0.7 * S, "#ffe39a", 0.03, true, 10 * (S > 1 ? 4 : 1));                // 廣場地面的金色符文環
+    this.runeRing(x, y + 0.04, z, 6.9 * S, 0.45 * S, "#9fefff", -0.05, true, 8 * (S > 1 ? 4 : 1));
     this.anims.push(function (t, dt) {
       globe.rotation.y = t * 0.25;
       r1.rotation.set(Math.PI / 2 + 0.45, t * 0.5, 0); r2.rotation.set(Math.PI / 2 - 0.5, -t * 0.35, 0.3);
       halo.material.opacity = 0.45 + Math.sin(t * 1.7) * 0.1;
-      jets.forEach(function (j) { var u = (t * 0.6 + j.k) % 1, d = 1.4 + u * 2.4; j.s.position.set(x + Math.cos(j.a) * d, y + 2.2 + Math.sin(u * Math.PI) * 1.6 - u * 1.4, z + Math.sin(j.a) * d); j.s.material.opacity = 0.7 * (1 - u); });
+      jets.forEach(function (j) { var u = (t * 0.6 + j.k) % 1, d = (1.4 + u * 2.4) * S; j.s.position.set(x + Math.cos(j.a) * d, y + (2.2 + Math.sin(u * Math.PI) * 1.6 - u * 1.4) * S, z + Math.sin(j.a) * d); j.s.material.opacity = 0.7 * (1 - u); });
     });
-    this.phys.addCircleObstacle(x, z, 4.4, y - 0.5, y + 7);
+    this.phys.addCircleObstacle(x, z, 4.4 * S, y - 0.5 * S, y + 7 * S);
   };
 
   /** 世界樹：發光的巨樹（樹幹、氣根、枝幹、樹冠、能量環、垂掛水晶） */
   P.worldTree = function (o) {
-    var THREE = this.THREE, x = o.x, y = o.y, z = o.z, self = this, r = rng(o.seed || 909), S = o.scale || 1;
+    var THREE = this.THREE, x = o.x * this.S, y = o.y * this.S, z = o.z * this.S, self = this, r = rng(o.seed || 909), S = (o.scale || 1) * this.S;
     var prof = [[3.8, 0], [2.7, 0.6], [2.0, 2], [1.65, 4], [1.55, 7], [1.75, 9], [2.3, 10.6], [1.2, 11.6]].map(function (p) { return new THREE.Vector2(p[0] * S, p[1] * S); });
     var trunk = new THREE.LatheGeometry(prof, 16), tp = trunk.attributes.position;
     for (var i = 0; i < tp.count; i++) { var k = 1 + (r() - 0.5) * 0.18; tp.setX(i, tp.getX(i) * k); tp.setZ(i, tp.getZ(i) * k); }
@@ -205,44 +212,49 @@
     this.light(x, y + 6 * S, z, "#ffd98a", 2.2, 20 * S);
     this.anims.push(function (t) { rings.forEach(function (m, i) { m.rotation.set(Math.PI / 2 + Math.sin(t * 0.6 + i) * 0.18, 0, t * (i ? -0.4 : 0.3)); m.position.y = y + (4.4 + i * 1.3 + Math.sin(t + i) * 0.25) * S; }); });
     this.phys.addCircleObstacle(x, z, 4.0 * S, y - 1, y + 40);
-    return { door: [x + dx * 4.6 * S, z + dz * 4.6 * S] };
+    var dd = this.S > 1 ? 4.0 * S + 2.6 : 4.6 * S;
+    return { door: [x + dx * dd, z + dz * dd] };
   };
 
   /** 蓮花水池 */
   P.lotusFountain = function (o) {
-    var THREE = this.THREE, x = o.x, y = o.y, z = o.z, r = o.r || 2.2;
-    this.cyl("stone", x, y + 0.3, z, r + 0.25, r + 0.35, 0.6, 32);
-    this.put(this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; }), "water", x, y + 0.55, z, 0, r, 1, r, { cast: false });
+    var S = this.S, THREE = this.THREE, x = o.x * S, y = o.y * S, z = o.z * S, r = o.r || 2.2, H = S > 1 ? 1 : S;   // 水池邊高度維持真人尺寸
+    this.cyl("stone", x, y + 0.3 * H, z, (r + 0.25) * S, (r + 0.35) * S, 0.6 * H, 48);
+    this.put(this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; }), "water", x, y + 0.55 * H, z, 0, r * S, 1, r * S, { cast: false });
     var petal = this.geo("petal", function () { return new THREE.SphereGeometry(1, 10, 6); });
-    for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2; this.put(petal, i % 2 ? "glowPink" : "glowGold", x + Math.cos(a) * 0.55, y + 1.0, z + Math.sin(a) * 0.55, -a + Math.PI / 2, 0.28, 0.14, 0.75, { cast: false }, -0.7); }
-    var g = this.glowSprite(x, y + 1.2, z, 4, "#ffe6b0", 0.6);
+    for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2; this.put(petal, i % 2 ? "glowPink" : "glowGold", x + Math.cos(a) * 0.55 * S, y + 1.0 * S, z + Math.sin(a) * 0.55 * S, -a + Math.PI / 2, 0.28 * S, 0.14 * S, 0.75 * S, { cast: false }, -0.7); }
+    var g = this.glowSprite(x, y + 1.2 * S, z, 4 * S, "#ffe6b0", 0.6);
     this.anims.push(function (t) { g.material.opacity = 0.5 + Math.sin(t * 2.1) * 0.12; });
-    this.phys.addCircleObstacle(x, z, r + 0.35, y - 0.5, y + 0.75);
+    this.phys.addCircleObstacle(x, z, (r + 0.35) * S, y - 0.5, y + 0.75 * H + (S > 1 ? 10 : 0));
   };
 
   /** 冥想中的光之人形（智慧村圓頂內） */
   P.meditator = function (o) {
-    var THREE = this.THREE, x = o.x, y = o.y, z = o.z;
-    this.cyl("gold", x, y + 0.15, z, 1.1, 1.2, 0.3, 24);
-    this.put(this.geo("cone10", function () { return new THREE.ConeGeometry(1, 1, 10); }), "glowCyan", x, y + 0.85, z, 0, 0.75, 1.1, 0.6, { cast: false });
-    this.put(this.geo("head", function () { return new THREE.SphereGeometry(0.3, 12, 8); }), "glowCyan", x, y + 1.65, z, 0, 1, 1, 1, { cast: false });
-    this.put(this.geo("legs", function () { return new THREE.CylinderGeometry(0.22, 0.22, 1.4, 8); }), "glowCyan", x, y + 0.42, z, 0, 1, 1, 1, { cast: false }, 0, Math.PI / 2);
-    var s = this.glowSprite(x, y + 1.3, z, 4.5, "#8fe8ff", 0.6);
-    this.anims.push(function (t) { s.scale.setScalar(4.2 + Math.sin(t * 1.2) * 0.4); });
+    var S = this.S, THREE = this.THREE, x = o.x * S, y = o.y * S, z = o.z * S;
+    this.cyl("gold", x, y + 0.15 * S, z, 1.1 * S, 1.2 * S, 0.3 * S, 24);
+    this.put(this.geo("cone10", function () { return new THREE.ConeGeometry(1, 1, 10); }), "glowCyan", x, y + 0.85 * S, z, 0, 0.75 * S, 1.1 * S, 0.6 * S, { cast: false });
+    this.put(this.geo("head", function () { return new THREE.SphereGeometry(0.3, 12, 8); }), "glowCyan", x, y + 1.65 * S, z, 0, S, S, S, { cast: false });
+    this.put(this.geo("legs", function () { return new THREE.CylinderGeometry(0.22, 0.22, 1.4, 8); }), "glowCyan", x, y + 0.42 * S, z, 0, S, S, S, { cast: false }, 0, Math.PI / 2);
+    var s = this.glowSprite(x, y + 1.3 * S, z, 4.5 * S, "#8fe8ff", 0.6);
+    this.anims.push(function (t) { s.scale.setScalar((4.2 + Math.sin(t * 1.2) * 0.4) * S); });
   };
 
   /** 漂浮的徽章（學院標誌，慢慢旋轉） */
   P.floatEmblem = function (x, y, z, kind, color, size) {
+    var S = this.S; x *= S; y *= S; z *= S; size *= S;
     var THREE = this.THREE, m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: this.tex.emblem(kind, color), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
     m.position.set(x, y, z); this.live.add(m);
     var g = this.glowSprite(x, y, z, size * 1.6, color, 0.4);
-    this.anims.push(function (t) { m.rotation.y = t * 0.5; m.position.y = y + Math.sin(t * 0.9) * 0.3; g.position.y = m.position.y; });
+    this.anims.push(function (t) { m.rotation.y = t * 0.5; m.position.y = y + Math.sin(t * 0.9) * 0.3 * S; g.position.y = m.position.y; });
     return m;
   };
 
   /** 在浮島上隨機種樹（避開通道、建築、入口動線） */
   P.scatter = function (o) {
-    var r = rng(o.seed || 5), n = 0, tries = 0, ph = this.phys, self = this;
+    var S = this.S, T = this.TS, r = rng(o.seed || 5), n = 0, tries = 0, ph = this.phys, self = this;
+    if (S > 1) o = Object.assign({}, o, { count: Math.round(o.count * (this.q === "high" || this.q === "ultra" ? 1 : this.phone ? 0.45 : this.low ? 0.35 : 0.65)) });   // 大地圖：依畫質調整樹木數量
+    o = Object.assign({}, o, { x: o.x * S, z: o.z * S, y: o.y * S, rMin: (o.rMin || 0) * S, rMax: o.rMax * S, pad: (o.pad || 1.2) * (T > 1 ? T * 0.7 : 1),
+      keep: (o.keep || []).map(function (k) { return [k[0] * S, k[1] * S, k[2] == null ? null : k[2] * S, k[3] == null ? null : k[3] * S, (k[4] || 2.6) * (S > 1 ? S * 0.45 : 1)]; }) });
     while (n < o.count && tries++ < o.count * 40) {
       var a = r() * Math.PI * 2, d = (o.rMin || 0) + Math.sqrt(r()) * (o.rMax - (o.rMin || 0)), x = o.x + Math.cos(a) * d * (o.sx || 1), z = o.z + Math.sin(a) * d * (o.sz || 1);
       if (o.avoidWalk && ph.covered(x, z, o.owner || null, o.pad || 1.2)) continue;
@@ -250,10 +262,10 @@
       if (ph.blocked(x, z, null, o.pad || 1.2)) continue;
       if ((o.keep || []).some(function (k) { return NS.util.segDist(x, z, k[0], k[1], k[2] == null ? k[0] : k[2], k[3] == null ? k[1] : k[3]).d < (k[4] || 2.6); })) continue;
       var kind = o.kinds[(r() * o.kinds.length) | 0], s = (o.sMin || 0.9) + r() * ((o.sMax || 1.4) - (o.sMin || 0.9));
-      if (kind === "bush") self.bush(x, o.y, z, s * 0.7, r() < 0.5 ? "leafDark" : "leaf");
-      else if (kind === "flowers") self.flowerBed(x, o.y, z, s * 0.8, o.flower || "pink");
-      else if (kind === "liteRound" || kind === "litePink") self.tree(x, o.y, z, s * 0.9, kind === "litePink" ? "pink" : "round", o.solid, true);
-      else self.tree(x, o.y, z, s, kind, o.solid);
+      if (kind === "bush") self.bush(x, o.y, z, s * 0.7 * Math.max(1, T * 0.6), r() < 0.5 ? "leafDark" : "leaf");
+      else if (kind === "flowers") self.flowerBed(x, o.y, z, s * 0.8 * Math.max(1, T * 0.5), o.flower || "pink");
+      else if (kind === "liteRound" || kind === "litePink") self.tree(x, o.y, z, s * 0.9 * T, kind === "litePink" ? "pink" : "round", o.solid, true);
+      else self.tree(x, o.y, z, s * T, kind, o.solid);
       n++;
     }
     return n;

@@ -196,9 +196,10 @@
           var cx = W / 2, cy = H / 2; c.lineWidth = 3;
           if (!T.art.d_floor) for (var r = 60; r < W / 2; r += 64) { c.strokeStyle = "rgba(160,140,110,.35)"; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); }
           if (!T.art.d_floor) for (var k = 0; k < 48; k++) { var a = k / 48 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60); c.lineTo(cx + Math.cos(a) * W / 2, cy + Math.sin(a) * W / 2); c.stroke(); }
-          c.strokeStyle = "#d8a948"; c.lineWidth = 8;
+          var lw = T.S > 1 ? 4 : 1;                    // 大地圖：金色嵌線維持約 30 公分寬
+          c.strokeStyle = "#d8a948"; c.lineWidth = 8 / lw;
           [190, 300, 470].forEach(function (rr) { c.beginPath(); c.arc(cx, cy, rr, 0, 7); c.stroke(); });
-          c.lineWidth = 4; for (var j = 0; j < 12; j++) { var b = j / 12 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(b) * 190, cy + Math.sin(b) * 190); c.lineTo(cx + Math.cos(b) * 300, cy + Math.sin(b) * 300); c.stroke(); }
+          c.lineWidth = 4 / lw; for (var j = 0; j < 12; j++) { var b = j / 12 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(b) * 190, cy + Math.sin(b) * 190); c.lineTo(cx + Math.cos(b) * 300, cy + Math.sin(b) * 300); c.stroke(); }
         });
       },
       road: function () {
@@ -210,7 +211,7 @@
           }
           if (T.art.marble) { c.globalAlpha = 0.35; c.drawImage(T.art.marble, 0, 0, W, H); c.globalAlpha = 1; }
           noise(c, W, H, 900, 0.18, ["#fff", "#cbbca3"], 5, 3);
-          c.fillStyle = "#d4a64a"; c.fillRect(0, 0, 6, H); c.fillRect(W - 6, 0, 6, H);
+          if (!(T.S > 1)) { c.fillStyle = "#d4a64a"; c.fillRect(0, 0, 6, H); c.fillRect(W - 6, 0, 6, H); }   // 大地圖：貼圖會重複很多次，不畫金邊（不然像車道線）
         }, { repeat: true });
       },
       grass: function () {
@@ -345,7 +346,7 @@
     this.q = opt.quality || "mid"; this.low = this.q === "low"; this.phone = !!opt.phone;
     this.phys = new Physics();
     this.batch = new Batcher(THREE);
-    this.tex = makeTextures(THREE, opt.aniso || 1); this.tex.art = opt.art || {};
+    this.tex = makeTextures(THREE, opt.aniso || 1); this.tex.art = opt.art || {}; this.tex.S = opt.scale || 1;
     this.mats = {}; this.geos = {};
     this.anims = []; this.labels = []; this.portals = []; this.railJobs = []; this.lights = [];
     this.glowables = []; this.glowSprites = []; this.glow = 1;   // 時段切換時調整：發光材質、光暈、點光源的強度
@@ -353,6 +354,8 @@
     this.live = new THREE.Group(); this.live.name = "WorldLive"; scene.add(this.live);
     this.rand = rng(opt.seed || 1234);
     this.art = opt.art || {};   // 從主畫面與分鏡圖裁出的手繪貼圖（HTMLImageElement），沒有時改用程式貼圖
+    // 地圖比例：地圖檔用「配置單位」，S 倍放大成公尺（浮島、建築、廣場、道路）；欄杆、台階、路燈、地磚、小草維持真人尺寸
+    this.S = opt.scale || 1; this.TS = Math.max(1, this.S * 0.45);   // TS：樹木放大倍數
   }
   var P = Ctx.prototype;
   /** 手繪貼圖（同一張只建立一次）；rx, ry 是重複次數 */
@@ -394,6 +397,7 @@
         " transformed.x += sin(uTime * 1.7 + fxw.x * 0.6 + fxw.z * 0.4) * fxk; transformed.z += cos(uTime * 1.3 + fxw.z * 0.6 + fxw.x * 0.3) * fxk * 0.8;");
       sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n {" + wpos + " vFxW = fxw.xyz; }\n vFxN = normalize(mat3(modelMatrix) * objectNormal);");
       var F = sh.fragmentShader;
+      if (f.sway === "grass") F = F.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n normal = normalize(vNormal);");   // 草葉背面也用朝上的法線（不會變黑）
       if (f.detail) {
         sh.uniforms.uDTex = { value: f.detail.tex };
         Fh += "uniform sampler2D uDTex; vec3 fxD = vec3(0.5);" +
@@ -418,9 +422,10 @@
     d("pave", "d_floor", 0.5, 0.45, 0.8 * B, 0.8); d("road", "d_floor", 0.5, 0.45, 0.8 * B, 0.8);
     Object.keys(this.mats).forEach(function (k) { if (/^(road\d|bridgeDeck)/.test(k)) d(k, "d_floor", 0.5, 0.45, 0.8 * B, 0.8); if (/^win(Cyan|Warm|Violet)/.test(k)) d(k, "d_wall", 0.5, 0.25, 1.0 * B, 0.5); });
     ["goldRoof", "violetRoof", "blueRoof"].forEach(function (k) { d(k, "d_roof", 0.9, 0.45, 1.6 * B, 0.7); });
-    ["rock", "rockDark", "earth"].forEach(function (k) { d(k, "d_rock", 0.16, 0.55, 2.2 * B, 0.6); });
+    var big = this.S > 1 ? 1 / (this.S * 0.3) : 1;                                  // 大地圖：岩層紋理跟著懸崖放大
+    ["rock", "rockDark", "earth"].forEach(function (k) { d(k, "d_rock", 0.16 * big, 0.55, 2.2 * B, 0.6); });
     d("gold", "d_gold", 1.1, 0.35, 1.3 * B, 0.5);                          // 金邊雕花
-    d("trunk", "d_rock", 1.6, 0.5, 1.4 * B, 0.5); d("worldTrunk", "d_rock", 0.6, 0.35, 1.6 * B, 0.5);
+    d("trunk", "d_rock", 1.6, 0.5, 1.4 * B, 0.5); d("worldTrunk", "d_rock", 0.6 * big, 0.35, 1.6 * B, 0.5);
     // 水面：波紋法線＋天空反射
     var wn = this.dataTex("n_water", 3), w = this.mats.water;
     if (wn && w) { w.normalMap = wn; w.normalScale.set(0.5, 0.5); w.roughness = 0.04; w.metalness = 0.35; w.needsUpdate = true; this.anims.push(function (t) { wn.offset.set(t * 0.02, t * 0.013); }); }
@@ -441,9 +446,9 @@
       case "blueRoof": m = std({ color: L("#5c9df0"), metalness: 0.45, roughness: 0.28, emissive: L("#123c80"), emissiveIntensity: 0.25 }); break;
       case "pave": m = std({ map: t.pave(), roughness: 0.4, metalness: 0.05 }); break;
       case "road": m = std({ map: t.road(), roughness: 0.45 }); break;
-      case "grass": m = std({ map: t.grass(), roughness: 0.95, emissive: L("#2c5a12"), emissiveIntensity: 0.12 }); break;
-      case "rock": m = this.art.cliff ? std({ map: this.artTex("cliff", 3, 2), color: L("#f6f0e8"), roughness: 0.9, emissive: L("#20283c"), emissiveIntensity: 0.25 }) : std({ map: t.rock(), color: L("#f2ece2"), roughness: 0.92, flatShading: true }); break;
-      case "rockDark": m = this.art.cliff ? std({ map: this.artTex("cliff", 3, 2), color: L("#c8cfe6"), roughness: 0.9, emissive: L("#1a2030"), emissiveIntensity: 0.25 }) : std({ map: t.rock(), color: L("#d4ccc0"), roughness: 0.92, flatShading: true }); break;
+      case "grass": m = std({ map: t.grass(), roughness: 0.95, emissive: L("#2c5a12"), emissiveIntensity: 0.12 }); if (this.S > 1) m.map.repeat.set(48, 48); break;
+      case "rock": m = this.art.cliff ? std({ map: this.artTex("cliff", this.S > 1 ? 8 : 3, this.S > 1 ? 6 : 2), color: L("#f6f0e8"), roughness: 0.9, emissive: L("#20283c"), emissiveIntensity: 0.25 }) : std({ map: t.rock(), color: L("#f2ece2"), roughness: 0.92, flatShading: true }); break;
+      case "rockDark": m = this.art.cliff ? std({ map: this.artTex("cliff", this.S > 1 ? 8 : 3, this.S > 1 ? 6 : 2), color: L("#c8cfe6"), roughness: 0.9, emissive: L("#1a2030"), emissiveIntensity: 0.25 }) : std({ map: t.rock(), color: L("#d4ccc0"), roughness: 0.92, flatShading: true }); break;
       case "earth": m = std({ color: L("#b39268"), roughness: 1 }); break;
       case "trunk": m = std({ color: L("#a57a4e"), roughness: 0.85 }); break;
       case "worldTrunk": m = this.art.bark ? glow(std({ map: this.artTex("bark", 3, 2), emissiveMap: this.artTex("bark", 3, 2), color: L("#ffffff"), roughness: 0.55, emissive: L("#ffd08a"), emissiveIntensity: 0.55 }), 0.55) : glow(std({ color: L("#e2b97c"), roughness: 0.6, emissive: L("#c07a20"), emissiveIntensity: 0.4 }), 0.4); break;
@@ -475,6 +480,7 @@
       case "bannerViolet": m = std({ color: L("#6a46c8"), roughness: 0.7, side: THREE.DoubleSide }); break;
       default: throw new Error("unknown material " + key);
     }
+    if (/^(pave|road)$/.test(key)) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }   // 地磚蓋在草地上：遠處不閃爍
     m.name = key; this.mats[key] = m; return m;
   };
   /** 共用幾何（同參數只建立一次） */
@@ -497,15 +503,17 @@
   /* ---------------- 可走的地面 ---------------- */
   /** 浮島：可走半徑 r、地面高度 h；外觀包含草地、石板、岩石底座、瀑布 */
   P.island = function (o) {
-    var THREE = this.THREE, r = o.r, h = o.h, R = r + (o.rim == null ? 1.6 : o.rim), sx = o.sx || 1, sz = o.sz || 1, self = this;
+    var S = this.S; o = Object.assign({}, o, { x: o.x * S, z: o.z * S, r: o.r * S, h: o.h * S, rim: (o.rim == null ? 1.6 : o.rim) * S, pave: (o.pave || 0) * S, depth: o.depth ? o.depth * S : 0,
+      falls: (o.falls || []).map(function (f) { return { a: f.a, w: (f.w || 3) * S, len: f.len ? f.len * S : 0 }; }) });
+    var THREE = this.THREE, r = o.r, h = o.h, R = r + o.rim, sx = o.sx || 1, sz = o.sz || 1, self = this;
     var reg = o.walk === false ? null : this.phys.addCircle(o.x, o.z, r, h, o.tag);
-    if (o.grass === true || (o.walk !== false && o.grass !== false)) (this.grassAreas || (this.grassAreas = [])).push({ x: o.x, z: o.z, R: r + (o.rim == null ? 1.6 : o.rim) - 0.25, sx: o.sx, sz: o.sz, h: h - (o.grassDrop || 0.04), top: h, pave: o.pave || 0 });
+    if (o.grass === true || (o.walk !== false && o.grass !== false)) (this.grassAreas || (this.grassAreas = [])).push({ x: o.x, z: o.z, R: R - 0.25, sx: o.sx, sz: o.sz, h: h - (o.grassDrop || 0.04), top: h, pave: o.pave || 0 });
     // 草地頂面
     var top = this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; });
     this.put(top, "grass", o.x, h - (o.grassDrop || 0.04), o.z, 0, R * sx, 1, R * sz, { cast: false });
     if (o.pave) this.put(top, o.paveMat || "pave", o.x, h + 0.01, o.z, o.paveRot || 0, o.pave, 1, o.pave, { cast: false });
     // 側邊土層＋岩石底座（越往下越窄、邊緣不規則）
-    this.put(this.geo("band", function () { return new THREE.CylinderGeometry(1, 0.96, 1, 40, 1, true); }), "earth", o.x, h - 0.6, o.z, 0, R * sx, 1.15, R * sz, { cast: false });
+    this.put(this.geo("band", function () { return new THREE.CylinderGeometry(1, 0.96, 1, 40, 1, true); }), "earth", o.x, h - 0.6 * S, o.z, 0, R * sx, 1.15 * S, R * sz, { cast: false });
     var tall = o.walk === false && !o.grass ? 1 : 1.45;                             // 主要浮島：高聳的懸崖
     var depth = (o.depth || R * 1.4) * tall, seed = o.seed || ((o.x * 31 + o.z * 17) | 0);
     var key = "cliff" + seed;
@@ -521,15 +529,16 @@
       }
       g.computeVertexNormals(); return g;
     });
-    this.put(under, o.dark ? "rockDark" : "rock", o.x, h - 1.15, o.z, (seed % 7) * 0.4, R * sx, depth, R * sz, { cast: false });
-    this.phys.solids.push({ x: o.x, z: o.z, rx: R * sx, rz: R * sz, top: h, bottom: h - 1.15 - depth });
-    (o.falls || []).forEach(function (f) { self.waterfall(o.x + Math.cos(f.a) * R * sx * 0.98, h - 0.15, o.z + Math.sin(f.a) * R * sz * 0.98, f.a, f.w || 3, f.len || depth * 0.9); });
+    this.put(under, o.dark ? "rockDark" : "rock", o.x, h - 1.15 * S, o.z, (seed % 7) * 0.4, R * sx, depth, R * sz, { cast: false });
+    this.phys.solids.push({ x: o.x, z: o.z, rx: R * sx, rz: R * sz, top: h, bottom: h - 1.15 * S - depth });
+    (o.falls || []).forEach(function (f) { self.waterfall(o.x + Math.cos(f.a) * R * sx * 0.98, h - 0.15, o.z + Math.sin(f.a) * R * sz * 0.98, f.a, f.w, f.len || depth * 0.9); });
     if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || []); });
     if (reg && o.rail !== false) this.railJobs.push(function () { self.railCircle(reg, o.x, o.z, r + 0.1, h, o.lamps); });
     return reg;
   };
   /** 方形平台（可以是坡道：h0 → h1 沿區域 +Z 方向） */
   P.terrace = function (o) {
+    var S = this.S; o = Object.assign({}, o, { x: o.x * S, z: o.z * S, w: o.w * S, d: o.d * S, h: o.h * S, thick: (o.thick || 2.6) * S });
     var self = this, reg = this.phys.addRect(o.x, o.z, o.w, o.d, o.rot || 0, o.h, o.h, o.tag);
     this.box("stoneDark", o.x, o.h - (o.thick || 2.6) / 2 - 0.05, o.z, o.w + 0.3, o.thick || 2.6, o.d + 0.3, o.rot || 0, { cast: false });
     var THREE = this.THREE, pl = this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
@@ -538,11 +547,12 @@
     if (o.rail !== false) this.railJobs.push(function () { self.railRect(reg, o.h); });
     return reg;
   };
-  P.ramp = function (o) {   // 階梯：外觀是一階一階，物理是平滑坡道（腳不會卡住）
+  P.ramp = function (o) {   // 階梯：外觀是一階一階（每階約 28 公分，真人尺寸），物理是平滑坡道（腳不會卡住）
+    var S = this.S; o = Object.assign({}, o, { x: o.x * S, z: o.z * S, w: o.w * S, d: o.d * S, h0: o.h0 * S, h1: o.h1 * S });
     var reg = this.phys.addRect(o.x, o.z, o.w, o.d, o.rot || 0, o.h0, o.h1, o.tag, o.ext == null ? 0.7 : o.ext), n = Math.max(2, Math.round(Math.abs(o.h1 - o.h0) / 0.28));
     var c = Math.cos(o.rot || 0), s = Math.sin(o.rot || 0), self = this;
     for (var k = 0; k < n; k++) {   // 每一階一個方塊，頂面高度＝坡道在該階中間的高度（腳和台階最多差半階）
-      var lz = -o.d / 2 + (k + 0.5) * o.d / n, top = o.h0 + (o.h1 - o.h0) * (k + 0.5) / n, base = Math.min(o.h0, o.h1) - 0.6;
+      var lz = -o.d / 2 + (k + 0.5) * o.d / n, top = o.h0 + (o.h1 - o.h0) * (k + 0.5) / n, base = Math.min(o.h0, o.h1) - 0.6 * S;
       this.box(k % 2 ? "stone" : "stoneDark", o.x + lz * s, (top + base) / 2, o.z + lz * c, o.w, top - base, o.d / n + 0.01, o.rot || 0, { cast: false });
     }
     if (o.rail !== false) this.railJobs.push(function () {
@@ -555,24 +565,27 @@
   };
   /** 橋／步道：控制點 [x,z,h]，自動平滑；寬度 w */
   P.bridge = function (o) {
-    var THREE = this.THREE, self = this, cp = o.pts.map(function (p) { return new THREE.Vector3(p[0], p[2], p[1]); });
+    var S = this.S, K = S > 1 ? S * 0.5 : 1;                                     // K：橋身結構（厚度、拱）的放大倍數
+    o = Object.assign({}, o, { w: o.w * S, lampEvery: (o.lampEvery || 7) * (S > 1 ? 3 : 1) });
+    var THREE = this.THREE, self = this, cp = o.pts.map(function (p) { return new THREE.Vector3(p[0] * S, p[2] * S, p[1] * S); });
     var curve = cp.length > 2 ? new THREE.CatmullRomCurve3(cp, false, "centripetal") : new THREE.LineCurve3(cp[0], cp[1]);
-    var L = curve.getLength(), n = Math.max(2, Math.ceil(L / 1.6)), pts = curve.getSpacedPoints(n).map(function (v) { return [v.x, v.z, v.y]; });
+    var L = curve.getLength(), SEG = S > 1 ? 6 : 1.6, n = Math.max(2, Math.ceil(L / SEG)), pts = curve.getSpacedPoints(n).map(function (v) { return [v.x, v.z, v.y]; });
     var reg = this.phys.addPath(pts, o.w, o.tag), wd = o.w;
-    var deck = this.mats["bridgeDeck" + wd] || (this.mats["bridgeDeck" + wd] = (function () { var m = self.mat("road").clone(); m.map = self.tex.road().clone(); m.map.needsUpdate = true; m.map.repeat.set(1, 1.6 / wd); return m; })());
+    var deck = this.mats["bridgeDeck" + wd] || (this.mats["bridgeDeck" + wd] = (function () { var m = self.mat("road").clone(); m.map = self.tex.road().clone(); m.map.needsUpdate = true; if (S > 1) m.map.repeat.set(wd / 6, SEG / 6); else m.map.repeat.set(1, 1.6 / wd); return m; })());
     for (var i = 0; i < pts.length - 1; i++) {
       var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], seg = Math.sqrt(dx * dx + dz * dz), dh = b[2] - a[2];
       // YXZ 尤拉角：區域 +Z 對準行進方向，再繞 X 抬起坡度
       var yaw = Math.atan2(dx, dz), slope = -Math.atan2(dh, seg), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, my = (a[2] + b[2]) / 2;
       var bx = this.geo("box", function () { return new THREE.BoxGeometry(1, 1, 1); });
       this.put(this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; }), deck, mx, my + 0.005, mz, yaw, wd, 1, seg + 0.06, { cast: false }, slope);
-      this.put(bx, "stoneDark", mx, my - 0.3, mz, yaw, wd + 0.25, 0.6, seg + 0.08, { cast: false }, slope);
-      this.put(bx, "stone", mx, my - 0.95, mz, yaw, wd * 0.55, 0.8, seg + 0.08, { cast: false }, slope);
+      this.put(bx, "stoneDark", mx, my - 0.3 * K, mz, yaw, wd + 0.25, 0.6 * K, seg + 0.08, { cast: false }, slope);
+      this.put(bx, "stone", mx, my - 0.95 * K, mz, yaw, wd * 0.55, 0.8 * K, seg + 0.08, { cast: false }, slope);
     }
     // 橋下的拱（每隔幾段一個）
-    if (o.arches !== false) for (var k = 2; k < pts.length - 2; k += 4) {
+    var aStep = Math.max(2, Math.round(6.4 * K / SEG));
+    if (o.arches !== false) for (var k = 2; k < pts.length - 2; k += aStep) {
       var p = pts[k], q = pts[k + 1], yaw2 = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
-      this.put(this.geo("arch", function () { return new THREE.TorusGeometry(1.6, 0.22, 6, 14, Math.PI); }), "stone", p[0], p[2] - 1.3, p[1], yaw2, 1, 1, 1, { cast: false }, 0, Math.PI);
+      this.put(this.geo("arch", function () { return new THREE.TorusGeometry(1.6, 0.22, 6, 14, Math.PI); }), "stone", p[0], p[2] - 1.3 * K, p[1], yaw2, K, K, K, { cast: false }, 0, Math.PI);
     }
     if (o.rail !== false) this.railJobs.push(function () {
       [-1, 1].forEach(function (sd) {
@@ -591,31 +604,32 @@
     var THREE = this.THREE, r = rng((x * 13 + z * 7) | 0), ph = this.phys, per = Math.PI * 2 * R * ((sx || 1) + (sz || 1)) / 2;
     var nearFall = function (a) { return falls.some(function (f) { var d = Math.abs(((a - f.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI); return d < 0.22; }); };
     var vine = this.geo("vine", function () { var g = new THREE.PlaneGeometry(1, 1, 1, 4); g.translate(0, -0.5, 0); var p = g.attributes.position; for (var i = 0; i < p.count; i++) p.setZ(i, Math.pow(-p.getY(i), 1.5) * 0.25); return g; });
-    var nB = Math.round(per / (this.q === "high" || this.q === "ultra" ? 1.5 : 2.2)), nV = Math.round(per / 2.4);
+    var G = this.S > 1 ? 4 : 1;                                                   // 大地圖：島緣灌木放大、間距加大（控制面數）
+    var nB = Math.round(per / ((this.q === "high" || this.q === "ultra" ? 1.5 : 2.2) * G * 1.4)), nV = Math.round(per / (2.4 * G));
     for (var i = 0; i < nB; i++) {
       var a = i / nB * Math.PI * 2 + r() * 0.08, rad = R * (0.9 + r() * 0.08), bx = x + Math.cos(a) * rad * (sx || 1), bz = z + Math.sin(a) * rad * (sz || 1);
-      if (ph.covered(bx, bz, owner, 1.2) || nearFall(a)) continue;
-      if (r() < 0.32) this.tree(bx, h, bz, 0.55 + r() * 0.45, r() < 0.2 ? "pink" : "round", false, true);
-      else this.bush(bx, h - 0.05, bz, 0.7 + r() * 0.6, r() < 0.5 ? "leaf" : "leafDark");
+      if (ph.covered(bx, bz, owner, 1.2 * G) || nearFall(a)) continue;
+      if (r() < 0.32) this.tree(bx, h, bz, (0.55 + r() * 0.45) * G, r() < 0.2 ? "pink" : "round", false, true);
+      else this.bush(bx, h - 0.05, bz, (0.7 + r() * 0.6) * G, r() < 0.5 ? "leaf" : "leafDark");
     }
     if (!this.art.leaves) return;
     for (var v = 0; v < nV; v++) {
       var av = r() * Math.PI * 2; if (nearFall(av)) continue;
       var vx = x + Math.cos(av) * R * (sx || 1) * 1.01, vz = z + Math.sin(av) * R * (sz || 1) * 1.01; if (ph.covered(vx, vz, owner, 1.2)) continue;
-      var L = 2 + r() * 5;
-      this.put(vine, r() < 0.5 ? "vineCard" : "leafCardDark", vx, h - 0.1, vz, Math.PI / 2 - av, 1.2 + r() * 1.2, L, 1, { cast: false });
+      var L = (2 + r() * 5) * (this.S > 1 ? this.S * 0.6 : 1);
+      this.put(vine, r() < 0.5 ? "vineCard" : "leafCardDark", vx, h - 0.1, vz, Math.PI / 2 - av, (1.2 + r() * 1.2) * G, L, G, { cast: false });
     }
   };
   /* ---------------- 欄杆（遇到其他通道或建築自動留缺口） ---------------- */
   P.railLine = function (pts, owner, force, lampEvery) {
-    var THREE = this.THREE, phys = this.phys, self = this, posts = [], acc = 0, nextLamp = lampEvery ? lampEvery * 0.5 : 1e9, spacing = 1.15;
+    var THREE = this.THREE, phys = this.phys, self = this, posts = [], acc = 0, nextLamp = lampEvery ? lampEvery * 0.5 : 1e9, spacing = this.S > 1 ? 1.9 : 1.15;
     var resampled = [pts[0]];
     for (var i = 0; i < pts.length - 1; i++) {
       var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.sqrt(dx * dx + dz * dz), m = Math.max(1, Math.round(L / spacing));
       for (var k = 1; k <= m; k++) resampled.push([a[0] + dx * k / m, a[1] + dz * k / m, a[2] + (b[2] - a[2]) * k / m]);
     }
     resampled.forEach(function (p, i) { var ok = force || !phys.covered(p[0], p[1], owner, 0.35); posts.push(ok ? p : null); });
-    var post = this.geo("baluster", function () { return new THREE.CylinderGeometry(0.07, 0.1, 0.78, 6); });
+    var post = this.geo("baluster", function () { return new THREE.CylinderGeometry(0.07, 0.1, 0.78, 6, 1, true); });   // 不封頂（上下都被扶手、底座蓋住）
     var rail = this.geo("railbar", function () { return new THREE.BoxGeometry(1, 0.12, 0.2); });
     for (var j = 0; j < posts.length; j++) {
       var p0 = posts[j]; if (!p0) continue;
@@ -632,14 +646,14 @@
     }
   };
   P.railCircle = function (owner, x, z, R, h, lamps) {
-    var n = Math.max(12, Math.round(Math.PI * 2 * R / 1.15)), pts = [];
+    var n = Math.max(12, Math.round(Math.PI * 2 * R / (this.S > 1 ? 1.9 : 1.15))), pts = [];
     for (var i = 0; i <= n; i++) { var a = i / n * Math.PI * 2; pts.push([x + Math.cos(a) * R, z + Math.sin(a) * R, h]); }
     this.railLine(pts, owner, false, lamps ? Math.PI * 2 * R / lamps : 0);
   };
   P.railRect = function (reg, h) {
     var c = reg.c, s = reg.s, hw = reg.hw + 0.05, hd = reg.hd + 0.05, pts = [];
     [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [-hw, -hd]].forEach(function (q) { pts.push([reg.x + q[0] * c + q[1] * s, reg.z - q[0] * s + q[1] * c, h]); });
-    this.railLine(pts, reg, false, 9);
+    this.railLine(pts, reg, false, this.S > 1 ? 24 : 9);
   };
 
   /* ---------------- 景物 ---------------- */
@@ -729,18 +743,20 @@
     if (solid) this.phys.addCircleObstacle(x, z, 0.32 * s, y, y + 2.5 * s);
   };
   /** 立體小草（InstancedMesh）：長在浮島草地上，避開石板、步道、建築 */
+  P._bladeGeo = function (c0, c1) {
+    var THREE = this.THREE, pos = [], col = [], idx = [], base = new THREE.Color(c0 || 0x2f6a1e), tip = new THREE.Color(c1 || 0xbfe27a);
+    for (var b = 0; b < 4; b++) {
+      var a = b / 4 * Math.PI + 0.3, ca = Math.cos(a), sa = Math.sin(a), h = 0.26 + (b % 2) * 0.1, bend = 0.06 + b * 0.02, k = pos.length / 3;
+      [[-0.016, 0, 0], [0.016, 0, 0], [0.009, h * 0.55, bend * 0.4], [-0.009, h * 0.55, bend * 0.4], [0, h, bend]].forEach(function (p) { pos.push(p[0] * ca - p[2] * sa, p[1], p[0] * sa + p[2] * ca); var c = base.clone().lerp(tip, p[1] / h); col.push(c.r, c.g, c.b); });
+      idx.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 3, k + 2, k + 4);
+    }
+    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map(function (v, i) { return i % 3 === 1 ? 1 : 0; }), 3)); return g;   // 法線朝上：草地受光一致
+  };
   P.grassField = function () {
     var THREE = this.THREE, n = { low: 0, mid: this.phone ? 4000 : 5500, high: 16000, ultra: 22000 }[this.q] || 0; if (!n || !this.grassAreas) return;
-    var blade = (function () {
-      var pos = [], col = [], idx = [], base = new THREE.Color(0x2f6a1e), tip = new THREE.Color(0xbfe27a);
-      for (var b = 0; b < 4; b++) {
-        var a = b / 4 * Math.PI + 0.3, ca = Math.cos(a), sa = Math.sin(a), h = 0.26 + (b % 2) * 0.1, bend = 0.06 + b * 0.02, k = pos.length / 3;
-        [[-0.016, 0, 0], [0.016, 0, 0], [0.009, h * 0.55, bend * 0.4], [-0.009, h * 0.55, bend * 0.4], [0, h, bend]].forEach(function (p) { pos.push(p[0] * ca - p[2] * sa, p[1], p[0] * sa + p[2] * ca); var c = base.clone().lerp(tip, p[1] / h); col.push(c.r, c.g, c.b); });
-        idx.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 3, k + 2, k + 4);
-      }
-      var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
-      g.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map(function (v, i) { return i % 3 === 1 ? 1 : 0; }), 3)); return g;   // 法線朝上：草地受光一致
-    })();
+    if (this.S > 1) return this.grassPatch(n);
+    var blade = this._bladeGeo();
     var mat = this.grassMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, emissive: this.lin("#1a3a0a"), emissiveIntensity: 0.2 });
     var areas = this.grassAreas, tot = 0; areas.forEach(function (a) { a.w = a.R * a.R * (a.sx || 1) * (a.sz || 1); tot += a.w; });
     var mesh = new THREE.InstancedMesh(blade, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), r = rng(808), ph = this.phys, cnt = 0, cl = new THREE.Color();
@@ -761,6 +777,44 @@
     });
     mesh.count = cnt; mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false; this.live.add(mesh); this.grass = mesh;
   };
+  /** 大地圖的小草：只在玩家周圍一圈長（固定格點＋雜湊擺位，玩家走動時重排，看起來草一直都在原地） */
+  P.grassPatch = function (n) {
+    var THREE = this.THREE, self = this, ph = this.phys, areas = this.grassAreas;
+    var blade = this._bladeGeo(0x3f7a22, 0x9ccf62);                                   // 不用逐株顏色（每株顏色在這個版本會讓草變黑）
+    var mat = this.grassMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, emissive: this.lin("#1a3a0a"), emissiveIntensity: 0.2 });
+    var mesh = new THREE.InstancedMesh(blade, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), cl = new THREE.Color(), v = new THREE.Vector3(), sv = new THREE.Vector3();
+    var cell = 0.44, RAD = Math.sqrt(n * cell * cell / Math.PI) * 0.97;                        // 約 5 叢／平方公尺
+    var hash = function (i, j, k) { var h = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return h - Math.floor(h); };
+    var areaAt = function (x, z) {
+      for (var i = 0; i < areas.length; i++) { var a = areas[i], dx = (x - a.x) / (a.sx || 1), dz = (z - a.z) / (a.sz || 1), d2 = dx * dx + dz * dz; if (d2 < a.R * a.R * 0.94 && !(a.pave && d2 < (a.pave + 0.25) * (a.pave + 0.25))) return a; }
+      return null;
+    };
+    var near = function (x, z, a) {   // 只檢查附近的區域與障礙（加速）
+      for (var i = 0; i < self._gReg.length; i++) { var g = self._gReg[i]; if (g.type === "circle" && g.tag !== "plaza" && Math.abs(g.h - a.top) < 0.01) continue; if (ph.heightIn(g, x, z, -0.2) != null) return true; }
+      for (var c = 0; c < self._gCir.length; c++) { var o = self._gCir[c], ox = x - o.x, oz = z - o.z; if (ox * ox + oz * oz < (o.r + 0.15) * (o.r + 0.15)) return true; }
+      for (var b = 0; b < self._gBox.length; b++) { var bb = self._gBox[b], lx = (x - bb.x) * Math.cos(bb.rot) - (z - bb.z) * Math.sin(bb.rot), lz = (x - bb.x) * Math.sin(bb.rot) + (z - bb.z) * Math.cos(bb.rot); if (Math.abs(lx) < bb.hw + 0.15 && Math.abs(lz) < bb.hd + 0.15) return true; }
+      return false;
+    };
+    var last = null;
+    this.grassAround = function (px, pz, force) {
+      if (!force && last && Math.hypot(px - last[0], pz - last[1]) < RAD * 0.22) return;
+      last = [px, pz]; var cnt = 0, R2 = RAD * RAD, M = RAD + 2;
+      self._gReg = ph.regions.filter(function (g) { var rr = g.r || Math.hypot(g.hw || 0, (g.hd || 0) + (g.ext || 0)); if (g.type === "path") return g.pts.some(function (p) { return Math.hypot(p[0] - px, p[1] - pz) < M + 20; }); return Math.hypot(g.x - px, g.z - pz) < M + rr; });
+      self._gCir = ph.circles.filter(function (o) { return Math.hypot(o.x - px, o.z - pz) < M + o.r; });
+      self._gBox = ph.boxes.filter(function (o) { return Math.hypot(o.x - px, o.z - pz) < M + o.hw + o.hd; });
+      var i0 = Math.floor((px - RAD) / cell), i1 = Math.ceil((px + RAD) / cell), j0 = Math.floor((pz - RAD) / cell), j1 = Math.ceil((pz + RAD) / cell);
+      for (var i = i0; i <= i1 && cnt < n; i++) for (var j = j0; j <= j1 && cnt < n; j++) {
+        var x = (i + hash(i, j, 1)) * cell, z = (j + hash(i, j, 2)) * cell, dx = x - px, dz = z - pz, d2 = dx * dx + dz * dz; if (d2 > R2) continue;
+        var a = areaAt(x, z); if (!a || near(x, z, a)) continue;
+        var edge = 1 - Math.pow(Math.sqrt(d2) / RAD, 2.2), sc = (0.6 + hash(i, j, 3) * 0.6) * edge;
+        e.set(0, hash(i, j, 4) * 6.28, (hash(i, j, 5) - 0.5) * 0.2); q.setFromEuler(e);
+        m4.compose(v.set(x, a.h - 0.02, z), q, sv.set(sc, sc * (0.8 + hash(i, j, 6) * 0.5), sc)); mesh.setMatrixAt(cnt, m4);
+        cnt++;
+      }
+      mesh.count = cnt; mesh.instanceMatrix.needsUpdate = true;
+    };
+    mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false; mesh.count = 0; this.live.add(mesh); this.grass = mesh;
+  };
   P.bush = function (x, y, z, s, matKey) {
     var r = this.rand;
     for (var i = 0; i < 3; i++) { var a = r() * 6.28, d = i ? 0.45 * s : 0, sc = (i ? 0.55 : 0.7) * s; this.put(this.puff(i, 1), matKey || "leafDark", x + Math.cos(a) * d, y + 0.35 * s, z + Math.sin(a) * d, r() * 6, sc, sc * 0.75, sc, { cast: false }); }
@@ -768,7 +822,7 @@
   };
   P.flowerBed = function (x, y, z, r, colorKey) {
     (this.flowers || (this.flowers = [])).push([x, y, z, r]);
-    var THREE = this.THREE, n = Math.round(r * r * 5), rr = this.rand, dot = this.geo("dot", function () { return new THREE.IcosahedronGeometry(0.12, 0); });
+    var THREE = this.THREE, n = Math.round(Math.min(r * r * 5, 30 + r * 9)), rr = this.rand, dot = this.geo("dot", function () { return new THREE.IcosahedronGeometry(0.12, 0); });
     this.put(this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; }), "leafDark", x, y + 0.03, z, 0, r, 1, r, { cast: false });
     for (var i = 0; i < n; i++) { var a = rr() * 6.28, d = Math.sqrt(rr()) * r * 0.92; this.put(dot, rr() < 0.6 ? colorKey || "pink" : "flower", x + Math.cos(a) * d, y + 0.12 + rr() * 0.1, z + Math.sin(a) * d, 0, 1, 1, 1, { cast: false }); }
   };
@@ -781,16 +835,17 @@
       this.fallMat = new THREE.MeshBasicMaterial({ map: t, color: this.lin("#f4fcff"), transparent: true, opacity: this.art.fall ? 0.88 : 0.95, depthWrite: false, side: THREE.DoubleSide, fog: true });
       this.anims.push(function (tt, dt) { var sp = self.waterSpeed == null ? 1 : self.waterSpeed; if (t.step) t.step(dt || 0.016, sp); else t.offset.y = (tt * sp * 0.9) % 1; });
     }
-    var g = new THREE.PlaneGeometry(wd, len, 1, 6), p = g.attributes.position;
-    for (var i = 0; i < p.count; i++) { var k = (p.getY(i) + len / 2) / len; p.setZ(i, Math.pow(clamp(1 - k, 0, 1), 2.2) * 1.8); }   // 上緣往外拋出一點的弧線
+    var g = new THREE.PlaneGeometry(wd, len, 1, 6), p = g.attributes.position, uvA = g.attributes.uv, ku = Math.max(1, wd / 6), kv = Math.max(1, len / 24), W4 = Math.max(1, wd / 4);
+    for (var ui = 0; ui < uvA.count; ui++) uvA.setXY(ui, uvA.getX(ui) * ku, uvA.getY(ui) * kv);   // 大瀑布：水紋依尺寸重複，不會被拉粗
+    for (var i = 0; i < p.count; i++) { var k = (p.getY(i) + len / 2) / len; p.setZ(i, Math.pow(clamp(1 - k, 0, 1), 2.2) * 1.8 * W4); }   // 上緣往外拋出一點的弧線
     g.translate(0, -len / 2, 0);
     (this.fallsList || (this.fallsList = [])).push({ x: x, y: y, z: z, ang: ang, wd: wd, len: len });
     var m = new THREE.Mesh(g, this.fallMat); m.position.set(x, y, z); m.rotation.y = Math.PI / 2 - ang; m.userData.live = true; m.renderOrder = 2;
     this.live.add(m);
     // 瀑布頂端的白色水花、底部的水霧雲團
-    for (var k = 0; k < 3; k++) this.put(this.puff(k), "cloud", x + Math.cos(ang) * (0.6 + k * 0.2) + Math.sin(ang) * (k - 1) * wd * 0.3, y - 0.2, z + Math.sin(ang) * (0.6 + k * 0.2) - Math.cos(ang) * (k - 1) * wd * 0.3, k, wd * 0.22, wd * 0.14, wd * 0.22, { cast: false });
+    for (var k = 0; k < 3; k++) this.put(this.puff(k), "cloud", x + Math.cos(ang) * (0.6 + k * 0.2) * W4 + Math.sin(ang) * (k - 1) * wd * 0.3, y - 0.2 * W4, z + Math.sin(ang) * (0.6 + k * 0.2) * W4 - Math.cos(ang) * (k - 1) * wd * 0.3, k, wd * 0.22, wd * 0.14, wd * 0.22, { cast: false });
     if (this.art.cloudSprite) { var mm = this.mistSprMat || (this.mistSprMat = (function () { var t = new THREE.Texture(self.art.cloudSprite); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("cloudMist", "#ffffff", 0.9, t); })());
-      for (var q = 0; q < (this.low ? 1 : 3); q++) { var ms = wd * (3.2 + q); var sp = new THREE.Sprite(mm); sp.position.set(x + Math.cos(ang) * (2 + q) + Math.sin(ang) * (q - 1) * wd * 0.5, y - len * 0.9 + q * 1.5, z + Math.sin(ang) * (2 + q) - Math.cos(ang) * (q - 1) * wd * 0.5); sp.scale.set(ms, ms * 0.55, 1); this.live.add(sp); } }
+      for (var q = 0; q < (this.low ? 1 : 3); q++) { var ms = wd * (3.2 + q); var sp = new THREE.Sprite(mm); sp.position.set(x + Math.cos(ang) * (2 + q) * W4 + Math.sin(ang) * (q - 1) * wd * 0.5, y - len * 0.9 + q * 1.5 * W4, z + Math.sin(ang) * (2 + q) * W4 - Math.cos(ang) * (q - 1) * wd * 0.5); sp.scale.set(ms, ms * 0.55, 1); this.live.add(sp); } }
     else for (var q2 = 0; q2 < (this.low ? 2 : 5); q2++) { var ox = (q2 - 2) * wd * 0.35, sz = wd * (0.7 + q2 % 2 * 0.3); this.put(this.puff(q2 % 4), "cloud", x + Math.cos(ang) * (1.6 + q2 % 2) + Math.sin(ang) * ox, y - len * 0.93 + (q2 % 2) * 1.2, z + Math.sin(ang) * (1.6 + q2 % 2) - Math.cos(ang) * ox, q2, sz, sz * 0.6, sz, { cast: false }); }
   };
   P.spriteMat = function (key, color, opacity, tex, additive) {
@@ -805,6 +860,7 @@
   };
   P.light = function (x, y, z, color, intensity, dist) {
     if (this.low || this.lights.length >= (this.phone ? 3 : 6)) return null;
+    if (this.S > 1) intensity /= 2.6;                                              // 大地圖：光照範圍變大，強度降低（夜晚不會過曝）
     var l = new this.THREE.PointLight(this.lin(color), intensity, dist, 2); l.position.set(x, y, z); l.userData.base = intensity; this.live.add(l); this.lights.push(l); return l;
   };
   /** 發光符文環：flat＝平放在地面；否則是直立的光帶。會慢慢旋轉 */
@@ -825,8 +881,8 @@
   };
   /** 地名牌（靠近時才清楚顯示） */
   P.label = function (x, y, z, text, sub, tint) {
-    var THREE = this.THREE, mat = new THREE.SpriteMaterial({ map: this.tex.label(text, sub, tint), transparent: true, depthWrite: false, depthTest: false, fog: false });
-    var s = new THREE.Sprite(mat); s.position.set(x, y, z); s.scale.set(6.4, 2, 1); s.renderOrder = 10; this.live.add(s);
+    var THREE = this.THREE, S = this.S, mat = new THREE.SpriteMaterial({ map: this.tex.label(text, sub, tint), transparent: true, depthWrite: false, depthTest: false, fog: false });
+    var s = new THREE.Sprite(mat); s.position.set(x * S, y * S, z * S); s.scale.set(6.4, 2, 1); s.renderOrder = 10; this.live.add(s);
     this.labels.push(s); return s;
   };
   /** 入口：玩家靠近時出現「進入」提示 */
@@ -834,11 +890,13 @@
 
   /* ---------------- 建築 ---------------- */
   P.glassDome = function (o) {
-    var THREE = this.THREE, r = o.r, y = o.y, self = this, glass = o.glass || "glass", drumH = o.drumH || 2.4;
-    var g = new THREE.Group(); g.position.set(o.x, y, o.z); g.rotation.y = o.rot || 0;
+    var S = this.S, THREE = this.THREE, r = o.r, yG = o.y * S, y = yG - (S > 1 ? 0.3 * S - 0.15 : 0), self = this, glass = o.glass || "glass", drumH = o.drumH || 2.4;   // 大地圖：圓頂基座往下沉
+    o = Object.assign({}, o, { x: o.x * S, z: o.z * S });
+    var g = new THREE.Group(); g.position.set(o.x, y, o.z); g.rotation.y = o.rot || 0; g.scale.setScalar(S);
+    var winM = S > 1 ? this.matRepeat(o.win || "winCyan", Math.max(1, Math.round(2 * Math.PI * r * S / 34)), Math.max(1, Math.round(drumH * S / 13))) : (o.win || "winCyan");
     var add = function (geo, mk, px, py, pz, ry, sx, sy, sz, rx, rz) { var m = new THREE.Mesh(geo, typeof mk === "string" ? self.mat(mk) : mk); m.position.set(px, py, pz); m.rotation.set(rx || 0, ry || 0, rz || 0, "YXZ"); m.scale.set(sx || 1, sy || 1, sz || 1); g.add(m); return m; };
     add(new THREE.CylinderGeometry(r + 0.9, r + 1.1, 0.5, 40), "stoneDark", 0, 0.25 - 0.2, 0);
-    add(new THREE.CylinderGeometry(r, r, drumH, 32, 1, true), o.win || "winCyan", 0, drumH / 2, 0);
+    add(new THREE.CylinderGeometry(r, r, drumH, 32, 1, true), winM, 0, drumH / 2, 0);
     add(new THREE.TorusGeometry(r + 0.05, 0.14, 6, 40), "gold", 0, drumH, 0, 0, 1, 1, 1, Math.PI / 2);
     var cols = Math.round(r * 3.2);
     for (var i = 0; i < cols; i++) { var a = i / cols * Math.PI * 2; add(new THREE.CylinderGeometry(0.15, 0.18, drumH + 0.4, 8), "stone", Math.cos(a) * (r + 0.55), (drumH + 0.4) / 2, Math.sin(a) * (r + 0.55)); }
@@ -860,18 +918,24 @@
     add(new THREE.PlaneGeometry(1.7, 2.5), new THREE.MeshBasicMaterial({ map: this.tex.portal(o.glow === "Violet" ? "violet" : "cyanPlain"), transparent: true }), 0, 1.3, r + 1.01);
     this.batch.addObject(g);
     // 內部的光（不合併，才能有動畫）
-    if (o.inner) { var s = this.glowSprite(o.x, y + drumH * 0.6, o.z, r * 1.6, o.inner, 0.55); this.anims.push(function (t) { s.material.opacity = 0.45 + Math.sin(t * 1.6) * 0.12; }); }
-    this.phys.addCircleObstacle(o.x, o.z, r + 0.75, y - 0.5, y + drumH + r);
-    var fx = o.x + Math.sin(o.rot || 0) * (r + 2.2), fz = o.z + Math.cos(o.rot || 0) * (r + 2.2);
+    if (o.inner) { var s = this.glowSprite(o.x, y + drumH * 0.6 * S, o.z, r * 1.6 * S, o.inner, 0.55); this.anims.push(function (t) { s.material.opacity = 0.45 + Math.sin(t * 1.6) * 0.12; }); }
+    this.phys.addCircleObstacle(o.x, o.z, (r + 0.75) * S, y - 0.5 * S, y + (drumH + r) * S);
+    var dd = (r + (S > 1 ? 1.01 : 2.2)) * S + (S > 1 ? 2.6 : 0);                 // 入口感應點：門前約 2.6 公尺
+    if (S > 1) this.phys.addBoxObstacle(o.x + Math.sin(o.rot || 0) * (r + 0.55) * S, o.z + Math.cos(o.rot || 0) * (r + 0.55) * S, 2.6 * S, 0.9 * S, o.rot || 0, y - 0.5 * S, y + 3.2 * S);   // 門廊
+    var fx = o.x + Math.sin(o.rot || 0) * dd, fz = o.z + Math.cos(o.rot || 0) * dd;
     return { door: [fx, fz] };
   };
-  P.pavilion = function (x, y, z, r, roofKey) {   // 小涼亭
-    var THREE = this.THREE, n = 6;
-    this.cyl("stoneDark", x, y + 0.1, z, r + 0.2, r + 0.3, 0.2, 6, { cast: false });
-    for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2; this.cyl("stone", x + Math.cos(a) * r, y + 1.2, z + Math.sin(a) * r, 0.1, 0.12, 2.2, 6); }
-    this.put(this.geo("cone6", function () { return new THREE.ConeGeometry(1, 1, 6); }), roofKey || "violetRoof", x, y + 2.9, z, 0, r * 1.35, 1.4, r * 1.35);
-    this.cyl("gold", x, y + 3.8, z, 0.05, 0.08, 0.6, 6);
-    this.phys.addCircleObstacle(x, z, r + 0.25, y, y + 3.6);
+  P.pavilion = function (x, y, z, r, roofKey) {   // 涼亭（大地圖：整座放大）
+    var THREE = this.THREE, n = 6, S = this.S, g = new THREE.Group(), self = this;
+    g.position.set(x * S, y * S - (S > 1 ? 0.2 * S - 0.1 : 0), z * S); g.scale.setScalar(S);
+    var add = function (geo, mk, px, py, pz, sx, sy, sz) { var m = new THREE.Mesh(geo, self.mat(mk)); m.position.set(px, py, pz); m.scale.set(sx, sy, sz); g.add(m); };
+    var cyl6 = function (a, b) { return new THREE.CylinderGeometry(a, b, 1, 6); };
+    add(cyl6(r + 0.2, r + 0.3), "stoneDark", 0, 0.1, 0, 1, 0.2, 1);
+    for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2; add(cyl6(0.1, 0.12), "stone", Math.cos(a) * r, 1.2, Math.sin(a) * r, 1, 2.2, 1); }
+    add(this.geo("cone6", function () { return new THREE.ConeGeometry(1, 1, 6); }), roofKey || "violetRoof", 0, 2.9, 0, r * 1.35, 1.4, r * 1.35);
+    add(cyl6(0.05, 0.08), "gold", 0, 3.8, 0, 1, 0.6, 1);
+    this.batch.addObject(g);
+    for (var j = 0; j < n; j++) { var b = j / n * Math.PI * 2; this.phys.addCircleObstacle(x * S + Math.cos(b) * r * S, z * S + Math.sin(b) * r * S, 0.14 * S, y * S, y * S + 3.6 * S); }   // 只有柱子會擋（可以走進亭子裡）
   };
   /** 兩坡屋頂（三角柱）：寬 w（X）、深 d（Z）、高 h */
   P.gable = function (matKey, x, y, z, wd, ht, dp, ry) {
@@ -883,12 +947,13 @@
   };
   /** 金色殿堂（導師村、圓滿村用）；正面朝 rot 方向 */
   P.hall = function (o) {
-    var THREE = this.THREE, self = this, y = o.y, wd = o.w || 10, dp = o.d || 8, ht = o.h || 5, roof = o.roof || "goldRoof";
-    var g = new THREE.Group(); g.position.set(o.x, y, o.z); g.rotation.y = o.rot || 0;
+    var S = this.S, THREE = this.THREE, self = this, yG = o.y * S, y = yG - (S > 1 ? 0.6 * S - 0.15 : 0), wd = o.w || 10, dp = o.d || 8, ht = o.h || 5, roof = o.roof || "goldRoof";
+    o = Object.assign({}, o, { x: o.x * S, z: o.z * S });
+    var g = new THREE.Group(); g.position.set(o.x, y, o.z); g.rotation.y = o.rot || 0; g.scale.setScalar(S);
     var add = function (geo, mk, px, py, pz, sx, sy, sz, ry) { var m = new THREE.Mesh(geo, typeof mk === "string" ? self.mat(mk) : mk); m.position.set(px, py, pz); m.scale.set(sx || 1, sy || 1, sz || 1); m.rotation.y = ry || 0; g.add(m); return m; };
     var box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 12), cone4 = new THREE.ConeGeometry(1, 1, 4);
     var gab = (function () { var s = new THREE.Shape(); s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0, 1); s.lineTo(-0.5, 0); var e = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); e.translate(0, 0, -0.5); return e; })();
-    var win = o.win || "winWarm";
+    var win = S > 1 ? this.matRepeat(o.win || "winWarm", Math.max(1, Math.round(wd * S / 34)), Math.max(1, Math.round(ht * S / 13))) : (o.win || "winWarm");
     add(box, "stoneDark", 0, 0.3, 0, wd + 1.4, 0.6, dp + 1.4);
     add(box, win, 0, 0.6 + ht / 2, 0, wd, ht, dp);
     add(box, "gold", 0, 0.6 + ht + 0.12, 0, wd + 0.4, 0.25, dp + 0.4);
@@ -917,21 +982,24 @@
     });
     this.batch.addObject(g);
     var cR = Math.cos(o.rot || 0), sR = Math.sin(o.rot || 0);
-    [-2.6, 2.6].forEach(function (lx) { var wx = o.x + lx * cR + (dp / 2 + 2.2) * sR, wz = o.z - lx * sR + (dp / 2 + 2.2) * cR; self.lamp(wx, y, wz); self.glowSprite(wx, y + 2.15, wz, 1.8, "#ffe2a0", 0.6); });
+    [-2.6, 2.6].forEach(function (lx) { var wx = o.x + (lx * cR + (dp / 2 + 2.2) * sR) * S, wz = o.z + (-lx * sR + (dp / 2 + 2.2) * cR) * S; self.lamp(wx, yG, wz); self.glowSprite(wx, yG + 2.15, wz, 1.8, "#ffe2a0", 0.6); });
     if (o.emblem) {   // 門上的徽章（發光，正對前方）
-      var em = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.8), new THREE.MeshBasicMaterial({ map: this.tex.emblem(o.emblem, o.emblemColor || "#ffe9a8"), transparent: true, depthWrite: false }));
-      var c = Math.cos(o.rot || 0), s = Math.sin(o.rot || 0), lz = dp / 2 + 0.33;
-      em.position.set(o.x + s * lz, y + ht + 1.75, o.z + c * lz); em.rotation.y = o.rot || 0; this.live.add(em);
+      var em = new THREE.Mesh(new THREE.PlaneGeometry(1.8 * S, 1.8 * S), new THREE.MeshBasicMaterial({ map: this.tex.emblem(o.emblem, o.emblemColor || "#ffe9a8"), transparent: true, depthWrite: false }));
+      var c = Math.cos(o.rot || 0), s = Math.sin(o.rot || 0), lz = (dp / 2 + 0.33) * S;
+      em.position.set(o.x + s * lz, y + (ht + 1.75) * S, o.z + c * lz); em.rotation.y = o.rot || 0; this.live.add(em);
     }
     var hw = (wd / 2 + 4.4), c2 = Math.cos(o.rot || 0), s2 = Math.sin(o.rot || 0);
-    this.phys.addBoxObstacle(o.x + s2 * 0.4, o.z + c2 * 0.4, hw * 2, dp + 3.4, o.rot || 0, y - 0.5, y + ht + 8);
-    return { door: [o.x + s2 * (dp / 2 + 3.6), o.z + c2 * (dp / 2 + 3.6)] };
+    this.phys.addBoxObstacle(o.x + s2 * 0.4 * S, o.z + c2 * 0.4 * S, hw * 2 * S, (dp + 3.4) * S, o.rot || 0, y - 0.5 * S, y + (ht + 8) * S);
+    var dd = S > 1 ? (0.4 + (dp + 3.4) / 2) * S + 2.6 : dp / 2 + 3.6;               // 入口感應點：門廊前約 2.6 公尺
+    return { door: [o.x + s2 * dd, o.z + c2 * dd] };
   };
 
   /* ---------------- 天空與遠景（漸層天空、太陽／月亮、星星、立體積雲、雲海、遠山、漂浮小島、光點） ---------------- */
   P.environment = function (o) {
     o = o || {};
-    var THREE = this.THREE, self = this, L = this.lin.bind(this), r = rng(o.seed || 77);
+    var THREE = this.THREE, self = this, L = this.lin.bind(this), r = rng(o.seed || 77), S = this.S;
+    // 天空、雲海、雲片、地平線放在同一個群組，整組依地圖比例放大
+    var envG = new THREE.Group(); envG.name = "Sky"; envG.scale.setScalar(S); this.live.add(envG);
     var U = { top: { value: L("#1f6fe0") }, mid: { value: L("#6fb6ff") }, hor: { value: L("#e6f4ff") }, sunCol: { value: L("#fff2d0") }, sunDir: { value: new THREE.Vector3(-0.35, 0.55, -0.75).normalize() }, stars: { value: 0 }, sunSize: { value: 1 } };
     var sky = new THREE.Mesh(new THREE.SphereGeometry(720, 48, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U,
@@ -949,12 +1017,12 @@
         "  gl_FragColor = vec4(c, 1.0);",
         "}"].join("\n")
     }));
-    sky.renderOrder = -10; sky.frustumCulled = false; this.live.add(sky); this.sky = sky; this.skyU = U;
+    sky.renderOrder = -10; sky.frustumCulled = false; envG.add(sky); this.sky = sky; this.skyU = U;
     // 雲海：大平面（底色）＋流動貼圖
     var seaT = this.art.cloud ? this.artTex("cloud", 9, 9) : this.tex.cloudSea(); if (!this.art.cloud) seaT.repeat.set(7, 7);
     var seaMat = new THREE.MeshBasicMaterial({ map: seaT, color: L("#ffffff"), fog: true });
     var sea = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), seaMat);
-    sea.rotation.x = -Math.PI / 2; sea.position.y = o.seaY || -30; this.live.add(sea); this.seaMat = seaMat;
+    sea.rotation.x = -Math.PI / 2; sea.position.y = o.seaY || -30; envG.add(sea); this.seaMat = seaMat;
     this.anims.push(function (t) { seaT.offset.set(t * 0.0015, t * 0.0008); });
     // 多層天空：高空卷雲層（緩慢旋轉的半透明穹頂）
     if (!this.low) {
@@ -964,7 +1032,7 @@
         [-1024, 1024].forEach(function (o) { cx2.save(); cx2.translate(o, 0); cx2.fillRect(px - lw, py - lw, lw * 2, lw * 2); cx2.restore(); }); cx2.restore(); }
       var ct = new THREE.CanvasTexture(cc); ct.wrapS = THREE.RepeatWrapping; ct.encoding = THREE.sRGBEncoding;
       var cirrus = new THREE.Mesh(new THREE.SphereGeometry(660, 48, 12, 0, Math.PI * 2, 0.1, Math.PI * 0.42), new THREE.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false, opacity: 0.9 }));
-      cirrus.renderOrder = -9; this.live.add(cirrus); this.cirrus = cirrus;
+      cirrus.renderOrder = -9; envG.add(cirrus); this.cirrus = cirrus;
       this.anims.push(function (t) { cirrus.rotation.y = t * 0.004; });
     }
     // 翻湧雲海：用雜訊即時起伏的雲層（頂點位移＋光照），浮島像是從雲裡升起
@@ -985,7 +1053,7 @@
           " float d = length(vW - cameraPosition); float f = 1.0 - exp(-uFogD * uFogD * d * d); c = mix(c, uFogC, clamp(f, 0.0, 1.0));" +
           " gl_FragColor = vec4(c, uOp * (1.0 - smoothstep(0.7, 1.0, vE))); }"
       }));
-      sea2.position.set(0, (o.seaY || -30) + 6, -8); sea2.renderOrder = 0; this.live.add(sea2);
+      sea2.position.set(0, (o.seaY || -30) + 6, -8); sea2.renderOrder = 0; envG.add(sea2);
       var seaU = this.seaU; this.anims.push(function (t) { seaU.uTime.value = t; });
     }
     // 立體積雲：一團團白色蓬鬆球（雲海表面的雲浪、浮島下方的雲、地平線上的大積雲）
@@ -994,27 +1062,27 @@
       var n = 4 + (r() * 4 | 0);
       for (var i = 0; i < n; i++) {
         var a = r() * 6.28, dd = r() * size * 0.9, sc = size * (0.45 + r() * 0.45);
-        self.put(self.puff(i % 4), "cloud", cx + Math.cos(a) * dd, cy + (i ? r() * size * 0.35 : size * 0.2), cz + Math.sin(a) * dd * (flat ? 1 : 0.6), r() * 6, sc, sc * (flat ? 0.45 : 0.7), sc, { cast: false, receive: false });
+        self.put(self.puff(i % 4), "cloud", (cx + Math.cos(a) * dd) * S, (cy + (i ? r() * size * 0.35 : size * 0.2)) * S, (cz + Math.sin(a) * dd * (flat ? 1 : 0.6)) * S, r() * 6, sc * S, sc * (flat ? 0.45 : 0.7) * S, sc * S, { cast: false, receive: false });
       }
     };
     // 雲：使用從主畫面與參考圖裁出的手繪雲片（3 種），分「浮島下方雲層」與「遠方雲團」兩層；沒有手繪雲時才用立體雲球
     var spr = [this.art.cloudSprite, this.art.cloudSprite2, this.art.cloudSprite3].filter(Boolean).map(function (img, i) { var t = new THREE.Texture(img); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("cloud" + i, "#ffffff", 0.95, t); });
     if (spr.length) {
       var nLow = this.low ? 30 : this.phone ? 60 : 110, nHi = this.low ? 10 : this.phone ? 22 : 40;
-      for (var i = 0; i < nLow; i++) { var a = r() * Math.PI * 2, d = 18 + Math.sqrt(r()) * 150, sc = 20 + r() * 40, cl = new THREE.Sprite(spr[i % spr.length]); cl.position.set(Math.cos(a) * d, (o.seaY || -30) + 4 + r() * 14, Math.sin(a) * d - 8); cl.scale.set(sc * (r() < 0.5 ? -1 : 1), sc * 0.55, 1); this.live.add(cl); }
-      for (var j = 0; j < nHi; j++) { var a2 = r() * Math.PI * 2, d2 = 140 + r() * 260, sc2 = 50 + r() * 80, c2 = new THREE.Sprite(spr[j % spr.length]); c2.position.set(Math.cos(a2) * d2, -12 + r() * 50, Math.sin(a2) * d2); c2.scale.set(sc2, sc2 * 0.55, 1); this.live.add(c2); }
+      for (var i = 0; i < nLow; i++) { var a = r() * Math.PI * 2, d = 18 + Math.sqrt(r()) * 150, sc = 20 + r() * 40, cl = new THREE.Sprite(spr[i % spr.length]); cl.position.set(Math.cos(a) * d, (o.seaY || -30) + 4 + r() * 14, Math.sin(a) * d - 8); cl.scale.set(sc * (r() < 0.5 ? -1 : 1), sc * 0.55, 1); envG.add(cl); }
+      for (var j = 0; j < nHi; j++) { var a2 = r() * Math.PI * 2, d2 = 140 + r() * 260, sc2 = 50 + r() * 80, c2 = new THREE.Sprite(spr[j % spr.length]); c2.position.set(Math.cos(a2) * d2, -12 + r() * 50, Math.sin(a2) * d2); c2.scale.set(sc2, sc2 * 0.55, 1); envG.add(c2); }
     } else {
       for (var i2 = 0; i2 < nNear; i2++) { var a5 = r() * Math.PI * 2, d5 = 20 + Math.sqrt(r()) * 110; cloudCluster(Math.cos(a5) * d5, (o.seaY || -30) + 3 + r() * 10, Math.sin(a5) * d5 - 8, 5 + r() * 7, true); }
       for (var j2 = 0; j2 < nFar; j2++) { var a6 = r() * Math.PI * 2, d6 = 170 + r() * 170; cloudCluster(Math.cos(a6) * d6, -10 + r() * 45, Math.sin(a6) * d6, 14 + r() * 16, false); }
       var cm = this.spriteMat("cloud", "#ffffff", 0.92, this.tex.cloud());
-      for (var k = 0; k < 20; k++) { var a3 = r() * Math.PI * 2, d3 = 60 + r() * 260, sc3 = 18 + r() * 40, cl3 = new THREE.Sprite(cm); cl3.position.set(Math.cos(a3) * d3, -20 + r() * 12, Math.sin(a3) * d3); cl3.scale.set(sc3, sc3 * 0.45, 1); this.live.add(cl3); }
+      for (var k = 0; k < 20; k++) { var a3 = r() * Math.PI * 2, d3 = 60 + r() * 260, sc3 = 18 + r() * 40, cl3 = new THREE.Sprite(cm); cl3.position.set(Math.cos(a3) * d3, -20 + r() * 12, Math.sin(a3) * d3); cl3.scale.set(sc3, sc3 * 0.45, 1); envG.add(cl3); }
     }
     // 360° 手繪地平線：參考圖上緣的天空、遠山、石柱浮島與雲海，繞成一圈（取代程式產生的遠山）
     if (this.art.horizon) {
       var ht = new THREE.Texture(this.art.horizon); ht.needsUpdate = true; ht.encoding = THREE.sRGBEncoding; ht.wrapS = THREE.RepeatWrapping;
       var HR = 640, HH = Math.PI * 2 * HR / 16;                                        // 原圖比例 16:1
       var hz = new THREE.Mesh(new THREE.CylinderGeometry(HR, HR, HH, 96, 1, true), new THREE.MeshBasicMaterial({ map: ht, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false }));
-      hz.position.y = -6 + HH * 0.27; hz.renderOrder = -8; this.live.add(hz); this.horizonMesh = hz;
+      hz.position.y = -6 + HH * 0.27; hz.renderOrder = -8; envG.add(hz); this.horizonMesh = hz;
     }
     // 低空霧帶：浮島之間緩慢飄移的薄霧（空氣透視、層次感）
     if (!this.low && this.art.cloudSprite) {
@@ -1023,7 +1091,7 @@
       var mists = [];
       for (var mi = 0; mi < (this.phone ? 10 : 18); mi++) {
         var ma = r() * 6.28, md = 18 + r() * 60, ms = 26 + r() * 30, mp = new THREE.Mesh(new THREE.PlaneGeometry(ms, ms * 0.68), mm2);
-        mp.rotation.x = -Math.PI / 2; mp.rotation.z = r() * 6.28; mp.position.set(Math.cos(ma) * md, -6 - r() * 10, Math.sin(ma) * md - 8); mp.userData.v = 0.3 + r() * 0.4; mp.renderOrder = 1; this.live.add(mp); mists.push(mp);
+        mp.rotation.x = -Math.PI / 2; mp.rotation.z = r() * 6.28; mp.position.set(Math.cos(ma) * md, -6 - r() * 10, Math.sin(ma) * md - 8); mp.userData.v = 0.3 + r() * 0.4; mp.renderOrder = 1; envG.add(mp); mists.push(mp);
       }
       this.anims.push(function (t, dt) { mists.forEach(function (m) { m.position.x += m.userData.v * (dt || 0.016); if (m.position.x > 90) m.position.x = -90; }); });
     }
@@ -1041,11 +1109,11 @@
     var mtnC = new THREE.MeshBasicMaterial({ color: L("#d6e4f5"), fog: false, vertexColors: true }); this.mtnMats.push(mtnC);
     for (var m2 = 0; m2 < (this.art.horizon ? 0 : 26); m2++) {                                                     // 更遠一層、更淡的山脈剪影
       var a4 = m2 / 26 * Math.PI * 2 + 0.12 + r() * 0.15, d4 = 600 + r() * 60, h4 = 90 + r() * 150, w4 = 70 + r() * 70;
-      this.batch.add(cone, mtnC, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a4) * d4, -60 + h4 / 2, Math.sin(a4) * d4), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(w4, h4, w4)), { cast: false, receive: false });
+      this.batch.add(cone, mtnC, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a4) * d4 * S, (-60 + h4 / 2) * S, Math.sin(a4) * d4 * S), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(w4 * S, h4 * S, w4 * S)), { cast: false, receive: false });
     }
     for (var m = 0; m < (this.art.horizon ? 0 : 34); m++) {
       var am = m / 34 * Math.PI * 2 + r() * 0.15, dm = 380 + r() * 120, hm = 50 + r() * 120, wm = 40 + r() * 50;
-      var mm = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(am) * dm, -40 + hm / 2, Math.sin(am) * dm), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(wm, hm, wm));
+      var mm = new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(am) * dm * S, (-40 + hm / 2) * S, Math.sin(am) * dm * S), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(wm * S, hm * S, wm * S));
       this.batch.add(cone, m % 2 ? mtnA : mtnB, mm, { cast: false, receive: false });
     }
     // 漂浮小島（有的帶小瀑布）
@@ -1053,14 +1121,14 @@
     for (var q = 0; q < nI; q++) {
       var ai = r() * Math.PI * 2, di = 75 + r() * 170, yi = 8 + r() * 55, si = 2 + r() * 6;
       this.island({ x: Math.cos(ai) * di, z: Math.sin(ai) * di, r: si, h: yi, rim: 0.4, walk: false, rail: false, depth: si * 2.2, seed: 500 + q, dark: q % 2, falls: q % 3 === 0 && !this.low ? [{ a: ai + Math.PI, w: si * 0.35, len: si * 3 }] : [] });
-      this.tree(Math.cos(ai) * di, yi, Math.sin(ai) * di, si * 0.45, q % 3 ? "round" : "cypress");
+      this.tree(Math.cos(ai) * di * S, yi * S, Math.sin(ai) * di * S, si * 0.45 * Math.max(1, S * 0.6), q % 3 ? "round" : "cypress");
     }
     // 金色光點
     if (!this.low) {
       var nP = this.phone ? 260 : 520, pos = new Float32Array(nP * 3);
-      for (var p = 0; p < nP; p++) { var ap = r() * Math.PI * 2, dp = r() * 60; pos[p * 3] = Math.cos(ap) * dp; pos[p * 3 + 1] = r() * 20; pos[p * 3 + 2] = Math.sin(ap) * dp - 8; }
+      for (var p = 0; p < nP; p++) { var ap = r() * Math.PI * 2, dp = r() * 60 * S; pos[p * 3] = Math.cos(ap) * dp; pos[p * 3 + 1] = r() * 20 * Math.max(1, S * 0.5); pos[p * 3 + 2] = (Math.sin(ap) * dp - 8 * S); }
       var pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      var pm = new THREE.PointsMaterial({ map: this.tex.glow(), color: L("#ffe9a6"), size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 });
+      var pm = new THREE.PointsMaterial({ map: this.tex.glow(), color: L("#ffe9a6"), size: S > 1 ? 1.4 : 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 });
       var pts = new THREE.Points(pg, pm); this.live.add(pts); this.sparkMat = pm;
       this.anims.push(function (t) { pts.rotation.y = t * 0.02; pts.position.y = Math.sin(t * 0.4) * 0.4; });
     }
@@ -1104,8 +1172,8 @@
   P.update = function (t, dt, camPos) {
     for (var i = 0; i < this.anims.length; i++) this.anims[i](t, dt);
     if (camPos) for (var j = 0; j < this.labels.length; j++) {   // 地名牌：近看清楚、遠看淡
-      var s = this.labels[j], d = s.position.distanceTo(camPos), k = clamp(1.25 - d / 70, 0.15, 1);
-      s.material.opacity = k; var sc = clamp(d / 14, 1, 2.6); s.scale.set(6.4 * sc, 2 * sc, 1);
+      var LS = Math.max(1, this.S * 0.4), s = this.labels[j], d = s.position.distanceTo(camPos), k = clamp(1.25 - d / (70 * LS * 1.2), 0.15, 1);
+      s.material.opacity = k; var sc = clamp(d / (14 * LS), 1, 2.6) * LS; s.scale.set(6.4 * sc, 2 * sc, 1);
     }
   };
   /** 地圖建完後呼叫：產生欄杆、合併靜態網格 */
