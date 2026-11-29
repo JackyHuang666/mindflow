@@ -190,7 +190,18 @@
       rig.keep = true; rigCache[m.id] = rig; if (AI[charIdx] === m) { player.setCharacter({ rig: rig }); shadowOn(); } if (done) done();
     }, function (err) { console.error(err); toast("角色模型載入失敗，先用備用角色"); if (done) done(); });
   }
-  function shadowOn() { player.object.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } }); }
+  function shadowOn() {
+    player.object.traverse(function (o) {
+      if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = false;
+      // 手機／低畫質：角色模型的 2048 貼圖縮成 1024（顯示記憶體 −3/4）
+      if (phone || Q === "low") (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) {
+        ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap"].forEach(function (k) {
+          var t = m && m[k], im = t && t.image; if (!im || t.__mfSmall || (im.width || 0) <= 1024) return;
+          try { var cv = document.createElement("canvas"); cv.width = cv.height = 1024; cv.getContext("2d").drawImage(im, 0, 0, 1024, 1024); t.image = cv; t.__mfSmall = true; t.needsUpdate = true; if (im.close) im.close(); } catch (e) {}
+        });
+      });
+    });
+  }
   $("wChar").onclick = function () { if (AI.length < 2) return; charIdx = (charIdx + 1) % AI.length; applyChar(); var q = new URLSearchParams(location.search); q.set("char", AI[charIdx].id); history.replaceState(null, "", "?" + q); };
 
   /* ===== 鏡頭：第三人稱斜後方跟隨；拖曳旋轉（左右＋上下）、滾輪／雙指縮放、避開建築與地形 ===== */

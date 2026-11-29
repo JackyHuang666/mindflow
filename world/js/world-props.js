@@ -116,7 +116,7 @@
     M.door = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(dc), toneMapped: false }); M.door.map.encoding = THREE.sRGBEncoding;
     // 外觀材質（設定圖版）：象牙白大理石砌塊（淡淡的石紋＋細砌縫、每塊石頭色調略有不同）、拋光金、深淺漸層的藍寶石玻璃
     function ashlar(seed, base, vein) {
-      var N = 1024, cvA = document.createElement("canvas"); cvA.width = cvA.height = N; var ga = cvA.getContext("2d"), rr = NS.util.rng(seed);
+      var N = c.phone || c.low ? 512 : 1024, cvA = document.createElement("canvas"); cvA.width = cvA.height = N; var SK = N / 1024; var ga = cvA.getContext("2d"), rr = NS.util.rng(seed);
       ga.fillStyle = base; ga.fillRect(0, 0, N, N);
       var rows = 8, h = N / rows;
       for (var y = 0; y < rows; y++) { var cols = 3 + (y % 2), w = N / cols, off = y % 2 ? w / 2 : 0;
@@ -124,7 +124,7 @@
           ga.fillStyle = "rgba(90,70,45,0.28)"; ga.fillRect(x0, y * h, 2, h); ga.fillStyle = "rgba(255,255,255,0.35)"; ga.fillRect(x0 + 2, y * h, 1.5, h); }
         ga.fillStyle = "rgba(90,70,45,0.3)"; ga.fillRect(0, y * h, N, 2); ga.fillStyle = "rgba(255,255,255,0.4)"; ga.fillRect(0, y * h + 2, N, 1.5); }
       for (var v = 0; v < 26; v++) { ga.strokeStyle = vein + (0.05 + rr() * 0.1) + ")"; ga.lineWidth = 0.6 + rr() * 1.6; ga.beginPath(); var px = rr() * N, py = rr() * N; ga.moveTo(px, py);
-        for (var t = 0; t < 12; t++) { px += (rr() - 0.4) * 70; py += (rr() - 0.5) * 50; ga.lineTo(px, py); } ga.stroke(); }
+        for (var t = 0; t < 12; t++) { px += (rr() - 0.4) * 70 * SK; py += (rr() - 0.5) * 50 * SK; ga.lineTo(px, py); } ga.stroke(); }
       var tx = new THREE.CanvasTexture(cvA); tx.encoding = THREE.sRGBEncoding; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; return tx;
     }
     var nTex = c.realTex("stone_tiles_nor_1k.jpg", 0, 1, 1);

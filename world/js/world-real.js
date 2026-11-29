@@ -12,7 +12,10 @@
   P.realQ = function () { return this.low ? 0.25 : this.phone ? 0.4 : this.q === "mid" ? 0.6 : 1; };
   P.realTex = function (name, srgb, rx, ry, rot) {
     var k = "realtex_" + name + "_" + (rx || 1) + "_" + (ry || 1) + "_" + (rot || 0); if (this.mats[k]) return this.mats[k];
-    var THREE = this.THREE, t = new THREE.TextureLoader().load((w.WORLD_TEX_BASE || "tex/") + "cc0/" + name);
+    var THREE = this.THREE, small = this.low || this.phone, t = new THREE.TextureLoader().load((w.WORLD_TEX_BASE || "tex/") + "cc0/" + name, small ? function (tx) {
+      // 手機／低畫質：貼圖縮成 512（顯示記憶體少 3/4，避免 iPhone 載入 3D 學院時因記憶體不足被系統關掉）
+      var im = tx.image; if (!im || (im.width || 0) <= 512) return; var cv = document.createElement("canvas"); cv.width = cv.height = 512; cv.getContext("2d").drawImage(im, 0, 0, 512, 512); tx.image = cv; tx.needsUpdate = true;
+    } : undefined);
     if (srgb) t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || rx || 1); t.anisotropy = this.opt.aniso || 1;
     if (rot) t.rotation = rot; return (this.mats[k] = t);
   };
@@ -202,7 +205,15 @@
       for (var k = 0; k < n; k++) { var cx = -len / 2 + (k + 0.5) * cw, cy = ph2 / 2, hw = cw * 0.47, hh = ph2 * 0.43, ho = new THREE.Path();
         ho.moveTo(cx, cy - hh); ho.quadraticCurveTo(cx + hw * 0.3, cy - hh * 0.3, cx + hw, cy); ho.quadraticCurveTo(cx + hw * 0.3, cy + hh * 0.3, cx, cy + hh); ho.quadraticCurveTo(cx - hw * 0.3, cy + hh * 0.3, cx - hw, cy); ho.quadraticCurveTo(cx - hw * 0.3, cy - hh * 0.3, cx, cy - hh); sh.holes.push(ho); }
       var g = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false, curveSegments: 3 }); g.translate(0, 0, -0.05); return g;
-    });
+    }), panelMat = M.white;
+    if (this.low || this.phone) {   // 手機／低畫質：鏤空花格改成一片平板＋鏤空貼圖（頂點數約 1/80，外觀幾乎一樣）
+      panelGeo = this.geo("realPanelLite", function () { var g = new THREE.PlaneGeometry(PL, 0.68); g.translate(0, 0.34, 0); return g; });
+      panelMat = M.panelLite || (M.panelLite = (function () {
+        var cv = document.createElement("canvas"); cv.width = 256; cv.height = 88; var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 256, 88); x.fillStyle = "#000";
+        for (var k = 0; k < 4; k++) { var cx = 32 + k * 64, cy = 44, hw = 30, hh = 19; x.beginPath(); x.moveTo(cx, cy - hh); x.quadraticCurveTo(cx + hw * 0.3, cy - hh * 0.3, cx + hw, cy); x.quadraticCurveTo(cx + hw * 0.3, cy + hh * 0.3, cx, cy + hh); x.quadraticCurveTo(cx - hw * 0.3, cy + hh * 0.3, cx - hw, cy); x.quadraticCurveTo(cx - hw * 0.3, cy - hh * 0.3, cx, cy - hh); x.fill(); }
+        var m = M.white.clone(); m.alphaMap = new THREE.CanvasTexture(cv); m.alphaTest = 0.5; m.side = THREE.DoubleSide; return m;
+      })());
+    }
     var acc = 0, nextLamp = lampEvery ? lampEvery * 0.5 : 1e9, segs = 0; var hiQ = this.q === "high" || this.q === "ultra";
     for (var i = 0; i < pts.length - 1; i++) {
       var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / PL)), yaw = Math.atan2(-dz, dx), ha = a[2] != null ? a[2] : h, hb = b[2] != null ? b[2] : h, tilt = Math.atan2(hb - ha, L);
@@ -210,7 +221,7 @@
         var t0 = k / n, t1 = (k + 1) / n, x0 = a[0] + dx * t0, z0 = a[1] + dz * t0, x1 = a[0] + dx * t1, z1 = a[1] + dz * t1, xm = (x0 + x1) / 2, zm = (z0 + z1) / 2, sl = L / n;
         if (!force && (ph.covered(x0, z0, owner, 0.35) || ph.covered(x1, z1, owner, 0.35))) { segs = 0; continue; }
         var s = sl / PL, hm = ha + (hb - ha) * (t0 + t1) / 2, h0 = ha + (hb - ha) * t0, sl2 = sl / Math.cos(tilt);
-        this.put(panelGeo, M.white, xm, hm + 0.32, zm, yaw, s / Math.cos(tilt), 1, 1, {}, 0, tilt);
+        this.put(panelGeo, panelMat, xm, hm + 0.32, zm, yaw, s / Math.cos(tilt), 1, 1, {}, 0, tilt);
         this.put(G.box, M.white, xm, hm + 1.05, zm, yaw, sl2 + 0.04, 0.1, 0.3, {}, 0, tilt); this.put(G.box, M.white, xm, hm + 0.27, zm, yaw, sl2 + 0.04, 0.1, 0.26, {}, 0, tilt);
         this.put(G.box, M.gold, xm, hm + 1.0, zm, yaw, sl2 + 0.04, 0.02, 0.31, { cast: false }, 0, tilt);
         for (var q = 0; q < 4; q++) { var tq = (q + 0.5) / 4, gx = x0 + (x1 - x0) * tq, gz = z0 + (z1 - z0) * tq, gh = ha + (hb - ha) * (t0 + (t1 - t0) * tq); this.put(G.gem, M.gem, gx, gh + 0.66, gz, yaw, 1, 1, 1, { cast: false }); if (hiQ) this.put(G.gemRing, M.gold, gx, gh + 0.66, gz, yaw, 1, 1, 1, { cast: false }); }
@@ -225,7 +236,9 @@
 
   /* ---------------- 樹 ---------------- */
   // 樹枝管（粗細由 rf(t) 決定；表面有起伏、縫隙較暗；sq＝板根壓扁）
+  var LQ = 1;   // 樹幹細節倍率（手機／低畫質 0.55，在 realTree / realCypress 開頭設定）
   function limbGeo(THREE, pts, rf, rs, seg, bump, center, sq) {
+    if (LQ < 1) { rs = Math.max(3, Math.round(rs * LQ)); seg = Math.max(2, Math.round(seg * 0.6)); }
     var cv = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(cv, seg, 1, rs, false), p = g.attributes.position, n = g.attributes.normal, cols = new Float32Array(p.count * 3);
     for (var i = 0; i < p.count; i++) {
       var t = Math.floor(i / (rs + 1)) / seg, r = rf(t), c = cv.getPointAt(Math.min(1, t));
@@ -249,6 +262,7 @@
    * 枝條逐層分岔、粗細連續變細（子枝合起來接上母枝）。
    */
   P.realTree = function (o) {
+    LQ = this.low || this.phone ? 0.55 : 1;
     var THREE = this.THREE, M = this.realMats(), self = this, r = rng(o.seed || 7), X = o.x, Y = o.y || 0, Z = o.z, K = o.kind || "zelkova", cherry = K === "cherry";
     var SC = o.scale || 1, bark = cherry ? M.sakura : o.dome ? (M.zelkovaWarm || (M.zelkovaWarm = (function () { var m = M.zelkova.clone(); m.color = new THREE.Color(0xb98a5c); return m; })())) : M.zelkova, Q = this.realQ() * SC * SC, maxD = o.dome ? 4 : this.low || this.phone || o.lite || (o.scale || 1) < 0.8 ? 4 : 5, spots = [], tips = [], UP = new THREE.Vector3(0, 1, 0), mat4 = new THREE.Matrix4();
     function add(res) { mat4.makeScale(SC, SC, SC).setPosition(X, Y, Z); self.batch.add(res.g, bark, mat4, {}); return res.cv; }
@@ -357,6 +371,7 @@
 
   /** 寫實義大利柏樹（細長紡錘形、深綠色密葉）：H 高度、R 最大半徑（公尺） */
   P.realCypress = function (x, y, z, H, R, seed) {
+    LQ = this.low || this.phone ? 0.55 : 1;
     var THREE = this.THREE, M = this.realMats(), r = rng(seed || 61), Q = this.realQ(), mat4 = new THREE.Matrix4().makeTranslation(x, y, z);
     var tr = limbGeo(THREE, [new THREE.Vector3(0, -0.2, 0), new THREE.Vector3(0.05, H * 0.3, 0), new THREE.Vector3(0, H * 0.85, 0.03)], function (t) { return 0.32 * (1 - t) + 0.04; }, 8, 10, 0.1);
     this.batch.add(tr.g, M.zelkova, mat4, {});

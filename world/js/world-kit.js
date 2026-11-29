@@ -142,7 +142,7 @@
     var self = this; obj.updateMatrixWorld(true);
     obj.traverse(function (m) { if (m.isMesh && !m.userData.live) self.add(m.geometry, m.material, m.matrixWorld, Object.assign({ cast: true, receive: true }, m.userData.batch || {}, opt || {})); });
   };
-  Batcher.prototype.build = function (parent) {
+  Batcher.prototype.build = function (parent, freeCpu) {
     var THREE = this.THREE, out = [];
     this.groups.forEach(function (g) {
       var n = 0; g.parts.forEach(function (p) { n += p.attributes.position.count; });
@@ -161,7 +161,9 @@
       geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
       geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
       if (col) geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-      geo.computeBoundingSphere();
+      geo.computeBoundingSphere(); geo.computeBoundingBox();
+      // 手機／低畫質：上傳到顯示卡後就丟掉 JS 這邊的副本（靜態場景不會再改，省下一半記憶體；3D 被系統回收恢復時改成重新載入頁面）
+      if (freeCpu) Object.keys(geo.attributes).forEach(function (k) { geo.attributes[k].onUpload(function () { this.array = null; w.__mfArraysFreed = true; }); });
       var mesh = new THREE.Mesh(geo, g.mat); mesh.castShadow = g.cast; mesh.receiveShadow = g.receive; mesh.matrixAutoUpdate = false;
       parent.add(mesh); out.push(mesh);
     });
@@ -1384,7 +1386,7 @@
     this.railJobs.forEach(function (f) { f(); }); this.railJobs = [];
     this._lampGlows();
     this.grassField();
-    this.meshes = this.batch.build(this.root);
+    this.meshes = this.batch.build(this.root, this.phone || this.low);
     var THREE = this.THREE;
     this.meshes.forEach(function (m) { if (m.material.userData.alphaCard) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.material.map, alphaTest: 0.45 }); });
     var tris = 0; this.meshes.forEach(function (m) { tris += m.geometry.attributes.position.count / 3; });

@@ -34,7 +34,7 @@
       var btn = box.querySelector("button"); btn.onclick = function () { location.reload(); };
       clearTimeout(timer); timer = setTimeout(function () { if (box) btn.style.display = ""; }, 4000);
     });
-    cv.addEventListener("webglcontextrestored", function () { clearTimeout(timer); if (box) { box.remove(); box = null; } });
+    cv.addEventListener("webglcontextrestored", function () { if (window.__mfArraysFreed) { location.reload(); return; } clearTimeout(timer); if (box) { box.remove(); box = null; } });
   }
   window.MFGLGuard = { watch: watch, tell: tell };
 })();
