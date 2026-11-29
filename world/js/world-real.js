@@ -17,6 +17,14 @@
     if (rot) t.rotation = rot; return (this.mats[k] = t);
   };
 
+  /** 加入大量重複物件：依實際位置算出包圍球（避免整批被誤判在畫面外而消失） */
+  P.realAdd = function (im) {
+    var THREE = this.THREE, n = im.count, m = new THREE.Matrix4(), p = new THREE.Vector3(), box = new THREE.Box3();
+    for (var i = 0; i < n; i++) { im.getMatrixAt(i, m); p.setFromMatrixPosition(m); box.expandByPoint(p); }
+    var g = im.geometry.clone(), sp = new THREE.Sphere(); if (!g.boundingSphere) g.computeBoundingSphere(); box.getBoundingSphere(sp); sp.radius += g.boundingSphere.radius * 2 + 1; g.boundingSphere = sp; im.geometry = g;
+    this.live.add(im); return im;
+  };
+
   /* ---------------- 程式貼圖：大理石板（金色細裂紋）、白大理石、金色鑲嵌圓紋、櫻花 ---------------- */
   function canvasTex(THREE, N, draw, srgb) { var c = document.createElement("canvas"); c.width = c.height = N; draw(c.getContext("2d"), N); var t = new THREE.CanvasTexture(c); if (srgb) t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
   function marble(THREE, slab, N, seed) {
@@ -62,6 +70,7 @@
         g.strokeStyle = "rgba(250,220,120,0.95)"; g.lineWidth = 1; for (var s = 0; s < 10; s++) { var a = s / 10 * 6.28; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * rr * 0.32, Math.sin(a) * rr * 0.32); g.stroke(); }
         g.restore();
       }
+      g.fillStyle = "rgba(246,206,218,0.02)"; g.fillRect(0, 0, N, N);   // 透明處帶粉色，遠看縮小時邊緣不會變黑
       for (var cy = 0; cy < 2; cy++) for (var cx = 0; cx < 2; cx++) {
         var ox = cx * N / 2, oy = cy * N / 2; g.save(); g.beginPath(); g.rect(ox, oy, N / 2, N / 2); g.clip();
         g.strokeStyle = "rgba(90,55,45,1)"; g.lineWidth = 5; g.beginPath(); g.moveTo(ox + 60, oy + 460); g.quadraticCurveTo(ox + 250, oy + 300, ox + 440, oy + 90); g.stroke();
@@ -117,7 +126,7 @@
     var lD = this.realTex("leaves_diff_1k.jpg", 1), lA = this.realTex("leaves_alpha_1k.jpg"), lN = this.realTex("leaves_nor_1k.jpg");
     M.leafA = lA; M.leaves = cards(lD, lA, lN, "0.27", "vec3(0.55,0.7,0.25)*0.6", "realleaf");
     M.blossomTex = blossom(THREE, 5);
-    M.blossom = cards(M.blossomTex, null, null, "0.5", "vec3(1.0,0.82,0.88)*0.9", "realblossom", { alphaTest: 0.4, roughness: 0.75, emissive: new THREE.Color(0x40202a), emissiveIntensity: 0.55 });
+    M.blossom = cards(M.blossomTex, null, null, "0.5", "vec3(1.0,0.82,0.88)*0.9", "realblossom", { alphaTest: 0.22, roughness: 0.75, emissive: new THREE.Color(0x40202a), emissiveIntensity: 0.55 });
     M.bushLeaf = new THREE.MeshStandardMaterial({ map: lD, alphaMap: lA, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.65, emissive: 0x1a2a08, emissiveIntensity: 0.6 });
     M.fern = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 0.7 });
     M.rock = new THREE.MeshStandardMaterial({ map: this.realTex("rock_diff_1k.jpg", 1, 1.5, 1.5), normalMap: this.realTex("rock_nor_1k.jpg", 0, 1.5, 1.5), roughness: 0.9, vertexColors: true });
@@ -141,7 +150,7 @@
     G.heart = new THREE.SphereGeometry(0.06, 10, 8); G.heart.scale(1, 2.4, 1);
     G.box = new THREE.BoxGeometry(1, 1, 1);
     G.gem = new THREE.OctahedronGeometry(0.065, 0); G.gem.scale(0.35, 1.25, 0.7);
-    G.gemRing = new THREE.TorusGeometry(0.075, 0.008, 6, 20); G.gemRing.scale(1, 1.2, 0.75); G.gemRing.rotateY(Math.PI / 2);
+    G.gemRing = new THREE.TorusGeometry(0.075, 0.008, 3, 12); G.gemRing.scale(1, 1.2, 0.75); G.gemRing.rotateY(Math.PI / 2);
     return (this._rg = G);
   };
 
@@ -182,9 +191,9 @@
       var n = 4, cw = len / n;
       for (var k = 0; k < n; k++) { var cx = -len / 2 + (k + 0.5) * cw, cy = ph2 / 2, hw = cw * 0.47, hh = ph2 * 0.43, ho = new THREE.Path();
         ho.moveTo(cx, cy - hh); ho.quadraticCurveTo(cx + hw * 0.3, cy - hh * 0.3, cx + hw, cy); ho.quadraticCurveTo(cx + hw * 0.3, cy + hh * 0.3, cx, cy + hh); ho.quadraticCurveTo(cx - hw * 0.3, cy + hh * 0.3, cx - hw, cy); ho.quadraticCurveTo(cx - hw * 0.3, cy - hh * 0.3, cx, cy - hh); sh.holes.push(ho); }
-      var g = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1, curveSegments: 6 }); g.translate(0, 0, -0.05); return g;
+      var g = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false, curveSegments: 3 }); g.translate(0, 0, -0.05); return g;
     });
-    var acc = 0, nextLamp = lampEvery ? lampEvery * 0.5 : 1e9, segs = 0;
+    var acc = 0, nextLamp = lampEvery ? lampEvery * 0.5 : 1e9, segs = 0; var hiQ = this.q === "high" || this.q === "ultra";
     for (var i = 0; i < pts.length - 1; i++) {
       var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / PL)), yaw = Math.atan2(-dz, dx);
       for (var k = 0; k < n; k++) {
@@ -194,7 +203,7 @@
         this.put(panelGeo, M.white, xm, h + 0.32, zm, yaw, s, 1, 1);
         this.put(G.box, M.white, xm, h + 1.05, zm, yaw, sl + 0.04, 0.1, 0.3); this.put(G.box, M.white, xm, h + 0.27, zm, yaw, sl + 0.04, 0.1, 0.26);
         this.put(G.box, M.gold, xm, h + 1.0, zm, yaw, sl + 0.04, 0.02, 0.31, { cast: false });
-        for (var q = 0; q < 4; q++) { var tq = (q + 0.5) / 4, gx = x0 + (x1 - x0) * tq, gz = z0 + (z1 - z0) * tq; this.put(G.gem, M.gem, gx, h + 0.66, gz, yaw, 1, 1, 1, { cast: false }); this.put(G.gemRing, M.gold, gx, h + 0.66, gz, yaw, 1, 1, 1, { cast: false }); }
+        for (var q = 0; q < 4; q++) { var tq = (q + 0.5) / 4, gx = x0 + (x1 - x0) * tq, gz = z0 + (z1 - z0) * tq; this.put(G.gem, M.gem, gx, h + 0.66, gz, yaw, 1, 1, 1, { cast: false }); if (hiQ) this.put(G.gemRing, M.gold, gx, h + 0.66, gz, yaw, 1, 1, 1, { cast: false }); }
         acc += sl; segs++;
         if (segs % 4 === 1) {
           if (acc >= nextLamp) { nextLamp += lampEvery; this.realLamp(x0, h, z0); }
@@ -231,14 +240,14 @@
    */
   P.realTree = function (o) {
     var THREE = this.THREE, M = this.realMats(), self = this, r = rng(o.seed || 7), X = o.x, Y = o.y || 0, Z = o.z, K = o.kind || "zelkova", cherry = K === "cherry";
-    var bark = cherry ? M.sakura : M.zelkova, Q = this.realQ(), maxD = this.low ? 4 : 5, spots = [], UP = new THREE.Vector3(0, 1, 0), mat4 = new THREE.Matrix4();
-    function add(res) { mat4.makeTranslation(X, Y, Z); self.batch.add(res.g, bark, mat4, {}); return res.cv; }
+    var SC = o.scale || 1, bark = cherry ? M.sakura : M.zelkova, Q = this.realQ() * SC * SC, maxD = this.low || this.phone || (o.scale || 1) < 0.8 ? 4 : 5, spots = [], UP = new THREE.Vector3(0, 1, 0), mat4 = new THREE.Matrix4();
+    function add(res) { mat4.makeScale(SC, SC, SC).setPosition(X, Y, Z); self.batch.add(res.g, bark, mat4, {}); return res.cv; }
     function grow(p0, dir, len, r0, depth) {
       var pts = [p0.clone()], d = dir.clone(), p = p0.clone(), NSg = 4;
       for (var k = 1; k <= NSg; k++) { d.add(new THREE.Vector3((r() - 0.5) * 0.5, (r() - 0.5) * 0.3, (r() - 0.5) * 0.5)); d.y += cherry ? (depth < 3 ? 0.035 : -0.025 * (depth - 3)) : (depth < 3 ? 0.04 : -0.02 * (depth - 2)); d.normalize(); p = p.clone().addScaledVector(d, len / NSg); pts.push(p); }
       var kids = depth < maxD ? (depth === 0 ? 5 : depth < 3 ? 3 : 2 + (r() < 0.5 ? 1 : 0)) : 0, rEnd = kids ? r0 * 0.72 : 0.005;
       var rf = function (t) { var rr = r0 + (rEnd - r0) * t; if (depth === 0) rr += Math.pow(Math.max(0, 0.18 - t) / 0.18, 2) * r0 * 0.9; return rr; };
-      var rs = r0 > 0.2 ? 16 : r0 > 0.06 ? 9 : r0 > 0.02 ? 6 : 4, cv = add(limbGeo(THREE, pts, rf, rs, depth === 0 ? 16 : depth < 3 ? 10 : 5, depth < 3 ? 0.1 : 0));
+      var rs = r0 > 0.2 ? 12 : r0 > 0.06 ? 7 : r0 > 0.02 ? 5 : 3, cv = add(limbGeo(THREE, pts, rf, rs, depth === 0 ? 14 : depth < 3 ? 8 : 3, depth < 3 ? 0.1 : 0));
       if (depth >= 3) for (var b = 0; b < 4; b++) spots.push(cv.getPointAt(0.35 + r() * 0.65));
       if (depth >= maxD - 1) spots.push(pts[NSg]);
       for (var c = 0; c < kids; c++) {
@@ -255,13 +264,13 @@
       grow(new THREE.Vector3(0, -0.3, 0), new THREE.Vector3(0.05, 1, 0.02).normalize(), 2.4, 0.62, 0);
       for (var k = 0; k < 7; k++) { var ra = k / 7 * 6.283 + r() * 0.4, L0 = 1.4 + r() * 0.8; add(limbGeo(THREE, [new THREE.Vector3(Math.cos(ra) * 0.2, 0.35, Math.sin(ra) * 0.2), new THREE.Vector3(Math.cos(ra) * 0.63, 0.08, Math.sin(ra) * 0.63), new THREE.Vector3(Math.cos(ra) * (0.45 + L0), -0.2, Math.sin(ra) * (0.45 + L0))], function (t) { return 0.28 * (1 - t) + 0.02; }, 8, 8, 0.2, false, 0.6)); }
       cen = new THREE.Vector3(0, 4.5, 0);
-      this.phys.addCircleObstacle(X, Z, 0.55, Y - 0.5, Y + 3);
+      this.phys.addCircleObstacle(X, Z, 0.55 * SC, Y - 0.5, Y + 3);
     } else {
       var NSt = 7, TH = 4.6;
       for (k = 0; k < NSt; k++) {
         var a0 = k / NSt * Math.PI * 2, pts = [];
         for (var j = 0; j <= 12; j++) { var t = j / 12, y = -0.3 + t * TH, tw = a0 + t * Math.PI * 1.1, rad = 0.5 * (1 - t * 0.25) + Math.pow(1 - t, 5) * 1.7 * (0.8 + 0.4 * Math.sin(k * 2.1)); pts.push(new THREE.Vector3(Math.cos(tw) * rad, y, Math.sin(tw) * rad)); }
-        add(limbGeo(THREE, pts, function (tt) { var rr = 0.42 + (0.3 - 0.42) * Math.pow(tt, 0.75); return tt > 0.97 ? rr * 0.25 : rr; }, 16, 48, 0.16, true));
+        add(limbGeo(THREE, pts, function (tt) { var rr = 0.42 + (0.3 - 0.42) * Math.pow(tt, 0.75); return tt > 0.97 ? rr * 0.25 : rr; }, 12, 32, 0.16, true));
         var top = pts[12], ang = a0 + Math.PI * 1.1, dir = new THREE.Vector3(Math.cos(ang) * 0.85, 0.55 + 0.2 * Math.sin(k * 1.7), Math.sin(ang) * 0.85).normalize();
         // 主枝從每股樹幹頂端開始（逐層分岔，depth 1 起算）
         growFrom(top.clone().add(new THREE.Vector3(0, -0.35, 0)), dir, 3.6 * 0.85 * (0.85 + r() * 0.3), 0.3);
@@ -269,18 +278,18 @@
       for (k = 0; k < 12; k++) {
         var ra2 = k / 12 * 6.283 + 0.3 + r() * 0.3, R0 = 0.55 + r() * 0.25, ln = 3.2 + r() * 1.4;
         var rc = add(limbGeo(THREE, [new THREE.Vector3(Math.cos(ra2) * R0 * 0.6, 1.05, Math.sin(ra2) * R0 * 0.6), new THREE.Vector3(Math.cos(ra2) * (R0 + 0.9), 0.28, Math.sin(ra2) * (R0 + 0.9)), new THREE.Vector3(Math.cos(ra2 + 0.12) * (R0 + ln * 0.55), 0.02, Math.sin(ra2 + 0.12) * (R0 + ln * 0.55)), new THREE.Vector3(Math.cos(ra2 + 0.25) * (R0 + ln) + (r() - 0.5) * 0.4, -0.22, Math.sin(ra2 + 0.25) * (R0 + ln) + (r() - 0.5) * 0.4)],
-          function (t) { var rr = 0.42 + (0.03 - 0.42) * Math.pow(t, 0.75); return t > 0.97 ? rr * 0.25 : rr; }, 14, 26, 0.28, false, 0.55));
+          function (t) { var rr = 0.42 + (0.03 - 0.42) * Math.pow(t, 0.75); return t > 0.97 ? rr * 0.25 : rr; }, 10, 18, 0.28, false, 0.55));
         if (k % 2 === 0) { var ro = rc.getPointAt(0.55), re = ro.clone().add(new THREE.Vector3(Math.cos(ra2 + 1), 0, Math.sin(ra2 + 1)).multiplyScalar(1 + r() * 0.8)); re.y = -0.2; add(limbGeo(THREE, [ro, ro.clone().lerp(re, 0.5).setY(0.02), re], function (t) { return 0.14 + (0.02 - 0.14) * t; }, 10, 12, 0.25, false, 0.6)); }
       }
       cen = new THREE.Vector3(0, 7.2, 0);
-      this.phys.addCircleObstacle(X, Z, 1.15, Y - 0.5, Y + 4);
+      this.phys.addCircleObstacle(X, Z, 1.15 * SC, Y - 0.5, Y + 4);
     }
     function growFrom(p0, d0, len, r0) { grow2(p0, d0, len, r0, 1); }
     function grow2(p0, dir, len, r0, depth) {
       var pts = [p0.clone()], d = dir.clone(), p = p0.clone(), NSg = 4;
       for (var k2 = 1; k2 <= NSg; k2++) { d.add(new THREE.Vector3((r() - 0.5) * 0.45, (r() - 0.5) * 0.25, (r() - 0.5) * 0.45)); d.y += depth < 3 ? 0.04 : -0.02 * (depth - 2); d.normalize(); p = p.clone().addScaledVector(d, len / NSg); pts.push(p); }
       var kids = depth < maxD ? (depth < 3 ? 3 : 2 + (r() < 0.5 ? 1 : 0)) : 0, rEnd = kids ? r0 * 0.72 : 0.005;
-      var rs = r0 > 0.2 ? 14 : r0 > 0.06 ? 9 : r0 > 0.02 ? 6 : 4, cv = add(limbGeo(THREE, pts, function (t) { return r0 + (rEnd - r0) * t; }, rs, depth < 3 ? 12 : 5, depth < 3 ? 0.1 : 0));
+      var rs = r0 > 0.2 ? 12 : r0 > 0.06 ? 7 : r0 > 0.02 ? 5 : 3, cv = add(limbGeo(THREE, pts, function (t) { return r0 + (rEnd - r0) * t; }, rs, depth < 3 ? 8 : 3, depth < 3 ? 0.1 : 0));
       if (depth >= 3) for (var b = 0; b < 4; b++) spots.push(cv.getPointAt(0.35 + r() * 0.65)); if (depth >= maxD - 1) spots.push(pts[NSg]);
       for (var c = 0; c < kids; c++) {
         var tt2 = c === 0 ? 1 : 0.4 + r() * 0.5, cp = cv.getPointAt(tt2), td = cv.getTangentAt(tt2).normalize();
@@ -298,17 +307,17 @@
       v.set(r() - 0.5, cherry ? r() - 0.3 : (r() - 0.2) * 1.4, r() - 0.5).normalize().multiplyScalar(Math.pow(r(), 0.7) * (cherry ? 0.45 : 0.5)); pos = sp.clone().add(v);
       if (cherry) { e.set(r() * 6.28, r() * 6.28, r() * 6.28); q.setFromEuler(e); }
       else { out.copy(pos).sub(cen).normalize().lerp(UP, 0.45).normalize(); mt.lookAt(pos, pos.clone().add(out), new THREE.Vector3(r() - 0.5, 1, r() - 0.5).normalize()); q.setFromRotationMatrix(mt); q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 1.2, (r() - 0.5) * 1.2, r() * 6.28))); }
-      var sz = (cherry ? 0.32 + r() * 0.22 : 0.34 + r() * 0.22) * (Q < 0.5 ? 1.35 : 1);
-      m4.compose(pos.add(base), q, s3.set(sz, sz, sz)); lv.setMatrixAt(i, m4);
+      var sz = (cherry ? 0.32 + r() * 0.22 : 0.34 + r() * 0.22) * (Q < 0.5 ? 1.35 : 1) * SC;
+      var lp = pos.clone(); m4.compose(pos.multiplyScalar(SC).add(base), q, s3.set(sz, sz, sz)); lv.setMatrixAt(i, m4); pos.copy(lp).add(base);
       var lit = cherry ? 0.72 + 0.28 * Math.min(1, pos.sub(base).distanceTo(cen) / 5) : Math.min(1, Math.max(0.35, pos.sub(base).distanceTo(cen) / 4.2 * 0.9));
       if (cherry) col.setRGB(lit, lit * 0.98, lit * 0.99); else col.setRGB(lit * (0.92 + r() * 0.16), lit * (0.95 + r() * 0.1), lit * (0.75 + r() * 0.2));
       lv.setColorAt(i, col); var oo = OF[Math.floor(r() * OF.length)]; offs[i * 2] = oo[0]; offs[i * 2 + 1] = oo[1];
     }
     card.setAttribute("uvOff", new THREE.InstancedBufferAttribute(offs, 2));
     lv.castShadow = !this.low; lv.receiveShadow = true;
-    lv.customDepthMaterial = new THREE.MeshDepthMaterial(cherry ? { depthPacking: THREE.RGBADepthPacking, map: M.blossomTex, alphaTest: 0.4 } : { depthPacking: THREE.RGBADepthPacking, alphaMap: M.leafA, alphaTest: 0.42 });
-    this.live.add(lv);
-    if (cherry) this.realPetals(X, Y, Z, 6, Math.round(4200 * Q), r);
+    lv.customDepthMaterial = new THREE.MeshDepthMaterial(cherry ? { depthPacking: THREE.RGBADepthPacking, map: M.blossomTex, alphaTest: 0.22 } : { depthPacking: THREE.RGBADepthPacking, alphaMap: M.leafA, alphaTest: 0.42 });
+    this.realAdd(lv);
+    if (cherry && !o.noPetals) this.realPetals(X, Y, Z, 6 * SC, Math.round(4200 * Q), r);
     return { x: X, z: Z };
   };
 
@@ -318,7 +327,7 @@
     var geo = this.geo("realPetal", function () { var s = new THREE.Shape(); s.moveTo(0, 0); s.bezierCurveTo(-0.028, 0.012, -0.026, 0.05, -0.008, 0.058); s.lineTo(0, 0.05); s.lineTo(0.008, 0.058); s.bezierCurveTo(0.026, 0.05, 0.028, 0.012, 0, 0); return new THREE.ShapeGeometry(s, 6); });
     var im = new THREE.InstancedMesh(geo, M.petal, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
     for (var i = 0; i < n; i++) { var a = r() * 6.28, rr = Math.pow(r(), 0.6) * R; e.set(-Math.PI / 2 + (r() - 0.5) * 0.8, 0, r() * 6); q.setFromEuler(e); m4.compose(v.set(X + Math.cos(a) * rr, Y + 0.25 + r() * 0.1, Z + Math.sin(a) * rr), q, s3); im.setMatrixAt(i, m4); im.setColorAt(i, col.setHSL(0.94 + r() * 0.03, 0.55 + r() * 0.2, 0.82 + r() * 0.1)); }
-    im.receiveShadow = true; this.live.add(im);
+    im.receiveShadow = true; this.realAdd(im);
   };
 
   /** 樹下植被：蕨類、苔蘚岩石、花叢 */
@@ -338,7 +347,7 @@
     var ferns = []; for (var i = 0; i < 14; i++) { var a = r() * 6.283, rr = 1.4 + r() * 2.4; ferns.push([X + Math.cos(a) * rr, Z + Math.sin(a) * rr, 0.7 + r() * 0.6]); }
     var NF = Math.round(320 * Math.max(0.4, Q)), fr = new THREE.InstancedMesh(fg, M.fern, NF);
     for (i = 0; i < NF; i++) { var f = ferns[i % ferns.length]; e.set(-0.45 + r() * 0.35, r() * 6.283, (r() - 0.5) * 0.4, "YXZ"); q.setFromEuler(e); var sc = f[2] * (0.6 + r() * 0.6); m4.compose(v.set(f[0], Y + 0.02, f[1]), q, s3.set(sc, sc, sc)); fr.setMatrixAt(i, m4); fr.setColorAt(i, col.setHSL(0.25 + r() * 0.05, 0.55 + r() * 0.2, 0.16 + r() * 0.1)); }
-    fr.castShadow = !this.low; fr.receiveShadow = true; this.live.add(fr);
+    fr.castShadow = !this.low; fr.receiveShadow = true; this.realAdd(fr);
     // 苔蘚岩石
     [[2.1, 0.8, 0.75], [-1.9, 1.6, 0.55], [0.6, -2.3, 0.9], [2.8, -1.4, 0.45], [-2.7, -0.6, 0.6], [1.2, 2.6, 0.4]].forEach(function (R, k) {
       var g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, cols = [];
@@ -360,29 +369,29 @@
     var THREE = this.THREE, M = this.realMats(), card = this.geo("realBushCard", function () { var c = new THREE.PlaneGeometry(1, 1), u = c.attributes.uv; for (var i = 0; i < 4; i++) { u.setX(i, u.getX(i) * 0.27 + 0.03); u.setY(i, u.getY(i) * 0.27 + 0.47); } return c; });
     var im = new THREE.InstancedMesh(card, M.bushLeaf, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color();
     for (var i = 0; i < n; i++) { var c = clumps[i % clumps.length]; v.set(r() - 0.5, r() * 0.8, r() - 0.5).normalize().multiplyScalar(Math.pow(r(), 0.5) * c[2]); e.set(r() * 6, r() * 6, r() * 6); q.setFromEuler(e); var sz = 0.16 + r() * 0.1; m4.compose(v.add(new THREE.Vector3(c[0], Y + c[2] * 0.45, c[1])), q, s3.set(sz, sz, sz)); im.setMatrixAt(i, m4); im.setColorAt(i, col.setHSL(0.24, 0.45, 0.7 + r() * 0.25)); }
-    im.castShadow = !this.low; im.receiveShadow = true; this.live.add(im);
+    im.castShadow = !this.low; im.receiveShadow = true; this.realAdd(im);
   };
   /** 花朵（圓潤花瓣＋黃色花心）；clumps 的每一叢 [x, z, 半徑] */
   P.realFlowers = function (clumps, Y, n, color, petals, size, r, center, yLift) {
     var THREE = this.THREE, M = this.realMats(), key = "realFlower" + petals + "_" + size;
-    var geo = this.geo(key, function () { var sh = new THREE.Shape(); for (var k = 0; k <= petals * 16; k++) { var a = k / (petals * 16) * 6.2832, rr = size * (0.3 + 0.7 * Math.pow(Math.abs(Math.cos(a * petals / 2)), 0.6)); if (k === 0) sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } var g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); var p = g.attributes.position; for (var i = 0; i < p.count; i++) { var d = Math.hypot(p.getX(i), p.getZ(i)); p.setY(i, d * d * 4); } g.computeVertexNormals(); return g; });
+    var geo = this.geo(key, function () { var sh = new THREE.Shape(), PS = petals > 8 ? 3 : 5; for (var k = 0; k <= petals * PS; k++) { var a = k / (petals * PS) * 6.2832, rr = size * (0.3 + 0.7 * Math.pow(Math.abs(Math.cos(a * petals / 2)), 0.6)); if (k === 0) sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } var g = new THREE.ShapeGeometry(sh, 1); g.rotateX(-Math.PI / 2); var p = g.attributes.position; for (var i = 0; i < p.count; i++) { var d = Math.hypot(p.getX(i), p.getZ(i)); p.setY(i, d * d * 4); } g.computeVertexNormals(); return g; });
     var mk = "realFlowerMat" + color; var mat = this.mats[mk] || (this.mats[mk] = new THREE.MeshStandardMaterial({ color: color, side: THREE.DoubleSide, roughness: 0.55 }));
-    var im = new THREE.InstancedMesh(geo, mat, n), ic = center ? new THREE.InstancedMesh(this.geo("realFC" + size, function () { var g = new THREE.SphereGeometry(size * 0.22, 6, 4); g.scale(1, 0.5, 1); return g; }), M.fc, n) : null;
+    var im = new THREE.InstancedMesh(geo, mat, n), ic = center ? new THREE.InstancedMesh(this.geo("realFC" + size, function () { var g = new THREE.OctahedronGeometry(size * 0.22, 0); g.scale(1, 0.5, 1); return g; }), M.fc, n) : null;
     var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
     for (var i = 0; i < n; i++) { var c = clumps[Math.floor(r() * clumps.length)]; v.set(r() - 0.5, r() * 0.9, r() - 0.5).normalize().multiplyScalar(c[2] * (0.7 + r() * 0.35)); e.set(0.4 + r() * 0.7, r() * 6.28, (r() - 0.5) * 0.4, "YXZ"); q.setFromEuler(e); var sz = (0.8 + r() * 0.5) * (yLift ? 2 : 1); m4.compose(v.add(new THREE.Vector3(c[0], Y + c[2] * 0.5 + 0.05 + (yLift || 0), c[1])), q, s3.set(sz, sz, sz)); im.setMatrixAt(i, m4); if (ic) ic.setMatrixAt(i, m4); }
-    im.castShadow = !this.low; this.live.add(im); if (ic) this.live.add(ic);
+    im.castShadow = !this.low; this.realAdd(im); if (ic) this.realAdd(ic);
   };
 
   /** 沿著曲線（中心線 pts＝[[x,z],...]）的白大理石金邊花台，裡面種滿花 */
-  P.realPlanter = function (pts, Y, seed) {
-    var THREE = this.THREE, M = this.realMats(), G = this.realGeo(), r = rng(seed || 51), Q = this.realQ(), W = 0.75, T = 0.2, self = this, i;
+  P.realPlanter = function (pts, Y, seed, dmul) {
+    var THREE = this.THREE, M = this.realMats(), G = this.realGeo(), r = rng(seed || 51), Q = this.realQ() * (dmul || 1), W = 0.75, T = 0.2, self = this, i;
     var cv = new THREE.CatmullRomCurve3(pts.map(function (p) { return new THREE.Vector3(p[0], 0, p[1]); })), N = 60, smp = cv.getSpacedPoints(N);
     function offs(off) { return smp.map(function (p, k) { var t = cv.getTangentAt(k / N), nx = -t.z, nz2 = t.x; return [p.x + nx * off, p.z + nz2 * off]; }); }
     function band(o0, o1) { var a = offs(o0), b = offs(o1).reverse(), sh = new THREE.Shape(); a.concat(b).forEach(function (p, k) { if (k === 0) sh.moveTo(p[0], -p[1]); else sh.lineTo(p[0], -p[1]); }); return sh; }
     function strip(o0, o1, h, y, mat) { var g = new THREE.ExtrudeGeometry(band(o0, o1), { depth: h, bevelEnabled: false, curveSegments: 2 }); g.rotateX(-Math.PI / 2); self.put(g, mat, 0, Y + y, 0, 0, 1, 1, 1); }
     strip(-W - T, -W, 0.42, 0, M.white); strip(W, W + T, 0.42, 0, M.white); strip(-W - T - 0.05, -W + 0.03, 0.06, 0.42, M.white); strip(W - 0.03, W + T + 0.05, 0.06, 0.42, M.white);
     [0, N].forEach(function (k) { var p = smp[k], t = cv.getTangentAt(k / N); self.put(G.box, M.white, p.x, Y + 0.21, p.z, Math.atan2(-t.z, t.x) + Math.PI / 2, 2 * (W + T), 0.42, T); });
-    [-W - T - 0.055, W + T + 0.055].forEach(function (off) { var g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(offs(off).map(function (p) { return new THREE.Vector3(p[0], Y + 0.47, p[1]); })), 120, 0.013, 5, false); self.put(g, M.gold, 0, 0, 0, 0, 1, 1, 1, { cast: false }); });
+    [-W - T - 0.055, W + T + 0.055].forEach(function (off) { var g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(offs(off).map(function (p) { return new THREE.Vector3(p[0], Y + 0.47, p[1]); })), 60, 0.013, 3, false); self.put(g, M.gold, 0, 0, 0, 0, 1, 1, 1, { cast: false }); });
     var sg = new THREE.ShapeGeometry(band(-W, W)); sg.rotateX(-Math.PI / 2); this.put(sg, M.soil, 0, Y + 0.36, 0, 0, 1, 1, 1, { cast: false });
     for (i = 0; i <= N; i += 2) this.phys.addCircleObstacle(smp[i].x, smp[i].z, W + T, Y - 0.5, Y + 0.48);
     // 花：一叢一叢沿著花台中心線
@@ -391,11 +400,11 @@
     var L = cv.getLength(), dens = L / 21;
     [[0xffffff, 700, 14, 0.055], [0xff5fa2, 1000, 5, 0.055], [0xffa6c9, 900, 5, 0.055]].forEach(function (F) { self.realFlowers(clumps, Y + 0.36, Math.round(F[1] * dens * Q), F[0], F[2], F[3], r, true, 0.12); });
     // 薰衣草花穗
-    var lg = this.geo("realLav", function () { var lp = []; for (var k = 0; k <= 14; k++) { var ly = k / 14; lp.push(new THREE.Vector2(k === 14 ? 0 : 0.012 + 0.012 * Math.abs(Math.sin(ly * Math.PI * 7)) * (1 - ly * 0.5), ly * 0.24)); } return new THREE.LatheGeometry(lp, 6); });
+    var lg = this.geo("realLav", function () { var lp = []; for (var k = 0; k <= 7; k++) { var ly = k / 7; lp.push(new THREE.Vector2(k === 7 ? 0 : 0.014 + 0.008 * (k % 2) * (1 - ly * 0.5), ly * 0.24)); } return new THREE.LatheGeometry(lp, 4); });
     var nl = Math.round(380 * dens * Q), lm = this.mats.realLav || (this.mats.realLav = new THREE.MeshStandardMaterial({ roughness: 0.8 })), li = new THREE.InstancedMesh(lg, lm, nl), st = new THREE.InstancedMesh(this.geo("realStem", function () { var g = new THREE.CylinderGeometry(0.0025, 0.0035, 1, 4); g.translate(0, 0.5, 0); return g; }), M.stem, nl);
     var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color(), q0 = new THREE.Quaternion();
     for (i = 0; i < nl; i++) { var c = clumps[Math.floor(r() * clumps.length)], hh = Y + 0.36 + 0.28 + r() * 0.24; e.set((r() - 0.5) * 0.25, r() * 6, (r() - 0.5) * 0.25); q.setFromEuler(e); var px = c[0] + (r() - 0.5) * 0.3, pz = c[1] + (r() - 0.5) * 0.3; m4.compose(v.set(px, hh, pz), q, s3.set(1, 1, 1)); li.setMatrixAt(i, m4); li.setColorAt(i, col.setHSL(0.74 + r() * 0.04, 0.45 + r() * 0.2, 0.5 + r() * 0.12)); m4.compose(v.set(px, Y + 0.36, pz), q0, s3.set(1, hh - Y - 0.36, 1)); st.setMatrixAt(i, m4); }
-    li.castShadow = !this.low; this.live.add(li); this.live.add(st);
+    li.castShadow = !this.low; this.realAdd(li); this.realAdd(st);
   };
 
   /** 寫實草葉（細長、深淺綠、隨機傾斜）；dens(x,z) 回傳 0～1 的密度 */
@@ -413,7 +422,73 @@
       m4.compose(v.set(x, h - 0.02, z), q, s3.set(ss, ss * (0.5 + r() * 0.9), ss)); im.setMatrixAt(cnt, m4);
       im.setColorAt(cnt, col.setHSL(0.22 + r() * 0.06, 0.45 + r() * 0.25, 0.14 + r() * 0.14)); cnt++;
     }
-    im.count = cnt; im.receiveShadow = true; this.live.add(im);
+    im.count = cnt; im.receiveShadow = true; this.realAdd(im);
+  };
+
+
+  /**
+   * 寫實林蔭大道（直線橋面上的裝飾）：o = { x, z0, z1（z0 > z1）, w（橋寬，公尺）, h, skip: [[z, 半徑], ...]（不放鑲嵌圓紋的位置） }
+   * 中央 12 公尺車道的金線與紫色導引光、每 32 公尺一個金色鑲嵌圓紋；兩側是一段段花台，花台之間交錯種櫻花樹與櫸木。
+   */
+  P.realBoulevard = function (o) {
+    var THREE = this.THREE, M = this.realMats(), G = this.realGeo(), self = this, h = o.h || 0, X = o.x, L = o.z0 - o.z1, zc = (o.z0 + o.z1) / 2, AW = 6;
+    var pl = this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
+    [-1, 1].forEach(function (sd) {
+      self.put(G.box, M.gold, X + sd * AW, h + 0.012, zc, 0, 0.06, 0.02, L, { cast: false });
+      self.put(G.box, M.guide, X + sd * (AW + 0.12), h + 0.014, zc, 0, 0.05, 0.02, L, { cast: false });
+      if (!self.low) self.put(pl, M.stripGlow, X + sd * (AW + 0.12), h + 0.016, zc, 0, 0.9, 1, L, { cast: false, receive: false });
+    });
+    var inl = this.geo("realInlay", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
+    for (var z = o.z0 - 16; z > o.z1 + 8; z -= 32) { if ((o.skip || []).some(function (s) { return Math.abs(z - s[0]) < s[1]; })) continue; this.put(inl, M.inlay, X, h + 0.015, z, 0, AW * 1.4, 1, AW * 1.4, { cast: false }); }
+    // 花台＋樹（樹放在花台之間的空檔，兩側交錯）
+    var PX = o.w / 2 - 5, seg = o.segs || 4, span = (L - 8) / seg, k = 0;
+    var ph = this.phys, free = function (x, z, pad) { for (var i = 0; i < ph.regions.length; i++) { var g = ph.regions[i]; if (g === o.reg || g.tag === "plaza" || g.tag === "realAve") continue; if (ph.heightIn(g, x, z, -pad) != null) return false; } return true; };
+    [-1, 1].forEach(function (sd, side) {
+      for (var i = 0; i < seg; i++) {
+        var za = o.z0 - 4 - i * span - 4, zb = za - span + 8, pts = [];
+        // 有別的通道接進來的地方留空（花台切成幾段，樹與燈也避開）
+        var px = function (zp) { return X + sd * (PX + 0.5 * Math.sin(zp * 0.15 + side)); }, run = [];
+        var flush = function () { if (run.length > 1 && run[0][1] - run[run.length - 1][1] > 6) { var pp = [], n6 = 6; for (var t = 0; t <= n6; t++) { var zp = run[0][1] + (run[run.length - 1][1] - run[0][1]) * t / n6; pp.push([px(zp), zp]); } self.realPlanter(pp, h, 200 + side * 10 + i + pp[0][1], 0.6); } run = []; };
+        for (var zp = za; zp >= zb; zp -= 1) { if (free(px(zp), zp, 3)) run.push([px(zp), zp]); else flush(); } flush();
+        if (i < seg - 1) { var tz = zb - 4, kind = (i + side) % 2 ? "zelkova" : "cherry", tx = X + sd * (PX + (kind === "zelkova" ? -0.5 : 0));
+          if (free(tx, tz, 6)) { self.realTree({ x: tx, y: h, z: tz, kind: kind, seed: 500 + k * 13 }); self.realLamp(X + sd * (PX - 3.2), h, tz + 3.5); self.realLamp(X + sd * (PX - 3.2), h, tz - 3.5); } k++; }
+      }
+    });
+  };
+
+
+  /**
+   * 寫實圓形廣場：o = { x, z, R（半徑，公尺）, h, reg, beds: [{ x, z, r, kind: "cherry"|"zelkova" }] }
+   * 大理石鋪面＋圍著中心的大型金色鑲嵌圓紋、島緣鏤空護欄與水晶燈；四角花圃＝白大理石金邊矮牆＋寫實草皮＋一圈花＋中央一棵樹（含樹下植被）。
+   */
+  P.realPlaza = function (o) {
+    var THREE = this.THREE, M = this.realMats(), self = this, h = o.h || 0, X = o.x, Z = o.z, R = o.R, Q = this.realQ();
+    var disc = this.geo("disc96", function () { var g = new THREE.CircleGeometry(1, 96); g.rotateX(-Math.PI / 2); return g; });
+    var pave = M.slab.clone(); pave.map = M.slab.map.clone(); pave.map.repeat.set(R * 2 / 3, R * 2 / 3); pave.map.needsUpdate = true;
+    this.put(disc, pave, X, h + 0.005, Z, 0, R, 1, R, { cast: false });
+    var inl = this.geo("realInlay", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
+    this.put(inl, M.inlay, X, h + 0.015, Z, 0, R * 0.95, 1, R * 0.95, { cast: false });
+    (o.beds || []).forEach(function (b, k) {
+      var r = rng(700 + k), rr = b.r;
+      var wall = self.geo("realBedWall" + rr, function () { return new THREE.CylinderGeometry(rr, rr, 0.42, 96, 1, true); });
+      self.put(wall, M.white, b.x, h + 0.21, b.z, 0, 1, 1, 1);
+      var cap = self.geo("realBedCap" + rr, function () { var g = new THREE.RingGeometry(rr - 0.3, rr + 0.06, 96); g.rotateX(-Math.PI / 2); return g; });
+      self.put(cap, M.white, b.x, h + 0.43, b.z, 0, 1, 1, 1, { cast: false });
+      [[rr + 0.065, 0.45], [rr + 0.005, 0.2]].forEach(function (q) { var tg = self.geo("realBedGold" + q[0].toFixed(2), function () { var g = new THREE.TorusGeometry(q[0], 0.014, 3, 96); g.rotateX(Math.PI / 2); return g; }); self.put(tg, M.gold, b.x, h + q[1], b.z, 0, 1, 1, 1, { cast: false }); });
+      var LR = Math.max(1, Math.round(rr / 2.5)), lawn = self.mats["realBedLawn" + LR] || (self.mats["realBedLawn" + LR] = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, LR, LR); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, LR, LR); return m; })());
+      self.put(disc, lawn, b.x, h + 0.4, b.z, 0, rr - 0.3, 1, rr - 0.3, { cast: false });
+      // 沿牆內側一圈花
+      var clumps = [], nC = Math.round(rr * 7); for (var i = 0; i < nC; i++) { var a = i / nC * Math.PI * 2 + r() * 0.1, d = rr - 0.9 - r() * 2.2; clumps.push([b.x + Math.cos(a) * d, b.z + Math.sin(a) * d, 0.18 + r() * 0.16]); }
+      self.realBush(clumps, h + 0.4, Math.round(nC * 45 * Q), r);
+      [[0xffffff, 14, 0.055, 12], [0xff5fa2, 5, 0.055, 16], [0xffa6c9, 5, 0.055, 14]].forEach(function (F) { self.realFlowers(clumps, h + 0.4, Math.round(nC * F[3] * Q), F[0], F[1], F[2], r, true, 0.1); });
+      // 樹＋樹下植被
+      self.realTree({ x: b.x, y: h + 0.4, z: b.z, kind: b.kind, seed: 800 + k * 7 });
+      [[0.45, -0.3, 0.62], [-0.4, 0.4, 0.68]].forEach(function (t, j) { self.realTree({ x: b.x + rr * t[0], y: h + 0.4, z: b.z + rr * t[1], kind: b.kind, scale: t[2], seed: 850 + k * 7 + j, noPetals: true }); });
+      self.realUnderstory(b.x, h + 0.4, b.z, 900 + k);
+      if (b.kind === "cherry") self.realPetals(b.x, h, b.z, rr + 4, Math.round(1500 * Q), r);
+    });
+    var reg = o.reg, Rr = R + 0.1;
+    this.railJobs.push(function () { var n = Math.round(Math.PI * 2 * Rr / 2), pts = []; for (var k = 0; k <= n; k++) { var a = k / n * Math.PI * 2; pts.push([X + Math.cos(a) * Rr, Z + Math.sin(a) * Rr]); } self.realRail(pts, reg, h, 16); });
   };
 
   /**

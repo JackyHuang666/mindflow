@@ -753,6 +753,7 @@
     var L = curve.getLength(), SEG = S > 1 ? 6 : 1.6, n = Math.max(2, Math.ceil(L / SEG)), pts = curve.getSpacedPoints(n).map(function (v) { return [v.x, v.z, v.y]; });
     var reg = this.phys.addPath(pts, o.w, o.tag), wd = o.w;
     var deck = this.mats["bridgeDeck" + wd] || (this.mats["bridgeDeck" + wd] = (function () { var m = self.mat("road").clone(); m.map = self.tex.road().clone(); m.map.needsUpdate = true; if (S > 1) m.map.repeat.set(wd / 6, SEG / 6); else m.map.repeat.set(1, 1.6 / wd); return m; })());
+    if (o.real && this.realMats) deck = this.mats["realDeck" + wd] || (this.mats["realDeck" + wd] = (function () { var m = self.realMats().slab.clone(); m.map = m.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(wd / 3, SEG / 3); return m; })());   // 寫實版：大理石板（world-real.js）
     for (var i = 0; i < pts.length - 1; i++) {
       var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], seg = Math.sqrt(dx * dx + dz * dz), dh = b[2] - a[2];
       // YXZ 尤拉角：區域 +Z 對準行進方向，再繞 X 抬起坡度
@@ -774,7 +775,7 @@
           var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.sqrt(dx * dx + dz * dz) || 1;
           return [p[0] - dz / l * (wd / 2 + 0.05) * sd, p[1] + dx / l * (wd / 2 + 0.05) * sd, p[2]];
         });
-        self.railLine(side, reg, false, o.lampEvery || 7);
+        if (o.real && self.realRail) self.realRail(side.map(function (p) { return [p[0], p[1]]; }), reg, side[0][2], 16); else self.railLine(side, reg, false, o.lampEvery || 7);
       });
     });
     return reg;

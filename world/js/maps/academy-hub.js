@@ -31,15 +31,20 @@
 
       /* ---------- 觀景台 → 雲端步道 → 能量核心廣場 ---------- */
       var bal = c.island({ x: 0, z: 34, r: 5.6, h: 0, rim: 0.7, pave: 0, rail: false, grass: false, depth: 10, seed: 8, lamps: 0, falls: [{ a: PI / 2, w: 2.2, len: 16 }] });
-      var road = c.bridge({ pts: [[0, 29.4, 0], [0, 11.6, 0]], w: 4.4, lampEvery: 6, tag: "road" });
+      var road = c.bridge({ pts: [[0, 29.4, 0], [0, 11.6, 0]], w: 4.4, lampEvery: 6, tag: "road", real: !!c.realMats });
       var S = c.S, T = c.TS;
       // 入口觀景台（寫實版試做區）：大理石廣場與步道、鏤空護欄、藍寶石水晶燈、金邊花台、櫸木老樹、櫻花樹（world-real.js）
       if (c.realEntrance) c.realEntrance({ x: 0, z: 34 * S, h: 0, r: 5.6 * S, R: 6.3 * S, reg: bal, plazaR: 12, aveW: 12, aveTo: 34 * S - 5.6 * S,
         trees: [{ x: -17, z: 318, kind: "cherry" }, { x: 19, z: 302, kind: "cherry" }, { x: 27, z: 330, kind: "zelkova" }, { x: -26, z: 300, kind: "zelkova" }] });
+      // 雲端步道（寫實版）：大理石橋面、鏤空護欄與水晶燈、兩側花台與林蔭（中央的蓮花地紋保留）
+      if (c.realBoulevard) c.railJobs.unshift(function () { c.realBoulevard({ x: 0, z0: 29.4 * S, z1: 11.6 * S, w: 4.4 * S, h: 0, reg: road, skip: [[20 * S, 22]] }); });   // 等所有通道建好後再放（才知道哪裡要留空）
       var plaza = c.phys.addCircle(0, 0, 11 * S, 0, "plaza");
       c.cyl("stoneDark", 0, -0.35 * S, 0, 11.4 * S, 11.6 * S, 0.7 * S, 96, { cast: false });
-      c.put(c.geo("disc96", function () { var g = new c.THREE.CircleGeometry(1, 96); g.rotateX(-PI / 2); return g; }), "pave", 0, 0.005, 0, 0, 11 * S, 1, 11 * S, { cast: false });
-      c.railJobs.push(function () { c.railCircle(plaza, 0, 0, 11 * S + 0.1, 0, 24); });
+      var REAL = !!c.realPlaza, beds = [];
+      if (!REAL) {
+        c.put(c.geo("disc96", function () { var g = new c.THREE.CircleGeometry(1, 96); g.rotateX(-PI / 2); return g; }), "pave", 0, 0.005, 0, 0, 11 * S, 1, 11 * S, { cast: false });
+        c.railJobs.push(function () { c.railCircle(plaza, 0, 0, 11 * S + 0.1, 0, 24); });
+      }
       c.globeFountain({ x: 0, y: 0, z: 0 });
       // 步道中央的蓮花地紋
       var lotus = new c.THREE.Mesh(new c.THREE.PlaneGeometry(3.6 * S, 3.6 * S), new c.THREE.MeshBasicMaterial({ map: c.tex.lotus(), transparent: true, depthWrite: false }));
@@ -47,10 +52,15 @@
       // 廣場四角的花台（花台邊高度維持真人尺寸，坐得上去的高度）
       [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75].forEach(function (a) {
         var x = Math.cos(a) * 8.3 * S, z = Math.sin(a) * 8.3 * S, rr = 1.25 * S;
-        c.cyl("stone", x, 0.3, z, rr - 0.1 * S, rr, 0.6, 48); c.flowerBed(x, 0.55, z, rr * 0.9, a < PI ? "pink" : "flower");
-        c.tree(x, 0.6, z, 1.1 * T, a < PI ? "pink" : "round"); c.tree(x + rr * 0.45, 0.6, z - rr * 0.3, 0.7 * T, a < PI ? "pink" : "round", false, true); c.tree(x - rr * 0.4, 0.6, z + rr * 0.4, 0.75 * T, "round", false, true);
+        if (REAL) beds.push({ x: x, z: z, r: rr, kind: a < PI ? "cherry" : "zelkova" });
+        else {
+          c.cyl("stone", x, 0.3, z, rr - 0.1 * S, rr, 0.6, 48); c.flowerBed(x, 0.55, z, rr * 0.9, a < PI ? "pink" : "flower");
+          c.tree(x, 0.6, z, 1.1 * T, a < PI ? "pink" : "round"); c.tree(x + rr * 0.45, 0.6, z - rr * 0.3, 0.7 * T, a < PI ? "pink" : "round", false, true); c.tree(x - rr * 0.4, 0.6, z + rr * 0.4, 0.75 * T, "round", false, true);
+        }
         c.phys.addCircleObstacle(x, z, rr, -0.5, 0.75);
       });
+      // 能量核心廣場（寫實版）：大理石鋪面、金色鑲嵌圓紋、鏤空護欄與水晶燈、四角寫實花圃（南側櫻花、北側櫸木）
+      if (REAL) c.realPlaza({ x: 0, z: 0, R: 11 * S, h: 0, reg: plaza, beds: beds });
 
       /* ---------- 大階梯 → 聖殿平台 → 中央聖殿 ---------- */
       // 三段大階梯：中央階梯 → 第一平台（蓮花噴泉）→ 左右兩道側階梯 → 第二平台 → 中央階梯 → 聖殿平台
