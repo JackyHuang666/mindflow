@@ -106,10 +106,15 @@
   var SAFE_KEY = "swt-safe", SAFE = { lv: 0, up: 0 };
   try { SAFE = JSON.parse((ls && ls.getItem(SAFE_KEY)) || "null") || SAFE; } catch (e) {}
   function saveSafe() { try { ls && ls.setItem(SAFE_KEY, JSON.stringify(SAFE)); } catch (e) {} }
-  if (crashedLast && prev && prev.env && prev.env.up < 300) { SAFE.lv = Math.min(2, (SAFE.lv || 0) + 1); SAFE.up = Date.now(); SAFE.raised = 1; saveSafe(); }
+  //   第 3 級（v129）：完全不用 3D（主畫面靜態圖）。開站 5 秒內就停止回應（顯示卡卡死、整台電腦當機）或網址加 ?safe=1 時啟用；不會自動解除
+  var cur = SAFE.lv || 0, qs = location.search || "";
+  if (/[?&]safe=1(&|$)/.test(qs)) { SAFE.lv = 3; SAFE.up = Date.now(); SAFE.raised = 1; saveSafe(); }
+  else if (/[?&]safe=0(&|$)/.test(qs)) { SAFE.lv = 0; delete SAFE.raised; saveSafe(); }
+  else if (crashedLast && prev && prev.env && prev.env.up <= 5) { SAFE.lv = 3; SAFE.up = Date.now(); SAFE.raised = 1; saveSafe(); }
+  else if (crashedLast && prev && prev.env && prev.env.up < 300) { SAFE.lv = Math.max(cur, Math.min(2, cur + 1)); SAFE.up = Date.now(); SAFE.raised = 1; saveSafe(); }
   else if (SAFE.raised) { delete SAFE.raised; saveSafe(); }
   window.MF_SAFE = SAFE.lv || 0;
-  setTimeout(function () { if (SAFE.lv > 0) { SAFE.lv--; delete SAFE.raised; saveSafe(); crumb("用滿 10 分鐘，省電保護降為第 " + SAFE.lv + " 級"); } }, 600000);
+  setTimeout(function () { if (SAFE.lv > 0 && SAFE.lv < 3) { SAFE.lv--; delete SAFE.raised; saveSafe(); crumb("用滿 10 分鐘，省電保護降為第 " + SAFE.lv + " 級"); } }, 600000);
   crumb("開啟頁面" + (SAFE.lv ? "（省電保護第 " + SAFE.lv + " 級）" : ""));
   beat(); setInterval(beat, 5000);
   addEventListener("pagehide", function () { hb.clean = true; beat(); });
