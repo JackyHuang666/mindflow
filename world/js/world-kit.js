@@ -381,6 +381,34 @@
           for (var s2 = 0; s2 < 60; s2++) { c.fillStyle = "rgba(255,250,200," + (0.5 + r() * 0.5) + ")"; c.beginPath(); c.arc(cx + (r() - 0.5) * 520, cy - 120 + (r() - 0.5) * 300, 2 + r() * 4, 0, 7); c.fill(); }
         });
       },
+      // 火焰窗：暖琥珀色拱窗底＋放射光＋白金色火焰（UV＝半圓拱外框 0～1，火焰在中下方）
+      flameWin: function () {
+        return canvasTex("flamewin", 512, 1024, function (c, W, H) {
+          var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#ffe8a8"); g.addColorStop(0.5, "#f4b048"); g.addColorStop(1, "#c8781e"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+          var cx = W / 2, cy = H * 0.58;
+          c.strokeStyle = "rgba(255,248,220,.75)"; c.lineWidth = 6;
+          for (var i = 0; i < 14; i++) { var a = -Math.PI + i / 13 * Math.PI; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * W, cy + Math.sin(a) * W); c.stroke(); }
+          [180, 250, 330].forEach(function (r, i) { c.lineWidth = i === 1 ? 4 : 7; c.strokeStyle = i === 1 ? "rgba(170,100,20,.7)" : "rgba(255,250,230,.85)"; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); });
+          var rg = c.createRadialGradient(cx, cy, 0, cx, cy, 230); rg.addColorStop(0, "rgba(255,255,240,1)"); rg.addColorStop(1, "rgba(255,220,140,0)"); c.fillStyle = rg; c.fillRect(0, 0, W, H);
+          c.save(); c.translate(cx, cy + 150); c.shadowColor = "#fff6d0"; c.shadowBlur = 40;
+          var fg = c.createLinearGradient(0, -330, 0, 0); fg.addColorStop(0, "#fffdf0"); fg.addColorStop(0.6, "#ffe48a"); fg.addColorStop(1, "#ffb43c"); c.fillStyle = fg;
+          c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(130, -60, 150, -200, 20, -330); c.bezierCurveTo(40, -230, -10, -190, -50, -230); c.bezierCurveTo(-150, -150, -130, -60, 0, 0); c.fill();
+          c.fillStyle = "rgba(255,255,255,.95)"; c.beginPath(); c.moveTo(0, -20); c.bezierCurveTo(60, -60, 60, -140, 5, -200); c.bezierCurveTo(-55, -140, -55, -60, 0, -20); c.fill(); c.restore();
+        });
+      },
+      // 地面青色光紋（電路般的折線、節點圓點；加亮混合用，背景黑色）
+      circuit: function () {
+        return canvasTex("circuit", 512, 1024, function (c, W, H) {
+          c.fillStyle = "#000"; c.fillRect(0, 0, W, H); var r = rng(64);
+          c.strokeStyle = "rgba(150,245,255,1)"; c.shadowColor = "#7ff0ff"; c.shadowBlur = 10; c.lineCap = "round"; c.lineJoin = "round";
+          for (var i = 0; i < 16; i++) {
+            var x = W * (0.12 + r() * 0.76), yy = 0; c.lineWidth = r() < 0.3 ? 6 : 3.5; c.beginPath(); c.moveTo(x, yy);
+            while (yy < H) { var step = 60 + r() * 140, dx = (r() < 0.5 ? -1 : 1) * (20 + r() * 70); yy += step; c.lineTo(x, yy); if (r() < 0.6) { x = Math.max(20, Math.min(W - 20, x + dx)); yy += Math.abs(dx); c.lineTo(x, yy); } }
+            c.stroke();
+            for (var k = 0; k < 2; k++) { c.fillStyle = "rgba(200,255,255,1)"; c.beginPath(); c.arc(x, Math.min(H - 10, r() * H), 7, 0, 7); c.fill(); }
+          }
+        });
+      },
       // 神聖幾何徽章（梅塔特隆立方）：13 個圓、全部連線、六芒星，白紫色發光（加亮混合用，背景黑色）
       metatron: function () {
         return canvasTex("metatron", 512, 512, function (c, W, H) {
@@ -620,6 +648,7 @@
       case "crystal": m = glow(new THREE.MeshPhysicalMaterial({ color: L("#9fe0ff"), metalness: 0.2, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: L("#2f9fe0"), emissiveIntensity: 0.4, reflectivity: 0.9 }), 0.4); break;
       case "bannerLotus": m = std({ map: t.bannerLotus(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.7, emissive: L("#0a2470"), emissiveIntensity: 0.3 }); break;
       case "bannerMeta": m = std({ map: t.bannerMeta(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.7, emissive: L("#2a0a70"), emissiveIntensity: 0.3 }); break;
+      case "leafCyan": m = glow(std({ map: this.art.foliage ? this.artTex("foliage", 2, 2) : null, color: L("#a8f4ff"), roughness: 0.7, emissive: L("#2ab8d8"), emissiveIntensity: 0.45 }), 0.45); break;
       case "stainedViolet": m = glow(std({ map: t.stained("violet"), emissiveMap: t.stained("violet"), color: L("#ffffff"), emissive: L("#ffffff"), emissiveIntensity: 0.6, roughness: 0.15, metalness: 0.35 }), 0.6); break;
       case "bannerTree": m = std({ map: t.bannerTree(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.7, emissive: L("#0a2470"), emissiveIntensity: 0.3 }); break;
       case "glowGold": m = glow(basic({ color: L("#ffe39a") }), 1); break;

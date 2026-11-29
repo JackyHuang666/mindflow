@@ -115,11 +115,12 @@
       c.portal({ id: null, name: "世界樹", sub: "內部場景即將開放", x: tree.door[0], z: tree.door[1], r: 3.4 });
 
       /* ---------- 東南：圓滿村（光學院，櫻花金殿） ---------- */
+      // 白金色圓頂神殿（正面火焰拱窗、兩側小圓頂）＋青色水晶花台、水晶方尖碑、花瓣倒影池、地面光紋、白色圓頂涼亭；島緣多道瀑布
       var yv = c.island({ x: 22, z: 26, r: 8.5, h: 0, pave: 5.5, depth: 15, seed: 29,
-        falls: [{ a: PI * 0.5, w: 4, len: 18 }, { a: PI * 0.15, w: 3, len: 16 }] });
+        falls: [{ a: PI * 0.5, w: 4, len: 18 }, { a: PI * 0.15, w: 3, len: 16 }, { a: PI * 0.3, w: 3.5, len: 20 }, { a: -PI * 0.1, w: 3, len: 18 }, { a: PI * 0.72, w: 2.6, len: 16 }] });
       c.bridge({ pts: [[1.2, 22.4, 0], [7, 24, 0], [14.6, 25.6, 0]], w: 3.4, lampEvery: 6 });
-      var lifeV = c.hall({ x: 25.4, y: 0, z: 26.6, w: 8, d: 6, h: 4, rot: -PI / 2, emblem: "sun", emblemColor: "#fff0b0" });
-      c.label(25.4, 13.5, 26.6, "圓滿村・光學院", "生命價值", "#ffd0e4");
+      var lifeV = c.lifeHall({ x: 25.2, y: 0, z: 26.4, rot: -PI / 2 });
+      c.label(25.2, 11.5, 26.4, "圓滿村・光學院", "生命價值", "#ffd0e4");
       c.portal({ id: "life", name: "圓滿村", sub: "生命價值・光學院", x: lifeV.door[0], z: lifeV.door[1], r: 3.4 });
 
       /* ---------- 花草樹木（村莊內的樹有碰撞；中央浮島外圍只是景觀） ---------- */
@@ -129,7 +130,7 @@
         [co, 28, 4, 8.5, 0.4, ["round", "cypress", "bush", "flowers"], [[20.5, 3.8, chess.door[0] / S, chess.door[1] / S], [chess.door[0] / S - 0.4, 4, chess.door[0] / S - 3.2, 4, 4.2]], "flower"],
         [mt, 32, -20, 9, 2.4, ["round", "gold", "bush"], [[24, -21, mentor.door[0] / S, mentor.door[1] / S], [24, -21, 26.4, -28], [mentor.door[0] / S - 0.5, -20, mentor.door[0] / S - 3.2, -20, 4.6]], "pink"],
         [wt, 32, -45, 9.5, 4, ["bush", "flowers"], [[27.6, -37.8, tree.door[0] / S, tree.door[1] / S]], "flower"],
-        [yv, 22, 26, 8.5, 0, ["pink", "pink", "pink", "flowers", "bush"], [[14.6, 25.6, lifeV.door[0] / S, lifeV.door[1] / S]], "pink"]
+        [yv, 22, 26, 8.5, 0, ["pink", "pink", "pink", "flowers", "bush"], [[14.6, 25.6, lifeV.door[0] / S, lifeV.door[1] / S], [lifeV.door[0] / S - 0.4, 26.4, lifeV.door[0] / S - 4.6, 26.4, 4.4]], "pink"]
       ];
       vil.forEach(function (v, i) {
         c.scatter({ x: v[1], z: v[2], rMin: v[3] * 0.45, rMax: v[3] - 1.1, y: v[4], count: 22, kinds: v[5], keep: v[6].map(function (k) { return k.concat([2.8]); }), owner: v[0], avoidWalk: false, solid: true, pad: 1.1, flower: v[7], seed: 100 + i });
