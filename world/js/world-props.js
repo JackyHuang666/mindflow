@@ -705,7 +705,8 @@
     var sIn = W(0, -2.6 * S); this.glowSprite(sIn[0], y + 2.6 * S, sIn[1], 9 * S, "#bfeaff", 0.22);
     this.anims.push(function (t) { medM.opacity = 0.92 + Math.sin(t * 1.4) * 0.08; });
     // 碰撞
-    var b0 = W(0, -2.4 * S); this.phys.addBoxObstacle(b0[0], b0[1], 14.4 * S, 8.8 * S, rot, y - 1, y + 6 * S);
+    // 主殿碰撞：照實際的橢圓台基（長半徑 7.4、短半徑 4.6），用一串圓形貼合，四個角可以走過去
+    for (var ex = -6.6; ex <= 6.61; ex += 1.1) { var er = 4.6 * Math.sqrt(Math.max(0.05, 1 - ex * ex / (7.4 * 7.4))), ec = W(ex * S, -2.3 * S); this.phys.addCircleObstacle(ec[0], ec[1], Math.max(0.9, er * 0.92) * S, y - 1, y + 6 * S); }
     var d0 = W(FX * S, FZ * S); this.phys.addCircleObstacle(d0[0], d0[1], (FR + 0.25) * S, y - 1, y + 3 * S);
     var p1 = W(-3.6 * S, 2.4 * S); this.phys.addBoxObstacle(p1[0], p1[1], 5.0 * S, 3.4 * S, rot, y - 1, y + 0.6 * S + 1);
     var p2 = W(-1.7 * S, 4.75 * S); this.phys.addBoxObstacle(p2[0], p2[1], 5.1 * S, 2.4 * S, rot, y - 1, y + 1.2);

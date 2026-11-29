@@ -83,19 +83,23 @@
       [-15, -11.5, -7.5, 7.5, 11.5, 15].forEach(function (x, i) { if (REAL) c.realCypress(x * S, 2.4 * S, -20.6 * S, 15, 2.1, 80 + i); else c.tree(x * S, 2.4 * S, -20.6 * S, 0.8 * T, "cypress", true); });
 
       /* ---------- 西：智慧村（水學院） ---------- */
+      // 浮島放大到半徑 11.5、往西移 1.5（主殿後方留出可繞行的步道）
       // 靜心空間：扁長玻璃殼主殿＋前方玻璃圓頂冥想光門＋層疊水池；島緣多道大瀑布
-      var wm = c.island({ x: -28, z: 6, r: 9.5, h: 0.4, pave: 6, depth: 16, seed: 11, lamps: 0,
+      var wm = c.island({ x: -29.5, z: 6, r: 11.5, h: 0.4, pave: 6, depth: 16, seed: 11, lamps: 0, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6 * S) : undefined,
         falls: [{ a: PI * 0.85, w: 4, len: 20 }, { a: PI * 1.05, w: 3, len: 18 }, { a: PI * 0.62, w: 3, len: 16 }, { a: PI * 0.72, w: 5, len: 24 }, { a: PI * 1.25, w: 3.5, len: 20 }, { a: PI * 1.4, w: 2.6, len: 16 }] });
-      c.bridge({ pts: [[-10, 1.6, 0], [-14.6, 3.6, 0.2], [-19.4, 5.3, 0.4]], w: 3.6, lampEvery: 6 });
+      c.bridge({ pts: [[-10, 1.6, 0], [-14.6, 3.6, 0.2], [-19.4, 5.3, 0.4]], w: 3.6, lampEvery: 6, real: REAL });
       var mind = c.mindHall({ x: -31, y: 0.4, z: 6.5, rot: PI / 2 });
       c.label(-31, 0.4 + 9.5, 6.5, "智慧村・水學院", "認知覺醒", "#9fe9ff");
       c.portal({ id: "mind", name: "智慧村", sub: "認知覺醒・水學院", x: mind.door[0], z: mind.door[1], r: 3.4 });
+      // 智慧村周圍環境（寫實版）：大理石鋪面、寫實草皮與草葉、鏤空護欄與水晶燈、櫸木／柏樹、花叢
+      if (REAL) c.realVillage({ x: -29.5 * S, z: 6 * S, r: 11.5 * S, R: 13.1 * S, h: 0.4 * S, pave: 6 * S, reg: wm, kinds: ["zelkova", "cypress", "zelkova", "cypress"], trees: 7, seed: 111,
+        keep: [[-19.4 * S, 5.3 * S, mind.door[0], mind.door[1]]] });
 
       /* ---------- 西北：養生村（地學院） ---------- */
       // 玻璃溫室圓頂殿（兩層白色拱廊）＋前方蓮花倒影池＋北側金頂涼亭＋南側玻璃長廊溫室；島緣多道瀑布
-      var lf = c.island({ x: -34, z: -26, r: 9.5, h: 3.2, pave: 6.5, depth: 18, seed: 13,
+      var lf = c.island({ x: -35.5, z: -26, r: 11.5, h: 3.2, pave: 6.5, depth: 18, seed: 13, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6.5 * S) : undefined,
         falls: [{ a: PI, w: 4, len: 24 }, { a: PI * 0.75, w: 3, len: 20 }, { a: PI * 1.3, w: 3.5, len: 22 }, { a: PI * 0.55, w: 3, len: 22 }, { a: PI * 1.5, w: 4, len: 26 }, { a: PI * 1.15, w: 2.4, len: 18 }] });
-      c.bridge({ pts: [[-16, -24, 2.4], [-20.6, -24.6, 2.8], [-25.6, -25, 3.2]], w: 3.6, lampEvery: 5 });
+      c.bridge({ pts: [[-16, -24, 2.4], [-20.6, -24.6, 2.8], [-25.6, -25, 3.2]], w: 3.6, lampEvery: 5, real: REAL });
       var life = c.wellnessHall({ x: -39.2, y: 3.2, z: -26.2, rot: PI / 2 });
       c.lotusPool({ x: -29.8, y: 3.2, z: -26.2, r: 1.75 });
       c.label(-39.2, 3.2 + 12.5, -26.2, "養生村・地學院", "覺察之門", "#c9ffb0");
@@ -103,9 +107,9 @@
 
       /* ---------- 東：共創村（風學院，紫色圓頂） ---------- */
       // 紫色玻璃大穹頂宮殿（兩層白色拱廊、三拱門廊）＋列柱翼廊與紫頂八角涼亭＋水晶燈座、蓮花池、紫色法陣；島緣多道瀑布
-      var co = c.island({ x: 28, z: 4, r: 8.5, h: 0.4, pave: 6, depth: 15, seed: 17,
+      var co = c.island({ x: 29.5, z: 4, r: 10.5, h: 0.4, pave: 6, depth: 15, seed: 17, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6 * S) : undefined,
         falls: [{ a: 0, w: 4, len: 20 }, { a: PI * 0.3, w: 3, len: 16 }, { a: -PI * 0.25, w: 3, len: 17 }, { a: PI * 0.55, w: 3.5, len: 20 }, { a: -PI * 0.55, w: 3.5, len: 20 }] });
-      c.bridge({ pts: [[10, 1.6, 0], [15, 3, 0.2], [20.5, 3.8, 0.4]], w: 3.6, lampEvery: 6 });
+      c.bridge({ pts: [[10, 1.6, 0], [15, 3, 0.2], [20.5, 3.8, 0.4]], w: 3.6, lampEvery: 6, real: REAL });
       var chess = c.cocreateHall({ x: 30.2, y: 0.4, z: 4, rot: -PI / 2 });
       [-1, 1].forEach(function (sd) { c.lotusPool({ x: 22.8, y: 0.4, z: 4 + sd * 4.9, r: 1.5, simple: true }); });
       c.label(30.2, 0.4 + 12, 4, "共創村・風學院", "智慧棋局", "#d9b8ff");
@@ -113,39 +117,45 @@
 
       /* ---------- 東北：導師村（火學院，金色殿堂）→ 世界樹 ---------- */
       // 知識殿堂：奶油金色多山牆莊園＋金色穹頂火焰尖頂；門前發光法陣與小水池；島緣多道瀑布
-      var mt = c.island({ x: 32, z: -20, r: 9, h: 2.4, pave: 6, depth: 16, seed: 19, falls: [{ a: 0, w: 4, len: 22 }, { a: PI * 0.2, w: 3, len: 18 }, { a: -PI * 0.3, w: 3.5, len: 20 }, { a: PI * 0.45, w: 2.6, len: 16 }] });
-      c.bridge({ pts: [[16, -22, 2.4], [19.6, -21.5, 2.4], [24, -21, 2.4]], w: 3.6, lampEvery: 5 });
+      var mt = c.island({ x: 35, z: -20, r: 12.5, h: 2.4, pave: 6, depth: 16, seed: 19, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6 * S) : undefined, falls: [{ a: 0, w: 4, len: 22 }, { a: PI * 0.2, w: 3, len: 18 }, { a: -PI * 0.3, w: 3.5, len: 20 }, { a: PI * 0.45, w: 2.6, len: 16 }] });
+      c.bridge({ pts: [[16, -22, 2.4], [19.6, -21.5, 2.4], [24, -21, 2.4]], w: 3.6, lampEvery: 5, real: REAL });
       var mentor = c.mentorHall({ x: 35.4, y: 2.4, z: -20, rot: -PI / 2 });
       c.label(35.4, 2.4 + 15, -20, "導師村・知識殿堂", "心智突破", "#ffd58a");
       c.portal({ id: "mentor", name: "導師村", sub: "心智突破・火學院", x: mentor.door[0], z: mentor.door[1], r: 3.4 });
 
       // 世界樹：金色巨樹＋傘狀樹冠＋垂掛水晶＋能量環；樹下圓形高台（拱廊、欄杆、燈柱、一道階梯）；島緣多道瀑布
-      var wt = c.island({ x: 32, z: -45, r: 9.5, h: 4, pave: 9.5, depth: 20, seed: 23, lamps: 8,
+      var wt = c.island({ x: 32, z: -45, r: 9.5, h: 4, pave: 9.5, depth: 20, seed: 23, lamps: 8, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(9.5 * S) : undefined,
         falls: [{ a: -PI / 2, w: 5, len: 26 }, { a: -PI * 0.15, w: 3, len: 22 }, { a: -PI * 0.85, w: 3, len: 22 }, { a: PI * 0.05, w: 3.5, len: 24 }, { a: PI * 1.05, w: 4, len: 26 }, { a: -PI * 0.35, w: 2.6, len: 18 }] });
-      c.bridge({ pts: [[26.5, -26.2, 2.4], [26.2, -31.5, 3.2], [27.6, -37.8, 4]], w: 3.4, lampEvery: 5 });
+      c.bridge({ pts: [[26.5, -26.2, 2.4], [26.2, -31.5, 3.2], [27.6, -37.8, 4]], w: 3.4, lampEvery: 5, real: REAL });
       var tree = c.worldTree({ x: 32, y: 4, z: -45, rot: Math.atan2(-4.4, 7.2), scale: 1 });
       c.label(32, 4 + 17, -45, "世界樹", "晁海十階成長路徑", "#ffe39a");
       c.portal({ id: null, name: "世界樹", sub: "內部場景即將開放", x: tree.door[0], z: tree.door[1], r: 3.4 });
 
       /* ---------- 東南：圓滿村（光學院，櫻花金殿） ---------- */
       // 白金色圓頂神殿（正面火焰拱窗、兩側小圓頂）＋青色水晶花台、水晶方尖碑、花瓣倒影池、地面光紋、白色圓頂涼亭；島緣多道瀑布
-      var yv = c.island({ x: 22, z: 26, r: 8.5, h: 0, pave: 5.5, depth: 15, seed: 29,
+      var yv = c.island({ x: 23.5, z: 26, r: 10.5, h: 0, pave: 5.5, depth: 15, seed: 29, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(5.5 * S) : undefined,
         falls: [{ a: PI * 0.5, w: 4, len: 18 }, { a: PI * 0.15, w: 3, len: 16 }, { a: PI * 0.3, w: 3.5, len: 20 }, { a: -PI * 0.1, w: 3, len: 18 }, { a: PI * 0.72, w: 2.6, len: 16 }] });
-      c.bridge({ pts: [[1.2, 22.4, 0], [7, 24, 0], [14.6, 25.6, 0]], w: 3.4, lampEvery: 6 });
+      c.bridge({ pts: [[1.2, 22.4, 0], [7, 24, 0], [14.6, 25.6, 0]], w: 3.4, lampEvery: 6, real: REAL });
       var lifeV = c.lifeHall({ x: 25.2, y: 0, z: 26.4, rot: -PI / 2 });
       c.label(25.2, 11.5, 26.4, "圓滿村・光學院", "生命價值", "#ffd0e4");
       c.portal({ id: "life", name: "圓滿村", sub: "生命價值・光學院", x: lifeV.door[0], z: lifeV.door[1], r: 3.4 });
 
       /* ---------- 花草樹木（村莊內的樹有碰撞；中央浮島外圍只是景觀） ---------- */
       var vil = [
-        [wm, -28, 6, 9.5, 0.4, ["round", "round", "cypress", "bush", "flowers"], [[-19.4, 5.3, mind.door[0] / S, mind.door[1] / S]], "flower"],
-        [lf, -34, -26, 9.5, 3.2, ["round", "pink", "bush", "flowers"], [[-25.6, -25, -29.8, -28.6], [-29.8, -28.6, life.door[0] / S, life.door[1] / S], [-25.6, -25, -29.8, -23.8], [-29.8, -23.8, life.door[0] / S, life.door[1] / S]], "pink"],
-        [co, 28, 4, 8.5, 0.4, ["round", "cypress", "bush", "flowers"], [[20.5, 3.8, chess.door[0] / S, chess.door[1] / S], [chess.door[0] / S - 0.4, 4, chess.door[0] / S - 3.2, 4, 4.2]], "flower"],
-        [mt, 32, -20, 9, 2.4, ["round", "gold", "bush"], [[24, -21, mentor.door[0] / S, mentor.door[1] / S], [24, -21, 26.4, -28], [mentor.door[0] / S - 0.5, -20, mentor.door[0] / S - 3.2, -20, 4.6]], "pink"],
+        [wm, -29.5, 6, 11.5, 0.4, ["round", "round", "cypress", "bush", "flowers"], [[-19.4, 5.3, mind.door[0] / S, mind.door[1] / S]], "flower"],
+        [lf, -35.5, -26, 11.5, 3.2, ["round", "pink", "bush", "flowers"], [[-25.6, -25, -29.8, -28.6], [-29.8, -28.6, life.door[0] / S, life.door[1] / S], [-25.6, -25, -29.8, -23.8], [-29.8, -23.8, life.door[0] / S, life.door[1] / S]], "pink"],
+        [co, 29.5, 4, 10.5, 0.4, ["round", "cypress", "bush", "flowers"], [[20.5, 3.8, chess.door[0] / S, chess.door[1] / S], [chess.door[0] / S - 0.4, 4, chess.door[0] / S - 3.2, 4, 4.2]], "flower"],
+        [mt, 35, -20, 12.5, 2.4, ["round", "gold", "bush"], [[24, -21, mentor.door[0] / S, mentor.door[1] / S], [24, -21, 26.4, -28], [mentor.door[0] / S - 0.5, -20, mentor.door[0] / S - 3.2, -20, 4.6]], "pink"],
         [wt, 32, -45, 9.5, 4, ["bush", "flowers"], [[27.6, -37.8, tree.door[0] / S, tree.door[1] / S]], "flower"],
-        [yv, 22, 26, 8.5, 0, ["pink", "pink", "pink", "flowers", "bush"], [[14.6, 25.6, lifeV.door[0] / S, lifeV.door[1] / S], [lifeV.door[0] / S - 0.4, 26.4, lifeV.door[0] / S - 4.6, 26.4, 4.4]], "pink"]
+        [yv, 23.5, 26, 10.5, 0, ["pink", "pink", "pink", "flowers", "bush"], [[14.6, 25.6, lifeV.door[0] / S, lifeV.door[1] / S], [lifeV.door[0] / S - 0.4, 26.4, lifeV.door[0] / S - 4.6, 26.4, 4.4]], "pink"]
       ];
       vil.forEach(function (v, i) {
+        if (REAL && v[0] !== wm) {   // 其他村莊周圍環境（寫實版）：照智慧村的做法；樹種配合村莊主題，世界樹島只換鋪面與護欄
+          var RV = { lf: [["cherry", "zelkova"], 6, 6.5], co: [["zelkova", "cypress"], 6, 6], mt: [["zelkova", "cherry"], 6, 6], wt: [[], 0, 9.5], yv: [["cherry", "cherry", "zelkova"], 6, 5.5] }[["lf", "co", "mt", "wt", "yv"][[lf, co, mt, wt, yv].indexOf(v[0])]];
+          c.realVillage({ x: v[1] * S, z: v[2] * S, r: v[3] * S, R: (v[3] + 1.6) * S, h: v[4] * S, pave: RV[2] * S, reg: v[0], kinds: RV[0], trees: RV[1], seed: 120 + i * 11, flowers: RV[1] > 0,
+            keep: v[6].map(function (k) { return [k[0] * S, k[1] * S, k[2] * S, k[3] * S]; }) });
+        }
+        if (REAL) return;   // 已改寫實版（c.realVillage）
         c.scatter({ x: v[1], z: v[2], rMin: v[3] * 0.45, rMax: v[3] - 1.1, y: v[4], count: 22, kinds: v[5], keep: v[6].map(function (k) { return k.concat([2.8]); }), owner: v[0], avoidWalk: false, solid: true, pad: 1.1, flower: v[7], seed: 100 + i });
         c.scatter({ x: v[1], z: v[2], rMin: v[3] * 0.3, rMax: v[3] - 0.6, y: v[4], count: 40, kinds: v[7] === "pink" ? ["litePink", "liteRound", "bush", "flowers"] : ["liteRound", "liteRound", "bush", "flowers"], keep: v[6].map(function (k) { return k.concat([2.8]); }), owner: v[0], avoidWalk: false, solid: true, pad: 0.9, flower: v[7], seed: 200 + i });
       });

@@ -795,7 +795,7 @@
 
   /** 崖頂邊緣一圈灌木與小樹、崖壁垂下的藤蔓（避開橋頭、瀑布） */
   P.cliffGreen = function (x, z, R, sx, sz, h, owner, falls) {
-    var THREE = this.THREE, r = rng((x * 13 + z * 7) | 0), ph = this.phys, per = Math.PI * 2 * R * ((sx || 1) + (sz || 1)) / 2;
+    var rimC = null, THREE = this.THREE, r = rng((x * 13 + z * 7) | 0), ph = this.phys, per = Math.PI * 2 * R * ((sx || 1) + (sz || 1)) / 2;
     var nearFall = function (a) { return falls.some(function (f) { var d = Math.abs(((a - f.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI); return d < 0.22; }); };
     var vine = this.geo("vine", function () { var g = new THREE.PlaneGeometry(1, 1, 1, 4); g.translate(0, -0.5, 0); var p = g.attributes.position; for (var i = 0; i < p.count; i++) p.setZ(i, Math.pow(-p.getY(i), 1.5) * 0.25); return g; });
     var G = this.S > 1 ? 4 : 1;                                                   // 大地圖：島緣灌木放大、間距加大（控制面數）
@@ -803,9 +803,11 @@
     for (var i = 0; i < nB; i++) {
       var a = i / nB * Math.PI * 2 + r() * 0.08, rad = R * (0.9 + r() * 0.08), bx = x + Math.cos(a) * rad * (sx || 1), bz = z + Math.sin(a) * rad * (sz || 1);
       if (ph.covered(bx, bz, owner, 1.2 * G) || nearFall(a)) continue;
+      if (owner && owner.realRim && this.realBush) { (rimC || (rimC = [])).push([bx, bz, (0.35 + r() * 0.25) * G]); continue; }   // 寫實區：改用寫實灌叢
       if (r() < 0.32) this.tree(bx, h, bz, (0.55 + r() * 0.45) * G, r() < 0.2 ? "pink" : "round", false, true);
       else this.bush(bx, h - 0.05, bz, (0.7 + r() * 0.6) * G, r() < 0.5 ? "leaf" : "leafDark");
     }
+    if (rimC) { this.realBush(rimC, h - 0.1, Math.round(rimC.length * 110 * this.realQ()), r, 2.1); var self2 = this; [[0xff6fae, 5, 0.05], [0xffffff, 14, 0.055]].forEach(function (F) { self2.realFlowers(rimC, h - 0.1, Math.round(rimC.length * 12 * self2.realQ()), F[0], F[1], F[2], r, true); }); }
     if (!this.art.leaves) return;
     for (var v = 0; v < nV; v++) {
       var av = r() * Math.PI * 2; if (nearFall(av)) continue;
@@ -1041,7 +1043,9 @@
     this.live.add(m);
     if (small) return;
     // 瀑布頂端的白色水花、底部的水霧雲團
-    for (var k = 0; k < 3; k++) this.put(this.puff(k), "cloud", x + Math.cos(ang) * (0.6 + k * 0.2) * W4 + Math.sin(ang) * (k - 1) * wd * 0.3, y - 0.2 * W4, z + Math.sin(ang) * (0.6 + k * 0.2) * W4 - Math.cos(ang) * (k - 1) * wd * 0.3, k, wd * 0.22, wd * 0.14, wd * 0.22, { cast: false });
+    // 瀑布頂端的水花：柔和半透明的水霧（原本的實心雲團看起來像一坨坨黏土，已移除）
+    if (this.art.cloudSprite) { var tm = this.topMistMat || (this.topMistMat = (function () { var t = new THREE.Texture(self.art.cloudSprite); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("topMist", "#ffffff", 0.55, t); })());
+      for (var k = 0; k < (this.low ? 1 : 2); k++) { var tsp = new THREE.Sprite(tm), ts = wd * (1.3 + k * 0.4); tsp.position.set(x + Math.cos(ang) * (1.2 + k) * W4 + Math.sin(ang) * (k - 0.5) * wd * 0.3, y - 0.4 * W4 - k * 0.8 * W4, z + Math.sin(ang) * (1.2 + k) * W4 - Math.cos(ang) * (k - 0.5) * wd * 0.3); tsp.scale.set(ts, ts * 0.45, 1); tsp.renderOrder = 3; this.live.add(tsp); } }
     if (this.art.cloudSprite) { var mm = this.mistSprMat || (this.mistSprMat = (function () { var t = new THREE.Texture(self.art.cloudSprite); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("cloudMist", "#ffffff", 0.9, t); })());
       for (var q = 0; q < (this.low ? 1 : 3); q++) { var ms = wd * (3.2 + q); var sp = new THREE.Sprite(mm); sp.position.set(x + Math.cos(ang) * (2 + q) * W4 + Math.sin(ang) * (q - 1) * wd * 0.5, y - len * 0.9 + q * 1.5 * W4, z + Math.sin(ang) * (2 + q) * W4 - Math.cos(ang) * (q - 1) * wd * 0.5); sp.scale.set(ms, ms * 0.55, 1); this.live.add(sp); } }
     else for (var q2 = 0; q2 < (this.low ? 2 : 5); q2++) { var ox = (q2 - 2) * wd * 0.35, sz = wd * (0.7 + q2 % 2 * 0.3); this.put(this.puff(q2 % 4), "cloud", x + Math.cos(ang) * (1.6 + q2 % 2) + Math.sin(ang) * ox, y - len * 0.93 + (q2 % 2) * 1.2, z + Math.sin(ang) * (1.6 + q2 % 2) - Math.cos(ang) * ox, q2, sz, sz * 0.6, sz, { cast: false }); }
