@@ -172,7 +172,7 @@
   /* ===== 玩家（沿用原本的背包客模型、動畫與控制） ===== */
   var inter = new NS.InteractionManager(); inter.bounds = 1e6;
   var player = NS.createPlayer({ THREE: THREE, scene: scene, input: input, interaction: inter, character: "boy",
-    controller: { bounds: 1e6, walkSpeed: 1.5, runSpeed: 4.2, jumpHeight: 0.85, radius: 0.26 } });
+    controller: { bounds: 1e6, walkSpeed: 1.5, runSpeed: 8.4, jumpHeight: 0.85, radius: 0.26 } });
   var C = player.controller;
   C.groundAt = function (x, z, y) { return phys.groundAt(x, z, y); };      // 地面高度偵測（樓梯、坡道、浮島高低差）
   C.collider = function (P, v, r) { phys.collide(P, v, r); };             // 建築碰撞＋不會走出欄杆

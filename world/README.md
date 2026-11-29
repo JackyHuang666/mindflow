@@ -16,6 +16,8 @@
 | `css/world.css` | 樣式（觸控按鈕沿用 `../character/css/controls.css`） |
 | `js/world-kit.js` | **共用積木**：可走區域與碰撞（Physics）、靜態網格合併（Batcher）、程式貼圖、浮島、橋、平台、階梯、欄杆、樹、玻璃圓頂、殿堂、涼亭、瀑布、天空與雲海 |
 | `js/world-props.js` | **共用大型景物**：中央聖殿、能量地球噴泉、世界樹、蓮花池、冥想光影、漂浮徽章、自動種樹 |
+| `js/world-real.js` | **寫實景物（試做區：入口觀景台）**：大理石廣場與步道（金色細裂紋、金色鑲嵌圓紋）、紫色導引光、鏤空大理石護欄（嵌藍水晶）、藍寶石水晶燈、沿步道彎曲的白大理石金邊花台、寫實草皮與草葉、櫸木老樹（扭轉主幹＋板根）、櫻花樹、樹下植被（蕨類、苔蘚岩石、花叢）；樹枝逐層分岔、粗細連續變細；依畫質自動減量 |
+| `tex/cc0/` | Poly Haven CC0 寫實貼圖（樹皮、葉片、草皮、岩石、石材法線），來源與作者見 `tex/cc0/CREDITS.md` |
 | `js/maps/academy-hub.js` | 這張地圖的配置（所有座標都在這裡） |
 | `js/world-fx.js` | 與主畫面相同的 6 種畫面效果、時段特效、高畫質後製（螢幕光束、景深、手繪濾鏡、電影調色）、進場空拍 |
 | `tex/` | 從主畫面與 3D 分鏡圖裁出的手繪貼圖（樹葉、櫻花、岩壁、瀑布、世界樹樹皮、大理石、雲） |
@@ -110,10 +112,10 @@
 | GLTFLoader（three.js examples） | 讀取背包客模型（原本就在用） | 同上 | MIT | 可以 |
 | EffectComposer、RenderPass、ShaderPass、UnrealBloomPass、BokehPass、SSAOPass、CopyShader、LuminosityHighPassShader、BokehShader、SSAOShader、SimplexNoise（three.js r128 examples） | 高畫質後製：環境光遮蔽、柔光暈、景深；由 jsdelivr 動態載入，只在高／超高畫質使用 | https://github.com/mrdoob/three.js/tree/r128/examples/js | MIT | 可以 |
 | `tex/` 手繪貼圖 | 從使用者提供的主畫面、3D 分鏡 2 裁切後做成無縫貼圖 | 本專案素材 | 本專案所有 | 依原圖的使用權 |
+| `tex/cc0/` 寫實貼圖 | 櫸木與櫻花樹皮、樹葉、草皮、岩石、石材法線（入口觀景台的寫實景物） | https://polyhaven.com（逐項來源見 `tex/cc0/CREDITS.md`） | CC0 1.0 | 可以 |
 | 程式生成的場景、貼圖 | 本專案自行撰寫 | — | 本專案所有 | 可以 |
 
-沒有使用 Blender、Poly Haven、Kenney 的檔案。之後如果要換成更精緻的模型，優先從 Poly Haven（CC0）或 Kenney（CC0）取得，
-放在 `world/assets/` 並在這個表格補上來源與授權。
+寫實貼圖取自 Poly Haven（CC0），放在 `world/tex/cc0/`，每項的作者與原始頁面記錄在 `tex/cc0/CREDITS.md`。之後新增素材同樣優先使用 CC0，並在這個表格與 CREDITS.md 補上來源。
 
 背包客模型（`character/models/`）是 Tripo 免費方案產生，免費方案的模型不可商用；平台若開始收費，需要升級 Tripo 或改用可商用的方式重新產生（與 3D 場景無關）。
 

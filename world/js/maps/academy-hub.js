@@ -30,9 +30,12 @@
         falls: [{ a: PI * 0.92, w: 5, len: 26 }, { a: PI * 0.08, w: 5, len: 26 }, { a: PI * 0.62, w: 3, len: 22 }, { a: PI * 0.38, w: 3, len: 22 }] });
 
       /* ---------- 觀景台 → 雲端步道 → 能量核心廣場 ---------- */
-      var bal = c.island({ x: 0, z: 34, r: 5.6, h: 0, rim: 0.7, pave: 5.6, depth: 10, seed: 8, lamps: 0, falls: [{ a: PI / 2, w: 2.2, len: 16 }] });
+      var bal = c.island({ x: 0, z: 34, r: 5.6, h: 0, rim: 0.7, pave: 0, rail: false, grass: false, depth: 10, seed: 8, lamps: 0, falls: [{ a: PI / 2, w: 2.2, len: 16 }] });
       var road = c.bridge({ pts: [[0, 29.4, 0], [0, 11.6, 0]], w: 4.4, lampEvery: 6, tag: "road" });
       var S = c.S, T = c.TS;
+      // 入口觀景台（寫實版試做區）：大理石廣場與步道、鏤空護欄、藍寶石水晶燈、金邊花台、櫸木老樹、櫻花樹（world-real.js）
+      if (c.realEntrance) c.realEntrance({ x: 0, z: 34 * S, h: 0, r: 5.6 * S, R: 6.3 * S, reg: bal, plazaR: 12, aveW: 12, aveTo: 34 * S - 5.6 * S,
+        trees: [{ x: -17, z: 318, kind: "cherry" }, { x: 19, z: 302, kind: "cherry" }, { x: 27, z: 330, kind: "zelkova" }, { x: -26, z: 300, kind: "zelkova" }] });
       var plaza = c.phys.addCircle(0, 0, 11 * S, 0, "plaza");
       c.cyl("stoneDark", 0, -0.35 * S, 0, 11.4 * S, 11.6 * S, 0.7 * S, 96, { cast: false });
       c.put(c.geo("disc96", function () { var g = new c.THREE.CircleGeometry(1, 96); g.rotateX(-PI / 2); return g; }), "pave", 0, 0.005, 0, 0, 11 * S, 1, 11 * S, { cast: false });
