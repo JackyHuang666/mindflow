@@ -100,10 +100,11 @@
       c.portal({ id: "chess", name: "共創村", sub: "智慧棋局・風學院", x: chess.door[0], z: chess.door[1], r: 3.4 });
 
       /* ---------- 東北：導師村（火學院，金色殿堂）→ 世界樹 ---------- */
-      var mt = c.island({ x: 32, z: -20, r: 9, h: 2.4, pave: 6, depth: 16, seed: 19, falls: [{ a: 0, w: 4, len: 22 }] });
+      // 知識殿堂：奶油金色多山牆莊園＋金色穹頂火焰尖頂；門前發光法陣與小水池；島緣多道瀑布
+      var mt = c.island({ x: 32, z: -20, r: 9, h: 2.4, pave: 6, depth: 16, seed: 19, falls: [{ a: 0, w: 4, len: 22 }, { a: PI * 0.2, w: 3, len: 18 }, { a: -PI * 0.3, w: 3.5, len: 20 }, { a: PI * 0.45, w: 2.6, len: 16 }] });
       c.bridge({ pts: [[16, -22, 2.4], [19.6, -21.5, 2.4], [24, -21, 2.4]], w: 3.6, lampEvery: 5 });
-      var mentor = c.hall({ x: 35.2, y: 2.4, z: -20, w: 9, d: 7, h: 4.5, rot: -PI / 2, emblem: "flame", emblemColor: "#ffd58a" });
-      c.label(35.2, 2.4 + 15, -20, "導師村・火學院", "心智突破", "#ffd58a");
+      var mentor = c.mentorHall({ x: 35.4, y: 2.4, z: -20, rot: -PI / 2 });
+      c.label(35.4, 2.4 + 15, -20, "導師村・知識殿堂", "心智突破", "#ffd58a");
       c.portal({ id: "mentor", name: "導師村", sub: "心智突破・火學院", x: mentor.door[0], z: mentor.door[1], r: 3.4 });
 
       var wt = c.island({ x: 32, z: -45, r: 9.5, h: 4, pave: 9.5, depth: 20, seed: 23, lamps: 8,
@@ -126,7 +127,7 @@
         [wm, -28, 6, 9.5, 0.4, ["round", "round", "cypress", "bush", "flowers"], [[-19.4, 5.3, mind.door[0] / S, mind.door[1] / S]], "flower"],
         [lf, -34, -26, 9.5, 3.2, ["round", "pink", "bush", "flowers"], [[-25.6, -25, -29.8, -28.6], [-29.8, -28.6, life.door[0] / S, life.door[1] / S], [-25.6, -25, -29.8, -23.8], [-29.8, -23.8, life.door[0] / S, life.door[1] / S]], "pink"],
         [co, 28, 4, 8.5, 0.4, ["round", "cypress", "bush", "flowers"], [[20.5, 3.8, chess.door[0] / S, chess.door[1] / S]], "flower"],
-        [mt, 32, -20, 9, 2.4, ["round", "gold", "bush"], [[24, -21, mentor.door[0] / S, mentor.door[1] / S], [24, -21, 26.4, -28]], "pink"],
+        [mt, 32, -20, 9, 2.4, ["round", "gold", "bush"], [[24, -21, mentor.door[0] / S, mentor.door[1] / S], [24, -21, 26.4, -28], [mentor.door[0] / S - 0.5, -20, mentor.door[0] / S - 3.2, -20, 4.6]], "pink"],
         [wt, 32, -45, 9.5, 4, ["bush", "flowers"], [[27.6, -37.8, tree.door[0] / S, tree.door[1] / S]], "flower"],
         [yv, 22, 26, 8.5, 0, ["pink", "pink", "pink", "flowers", "bush"], [[14.6, 25.6, lifeV.door[0] / S, lifeV.door[1] / S]], "pink"]
       ];

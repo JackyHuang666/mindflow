@@ -228,17 +228,17 @@
           for (var i = 0; i < 40; i++) { var x = r() * W; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + (r() - 0.5) * 40, H); c.stroke(); }
         }, { repeat: true });
       },
-      windows: function (tone) {
-        return canvasTex("win-" + tone, 256, 256, function (c, W, H) {
-          c.fillStyle = "#f3ebdc"; c.fillRect(0, 0, W, H);
+      windows: function (tone, em) {   // em＝發光貼圖：只有窗玻璃發光，牆面是黑色（夜晚整面牆不會變白）
+        return canvasTex("win-" + tone + (em ? "-em" : ""), 256, 256, function (c, W, H) {
+          c.fillStyle = em ? "#000000" : "#f3ebdc"; c.fillRect(0, 0, W, H);
           var glow = tone === "cyan" ? ["#bff3ff", "#6fd3f5"] : tone === "violet" ? ["#efe1ff", "#b78cf2"] : ["#fff2c4", "#f2b75a"];
           for (var i = 0; i < 4; i++) {
             var x = 14 + i * 60, g = c.createLinearGradient(0, 70, 0, 220); g.addColorStop(0, glow[0]); g.addColorStop(1, glow[1]);
-            c.fillStyle = "#d3b064"; c.beginPath(); c.moveTo(x - 4, 224); c.lineTo(x - 4, 96); c.arc(x + 20, 96, 24, Math.PI, 0); c.lineTo(x + 44, 224); c.fill();
+            c.fillStyle = em ? "#000000" : "#d3b064"; c.beginPath(); c.moveTo(x - 4, 224); c.lineTo(x - 4, 96); c.arc(x + 20, 96, 24, Math.PI, 0); c.lineTo(x + 44, 224); c.fill();
             c.fillStyle = g; c.beginPath(); c.moveTo(x, 220); c.lineTo(x, 96); c.arc(x + 20, 96, 20, Math.PI, 0); c.lineTo(x + 40, 220); c.fill();
             c.fillStyle = "rgba(160,120,60,.6)"; c.fillRect(x + 19, 80, 2, 140); c.fillRect(x, 150, 40, 2);
           }
-          c.fillStyle = "#d9b25c"; c.fillRect(0, 0, W, 10); c.fillRect(0, H - 14, W, 14);
+          c.fillStyle = em ? "#000000" : "#d9b25c"; c.fillRect(0, 0, W, 10); c.fillRect(0, H - 14, W, 14);
         }, { repeat: true });
       },
       portal: function (tone) {
@@ -376,6 +376,19 @@
           for (var b = 0; b < 70; b++) { var ba = r() * Math.PI * 2, bd = Math.sqrt(r()), bx = cx + Math.cos(ba) * bd * 230, by = cy - 120 + Math.sin(ba) * bd * 120, br = 40 + r() * 46;
             var lg = c.createRadialGradient(bx, by - br * 0.3, 0, bx, by, br); lg.addColorStop(0, r() < 0.2 ? "#f6f0a0" : "#b8ec8a"); lg.addColorStop(1, r() < 0.5 ? "#4fa24a" : "#3f8f45"); c.fillStyle = lg; c.beginPath(); c.arc(bx, by, br, 0, 7); c.fill(); }
           for (var s2 = 0; s2 < 60; s2++) { c.fillStyle = "rgba(255,250,200," + (0.5 + r() * 0.5) + ")"; c.beginPath(); c.arc(cx + (r() - 0.5) * 520, cy - 120 + (r() - 0.5) * 300, 2 + r() * 4, 0, 7); c.fill(); }
+        });
+      },
+      // 太陽羅盤圓窗：暖金放射光、同心環、16 道光芒、八角星
+      roseSun: function () {
+        return canvasTex("rosesun", 512, 512, function (c, W, H) {
+          c.clearRect(0, 0, W, H); var cx = W / 2, cy = H / 2;
+          var g = c.createRadialGradient(cx, cy, 0, cx, cy, W / 2); g.addColorStop(0, "#fffbe6"); g.addColorStop(0.35, "#ffd98a"); g.addColorStop(0.8, "#f2a640"); g.addColorStop(1, "#c8781e");
+          c.fillStyle = g; c.beginPath(); c.arc(cx, cy, W / 2, 0, 7); c.fill();
+          c.strokeStyle = "rgba(255,248,220,.95)"; c.lineWidth = 5;
+          for (var i = 0; i < 16; i++) { var a = i / 16 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60); c.lineTo(cx + Math.cos(a) * 250, cy + Math.sin(a) * 250); c.stroke(); }
+          [0.47, 0.36, 0.24, 0.12].forEach(function (k, i) { c.lineWidth = i % 2 ? 4 : 8; c.strokeStyle = i % 2 ? "rgba(180,110,30,.8)" : "rgba(255,250,230,.95)"; c.beginPath(); c.arc(cx, cy, W * k, 0, 7); c.stroke(); });
+          c.fillStyle = "rgba(255,255,245,.95)"; c.beginPath();
+          for (var k = 0; k < 16; k++) { var b = k / 16 * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? 40 : 150; c[k ? "lineTo" : "moveTo"](cx + Math.cos(b) * rr, cy + Math.sin(b) * rr); } c.closePath(); c.fill();
         });
       },
       // 冥想光門：藍色放射光、同心光環、盤坐的光之人形與頭頂火焰光
@@ -570,9 +583,9 @@
       case "glassBlue": m = glow(std({ color: L("#a8d8ff"), metalness: 0.6, roughness: 0.06, transparent: true, opacity: 0.6, depthWrite: false, emissive: L("#3f9be6"), emissiveIntensity: 0.45, side: THREE.DoubleSide }), 0.45); break;
       case "glazeCyan": m = glow(new THREE.MeshPhysicalMaterial({ color: L("#5fd2e8"), metalness: 0.35, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, emissive: L("#1aa6c8"), emissiveIntensity: 0.35, reflectivity: 0.8 }), 0.35); break;
       case "water": m = glow(std({ color: L("#6fd6ff"), roughness: 0.05, metalness: 0.4, emissive: L("#26a8e6"), emissiveIntensity: 0.55, transparent: true, opacity: 0.9 }), 0.55); break;
-      case "winWarm": m = glow(std({ map: t.windows("warm"), emissiveMap: t.windows("warm"), emissive: L("#ffffff"), emissiveIntensity: 0.5, roughness: 0.5 }), 0.5); break;
-      case "winCyan": m = glow(std({ map: t.windows("cyan"), emissiveMap: t.windows("cyan"), emissive: L("#ffffff"), emissiveIntensity: 0.5, roughness: 0.5 }), 0.5); break;
-      case "winViolet": m = glow(std({ map: t.windows("violet"), emissiveMap: t.windows("violet"), emissive: L("#ffffff"), emissiveIntensity: 0.5, roughness: 0.5 }), 0.5); break;
+      case "winWarm": m = glow(std({ map: t.windows("warm"), emissiveMap: t.windows("warm", true), emissive: L("#ffffff"), emissiveIntensity: 0.8, roughness: 0.5 }), 0.8); break;
+      case "winCyan": m = glow(std({ map: t.windows("cyan"), emissiveMap: t.windows("cyan", true), emissive: L("#ffffff"), emissiveIntensity: 0.8, roughness: 0.5 }), 0.8); break;
+      case "winViolet": m = glow(std({ map: t.windows("violet"), emissiveMap: t.windows("violet", true), emissive: L("#ffffff"), emissiveIntensity: 0.8, roughness: 0.5 }), 0.8); break;
       case "glowCyan": m = glow(basic({ color: L("#a6f0ff") }), 1); break;
       case "facadeGlass": m = glow(std({ map: t.facadeGlass(), emissiveMap: t.facadeGlass(), emissive: L("#ffffff"), emissiveIntensity: 0.6, roughness: 0.15, metalness: 0.3 }), 0.6); break;
       case "stained": m = glow(std({ map: t.stained(), emissiveMap: t.stained(), emissive: L("#ffffff"), emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.35 }), 0.55); break;
