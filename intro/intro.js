@@ -34,7 +34,7 @@
   var ls = null; try { ls = window.localStorage; } catch (e) {}
   function get(k) { try { return ls ? ls.getItem(k) : null; } catch (e) { return null; } }
   function put(k, v) { try { if (ls) ls.setItem(k, v); } catch (e) {} }
-  var forced = /[?&]intro=1(&|$)/.test(location.search);
+  var forced = /[?&]intro=1(&|$)/.test(location.search) || window.MF_TEST === "intro" || window.MF_TEST === "video";
 
   var el = null, video = null, subEl = null, fx = null, state = "idle", raf = 0, spoken = -1, subIdx = -1;
   var voiceOn = get(K_VOICE) !== "0", muted = get(K_MUTE) === "1", subOn = get(K_SUB) !== "0";
@@ -94,7 +94,7 @@
 
   // ---------- Three.js 粒子層（輕量，GPU 計算位置）----------
   function loadThree(cb) {
-    if ((window.MF_SAFE || 0) >= 2) return;
+    if ((window.MF_SAFE || 0) >= 2 && window.MF_TEST !== "intro") return;
     if (window.THREE) return cb();
     var src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
     var old = document.querySelector('script[src="' + src + '"]');
@@ -284,7 +284,7 @@
     replayBtn();
     var oauth = /access_token=|error=/.test(location.hash);
     var loggedOut = gateOpen() && where() === "in";
-    var safe3 = (window.MF_SAFE || 0) >= 3;   // 無 3D 安全模式（v129）：不自動播放序章影片（播放影片也要用顯示卡），仍可從「重播序章」手動播放
+    var safe3 = (window.MF_SAFE || 0) >= 3 && window.MF_TEST !== "intro" && window.MF_TEST !== "video";   // 無 3D 安全模式（v129）：不自動播放序章影片（播放影片也要用顯示卡），仍可從「重播序章」手動播放
     if (forced || (!safe3 && !oauth && (!sessionPlayed() || loggedOut))) open(false);
     noteWhere();
     // 開場入口之後才出現或被移除時（登入、訪客進入、登出），同步「重播序章」按鈕與目前位置

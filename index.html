@@ -1,6 +1,6 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261129-145417"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261129-150137"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
-<script src="diag.js?v=5"></script>
+<script src="diag.js?v=6"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1230,7 +1230,7 @@
 <link rel="stylesheet" href="q11/q11.css?v=2">
 <script src="cloud.js?v=10"></script>
 <link rel="stylesheet" href="intro/intro.css?v=3">
-<script src="intro/intro.js?v=6"></script>
+<script src="intro/intro.js?v=7"></script>
 <script src="q11/q11-data.js?v=1"></script>
 <script src="q11/q11.js?v=2"></script>
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=12">
@@ -4731,7 +4731,7 @@
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var lowEnd = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent), SHELLS = lowEnd ? 9 : 13;
     function load(cb) {
-      if ((window.MF_SAFE || 0) >= 2) return;   // 省電保護第 2 級：寵物用平面圖，不載入 3D
+      if ((window.MF_SAFE || 0) >= 2 && window.MF_TEST !== "pet") return;   // 省電保護第 2 級：寵物用平面圖，不載入 3D（?test=pet 例外）
       if (window.THREE) return cb();
       var s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"; s.async = true;
       s.onload = cb; s.onerror = function () { console.warn("Three.js 載入失敗，使用平面寵物圖"); }; document.head.appendChild(s);
@@ -5499,7 +5499,7 @@
   function stageBg(on) { document.getElementById("stage").style.backgroundImage = on ? 'url("' + srcFor(scene) + '")' : "none"; }
   stageBg(true);
   // 無 3D 安全模式（v129）：上次一打開就當機（顯示卡卡死）或網址 ?safe=1 時，完全不建立 3D，改用靜態畫面
-  if ((window.MF_SAFE || 0) >= 3) return fallback("<b>🛡️ 安全模式：先不使用 3D 畫面</b><br>這台電腦上次開啟 3D 時停止回應，所以先用靜態畫面顯示，遊戲功能都可以正常使用。<br>" +
+  if ((window.MF_SAFE || 0) >= 3 && window.MF_TEST !== "main") return fallback("<b>🛡️ 安全模式：先不使用 3D 畫面</b><br>這台電腦上次開啟 3D 時停止回應，所以先用靜態畫面顯示，遊戲功能都可以正常使用。<br>" +
     '<button type="button" onclick="try{MFDiag.setSafe(0)}catch(e){}location.replace(location.pathname)" style="margin-top:8px;padding:6px 14px;border-radius:999px;border:0;background:#f4cf73;color:#3a2a00;font:inherit;font-weight:700;cursor:pointer">嘗試開啟 3D</button>');
   var gl = canvas.getContext("webgl", { antialias: false, alpha: false, failIfMajorPerformanceCaveat: false }) || canvas.getContext("experimental-webgl", { antialias: false, alpha: false });
   if (!gl) return fallback("<b>這個瀏覽器的 3D 繪圖（WebGL）目前無法使用</b>，先以靜態畫面顯示。<br>請到瀏覽器設定開啟「使用圖形加速／硬體加速」後重新開啟，或改用最新版 Chrome、Edge。");
