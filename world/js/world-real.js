@@ -457,7 +457,7 @@
    * 中央 12 公尺車道的金線與紫色導引光、每 32 公尺一個金色鑲嵌圓紋；兩側是一段段花台，花台之間交錯種櫻花樹與櫸木。
    */
   P.realBoulevard = function (o) {
-    var THREE = this.THREE, M = this.realMats(), G = this.realGeo(), self = this, h = o.h || 0, X = o.x, L = o.z0 - o.z1, zc = (o.z0 + o.z1) / 2, AW = 6;
+    var THREE = this.THREE, M = this.realMats(), G = this.realGeo(), self = this, h = o.h || 0, X = o.x, L = o.z0 - o.z1, zc = (o.z0 + o.z1) / 2, AW = Math.min(6, o.w * 0.136), TSC = Math.min(1, o.w / 30);   // 窄橋：車道與樹跟著縮
     var pl = this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
     [-1, 1].forEach(function (sd) {
       self.put(G.box, M.gold, X + sd * AW, h + 0.012, zc, 0, 0.06, 0.02, L, { cast: false });
@@ -467,7 +467,7 @@
     var inl = this.geo("realInlay", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
     for (var z = o.z0 - 16; z > o.z1 + 8; z -= 32) { if ((o.skip || []).some(function (s) { return Math.abs(z - s[0]) < s[1]; })) continue; this.put(inl, M.inlay, X, h + 0.015, z, 0, AW * 1.4, 1, AW * 1.4, { cast: false }); }
     // 花台＋樹（樹放在花台之間的空檔，兩側交錯）
-    var PX = o.w / 2 - 5, seg = o.segs || 4, span = (L - 8) / seg, k = 0;
+    var PX = o.w / 2 - Math.max(2.6, o.w * 0.11), seg = o.segs || 4, span = (L - 8) / seg, k = 0;
     var ph = this.phys, free = function (x, z, pad) { for (var i = 0; i < ph.regions.length; i++) { var g = ph.regions[i]; if (g === o.reg || g.tag === "plaza" || g.tag === "realAve") continue; if (ph.heightIn(g, x, z, -pad) != null) return false; } return true; };
     [-1, 1].forEach(function (sd, side) {
       for (var i = 0; i < seg; i++) {
@@ -476,8 +476,8 @@
         var px = function (zp) { return X + sd * (PX + 0.5 * Math.sin(zp * 0.15 + side)); }, run = [];
         var flush = function () { if (run.length > 1 && run[0][1] - run[run.length - 1][1] > 6) { var pp = [], n6 = 6; for (var t = 0; t <= n6; t++) { var zp = run[0][1] + (run[run.length - 1][1] - run[0][1]) * t / n6; pp.push([px(zp), zp]); } self.realPlanter(pp, h, 200 + side * 10 + i + pp[0][1], 0.6); } run = []; };
         for (var zp = za; zp >= zb; zp -= 1) { if (free(px(zp), zp, 3)) run.push([px(zp), zp]); else flush(); } flush();
-        if (i < seg - 1) { var tz = zb - 4, kind = (i + side) % 2 ? "zelkova" : "cherry", tx = X + sd * (PX + (kind === "zelkova" ? -0.5 : 0));
-          if (free(tx, tz, 6)) { self.realTree({ x: tx, y: h, z: tz, kind: kind, seed: 500 + k * 13 }); self.realLamp(X + sd * (PX - 3.2), h, tz + 3.5); self.realLamp(X + sd * (PX - 3.2), h, tz - 3.5); } k++; }
+        if (i < seg - 1) { var tz = zb - 4, kind = (i + side) % 2 ? "zelkova" : "cherry", tx = X + sd * (PX + (kind === "zelkova" ? -0.8 : 0));
+          if (free(tx, tz, 6)) { self.realTree({ x: tx, y: h, z: tz, kind: kind, seed: 500 + k * 13, scale: TSC }); self.realLamp(X + sd * (PX - 3.2 * TSC), h, tz + 3.5); self.realLamp(X + sd * (PX - 3.2 * TSC), h, tz - 3.5); } k++; }
       }
     });
   };

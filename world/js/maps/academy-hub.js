@@ -5,22 +5,22 @@
  *   南：觀景台 → 雲端步道 → 能量核心廣場（旋轉地球）→ 大階梯 → 中央聖殿（智慧殿堂）
  *   西：智慧村（玻璃圓頂、冥想光影）、西北：養生村（玻璃圓頂、蓮花池）
  *   東：共創村（紫色圓頂）、東北：導師村（金色殿堂）→ 世界樹、東南：圓滿村（櫻花金殿）
- * 單位：配置單位 × scale（10）＝公尺。浮島、建築、廣場、道路依 scale 放大；欄杆、台階、路燈、地磚、小草維持真人尺寸（角色身高約 1.7 公尺）。
+ * 單位：配置單位 × scale（5）＝公尺（2026-11-29 由 10 縮小為 5）。浮島、建築、廣場、道路依 scale 放大；欄杆、台階、路燈、地磚、小草維持真人尺寸（角色身高約 1.7 公尺）。
  * 所有座標集中在這個檔案，調整配置不用改程式。
  */
 (function (w) {
   "use strict";
-  var MW = w.MFWorld;
+  var MW = w.MFWorld, SC = 5;   // 地圖比例：建築、浮島、廣場、道路 × SC；欄杆、台階、路燈、樹等維持真人尺寸
 
   MW.maps["academy-hub"] = {
     title: "身心智慧學院・3D 全景",
-    scale: 10,
-    spawn: { x: 0, z: 336, yaw: Math.PI },
+    scale: SC,
+    spawn: { x: 0, z: 33.6 * SC, yaw: Math.PI },
     sky: { top: "#2a74d8", mid: "#86c4ff", horizon: "#eef7ff" },
     fog: { color: "#dcecfb", near: 90, far: 420 },
     sun: { dir: [-0.35, 0.8, 0.55], color: "#fff0d6", intensity: 1.75 },
     // 進場空拍：[鏡頭 x, y, z, 看向 x, y, z]；最後一點＝玩家身後的跟隨鏡頭位置（銜接不跳動）
-    intro: { dur: 14, path: [[-780, 580, 960, 0, 80, -200], [-300, 420, 580, 0, 80, -180], [260, 340, 260, -40, 120, -300], [440, 280, -120, 320, 140, -450], [120, 200, 0, 0, 100, -300], [20, 40, 330, 0, 20, 200], [0, 3.15, 342.2, 0, 1.17, 336]] },
+    intro: { dur: 14, path: [[-390.0,290.0,480.0,0.0,40.0,-100.0],[-150.0,210.0,290.0,0.0,40.0,-90.0],[130.0,170.0,130.0,-20.0,60.0,-150.0],[220.0,140.0,-60.0,160.0,70.0,-225.0],[60.0,100.0,0.0,0.0,50.0,-150.0],[10.0,20.0,165.0,0.0,10.0,100.0],[0.0,3.15,171.1,0.0,1.17,168.0]] },
     build: function (c) {
       var PI = Math.PI;
       c.environment({ seed: 77, seaY: -32 });
@@ -34,8 +34,8 @@
       var road = c.bridge({ pts: [[0, 29.4, 0], [0, 11.6, 0]], w: 4.4, lampEvery: 6, tag: "road", real: !!c.realMats });
       var S = c.S, T = c.TS;
       // 入口觀景台（寫實版試做區）：大理石廣場與步道、鏤空護欄、藍寶石水晶燈、金邊花台、櫸木老樹、櫻花樹（world-real.js）
-      if (c.realEntrance) c.realEntrance({ x: 0, z: 34 * S, h: 0, r: 5.6 * S, R: 6.3 * S, reg: bal, plazaR: 12, aveW: 12, aveTo: 34 * S - 5.6 * S,
-        trees: [{ x: -17, z: 318, kind: "cherry" }, { x: 19, z: 302, kind: "cherry" }, { x: 27, z: 330, kind: "zelkova" }, { x: -26, z: 300, kind: "zelkova" }] });
+      if (c.realEntrance) c.realEntrance({ x: 0, z: 34 * S, h: 0, r: 5.6 * S, R: 6.3 * S, reg: bal, plazaR: 1.2 * S, aveW: 1.2 * S, aveTo: 34 * S - 5.6 * S,
+        trees: [{ x: -0.85 * S, z: 31.8 * S, kind: "cherry" }, { x: 0.95 * S, z: 30.2 * S, kind: "cherry" }, { x: 1.35 * S, z: 33 * S, kind: "zelkova" }, { x: -1.2 * S, z: 30.6 * S, kind: "zelkova" }] });
       // 雲端步道（寫實版）：大理石橋面、鏤空護欄與水晶燈、兩側花台與林蔭（中央的蓮花地紋保留）
       if (c.realBoulevard) c.railJobs.unshift(function () { c.realBoulevard({ x: 0, z0: 29.4 * S, z1: 11.6 * S, w: 4.4 * S, h: 0, reg: road, skip: [[20 * S, 22]] }); });   // 等所有通道建好後再放（才知道哪裡要留空）
       var plaza = c.phys.addCircle(0, 0, 11 * S, 0, "plaza");
@@ -63,11 +63,10 @@
       if (REAL) c.realPlaza({ x: 0, z: 0, R: 11 * S, h: 0, reg: plaza, beds: beds });
 
       /* ---------- 大階梯 → 聖殿平台 → 中央聖殿（寫實版：白大理石台階＋金線、大理石平台、鏤空護欄與水晶燈、寫實柏樹） ---------- */
-      // 三段大階梯：中央階梯 → 第一平台（蓮花噴泉）→ 左右兩道側階梯 → 第二平台 → 中央階梯 → 聖殿平台
+      // 三段大階梯：中央階梯 → 第一平台 → 左右兩道側階梯 → 第二平台 → 中央階梯 → 聖殿平台
       c.ramp({ x: 0, z: -11.55, w: 6, d: 2.1, h0: 0.7, h1: 0, tag: "stairs", real: REAL });
       c.terrace({ x: 0, z: -14.275, w: 15, d: 3.35, h: 0.7, tag: "landing1", railSkip: ["n"], real: REAL });
       [-1, 1].forEach(function (sd) { c.ramp({ x: sd * 4.6, z: -15, w: 2.6, d: 2.0, h0: 1.5, h1: 0.7, tag: "stairs2", real: REAL }); });
-      c.lotusFountain({ x: 0, y: 0.7, z: -14.4, r: 1.05 });
       [-1, 1].forEach(function (sd) { if (REAL) c.realCypress(sd * 2.2 * S, 0.7 * S, -15.4 * S, 15, 2.1, 70 + sd); else c.tree(sd * 2.2 * S, 0.7 * S, -15.4 * S, 0.8 * T, "cypress", true); });
       var emb = new c.THREE.Mesh(new c.THREE.CircleGeometry(3.6, 48), new c.THREE.MeshBasicMaterial({ map: c.tex.emblem("sun", "#ffe39a"), transparent: true, depthWrite: false }));
       emb.position.set(0, 0.7 * S + 4.2, -16 * S + 0.6); c.live.add(emb);                                   // 第二平台擋土牆上的金色徽章

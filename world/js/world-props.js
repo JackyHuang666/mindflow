@@ -885,7 +885,7 @@
   /** 在浮島上隨機種樹（避開通道、建築、入口動線） */
   P.scatter = function (o) {
     var S = this.S, T = this.TS, r = rng(o.seed || 5), n = 0, tries = 0, ph = this.phys, self = this;
-    if (S > 1) o = Object.assign({}, o, { count: Math.round(o.count * (this.q === "high" || this.q === "ultra" ? 1 : this.phone ? 0.45 : this.low ? 0.35 : 0.65)) });   // 大地圖：依畫質調整樹木數量
+    if (S > 1) o = Object.assign({}, o, { count: Math.round(o.count * Math.min(1, S * S / 100 * 1.4) * (this.q === "high" || this.q === "ultra" ? 1 : this.phone ? 0.45 : this.low ? 0.35 : 0.65)) });   // 數量依面積（比例 10 為基準）   // 大地圖：依畫質調整樹木數量
     o = Object.assign({}, o, { x: o.x * S, z: o.z * S, y: o.y * S, rMin: (o.rMin || 0) * S, rMax: o.rMax * S, pad: (o.pad || 1.2) * (T > 1 ? T * 0.7 : 1),
       keep: (o.keep || []).map(function (k) { return [k[0] * S, k[1] * S, k[2] == null ? null : k[2] * S, k[3] == null ? null : k[3] * S, (k[4] || 2.6) * (S > 1 ? S * 0.45 : 1)]; }) });
     while (n < o.count && tries++ < o.count * 40) {
