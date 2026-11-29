@@ -107,11 +107,12 @@
       c.label(35.4, 2.4 + 15, -20, "導師村・知識殿堂", "心智突破", "#ffd58a");
       c.portal({ id: "mentor", name: "導師村", sub: "心智突破・火學院", x: mentor.door[0], z: mentor.door[1], r: 3.4 });
 
+      // 世界樹：金色巨樹＋傘狀樹冠＋垂掛水晶＋能量環；樹下圓形高台（拱廊、欄杆、燈柱、一道階梯）；島緣多道瀑布
       var wt = c.island({ x: 32, z: -45, r: 9.5, h: 4, pave: 9.5, depth: 20, seed: 23, lamps: 8,
-        falls: [{ a: -PI / 2, w: 5, len: 26 }, { a: -PI * 0.15, w: 3, len: 22 }, { a: -PI * 0.85, w: 3, len: 22 }] });
+        falls: [{ a: -PI / 2, w: 5, len: 26 }, { a: -PI * 0.15, w: 3, len: 22 }, { a: -PI * 0.85, w: 3, len: 22 }, { a: PI * 0.05, w: 3.5, len: 24 }, { a: PI * 1.05, w: 4, len: 26 }, { a: -PI * 0.35, w: 2.6, len: 18 }] });
       c.bridge({ pts: [[26.5, -26.2, 2.4], [26.2, -31.5, 3.2], [27.6, -37.8, 4]], w: 3.4, lampEvery: 5 });
       var tree = c.worldTree({ x: 32, y: 4, z: -45, rot: Math.atan2(-4.4, 7.2), scale: 1 });
-      c.label(32, 4 + 23, -45, "世界樹", "晁海十階成長路徑", "#ffe39a");
+      c.label(32, 4 + 17, -45, "世界樹", "晁海十階成長路徑", "#ffe39a");
       c.portal({ id: null, name: "世界樹", sub: "內部場景即將開放", x: tree.door[0], z: tree.door[1], r: 3.4 });
 
       /* ---------- 東南：圓滿村（光學院，櫻花金殿） ---------- */

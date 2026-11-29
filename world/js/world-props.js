@@ -216,45 +216,117 @@
     this.phys.addCircleObstacle(x, z, 4.4 * S, y - 0.5 * S, y + 7 * S);
   };
 
-  /** 世界樹：發光的巨樹（樹幹、氣根、枝幹、樹冠、能量環、垂掛水晶） */
+  /** 世界樹：發光的金色巨樹（板根、粗枝、傘狀大樹冠、垂掛水晶、環繞樹幹的金色能量環與螺旋光帶）＋樹下的圓形高台
+   *  （白金拱廊、拱下水道、欄杆、高燈柱、藍色水晶燈座、一道真人尺寸階梯）＋樹根處的青色水晶光門。
+   *  (x, y, z)＝島面中心（配置單位），rot＝光門方向。 */
   P.worldTree = function (o) {
-    var THREE = this.THREE, x = o.x * this.S, y = o.y * this.S, z = o.z * this.S, self = this, r = rng(o.seed || 909), S = (o.scale || 1) * this.S;
-    var prof = [[3.8, 0], [2.7, 0.6], [2.0, 2], [1.65, 4], [1.55, 7], [1.75, 9], [2.3, 10.6], [1.2, 11.6]].map(function (p) { return new THREE.Vector2(p[0] * S, p[1] * S); });
-    var trunk = new THREE.LatheGeometry(prof, 16), tp = trunk.attributes.position;
-    for (var i = 0; i < tp.count; i++) { var k = 1 + (r() - 0.5) * 0.18; tp.setX(i, tp.getX(i) * k); tp.setZ(i, tp.getZ(i) * k); }
-    trunk.computeVertexNormals();
-    this.put(trunk, "worldTrunk", x, y, z, 0, 1, 1, 1);
-    var tube = function (pts, rad) { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); })), 10, rad, 6, false); };
-    for (var a = 0; a < 7; a++) {                                                // 氣根
-      var an = a / 7 * Math.PI * 2 + r() * 0.3, c = Math.cos(an), s = Math.sin(an);
-      this.put(tube([[c * 1.6 * S, 2.2 * S, s * 1.6 * S], [c * 3.2 * S, 0.9 * S, s * 3.2 * S], [c * 4.8 * S, 0.1, s * 4.8 * S]], 0.45 * S), "worldTrunk", x, y, z, 0, 1, 1, 1);
+    var THREE = this.THREE, self = this, S = this.S, k = (o.scale || 1) * S / 10, r = rng(o.seed || 909), rot = o.rot || 0;
+    var x = o.x * S, y0 = o.y * S, z = o.z * S, TH = 6 * k, y = y0 + TH;                 // y＝高台頂面（樹根所在）
+    var dx = Math.sin(rot), dz = Math.cos(rot), M = function (v) { return v * k; };
+    var tube = function (pts, r0, r1, mk, tub) { self.put(taperTube(THREE, pts.map(function (p) { return [x + p[0] * k, y + p[1] * k, z + p[2] * k]; }), r0 * k, r1 * k, tub || 20), mk || "worldTrunk", 0, 0, 0, 0, 1, 1, 1); };
+    var angDiff = function (a, b) { var d = Math.atan2(Math.sin(a - b), Math.cos(a - b)); return Math.abs(d); }, doorA = Math.atan2(dz, dx);
+    // 樹幹（底部外擴）
+    var prof = [[25, 0], [19, 4], [15, 13], [13, 28], [13.4, 40], [15.5, 49], [11, 57], [4, 63]].map(function (p) { return new THREE.Vector2(p[0] * k, p[1] * k); });
+    var trunk = new THREE.LatheGeometry(prof, 24), tp = trunk.attributes.position;
+    for (var i = 0; i < tp.count; i++) { var ax = Math.atan2(tp.getZ(i), tp.getX(i)), q = 1 + 0.12 * Math.sin(ax * 5 + tp.getY(i) * 0.05) + (r() - 0.5) * 0.06; tp.setX(i, tp.getX(i) * q); tp.setZ(i, tp.getZ(i) * q); }
+    trunk.computeVertexNormals(); this.put(trunk, "worldTrunk", x, y, z, 0, 1, 1, 1);
+    // 板根（光門方向留空）
+    for (var a = 0; a < 12; a++) {
+      var an = a / 12 * Math.PI * 2 + 0.13; if (angDiff(an, doorA) < 0.42) continue;
+      var c = Math.cos(an), s = Math.sin(an), L = 40 + r() * 7;
+      tube([[c * 9, 20, s * 9], [c * 21, 7, s * 21], [c * 32, 1.5, s * 32], [c * L, -0.3, s * L]], 6.2, 1.2);
     }
-    var leaves = ["leaf", "leaf2", "leafGold", "leaf"], blob = this.geo("blob", function () { return new THREE.IcosahedronGeometry(1, 1); }), oct = this.geo("crystal", function () { return new THREE.OctahedronGeometry(0.2, 0); });
-    var nb = 9, ends = [];
-    for (var b = 0; b < nb; b++) {                                               // 枝幹與樹冠
-      var ab = b / nb * Math.PI * 2 + r() * 0.4, R = (6 + r() * 3.5) * S, H = (13 + r() * 3.5) * S, cb = Math.cos(ab), sb = Math.sin(ab);
-      this.put(tube([[cb * 0.8 * S, 9.6 * S, sb * 0.8 * S], [cb * R * 0.45, H * 0.85, sb * R * 0.45], [cb * R, H, sb * R]], 0.42 * S), "worldTrunk", x, y, z, 0, 1, 1, 1);
+    // 粗枝＋次枝（往外、往上展開，撐起傘狀樹冠）
+    var ends = [];
+    for (var b = 0; b < 10; b++) {
+      var ab = b / 10 * Math.PI * 2 + r() * 0.3, cb = Math.cos(ab), sb = Math.sin(ab), R = 72 + r() * 22, H = 92 + r() * 8;
+      tube([[cb * 5, 46, sb * 5], [cb * 24, 66, sb * 24], [cb * R * 0.68, 84, sb * R * 0.68], [cb * R, H, sb * R]], 6.4, 1.3);
       ends.push([cb * R, H, sb * R]);
-      for (var l = 0; l < 4; l++) { var sc = (2.3 + r() * 1.5) * S; this.put(blob, leaves[(b + l) % 4], x + cb * R + (r() - 0.5) * 3.4 * S, y + H + (r() - 0.2) * 2 * S, z + sb * R + (r() - 0.5) * 3.4 * S, r() * 3, sc, sc * 0.72, sc); }
-      for (var q = 0; q < 2; q++) this.put(oct, "glowCyan", x + cb * R * (0.5 + q * 0.3), y + H * 0.82 - 1.6 * S, z + sb * R * (0.5 + q * 0.3), 0, S * 1.3, S * 2.2, S * 1.3, { cast: false });
+      var a2 = ab + 0.32, R2 = R * 0.62; tube([[cb * R * 0.4, 78, sb * R * 0.4], [Math.cos(a2) * R2, 100, Math.sin(a2) * R2]], 2.8, 0.8, null, 10); ends.push([Math.cos(a2) * R2, 102, Math.sin(a2) * R2]);
     }
-    if (this.art.leaves && !this.low) {                                         // 樹冠外層一片片葉子
-      ends.forEach(function (e, i) { self.put(self.cardCluster(10 + (i % 3), 46, 0.3, 1.25, 0.8, 1.25), i % 3 ? "leafCard" : "leafCardGold", x + e[0], y + e[1] + 0.6 * S, z + e[2], i, 3.2 * S, 3.2 * S, 3.2 * S); });
-      this.put(this.cardCluster(13, 70, 0.26, 1.4, 0.7, 1.4), "leafCard2", x, y + 17.5 * S, z, 0, 4.5 * S, 4.5 * S, 4.5 * S);
+    // 傘狀樹冠：外圈低、內圈高的三層葉團＋外層葉片＋金色內光
+    var leaves = ["leaf", "leaf2", "leafDark", "leaf"], cards = !!this.art.leaves && !this.low;
+    [[28, 70, 100, 90, 102, 20, 27], [18, 38, 72, 101, 113, 22, 28], [9, 0, 38, 111, 121, 22, 30]].forEach(function (Lr, li) {
+      for (var n = 0; n < Lr[0]; n++) {
+        var aa = n / Lr[0] * Math.PI * 2 + r() * 0.3, rr2 = Lr[1] + r() * (Lr[2] - Lr[1]), hy = Lr[3] + r() * (Lr[4] - Lr[3]), sc = (Lr[5] + r() * (Lr[6] - Lr[5])) * k;
+        var px = x + Math.cos(aa) * rr2 * k, pz = z + Math.sin(aa) * rr2 * k, py = y + hy * k;
+        self.put(self.puff(n % 4, 2), li === 0 && n % 5 === 0 ? "leafGold" : leaves[(n + li) % 4], px, py, pz, r() * 6, sc, sc * 0.5, sc, { cast: true });
+        if (cards && (li < 2 || n % 2 === 0)) self.put(self.cardCluster(20 + (n % 3), 40, 0.16, 1.15, 0.55, 1.15), n % 3 ? "leafCard" : "leafCard2", px, py + sc * 0.12, pz, r() * 6, sc, sc, sc, { cast: false });
+      }
+    });
+    for (var gI = 0; gI < 8; gI++) { var ga = gI / 8 * Math.PI * 2; this.glowSprite(x + Math.cos(ga) * 46 * k, y + 84 * k, z + Math.sin(ga) * 46 * k, 56 * k, "#ffd98a", 0.32); }
+    this.glowSprite(x, y + 70 * k, z, 100 * k, "#fff1b8", 0.22);
+    // 垂掛的水晶（緩慢擺動）
+    var hang = new THREE.Group(); hang.position.set(x, y, z); this.live.add(hang); var pend = [];
+    var chainG = new THREE.CylinderGeometry(0.06 * k, 0.06 * k, 1, 4), octG = new THREE.OctahedronGeometry(1, 0);
+    for (var p = 0; p < 36; p++) {
+      var pa = r() * Math.PI * 2, pr = (26 + r() * 62) * k, top = (86 + r() * 8) * k, len = (10 + r() * 18) * k, gp = new THREE.Group();
+      gp.position.set(Math.cos(pa) * pr, top, Math.sin(pa) * pr);
+      var ch = new THREE.Mesh(chainG, this.mat("glowGold")); ch.scale.y = len; ch.position.y = -len / 2; gp.add(ch);
+      var cr = new THREE.Mesh(octG, this.mat("glowCyan")); cr.scale.set(0.7 * k, 1.9 * k, 0.7 * k); cr.position.y = -len - 1.6 * k; gp.add(cr);
+      hang.add(gp); pend.push({ g: gp, ph: r() * 6.28, sp: 0.4 + r() * 0.4 });
+      if (p % 3 === 0) this.glowSprite(x + Math.cos(pa) * pr, y + top - len - 1.6 * k, z + Math.sin(pa) * pr, 5 * k, "#9fefff", 0.4);
     }
-    for (var t2 = 0; t2 < 8; t2++) { var sc2 = (3 + r() * 1.6) * S, at = r() * 6.28, dt2 = r() * 3.5 * S; this.put(blob, leaves[t2 % 4], x + Math.cos(at) * dt2, y + (16.5 + r() * 2.5) * S, z + Math.sin(at) * dt2, r() * 3, sc2, sc2 * 0.7, sc2); }
-    // 正門（朝 rot 方向）與能量環
-    var rot = o.rot || 0, dx = Math.sin(rot), dz = Math.cos(rot);
-    var door = new THREE.Mesh(new THREE.PlaneGeometry(1.8 * S, 3.2 * S), new THREE.MeshBasicMaterial({ map: this.tex.portal("gold"), transparent: true, depthWrite: false }));
-    door.position.set(x + dx * 2.05 * S, y + 1.7 * S, z + dz * 2.05 * S); door.rotation.y = rot; this.live.add(door);
-    this.glowSprite(x + dx * 2.6 * S, y + 1.8 * S, z + dz * 2.6 * S, 5 * S, "#ffd98a", 0.6);
-    var ringMat = new THREE.MeshBasicMaterial({ color: this.lin("#ffd77a"), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
-    var rings = [0, 1].map(function (i) { var m = new THREE.Mesh(new THREE.TorusGeometry((3.4 + i * 0.9) * S, 0.07 * S, 4, 64), ringMat); m.position.set(x, y + (4.4 + i * 1.3) * S, z); self.live.add(m); return m; });
-    this.glowSprite(x, y + 14 * S, z, 26 * S, "#fff1b8", 0.28);
-    this.light(x, y + 6 * S, z, "#ffd98a", 2.2, 20 * S);
-    this.anims.push(function (t) { rings.forEach(function (m, i) { m.rotation.set(Math.PI / 2 + Math.sin(t * 0.6 + i) * 0.18, 0, t * (i ? -0.4 : 0.3)); m.position.y = y + (4.4 + i * 1.3 + Math.sin(t + i) * 0.25) * S; }); });
-    this.phys.addCircleObstacle(x, z, 4.0 * S, y - 1, y + 40);
-    var dd = this.S > 1 ? 4.0 * S + 2.6 : 4.6 * S;
+    // 金色能量環與螺旋光帶（加亮混合，緩慢旋轉）
+    var ringMat = new THREE.MeshBasicMaterial({ color: this.lin("#ffd77a"), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+    var rings = [[21, 18, 0.25], [24.5, 27, -0.32], [28, 36, 0.2]].map(function (q2, i) { var m = new THREE.Mesh(new THREE.TorusGeometry(q2[0] * k, 0.42 * k, 6, 96), ringMat); m.position.set(x, y + q2[1] * k, z); m.userData.t = q2[2]; m.userData.i = i; self.live.add(m); return m; });
+    var hel = []; for (var hh = 0; hh <= 90; hh++) { var t = hh / 90, ha = t * Math.PI * 4.4 + rot; hel.push(new THREE.Vector3(Math.cos(ha) * (17 + 5 * Math.sin(t * Math.PI)) * k, (8 + t * 40) * k, Math.sin(ha) * (17 + 5 * Math.sin(t * Math.PI)) * k)); }
+    var spiral = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hel), 220, 0.32 * k, 6, false), ringMat); spiral.position.set(x, y, z); this.live.add(spiral);
+    this.light(x, y + 30 * k, z, "#ffd98a", 2.2, 120 * k);
+    this.anims.push(function (tt) {
+      rings.forEach(function (m) { m.rotation.set(Math.PI / 2 + Math.sin(tt * 0.5 + m.userData.i) * m.userData.t, 0, tt * (m.userData.i % 2 ? -0.25 : 0.2)); });
+      spiral.rotation.y = tt * 0.12; ringMat.opacity = 0.7 + Math.sin(tt * 1.3) * 0.15;
+      pend.forEach(function (q3) { q3.g.rotation.z = Math.sin(tt * q3.sp + q3.ph) * 0.05; q3.g.rotation.x = Math.cos(tt * q3.sp * 0.8 + q3.ph) * 0.04; });
+    });
+    // 青色水晶光門（樹根處）
+    var gD = grp(this, x + dx * 24.2 * k, y, z + dz * 24.2 * k, rot);
+    gD.addM(archFrame(THREE, 10.5 * k, 7.5 * k, 8 * k, 7.2 * k, 1.6 * k), "gold", 0, 0, -0.6 * k);
+    var doorM = new THREE.MeshBasicMaterial({ map: this.tex.portal("cyanPlain"), transparent: true }); this.glowables.push({ m: doorM, base: 1, kind: "basic" });
+    gD.addM(archPanel(THREE, 8 * k, 7.2 * k), doorM, 0, 0, 0.2 * k);
+    gD.addM(new THREE.OctahedronGeometry(1, 0), "glowCyan", 0, (7.5 + 10.5 * 0.866 + 1.2) * k, 0.6 * k, 0.9 * k, 1.6 * k, 0.5 * k);
+    this.batch.addObject(gD);
+    this.glowSprite(x + dx * 26 * k, y + 6 * k, z + dz * 26 * k, 16 * k, "#9fefff", 0.5);
+
+    // 圓形高台：拱廊外牆（拱下水道、暖光窗）、頂面鋪面、欄杆、燈柱、水晶燈座、樹、一道階梯
+    var TR = 52 * k, WK = S > 1 ? 3 : 1;
+    this.put(new THREE.CylinderGeometry(TR - 1.6 * k, TR - 1.6 * k, TH, 64, 1, true), this.matRepeat("winWarm", 26 * WK, 1), x, y0 + TH / 2, z, 0, 1, 1, 1, { cast: false });
+    this.put(new THREE.CylinderGeometry(TR + 0.7 * k, TR + 0.7 * k, 0.9 * k, 96), "stone", x, y - 0.45 * k, z, 0, 1, 1, 1, { cast: false });
+    this.put(new THREE.TorusGeometry(TR + 0.72 * k, 0.12 * k, 6, 128), "gold", x, y - 0.9 * k, z, 0, 1, 1, 1, { cast: false }, Math.PI / 2);
+    this.put(this.geo("disc96", function () { var g = new THREE.CircleGeometry(1, 96); g.rotateX(-Math.PI / 2); return g; }), "pave", x, y + 0.012, z, 0, TR, 1, TR, { cast: false });
+    var wr = new THREE.RingGeometry(TR - 1.5 * k, TR + 0.3 * k, 96, 1); wr.rotateX(-Math.PI / 2); this.put(wr, "water", x, y0 + 0.35, z, 0, 1, 1, 1, { cast: false });
+    var NC = 60, arcR = Math.PI * TR / NC;
+    for (var ci = 0; ci < NC; ci++) {
+      var ca = ci / NC * Math.PI * 2, ma = ca + Math.PI / NC;
+      if (angDiff(ma, doorA) < 0.16 || angDiff(ca, doorA) < 0.12) { if (angDiff(ca, doorA) >= 0.12) this.cyl("stone", x + Math.cos(ca) * TR, y0 + (TH - 0.9 * k) / 2, z + Math.sin(ca) * TR, 0.55 * k, 0.65 * k, TH - 0.9 * k, 10); continue; }
+      this.cyl("stone", x + Math.cos(ca) * TR, y0 + (TH - 0.9 * k) / 2, z + Math.sin(ca) * TR, 0.55 * k, 0.65 * k, TH - 0.9 * k, 10);
+      this.put(new THREE.TorusGeometry(arcR * 0.86, 0.28 * k, 6, 14, Math.PI), "stone", x + Math.cos(ma) * TR, y0 + TH - 0.9 * k - arcR * 0.86, z + Math.sin(ma) * TR, -ma + Math.PI / 2, 1, 1, 1, { cast: false });
+    }
+    var reg = this.phys.addCircle(x, z, TR, y, "treeTerrace");
+    this.railJobs.push(function () { self.railCircle(reg, x, z, TR + 0.1, y, 0); });
+    this.phys.addCircleObstacle(x, z, TR + 0.6 * k, y0 - 1, y - 0.5);                    // 島面上走不進高台裡
+    for (var e = 0; e < 80; e++) {                                                     // 高台邊緣的隱形擋牆（階梯口留空）
+      var ea = (e + 0.5) / 80 * Math.PI * 2, seg = Math.PI * 2 * TR / 80; if (angDiff(ea, doorA) < 7.5 * k / TR) continue;
+      this.phys.addBoxObstacle(x + Math.cos(ea) * (TR + 0.25), z + Math.sin(ea) * (TR + 0.25), 0.4, seg + 0.3, -ea, y - 0.5, y + 2);
+    }
+    this.ramp({ x: (x + dx * (TR + 7 * k)) / S, z: (z + dz * (TR + 7 * k)) / S, w: 12 * k / S, d: 14 * k / S, h0: y / S, h1: y0 / S, rot: rot, tag: "treeStairs" });
+    this.phys.addCircleObstacle(x, z, 24.8 * k, y - 1, y + 200 * k);                    // 樹幹
+    for (var ra = 0; ra < 12; ra++) { var rn = ra / 12 * Math.PI * 2 + 0.13; if (angDiff(rn, doorA) < 0.42) continue; this.phys.addCircleObstacle(x + Math.cos(rn) * 31 * k, z + Math.sin(rn) * 31 * k, 3.6 * k, y - 1, y + 8 * k); }
+    // 高燈柱（頂端水晶燈籠）、藍色水晶燈座、高台上的小樹
+    for (var lI = 0; lI < 8; lI++) {
+      var la = lI / 8 * Math.PI * 2 + Math.PI / 8 + doorA; var lx = x + Math.cos(la) * (TR - 3 * k), lz = z + Math.sin(la) * (TR - 3 * k);
+      this.cyl("gold", lx, y + 4.5, lz, 0.18, 0.28, 9, 8); this.cyl("stone", lx, y + 0.5, lz, 0.6, 0.7, 1, 8);
+      this.put(this.geo("crystal", function () { return new THREE.OctahedronGeometry(0.2, 0); }), "glowGold", lx, y + 9.8, lz, 0, 2.6, 4, 2.6, { cast: false });
+      this.glowSprite(lx, y + 9.8, lz, 4.5, "#ffe2a0", 0.6); this.phys.addCircleObstacle(lx, lz, 0.75, y - 0.5, y + 10);
+    }
+    [-1, 1].forEach(function (sd) {
+      var px = x + dx * 33 * k + Math.cos(rot) * sd * 9 * k, pz = z + dz * 33 * k - Math.sin(rot) * sd * 9 * k;
+      self.cyl("stone", px, y + 1.2, pz, 1.0, 1.2, 2.4, 8); self.cyl("gold", px, y + 2.5, pz, 1.25, 1.1, 0.25, 8);
+      var cm = new THREE.Mesh(octG, self.mat("glowCyan")); cm.position.set(px, y + 4.6, pz); cm.scale.set(0.9, 2.0, 0.9); self.live.add(cm);
+      self.glowSprite(px, y + 4.6, pz, 6, "#9fefff", 0.55); self.phys.addCircleObstacle(px, pz, 1.3, y - 0.5, y + 6);
+      self.anims.push(function (tt) { cm.rotation.y = tt * 0.7 * sd; });
+    });
+    for (var tI = 0; tI < 10; tI++) { var ta = tI / 10 * Math.PI * 2 + 0.3; if (angDiff(ta, doorA) < 0.6) continue; this.tree(x + Math.cos(ta) * 45 * k, y, z + Math.sin(ta) * 45 * k, (0.55 + r() * 0.25) * this.TS, tI % 3 ? "round" : "gold", true, true); }
+    var dd = 24.2 * k + 1.0 + 2.6;
     return { door: [x + dx * dd, z + dz * dd] };
   };
 
