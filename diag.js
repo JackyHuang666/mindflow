@@ -108,16 +108,17 @@
   function saveSafe() { try { ls && ls.setItem(SAFE_KEY, JSON.stringify(SAFE)); } catch (e) {} }
   //   第 3 級（v129）：完全不用 3D（主畫面靜態圖）。開站 5 秒內就停止回應（顯示卡卡死、整台電腦當機）或網址加 ?safe=1 時啟用；不會自動解除
   var cur = SAFE.lv || 0, qs = location.search || "";
-  if (/[?&]safe=1(&|$)/.test(qs)) { SAFE.lv = 3; SAFE.up = Date.now(); SAFE.raised = 1; saveSafe(); }
+  if (/[?&]safe=1(&|$)/.test(qs)) { SAFE.lv = 4; SAFE.up = Date.now(); SAFE.raised = 1; saveSafe(); }
   else if (/[?&]safe=0(&|$)/.test(qs)) { SAFE.lv = 0; delete SAFE.raised; saveSafe(); }
-  else if (crashedLast && prev && prev.env && prev.env.up <= 5) { SAFE.lv = 3; SAFE.up = Date.now(); SAFE.raised = 1; saveSafe(); }
+  //   第 3 級：主畫面改用輕量 3D；在第 3 級（輕量 3D）又一打開就停止回應 → 第 4 級：完全不用 3D（靜態畫面）（v132）
+  else if (crashedLast && prev && prev.env && prev.env.up <= 5) { SAFE.lv = cur >= 3 ? 4 : 3; SAFE.up = Date.now(); SAFE.raised = 1; saveSafe(); }
   else if (crashedLast && prev && prev.env && prev.env.up < 300) { SAFE.lv = Math.max(cur, Math.min(2, cur + 1)); SAFE.up = Date.now(); SAFE.raised = 1; saveSafe(); }
   else if (SAFE.raised) { delete SAFE.raised; saveSafe(); }
   window.MF_SAFE = SAFE.lv || 0;
   // 找出哪一種 3D 讓電腦當機（v130）：?test=main（只開主畫面 3D）／pet（只開寵物 3D）／intro（只播序章影片與粒子）／video（只播序章影片，不加粒子）
   //   測試時其他 3D 都維持安全模式，而且不改變這台裝置存的保護等級
   var tm = /[?&]test=(main|lite|pet|intro|video)(&|$)/.exec(qs); window.MF_TEST = tm ? tm[1] : "";
-  if (window.MF_TEST) window.MF_SAFE = 3;
+  if (window.MF_TEST) window.MF_SAFE = 4;
   setTimeout(function () { if (SAFE.lv > 0 && SAFE.lv < 3) { SAFE.lv--; delete SAFE.raised; saveSafe(); crumb("用滿 10 分鐘，省電保護降為第 " + SAFE.lv + " 級"); } }, 600000);
   crumb("開啟頁面" + (SAFE.lv ? "（省電保護第 " + SAFE.lv + " 級）" : ""));
   beat(); setInterval(beat, 5000);
