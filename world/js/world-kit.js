@@ -324,12 +324,15 @@
         }, { srgb: true });
       },
       // 彩繪玻璃（藍色漸層＋白金色鉛條、尖拱窗格、菱格、圓窗）：智慧殿堂的穹頂與長窗
-      stained: function () {
-        return canvasTex("stained", 512, 1024, function (c, W, H) {
-          var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#a9e6ff"); g.addColorStop(0.35, "#4fa6f0"); g.addColorStop(0.75, "#2a6fd0"); g.addColorStop(1, "#1d4fa8");
+      stained: function (tone) {   // tone＝"violet"：紫色彩繪玻璃（共創村）
+        var V = tone === "violet";
+        return canvasTex("stained" + (V ? "V" : ""), 512, 1024, function (c, W, H) {
+          var g = c.createLinearGradient(0, 0, 0, H);
+          if (V) { g.addColorStop(0, "#f0dcff"); g.addColorStop(0.35, "#b48cf6"); g.addColorStop(0.75, "#7c52d8"); g.addColorStop(1, "#5a36b0"); }
+          else { g.addColorStop(0, "#a9e6ff"); g.addColorStop(0.35, "#4fa6f0"); g.addColorStop(0.75, "#2a6fd0"); g.addColorStop(1, "#1d4fa8"); }
           c.fillStyle = g; c.fillRect(0, 0, W, H);
           var r = rng(71);
-          for (var i = 0; i < 160; i++) { c.globalAlpha = 0.12 + r() * 0.2; c.fillStyle = r() < 0.5 ? "#d8f6ff" : "#1a3f90"; c.fillRect((r() * 8 | 0) * 64, (r() * 16 | 0) * 64, 64, 64); }
+          for (var i = 0; i < 160; i++) { c.globalAlpha = 0.12 + r() * 0.2; c.fillStyle = r() < 0.5 ? (V ? "#f6e8ff" : "#d8f6ff") : (V ? "#3e2090" : "#1a3f90"); c.fillRect((r() * 8 | 0) * 64, (r() * 16 | 0) * 64, 64, 64); }
           c.globalAlpha = 1; c.lineCap = "round";
           c.strokeStyle = "rgba(225,240,255,.55)"; c.lineWidth = 2;                       // 細菱格
           for (var d = -H; d < W + H; d += 64) { c.beginPath(); c.moveTo(d, 0); c.lineTo(d + H, H); c.stroke(); c.beginPath(); c.moveTo(d, H); c.lineTo(d + H, 0); c.stroke(); }
@@ -376,6 +379,31 @@
           for (var b = 0; b < 70; b++) { var ba = r() * Math.PI * 2, bd = Math.sqrt(r()), bx = cx + Math.cos(ba) * bd * 230, by = cy - 120 + Math.sin(ba) * bd * 120, br = 40 + r() * 46;
             var lg = c.createRadialGradient(bx, by - br * 0.3, 0, bx, by, br); lg.addColorStop(0, r() < 0.2 ? "#f6f0a0" : "#b8ec8a"); lg.addColorStop(1, r() < 0.5 ? "#4fa24a" : "#3f8f45"); c.fillStyle = lg; c.beginPath(); c.arc(bx, by, br, 0, 7); c.fill(); }
           for (var s2 = 0; s2 < 60; s2++) { c.fillStyle = "rgba(255,250,200," + (0.5 + r() * 0.5) + ")"; c.beginPath(); c.arc(cx + (r() - 0.5) * 520, cy - 120 + (r() - 0.5) * 300, 2 + r() * 4, 0, 7); c.fill(); }
+        });
+      },
+      // 神聖幾何徽章（梅塔特隆立方）：13 個圓、全部連線、六芒星，白紫色發光（加亮混合用，背景黑色）
+      metatron: function () {
+        return canvasTex("metatron", 512, 512, function (c, W, H) {
+          c.clearRect(0, 0, W, H); var cx = W / 2, cy = H / 2, R1 = 62, P = [[cx, cy]];
+          for (var i = 0; i < 6; i++) { var a = i / 6 * Math.PI * 2 - Math.PI / 2; P.push([cx + Math.cos(a) * R1 * 2, cy + Math.sin(a) * R1 * 2]); }
+          for (var j = 0; j < 6; j++) { var b = j / 6 * Math.PI * 2 - Math.PI / 2; P.push([cx + Math.cos(b) * R1 * 3.46, cy + Math.sin(b) * R1 * 3.46]); }
+          var gl = c.createRadialGradient(cx, cy, 0, cx, cy, W / 2); gl.addColorStop(0, "rgba(220,200,255,.35)"); gl.addColorStop(1, "rgba(150,100,240,0)"); c.fillStyle = gl; c.fillRect(0, 0, W, H);
+          c.shadowColor = "#f0e6ff"; c.shadowBlur = 18; c.strokeStyle = "rgba(250,246,255,1)"; c.lineWidth = 7;   // 線條要粗：放大後約 30 公尺寬，遠看才清楚
+          for (var p = 0; p < P.length; p++) for (var q = p + 1; q < P.length; q++) { c.beginPath(); c.moveTo(P[p][0], P[p][1]); c.lineTo(P[q][0], P[q][1]); c.stroke(); }
+          c.lineWidth = 11; P.forEach(function (pt) { c.beginPath(); c.arc(pt[0], pt[1], R1 * 0.72, 0, 7); c.stroke(); });
+          c.lineWidth = 16; c.beginPath(); c.arc(cx, cy, W * 0.46, 0, 7); c.stroke(); c.lineWidth = 7; c.beginPath(); c.arc(cx, cy, W * 0.405, 0, 7); c.stroke();
+        });
+      },
+      bannerMeta: function () {
+        return canvasTex("bannermeta", 256, 512, function (c, W, H) {
+          var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#8a5ce6"); g.addColorStop(1, "#4b2a9e"); c.fillStyle = g;
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); c.lineTo(W, H - 60); c.lineTo(W / 2, H); c.lineTo(0, H - 60); c.closePath(); c.fill();
+          c.strokeStyle = "#f2cf7a"; c.lineWidth = 10; c.stroke();
+          c.strokeStyle = "rgba(255,255,255,.95)"; c.lineWidth = 6; var cx = W / 2, cy = 210;
+          c.beginPath(); c.arc(cx, cy, 70, 0, 7); c.stroke();
+          for (var k = 0; k < 2; k++) { c.beginPath(); for (var i = 0; i < 3; i++) { var a = i / 3 * Math.PI * 2 + k * Math.PI / 3 - Math.PI / 2; c[i ? "lineTo" : "moveTo"](cx + Math.cos(a) * 62, cy + Math.sin(a) * 62); } c.closePath(); c.stroke(); }
+          c.beginPath(); c.arc(cx, cy, 16, 0, 7); c.stroke();
+          c.fillStyle = "#f2cf7a"; c.fillRect(30, 330, W - 60, 6); c.fillRect(50, 352, W - 100, 4);
         });
       },
       // 太陽羅盤圓窗：暖金放射光、同心環、16 道光芒、八角星
@@ -591,6 +619,8 @@
       case "stained": m = glow(std({ map: t.stained(), emissiveMap: t.stained(), emissive: L("#ffffff"), emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.35 }), 0.55); break;
       case "crystal": m = glow(new THREE.MeshPhysicalMaterial({ color: L("#9fe0ff"), metalness: 0.2, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: L("#2f9fe0"), emissiveIntensity: 0.4, reflectivity: 0.9 }), 0.4); break;
       case "bannerLotus": m = std({ map: t.bannerLotus(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.7, emissive: L("#0a2470"), emissiveIntensity: 0.3 }); break;
+      case "bannerMeta": m = std({ map: t.bannerMeta(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.7, emissive: L("#2a0a70"), emissiveIntensity: 0.3 }); break;
+      case "stainedViolet": m = glow(std({ map: t.stained("violet"), emissiveMap: t.stained("violet"), color: L("#ffffff"), emissive: L("#ffffff"), emissiveIntensity: 0.6, roughness: 0.15, metalness: 0.35 }), 0.6); break;
       case "bannerTree": m = std({ map: t.bannerTree(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.7, emissive: L("#0a2470"), emissiveIntensity: 0.3 }); break;
       case "glowGold": m = glow(basic({ color: L("#ffe39a") }), 1); break;
       case "glowViolet": m = glow(basic({ color: L("#dcc2ff") }), 1); break;

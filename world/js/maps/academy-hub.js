@@ -90,13 +90,13 @@
       c.portal({ id: "gate", name: "養生村", sub: "覺察之門・地學院", x: life.door[0], z: life.door[1], r: 3.4 });
 
       /* ---------- 東：共創村（風學院，紫色圓頂） ---------- */
+      // 紫色玻璃大穹頂宮殿（兩層白色拱廊、三拱門廊）＋列柱翼廊與紫頂八角涼亭＋水晶燈座、蓮花池、紫色法陣；島緣多道瀑布
       var co = c.island({ x: 28, z: 4, r: 8.5, h: 0.4, pave: 6, depth: 15, seed: 17,
-        falls: [{ a: 0, w: 4, len: 20 }, { a: PI * 0.3, w: 3, len: 16 }, { a: -PI * 0.25, w: 3, len: 17 }] });
+        falls: [{ a: 0, w: 4, len: 20 }, { a: PI * 0.3, w: 3, len: 16 }, { a: -PI * 0.25, w: 3, len: 17 }, { a: PI * 0.55, w: 3.5, len: 20 }, { a: -PI * 0.55, w: 3.5, len: 20 }] });
       c.bridge({ pts: [[10, 1.6, 0], [15, 3, 0.2], [20.5, 3.8, 0.4]], w: 3.6, lampEvery: 6 });
-      var chess = c.glassDome({ x: 30.5, y: 0.4, z: 4, r: 4.2, rot: -PI / 2, glass: "glassViolet", win: "winViolet", glow: "Violet", inner: "#d6b8ff" });
-      c.pavilion(26, 0.4, 10.2, 1.3, "violetRoof"); c.pavilion(26, 0.4, -2.2, 1.3, "violetRoof");
-      c.floatEmblem(30.5, 0.4 + 2.4 + 4.2 + 3.2, 4, "star", "#d9b8ff", 3.2);
-      c.label(30.5, 0.4 + 14, 4, "共創村・風學院", "智慧棋局", "#d9b8ff");
+      var chess = c.cocreateHall({ x: 30.2, y: 0.4, z: 4, rot: -PI / 2 });
+      [-1, 1].forEach(function (sd) { c.lotusPool({ x: 22.8, y: 0.4, z: 4 + sd * 4.9, r: 1.5, simple: true }); });
+      c.label(30.2, 0.4 + 12, 4, "共創村・風學院", "智慧棋局", "#d9b8ff");
       c.portal({ id: "chess", name: "共創村", sub: "智慧棋局・風學院", x: chess.door[0], z: chess.door[1], r: 3.4 });
 
       /* ---------- 東北：導師村（火學院，金色殿堂）→ 世界樹 ---------- */
@@ -126,7 +126,7 @@
       var vil = [
         [wm, -28, 6, 9.5, 0.4, ["round", "round", "cypress", "bush", "flowers"], [[-19.4, 5.3, mind.door[0] / S, mind.door[1] / S]], "flower"],
         [lf, -34, -26, 9.5, 3.2, ["round", "pink", "bush", "flowers"], [[-25.6, -25, -29.8, -28.6], [-29.8, -28.6, life.door[0] / S, life.door[1] / S], [-25.6, -25, -29.8, -23.8], [-29.8, -23.8, life.door[0] / S, life.door[1] / S]], "pink"],
-        [co, 28, 4, 8.5, 0.4, ["round", "cypress", "bush", "flowers"], [[20.5, 3.8, chess.door[0] / S, chess.door[1] / S]], "flower"],
+        [co, 28, 4, 8.5, 0.4, ["round", "cypress", "bush", "flowers"], [[20.5, 3.8, chess.door[0] / S, chess.door[1] / S], [chess.door[0] / S - 0.4, 4, chess.door[0] / S - 3.2, 4, 4.2]], "flower"],
         [mt, 32, -20, 9, 2.4, ["round", "gold", "bush"], [[24, -21, mentor.door[0] / S, mentor.door[1] / S], [24, -21, 26.4, -28], [mentor.door[0] / S - 0.5, -20, mentor.door[0] / S - 3.2, -20, 4.6]], "pink"],
         [wt, 32, -45, 9.5, 4, ["bush", "flowers"], [[27.6, -37.8, tree.door[0] / S, tree.door[1] / S]], "flower"],
         [yv, 22, 26, 8.5, 0, ["pink", "pink", "pink", "flowers", "bush"], [[14.6, 25.6, lifeV.door[0] / S, lifeV.door[1] / S]], "pink"]
