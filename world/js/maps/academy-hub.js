@@ -71,12 +71,12 @@
       [-15, -11.5, -7.5, 7.5, 11.5, 15].forEach(function (x) { c.tree(x * S, 2.4 * S, -20.6 * S, 0.8 * T, "cypress", true); });
 
       /* ---------- 西：智慧村（水學院） ---------- */
+      // 靜心空間：扁長玻璃殼主殿＋前方玻璃圓頂冥想光門＋層疊水池；島緣多道大瀑布
       var wm = c.island({ x: -28, z: 6, r: 9.5, h: 0.4, pave: 6, depth: 16, seed: 11, lamps: 0,
-        falls: [{ a: PI * 0.85, w: 4, len: 20 }, { a: PI * 1.05, w: 3, len: 18 }, { a: PI * 0.62, w: 3, len: 16 }] });
+        falls: [{ a: PI * 0.85, w: 4, len: 20 }, { a: PI * 1.05, w: 3, len: 18 }, { a: PI * 0.62, w: 3, len: 16 }, { a: PI * 0.72, w: 5, len: 24 }, { a: PI * 1.25, w: 3.5, len: 20 }, { a: PI * 1.4, w: 2.6, len: 16 }] });
       c.bridge({ pts: [[-10, 1.6, 0], [-14.6, 3.6, 0.2], [-19.4, 5.3, 0.4]], w: 3.6, lampEvery: 6 });
-      var mind = c.glassDome({ x: -30.5, y: 0.4, z: 6.5, r: 5.4, rot: PI / 2, inner: "#8fe8ff" });
-      c.meditator({ x: -30.5, y: 0.4, z: 6.5 });
-      c.label(-30.5, 0.4 + 12, 6.5, "智慧村・水學院", "認知覺醒", "#9fe9ff");
+      var mind = c.mindHall({ x: -31, y: 0.4, z: 6.5, rot: PI / 2 });
+      c.label(-31, 0.4 + 9.5, 6.5, "智慧村・水學院", "認知覺醒", "#9fe9ff");
       c.portal({ id: "mind", name: "智慧村", sub: "認知覺醒・水學院", x: mind.door[0], z: mind.door[1], r: 3.4 });
 
       /* ---------- 西北：養生村（地學院） ---------- */

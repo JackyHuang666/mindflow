@@ -378,6 +378,28 @@
           for (var s2 = 0; s2 < 60; s2++) { c.fillStyle = "rgba(255,250,200," + (0.5 + r() * 0.5) + ")"; c.beginPath(); c.arc(cx + (r() - 0.5) * 520, cy - 120 + (r() - 0.5) * 300, 2 + r() * 4, 0, 7); c.fill(); }
         });
       },
+      // 冥想光門：藍色放射光、同心光環、盤坐的光之人形與頭頂火焰光
+      meditate: function () {
+        return canvasTex("meditate", 1024, 1024, function (c, W, H) {
+          c.clearRect(0, 0, W, H); var cx = W / 2, cy = H / 2, r = rng(91);
+          var g = c.createRadialGradient(cx, cy * 1.05, 0, cx, cy, W / 2); g.addColorStop(0, "rgba(120,205,250,1)"); g.addColorStop(0.35, "rgba(60,150,235,1)"); g.addColorStop(0.75, "rgba(28,95,205,.98)"); g.addColorStop(1, "rgba(18,60,160,.92)");
+          c.fillStyle = g; c.beginPath(); c.arc(cx, cy, W / 2, 0, 7); c.fill();
+          for (var a = 0; a < 48; a++) { var an = a / 48 * Math.PI * 2; c.strokeStyle = "rgba(255,255,255,.14)"; c.lineWidth = 8; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(an) * W, cy + Math.sin(an) * W); c.stroke(); }
+          [0.46, 0.4, 0.3].forEach(function (k, i) { c.strokeStyle = i === 1 ? "rgba(255,236,170,.8)" : "rgba(255,255,255,.85)"; c.lineWidth = i ? 4 : 9; c.beginPath(); c.arc(cx, cy, W * k, 0, 7); c.stroke(); });
+          // 盤坐的人形（藍白色、外發光）
+          c.save(); c.shadowColor = "rgba(160,230,255,1)"; c.shadowBlur = 36; c.fillStyle = "rgba(225,245,255,1)";
+          c.beginPath(); c.ellipse(cx, cy + 250, 230, 62, 0, 0, 7); c.fill();                                           // 盤腿
+          c.beginPath(); c.moveTo(cx - 120, cy + 230); c.quadraticCurveTo(cx - 135, cy + 40, cx - 70, cy - 20); c.lineTo(cx + 70, cy - 20); c.quadraticCurveTo(cx + 135, cy + 40, cx + 120, cy + 230); c.closePath(); c.fill();   // 身體
+          c.beginPath(); c.arc(cx, cy - 85, 62, 0, 7); c.fill();                                                          // 頭
+          c.lineWidth = 34; c.strokeStyle = "rgba(205,240,255,.95)"; c.lineCap = "round";
+          [-1, 1].forEach(function (sd) { c.beginPath(); c.moveTo(cx + sd * 90, cy + 10); c.quadraticCurveTo(cx + sd * 170, cy + 150, cx + sd * 70, cy + 215); c.stroke(); });   // 手臂放在膝上
+          c.restore();
+          var fl = c.createRadialGradient(cx, cy - 210, 0, cx, cy - 210, 110); fl.addColorStop(0, "rgba(255,255,255,.95)"); fl.addColorStop(1, "rgba(160,230,255,0)");
+          c.fillStyle = fl; c.beginPath(); c.moveTo(cx, cy - 330); c.quadraticCurveTo(cx + 60, cy - 210, cx, cy - 150); c.quadraticCurveTo(cx - 60, cy - 210, cx, cy - 330); c.fill();
+          for (var s2 = 0; s2 < 90; s2++) { c.fillStyle = "rgba(255,255,255," + (0.4 + r() * 0.6) + ")"; c.beginPath(); c.arc(cx + (r() - 0.5) * 900, cy + (r() - 0.5) * 900, 1.5 + r() * 3.5, 0, 7); c.fill(); }
+          c.globalCompositeOperation = "destination-in"; c.beginPath(); c.arc(cx, cy, W / 2, 0, 7); c.fill(); c.globalCompositeOperation = "source-over";
+        });
+      },
       // 養生村旗：藍底、金邊、白色蓮花
       bannerLotus: function () {
         return canvasTex("bannerlotus", 256, 512, function (c, W, H) {
@@ -915,7 +937,8 @@
     this.put(this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; }), "leafDark", x, y + 0.03, z, 0, r, 1, r, { cast: false });
     for (var i = 0; i < n; i++) { var a = rr() * 6.28, d = Math.sqrt(rr()) * r * 0.92; this.put(dot, rr() < 0.6 ? colorKey || "pink" : "flower", x + Math.cos(a) * d, y + 0.12 + rr() * 0.1, z + Math.sin(a) * d, 0, 1, 1, 1, { cast: false }); }
   };
-  P.waterfall = function (x, y, z, ang, wd, len) {
+  P.waterfall = function (x, y, z, ang, wd, len, opt) {
+    var small = opt && opt.small;                                                   // 小瀑布（建築、水池）：不加雲霧與水霧粒子
     var THREE = this.THREE, self = this;
     if (!this.fallMat) {
       // 流動瀑布動態紋理：Canvas 每幀往下流（底圖用主畫面瀑布筆觸），沒有時改用捲動貼圖
@@ -928,9 +951,10 @@
     for (var ui = 0; ui < uvA.count; ui++) uvA.setXY(ui, uvA.getX(ui) * ku, uvA.getY(ui) * kv);   // 大瀑布：水紋依尺寸重複，不會被拉粗
     for (var i = 0; i < p.count; i++) { var k = (p.getY(i) + len / 2) / len; p.setZ(i, Math.pow(clamp(1 - k, 0, 1), 2.2) * 1.8 * W4); }   // 上緣往外拋出一點的弧線
     g.translate(0, -len / 2, 0);
-    (this.fallsList || (this.fallsList = [])).push({ x: x, y: y, z: z, ang: ang, wd: wd, len: len });
+    if (!small) (this.fallsList || (this.fallsList = [])).push({ x: x, y: y, z: z, ang: ang, wd: wd, len: len });
     var m = new THREE.Mesh(g, this.fallMat); m.position.set(x, y, z); m.rotation.y = Math.PI / 2 - ang; m.userData.live = true; m.renderOrder = 2;
     this.live.add(m);
+    if (small) return;
     // 瀑布頂端的白色水花、底部的水霧雲團
     for (var k = 0; k < 3; k++) this.put(this.puff(k), "cloud", x + Math.cos(ang) * (0.6 + k * 0.2) * W4 + Math.sin(ang) * (k - 1) * wd * 0.3, y - 0.2 * W4, z + Math.sin(ang) * (0.6 + k * 0.2) * W4 - Math.cos(ang) * (k - 1) * wd * 0.3, k, wd * 0.22, wd * 0.14, wd * 0.22, { cast: false });
     if (this.art.cloudSprite) { var mm = this.mistSprMat || (this.mistSprMat = (function () { var t = new THREE.Texture(self.art.cloudSprite); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("cloudMist", "#ffffff", 0.9, t); })());
