@@ -250,7 +250,7 @@
    */
   P.realTree = function (o) {
     var THREE = this.THREE, M = this.realMats(), self = this, r = rng(o.seed || 7), X = o.x, Y = o.y || 0, Z = o.z, K = o.kind || "zelkova", cherry = K === "cherry";
-    var SC = o.scale || 1, bark = cherry ? M.sakura : M.zelkova, Q = this.realQ() * SC * SC, maxD = this.low || this.phone || o.lite || (o.scale || 1) < 0.8 ? 4 : 5, spots = [], UP = new THREE.Vector3(0, 1, 0), mat4 = new THREE.Matrix4();
+    var SC = o.scale || 1, bark = cherry ? M.sakura : o.dome ? (M.zelkovaWarm || (M.zelkovaWarm = (function () { var m = M.zelkova.clone(); m.color = new THREE.Color(0xb98a5c); return m; })())) : M.zelkova, Q = this.realQ() * SC * SC, maxD = o.dome ? 4 : this.low || this.phone || o.lite || (o.scale || 1) < 0.8 ? 4 : 5, spots = [], tips = [], UP = new THREE.Vector3(0, 1, 0), mat4 = new THREE.Matrix4();
     function add(res) { mat4.makeScale(SC, SC, SC).setPosition(X, Y, Z); self.batch.add(res.g, bark, mat4, {}); return res.cv; }
     function grow(p0, dir, len, r0, depth) {
       var pts = [p0.clone()], d = dir.clone(), p = p0.clone(), NSg = 4;
@@ -279,49 +279,71 @@
       var NSt = 7, TH = 4.6;
       for (k = 0; k < NSt; k++) {
         var a0 = k / NSt * Math.PI * 2, pts = [];
-        for (var j = 0; j <= 12; j++) { var t = j / 12, y = -0.3 + t * TH, tw = a0 + t * Math.PI * 1.1, rad = 0.5 * (1 - t * 0.25) + Math.pow(1 - t, 5) * 1.7 * (0.8 + 0.4 * Math.sin(k * 2.1)); pts.push(new THREE.Vector3(Math.cos(tw) * rad, y, Math.sin(tw) * rad)); }
+        for (var j = 0; j <= 12; j++) { var t = j / 12, y = -0.3 + t * TH, tw = a0 + t * Math.PI * 1.1, rad = 0.5 * (1 - t * 0.25) + Math.pow(1 - t, 5) * (o.dome ? 0.55 : 1.7) * (0.8 + 0.4 * Math.sin(k * 2.1)); pts.push(new THREE.Vector3(Math.cos(tw) * rad, y, Math.sin(tw) * rad)); }
         add(limbGeo(THREE, pts, function (tt) { var rr = 0.42 + (0.3 - 0.42) * Math.pow(tt, 0.75); return tt > 0.97 ? rr * 0.25 : rr; }, o.lite ? 8 : 12, o.lite ? 20 : 32, 0.16, true));
-        var top = pts[12], ang = a0 + Math.PI * 1.1, dir = new THREE.Vector3(Math.cos(ang) * 0.85, 0.55 + 0.2 * Math.sin(k * 1.7), Math.sin(ang) * 0.85).normalize();
+        var top = pts[12], ang = a0 + Math.PI * 1.1, dir = new THREE.Vector3(Math.cos(ang) * 0.85, (o.dome ? 0.72 : 0.55) + 0.2 * Math.sin(k * 1.7), Math.sin(ang) * 0.85).normalize();
         // 主枝從每股樹幹頂端開始（逐層分岔，depth 1 起算）
         growFrom(top.clone().add(new THREE.Vector3(0, -0.35, 0)), dir, 3.6 * 0.85 * (0.85 + r() * 0.3), 0.3);
       }
       var NRt = o.lite ? 8 : 12;
       for (k = 0; k < NRt; k++) {
-        var ra2 = k / NRt * 6.283 + 0.3 + r() * 0.3, R0 = 0.55 + r() * 0.25, ln = 3.2 + r() * 1.4;
-        var rc = add(limbGeo(THREE, [new THREE.Vector3(Math.cos(ra2) * R0 * 0.6, 1.05, Math.sin(ra2) * R0 * 0.6), new THREE.Vector3(Math.cos(ra2) * (R0 + 0.9), 0.28, Math.sin(ra2) * (R0 + 0.9)), new THREE.Vector3(Math.cos(ra2 + 0.12) * (R0 + ln * 0.55), 0.02, Math.sin(ra2 + 0.12) * (R0 + ln * 0.55)), new THREE.Vector3(Math.cos(ra2 + 0.25) * (R0 + ln) + (r() - 0.5) * 0.4, -0.22, Math.sin(ra2 + 0.25) * (R0 + ln) + (r() - 0.5) * 0.4)],
+        var ra2 = k / NRt * 6.283 + 0.3 + r() * 0.3, R0 = 0.55 + r() * 0.25, ln = 3.2 + r() * 1.4, RK = o.dome ? 0.34 : 1;
+        var rc = add(limbGeo(THREE, [new THREE.Vector3(Math.cos(ra2) * R0 * 0.6, 1.05, Math.sin(ra2) * R0 * 0.6), new THREE.Vector3(Math.cos(ra2) * (R0 + 0.9 * RK), 0.28, Math.sin(ra2) * (R0 + 0.9 * RK)), new THREE.Vector3(Math.cos(ra2 + 0.12) * (R0 + ln * 0.55 * RK), 0.02, Math.sin(ra2 + 0.12) * (R0 + ln * 0.55 * RK)), new THREE.Vector3(Math.cos(ra2 + 0.25) * (R0 + ln * RK) + (r() - 0.5) * 0.4 * RK, -0.22, Math.sin(ra2 + 0.25) * (R0 + ln * RK) + (r() - 0.5) * 0.4 * RK)],
           function (t) { var rr = 0.42 + (0.03 - 0.42) * Math.pow(t, 0.75); return t > 0.97 ? rr * 0.25 : rr; }, 10, 18, 0.28, false, 0.55));
-        if (k % 2 === 0) { var ro = rc.getPointAt(0.55), re = ro.clone().add(new THREE.Vector3(Math.cos(ra2 + 1), 0, Math.sin(ra2 + 1)).multiplyScalar(1 + r() * 0.8)); re.y = -0.2; add(limbGeo(THREE, [ro, ro.clone().lerp(re, 0.5).setY(0.02), re], function (t) { return 0.14 + (0.02 - 0.14) * t; }, 10, 12, 0.25, false, 0.6)); }
+        if (k % 2 === 0 && !o.dome) { var ro = rc.getPointAt(0.55), re = ro.clone().add(new THREE.Vector3(Math.cos(ra2 + 1), 0, Math.sin(ra2 + 1)).multiplyScalar(1 + r() * 0.8)); re.y = -0.2; add(limbGeo(THREE, [ro, ro.clone().lerp(re, 0.5).setY(0.02), re], function (t) { return 0.14 + (0.02 - 0.14) * t; }, 10, 12, 0.25, false, 0.6)); }
       }
       cen = new THREE.Vector3(0, 7.2, 0);
       this.phys.addCircleObstacle(X, Z, 1.15 * SC, Y - 0.5, Y + 4);
     }
     function growFrom(p0, d0, len, r0) { grow2(p0, d0, len, r0, 1); }
     function grow2(p0, dir, len, r0, depth) {
-      var pts = [p0.clone()], d = dir.clone(), p = p0.clone(), NSg = 4;
-      for (var k2 = 1; k2 <= NSg; k2++) { d.add(new THREE.Vector3((r() - 0.5) * 0.45, (r() - 0.5) * 0.25, (r() - 0.5) * 0.45)); d.y += depth < 3 ? 0.04 : -0.02 * (depth - 2); d.normalize(); p = p.clone().addScaledVector(d, len / NSg); pts.push(p); }
-      var kids = depth < maxD ? (depth < 3 ? 3 : 2 + (r() < 0.5 ? 1 : 0)) : 0, rEnd = kids ? r0 * 0.72 : 0.005;
+      var pts = [p0.clone()], d = dir.clone(), p = p0.clone(), NSg = 4, capped = false;
+      for (var k2 = 1; k2 <= NSg; k2++) { d.add(new THREE.Vector3((r() - 0.5) * 0.45, (r() - 0.5) * 0.25, (r() - 0.5) * 0.45)); d.y += depth < 3 ? 0.04 : -0.02 * (depth - 2); if (o.dome && depth < 3 && d.y < 0.25) d.y = 0.25; d.normalize(); p = p.clone().addScaledVector(d, len / NSg); if (o.dome && p.y > o.dome.Hc + o.dome.Rv * 0.7) { p.y = o.dome.Hc + o.dome.Rv * 0.7 - r() * 0.3; d.y = Math.min(d.y, -0.05); d.normalize(); } if (o.dome) { var hr = Math.hypot(p.x, p.z), lim = o.dome.Rh * (depth < 3 ? 0.8 : 0.92); if (hr > lim) { p.x *= lim / hr; p.z *= lim / hr; capped = true; } } pts.push(p); }
+      var kids = depth < maxD && !(capped && depth >= 2) ? (depth < 3 ? 3 : 2 + (r() < 0.5 ? 1 : 0)) : 0, rEnd = kids ? r0 * 0.72 : 0.005;
       var rs = r0 > 0.2 ? 12 : r0 > 0.06 ? 7 : r0 > 0.02 ? 5 : 3, cv = add(limbGeo(THREE, pts, function (t) { return r0 + (rEnd - r0) * t; }, rs, depth < 3 ? 8 : 3, depth < 3 ? 0.1 : 0));
       if (depth >= 3) for (var b = 0; b < 4; b++) spots.push(cv.getPointAt(0.35 + r() * 0.65)); if (depth >= maxD - 1) spots.push(pts[NSg]);
+      if (!kids) tips.push(pts[NSg]);
       for (var c = 0; c < kids; c++) {
         var tt2 = c === 0 ? 1 : 0.4 + r() * 0.5, cp = cv.getPointAt(tt2), td = cv.getTangentAt(tt2).normalize();
+        if (o.dome && depth >= 2 && c !== 0 && cp.y < o.dome.Hc - o.dome.Rv * 0.45) continue;   // 樹冠下方不長細枝（不會有枯枝露在外面）
         var ax = new THREE.Vector3().crossVectors(td, UP); if (ax.lengthSq() < 1e-4) ax.set(1, 0, 0); ax.normalize().applyAxisAngle(td, r() * 6.283);
         var nd = td.clone().applyAxisAngle(ax, c === 0 ? 0.12 + r() * 0.2 : 0.4 + r() * 0.4), rr0 = r0 + (rEnd - r0) * tt2;
         grow2(cp, nd, len * 0.74 * (0.85 + r() * 0.3), c === 0 ? rr0 * 0.82 : rr0 * 0.62, depth + 1);
       }
     }
     // 葉片／花朵卡片（沿細枝成簇，朝外、朝光；內層較暗）
-    var card = new THREE.PlaneGeometry(1, 1), NL = Math.round((cherry ? 9000 : 11000) * Q * (o.lite ? 0.55 : 1)), offs = new Float32Array(NL * 2);
+    // dome：樹冠整理成飽滿的傘形圓頂（一團一團的葉叢沿圓頂排列；上亮下暗、黃綠色），聖殿三樓的大樹用
+    var DM = o.dome, clumps = [];
+    if (DM) {   // 分層的扁平葉片層（像參考圖一片一片疊起來）：層與層、片與片之間留空隙，背後的光圈會從縫裡透出來
+      cen = new THREE.Vector3(0, DM.Hc - DM.Rv * 0.4, 0);
+      [[-0.3, 0.92, 9, 1.35], [0.05, 0.96, 11, 1.4], [0.38, 0.8, 10, 1.4], [0.66, 0.56, 7, 1.35], [0.88, 0.28, 4, 1.3], [1.0, 0, 1, 1.3]].forEach(function (T, ti) {
+        for (var ci = 0; ci < T[2]; ci++) { var th = (ci + (ti % 2) * 0.5) / T[2] * 6.283 + (r() - 0.5) * 0.3, rr = DM.Rh * T[1] * (0.9 + r() * 0.15);
+          clumps.push([new THREE.Vector3(Math.cos(th) * rr, DM.Hc + DM.Rv * T[0] + (r() - 0.5) * 0.7, Math.sin(th) * rr), T[3] * 0.88 * (0.75 + r() * 0.4)]); }
+      });
+      // 每根樹枝末端都要接到葉子：不在任何葉片層裡的枝端，長一小叢葉子
+      var NP0 = clumps.length;
+      tips.forEach(function (tp) {
+        for (var q2 = 0; q2 < NP0; q2++) { var cq = clumps[q2], dx = (tp.x - cq[0].x) / cq[1], dy = (tp.y - cq[0].y) / (cq[1] * 0.5), dz = (tp.z - cq[0].z) / cq[1]; if (dx * dx + dy * dy + dz * dz < 1.1) return; }
+        for (var q3 = NP0; q3 < clumps.length; q3++) if (clumps[q3][0].distanceTo(tp) < 0.6) return;
+        clumps.push([tp.clone().add(new THREE.Vector3(0, 0.15, 0)), 0.65 + r() * 0.2]);
+      });
+      var cw = [], cs = 0; clumps.forEach(function (cq) { cs += cq[1] * cq[1]; cw.push(cs); });
+      var pick = function () { var x = r() * cs, lo = 0; while (cw[lo] < x) lo++; return clumps[lo]; };
+    }
+    var card = new THREE.PlaneGeometry(1, 1), NL = DM ? Math.min(19000, Math.round(2250 * Q)) : Math.round((cherry ? 9000 : 11000) * Q * (o.lite ? 0.55 : 1)), offs = new Float32Array(NL * 2);
     var OF = cherry ? [[0, 0], [0.5, 0], [0, 0.5], [0.5, 0.5]] : [[0.03, 0.47], [0.03, 0.1], [0.27, 0.62], [0.26, 0.25], [0.02, 0.72]];
     var lv = new THREE.InstancedMesh(card, cherry ? M.blossom : M.leaves, NL), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color(), out = new THREE.Vector3(), mt = new THREE.Matrix4(), base = new THREE.Vector3(X, Y, Z);
     for (var i = 0; i < NL; i++) {
-      var sp = spots[i % spots.length], pos;
-      v.set(r() - 0.5, cherry ? r() - 0.3 : (r() - 0.2) * 1.4, r() - 0.5).normalize().multiplyScalar(Math.pow(r(), 0.7) * (cherry ? 0.45 : 0.5)); pos = sp.clone().add(v);
+      var sp, pos;
+      if (DM) { var cl = pick(); v.set(r() - 0.5, r() - 0.5, r() - 0.5).normalize(); v.y *= v.y > 0 ? 0.55 : 0.32; v.multiplyScalar((0.45 + 0.55 * Math.pow(r(), 0.5)) * cl[1]); pos = cl[0].clone().add(v); }
+      else { sp = spots[i % spots.length]; v.set(r() - 0.5, cherry ? r() - 0.3 : (r() - 0.2) * 1.4, r() - 0.5).normalize().multiplyScalar(Math.pow(r(), 0.7) * (cherry ? 0.45 : 0.5)); pos = sp.clone().add(v); }
       if (cherry) { e.set(r() * 6.28, r() * 6.28, r() * 6.28); q.setFromEuler(e); }
       else { out.copy(pos).sub(cen).normalize().lerp(UP, 0.45).normalize(); mt.lookAt(pos, pos.clone().add(out), new THREE.Vector3(r() - 0.5, 1, r() - 0.5).normalize()); q.setFromRotationMatrix(mt); q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 1.2, (r() - 0.5) * 1.2, r() * 6.28))); }
       var sz = (cherry ? 0.32 + r() * 0.22 : 0.34 + r() * 0.22) * (Q < 0.5 ? 1.35 : 1) * (o.lite ? 1.3 : 1) * SC;
       var lp = pos.clone(); m4.compose(pos.multiplyScalar(SC).add(base), q, s3.set(sz, sz, sz)); lv.setMatrixAt(i, m4); pos.copy(lp).add(base);
       var lit = cherry ? 0.72 + 0.28 * Math.min(1, pos.sub(base).distanceTo(cen) / 5) : Math.min(1, Math.max(0.35, pos.sub(base).distanceTo(cen) / 4.2 * 0.9));
-      if (cherry) col.setRGB(lit, lit * 0.98, lit * 0.99); else col.setRGB(lit * (0.92 + r() * 0.16), lit * (0.95 + r() * 0.1), lit * (0.75 + r() * 0.2));
+      if (DM) { var hy = Math.min(1, Math.max(0, (pos.y - (DM.Hc - DM.Rv * 0.25)) / (DM.Rv * 1.2))), dd = Math.min(1, Math.hypot(pos.x, pos.z) / DM.Rh); var cu = Math.min(1, Math.max(0, (pos.y - cl[0].y) / (cl[1] * 0.48) * 0.5 + 0.5)); lit = (0.28 + 0.62 * hy + 0.2 * dd) * (0.22 + 1.0 * cu * cu); lit *= 2.1; col.setRGB(lit * (1.5 + r() * 0.25) * (0.72 + 0.62 * hy), lit * (1.45 + r() * 0.1), lit * (0.38 + r() * 0.12)); }
+      else if (cherry) col.setRGB(lit, lit * 0.98, lit * 0.99); else col.setRGB(lit * (0.92 + r() * 0.16), lit * (0.95 + r() * 0.1), lit * (0.75 + r() * 0.2));
       lv.setColorAt(i, col); var oo = OF[Math.floor(r() * OF.length)]; offs[i * 2] = oo[0]; offs[i * 2 + 1] = oo[1];
     }
     card.setAttribute("uvOff", new THREE.InstancedBufferAttribute(offs, 2));
@@ -630,5 +652,36 @@
       var n = Math.round(Math.PI * 2 * Rr / 2), pts = []; for (var k = 0; k <= n; k++) { var a = k / n * Math.PI * 2; pts.push([X + Math.cos(a) * Rr, Z + Math.sin(a) * Rr]); }
       self.realRail(pts, reg, h, 16);
     });
+  };
+
+  /** 弧形大階梯（貝茲曲線）：真人尺寸的台階（每階約 28 公分）、每階前緣金線、兩側鏤空護欄；物理是沿曲線的平滑坡道（可以走上走下）。
+   *  pts：四個控制點 [[x,z],...]（世界座標）；h0→h1：起點到終點高度；w：寬；slab：懸空斜板的厚度（省略＝實心到底） */
+  P.realCurveStair = function (o) {
+    var THREE = this.THREE, M = this.realMats(), self = this, b = o.pts, W = o.w;
+    function bez(t) { var u = 1 - t; return [u * u * u * b[0][0] + 3 * u * u * t * b[1][0] + 3 * u * t * t * b[2][0] + t * t * t * b[3][0], u * u * u * b[0][1] + 3 * u * u * t * b[1][1] + 3 * u * t * t * b[2][1] + t * t * t * b[3][1]]; }
+    var NS = 240, cum = [0], P0 = bez(0), pp = [P0];
+    for (var i = 1; i <= NS; i++) { var q = bez(i / NS); pp.push(q); cum.push(cum[i - 1] + Math.hypot(q[0] - pp[i - 1][0], q[1] - pp[i - 1][1])); }
+    var L = cum[NS];
+    function at(f) { var d = f * L, k = 1; while (k < NS && cum[k] < d) k++; var t = (d - cum[k - 1]) / Math.max(1e-6, cum[k] - cum[k - 1]), a = pp[k - 1], c = pp[k]; return { x: a[0] + (c[0] - a[0]) * t, z: a[1] + (c[1] - a[1]) * t, tx: c[0] - a[0], tz: c[1] - a[1] }; }
+    var n = Math.max(4, Math.round(Math.abs(o.h1 - o.h0) / 0.28)), seg = L / n, base0 = Math.min(o.h0, o.h1) - 0.6 * this.S;
+    for (var k = 0; k < n; k++) {
+      var f = (k + 0.5) / n, p = at(f), ry = Math.atan2(p.tx, p.tz), top = o.h0 + (o.h1 - o.h0) * f, bot = o.slab ? top - o.slab : base0, tl = Math.hypot(p.tx, p.tz) || 1;
+      this.box(k % 2 ? M.stepA : M.stepB, p.x, (top + bot) / 2, p.z, W, top - bot, seg + 0.03, ry, { cast: false });
+      var e = (o.h1 < o.h0 ? 1 : -1) * seg / 2;
+      this.box(M.gold, p.x + p.tx / tl * e, top + 0.005, p.z + p.tz / tl * e, W, 0.012, 0.05, ry, { cast: false });
+    }
+    // 物理：沿曲線的坡道（兩端各多延伸一點，和平台重疊）
+    var pts = [], NP = 28, s0 = at(0), s1 = at(1), l0 = Math.hypot(s0.tx, s0.tz) || 1, l1 = Math.hypot(s1.tx, s1.tz) || 1, ext = 0.8;
+    pts.push([s0.x - s0.tx / l0 * ext, s0.z - s0.tz / l0 * ext, o.h0]);
+    for (var j = 0; j <= NP; j++) { var r = at(j / NP); pts.push([r.x, r.z, o.h0 + (o.h1 - o.h0) * j / NP]); }
+    pts.push([s1.x + s1.tx / l1 * ext, s1.z + s1.tz / l1 * ext, o.h1]);
+    var reg = this.phys.addPath(pts, W - 0.4, o.tag || "curveStair");
+    this.railJobs.push(function () {
+      [-1, 1].forEach(function (sd) {
+        var rp = []; for (var j = 0; j <= NP; j++) { var r = at(j / NP), tl2 = Math.hypot(r.tx, r.tz) || 1, nx = -r.tz / tl2, nz = r.tx / tl2, off = sd * (W / 2 + 0.05); rp.push([r.x + nx * off, r.z + nz * off, o.h0 + (o.h1 - o.h0) * j / NP]); }
+        self.realRail(rp, reg, 0, 0, true);
+      });
+    });
+    return reg;
   };
 })(window);

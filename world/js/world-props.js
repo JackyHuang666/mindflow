@@ -57,6 +57,263 @@
     g.computeVertexNormals(); return g;
   }
 
+  /** 中央聖殿・設定圖版（寫實材質）：白大理石主體＋金線、藍色格紋玻璃穹頂與玻璃牆、兩翼拱廊＋陽台＋雙側大階梯＋橢圓玻璃頂、
+   *  正面兩座白色尖塔（藍玻璃塔尖）。外形依「中央聖殿四面設定圖」；只放靜態外形，動畫與碰撞沿用 palace()。 */
+  function palMats(c) {
+    if (c._palM) return c._palM;
+    var THREE = c.THREE, M = {}, cv = document.createElement("canvas"); cv.width = cv.height = 256;
+    var g = cv.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, "#d4f0ff"); gr.addColorStop(0.45, "#7cbcf2"); gr.addColorStop(1, "#2a62b8"); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    var hl = g.createLinearGradient(0, 0, 256, 256); hl.addColorStop(0.2, "rgba(255,255,255,0)"); hl.addColorStop(0.45, "rgba(255,255,255,0.35)"); hl.addColorStop(0.6, "rgba(255,255,255,0)"); g.fillStyle = hl; g.fillRect(0, 0, 256, 256);
+    function trac(g, col) {   // 金色曲線窗花（每一格：中柱＋兩道尖拱＋頂端四葉圓窗＋往兩角的捲草曲線）
+      g.strokeStyle = col; g.lineWidth = 7; g.strokeRect(0, 0, 256, 256);
+      g.lineWidth = 5; g.lineCap = "round"; g.beginPath();
+      g.moveTo(128, 256); g.lineTo(128, 150);
+      [[14, 124], [132, 242]].forEach(function (L) { var x0 = L[0], x1 = L[1], xm = (x0 + x1) / 2; g.moveTo(x0, 256); g.lineTo(x0, 160); g.quadraticCurveTo(x0, 106, xm, 92); g.quadraticCurveTo(x1, 106, x1, 160); g.lineTo(x1, 256); });
+      g.moveTo(128 + 34, 52); g.arc(128, 52, 34, 0, Math.PI * 2);
+      [[0, -15], [15, 0], [0, 15], [-15, 0]].forEach(function (q) { g.moveTo(128 + q[0] + 13, 52 + q[1]); g.arc(128 + q[0], 52 + q[1], 13, 0, Math.PI * 2); });
+      g.moveTo(96, 62); g.bezierCurveTo(60, 70, 30, 40, 6, 8); g.moveTo(160, 62); g.bezierCurveTo(196, 70, 226, 40, 250, 8);
+      g.moveTo(70, 92); g.bezierCurveTo(64, 70, 44, 66, 30, 76); g.moveTo(186, 92); g.bezierCurveTo(192, 70, 212, 66, 226, 76);
+      g.stroke();
+    }
+    trac(g, "#f6d88a");
+    var lc = document.createElement("canvas"); lc.width = lc.height = 256; var lg = lc.getContext("2d"); lg.fillStyle = "#000"; lg.fillRect(0, 0, 256, 256); trac(lg, "#fff");
+    var base = new THREE.CanvasTexture(cv); base.encoding = THREE.sRGBEncoding;
+    var lineT = new THREE.CanvasTexture(lc);
+    // 玻璃的光：窗花線條發金白光（uLine），玻璃本身由內往外透光（uInner，乘上玻璃的藍色漸層）；依時段在 applyTime 調整
+    M.glassU = { uLine: { value: new THREE.Color() }, uInner: { value: new THREE.Color() }, uWhite: { value: 0 } };
+    M.glass = function (rx, ry) {
+      var k = "g" + rx + "x" + ry; if (M[k]) return M[k];
+      var t = base.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8;
+      var lt = lineT.clone(); lt.needsUpdate = true; lt.wrapS = lt.wrapT = THREE.RepeatWrapping; lt.repeat.set(rx, ry); lt.anisotropy = 8;
+      var m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: lt, emissive: 0xffffff, color: 0x9bb8dc, roughness: 0.05, metalness: 0.3, envMapIntensity: 1.0 });
+      m.onBeforeCompile = function (sh) {
+        sh.uniforms.uLine = M.glassU.uLine; sh.uniforms.uInner = M.glassU.uInner; sh.uniforms.uWhite = M.glassU.uWhite;
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uLine; uniform vec3 uInner; uniform float uWhite;")
+          .replace("#include <emissivemap_fragment>", "float lineM = texture2D( emissiveMap, vUv ).g; vec3 paneC = mix(diffuseColor.rgb * 2.2, vec3(1.0), uWhite);\ntotalEmissiveRadiance = uLine * lineM + uInner * paneC * (1.0 - lineM * 0.6);");
+      };
+      m.customProgramCacheKey = function () { return "palGlass"; };
+      return (M[k] = m);
+    };
+    // 依時段：白天反射陽光、窗花金白光、玻璃淡淡透藍；黃昏更亮；夜晚由內部燈光照亮（玻璃藍白、白多一點；一二樓暖窗白黃光）
+    M.applyTod = function (T) {
+      var d = T.dusk || 0, n = T.night || 0, day = Math.max(0, 1 - d - n);
+      M.glassU.uLine.value.setRGB(1.0 * day + 1.05 * d + 0.95 * n, 0.9 * day + 0.92 * d + 0.98 * n, 0.62 * day + 0.7 * d + 1.0 * n).multiplyScalar(1.1 + 0.3 * n);
+      M.glassU.uInner.value.setRGB(0.1 * day + 0.2 * d + 0.42 * n, 0.42 * day + 0.6 * d + 0.66 * n, 0.75 * day + 1.0 * d + 0.95 * n); M.glassU.uWhite.value = 0.05 * d + 0.26 * n;
+      Object.keys(M).forEach(function (k) { if (/^g[0-9.]+x/.test(k)) M[k].envMapIntensity = 1.0 * day + 0.7 * d + 0.3 * n; });
+      M.warm.color.setRGB(1.35 * day + 1.55 * d + 1.75 * n, 0.95 * day + 1.05 * d + 1.42 * n, 0.5 * day + 0.55 * d + 0.7 * n);
+      if (M.door) M.door.color.setRGB(1.0 + 0.15 * d + 0.25 * n, 1.0 + 0.1 * d + 0.25 * n, 1.0 + 0.3 * n);
+    };
+    (c.todHooks || (c.todHooks = [])).push(M.applyTod);
+    M.warm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.92, 0.42), toneMapped: false });
+    var hc = document.createElement("canvas"); hc.width = hc.height = 256; var hg = hc.getContext("2d"), hgr = hg.createRadialGradient(128, 128, 0, 128, 128, 128);
+    hgr.addColorStop(0, "rgba(235,250,255,0.95)"); hgr.addColorStop(0.55, "rgba(140,210,255,0.75)"); hgr.addColorStop(0.86, "rgba(90,180,255,0.85)"); hgr.addColorStop(0.93, "rgba(230,250,255,1)"); hgr.addColorStop(1, "rgba(120,200,255,0)");
+    hg.fillStyle = hgr; hg.fillRect(0, 0, 256, 256); hg.strokeStyle = "rgba(255,255,255,0.5)"; hg.lineWidth = 1.5;
+    for (var hr = 0; hr < 3; hr++) { hg.beginPath(); hg.arc(128, 128, 96 + hr * 8, 0, Math.PI * 2); hg.stroke(); }
+    M.halo = new THREE.CanvasTexture(hc); M.halo.encoding = THREE.sRGBEncoding;
+    var dc = document.createElement("canvas"); dc.width = 64; dc.height = 128; var dg = dc.getContext("2d"), dgr = dg.createRadialGradient(32, 96, 4, 32, 80, 90);
+    dgr.addColorStop(0, "#fffbe8"); dgr.addColorStop(0.35, "#ffe08a"); dgr.addColorStop(1, "#d98a2a"); dg.fillStyle = dgr; dg.fillRect(0, 0, 64, 128);
+    M.door = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(dc), toneMapped: false }); M.door.map.encoding = THREE.sRGBEncoding;
+    // 外觀材質（設定圖版）：象牙白大理石砌塊（淡淡的石紋＋細砌縫、每塊石頭色調略有不同）、拋光金、深淺漸層的藍寶石玻璃
+    function ashlar(seed, base, vein) {
+      var N = 1024, cvA = document.createElement("canvas"); cvA.width = cvA.height = N; var ga = cvA.getContext("2d"), rr = NS.util.rng(seed);
+      ga.fillStyle = base; ga.fillRect(0, 0, N, N);
+      var rows = 8, h = N / rows;
+      for (var y = 0; y < rows; y++) { var cols = 3 + (y % 2), w = N / cols, off = y % 2 ? w / 2 : 0;
+        for (var x = -1; x <= cols; x++) { var x0 = x * w + off, l = (rr() - 0.5) * 7; ga.fillStyle = l > 0 ? "rgba(255,250,240," + (l / 40) + ")" : "rgba(120,95,60," + (-l / 60) + ")"; ga.fillRect(x0, y * h, w, h);
+          ga.fillStyle = "rgba(90,70,45,0.28)"; ga.fillRect(x0, y * h, 2, h); ga.fillStyle = "rgba(255,255,255,0.35)"; ga.fillRect(x0 + 2, y * h, 1.5, h); }
+        ga.fillStyle = "rgba(90,70,45,0.3)"; ga.fillRect(0, y * h, N, 2); ga.fillStyle = "rgba(255,255,255,0.4)"; ga.fillRect(0, y * h + 2, N, 1.5); }
+      for (var v = 0; v < 26; v++) { ga.strokeStyle = vein + (0.05 + rr() * 0.1) + ")"; ga.lineWidth = 0.6 + rr() * 1.6; ga.beginPath(); var px = rr() * N, py = rr() * N; ga.moveTo(px, py);
+        for (var t = 0; t < 12; t++) { px += (rr() - 0.4) * 70; py += (rr() - 0.5) * 50; ga.lineTo(px, py); } ga.stroke(); }
+      var tx = new THREE.CanvasTexture(cvA); tx.encoding = THREE.sRGBEncoding; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; return tx;
+    }
+    var nTex = c.realTex("stone_tiles_nor_1k.jpg", 0, 1, 1);
+    M.stone = new THREE.MeshStandardMaterial({ map: ashlar(71, "#efdcbc", "rgba(150,125,95,"), normalMap: nTex, normalScale: new THREE.Vector2(0.12, 0.12), roughness: 0.45, envMapIntensity: 0.32 });
+    M.stone2 = new THREE.MeshStandardMaterial({ map: ashlar(83, "#dcc196", "rgba(140,110,75,"), normalMap: nTex, normalScale: new THREE.Vector2(0.14, 0.14), roughness: 0.5, envMapIntensity: 0.3 });
+    // 金色雕花（可無縫重複的捲草＋花飾，白色＝有金）：貼在柱面、拱框、簷口；以 1 單位＝一張貼圖
+    var fc = document.createElement("canvas"); fc.width = fc.height = 512; var fg = fc.getContext("2d");
+    fg.fillStyle = "#000"; fg.fillRect(0, 0, 512, 512); fg.strokeStyle = "#fff"; fg.fillStyle = "#fff"; fg.lineCap = "round"; fg.lineWidth = 21;
+    for (var ox = -512; ox <= 512; ox += 512) for (var oy = -512; oy <= 512; oy += 512) {
+      fg.save(); fg.translate(ox, oy);
+      fg.beginPath(); fg.arc(256, 256, 44, 0, Math.PI * 2); fg.stroke();
+      for (var pk = 0; pk < 8; pk++) { var pa = pk / 8 * Math.PI * 2; fg.beginPath(); fg.ellipse(256 + Math.cos(pa) * 74, 256 + Math.sin(pa) * 74, 26, 11, pa, 0, Math.PI * 2); fg.fill(); }
+      fg.beginPath(); fg.arc(256, 256, 14, 0, Math.PI * 2); fg.fill();
+      [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (q) {
+        fg.beginPath(); fg.moveTo(256 + q[0] * 70, 256 + q[1] * 110); fg.bezierCurveTo(256 + q[0] * 90, 256 + q[1] * 200, 256 + q[0] * 210, 256 + q[1] * 130, 256 + q[0] * 190, 256 + q[1] * 210); fg.stroke();
+        fg.beginPath(); fg.arc(256 + q[0] * 172, 256 + q[1] * 200, 22, 0, Math.PI * 1.6); fg.stroke();
+        fg.beginPath(); fg.ellipse(256 + q[0] * 140, 256 + q[1] * 150, 20, 8, q[0] * q[1] * 0.8, 0, Math.PI * 2); fg.fill();
+      });
+      fg.beginPath(); fg.arc(0, 0, 30, 0, Math.PI * 2); fg.stroke(); fg.beginPath(); fg.arc(0, 0, 10, 0, Math.PI * 2); fg.fill();
+      fg.restore();
+    }
+    var ft = new THREE.CanvasTexture(fc); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.anisotropy = 8;
+    M.filigree = new THREE.MeshStandardMaterial({ color: 0xa8700f, metalness: 0.6, roughness: 0.28, envMapIntensity: 0.7, emissive: 0x7a4204, emissiveIntensity: 0.5, alphaMap: ft, alphaTest: 0.45, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    M.gold = new THREE.MeshStandardMaterial({ color: 0xa8700f, metalness: 0.6, roughness: 0.28, envMapIntensity: 0.7, emissive: 0x7a4204, emissiveIntensity: 0.45 });
+    return (c._palM = M);
+  }
+  function palaceV2(c, g, WK) {
+    var THREE = c.THREE, R = c.realMats(), PM = palMats(c), Gm = PM.gold, PI = Math.PI;
+    var ST = PM.stone, ST2 = PM.stone2, WA = PM.warm;
+    function bx(mat, x, y, z, w, h, d, ry, rx) {
+      var gg = new THREE.BoxGeometry(w, h, d), uv = gg.attributes.uv, dm = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+      for (var f = 0; f < 6; f++) for (var k = 0; k < 4; k++) { var i = f * 4 + k; uv.setXY(i, uv.getX(i) * dm[f][0] / 6, uv.getY(i) * dm[f][1] / 6); }
+      return g.addM(gg, mat, x, y, z, 1, 1, 1, ry || 0, rx || 0);
+    }
+    function rPath(sh, w, sp, oy) { oy = oy || 0; sh.moveTo(-w / 2, oy); sh.lineTo(-w / 2, oy + sp); sh.absarc(0, oy + sp, w / 2, PI, 0, true); sh.lineTo(w / 2, oy); sh.lineTo(-w / 2, oy); return sh; }
+    function rPanel(w, sp) { var gg = new THREE.ShapeGeometry(rPath(new THREE.Shape(), w, sp), 16), p = gg.attributes.position, uv = gg.attributes.uv, H = sp + w / 2; for (var i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + w / 2) / w, p.getY(i) / H); return gg; }
+    function rFrame(w, sp, wi, si, d) { var sh = rPath(new THREE.Shape(), w, sp); sh.holes.push(rPath(new THREE.Path(), wi, si, 0.001)); return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 16 }); }
+    function rWin(x, y, z, w, sp, mat, ry) { g.addM(rPanel(w, sp), mat, x, y, z, 1, 1, 1, ry || 0); g.addM(rFrame(w + 0.28, sp + 0.04, w, sp, 0.16), Gm, x, y, z - 0.04, 1, 1, 1, ry || 0); }
+    function pWin(x, y, z, w, sp, mat, ry) { g.addM(archPanel(THREE, w, sp), mat, x, y, z, 1, 1, 1, ry || 0); g.addM(archFrame(THREE, w + 0.28, sp + 0.04, w, sp, 0.16), Gm, x, y, z - 0.04, 1, 1, 1, ry || 0); }
+    function pinn(x, y, z, s) {                                                        // 尖頂群：藍玻璃主尖＋四座白色小尖＋金環金尖
+      g.addM(new THREE.CylinderGeometry(0.55 * s, 0.6 * s, 0.3 * s, 8), Gm, x, y + 0.15 * s, z);
+      g.addM(new THREE.ConeGeometry(0.42 * s, 3.2 * s, 8), PM.glass(3, 3), x, y + 1.9 * s, z);
+      g.addM(new THREE.ConeGeometry(0.08 * s, 0.9 * s, 6), Gm, x, y + 3.9 * s, z);
+      for (var q = 0; q < 4; q++) { var a = q / 4 * PI * 2 + PI / 4; g.addM(new THREE.ConeGeometry(0.13 * s, 1.5 * s, 6), ST, x + Math.cos(a) * 0.48 * s, y + 1.0 * s, z + Math.sin(a) * 0.48 * s); }
+    }
+    function rail(x0, x1, y, z) {
+      var L = Math.abs(x1 - x0), cx = (x0 + x1) / 2; bx(ST, cx, y + 0.9, z, L, 0.16, 0.3); g.addM(new THREE.BoxGeometry(L, 0.05, 0.32), Gm, cx, y + 1.0, z);
+      var bal = new THREE.CylinderGeometry(0.06, 0.09, 0.82, 6); for (var t = 0.22; t < L; t += 0.42) g.addM(bal, ST, Math.min(x0, x1) + t, y + 0.42, z);
+    }
+    // 台基＋一樓（全寬）
+    bx(ST2, 0, -1, -7.6, 34, 2.04, 15.7);
+    bx(ST, 0, 2.4, -8, 33, 4.8, 12);
+    g.addM(new THREE.BoxGeometry(33.2, 0.14, 0.14), Gm, 0, 4.72, -1.95);
+    // 主殿身＋穹頂（鼓座、藍玻璃拱窗帶、列柱環、格紋玻璃穹頂、金色經線、花瓣肋）
+    bx(ST, 0, 5, -9, 19, 10, 12.5);
+    g.addM(new THREE.BoxGeometry(19.4, 0.25, 12.9), Gm, 0, 10.1, -9);
+    var DY = 3;
+    g.addM(new THREE.CylinderGeometry(6.6, 6.9, 2.2 + DY, 48), ST, 0, 11.2 + DY / 2, -9);
+    g.addM(new THREE.CylinderGeometry(6.68, 6.68, DY - 0.4, 48, 1, true), PM.glass(16, 1), 0, 10.1 + 2.2 + (DY - 0.4) / 2 - 0.9, -9);
+    [10.15, 12.25 + DY].forEach(function (h) { g.addM(new THREE.TorusGeometry(6.75, 0.12, 6, 64), Gm, 0, h, -9, 1, 1, 1, 0, PI / 2); });
+    var colG = new THREE.CylinderGeometry(0.16, 0.2, 2, 8);
+    for (var ci = 0; ci < 20; ci++) { var ca = ci / 20 * PI * 2; g.addM(colG, ST, Math.cos(ca) * 7.3, 11.2 + DY, -9 + Math.sin(ca) * 7.3); }
+    g.addM(new THREE.TorusGeometry(7.3, 0.18, 6, 72), Gm, 0, 12.3 + DY, -9, 1, 1, 1, 0, PI / 2);
+    g.addM(new THREE.SphereGeometry(6.3, 48, 20, 0, PI * 2, 0, PI / 2), PM.glass(16, 5), 0, 12.2 + DY, -9, 1, 1.15, 1);
+    for (var mi = 0; mi < 16; mi++) g.addM(new THREE.TorusGeometry(6.33, 0.05, 4, 24, PI), Gm, 0, 12.2 + DY, -9, 1, 1.15, 1, mi / 16 * PI);
+    for (var pi = 0; pi < 10; pi++) {
+      var a = PI / 2 + (pi + 0.5) / 10 * PI * 2, cc = Math.cos(a), sn = Math.sin(a), front = pi === 0 || pi === 9, top = (front ? 28.5 : 20.6 + (pi % 2) * 0.8) + DY;
+      g.addM(taperTube(THREE, [[cc * 6.5, 12 + DY, -9 + sn * 6.5], [cc * 7.1, 15 + DY, -9 + sn * 7.1], [cc * 5.9, 18.6 + DY, -9 + sn * 5.9], [cc * (front ? 3.6 : 2.6), (front ? 24 : 20.2) + DY, -9 + sn * (front ? 3.6 : 2.6)], [cc * (front ? 2.4 : 0.5), top, -9 + sn * (front ? 2.4 : 0.5)]], 0.4, 0.1), ST, 0, 0, 0);
+      g.addM(taperTube(THREE, [[cc * 6.62, 12.2 + DY, -9 + sn * 6.62], [cc * 7.22, 15 + DY, -9 + sn * 7.22], [cc * 6.0, 18.6 + DY, -9 + sn * 6.0]], 0.13, 0.08, 14), Gm, 0, 0, 0);
+    }
+    g.addM(new THREE.TorusGeometry(1.4, 0.16, 6, 32), Gm, 0, 19.3 + DY, -9, 1, 1, 1, 0, PI / 2);
+    g.addM(new THREE.CylinderGeometry(0.5, 1.1, 2.4, 12), ST, 0, 20.4 + DY, -9);
+    // 中央：一樓發光大門（兩側水晶燈）→ 二樓陽台與發光拱門 → 三樓平台種一棵大樹，背後是大圓拱玻璃窗與藍色光環 → 尖拱山牆＋藍水晶徽章
+    bx(ST2, 0, 2.4, -0.85, 7.4, 4.8, 2.3);
+    g.addM(rFrame(4.3, 2.4, 3.2, 2.4, 0.5), ST, 0, 0, -0.05);
+    g.addM(rFrame(3.5, 2.42, 3.2, 2.4, 0.12), Gm, 0, 0, 0.46);
+    g.addM(rPanel(3.2, 2.4), PM.door, 0, 0, 0.32);
+    [-1, 1].forEach(function (sd) {
+      bx(ST2, sd * 3.25, 2.4, 0.45, 0.8, 4.8, 0.5);
+      g.addM(new THREE.CylinderGeometry(0.34, 0.34, 1.1, 6), R.crystal, sd * 3.25, 2.6, 0.95);
+      g.addM(new THREE.CylinderGeometry(0.42, 0.3, 0.16, 6), Gm, sd * 3.25, 3.22, 0.95); g.addM(new THREE.CylinderGeometry(0.3, 0.42, 0.16, 6), Gm, sd * 3.25, 1.98, 0.95);
+      g.addM(new THREE.ConeGeometry(0.1, 0.5, 6), Gm, sd * 3.25, 3.55, 0.95);
+    });
+    bx(ST, 0, 4.98, -0.9, 7.8, 0.36, 2.2);
+    g.addM(new THREE.BoxGeometry(7.9, 0.1, 0.1), Gm, 0, 4.78, 0.2);
+    rail(-3.7, -1.3, 5.16, 0.05); rail(1.3, 3.7, 5.16, 0.05);
+    bx(ST2, 0, 6.6, -3.0, 7.6, 3.6, 1.0);
+    g.addM(rFrame(2.9, 1.7, 2.0, 1.7, 0.3), ST, 0, 5.16, -2.5);
+    g.addM(rFrame(2.25, 1.72, 2.0, 1.7, 0.1), Gm, 0, 5.16, -2.2);
+    g.addM(rPanel(2.0, 1.7), PM.door, 0, 5.16, -2.48);
+    [-1, 1].forEach(function (sd) {
+      g.addM(new THREE.CylinderGeometry(0.22, 0.22, 0.7, 6), R.crystal, sd * 1.8, 6.6, -2.2);
+      g.addM(new THREE.CylinderGeometry(0.28, 0.2, 0.1, 6), Gm, sd * 1.8, 7.0, -2.2); g.addM(new THREE.CylinderGeometry(0.2, 0.28, 0.1, 6), Gm, sd * 1.8, 6.2, -2.2);
+    });
+    // 三樓平台（大樹種在這裡）
+    bx(ST, 0, 8.25, -0.6, 9.4, 0.36, 2.0);
+    g.addM(new THREE.BoxGeometry(9.5, 0.1, 0.1), Gm, 0, 8.08, 0.42);
+    rail(-4.6, -1.6, 8.43, 0.25); rail(1.6, 4.6, 8.43, 0.25);
+    g.addM(new THREE.CylinderGeometry(1.5, 1.6, 0.4, 24), ST2, 0, 8.63, -0.75);
+    g.addM(new THREE.TorusGeometry(1.55, 0.06, 4, 32), Gm, 0, 8.83, -0.75, 1, 1, 1, 0, PI / 2);
+    var fw = 10.4, fs = 12.6;
+    g.addM(archPanel(THREE, 9.6, 4.2), ST, 0, 8.4, -1.65);
+    g.addM(archFrame(THREE, fw, 4.2, 9.6, 4.2, 1.7), ST2, 0, 8.4, -1.6);
+    g.addM(archFrame(THREE, 9.9, 4.22, 9.6, 4.2, 0.12), Gm, 0, 8.4, 0.12);
+    g.addM(rFrame(9.4, 4.2, 8.0, 4.2, 1.7), ST2, 0, 8.4, -1.55);
+    g.addM(rFrame(8.3, 4.22, 8.0, 4.2, 0.12), Gm, 0, 8.4, 0.17);
+    g.addM(rPanel(8.0, 4.2), PM.glass(5, 5), 0, 8.4, -1.5);
+    [-2.9, 2.9].forEach(function (mx) { g.addM(new THREE.BoxGeometry(0.12, 4.2, 0.12), Gm, mx, 10.5, -1.42); });
+    var ringMat = new THREE.MeshBasicMaterial({ map: PM.halo, transparent: true, depthWrite: false, toneMapped: false });
+    c.glowables.push({ m: ringMat, base: 1, kind: "basic" });
+    var ring = new THREE.Mesh(new THREE.CircleGeometry(4.3, 64), ringMat); ring.scale.setScalar(0.86); ring.position.set(0, 12.5, -1.4); ring.userData.live = true; g.add(ring);
+    g.addM(new THREE.TorusGeometry(3.75, 0.12, 8, 64), Gm, 0, 12.5, -1.38);
+    g.addM(new THREE.OctahedronGeometry(1, 0), R.gem, 0, 17.3, 0.3, 0.75, 1.3, 0.45);
+    g.addM(new THREE.TorusGeometry(1.05, 0.1, 4, 4), Gm, 0, 17.3, 0.3, 0.75, 1.3, 1, 0, 0, PI / 4);
+    g.addM(new THREE.OctahedronGeometry(1, 0), Gm, 0, fs + fw * 0.866 + 0.9, 0.2, 0.9, 1.4, 0.4);
+    // 中央兩側高玻璃大窗（圓拱＋金框）
+    [-1, 1].forEach(function (sd) {
+      bx(ST, sd * 7.4, 12.2, -2.9, 4.2, 7.6, 0.6);
+      g.addM(new THREE.BoxGeometry(4.4, 0.2, 0.8), Gm, sd * 7.4, 16.05, -2.9);
+      rWin(sd * 7.4, 9.0, -2.58, 3.1, 3.4, PM.glass(2, 4));
+    });
+    // 扶壁柱＋尖頂群
+    [[4.4, 17], [9.6, 15.5]].forEach(function (pp) { [-1, 1].forEach(function (sd) { bx(ST2, sd * pp[0], pp[1] / 2, -1.9, 0.9, pp[1], 1.4); g.addM(new THREE.BoxGeometry(1.0, 0.16, 1.5), Gm, sd * pp[0], pp[1], -1.9); pinn(sd * pp[0], pp[1] + 0.08, -1.9, 0.9); }); });
+    [-1, 1].forEach(function (sd) {
+      var o = function (v) { return v * sd; };
+      // 一樓：暖光圓拱窗列（騎樓）＋騎樓柱
+      for (var ax = 4.6; ax < 16.2; ax += 1.45) rWin(o(ax + 0.2), 0.3, -1.96, 0.95, 2.3, WA);
+      for (var cx = 5.0; cx <= 16.4; cx += 2.85) { g.addM(new THREE.CylinderGeometry(0.2, 0.24, 4.6, 10), ST, o(cx), 2.3, -0.2); g.addM(new THREE.BoxGeometry(0.55, 0.18, 0.55), Gm, o(cx), 4.55, -0.2); }
+      // 二樓陽台＋欄杆＋兩層暖光拱窗廊＋斜玻璃雨遮
+      bx(ST, o(10.15), 4.98, -0.9, 12.7, 0.36, 2.2);
+      g.addM(new THREE.BoxGeometry(12.8, 0.1, 0.1), Gm, o(10.15), 4.78, 0.2);
+      rail(o(4.75), o(16.45), 5.16, 0.05);
+      bx(ST, o(10.15), 6.6, -8.25, 12.7, 3.6, 11.5);
+      for (var bxx = 4.5; bxx < 16.3; bxx += 1.2) rWin(o(bxx + 0.2), 5.15, -2.48, 0.78, 1.7, WA);
+      for (var gp = 5.0; gp <= 16.4; gp += 2.85) g.addM(new THREE.CylinderGeometry(0.07, 0.07, 3.8, 6), Gm, o(gp), 6.9, 0.05);
+      g.addM(new THREE.BoxGeometry(12.7, 0.22, 0.22), Gm, o(10.15), 8.75, 0.15);
+      bx(PM.glass(10, 2), o(10.15), 9.25, -1.15, 12.7, 0.1, 2.9, 0, 0.32);
+      // 外側上層：尖拱玻璃窗＋玻璃屋頂＋角塔
+      bx(ST, o(13.3), 10.4, -8.25, 6.6, 4, 10);
+      [11.2, 13.3, 15.4].forEach(function (wx) { pWin(o(wx), 8.7, -3.23, 1.4, 1.7, PM.glass(1, 3)); });
+      g.addM(new THREE.BoxGeometry(6.8, 0.22, 10.2), Gm, o(13.3), 12.45, -8.25);
+      g.addM(new THREE.ConeGeometry(1, 1, 4, 1, false, PI / 4), PM.glass(6, 2), o(13.3), 13.6, -8.25, 4.7, 2.2, 7.0);
+      g.addM(new THREE.CylinderGeometry(0.85, 0.95, 16.6, 8), ST2, o(16.4), 8.3, -2.7);
+      [5, 8.6, 12.4, 16.6].forEach(function (h) { g.addM(new THREE.TorusGeometry(0.92, 0.07, 4, 8), Gm, o(16.4), h, -2.7, 1, 1, 1, 0, PI / 2); });
+      pinn(o(16.4), 16.6, -2.7, 1.15);
+      // 8 字形雙層階梯的頂端平台：緊貼中央大門兩側的水晶燈柱、接上二樓陽台（弧形階梯本體在 palace() 用 realCurveStair 建）
+      var sw = 1.9, ZC = 1.2;
+      bx(ST, o(4.25), 4.81, ZC, 1.0, 0.7, sw);
+      g.addM(new THREE.BoxGeometry(1.0, 0.05, sw + 0.02), Gm, o(4.25), 5.17, ZC);
+      g.addM(new THREE.BoxGeometry(1.0, 0.12, 0.28), ST, o(4.25), 6.11, ZC + sw / 2 - 0.12);
+      g.addM(new THREE.BoxGeometry(1.0, 0.05, 0.3), Gm, o(4.25), 6.19, ZC + sw / 2 - 0.12);
+      g.addM(new THREE.BoxGeometry(0.4, 1.1, 0.4), ST2, o(3.9), 5.7, ZC + sw / 2 - 0.12); pinn(o(3.9), 6.25, ZC + sw / 2 - 0.12, 0.36);
+      // 後方尖塔群（頂端發光水晶沿用）
+      var bx2 = o(11.2), bz = -12.6;
+      g.addM(new THREE.CylinderGeometry(1.4, 1.6, 16, 8), ST2, bx2, 8, bz);
+      [6, 10, 14].forEach(function (h) { g.addM(new THREE.TorusGeometry(1.5, 0.1, 4, 8), Gm, bx2, h, bz, 1, 1, 1, 0, PI / 2); });
+      pinn(bx2, 16, bz, 1.7);
+    });
+    // 後立面與兩翼外側窗
+    g.addM(new THREE.CircleGeometry(2.4, 40), PM.glass(2, 2), 0, 5.5, -15.27, 1, 1, 1, PI);
+    g.addM(new THREE.TorusGeometry(2.45, 0.14, 6, 48), Gm, 0, 5.5, -15.27);
+    [-5, -3.6, 3.6, 5].forEach(function (ax) { rWin(ax, 0.6, -15.28, 1.0, 2.6, WA, PI); });
+    [-1, 1].forEach(function (sd) {
+      [7.5, 10.2, 13.3].forEach(function (ax) { rWin(sd * ax, 0.5, -14.03, 1.4, 2.3, WA, PI); rWin(sd * ax, 5.2, -14.03, 1.1, 1.8, WA, PI); });
+      [-4.5, -8, -11.5].forEach(function (az) { rWin(sd * 16.52, 0.3, az, 1.4, 2.3, WA, sd * PI / 2); rWin(sd * 16.52, 5.2, az, 1.1, 1.8, WA, sd * PI / 2); });
+    });
+    // 金色雕花：柱面、拱框、簷口飾帶（平面 UV，1 單位＝一張貼圖）
+    var FL = PM.filigree, TILE = 0.75;
+    function fPlane(x, y, z, w, h, ry) { var pg = new THREE.PlaneGeometry(w, h), u = pg.attributes.uv; for (var i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / TILE, u.getY(i) * h / TILE); g.addM(pg, FL, x, y, z, 1, 1, 1, ry || 0); }
+    function fRing(shapeFn, y, z) { var sg = new THREE.ShapeGeometry(shapeFn(), 24), u = sg.attributes.uv; for (var i = 0; i < u.count; i++) u.setXY(i, u.getX(i) / TILE, u.getY(i) / TILE); g.addM(sg, FL, 0, y, z); }
+    var ringShape = function (wo, so, wi, si) { return function () { var sh = rPath(new THREE.Shape(), wo, so); sh.holes.push(rPath(new THREE.Path(), wi, si, 0.001)); return sh; }; };
+    fRing(ringShape(9.3, 4.2, 8.45, 4.2), 8.4, 0.012);                 // 三樓大圓拱框
+    fRing(ringShape(4.22, 2.4, 3.58, 2.4), 0, 0.455);                  // 一樓大門拱框
+    fRing(ringShape(2.85, 1.7, 2.3, 1.7), 5.16, -2.195);               // 二樓拱門框
+    [-1, 1].forEach(function (sd) {
+      fPlane(sd * 4.4, 8.6, -1.19, 0.62, 15.6); fPlane(sd * 9.6, 7.9, -1.19, 0.62, 14.2);          // 扶壁柱正面
+      fPlane(sd * 3.25, 2.3, 0.705, 0.5, 3.9);                                                     // 大門兩側柱
+      fPlane(sd * 10.62, 4.98, 0.205, 11.7, 0.3); fPlane(sd * 2.55, 4.98, 0.205, 2.4, 0.3);       // 二樓陽台簷口
+      fPlane(sd * 10.15, 8.05, -2.49, 12.5, 0.55);                                                 // 二樓拱廊上方飾帶
+      fPlane(sd * 13.3, 11.95, -3.24, 6.4, 0.6);                                                   // 外側上層簷口
+      fPlane(sd * 7.4, 15.45, -2.59, 4.0, 0.7);                                                    // 中央兩側高牆頂飾帶
+      fPlane(sd * 10.15, 4.4, -1.94, 12.5, 0.45);                                                  // 一樓拱廊頂飾帶
+    });
+    g.children.forEach(function (m) {   // 擠出／平面造型的 UV 是以 1 單位為一張貼圖，改成和方塊一樣 6 單位一張（砌縫大小一致）
+      if ((m.material === ST || m.material === ST2) && /Extrude|Shape/.test(m.geometry.type)) { var u = m.geometry.attributes.uv; for (var i = 0; i < u.count; i++) u.setXY(i, u.getX(i) / 6, u.getY(i) / 6); }
+    });
+    return { ring: ring, ringMat: ringMat, fw: fw, fs: fs, ringY: 12.5, doorZ: 0.3, DZ: -9, tree: [0, 8.83, -0.75] };
+  }
+
   /** 中央聖殿（智慧殿堂）：玻璃大教堂。正面中心在 (x, y, z)，朝 +Z（rot 可轉向）。
    *  花瓣肋包覆的藍色彩繪玻璃穹頂＋水晶尖塔與光柱；尖拱正立面裡是發光的世界樹圓窗；兩側白色弧形飛扶壁；
    *  後方兩座水晶尖塔；兩翼玻璃圓頂廳；地面一道真人尺寸的發光大門與學院旗。 */
@@ -65,6 +322,8 @@
     var g = grp(this, x, y, zf, rot); g.scale.setScalar(S);                          // 地面＝區域 y 0
     var box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 16), oct = new THREE.OctahedronGeometry(1, 0);
     var WK = S > 1 ? 3 : 1, stained = this.matRepeat("stained", 3, 1), stainedDome = this.matRepeat("stained", 10, 1.4), winW = this.matRepeat("winWarm", 3 * WK, 1 * WK);
+    var v2 = !!(o.v2 && this.realMats), ring, ringMat, fw, fs;
+    if (v2) { var pv = palaceV2(this, g, WK); ring = pv.ring; ringMat = pv.ringMat; fw = pv.fw; fs = pv.fs; } else {
     // 台基與主殿身
     g.addM(box, "stoneDark", 0, -1, -7.5, 34, 2.04, 15.5);
     g.addM(box, "stone", 0, 5, -8, 19, 10, 10.5);
@@ -130,12 +389,13 @@
     // 後立面與屋頂
     g.addM(box, "stone", 0, 4.5, -13.6, 14, 9, 1.4);
     g.addM(new THREE.CircleGeometry(2.4, 40), stained, 0, 5.5, -14.32, 1, 1, 1, Math.PI);
+    }
     this.batch.addObject(g);
     g.remove(ring); ring.applyMatrix4(g.matrixWorld); this.live.add(ring);           // 圓窗有動畫，不合併
 
     // 真人尺寸的大門（不跟著放大）：尖拱門框＋發光門＋門前燈柱與學院旗
-    var gH = grp(this, x, y, zf, rot), dz0 = S > 1 ? 0 : -1.4;
-    gH.addM(archFrame(THREE, 7.6, 5.8, 5.6, 5.4, 1.4), "stone", 0, 0, dz0 - 0.2);
+    var gH = grp(this, x, y, zf, rot), dz0 = v2 ? pv.doorZ * S - 0.1 : (S > 1 ? 0 : -1.4);
+    if (!v2) gH.addM(archFrame(THREE, 7.6, 5.8, 5.6, 5.4, 1.4), "stone", 0, 0, dz0 - 0.2);
     gH.addM(archFrame(THREE, 5.9, 5.45, 5.6, 5.4, 0.2), "gold", 0, 0, dz0 + 1.22);
     var doorM = new THREE.MeshBasicMaterial({ map: this.tex.portal("gold"), transparent: true }); this.glowables.push({ m: doorM, base: 1, kind: "basic" });
     gH.addM(archPanel(THREE, 5.6, 5.4), doorM, 0, 0, dz0 + 0.3);
@@ -152,33 +412,54 @@
     [-1, 1].forEach(function (sd) { [6, 10, 14].forEach(function (lz) { var p = W(sd * 5.5, lz); self.lamp(p[0], y, p[1]); self.glowSprite(p[0], y + 2.15, p[1], 1.8, "#bff3ff", 0.55); }); });
 
     // 發光符文環、圓窗光暈、穹頂水晶尖塔、光柱與天空光環（動畫）
-    var L = function (lx, ly, lz) { var p = W(lx * S, lz * S); return [p[0], y + ly * S, p[1]]; };
-    var rr = L(0, 15.9, -8); this.runeRing(rr[0], rr[1], rr[2], 6.95 * S, 0.7 * S, "#9fefff", 0.08, false, 8 * WK);
-    var rr2 = L(0, 24.8, -8); this.runeRing(rr2[0], rr2[1], rr2[2], 1.9 * S, 0.5 * S, "#ffe39a", -0.12, false, 3 * WK);
+    var DZ = v2 ? pv.DZ : -8; var L = function (lx, ly, lz) { var p = W(lx * S, lz * S); return [p[0], y + ly * S, p[1]]; };
+    var rr = L(0, 15.9, DZ); this.runeRing(rr[0], rr[1], rr[2], 6.95 * S, 0.7 * S, "#9fefff", 0.08, false, 8 * WK);
+    var rr2 = L(0, 24.8, DZ); this.runeRing(rr2[0], rr2[1], rr2[2], 1.9 * S, 0.5 * S, "#ffe39a", -0.12, false, 3 * WK);
     [-16.2, 16.2].forEach(function (wx) { var q = L(wx, 4.2, -9.6); self.runeRing(q[0], q[1], q[2], 3.95 * S, 0.35 * S, "#9fefff", 0.1, false, 4 * WK); });
-    var rg = L(0, 9.4, 0.2); this.glowSprite(rg[0], rg[1], rg[2], 13 * S, "#9fe9ff", 0.42);
+    var rg = L(0, v2 ? pv.ringY : 9.4, v2 ? 0.1 : 0.2); this.glowSprite(rg[0], rg[1], rg[2], (v2 ? 8 : 13) * S, "#9fe9ff", v2 ? 0.3 : 0.42);
+    if (v2 && this.realTree) { var tq = L(pv.tree[0], pv.tree[1], pv.tree[2]); this.realTree({ x: tq[0], y: tq[1], z: tq[2], kind: "zelkova", seed: 2024, scale: 2.8, dome: { Hc: 7.4, Rv: 3.6, Rh: 5.6 } }); }
     var crystals = [];
-    [[0, 27.2, -8, 1.15], [-11.2, 23.4, -12.6, 0.55], [11.2, 23.4, -12.6, 0.55], [0, fs + fw * 0.866 + 0.9, 0.5, 0.42]].forEach(function (p, i) {
+    [[0, 27.2, DZ, 1.15], [-11.2, 23.4, -12.6, 0.55], [11.2, 23.4, -12.6, 0.55], [0, fs + fw * 0.866 + 0.9, 0.5, 0.42]].forEach(function (p, i) {
       var m = new THREE.Mesh(oct, self.mat("glowCyan")), q = L(p[0], p[1], p[2]); m.scale.set(p[3] * S, p[3] * (i === 0 ? 2.6 : 1.8) * S, p[3] * S); m.position.set(q[0], q[1], q[2]); self.live.add(m); crystals.push(m);
       self.glowSprite(q[0], q[1], q[2], p[3] * 6 * S, "#9fe9ff", 0.6);
     });
-    var bq = L(0, 27 + 35, -8);
+    var bq = L(0, 27 + 35, DZ);
     var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * S, 0.6 * S, 70 * S, 12, 1, true), new THREE.MeshBasicMaterial({ color: this.lin("#bdf3ff"), transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     beam.position.set(bq[0], bq[1], bq[2]); this.live.add(beam);
     var rings = [[10, "#9fe9ff", 0.12], [15, "#d9b8ff", -0.08], [21, "#ffffff", 0.05]].map(function (r, i) {
       var m = new THREE.Mesh(new THREE.TorusGeometry(r[0] * S, 0.22 * S, 6, 96), new THREE.MeshBasicMaterial({ color: self.lin(r[1]), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
-      var q = L(0, 67 + i * 1.5, -8); m.position.set(q[0], q[1], q[2]); m.rotation.x = Math.PI / 2 + r[2]; m.userData.sp = (i % 2 ? -1 : 1) * (0.06 + i * 0.03); self.live.add(m); return m;
+      var q = L(0, 67 + i * 1.5, DZ); m.position.set(q[0], q[1], q[2]); m.rotation.x = Math.PI / 2 + r[2]; m.userData.sp = (i % 2 ? -1 : 1) * (0.06 + i * 0.03); self.live.add(m); return m;
     });
-    var hq = L(0, 67, -8); this.glowSprite(hq[0], hq[1], hq[2], 26 * S, "#cfefff", 0.45);
-    var lq = L(0, 5, 3); this.light(lq[0], lq[1], lq[2], "#9fe9ff", 2.2, 22 * S);
+    var hq = L(0, 67, DZ); this.glowSprite(hq[0], hq[1], hq[2], 26 * S, "#cfefff", 0.45);
+    var lq = L(0, 5, 3); this.light(lq[0], lq[1], lq[2], v2 ? "#ffe8c4" : "#9fe9ff", v2 ? 1.1 : 2.2, 22 * S);
     this.anims.push(function (t) {
       crystals.forEach(function (m, i) { m.rotation.y = t * 0.8 + i; m.position.y += Math.sin(t * 1.5 + i) * 0.004 * S; });
       rings.forEach(function (m) { m.rotation.z = t * m.userData.sp; });
       beam.material.opacity = 0.26 + Math.sin(t * 2) * 0.06;
       ringMat.opacity = 0.9 + Math.sin(t * 1.3) * 0.1; ring.rotation.z = Math.sin(t * 0.2) * 0.02;
     });
+    if (v2) {
+      // 設定圖版：主體從一樓拱廊牆面（z −2）往後；中央門樓只到一樓高；騎樓柱；二樓陽台可以走；8 字形雙層階梯的上層（二樓 → 聖殿平台前緣）
+      var BX = function (lx, lz, w, d, b0, b1) { var p = W(lx * S, lz * S); self.phys.addBoxObstacle(p[0], p[1], w * S, d * S, rot, y + b0 * S, y + b1 * S); };
+      BX(0, -8.62, 33.2, 13.3, -3, 40);
+      BX(0, -0.5, 7.5, 3.0, -3, 4.85);
+      [-1, 1].forEach(function (sd) {
+        [5.0, 7.85, 10.7, 13.55, 16.4].forEach(function (cx) { var p = W(sd * cx * S, -0.2 * S); self.phys.addCircleObstacle(p[0], p[1], 0.3 * S, y - S, y + 4.85 * S); });
+        BX(sd * 10.62, 0.32, 11.75, 0.15, 5.0, 6.4);              // 陽台前緣欄杆（階梯頂端平台處留口）
+        BX(sd * 16.55, -0.9, 0.15, 2.4, 5.0, 6.4);
+        BX(sd * 4.25, 2.2, 1.1, 0.15, 5.0, 6.4);                  // 頂端平台前緣、內側
+        BX(sd * 3.7, 1.2, 0.15, 1.9, 5.0, 6.4);
+        var c0 = W(sd * 4.25 * S, 0.95 * S); self.phys.addRect(c0[0], c0[1], 1.0 * S, 2.4 * S, rot, y + 5.16 * S, y + 5.16 * S, "palaceLanding");
+        if (self.realCurveStair) {
+          var cp = [[4.75, 1.2], [8.0, 1.1], [11.3, 2.0], [12.2, 3.8]].map(function (q) { return W(sd * q[0] * S, q[1] * S); });
+          self.realCurveStair({ pts: cp, h0: y + 5.16 * S, h1: y, w: 1.9 * S, slab: 0.7 * S, tag: "palaceStairUp" });
+        }
+      });
+      BX(0, 0.32, 7.5, 0.15, 5.0, 6.4);
+      var cb = W(0, -0.9 * S); self.phys.addRect(cb[0], cb[1], 33 * S, 2.2 * S, rot, y + 5.16 * S, y + 5.16 * S, "palaceBalcony");
+    } else
     this.phys.addBoxObstacle(x - sn2 * 7.6 * S, zf - cs * 7.6 * S, 31 * S, 15.2 * S, rot, y - 3 * S, y + 40 * S);   // 主殿（含飛扶壁）
-    [-16.2, 16.2].forEach(function (wx) { var p = W(wx * S, -9.6 * S); self.phys.addCircleObstacle(p[0], p[1], 4.05 * S, y - 3 * S, y + 8 * S); });   // 兩翼圓頂廳
+    if (!v2) [-16.2, 16.2].forEach(function (wx) { var p = W(wx * S, -9.6 * S); self.phys.addCircleObstacle(p[0], p[1], 4.05 * S, y - 3 * S, y + 8 * S); });   // 兩翼圓頂廳
     var dd = S > 1 ? 3.4 : 1.6;                                                       // 入口感應點：發光大門前
     return { door: [x + sn2 * dd, zf + cs * dd] };
   };

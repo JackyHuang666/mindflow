@@ -77,10 +77,15 @@
       var ledge = function (x0, x1, z, h) { c.phys.addBoxObstacle((x0 + x1) / 2 * S, z * S + 0.2, (x1 - x0) * S, 0.4, 0, h * S - 0.5, h * S + 2); };
       ledge(-7.5, -5.9, -16, 1.5); ledge(-3.3, 3.3, -16, 1.5); ledge(5.9, 7.5, -16, 1.5);
       ledge(-7.5, -2.5, -19.6, 2.4); ledge(2.5, 7.5, -19.6, 2.4);
-      var pal = c.palace({ x: 0, y: 2.4, z: -23 });
+      var HALL2 = REAL && !/[?&]hall=1\b/.test(location.search);   // 設定圖版聖殿（預設；網址加 ?hall=1 可看舊版）
+      var pal = c.palace({ x: 0, y: 2.4, z: -23, v2: HALL2 });
+      if (HALL2) [-1, 1].forEach(function (sd) {   // 8 字形雙層階梯的下層：聖殿平台兩側往前伸出中段平台 → 弧形階梯往內、往前下到能量核心廣場
+        c.terrace({ x: sd * 12.5, z: -17.6, w: 9, d: 4, h: 2.4, tag: "terraceX", real: REAL });
+        if (c.realCurveStair) c.realCurveStair({ pts: [[sd * 13, -15.7], [sd * 13.4, -12.6], [sd * 11.2, -9.0], [sd * 7.4, -8.2]].map(function (q) { return [q[0] * S, q[1] * S]; }), h0: 2.4 * S, h1: 0, w: 1.9 * S, tag: "plazaStair" });
+      });
       c.label(0, 2.4 + 33, -31, "智慧殿堂", "中央聖殿", "#9fe9ff");
       c.portal({ id: "hallin", name: "智慧殿堂", sub: "整合心智、精神、策略與團隊智慧", x: pal.door[0], z: pal.door[1] + 0.4, r: 3.4 });
-      [-15, -11.5, -7.5, 7.5, 11.5, 15].forEach(function (x, i) { if (REAL) c.realCypress(x * S, 2.4 * S, -20.6 * S, 15, 2.1, 80 + i); else c.tree(x * S, 2.4 * S, -20.6 * S, 0.8 * T, "cypress", true); });
+      (HALL2 ? [] : [-15, -11.5, -7.5, 7.5, 11.5, 15]).forEach(function (x, i) { if (REAL) c.realCypress(x * S, 2.4 * S, -20.6 * S, 15, 2.1, 80 + i); else c.tree(x * S, 2.4 * S, -20.6 * S, 0.8 * T, "cypress", true); });
 
       /* ---------- 西：智慧村（水學院） ---------- */
       // 浮島放大到半徑 11.5、往西移 1.5（主殿後方留出可繞行的步道）

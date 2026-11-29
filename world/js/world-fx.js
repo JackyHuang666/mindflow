@@ -228,7 +228,7 @@
         "float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }" +
         "void main(){ vec3 c = clamp(texture2D(tDiffuse, vUv).rgb, 0.0, 1.0); float l = dot(c, vec3(0.2126, 0.7152, 0.0722));" +
         " c = clamp(mix(vec3(l), c, sat) * tint + lift * (1.0 - l), 0.0, 1.0); c = srgb(c);" +
-        " c = mix(c, c * c * (3.0 - 2.0 * c), 0.18 * sat - 0.18);" +                 // 輕微 S 曲線，接近主畫面的對比
+        " c = mix(c, c * c * (3.0 - 2.0 * c), 0.1 + 0.6 * max(sat - 1.0, 0.0));" +                 // 輕微 S 曲線，接近主畫面的對比
         " vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * vig; c += (h(vUv * 1000.0) - 0.5) * grain; gl_FragColor = vec4(c, 1.0); }"
     };
     api.dispose = function () { root.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); };

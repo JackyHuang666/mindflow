@@ -1368,6 +1368,7 @@
     this.lights.forEach(function (l) { l.intensity = l.userData.base * (0.5 + g * 0.5); });
     if (this.lampMat) { this.lampMat.opacity = Math.min(0.95, 0.12 + (g - 1) * 0.5 + 0.2); this.lampMat.size = 1.6 + g * 0.7; }
     if (this.sparkMat) this.sparkMat.opacity = Math.min(1, 0.55 + g * 0.2);
+    (this.todHooks || []).forEach(function (f) { f(T); });
   };
 
   /** 每幀動畫 */
