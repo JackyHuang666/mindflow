@@ -88,7 +88,7 @@
       var p = new THREE.Points(g, m); p.frustumCulled = false; root.add(p); return { p: p, pos: pos, g: g, m: m };
     }
     var petalTex = canvasTex(THREE, 64, 64, function (x) { x.translate(32, 32); x.rotate(0.6); x.fillStyle = "#ffd6e6"; x.beginPath(); x.ellipse(0, 0, 26, 14, 0, 0, 7); x.fill(); x.fillStyle = "#ff9fc4"; x.beginPath(); x.ellipse(-6, 0, 12, 6, 0, 0, 7); x.fill(); });
-    var petals = (function () {
+    var petals = o.petals !== true ? null : (function () {   // 空中飄落的花瓣：使用者要求移除天空中的彩色斑點（2026-11-29），預設關閉
       var src = c.pinkTrees || []; if (low || !src.length) return null;
       var n = phone ? 140 : 320, P = particles(n, petalTex, "#ffffff", 0.32, false), S = [];
       for (var i = 0; i < n; i++) { var s = src[i % src.length]; S.push({ s: s, t: R() * 8, ph: R() * 6.28 }); }
@@ -152,7 +152,7 @@
 
     /* ---------- 鏡頭光斑（太陽在畫面內、沒被擋住時出現） ---------- */
     var flare = (function () {
-      if (low) return null;
+      if (low || o.flare !== true) return null;   // 鏡頭光斑（面向太陽時的彩色光圈）：使用者要求移除（2026-11-29），預設關閉
       var oScene = new THREE.Scene(), oCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
       var ring = canvasTex(THREE, 128, 128, function (x) { var g = x.createRadialGradient(64, 64, 30, 64, 64, 62); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.8, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
       var glow = c.tex.glow(), defs = [[0, 0.55, glow, "#fff4d8", 0.9], [0.35, 0.08, glow, "#9fe0ff", 0.5], [0.6, 0.14, ring, "#ffd08a", 0.35], [0.9, 0.05, glow, "#c6a8ff", 0.5], [1.25, 0.2, ring, "#9fe9ff", 0.25], [1.6, 0.09, glow, "#ffe2a0", 0.4]];

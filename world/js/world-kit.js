@@ -1325,8 +1325,8 @@
       this.island({ x: Math.cos(ai) * di, z: Math.sin(ai) * di, r: si, h: yi, rim: 0.4, walk: false, rail: false, depth: si * 2.2, seed: 500 + q, dark: q % 2, falls: q % 3 === 0 && !this.low ? [{ a: ai + Math.PI, w: si * 0.35, len: si * 3 }] : [] });
       this.tree(Math.cos(ai) * di * S, yi * S, Math.sin(ai) * di * S, si * 0.45 * Math.max(1, S * 0.6), q % 3 ? "round" : "cypress");
     }
-    // 金色光點
-    if (!this.low) {
+    // 金色光點：使用者要求移除天空中的彩色斑點（2026-11-29），預設不產生；地圖設 sparkles: true 才有
+    if (!this.low && o.sparkles === true) {
       var nP = this.phone ? 260 : 520, pos = new Float32Array(nP * 3);
       for (var p = 0; p < nP; p++) { var ap = r() * Math.PI * 2, dp = r() * 60 * S; pos[p * 3] = Math.cos(ap) * dp; pos[p * 3 + 1] = r() * 20 * Math.max(1, S * 0.5); pos[p * 3 + 2] = (Math.sin(ap) * dp - 8 * S); }
       var pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
