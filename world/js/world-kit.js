@@ -718,11 +718,18 @@
   P.terrace = function (o) {
     var S = this.S; o = Object.assign({}, o, { x: o.x * S, z: o.z * S, w: o.w * S, d: o.d * S, h: o.h * S, thick: (o.thick || 2.6) * S });
     var self = this, reg = this.phys.addRect(o.x, o.z, o.w, o.d, o.rot || 0, o.h, o.h, o.tag);
-    this.box("stoneDark", o.x, o.h - (o.thick || 2.6) / 2 - 0.05, o.z, o.w + 0.3, o.thick || 2.6, o.d + 0.3, o.rot || 0, { cast: false });
+    var real = o.real && this.realMats, RM = real ? this.realMats() : null;      // 寫實版：白大理石擋土牆＋金邊、大理石板地面、鏤空護欄（world-real.js）
+    this.box(real ? RM.wall : "stoneDark", o.x, o.h - (o.thick || 2.6) / 2 - 0.05, o.z, o.w + 0.3, o.thick || 2.6, o.d + 0.3, o.rot || 0, { cast: false });
     var THREE = this.THREE, pl = this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
-    var mat = this.mats["road" + o.w + "x" + o.d] || (this.mats["road" + o.w + "x" + o.d] = (function () { var m = self.mat("road").clone(); m.map = self.tex.road().clone(); m.map.needsUpdate = true; m.map.repeat.set(o.w / 4, o.d / 4); return m; })());
+    var mat = real ? (this.mats["realTerr" + o.w + "x" + o.d] || (this.mats["realTerr" + o.w + "x" + o.d] = (function () { var m = RM.slab.clone(); m.map = m.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(o.w / 3, o.d / 3); return m; })()))
+      : this.mats["road" + o.w + "x" + o.d] || (this.mats["road" + o.w + "x" + o.d] = (function () { var m = self.mat("road").clone(); m.map = self.tex.road().clone(); m.map.needsUpdate = true; m.map.repeat.set(o.w / 4, o.d / 4); return m; })());
     this.put(pl, mat, o.x, o.h + 0.005, o.z, o.rot || 0, o.w, 1, o.d, { cast: false });
-    if (o.rail !== false) this.railJobs.push(function () { self.railRect(reg, o.h, o.railSkip); });
+    if (real) [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(function (e) { self.box(RM.gold, o.x + e[0] * (o.w / 2 + 0.16), o.h - 0.12, o.z + e[1] * (o.d / 2 + 0.16), e[0] ? 0.04 : o.w + 0.34, 0.06, e[1] ? 0.04 : o.d + 0.34, 0, { cast: false }); });
+    if (o.rail !== false) this.railJobs.push(function () {
+      if (!real) { self.railRect(reg, o.h, o.railSkip); return; }
+      var hw = reg.hw + 0.05, hd = reg.hd + 0.05, c0 = reg.c, s0 = reg.s, P4 = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [-hw, -hd]].map(function (q) { return [reg.x + q[0] * c0 + q[1] * s0, reg.z - q[0] * s0 + q[1] * c0]; });
+      ["n", "e", "s", "w"].forEach(function (e, i) { if (!o.railSkip || o.railSkip.indexOf(e) < 0) self.realRail([P4[i], P4[i + 1]], reg, o.h, 16); });
+    });
     return reg;
   };
   P.ramp = function (o) {   // 階梯：外觀是一階一階（每階約 28 公分，真人尺寸），物理是平滑坡道（腳不會卡住）
@@ -731,7 +738,12 @@
     var c = Math.cos(o.rot || 0), s = Math.sin(o.rot || 0), self = this;
     for (var k = 0; k < n; k++) {   // 每一階一個方塊，頂面高度＝坡道在該階中間的高度（腳和台階最多差半階）
       var lz = -o.d / 2 + (k + 0.5) * o.d / n, top = o.h0 + (o.h1 - o.h0) * (k + 0.5) / n, base = Math.min(o.h0, o.h1) - 0.6 * S;
-      this.box(k % 2 ? "stone" : "stoneDark", o.x + lz * s, (top + base) / 2, o.z + lz * c, o.w, top - base, o.d / n + 0.01, o.rot || 0, { cast: false });
+      if (o.real && this.realMats) {   // 寫實版：白大理石台階＋每階前緣一道金線
+        var RM2 = this.realMats();
+        this.box(k % 2 ? RM2.stepA : RM2.stepB, o.x + lz * s, (top + base) / 2, o.z + lz * c, o.w, top - base, o.d / n + 0.01, o.rot || 0, { cast: false });
+        var lzE = lz + (o.h1 < o.h0 ? 1 : -1) * o.d / n / 2;
+        this.box(RM2.gold, o.x + lzE * s, top + 0.005, o.z + lzE * c, o.w, 0.012, 0.05, o.rot || 0, { cast: false });
+      } else this.box(k % 2 ? "stone" : "stoneDark", o.x + lz * s, (top + base) / 2, o.z + lz * c, o.w, top - base, o.d / n + 0.01, o.rot || 0, { cast: false });
     }
     if (o.walls || (o.walls !== false && S > 1)) [-1, 1].forEach(function (sd) {   // 階梯兩側的隱形擋牆：不會從側面穿過台階
       var off = o.w / 2 + 0.2; self.phys.addBoxObstacle(o.x + sd * off * c, o.z - sd * off * s, 0.3, o.d, o.rot || 0, Math.min(o.h0, o.h1) - 1, Math.max(o.h0, o.h1));
@@ -739,7 +751,7 @@
     if (o.rail !== false) this.railJobs.push(function () {
       [-1, 1].forEach(function (sd) {
         var pts = [], hw = o.w / 2 + 0.05; for (var i = 0; i <= 6; i++) { var lz = -o.d / 2 + i * o.d / 6; pts.push([o.x + (sd * hw) * c + lz * s, o.z - (sd * hw) * s + lz * c, o.h0 + (o.h1 - o.h0) * i / 6]); }
-        self.railLine(pts, reg, true);
+        if (o.real && self.realRail) self.realRail(pts, reg, 0, 0, true); else self.railLine(pts, reg, true);
       });
     });
     return reg;

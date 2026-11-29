@@ -90,6 +90,8 @@
     M.white = new THREE.MeshStandardMaterial({ map: marble(THREE, false, N / 2, 23), color: 0xffffff, roughness: 0.28, envMapIntensity: 0.6 });
     M.white.onBeforeCompile = function (sh) { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb=mix(vec3(0.96,0.94,0.91),diffuseColor.rgb,0.5);"); };
     M.gold = this.mat("gold");
+    M.wall = M.white.clone(); M.wall.color = new THREE.Color(0xc9b9a2); M.wall.roughness = 0.45;          // 擋土牆：暖灰大理石（和白色台階、平台拉出層次）
+    M.stepA = M.white.clone(); M.stepA.color = new THREE.Color(0xeee3d3); M.stepB = M.white.clone(); M.stepB.color = new THREE.Color(0xd9cab5);
     M.inlay = M.gold.clone(); M.inlay.alphaMap = inlay(THREE); M.inlay.alphaTest = 0.5; M.inlay.polygonOffset = true; M.inlay.polygonOffsetFactor = -2;
     M.guide = new THREE.MeshBasicMaterial({ color: 0xd2c2ff, toneMapped: false });
     M.lawn = new THREE.MeshStandardMaterial({ map: this.realTex("grass_diff_1k.jpg", 1, 1, 1), normalMap: this.realTex("grass_nor_1k.jpg", 0, 1, 1), color: 0x8fbf6a, roughness: 0.95 });
@@ -184,7 +186,7 @@
   };
 
   /** 鏤空大理石護欄（一段一段沿折線放置，嵌藍水晶；遇到別的通道自動留缺口） */
-  P.realRail = function (pts, owner, h, lampEvery) {
+  P.realRail = function (pts, owner, h, lampEvery, force) {
     var THREE = this.THREE, M = this.realMats(), G = this.realGeo(), ph = this.phys, self = this, PL = 2.0;
     var panelGeo = this.geo("realPanel", function () {
       var len = PL, ph2 = 0.68, sh = new THREE.Shape(); sh.moveTo(-len / 2, 0); sh.lineTo(len / 2, 0); sh.lineTo(len / 2, ph2); sh.lineTo(-len / 2, ph2); sh.lineTo(-len / 2, 0);
@@ -195,19 +197,19 @@
     });
     var acc = 0, nextLamp = lampEvery ? lampEvery * 0.5 : 1e9, segs = 0; var hiQ = this.q === "high" || this.q === "ultra";
     for (var i = 0; i < pts.length - 1; i++) {
-      var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / PL)), yaw = Math.atan2(-dz, dx);
+      var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / PL)), yaw = Math.atan2(-dz, dx), ha = a[2] != null ? a[2] : h, hb = b[2] != null ? b[2] : h, tilt = Math.atan2(hb - ha, L);
       for (var k = 0; k < n; k++) {
         var t0 = k / n, t1 = (k + 1) / n, x0 = a[0] + dx * t0, z0 = a[1] + dz * t0, x1 = a[0] + dx * t1, z1 = a[1] + dz * t1, xm = (x0 + x1) / 2, zm = (z0 + z1) / 2, sl = L / n;
-        if (ph.covered(x0, z0, owner, 0.35) || ph.covered(x1, z1, owner, 0.35)) { segs = 0; continue; }
-        var s = sl / PL;
-        this.put(panelGeo, M.white, xm, h + 0.32, zm, yaw, s, 1, 1);
-        this.put(G.box, M.white, xm, h + 1.05, zm, yaw, sl + 0.04, 0.1, 0.3); this.put(G.box, M.white, xm, h + 0.27, zm, yaw, sl + 0.04, 0.1, 0.26);
-        this.put(G.box, M.gold, xm, h + 1.0, zm, yaw, sl + 0.04, 0.02, 0.31, { cast: false });
-        for (var q = 0; q < 4; q++) { var tq = (q + 0.5) / 4, gx = x0 + (x1 - x0) * tq, gz = z0 + (z1 - z0) * tq; this.put(G.gem, M.gem, gx, h + 0.66, gz, yaw, 1, 1, 1, { cast: false }); if (hiQ) this.put(G.gemRing, M.gold, gx, h + 0.66, gz, yaw, 1, 1, 1, { cast: false }); }
+        if (!force && (ph.covered(x0, z0, owner, 0.35) || ph.covered(x1, z1, owner, 0.35))) { segs = 0; continue; }
+        var s = sl / PL, hm = ha + (hb - ha) * (t0 + t1) / 2, h0 = ha + (hb - ha) * t0, sl2 = sl / Math.cos(tilt);
+        this.put(panelGeo, M.white, xm, hm + 0.32, zm, yaw, s / Math.cos(tilt), 1, 1, {}, 0, tilt);
+        this.put(G.box, M.white, xm, hm + 1.05, zm, yaw, sl2 + 0.04, 0.1, 0.3, {}, 0, tilt); this.put(G.box, M.white, xm, hm + 0.27, zm, yaw, sl2 + 0.04, 0.1, 0.26, {}, 0, tilt);
+        this.put(G.box, M.gold, xm, hm + 1.0, zm, yaw, sl2 + 0.04, 0.02, 0.31, { cast: false }, 0, tilt);
+        for (var q = 0; q < 4; q++) { var tq = (q + 0.5) / 4, gx = x0 + (x1 - x0) * tq, gz = z0 + (z1 - z0) * tq, gh = ha + (hb - ha) * (t0 + (t1 - t0) * tq); this.put(G.gem, M.gem, gx, gh + 0.66, gz, yaw, 1, 1, 1, { cast: false }); if (hiQ) this.put(G.gemRing, M.gold, gx, gh + 0.66, gz, yaw, 1, 1, 1, { cast: false }); }
         acc += sl; segs++;
         if (segs % 4 === 1) {
-          if (acc >= nextLamp) { nextLamp += lampEvery; this.realLamp(x0, h, z0); }
-          else { this.put(G.box, M.white, x0, h + 0.06, z0, yaw, 0.5, 0.12, 0.5); this.put(G.box, M.white, x0, h + 0.6, z0, yaw, 0.38, 1.0, 0.38); this.put(G.box, M.white, x0, h + 1.14, z0, yaw, 0.5, 0.1, 0.5); this.put(G.box, M.gold, x0, h + 1.08, z0, yaw, 0.52, 0.03, 0.52, { cast: false }); }
+          if (acc >= nextLamp) { nextLamp += lampEvery; this.realLamp(x0, h0, z0); }
+          else { this.put(G.box, M.white, x0, h0 + 0.06, z0, yaw, 0.5, 0.12, 0.5); this.put(G.box, M.white, x0, h0 + 0.6, z0, yaw, 0.38, 1.0, 0.38); this.put(G.box, M.white, x0, h0 + 1.14, z0, yaw, 0.5, 0.1, 0.5); this.put(G.box, M.gold, x0, h0 + 1.08, z0, yaw, 0.52, 0.03, 0.52, { cast: false }); }
         }
       }
     }
@@ -319,6 +321,30 @@
     this.realAdd(lv);
     if (cherry && !o.noPetals) this.realPetals(X, Y, Z, 6 * SC, Math.round(4200 * Q), r);
     return { x: X, z: Z };
+  };
+
+
+  /** 寫實義大利柏樹（細長紡錘形、深綠色密葉）：H 高度、R 最大半徑（公尺） */
+  P.realCypress = function (x, y, z, H, R, seed) {
+    var THREE = this.THREE, M = this.realMats(), r = rng(seed || 61), Q = this.realQ(), mat4 = new THREE.Matrix4().makeTranslation(x, y, z);
+    var tr = limbGeo(THREE, [new THREE.Vector3(0, -0.2, 0), new THREE.Vector3(0.05, H * 0.3, 0), new THREE.Vector3(0, H * 0.85, 0.03)], function (t) { return 0.32 * (1 - t) + 0.04; }, 8, 10, 0.1);
+    this.batch.add(tr.g, M.zelkova, mat4, {});
+    var prof = function (t) { return R * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.94)), 0.75) * (1 - t * 0.35); };
+    var core = this.geo("realCypCore", function () { var pts = []; for (var i = 0; i <= 12; i++) { var t = i / 12; pts.push(new THREE.Vector2(i === 12 ? 0 : Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.94)), 0.75) * (1 - t * 0.35) * 0.78, t)); } return new THREE.LatheGeometry(pts, 10); });
+    var cm = this.mats.realCypCore || (this.mats.realCypCore = new THREE.MeshStandardMaterial({ color: 0x1c2e14, roughness: 0.95 }));
+    this.put(core, cm, x, y + H * 0.12, z, 0, R, H * 0.88, R);
+    var card = new THREE.PlaneGeometry(1, 1), n = Math.round(4200 * Q), offs = new Float32Array(n * 2), OF = [[0.03, 0.47], [0.03, 0.1], [0.27, 0.62], [0.26, 0.25], [0.02, 0.72]];
+    var lv = new THREE.InstancedMesh(card, M.leaves, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), mt = new THREE.Matrix4(), v = new THREE.Vector3(), out = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
+    for (var i = 0; i < n; i++) {
+      var t = Math.pow(r(), 0.85), a = r() * 6.283, rr = prof(t) * (0.72 + 0.28 * Math.pow(r(), 0.4)), pos = new THREE.Vector3(Math.cos(a) * rr, H * 0.12 + t * H * 0.88, Math.sin(a) * rr);
+      out.set(Math.cos(a), 0.8, Math.sin(a)).normalize(); mt.lookAt(pos, pos.clone().add(out), UP); q.setFromRotationMatrix(mt); q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 1.4, (r() - 0.5) * 1.4, r() * 6.28)));
+      var sz = 0.42 + r() * 0.25; m4.compose(pos.add(v.set(x, y, z)), q, s3.set(sz, sz * 1.3, sz)); lv.setMatrixAt(i, m4);
+      var lit = 0.38 + 0.4 * (rr / (prof(t) + 1e-3) - 0.72) / 0.28 + 0.12 * t; col.setRGB(lit * 0.7, lit * 0.85, lit * 0.55); lv.setColorAt(i, col);
+      var oo = OF[Math.floor(r() * OF.length)]; offs[i * 2] = oo[0]; offs[i * 2 + 1] = oo[1];
+    }
+    card.setAttribute("uvOff", new THREE.InstancedBufferAttribute(offs, 2)); lv.castShadow = !this.low; lv.receiveShadow = true;
+    lv.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: M.leafA, alphaTest: 0.42 }); this.realAdd(lv);
+    this.phys.addCircleObstacle(x, z, R * 0.7, y - 0.5, y + H);
   };
 
   /** 樹下落花（地面上的櫻花瓣，浮在草尖上） */

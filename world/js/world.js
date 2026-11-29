@@ -369,7 +369,8 @@
     var sk = $("wSkip"); if (sk) sk.hidden = true;
     updateCamera(0, true, false, null); input.enabled = true;
   }
-  if (QS.get("intro") !== "0" && MAP.intro) {
+  // 進場空拍（環繞特效）：預設關閉，直接從出生點開始；網址加 ?intro=1 才播放
+  if (QS.get("intro") === "1" && MAP.intro) {
     intro = new MW.Intro(THREE, camera, MAP.intro.path, MAP.intro.dur || 11);
     d.documentElement.classList.add("intro"); input.enabled = false;
     var sk = $("wSkip"); if (sk) { sk.hidden = false; sk.onclick = function (e) { e.stopPropagation(); endIntro(); }; }
