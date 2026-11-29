@@ -50,12 +50,25 @@
       });
 
       /* ---------- 大階梯 → 聖殿平台 → 中央聖殿 ---------- */
-      c.ramp({ x: 0, z: -14.5, w: 9, d: 7, h0: 2.4, h1: 0, tag: "stairs" });
-      var terr = c.terrace({ x: 0, z: -26, w: 34, d: 16, h: 2.4, tag: "terrace" });
-      var pal = c.palace({ x: 0, y: 2.4, z: -27.2 });
-      c.label(0, 2.4 + 22, -30, "智慧殿堂", "中央聖殿", "#9fe9ff");
+      // 三段大階梯：中央階梯 → 第一平台（蓮花噴泉）→ 左右兩道側階梯 → 第二平台 → 中央階梯 → 聖殿平台
+      c.ramp({ x: 0, z: -11.55, w: 6, d: 2.1, h0: 0.7, h1: 0, tag: "stairs" });
+      c.terrace({ x: 0, z: -14.275, w: 15, d: 3.35, h: 0.7, tag: "landing1", railSkip: ["n"] });
+      [-1, 1].forEach(function (sd) { c.ramp({ x: sd * 4.6, z: -15, w: 2.6, d: 2.0, h0: 1.5, h1: 0.7, tag: "stairs2" }); });
+      c.lotusFountain({ x: 0, y: 0.7, z: -14.4, r: 1.05 });
+      [-1, 1].forEach(function (sd) { c.tree(sd * 2.2 * S, 0.7 * S, -15.4 * S, 0.8 * T, "cypress", true); });
+      var emb = new c.THREE.Mesh(new c.THREE.CircleGeometry(3.6, 48), new c.THREE.MeshBasicMaterial({ map: c.tex.emblem("sun", "#ffe39a"), transparent: true, depthWrite: false }));
+      emb.position.set(0, 0.7 * S + 4.2, -16 * S + 0.6); c.live.add(emb);                                   // 第二平台擋土牆上的金色徽章
+      c.terrace({ x: 0, z: -17.775, w: 15, d: 3.55, h: 1.5, tag: "landing2", railSkip: ["n"] });
+      c.ramp({ x: 0, z: -18.5, w: 5, d: 2.2, h0: 2.4, h1: 1.5, tag: "stairs3" });
+      var terr = c.terrace({ x: 0, z: -27.8, w: 34, d: 16.4, h: 2.4, tag: "terrace" });
+      // 平台邊緣的隱形擋牆（高的一層不能直接跳到低的一層；階梯口留空）
+      var ledge = function (x0, x1, z, h) { c.phys.addBoxObstacle((x0 + x1) / 2 * S, z * S + 0.2, (x1 - x0) * S, 0.4, 0, h * S - 0.5, h * S + 2); };
+      ledge(-7.5, -5.9, -16, 1.5); ledge(-3.3, 3.3, -16, 1.5); ledge(5.9, 7.5, -16, 1.5);
+      ledge(-7.5, -2.5, -19.6, 2.4); ledge(2.5, 7.5, -19.6, 2.4);
+      var pal = c.palace({ x: 0, y: 2.4, z: -23 });
+      c.label(0, 2.4 + 33, -31, "智慧殿堂", "中央聖殿", "#9fe9ff");
       c.portal({ id: "hallin", name: "智慧殿堂", sub: "整合心智、精神、策略與團隊智慧", x: pal.door[0], z: pal.door[1] + 0.4, r: 3.4 });
-      [-14, -10.5, -6.5, 6.5, 10.5, 14].forEach(function (x) { c.tree(x * S, 2.4 * S, -19.6 * S, 0.8 * T, "cypress", true); });
+      [-15, -11.5, -7.5, 7.5, 11.5, 15].forEach(function (x) { c.tree(x * S, 2.4 * S, -20.6 * S, 0.8 * T, "cypress", true); });
 
       /* ---------- 西：智慧村（水學院） ---------- */
       var wm = c.island({ x: -28, z: 6, r: 9.5, h: 0.4, pave: 6, depth: 16, seed: 11, lamps: 0,

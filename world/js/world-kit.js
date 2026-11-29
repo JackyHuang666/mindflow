@@ -323,6 +323,73 @@
           else { c.beginPath(); c.arc(0, -10, 44, Math.PI, 0); c.fill(); c.fillRect(-26, -10, 52, 14); c.beginPath(); c.arc(-44, -2, 26, 0, 7); c.arc(44, -2, 26, 0, 7); c.fill(); c.fillRect(-9, 0, 18, 70); }
         }, { srgb: true });
       },
+      // 彩繪玻璃（藍色漸層＋白金色鉛條、尖拱窗格、菱格、圓窗）：智慧殿堂的穹頂與長窗
+      stained: function () {
+        return canvasTex("stained", 512, 1024, function (c, W, H) {
+          var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#a9e6ff"); g.addColorStop(0.35, "#4fa6f0"); g.addColorStop(0.75, "#2a6fd0"); g.addColorStop(1, "#1d4fa8");
+          c.fillStyle = g; c.fillRect(0, 0, W, H);
+          var r = rng(71);
+          for (var i = 0; i < 160; i++) { c.globalAlpha = 0.12 + r() * 0.2; c.fillStyle = r() < 0.5 ? "#d8f6ff" : "#1a3f90"; c.fillRect((r() * 8 | 0) * 64, (r() * 16 | 0) * 64, 64, 64); }
+          c.globalAlpha = 1; c.lineCap = "round";
+          c.strokeStyle = "rgba(225,240,255,.55)"; c.lineWidth = 2;                       // 細菱格
+          for (var d = -H; d < W + H; d += 64) { c.beginPath(); c.moveTo(d, 0); c.lineTo(d + H, H); c.stroke(); c.beginPath(); c.moveTo(d, H); c.lineTo(d + H, 0); c.stroke(); }
+          c.strokeStyle = "rgba(250,252,255,.95)"; c.lineWidth = 7;                        // 主鉛條與尖拱
+          for (var x = 0; x <= W; x += 128) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+          for (var y = 0; y <= H; y += 512) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+          for (var px = 0; px < W; px += 128) for (var py = 0; py < H; py += 512) {
+            c.beginPath(); c.moveTo(px + 10, py + 500); c.lineTo(px + 10, py + 170); c.arc(px + 128 - 10, py + 170, 108, Math.PI, Math.PI * 4 / 3); c.arc(px + 10, py + 170, 108, Math.PI * 5 / 3, 0); c.lineTo(px + 118, py + 500); c.stroke();
+            c.beginPath(); c.arc(px + 64, py + 300, 30, 0, 7); c.stroke();
+          }
+          c.strokeStyle = "#f2cf7a"; c.lineWidth = 3;                                          // 金邊
+          for (var x2 = 0; x2 <= W; x2 += 128) { c.beginPath(); c.moveTo(x2 + 5, 0); c.lineTo(x2 + 5, H); c.stroke(); }
+          for (var k = 0; k < 220; k++) { c.fillStyle = "rgba(255,255,255," + (0.4 + r() * 0.6) + ")"; c.beginPath(); c.arc(r() * W, r() * H, 1 + r() * 2.5, 0, 7); c.fill(); }
+        }, { repeat: true });
+      },
+      // 正立面大尖拱的彩繪玻璃：以世界樹圓窗為中心放射的鉛條、同心弧、直向窗櫺（UV＝尖拱外框 0～1）
+      facadeGlass: function () {
+        return canvasTex("facadeglass", 1024, 1024, function (c, W, H) {
+          var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#bdeeff"); g.addColorStop(0.35, "#5ab4f4"); g.addColorStop(0.7, "#2f7ad8"); g.addColorStop(1, "#2560c0");
+          c.fillStyle = g; c.fillRect(0, 0, W, H);
+          var cx = W / 2, cy = H * (1 - 0.585), r = rng(83);
+          for (var i = 0; i < 90; i++) { var a = r() * Math.PI * 2, d = 0.3 + r() * 0.9; c.globalAlpha = 0.1 + r() * 0.18; c.fillStyle = r() < 0.6 ? "#e8fbff" : "#183c8c"; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, d * W, a, a + 0.12 + r() * 0.15); c.closePath(); c.fill(); }
+          c.globalAlpha = 1; c.strokeStyle = "rgba(250,253,255,.95)"; c.lineWidth = 6;
+          for (var k = 0; k < 28; k++) { var an = k / 28 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(an) * W * 0.27, cy + Math.sin(an) * W * 0.27); c.lineTo(cx + Math.cos(an) * W * 1.2, cy + Math.sin(an) * W * 1.2); c.stroke(); }
+          [0.34, 0.45, 0.6, 0.78].forEach(function (rr, i) { c.lineWidth = i % 2 ? 4 : 7; c.strokeStyle = i % 2 ? "#f2cf7a" : "rgba(250,253,255,.95)"; c.beginPath(); c.arc(cx, cy, W * rr, 0, 7); c.stroke(); });
+          c.strokeStyle = "rgba(250,253,255,.9)"; c.lineWidth = 9;
+          [0.12, 0.3, 0.7, 0.88].forEach(function (x) { c.beginPath(); c.moveTo(W * x, H); c.lineTo(W * x, cy + W * 0.3); c.stroke(); });
+          for (var s2 = 0; s2 < 160; s2++) { c.fillStyle = "rgba(255,255,255," + (0.4 + r() * 0.6) + ")"; c.beginPath(); c.arc(r() * W, r() * H, 1.5 + r() * 3, 0, 7); c.fill(); }
+        });
+      },
+      // 光之世界樹圓窗：同心光環＋符文刻度＋金色樹幹與綠色樹冠
+      treeRing: function () {
+        return canvasTex("treering", 1024, 1024, function (c, W, H) {
+          c.clearRect(0, 0, W, H); var cx = W / 2, cy = H / 2, r = rng(57);
+          var g = c.createRadialGradient(cx, cy, 0, cx, cy, W / 2); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(214,248,255,1)"); g.addColorStop(0.62, "rgba(92,190,255,.95)"); g.addColorStop(0.9, "rgba(40,120,230,.85)"); g.addColorStop(1, "rgba(40,120,230,0)");
+          c.fillStyle = g; c.beginPath(); c.arc(cx, cy, W / 2, 0, 7); c.fill();
+          for (var a = 0; a < 40; a++) { var an = a / 40 * Math.PI * 2; c.strokeStyle = "rgba(255,255,255,.18)"; c.lineWidth = 6; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(an) * W * 0.48, cy + Math.sin(an) * W * 0.48); c.stroke(); }
+          [0.47, 0.42, 0.33, 0.25].forEach(function (k, i) { c.strokeStyle = i % 2 ? "rgba(255,236,170,.9)" : "rgba(255,255,255,.95)"; c.lineWidth = i ? 5 : 10; c.beginPath(); c.arc(cx, cy, W * k, 0, 7); c.stroke(); });
+          c.fillStyle = "rgba(255,255,255,.9)"; for (var t = 0; t < 72; t++) { var at = t / 72 * Math.PI * 2; c.save(); c.translate(cx + Math.cos(at) * W * 0.445, cy + Math.sin(at) * W * 0.445); c.rotate(at); c.fillRect(-2, -10, 4, t % 3 ? 10 : 20); c.restore(); }
+          // 樹幹（往下散開的根）＋樹冠
+          c.fillStyle = "#d8a860"; c.beginPath(); c.moveTo(cx - 36, cy + 300); c.quadraticCurveTo(cx - 20, cy + 120, cx - 26, cy - 10); c.lineTo(cx + 26, cy - 10); c.quadraticCurveTo(cx + 20, cy + 120, cx + 36, cy + 300); c.closePath(); c.fill();
+          [[-120, 300], [-70, 310], [70, 310], [120, 300]].forEach(function (q) { c.strokeStyle = "#d8a860"; c.lineWidth = 16; c.beginPath(); c.moveTo(cx, cy + 230); c.quadraticCurveTo(cx + q[0] * 0.4, cy + 270, cx + q[0], cy + q[1]); c.stroke(); });
+          [[-90, -60], [90, -60], [-40, -110], [50, -100]].forEach(function (q) { c.strokeStyle = "#cf9c55"; c.lineWidth = 18; c.beginPath(); c.moveTo(cx, cy + 20); c.quadraticCurveTo(cx + q[0] * 0.3, cy - 20, cx + q[0], cy + q[1]); c.stroke(); });
+          for (var b = 0; b < 70; b++) { var ba = r() * Math.PI * 2, bd = Math.sqrt(r()), bx = cx + Math.cos(ba) * bd * 230, by = cy - 120 + Math.sin(ba) * bd * 120, br = 40 + r() * 46;
+            var lg = c.createRadialGradient(bx, by - br * 0.3, 0, bx, by, br); lg.addColorStop(0, r() < 0.2 ? "#f6f0a0" : "#b8ec8a"); lg.addColorStop(1, r() < 0.5 ? "#4fa24a" : "#3f8f45"); c.fillStyle = lg; c.beginPath(); c.arc(bx, by, br, 0, 7); c.fill(); }
+          for (var s2 = 0; s2 < 60; s2++) { c.fillStyle = "rgba(255,250,200," + (0.5 + r() * 0.5) + ")"; c.beginPath(); c.arc(cx + (r() - 0.5) * 520, cy - 120 + (r() - 0.5) * 300, 2 + r() * 4, 0, 7); c.fill(); }
+        });
+      },
+      // 學院旗：藍底、金邊、世界樹徽章
+      bannerTree: function () {
+        return canvasTex("bannertree", 256, 512, function (c, W, H) {
+          var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#3d7be0"); g.addColorStop(1, "#1d4aa8"); c.fillStyle = g;
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); c.lineTo(W, H - 60); c.lineTo(W / 2, H); c.lineTo(0, H - 60); c.closePath(); c.fill();
+          c.strokeStyle = "#f2cf7a"; c.lineWidth = 10; c.stroke();
+          c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 7; c.beginPath(); c.arc(W / 2, 200, 70, 0, 7); c.stroke();
+          c.fillStyle = "#ffffff"; c.fillRect(W / 2 - 6, 190, 12, 70);
+          [[0, -30, 34], [-34, -6, 26], [34, -6, 26], [-18, -38, 22], [20, -38, 22]].forEach(function (b) { c.beginPath(); c.arc(W / 2 + b[0], 200 + b[1], b[2], 0, 7); c.fill(); });
+          c.fillStyle = "#f2cf7a"; c.fillRect(30, 330, W - 60, 6); c.fillRect(50, 352, W - 100, 4);
+        });
+      },
       label: function (text, sub, tint) {
         return canvasTex("lbl-" + text + sub, 512, 160, function (c, W, H) {
           c.clearRect(0, 0, W, H);
@@ -473,6 +540,10 @@
       case "winCyan": m = glow(std({ map: t.windows("cyan"), emissiveMap: t.windows("cyan"), emissive: L("#ffffff"), emissiveIntensity: 0.5, roughness: 0.5 }), 0.5); break;
       case "winViolet": m = glow(std({ map: t.windows("violet"), emissiveMap: t.windows("violet"), emissive: L("#ffffff"), emissiveIntensity: 0.5, roughness: 0.5 }), 0.5); break;
       case "glowCyan": m = glow(basic({ color: L("#a6f0ff") }), 1); break;
+      case "facadeGlass": m = glow(std({ map: t.facadeGlass(), emissiveMap: t.facadeGlass(), emissive: L("#ffffff"), emissiveIntensity: 0.6, roughness: 0.15, metalness: 0.3 }), 0.6); break;
+      case "stained": m = glow(std({ map: t.stained(), emissiveMap: t.stained(), emissive: L("#ffffff"), emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.35 }), 0.55); break;
+      case "crystal": m = glow(new THREE.MeshPhysicalMaterial({ color: L("#9fe0ff"), metalness: 0.2, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: L("#2f9fe0"), emissiveIntensity: 0.4, reflectivity: 0.9 }), 0.4); break;
+      case "bannerTree": m = std({ map: t.bannerTree(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.7, emissive: L("#0a2470"), emissiveIntensity: 0.3 }); break;
       case "glowGold": m = glow(basic({ color: L("#ffe39a") }), 1); break;
       case "glowViolet": m = glow(basic({ color: L("#dcc2ff") }), 1); break;
       case "glowPink": m = glow(basic({ color: L("#ffd4e6") }), 1); break;
@@ -544,7 +615,7 @@
     var THREE = this.THREE, pl = this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
     var mat = this.mats["road" + o.w + "x" + o.d] || (this.mats["road" + o.w + "x" + o.d] = (function () { var m = self.mat("road").clone(); m.map = self.tex.road().clone(); m.map.needsUpdate = true; m.map.repeat.set(o.w / 4, o.d / 4); return m; })());
     this.put(pl, mat, o.x, o.h + 0.005, o.z, o.rot || 0, o.w, 1, o.d, { cast: false });
-    if (o.rail !== false) this.railJobs.push(function () { self.railRect(reg, o.h); });
+    if (o.rail !== false) this.railJobs.push(function () { self.railRect(reg, o.h, o.railSkip); });
     return reg;
   };
   P.ramp = function (o) {   // 階梯：外觀是一階一階（每階約 28 公分，真人尺寸），物理是平滑坡道（腳不會卡住）
@@ -555,6 +626,9 @@
       var lz = -o.d / 2 + (k + 0.5) * o.d / n, top = o.h0 + (o.h1 - o.h0) * (k + 0.5) / n, base = Math.min(o.h0, o.h1) - 0.6 * S;
       this.box(k % 2 ? "stone" : "stoneDark", o.x + lz * s, (top + base) / 2, o.z + lz * c, o.w, top - base, o.d / n + 0.01, o.rot || 0, { cast: false });
     }
+    if (o.walls || (o.walls !== false && S > 1)) [-1, 1].forEach(function (sd) {   // 階梯兩側的隱形擋牆：不會從側面穿過台階
+      var off = o.w / 2 + 0.2; self.phys.addBoxObstacle(o.x + sd * off * c, o.z - sd * off * s, 0.3, o.d, o.rot || 0, Math.min(o.h0, o.h1) - 1, Math.max(o.h0, o.h1));
+    });
     if (o.rail !== false) this.railJobs.push(function () {
       [-1, 1].forEach(function (sd) {
         var pts = [], hw = o.w / 2 + 0.05; for (var i = 0; i <= 6; i++) { var lz = -o.d / 2 + i * o.d / 6; pts.push([o.x + (sd * hw) * c + lz * s, o.z - (sd * hw) * s + lz * c, o.h0 + (o.h1 - o.h0) * i / 6]); }
@@ -650,10 +724,12 @@
     for (var i = 0; i <= n; i++) { var a = i / n * Math.PI * 2; pts.push([x + Math.cos(a) * R, z + Math.sin(a) * R, h]); }
     this.railLine(pts, owner, false, lamps ? Math.PI * 2 * R / lamps : 0);
   };
-  P.railRect = function (reg, h) {
-    var c = reg.c, s = reg.s, hw = reg.hw + 0.05, hd = reg.hd + 0.05, pts = [];
+  /** skip：不畫欄杆的邊（"n"＝-Z、"e"＝+X、"s"＝+Z、"w"＝-X；例如靠著上一層擋土牆的那一邊） */
+  P.railRect = function (reg, h, skip) {
+    var c = reg.c, s = reg.s, hw = reg.hw + 0.05, hd = reg.hd + 0.05, pts = [], self = this;
     [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [-hw, -hd]].forEach(function (q) { pts.push([reg.x + q[0] * c + q[1] * s, reg.z - q[0] * s + q[1] * c, h]); });
-    this.railLine(pts, reg, false, this.S > 1 ? 24 : 9);
+    if (!skip || !skip.length) { this.railLine(pts, reg, false, this.S > 1 ? 24 : 9); return; }
+    ["n", "e", "s", "w"].forEach(function (e, i) { if (skip.indexOf(e) < 0) self.railLine([pts[i], pts[i + 1]], reg, false, self.S > 1 ? 24 : 9); });
   };
 
   /* ---------------- 景物 ---------------- */

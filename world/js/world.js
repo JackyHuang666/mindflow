@@ -148,6 +148,13 @@
           // 遠處（雲海、天空背景）的深度精度不夠，會出現假的條紋陰影：只在 70 公尺內做環境光遮蔽，越遠越淡
           ssao.ssaoMaterial.fragmentShader = ssao.ssaoMaterial.fragmentShader.replace("gl_FragColor = vec4( vec3( 1.0 - occlusion ), 1.0 );", "gl_FragColor = vec4( vec3( 1.0 - occlusion * (1.0 - smoothstep( 35.0, 70.0, -viewZ )) ), 1.0 );");
           ssao.ssaoMaterial.needsUpdate = true;
+          // 算法線時不畫透明物件（光暈、雲片、粒子、玻璃）：不然會在它們後面多出方形的陰影
+          (function () { var ro = ssao.renderOverride.bind(ssao), list = [], tList = -1;
+            ssao.renderOverride = function (r, mat, tgt, cc, ca) {
+              if (mat !== ssao.normalMaterial) return ro(r, mat, tgt, cc, ca);
+              if (performance.now() - tList > 4000) { tList = performance.now(); list = []; scene.traverse(function (o) { if ((o.isSprite || o.isPoints || (o.isMesh && o.material && o.material.transparent)) && o.visible) list.push(o); }); }
+              list.forEach(function (o) { o.userData._v = o.visible; o.visible = false; }); ro(r, mat, tgt, cc, ca); list.forEach(function (o) { o.visible = o.userData._v; });
+            }; })();
           // 螢幕光束 → 景深
           god = new THREE.ShaderPass(FX.godRaysShader); comp.addPass(god);
           bokeh = new THREE.BokehPass(scene, camera, { focus: 7, aperture: 0.00002, maxblur: 0.0028, width: W, height: H }); comp.addPass(bokeh);
