@@ -378,6 +378,18 @@
           for (var s2 = 0; s2 < 60; s2++) { c.fillStyle = "rgba(255,250,200," + (0.5 + r() * 0.5) + ")"; c.beginPath(); c.arc(cx + (r() - 0.5) * 520, cy - 120 + (r() - 0.5) * 300, 2 + r() * 4, 0, 7); c.fill(); }
         });
       },
+      // 養生村旗：藍底、金邊、白色蓮花
+      bannerLotus: function () {
+        return canvasTex("bannerlotus", 256, 512, function (c, W, H) {
+          var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#4a86e6"); g.addColorStop(1, "#2251b0"); c.fillStyle = g;
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); c.lineTo(W, H - 60); c.lineTo(W / 2, H); c.lineTo(0, H - 60); c.closePath(); c.fill();
+          c.strokeStyle = "#f2cf7a"; c.lineWidth = 10; c.stroke();
+          c.save(); c.translate(W / 2, 230); c.fillStyle = "rgba(255,255,255,.95)";
+          [[-1.05, 0.8], [-0.5, 0.95], [0, 1], [0.5, 0.95], [1.05, 0.8]].forEach(function (p) { c.save(); c.rotate(p[0] * 0.7); c.beginPath(); c.moveTo(0, 20); c.quadraticCurveTo(38 * p[1], -40, 0, -100 * p[1]); c.quadraticCurveTo(-38 * p[1], -40, 0, 20); c.fill(); c.restore(); });
+          c.fillRect(-60, 26, 120, 6); c.restore();
+          c.fillStyle = "#f2cf7a"; c.fillRect(30, 330, W - 60, 6); c.fillRect(50, 352, W - 100, 4);
+        });
+      },
       // 學院旗：藍底、金邊、世界樹徽章
       bannerTree: function () {
         return canvasTex("bannertree", 256, 512, function (c, W, H) {
@@ -543,6 +555,7 @@
       case "facadeGlass": m = glow(std({ map: t.facadeGlass(), emissiveMap: t.facadeGlass(), emissive: L("#ffffff"), emissiveIntensity: 0.6, roughness: 0.15, metalness: 0.3 }), 0.6); break;
       case "stained": m = glow(std({ map: t.stained(), emissiveMap: t.stained(), emissive: L("#ffffff"), emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.35 }), 0.55); break;
       case "crystal": m = glow(new THREE.MeshPhysicalMaterial({ color: L("#9fe0ff"), metalness: 0.2, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: L("#2f9fe0"), emissiveIntensity: 0.4, reflectivity: 0.9 }), 0.4); break;
+      case "bannerLotus": m = std({ map: t.bannerLotus(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.7, emissive: L("#0a2470"), emissiveIntensity: 0.3 }); break;
       case "bannerTree": m = std({ map: t.bannerTree(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.7, emissive: L("#0a2470"), emissiveIntensity: 0.3 }); break;
       case "glowGold": m = glow(basic({ color: L("#ffe39a") }), 1); break;
       case "glowViolet": m = glow(basic({ color: L("#dcc2ff") }), 1); break;

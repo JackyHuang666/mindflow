@@ -80,13 +80,13 @@
       c.portal({ id: "mind", name: "智慧村", sub: "認知覺醒・水學院", x: mind.door[0], z: mind.door[1], r: 3.4 });
 
       /* ---------- 西北：養生村（地學院） ---------- */
+      // 玻璃溫室圓頂殿（兩層白色拱廊）＋前方蓮花倒影池＋北側金頂涼亭＋南側玻璃長廊溫室；島緣多道瀑布
       var lf = c.island({ x: -34, z: -26, r: 9.5, h: 3.2, pave: 6.5, depth: 18, seed: 13,
-        falls: [{ a: PI, w: 4, len: 24 }, { a: PI * 0.75, w: 3, len: 20 }, { a: PI * 1.3, w: 3.5, len: 22 }] });
+        falls: [{ a: PI, w: 4, len: 24 }, { a: PI * 0.75, w: 3, len: 20 }, { a: PI * 1.3, w: 3.5, len: 22 }, { a: PI * 0.55, w: 3, len: 22 }, { a: PI * 1.5, w: 4, len: 26 }, { a: PI * 1.15, w: 2.4, len: 18 }] });
       c.bridge({ pts: [[-16, -24, 2.4], [-20.6, -24.6, 2.8], [-25.6, -25, 3.2]], w: 3.6, lampEvery: 5 });
-      var life = c.glassDome({ x: -38.6, y: 3.2, z: -27, r: 4.6, rot: PI / 2, inner: "#c9ffd6" });
-      c.glassDome({ x: -35.6, y: 3.2, z: -20.2, r: 2.3, rot: PI * 0.75, drumH: 1.6 });
-      c.lotusFountain({ x: -31.5, y: 3.2, z: -32, r: 2 });
-      c.label(-38.6, 3.2 + 11, -27, "養生村・地學院", "覺察之門", "#c9ffb0");
+      var life = c.wellnessHall({ x: -39.2, y: 3.2, z: -26.2, rot: PI / 2 });
+      c.lotusPool({ x: -29.8, y: 3.2, z: -26.2, r: 1.75 });
+      c.label(-39.2, 3.2 + 12.5, -26.2, "養生村・地學院", "覺察之門", "#c9ffb0");
       c.portal({ id: "gate", name: "養生村", sub: "覺察之門・地學院", x: life.door[0], z: life.door[1], r: 3.4 });
 
       /* ---------- 東：共創村（風學院，紫色圓頂） ---------- */
@@ -124,7 +124,7 @@
       /* ---------- 花草樹木（村莊內的樹有碰撞；中央浮島外圍只是景觀） ---------- */
       var vil = [
         [wm, -28, 6, 9.5, 0.4, ["round", "round", "cypress", "bush", "flowers"], [[-19.4, 5.3, mind.door[0] / S, mind.door[1] / S]], "flower"],
-        [lf, -34, -26, 9.5, 3.2, ["round", "pink", "bush", "flowers"], [[-25.6, -25, life.door[0] / S, life.door[1] / S]], "pink"],
+        [lf, -34, -26, 9.5, 3.2, ["round", "pink", "bush", "flowers"], [[-25.6, -25, -29.8, -28.6], [-29.8, -28.6, life.door[0] / S, life.door[1] / S], [-25.6, -25, -29.8, -23.8], [-29.8, -23.8, life.door[0] / S, life.door[1] / S]], "pink"],
         [co, 28, 4, 8.5, 0.4, ["round", "cypress", "bush", "flowers"], [[20.5, 3.8, chess.door[0] / S, chess.door[1] / S]], "flower"],
         [mt, 32, -20, 9, 2.4, ["round", "gold", "bush"], [[24, -21, mentor.door[0] / S, mentor.door[1] / S], [24, -21, 26.4, -28]], "pink"],
         [wt, 32, -45, 9.5, 4, ["bush", "flowers"], [[27.6, -37.8, tree.door[0] / S, tree.door[1] / S]], "flower"],
