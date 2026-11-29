@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261129-125614"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261129-143338"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=4"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -5845,7 +5845,14 @@
     P.blur = program(FULL_V, BLUR_F, ["uTex", "uDir"]);
     P.comp = program(FULL_V, COMP_F, ["uTime", "uDusk", "uNight", "uScene", "uBloom", "uBloomK", "uGrade", "uBright", "uContrast", "uSat", "uSunScr", "uFlare", "uRes"]);
   }
-  try { makeProgs(); } catch (e) { console.error(e); return fallback("<b>這台電腦的顯示卡無法執行 3D 特效</b>，先以靜態畫面顯示。<br>（技術訊息：" + String(e.message).slice(0, 160).replace(/</g, "&lt;") + "）"); }
+  try { makeProgs(); } catch (e) {
+    console.error(e);
+    if (window.MFDiag) MFDiag.log("gl-lost", "主畫面 3D 無法建立：" + (gl.isContextLost() ? "顯示卡沒有回應" : String(e.message || "").slice(0, 120)), { where: "main:init" });
+    // 訊息空白或 3D 一建立就被收回：通常是顯示卡驅動剛當掉重置，Chrome 暫時停用 3D（v127）
+    if (gl.isContextLost() || !String(e.message || "").trim())
+      return fallback("<b>顯示卡暫時沒有回應，先以靜態畫面顯示。</b><br>請把瀏覽器<b>所有視窗都關掉後重新開啟</b>（或重新開機），3D 畫面就會恢復。<br>如果還是不行：到瀏覽器「設定 → 系統」確認已開啟「使用圖形加速功能」。");
+    return fallback("<b>這台電腦的顯示卡無法執行 3D 特效</b>，先以靜態畫面顯示。<br>（技術訊息：" + String(e.message).slice(0, 160).replace(/</g, "&lt;") + "）");
+  }
 
   function buffer(data, usage) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage || gl.STATIC_DRAW); return b; }
   var enabledAttribs = [];
@@ -5900,7 +5907,7 @@
           try {
             var cv = document.createElement("canvas"); cv.width = sz[0]; cv.height = sz[1];
             var cx = cv.getContext("2d"); cx.imageSmoothingQuality = "high"; cx.drawImage(im, 0, 0, cv.width, cv.height);
-            while (gl.getError() !== gl.NO_ERROR) {}
+            for (var ge = 0; ge < 16 && gl.getError() !== gl.NO_ERROR; ge++) {}   // 有上限：顯示卡異常時不會卡死整頁（v127）
             var tx = texFrom(cv, true);
             if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) { gl.deleteTexture(tx); throw new Error("texture upload failed"); }
             sc.tex = tx; sc.tw = cv.width; sc.th = cv.height; ok = true;
