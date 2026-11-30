@@ -1230,12 +1230,12 @@
     this.anims.push(function (t) { seaT.offset.set(t * 0.0015, t * 0.0008); });
     // 多層天空：高空卷雲層（緩慢旋轉的半透明穹頂）
     if (!this.low) {
-      var cc = document.createElement("canvas"); cc.width = 1024; cc.height = 256; var cx2 = cc.getContext("2d"), cr = rng(88);
+      var cc = document.createElement("canvas"); cc.width = 1024; cc.height = 256; var cx2 = cc.getContext("2d"), cr = rng(88); cx2.fillStyle = "#000"; cx2.fillRect(0, 0, 1024, 256);   // 不透明黑底＋白雲＝透明度遮罩（iPhone 對近乎透明的像素會存成亂色，加上調色後變成天空中的彩色斑點）
       for (var ci = 0; ci < 260; ci++) { var px = cr() * 1024, py = 30 + Math.pow(cr(), 1.6) * 200, lw = 40 + cr() * 160, g2 = cx2.createRadialGradient(px, py, 0, px, py, lw);
         g2.addColorStop(0, "rgba(255,255,255," + (0.12 + cr() * 0.22) + ")"); g2.addColorStop(1, "rgba(255,255,255,0)"); cx2.save(); cx2.translate(px, py); cx2.scale(1, 0.12 + cr() * 0.1); cx2.translate(-px, -py); cx2.fillStyle = g2; cx2.fillRect(px - lw, py - lw, lw * 2, lw * 2);
         [-1024, 1024].forEach(function (o) { cx2.save(); cx2.translate(o, 0); cx2.fillRect(px - lw, py - lw, lw * 2, lw * 2); cx2.restore(); }); cx2.restore(); }
-      var ct = new THREE.CanvasTexture(cc); ct.wrapS = THREE.RepeatWrapping; ct.encoding = THREE.sRGBEncoding;
-      var cirrus = new THREE.Mesh(new THREE.SphereGeometry(660, 48, 12, 0, Math.PI * 2, 0.1, Math.PI * 0.42), new THREE.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false, opacity: 0.9 }));
+      var ct = new THREE.CanvasTexture(cc); ct.wrapS = THREE.RepeatWrapping;
+      var cirrus = new THREE.Mesh(new THREE.SphereGeometry(660, 48, 12, 0, Math.PI * 2, 0.1, Math.PI * 0.42), new THREE.MeshBasicMaterial({ color: 0xffffff, alphaMap: ct, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false, opacity: 0.9 }));
       cirrus.renderOrder = -9; envG.add(cirrus); this.cirrus = cirrus;
       this.anims.push(function (t) { cirrus.rotation.y = t * 0.004; });
     }
