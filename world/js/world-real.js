@@ -264,7 +264,7 @@
   P.realTree = function (o) {
     LQ = this.low || this.phone ? 0.55 : 1;
     var THREE = this.THREE, M = this.realMats(), self = this, r = rng(o.seed || 7), X = o.x, Y = o.y || 0, Z = o.z, K = o.kind || "zelkova", cherry = K === "cherry";
-    var SC = o.scale || 1, bark = cherry ? M.sakura : o.dome ? (M.zelkovaWarm || (M.zelkovaWarm = (function () { var m = M.zelkova.clone(); m.color = new THREE.Color(0xb98a5c); return m; })())) : M.zelkova, Q = this.realQ() * SC * SC, maxD = o.dome ? 4 : this.low || this.phone || o.lite || (o.scale || 1) < 0.8 ? 4 : 5, spots = [], tips = [], UP = new THREE.Vector3(0, 1, 0), mat4 = new THREE.Matrix4();
+    var SC = o.scale || 1, bark = cherry ? M.sakura : o.dome ? (M.zelkovaWarm || (M.zelkovaWarm = (function () { var m = M.zelkova.clone(); m.color = new THREE.Color(0xb98a5c); return m; })())) : M.zelkova, Q = this.realQ() * SC * SC, maxD = o.dome ? 4 : o.small ? 4 : this.low || this.phone || o.lite || (o.scale || 1) < 0.8 ? 4 : 5, spots = [], tips = [], UP = new THREE.Vector3(0, 1, 0), mat4 = new THREE.Matrix4();
     function add(res) { mat4.makeScale(SC, SC, SC).setPosition(X, Y, Z); self.batch.add(res.g, bark, mat4, {}); return res.cv; }
     function grow(p0, dir, len, r0, depth) {
       var pts = [p0.clone()], d = dir.clone(), p = p0.clone(), NSg = 4;
@@ -299,7 +299,7 @@
         // 主枝從每股樹幹頂端開始（逐層分岔，depth 1 起算）
         growFrom(top.clone().add(new THREE.Vector3(0, -0.35, 0)), dir, 3.6 * 0.85 * (0.85 + r() * 0.3), 0.3);
       }
-      var NRt = o.lite ? 8 : 12;
+      var NRt = o.small ? 5 : o.lite ? 8 : 12;
       for (k = 0; k < NRt; k++) {
         var ra2 = k / NRt * 6.283 + 0.3 + r() * 0.3, R0 = 0.55 + r() * 0.25, ln = 3.2 + r() * 1.4, RK = o.dome ? 0.34 : 1;
         var RK0 = RK; while (RK > 0.2 && this.realOnPave(X + Math.cos(ra2 + 0.25) * (R0 + ln * RK) * SC, Z + Math.sin(ra2 + 0.25) * (R0 + ln * RK) * SC, 0.3)) RK *= 0.75;   // 樹根不伸到步道上
@@ -345,7 +345,7 @@
       var cw = [], cs = 0; clumps.forEach(function (cq) { cs += cq[1] * cq[1]; cw.push(cs); });
       var pick = function () { var x = r() * cs, lo = 0; while (cw[lo] < x) lo++; return clumps[lo]; };
     }
-    var card = new THREE.PlaneGeometry(1, 1), NL = DM ? Math.min(19000, Math.round(2250 * Q)) : Math.round((cherry ? 9000 : 11000) * Q * (o.lite ? 0.55 : 1)), offs = new Float32Array(NL * 2);
+    var card = new THREE.PlaneGeometry(1, 1), NL = DM ? Math.min(19000, Math.round(2250 * Q)) : (o.small ? Math.min(this.phone || this.low ? 1400 : 2600, Math.round((cherry ? 9000 : 11000) * Q * (this.phone || this.low ? 0.42 : 0.6))) : Math.round((cherry ? 9000 : 11000) * Q * (o.lite ? 0.55 : 1))), offs = new Float32Array(NL * 2);
     var OF = cherry ? [[0, 0], [0.5, 0], [0, 0.5], [0.5, 0.5]] : [[0.03, 0.47], [0.03, 0.1], [0.27, 0.62], [0.26, 0.25], [0.02, 0.72]];
     var lv = new THREE.InstancedMesh(card, cherry ? M.blossom : M.leaves, NL), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color(), out = new THREE.Vector3(), mt = new THREE.Matrix4(), base = new THREE.Vector3(X, Y, Z);
     for (var i = 0; i < NL; i++) {
@@ -361,11 +361,30 @@
       else if (cherry) col.setRGB(lit, lit * 0.98, lit * 0.99); else col.setRGB(lit * (0.92 + r() * 0.16), lit * (0.95 + r() * 0.1), lit * (0.75 + r() * 0.2));
       lv.setColorAt(i, col); var oo = OF[Math.floor(r() * OF.length)]; offs[i * 2] = oo[0]; offs[i * 2 + 1] = oo[1];
     }
+    if (o.small) {   // 散布的小樹：葉片先收進共用池，全部建好後每種樹合成一個 InstancedMesh（一棵樹一個 draw call 太多，手機會掉幀）
+      var self2 = this, key = cherry ? "c" : "z", pool = this._leafPool || (this._leafPool = {});
+      if (!pool.c && !pool.z) (this.lateJobs || (this.lateJobs = [])).push(function () {
+        Object.keys(self2._leafPool).forEach(function (k) {
+          var P2 = self2._leafPool[k], tot = P2.n; if (!tot) return;
+          var mats = new Float32Array(tot * 16), cols = new Float32Array(tot * 3), of2 = new Float32Array(tot * 2), at = 0;
+          P2.parts.forEach(function (pt) { mats.set(pt[0], at * 16); cols.set(pt[1], at * 3); of2.set(pt[2], at * 2); at += pt[0].length / 16; });
+          var cd = new THREE.PlaneGeometry(1, 1); cd.setAttribute("uvOff", new THREE.InstancedBufferAttribute(of2, 2));
+          var big = new THREE.InstancedMesh(cd, k === "c" ? M.blossom : M.leaves, tot); big.instanceMatrix.array.set(mats); big.instanceMatrix.needsUpdate = true; big.instanceColor = new THREE.InstancedBufferAttribute(cols, 3);
+          big.castShadow = !self2.low; big.receiveShadow = true;
+          big.customDepthMaterial = new THREE.MeshDepthMaterial(k === "c" ? { depthPacking: THREE.RGBADepthPacking, map: M.blossomTex, alphaTest: 0.22 } : { depthPacking: THREE.RGBADepthPacking, alphaMap: M.leafA, alphaTest: 0.42 });
+          self2.realAdd(big);
+          if (self2.phone || self2.low) [big.instanceMatrix, big.instanceColor, cd.attributes.uvOff, big.geometry.attributes.uvOff].forEach(function (at) { if (at && at.onUpload) at.onUpload(function () { this.array = null; w.__mfArraysFreed = true; }); });   // 上傳後丟掉 JS 副本
+        });
+        self2._leafPool = {};
+      });
+      var PP = pool[key] || (pool[key] = { n: 0, parts: [] }); PP.parts.push([lv.instanceMatrix.array, lv.instanceColor.array, offs]); PP.n += NL;
+      card.dispose(); return { x: X, z: Z };
+    }
     card.setAttribute("uvOff", new THREE.InstancedBufferAttribute(offs, 2));
     lv.castShadow = !this.low; lv.receiveShadow = true;
     lv.customDepthMaterial = new THREE.MeshDepthMaterial(cherry ? { depthPacking: THREE.RGBADepthPacking, map: M.blossomTex, alphaTest: 0.22 } : { depthPacking: THREE.RGBADepthPacking, alphaMap: M.leafA, alphaTest: 0.42 });
     this.realAdd(lv);
-    if (cherry && !o.noPetals) this.realPetals(X, Y, Z, 6 * SC, Math.round((o.lite ? 1500 : 4200) * Q), r);
+    if (cherry && !o.noPetals && !o.small) this.realPetals(X, Y, Z, 6 * SC, Math.round((o.lite ? 1500 : 4200) * Q), r);
     return { x: X, z: Z };
   };
 
@@ -715,5 +734,25 @@
       });
     });
     return reg;
+  };
+
+  /** 舊的卡通樹、卡通灌木全部換成寫實版（11-30 使用者要求）：c.tree / c.bush 在寫實模式（c.realMode）改走 realTree／realCypress／realBush。
+   *  金葉盆景（kind "gold"）保留原樣。散布的樹用精簡版（small：分枝少一層、葉量 0.4、不落花）；灌木先收集起來，最後合成一個 InstancedMesh（省 draw call）。 */
+  var cartoonTree = P.tree, cartoonBush = P.bush;
+  P.tree = function (x, y, z, s, kind, solid, lite) {
+    if (!this.realMode || kind === "gold") return cartoonTree.apply(this, arguments);
+    s = s || 1; kind = kind || "round";
+    this._rtN = (this._rtN || 0) + 1;
+    if (kind === "cypress") { this.realCypress(x, y, z, 5.2 * s, 0.7 * s, 500 + this._rtN); return; }
+    this.realTree({ x: x, y: y, z: z, kind: kind === "pink" ? "cherry" : "zelkova", seed: 3000 + this._rtN * 13, scale: 0.52 * s, lite: true, small: true });
+    if (kind === "pink") (this.pinkTrees || (this.pinkTrees = [])).push([x, y + 2.3 * s, z, s]);
+  };
+  P.bush = function (x, y, z, s) {
+    if (!this.realMode) return cartoonBush.apply(this, arguments);
+    var self = this;
+    if (!this._rbQ) { this._rbQ = []; (this.lateJobs || (this.lateJobs = [])).push(function () { var Q = self.realQ(), byY = {}; self._rbQ.forEach(function (b) { var k = Math.round(b[3] * 2); (byY[k] = byY[k] || []).push(b); });
+      Object.keys(byY).forEach(function (k) { var L = byY[k], n = Math.min(60000, Math.round(L.reduce(function (a, b) { return a + b[2] * b[2]; }, 0) * (self.phone || self.low ? 380 : 520) * Q)); if (n > 0) self.realBush(L.map(function (b) { return [b[0], b[1], b[2]]; }), L[0][3], n, rng(900 + (+k)), 2.0); });
+      self._rbQ = []; }); }
+    this._rbQ.push([x, z, 0.85 * s, y]);
   };
 })(window);

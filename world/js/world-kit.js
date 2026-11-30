@@ -1384,6 +1384,7 @@
   /** 地圖建完後呼叫：產生欄杆、合併靜態網格 */
   P.finish = function () {
     this.railJobs.forEach(function (f) { f(); }); this.railJobs = [];
+    (this.lateJobs || []).forEach(function (f) { f(); }); this.lateJobs = [];   // 最後才跑（例如把散布的寫實樹葉、灌木合成一個 InstancedMesh）
     this._lampGlows();
     this.grassField();
     this.meshes = this.batch.build(this.root, this.phone || this.low);

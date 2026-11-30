@@ -22,6 +22,7 @@
     // 進場空拍：[鏡頭 x, y, z, 看向 x, y, z]；最後一點＝玩家身後的跟隨鏡頭位置（銜接不跳動）
     intro: { dur: 14, path: [[-390.0,290.0,480.0,0.0,40.0,-100.0],[-150.0,210.0,290.0,0.0,40.0,-90.0],[130.0,170.0,130.0,-20.0,60.0,-150.0],[220.0,140.0,-60.0,160.0,70.0,-225.0],[60.0,100.0,0.0,0.0,50.0,-150.0],[10.0,20.0,165.0,0.0,10.0,100.0],[0.0,3.15,171.1,0.0,1.17,168.0]] },
     build: function (c) {
+      c.realMode = !!c.realPlaza;   // 寫實模式：c.tree / c.bush 改用寫實樹與灌木
       var PI = Math.PI;
       c.environment({ seed: 77, seaY: -32 });
 
@@ -165,7 +166,7 @@
         c.scatter({ x: v[1], z: v[2], rMin: v[3] * 0.3, rMax: v[3] - 0.6, y: v[4], count: 40, kinds: v[7] === "pink" ? ["litePink", "liteRound", "bush", "flowers"] : ["liteRound", "liteRound", "bush", "flowers"], keep: v[6].map(function (k) { return k.concat([2.8]); }), owner: v[0], avoidWalk: false, solid: true, pad: 0.9, flower: v[7], seed: 200 + i });
       });
       c.scatter({ x: 0, z: -12, rMin: 4, rMax: 19, sz: 1.35, y: -0.25, count: 150, kinds: ["round", "round", "pink", "cypress", "bush", "bush", "flowers"], avoidWalk: true, pad: 1.4, seed: 7 });
-      c.scatter({ x: 0, z: -12, rMin: 6, rMax: 19.5, sz: 1.35, y: -0.25, count: 420, kinds: ["liteRound", "liteRound", "litePink", "bush", "bush"], avoidWalk: true, pad: 1.0, seed: 8 });   // 茂密的花園
+      c.scatter({ x: 0, z: -12, rMin: 6, rMax: 19.5, sz: 1.35, y: -0.25, count: REAL ? 200 : 420, kinds: REAL ? ["bush", "bush", "liteRound", "litePink"] : ["liteRound", "liteRound", "litePink", "bush", "bush"], avoidWalk: true, pad: 1.0, seed: 8 });   // 茂密的花園（寫實版以灌木為主，少量櫻花）
     }
   };
 })(window);
