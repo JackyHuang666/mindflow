@@ -302,9 +302,10 @@
       var NRt = o.lite ? 8 : 12;
       for (k = 0; k < NRt; k++) {
         var ra2 = k / NRt * 6.283 + 0.3 + r() * 0.3, R0 = 0.55 + r() * 0.25, ln = 3.2 + r() * 1.4, RK = o.dome ? 0.34 : 1;
+        var RK0 = RK; while (RK > 0.2 && this.realOnPave(X + Math.cos(ra2 + 0.25) * (R0 + ln * RK) * SC, Z + Math.sin(ra2 + 0.25) * (R0 + ln * RK) * SC, 0.3)) RK *= 0.75;   // 樹根不伸到步道上
         var rc = add(limbGeo(THREE, [new THREE.Vector3(Math.cos(ra2) * R0 * 0.6, 1.05, Math.sin(ra2) * R0 * 0.6), new THREE.Vector3(Math.cos(ra2) * (R0 + 0.9 * RK), 0.28, Math.sin(ra2) * (R0 + 0.9 * RK)), new THREE.Vector3(Math.cos(ra2 + 0.12) * (R0 + ln * 0.55 * RK), 0.02, Math.sin(ra2 + 0.12) * (R0 + ln * 0.55 * RK)), new THREE.Vector3(Math.cos(ra2 + 0.25) * (R0 + ln * RK) + (r() - 0.5) * 0.4 * RK, -0.22, Math.sin(ra2 + 0.25) * (R0 + ln * RK) + (r() - 0.5) * 0.4 * RK)],
           function (t) { var rr = 0.42 + (0.03 - 0.42) * Math.pow(t, 0.75); return t > 0.97 ? rr * 0.25 : rr; }, 10, 18, 0.28, false, 0.55));
-        if (k % 2 === 0 && !o.dome) { var ro = rc.getPointAt(0.55), re = ro.clone().add(new THREE.Vector3(Math.cos(ra2 + 1), 0, Math.sin(ra2 + 1)).multiplyScalar(1 + r() * 0.8)); re.y = -0.2; add(limbGeo(THREE, [ro, ro.clone().lerp(re, 0.5).setY(0.02), re], function (t) { return 0.14 + (0.02 - 0.14) * t; }, 10, 12, 0.25, false, 0.6)); }
+        if (k % 2 === 0 && !o.dome && RK === RK0) { var ro = rc.getPointAt(0.55), re = ro.clone().add(new THREE.Vector3(Math.cos(ra2 + 1), 0, Math.sin(ra2 + 1)).multiplyScalar(1 + r() * 0.8)); re.y = -0.2; add(limbGeo(THREE, [ro, ro.clone().lerp(re, 0.5).setY(0.02), re], function (t) { return 0.14 + (0.02 - 0.14) * t; }, 10, 12, 0.25, false, 0.6)); }
       }
       cen = new THREE.Vector3(0, 7.2, 0);
       this.phys.addCircleObstacle(X, Z, 1.15 * SC, Y - 0.5, Y + 4);
@@ -403,8 +404,17 @@
   };
 
   /** 樹下植被：蕨類、苔蘚岩石、花叢 */
-  P.realUnderstory = function (X, Y, Z, seed) {
+  /** 這一點是不是步道／廣場／階梯（含邊緣 pad 公尺）：樹下植被、樹根都不能長到上面 */
+  P.realOnPave = function (x, z, pad) {
+    var ph = this.phys; pad = pad || 0.7;
+    for (var i = 0; i < ph.regions.length; i++) { var g = ph.regions[i]; if (g.tag !== "plaza" && g.tag !== "realAve" && g.tag !== "curveStair" && g.tag !== "plazaStair" && g.tag !== "palaceStairUp") continue;
+      if (ph.heightIn(g, x, z, -pad) != null || ph.heightIn(g, x + pad, z, -pad) != null || ph.heightIn(g, x - pad, z, -pad) != null || ph.heightIn(g, x, z + pad, -pad) != null || ph.heightIn(g, x, z - pad, -pad) != null) return true; }
+    return false;
+  };
+  P.realUnderstory = function (X, Y, Z, seed, offPave) {
     var THREE = this.THREE, M = this.realMats(), r = rng(seed || 31), Q = this.realQ(), self = this;
+    // 樹下植被不能長到步道、廣場、階梯上（offPave：呼叫端另外指定的鋪面判斷，例如村莊的中庭與橋頭步道）
+    var onPave = function (x, z, pad) { pad = pad || 0.7; return !!(offPave && offPave(x, z, pad)) || self.realOnPave(x, z, pad); };
     var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color();
     // 蕨葉
     var fg = this.geo("realFrond", function () {
@@ -416,12 +426,14 @@
       }
       var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
     });
-    var ferns = []; for (var i = 0; i < 14; i++) { var a = r() * 6.283, rr = 1.4 + r() * 2.4; ferns.push([X + Math.cos(a) * rr, Z + Math.sin(a) * rr, 0.7 + r() * 0.6]); }
+    var ferns = []; for (var i = 0; i < 14; i++) { var a = r() * 6.283, rr = 1.4 + r() * 2.4, fx = X + Math.cos(a) * rr, fz = Z + Math.sin(a) * rr; if (!onPave(fx, fz, 1.3)) ferns.push([fx, fz, 0.7 + r() * 0.6]); }
+    if (!ferns.length) ferns.push([X, Z, 0.6]);
     var NF = Math.round(320 * Math.max(0.4, Q)), fr = new THREE.InstancedMesh(fg, M.fern, NF);
     for (i = 0; i < NF; i++) { var f = ferns[i % ferns.length]; e.set(-0.45 + r() * 0.35, r() * 6.283, (r() - 0.5) * 0.4, "YXZ"); q.setFromEuler(e); var sc = f[2] * (0.6 + r() * 0.6); m4.compose(v.set(f[0], Y + 0.02, f[1]), q, s3.set(sc, sc, sc)); fr.setMatrixAt(i, m4); fr.setColorAt(i, col.setHSL(0.25 + r() * 0.05, 0.55 + r() * 0.2, 0.16 + r() * 0.1)); }
     fr.castShadow = !this.low; fr.receiveShadow = true; this.realAdd(fr, 90);
     // 苔蘚岩石
     [[2.1, 0.8, 0.75], [-1.9, 1.6, 0.55], [0.6, -2.3, 0.9], [2.8, -1.4, 0.45], [-2.7, -0.6, 0.6], [1.2, 2.6, 0.4]].forEach(function (R, k) {
+      if (onPave(X + R[0], Z + R[1], R[2] * 1.3 + 0.2)) return;
       var g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, cols = [];
       for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i), kk = 1 + 0.22 * nz(x * 1.3 + R[0], y * 1.3, z * 1.3) + 0.08 * nz(x * 4, y * 4 + R[1], z * 4); p.setXYZ(i, x * kk * 1.2, y * kk * 0.62, z * kk); }
       g.computeVertexNormals(); var n = g.attributes.normal;
@@ -431,7 +443,8 @@
       self.phys.addCircleObstacle(X + R[0], Z + R[1], R[2] * 1.05, Y - 0.5, Y + R[2] * 0.6);
     });
     // 花叢
-    var clumps = []; for (i = 0; i < 16; i++) { var a2 = r() * 6.283, r2 = 1.2 + r() * 2.8; clumps.push([X + Math.cos(a2) * r2, Z + Math.sin(a2) * r2, 0.25 + r() * 0.25]); }
+    var clumps = []; for (i = 0; i < 16; i++) { var a2 = r() * 6.283, r2 = 1.2 + r() * 2.8, cx2 = X + Math.cos(a2) * r2, cz2 = Z + Math.sin(a2) * r2; if (!onPave(cx2, cz2)) clumps.push([cx2, cz2, 0.25 + r() * 0.25]); }
+    if (!clumps.length) clumps.push([X, Z, 0.2]);
     this.realBush(clumps, Y, Math.round(1800 * Q), r);
     [[0xff6fae, 700, 5, 0.05], [0xffffff, 500, 6, 0.04], [0xd987ff, 260, 5, 0.045]].forEach(function (F) {
       self.realFlowers(clumps, Y, Math.round(F[1] * Q), F[0], F[2], F[3], r, true);
@@ -598,6 +611,10 @@
       [-1, 1].forEach(function (sd) { self.put(G.box, M.gold, cx + ux * sd * PW / 2, h + 0.02, cz + uz * sd * PW / 2, yaw, 0.06, 0.02, L1, { cast: false }); });
     });
     var reg = o.reg, Rr = o.r + 0.1;
+    var onVPave = function (x, z, pad) {   // 村莊中庭鋪面＋橋頭步道（含邊緣 pad）
+      pad = pad || 0.7; if (Math.hypot(x - X, z - Z) < o.pave + pad) return true;
+      return (o.keep || []).some(function (k) { var dx = k[2] - k[0], dz = k[3] - k[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - k[0]) * dx + (z - k[1]) * dz) / L2)); return Math.hypot(x - k[0] - dx * t, z - k[1] - dz * t) < (o.pathW || 6) / 2 + pad; });
+    };
     this.railJobs.unshift(function () { var n = Math.round(Math.PI * 2 * Rr / 2), pts = []; for (var k = 0; k <= n; k++) { var a = k / n * Math.PI * 2; pts.push([X + Math.cos(a) * Rr, Z + Math.sin(a) * Rr]); } self.realRail(pts, reg, h, 16); });
     // 樹與花叢要等建築、橋都建好（才知道哪裡要避開）
     this.railJobs.unshift(function () {
@@ -606,7 +623,7 @@
         var a = a0 + tries * 2.39996, d = o.pave + 4 + r() * Math.max(0.5, o.r - o.pave - 9), px = X + Math.cos(a) * d, pz = Z + Math.sin(a) * d, kind = kinds[placed % kinds.length];
         if (!clear(px, pz, kind === "cypress" ? 2.5 : 4.8)) continue;
         if (kind === "cypress") self.realCypress(px, h, pz, 13 + r() * 4, 1.9 + r() * 0.4, (o.seed || 41) + placed);
-        else { self.realTree({ x: px, y: h, z: pz, kind: kind, seed: (o.seed || 41) * 7 + placed, scale: 0.85 + r() * 0.15, lite: true }); if (placed < 1) self.realUnderstory(px, h, pz, (o.seed || 41) + 50 + placed); }
+        else { self.realTree({ x: px, y: h, z: pz, kind: kind, seed: (o.seed || 41) * 7 + placed, scale: 0.85 + r() * 0.15, lite: true }); if (placed < 1) self.realUnderstory(px, h, pz, (o.seed || 41) + 50 + placed, onVPave); }
         placed++;
       }
       var clumps = [];
