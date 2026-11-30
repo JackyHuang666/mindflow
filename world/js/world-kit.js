@@ -1204,17 +1204,17 @@
     var THREE = this.THREE, self = this, L = this.lin.bind(this), r = rng(o.seed || 77), S = this.S;
     // 天空、雲海、雲片、地平線放在同一個群組，整組依地圖比例放大
     var envG = new THREE.Group(); envG.name = "Sky"; envG.scale.setScalar(S); this.live.add(envG);
-    var U = { top: { value: L("#1f6fe0") }, mid: { value: L("#6fb6ff") }, hor: { value: L("#e6f4ff") }, sunCol: { value: L("#fff2d0") }, sunDir: { value: new THREE.Vector3(-0.35, 0.55, -0.75).normalize() }, stars: { value: 0 }, sunSize: { value: 1 } };
+    var U = { top: { value: L("#1f6fe0") }, mid: { value: L("#6fb6ff") }, hor: { value: L("#e6f4ff") }, sunCol: { value: L("#fff2d0") }, sunDir: { value: new THREE.Vector3(-0.35, 0.55, -0.75).normalize() }, stars: { value: 0 }, sunSize: { value: 1 }, haze: { value: 0.55 } };
     var sky = new THREE.Mesh(new THREE.SphereGeometry(720, 48, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U,
       vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
       fragmentShader: [
-        "uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 sunCol; uniform vec3 sunDir; uniform float stars; uniform float sunSize; varying vec3 vP;",
+        "uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 sunCol; uniform vec3 sunDir; uniform float stars; uniform float sunSize; uniform float haze; varying vec3 vP;",
         "float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
         "void main(){",
         "  vec3 d = normalize(vP); float h = d.y;",
         "  vec3 c = h > 0.12 ? mix(mid, top, smoothstep(0.12, 0.8, h)) : mix(hor, mid, smoothstep(-0.08, 0.12, h));",
-        "  c = mix(c, hor * 1.04, exp(-abs(h) * 14.0) * 0.55);",                 // 地平線的空氣霧化
+        "  c = mix(c, hor * 1.04, exp(-abs(h) * 14.0) * haze);",                 // 地平線的空氣霧化
         "  float s = max(dot(d, normalize(sunDir)), 0.0);",
         "  c += sunCol * (smoothstep(0.9993 - 0.0006 * sunSize, 0.9997, s) * 2.2 + pow(s, 80.0) * 0.6 + pow(s, 7.0) * 0.22 + pow(s, 2.0) * 0.06 * (1.0 - h));",
         "  if (stars > 0.0 && h > 0.0) { vec2 g = vec2(atan(d.z, d.x) * 180.0, h * 260.0); vec2 id = floor(g); float st = step(0.985, h21(id)) * h21(id + 7.0); vec2 f = fract(g) - 0.5; c += vec3(0.9, 0.95, 1.0) * st * smoothstep(0.35, 0.0, length(f)) * stars * 1.6 * smoothstep(0.0, 0.25, h); }",
@@ -1351,7 +1351,7 @@
   /** 時段（白天／黃昏／夜晚）：由 world.js 傳入混合好的設定，這裡負責場景內的天空、雲、發光強度 */
   P.applyTime = function (T) {
     var U = this.skyU, self = this;
-    if (U) { U.top.value.copy(T.top); U.mid.value.copy(T.mid); U.hor.value.copy(T.hor); U.sunCol.value.copy(T.sunCol); U.sunDir.value.copy(T.skySun); U.stars.value = T.stars; U.sunSize.value = T.sunSize; }
+    if (U) { U.top.value.copy(T.top); U.mid.value.copy(T.mid); U.hor.value.copy(T.hor); U.sunCol.value.copy(T.sunCol); U.sunDir.value.copy(T.skySun); U.stars.value = T.stars; U.sunSize.value = T.sunSize; if (T.haze != null) U.haze.value = T.haze; }
     if (this.seaMat) this.seaMat.color.copy(T.sea);
     if (this.mats.cloud) { this.mats.cloud.color.copy(T.cloud); this.mats.cloud.emissive.copy(T.cloud); this.mats.cloud.emissiveIntensity = T.cloudGlow; }
     Object.keys(this.mats).forEach(function (k) { if (k.indexOf("sprcloud") === 0) self.mats[k].color.copy(T.cloud); });
