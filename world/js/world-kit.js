@@ -1357,7 +1357,7 @@
     Object.keys(this.mats).forEach(function (k) { if (k.indexOf("sprcloud") === 0) self.mats[k].color.copy(T.cloud); });
     if (this.mtnMats) { this.mtnMats[0].color.copy(T.mtn).multiplyScalar(0.85); this.mtnMats[1].color.copy(T.mtn); if (this.mtnMats[2]) this.mtnMats[2].color.copy(T.mtn).lerp(T.hor, 0.55); }
     if (this.horizonMesh) this.horizonMesh.material.color.copy(T.cloud).multiplyScalar(1 - T.night * 0.3);
-    if (this.cirrus) { this.cirrus.material.color.copy(T.cloud); this.cirrus.material.opacity = 0.9 - T.night * 0.55; }
+    if (this.cirrus) { var co = 0.9 * (T.dusk || 0) + 0.35 * (T.night || 0); this.cirrus.material.color.copy(T.cloud); this.cirrus.material.opacity = co; this.cirrus.visible = co > 0.02; }   // 白天不顯示高空卷雲（使用者：早上天空要乾淨晴朗，卷雲看起來像霧霾）
     if (this.seaU) { this.seaU.uLit.value.copy(T.cloud); this.seaU.uShade.value.copy(T.cloud).lerp(T.mid, 0.45).multiplyScalar(0.8); this.seaU.uSun.value.copy(T.skySun).setY(Math.max(0.25, T.skySun.y)); this.seaU.uFogC.value.copy(T.fog); this.seaU.uFogD.value = T.dens; }
     if (this.fallMat) this.fallMat.color.copy(T.fall);
     if (this.mistMat) this.mistMat.color.copy(T.cloud);
