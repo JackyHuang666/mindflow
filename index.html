@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-221236"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-221403"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=12"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -2243,7 +2243,6 @@
     pbXP: 20, pbCoin: 100,                       // 突破個人最佳
     repeat: [1, 0.5, 0.2],                       // 同一關一天：第 1／2／3 次的倍率，之後不給獎勵
     minSec: 30,                                  // 少於 30 秒不給表現獎勵
-    dailyGameXP: 600,                            // 每天由遊戲取得的經驗值上限
     checkXP: 20, checkStreakXP: 5, checkStreakMax: 30, checkCoin: 20,
     qCheckCoin: 50, qFeedLove: 15, qGameXP: 80   // 今日任務完成後按「領取」的獎勵
   };
@@ -2288,11 +2287,6 @@
   function grant(p, xp, coin, text, opt) {
     opt = opt || {};
     var today = todayStr(), oldLv = p.level, oldTitle = titleOf(p.level);
-    if (opt.game) {   // 遊戲經驗值每日上限
-      var used = (p.gameXP && p.gameXP.d === today) ? p.gameXP.n : 0, room = Math.max(0, RW.dailyGameXP - used);
-      if (xp > room) { opt.capped = true; xp = room; }
-      p.gameXP = { d: today, n: used + xp };
-    }
     var pb = petBonus(p, xp, coin, opt);
     if (pb) { xp += pb.xp; coin += pb.coin; p.petGain = p.petGain || { xp: 0, coin: 0, d: {} }; p.petGain.xp += pb.xp; p.petGain.coin += pb.coin;
       var gd = p.petGain.d[today] || (p.petGain.d[today] = [0, 0]); gd[0] += pb.xp; gd[1] += pb.coin; Object.keys(p.petGain.d).forEach(function (k) { if (k < daysAgo(120)) delete p.petGain.d[k]; });
@@ -3479,7 +3473,7 @@
   // 預設值寫在程式裡；GM調整後存在 DB.rw（只存有改過的值），活動加成存在 DB.rw.ev
   var RW_FIELDS = [
     ["🎮 遊戲獎勵", [["launchXP", "體驗一關的經驗值（每關每天第一次）"], ["launchCoin", "體驗一關的智慧幣"], ["completeXP", "完成關卡的經驗值"], ["perfXP", "表現獎勵經驗值（滿分時）"],
-      ["firstXP", "首次通關經驗值"], ["firstCoin", "首次通關智慧幣"], ["pbXP", "突破個人最佳經驗值"], ["pbCoin", "突破個人最佳智慧幣"], ["dailyGameXP", "每天從遊戲取得的經驗值上限"], ["minSec", "表現獎勵的最短遊玩秒數"]]],
+      ["firstXP", "首次通關經驗值"], ["firstCoin", "首次通關智慧幣"], ["pbXP", "突破個人最佳經驗值"], ["pbCoin", "突破個人最佳智慧幣"], ["minSec", "表現獎勵的最短遊玩秒數"]]],
     ["📅 每日簽到", [["checkXP", "簽到經驗值"], ["checkCoin", "簽到智慧幣"], ["checkStreakXP", "連續簽到每天多加的經驗值"], ["checkStreakMax", "連續簽到加成的上限（經驗值）"]]],
     ["📋 今日任務", [["qCheckCoin", "任務「完成每日簽到」領取的智慧幣"], ["qFeedLove", "任務「餵養寵物一次」領取的寵物親密度"], ["qGameXP", "任務「進行一場遊戲」領取的經驗值"]]],
     ["⬆️ 角色升級", [["lvBase", "升級所需經驗值：基本值"], ["lvStep", "升級所需經驗值：每級增加"]]],
@@ -3862,7 +3856,7 @@
       var to = i + 1 < TITLES.length ? TITLES[i + 1][0] - 1 : MAX_LV, rng = "Lv." + x[0] + (to > x[0] ? "–" + to : ""), on = p.level >= x[0] && p.level <= to;
       return '<div class="' + (on ? "on" : p.level > to ? "done" : "") + '"><b>' + rng + "</b><span>" + x[1] + "</span>" + (x[0] >= CERT_FROM ? '<i class="ttl-cert" title="需GM認證">認證</i>' : "") + "</div>"; }).join("") + "</div>" +
       '<p class="pd-muted">標示「認證」的導師稱謂（Lv.' + CERT_FROM + "–" + MAX_LV + "），需通過GM認證才能升級。</p></div></div>";
-    h += '<div class="pd-card"><h3>獎勵規則</h3><p class="pd-muted">體驗一關（每關每天第一次）+' + RW.launchXP + " XP、+" + RW.launchCoin + " 🪙<br>遊戲回傳成績：完成 +" + RW.completeXP + "、表現最多 +" + RW.perfXP + " XP；★／★★／★★★ +" + RW.starCoin.slice(1).join("／") + " 🪙<br>首次通關 +" + RW.firstXP + " XP、+" + RW.firstCoin + " 🪙；突破個人最佳 +" + RW.pbXP + " XP、+" + RW.pbCoin + " 🪙<br>同一關一天：第 2 次 50%、第 3 次 20%；遊戲經驗值每天上限 " + RW.dailyGameXP + "</p></div>";
+    h += '<div class="pd-card"><h3>獎勵規則</h3><p class="pd-muted">體驗一關（每關每天第一次）+' + RW.launchXP + " XP、+" + RW.launchCoin + " 🪙<br>遊戲回傳成績：完成 +" + RW.completeXP + "、表現最多 +" + RW.perfXP + " XP；★／★★／★★★ +" + RW.starCoin.slice(1).join("／") + " 🪙<br>首次通關 +" + RW.firstXP + " XP、+" + RW.firstCoin + " 🪙；突破個人最佳 +" + RW.pbXP + " XP、+" + RW.pbCoin + " 🪙<br>同一關一天：第 2 次 50%、第 3 次 20%</p></div>";
     return h;
   }
   function renderCertCard(p) {
