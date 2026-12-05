@@ -79,12 +79,13 @@
 
   /* ===== 鏡頭：2.5D 斜俯視跟隨 ===== */
   /* 鏡頭：繞著背包客的球面座標。水平拖曳＝左右轉、垂直拖曳＝俯視↔平視↔仰角、滾輪／雙指／＋－＝拉近拉遠 */
+  const FLY = { intro: true, on: false };   // 開場空拍：intro＝還沒按開始；on＝正在飛近
   const CAM0 = { yaw: 0, pitch: 0.77, dist: 9.2 }, PMIN = -0.26, PMAX = 1.4, DMIN = 2.4, DMAX = 15;
   const cam = Object.assign({ pos: new THREE.Vector3(), look: new THREE.Vector3(), p: 1.25, d: 17 }, CAM0, { pitch: 1.25, dist: 17, yaw: -0.6 });   // 開場：從高空俯瞰整座島，按「開始」後飛近
   const clampCam = () => { cam.pitch = Math.max(PMIN, Math.min(PMAX, cam.pitch)); cam.dist = Math.max(DMIN, Math.min(DMAX, cam.dist)); };
   function updateCamera(dt, snap) {
     const portrait = innerHeight > innerWidth, k = snap ? 1 : 1 - Math.exp(-6 * dt);
-    const kk = S.phase === 'intro' ? 1 - Math.exp(-0.25 * dt) : snap ? 1 : 1 - Math.exp((S.fly ? -1.4 : -6) * dt); if (S.fly && Math.abs(cam.d - cam.dist) < 0.3) S.fly = false;
+    const kk = FLY.intro ? 1 - Math.exp(-0.25 * dt) : snap ? 1 : 1 - Math.exp((FLY.on ? -1.4 : -6) * dt); if (FLY.on && Math.abs(cam.d - cam.dist) < 0.3) FLY.on = false;
     cam.p += (cam.pitch - cam.p) * kk; cam.d += (cam.dist * (portrait ? 1.25 : 1) - cam.d) * kk;
     const ly = 0.75 + Math.max(0, 0.25 - cam.p) * 2.2;            // 低角度時視線往上抬，可以仰望天空
     cam.look.x += (C.pos.x - cam.look.x) * k; cam.look.y += (ly - cam.look.y) * k; cam.look.z += (C.pos.z - cam.look.z) * k;
@@ -197,7 +198,7 @@
     setTimeout(() => { if (!got) { removeEventListener('message', h); cb({ ok: true }); } }, 5000);
   }
   function startExplore() {
-    S.fly = true; Object.assign(cam, CAM0);
+    FLY.intro = false; FLY.on = true; Object.assign(cam, CAM0);
     closePanel(); S.phase = 'explore'; controls(true); quest();
     say('嗨！我是' + SP.name + '「' + SP.nick + '」。' + (LEVEL.hello || ''), 6);
   }
