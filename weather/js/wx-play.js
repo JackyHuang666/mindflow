@@ -11,6 +11,7 @@
   REC.syncBest(QS.get('p'));
   const LEVEL = D.LEVELS[Math.max(1, Math.min(27, parseInt(QS.get('lvl'), 10) || 1)) - 1];
   if (!LEVEL.ready) { boot.textContent = '這一關正在準備中。'; return; }
+  { const ch = D.CHAPTERS.find(c => c.id === LEVEL.chapter); const isle2 = LEVEL.chapter === 'B' ? '森林溫泉島' : '心晴氣象島'; document.title = '情緒氣象站・' + isle2 + '｜SWT MindFlow'; boot.textContent = isle2 + '載入中…'; }
   const SP = D.SPIRITS[LEVEL.spirit], BASE = window.ADV_BASE || '../character/';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let MODE = D.MODES.find(m => m.id === REC.mode()) || D.MODES[1];
