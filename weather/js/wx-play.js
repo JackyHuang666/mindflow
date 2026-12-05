@@ -374,7 +374,7 @@
       if (lb.textContent !== lab) { lb.textContent = lab; ic.textContent = '🔭'; ab.setAttribute('aria-label', lab); }
       ab.classList.toggle('ready', !!near); ab.classList.toggle('dim', !near); ab.classList.remove('mode-grab'); }
     /* 精靈跟隨（在背包客左後方，輕輕浮動） */
-    const side = new THREE.Vector3(Math.cos(cam.yaw) * 1.2 - Math.sin(cam.yaw) * 0.225, 0, -Math.sin(cam.yaw) * 1.2 - Math.cos(cam.yaw) * 0.225);   // 永遠在畫面上背包客的右側，不擋住角色
+    const side = new THREE.Vector3(-Math.sin(C.yaw) * 1.1 + Math.cos(C.yaw) * 0.45, 0, -Math.cos(C.yaw) * 1.1 - Math.sin(C.yaw) * 0.45);   // 跟在背包客身後（稍微偏一側，不會正好被擋住）
     spPos.lerp(v3.set(C.pos.x + side.x, 0, C.pos.z + side.z), 1 - Math.exp(-3 * dt));
     /* 精靈在地上走路：腳貼地面；移動時小步跳動＋左右搖擺，停下時輕輕呼吸 */
     const h = spirit.userData.h || 0.5, spd = Math.hypot(spPos.x - spPrev.x, spPos.z - spPrev.z) / Math.max(dt, 1e-3); spPrev.copy(spPos);
