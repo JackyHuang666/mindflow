@@ -9,8 +9,8 @@
  *   貼圖估算：長寬 × 4 × mip（1.33）的 GPU 記憶體估算，不含 RenderTarget、壓縮貼圖會偏高。
  * 按鈕：
  *   錄 15 秒：邊走邊測，結束後顯示 平均／最低／p95 的 FPS 與平均 Calls／三角面。
- *   自動比對：約 50 秒，依序暫時關閉 陰影更新／實例化物件／後製／降低解析度／透明特效，各量 5 秒，
- *             對照基準（最後再量一次基準確認有沒有飄移），找出 GPU 時間花在哪；結束後全部還原。測試中畫面會短暫變化。
+ *   自動比對：約 35 秒，依序量 基準／空場景＋不用後製（這支手機在此頁的速度上限）／空場景／全部降載／基準複測，
+ *             判斷是系統頻率上限還是場景太重；結束後全部還原。測試中畫面會短暫變化。
  *   複製：把最近一次報告（沒有則目前數值）的 JSON 複製起來；複製不了時會跳出文字框可以手動全選。
  *   －／＋：縮成一行。
  * 程式介面：window.__perf.report() 回傳目前報告；window.__perf.record(ms) 開始錄製。
@@ -140,34 +140,40 @@
       var cv = r.domElement, W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight, comp = w.postPasses && w.postPasses.comp;
       r.setPixelRatio(pr); r.setSize(W, H, false); if (comp) { comp.setPixelRatio(pr); comp.setSize(W, H); }
     }
+    function combo(list) { var undos = list.map(function (f) { return f(); }); return function () { for (var i = undos.length - 1; i >= 0; i--) undos[i](); }; }
+    function xShadow() { r.shadowMap.autoUpdate = false; return function () { r.shadowMap.autoUpdate = true; }; }
+    function xInst() { return hideWhere(function (o) { return o.isInstancedMesh; }); }
+    function xTrans() { return hideWhere(function (o) { return o.isSprite || o.isPoints || (o.isMesh && o.material && !Array.isArray(o.material) && o.material.transparent); }); }
+    function xRes() { var pr = r.getPixelRatio(); setRes(0.6); return function () { setRes(pr); }; }
+    function xNoPost() {
+      var comp = w.postPasses && w.postPasses.comp; if (!comp) return function () { };
+      var o = comp.render; comp.render = function () { r.render(w.scene, w.camera); }; return function () { comp.render = o; };
+    }
+    function xEmpty() { var v = w.scene.visible; w.scene.visible = false; return function () { w.scene.visible = v; }; }   // 場景整個不畫（天空背景與後製仍在）
     var EXPS = [
       { id: "base", name: "基準", on: function () { return function () { }; } },
-      { id: "shadow", name: "陰影不更新", on: function () { r.shadowMap.autoUpdate = false; return function () { r.shadowMap.autoUpdate = true; }; } },
-      { id: "instanced", name: "隱藏實例物件(草樹花)", on: function () { return hideWhere(function (o) { return o.isInstancedMesh; }); } },
-      { id: "post", name: "不用後製", on: function () {
-        var comp = w.postPasses && w.postPasses.comp; if (!comp) return function () { };
-        var o = comp.render; comp.render = function () { r.render(w.scene, w.camera); }; return function () { comp.render = o; }; } },
-      { id: "res", name: "解析度降到0.6", on: function () { var pr = r.getPixelRatio(); setRes(0.6); return function () { setRes(pr); }; } },
-      { id: "transparent", name: "隱藏透明特效", on: function () { return hideWhere(function (o) { return o.isSprite || o.isPoints || (o.isMesh && o.material && !Array.isArray(o.material) && o.material.transparent); }); } },
+      { id: "empty_nopost", name: "空場景＋不用後製(速度上限)", on: function () { return combo([xEmpty, xNoPost]); } },
+      { id: "empty", name: "空場景(保留後製)", on: function () { return combo([xEmpty]); } },
+      { id: "alloff", name: "全部降載(陰影+草樹花+透明特效+解析度0.6)", on: function () { return combo([xShadow, xInst, xTrans, xRes]); } },
       { id: "base2", name: "基準(複測)", on: function () { return function () { }; } }
     ];
     function runAB() {
       if (ab || rec) return;
       ab = { col: null }; var res = [], undo = null;
-      bAB.textContent = "比對中…"; setNote("自動比對開始，約 50 秒，請保持不動、畫面會短暫變化", 8000);
+      bAB.textContent = "比對中…"; setNote("自動比對開始，約 35 秒，請保持不動、畫面會短暫變化", 8000);
       (async function () {
         try {
           for (var i = 0; i < EXPS.length; i++) {
             var e = EXPS[i]; setNote("比對 " + (i + 1) + "/" + EXPS.length + "：" + e.name, 9000);
             undo = e.on(); await sleep(1500);                 // 等畫面穩定（含解析度重建）
-            ab.col = { dts: [], bs: [] }; await sleep(5000);
+            ab.col = { dts: [], bs: [] }; await sleep(4500);
             var sm = summarize(ab.col.dts, ab.col.bs); ab.col = null;
             undo(); undo = null; await sleep(800);
             if (sm) res.push({ id: e.id, name: e.name, avgMs: sm.avgMs, avgFps: sm.avgFps, p95Ms: sm.p95Ms, calls: sm.callsPerFrame, tris: sm.trisPerFrame, cpuRenderMs: sm.cpuRenderMs });
           }
           var b = res[0] ? res[0].avgMs : 0;
           res.forEach(function (x) { x.deltaMs = +(x.avgMs - b).toFixed(1); });
-          lastAB = { results: res, note: "deltaMs 為相對第一次基準的平均幀時間差，負數＝省下的時間；基準與複測差距大代表量測不穩定" };
+          lastAB = { results: res, note: "deltaMs 為相對第一次基準的平均幀時間差，負數＝省下的時間；基準與複測差距大代表量測不穩定。空場景＋不用後製仍遠低於60FPS，代表是系統/瀏覽器頻率上限，不是場景負載。" };
           setNote("自動比對完成，可按『複製』", 15000);
           try { console.log("[perf] A/B", JSON.stringify(lastAB)); } catch (er) { }
         } catch (err) { setNote("比對中斷：" + err.message, 8000); }
