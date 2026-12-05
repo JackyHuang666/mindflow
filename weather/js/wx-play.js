@@ -245,8 +245,8 @@
     if (sp.thermo) { thermoPanel(sp); return; }
     if (sp.pair) { pairPanel(sp); return; }
     const custom = Array.isArray(sp.opts);
-    openPanel('<p class="wx-kicker">' + (sp.kind === 'bubble' ? '💬 訊息' : sp.kind === 'drift' ? '💭 念頭雲' : sp.kind === 'post' ? '🕰️ 時段標柱' : '🔎 調查') + '</p><h2>' + esc(sp.prompt) + '</h2>' +
-      (custom ? '<p class="small">你心裡的第一個反應最接近哪一個？沒有對錯。</p><div class="wx-opts">' + sp.opts.map((o, i) => '<button class="wx-opt" data-i="' + i + '"><span>' + (o.ic || D.emo(o.e).icon) + '</span>' + esc(o.t) + '</button>').join('') + '</div>'
+    openPanel('<p class="wx-kicker">' + (LEVEL.kicker ? LEVEL.kicker : sp.kind === 'bubble' ? '💬 訊息' : sp.kind === 'drift' ? '💭 念頭雲' : sp.kind === 'post' ? '🕰️ 時段標柱' : '🔎 調查') + '</p><h2>' + esc(sp.prompt) + '</h2>' +
+      (custom ? '<p class="small">' + esc(LEVEL.sub || '你心裡的第一個反應最接近哪一個？') + '沒有對錯。</p><div class="wx-opts">' + sp.opts.map((o, i) => '<button class="wx-opt" data-i="' + i + '"><span>' + (o.ic || D.emo(o.e).icon) + '</span>' + esc(o.t) + '</button>').join('') + '</div>'
         : '<p class="small">選一朵最接近的天氣雲。沒有對錯。</p><div class="wx-sky">' + D.EMO.map((e, i) => '<button class="wx-cl" style="--c:' + e.color + ';--i:' + i + '" data-e="' + e.id + '"><span>' + e.icon + '</span><b>' + e.name + '</b></button>').join('') + '</div>') +
       '<div class="row"><button class="abtn" id="wxLater">等一下再說</button></div>', custom ? 'center' : 'sky');
     const pick = (e, o) => {

@@ -189,7 +189,7 @@
     question: '現在，你的心跳是快、是慢，還是剛剛好？', extraQ: '什麼樣的時刻，你的心跳會突然變快？',
     spots: [{ id: 'beat', kind: 'station', icon: '💓', x: 0, z: -0.15 }] });
   const EN = [{ t: '幫我充電', ic: '🔋', e: 'sunny', en: 12 }, { t: '差不多，沒什麼影響', ic: '➖', e: 'cloudy', en: 0 }, { t: '讓我耗電', ic: '🪫', e: 'rainy', en: -12 }];
-  B(14, { task: 'pick', quest: '走到日常小事旁，判斷它是充電還是耗電', need: 6, battery: true,
+  B(14, { kicker: '🔋 電量判斷', sub: '這件事對你的電量是？', task: 'pick', quest: '走到日常小事旁，判斷它是充電還是耗電', need: 6, battery: true,
     story: '下午三點，你覺得電量快沒了，卻說不出到底是哪裡在耗電。',
     goal: '走到島上的日常小事旁，判斷它是在幫你充電，還是在耗電。',
     star2: '判斷 6 件事是充電還是耗電', hello: '電量是從哪裡流走的呢？每件小事都去問問看。',
@@ -216,7 +216,7 @@
       { id: 'f4', kind: 'item', icon: '🌫️', x: P8[4][0], z: P8[4][1], prompt: '表面是「霧」——不知道自己怎麼了。再往裡面看，可能藏著什麼天氣？', opts: E6 }
     ] });
   const WK = [{ t: '幾乎沒電了', ic: '🪫', e: 'rainy', lv: 10 }, { t: '有點累', ic: '🔋', e: 'cloudy', lv: 35 }, { t: '還算有電', ic: '🔋', e: 'sunny', lv: 65 }, { t: '充滿電', ic: '⚡', e: 'rainbow', lv: 95 }];
-  B(17, { task: 'pick', quest: '走過星期標柱，替每一天標上電量', need: 7, battery: true,
+  B(17, { kicker: '📅 一週電量', sub: '回想一下那天的感覺。', task: 'pick', quest: '走過星期標柱，替每一天標上電量', need: 7, battery: true,
     story: '一整個星期過去了。有些日子特別累，有些日子卻比較有電。',
     goal: '走過 7 根星期標柱，替這一週的每一天標上電量，畫出自己的能量消耗地圖。',
     star2: '標完一週 7 天的電量', hello: '每根標柱是這週的一天。回想一下，那天的電量大概剩多少？',
@@ -235,7 +235,7 @@
   const CS = { x: 0, z: 0.7 };
   const Cc = (n, o) => Object.assign(LEVELS[n - 1], { ready: true, spirit: 'earth', start: CSKY }, o);
   const LT = (ic, e, list) => list.map(t => ({ t, e, ic }));
-  Cc(19, { task: 'pick', need: 4, quest: '打開信雲，聽聽每一朵雲想說什麼',
+  Cc(19, { kicker: '✉️ 信雲', sub: '選出最有共鳴的那一句。', task: 'pick', need: 4, quest: '打開信雲，聽聽每一朵雲想說什麼',
     story: '天空之城的上空，飄著幾朵帶著信封的雲。每一種情緒，都是來送訊息的信差。',
     goal: '打開 4 朵信雲，在每封信裡選出最有共鳴的那一句話。',
     star2: '讀完 4 朵信雲的信', hello: '歡迎來到天空之城！在這裡，情緒會寄信給你。我們一封一封打開來看。',
@@ -246,7 +246,7 @@
       { id: 'l3', kind: 'bubble', icon: '✉️', x: Q8[4][0], z: Q8[4][1], prompt: '「霧」雲寄來一封信，上面寫著…', opts: LT('💌', 'fog', ['我需要更多資訊', '我不想一次決定所有事', '我需要有人陪我一起看']) },
       { id: 'l4', kind: 'bubble', icon: '✉️', x: Q8[5][0], z: Q8[5][1], prompt: '「陰天」雲寄來一封信，上面寫著…', opts: LT('💌', 'cloudy', ['我需要慢下來', '我還沒想清楚', '我有點累了，想休息'])
     }] });
-  Cc(20, { task: 'pick', need: 4, quest: '翻開生氣卡，看看背面藏著什麼',
+  Cc(20, { kicker: '🃏 生氣卡', sub: '翻過來看看，哪一個最接近？', task: 'pick', need: 4, quest: '翻開生氣卡，看看背面藏著什麼',
     start: { sky: '#6a5a92', fog: '#9488bf', sun: ['#e6d0ff', 0.7], hemi: 0.85, fx: 'none' },
     story: '生氣常常像一張卡片的正面，又大又紅。可是翻到背面，常常寫著別的心情。',
     goal: '找到城裡的 4 張生氣卡，翻過來看看，生氣的背面可能藏著什麼。',
@@ -266,7 +266,7 @@
     question: '你難過的時候，最希望別人怎麼陪你？', extraQ: '你可以把這種陪伴，先送給自己嗎？要怎麼做？',
     spots: [{ id: 'rain', kind: 'station', icon: '🌧️', x: CS.x, z: CS.z }] });
   const WORRY = [{ t: '我可以做點什麼', ic: '🛠️', e: 'sunny' }, { t: '我控制不了，先放下', ic: '🍃', e: 'cloudy' }, { t: '還不確定，先觀察看看', ic: '🔭', e: 'fog' }];
-  Cc(22, { task: 'pick', need: 6, quest: '把擔心雲分類：能做點什麼，還是控制不了',
+  Cc(22, { kicker: '❓ 擔心雲', sub: '這個擔心，你覺得是哪一種？', task: 'pick', need: 6, quest: '把擔心雲分類：能做點什麼，還是控制不了',
     start: { sky: '#7d84a8', fog: '#a3a8c4', sun: ['#eeeeff', 0.65], hemi: 0.9, fx: 'none' },
     story: '焦慮像一張還沒發生的天氣預報，一直說「明天可能會下大雨」。',
     goal: '找到 6 朵擔心雲，把每一個擔心分類：我能做點什麼？還是控制不了？',
