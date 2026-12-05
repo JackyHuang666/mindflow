@@ -244,11 +244,12 @@
     const pick = (e, o) => {
       const first = !sp.done;
       if (o && o.en != null) { S.extra.battery = Math.max(0, Math.min(100, S.extra.battery - (sp.en || 0) + o.en)); sp.en = o.en; }
+      if (o && o.lv != null) { sp.lv = o.lv; const L = SPOTS.list.filter(x => x.lv != null); S.extra.battery = Math.round(L.reduce((a, x) => a + x.lv, 0) / L.length); }
       if (!sp.noVote) { if (sp.choice) S.votes[sp.choice]--; S.votes[e] = (S.votes[e] || 0) + 1; } sp.choice = e; sp.pickText = o ? o.t : '';
       S.done.add(sp.id); SPOTS.setDone(sp, true); if (sp.kind === 'post' || sp.kind === 'item') SPOTS.setIcon(sp, (o && o.ic) || D.emo(e).icon);
       if (LEVEL.live) isle.setWeather(D.emo(e));
       closePanel(); chime([587, 880]); quest();
-      say(S.done.size >= NEED && first ? '都完成了！到觀星台的望遠鏡，選出現在心裡的天氣。' : o && o.en != null ? (o.en > 0 ? '這件事會幫你充電，記得多留一點給它。' : o.en < 0 ? '這件事很耗電，耗電的時候記得補充。' : '好，這件事對電量影響不大。') + '（電量 ' + S.extra.battery + '）' : D.emo(e).fb, 4);
+      say(S.done.size >= NEED && first ? '都完成了！到觀星台的望遠鏡，選出現在心裡的天氣。' : o && o.lv != null ? '記下來了。這週平均電量 ' + S.extra.battery + '。' : o && o.en != null ? (o.en > 0 ? '這件事會幫你充電，記得多留一點給它。' : o.en < 0 ? '這件事很耗電，耗電的時候記得補充。' : '好，這件事對電量影響不大。') + '（電量 ' + S.extra.battery + '）' : D.emo(e).fb, 4);
     };
     panel.querySelectorAll('[data-e]').forEach(b => b.onclick = () => pick(b.dataset.e));
     panel.querySelectorAll('[data-i]').forEach(b => b.onclick = () => pick(sp.opts[+b.dataset.i].e, sp.opts[+b.dataset.i]));
@@ -365,7 +366,7 @@
         if (!playing) { playing = true; idx = 0; hit = new Set(); t0 = performance.now() + 600; $('wxDong').textContent = '咚'; $('wxBeatTx').textContent = ''; raf = requestAnimationFrame(tick); return; }
         const el = (performance.now() - t0) / 1000; let bi = -1, bd = 9;
         beats.forEach((b, i) => { const dd = Math.abs(b - el); if (dd < bd) { bd = dd; bi = i; } });
-        if (bd < 0.28) { hit.add(bi); heart.classList.add('ok'); setTimeout(() => heart.classList.remove('ok'), 150); }
+        if (bd < 0.2) { hit.add(bi); heart.classList.add('ok'); setTimeout(() => heart.classList.remove('ok'), 150); }
         $('wxBeatTx').textContent = '跟上 ' + hit.size + ' 下';
       };
       $('wxBeatX').onclick = () => { cancelAnimationFrame(raf); closePanel(); quest(); };

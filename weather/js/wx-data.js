@@ -214,7 +214,7 @@
       { id: 'f3', kind: 'item', icon: '🌫️', x: 3.7, z: -0.1, prompt: '表面是「陰天」——懶得說話。霧的底下，可能還藏著什麼天氣？', opts: E6 },
       { id: 'f4', kind: 'item', icon: '🌫️', x: -0.9, z: -3.5, prompt: '表面是「霧」——不知道自己怎麼了。再往裡面看，可能藏著什麼天氣？', opts: E6 }
     ] });
-  const WK = [{ t: '幾乎沒電了', ic: '🪫', e: 'rainy', en: -10 }, { t: '有點累', ic: '🔋', e: 'cloudy', en: -4 }, { t: '還算有電', ic: '🔋', e: 'sunny', en: 4 }, { t: '充滿電', ic: '⚡', e: 'rainbow', en: 10 }];
+  const WK = [{ t: '幾乎沒電了', ic: '🪫', e: 'rainy', lv: 10 }, { t: '有點累', ic: '🔋', e: 'cloudy', lv: 35 }, { t: '還算有電', ic: '🔋', e: 'sunny', lv: 65 }, { t: '充滿電', ic: '⚡', e: 'rainbow', lv: 95 }];
   B(17, { task: 'pick', quest: '走過星期標柱，替每一天標上電量', need: 7, battery: true,
     story: '一整個星期過去了。有些日子特別累，有些日子卻比較有電。',
     goal: '走過 7 根星期標柱，替這一週的每一天標上電量，畫出自己的能量消耗地圖。',
