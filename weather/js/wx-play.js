@@ -88,6 +88,7 @@
     const kk = FLY.intro ? 1 - Math.exp(-0.25 * dt) : snap ? 1 : 1 - Math.exp((FLY.on ? -1.4 : -6) * dt); if (FLY.on && Math.abs(cam.d - cam.dist) < 0.3) FLY.on = false;
     cam.p += (cam.pitch - cam.p) * kk; cam.d += (cam.dist * (portrait ? 1.25 : 1) - cam.d) * kk;
     const ly = 0.75 + Math.max(0, 0.25 - cam.p) * 2.2;            // 低角度時視線往上抬，可以仰望天空
+    if (FLY.on && cam.yawGoal != null) { let dy = (cam.yawGoal - cam.yaw) % 6.2832; if (dy > Math.PI) dy -= 6.2832; if (dy < -Math.PI) dy += 6.2832; cam.yaw += dy * kk; if (Math.abs(dy) < 0.01) cam.yawGoal = null; }
     if (FLY.intro) { cam.yaw += dt * 0.07; cam.look.set(0, -0.6, 0); }   // 開場：繞著整座島慢慢轉，看得到島底的岩石與瀑布
     else { cam.look.x += (C.pos.x - cam.look.x) * k; cam.look.y += (ly - cam.look.y) * k; cam.look.z += (C.pos.z - cam.look.z) * k; }
     const cp = Math.cos(cam.p);
@@ -199,7 +200,7 @@
     setTimeout(() => { if (!got) { removeEventListener('message', h); cb({ ok: true }); } }, 5000);
   }
   function startExplore() {
-    FLY.intro = false; FLY.on = true; Object.assign(cam, CAM0);
+    FLY.intro = false; FLY.on = true; cam.pitch = CAM0.pitch; cam.dist = CAM0.dist; cam.yawGoal = CAM0.yaw;
     closePanel(); S.phase = 'explore'; controls(true); quest();
     say('嗨！我是' + SP.name + '「' + SP.nick + '」。' + (LEVEL.hello || ''), 6);
   }
