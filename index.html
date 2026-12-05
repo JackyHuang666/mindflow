@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261130-035346"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-040256"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=8"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -3439,46 +3439,105 @@
   function petInit(p) { petMig(p); p.food = p.food || {}; return p; }
   function petSVG(sp, stage, acad, o) {   // 外層 .p3：Three.js 載入後會在同一個位置畫出 3D 寵物
     o = o || {};
-    return '<span class="p3" data-sp="' + sp + '" data-br="' + (o.br || 0) + '" data-st="' + stage + '"' + (o.live ? ' data-live="1"' : "") + (o.role ? ' data-role="' + o.role + '"' : "") + (o.anim ? ' data-anim="' + o.anim + '"' : "") + ">" + petSVG2(sp, stage, acad) + "</span>";
+    return '<span class="p3" data-sp="' + sp + '" data-br="' + (o.br || 0) + '" data-st="' + stage + '"' + (o.live ? ' data-live="1"' : "") + (o.role ? ' data-role="' + o.role + '"' : "") + (o.anim ? ' data-anim="' + o.anim + '"' : "") + ">" + petSVG2(sp, stage, acad, o.br) + "</span>";
   }
-  function petSVG2(sp, stage, acad) {
+  function petSVG2(sp, stage, acad, br) {   // 平面寵物圖（輕量 3D／省電模式用）：同一種寵物的三個品種有不同外觀（v136）
     if (PET_ART[sp]) return '<img class="pet-img" src="' + esc(PET_ART[sp]) + '" alt="">';
-    var ac = (EL.filter(function (e) { return e.id === acad; })[0] || EL[0]).c;
-    var eye = function (x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="5.2" fill="#2a1d1a"/><circle cx="' + (x + 1.8) + '" cy="' + (y - 1.8) + '" r="1.8" fill="#fff"/>'; };
+    var b = +br || 0;
+    var eye = function (x, y, c) { return '<circle cx="' + x + '" cy="' + y + '" r="5.2" fill="' + (c || "#2a1d1a") + '"/><circle cx="' + x + '" cy="' + y + '" r="2.6" fill="#1a1010" opacity="' + (c ? ".85" : "0") + '"/><circle cx="' + (x + 1.8) + '" cy="' + (y - 1.8) + '" r="1.8" fill="#fff"/>'; };
     var blush = '<ellipse cx="38" cy="70" rx="6" ry="3.5" fill="#ff9aa8" opacity=".55"/><ellipse cx="82" cy="70" rx="6" ry="3.5" fill="#ff9aa8" opacity=".55"/>';
-    var body = "", head = "";
+    var body = "", head = "", S;
     if (sp === "cat") {
-      body = '<path d="M84 104c14 2 20-10 14-18" fill="none" stroke="#e9a560" stroke-width="7" stroke-linecap="round"/><ellipse cx="60" cy="100" rx="24" ry="15" fill="#f3b878"/>';
-      head = '<path d="M33 46l4-24 18 14zM87 46l-4-24-18 14z" fill="#f3b878" stroke="#e09a55" stroke-width="2" stroke-linejoin="round"/><path d="M38 40l2-11 8 7zM82 40l-2-11-8 7z" fill="#ffc4c4"/>' +
-        '<circle cx="60" cy="62" r="29" fill="#f6c48a"/><path d="M50 36c4 4 16 4 20 0" stroke="#e09a55" stroke-width="3" fill="none" stroke-linecap="round"/>' + eye(48, 62) + eye(72, 62) +
-        '<path d="M57 71h6l-3 3z" fill="#e0707a"/><path d="M60 74q-4 5-8 2M60 74q4 5 8 2" stroke="#7a4a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M30 68h12M30 74l12-2M90 68H78M90 74l-12-2" stroke="#9a6a40" stroke-width="1.2" stroke-linecap="round"/>' + blush;
+      // 0 橘虎斑（橘色條紋、琥珀眼）1 賓士貓（黑白、白口鼻與胸口）2 暹羅貓（奶油色、深咖啡臉與耳、藍眼）
+      S = [{ f: "#f6c48a", d: "#e09a55", bd: "#f3b878", tl: "#e9a560", ear: "#f3b878", ein: "#ffc4c4", iris: "#c98a1a" },
+           { f: "#3a3640", d: "#22202a", bd: "#3a3640", tl: "#2c2a33", ear: "#3a3640", ein: "#e9a0aa", iris: "#8fbf3a" },
+           { f: "#f6ead6", d: "#c9b39a", bd: "#efe0c8", tl: "#5a3a28", ear: "#5a3a28", ein: "#8a5a48", iris: "#4a9ae0" }][b];
+      body = '<path d="M84 104c14 2 20-10 14-18" fill="none" stroke="' + S.tl + '" stroke-width="7" stroke-linecap="round"/><ellipse cx="60" cy="100" rx="24" ry="15" fill="' + S.bd + '"/>' +
+        (b === 1 ? '<ellipse cx="60" cy="102" rx="12" ry="11" fill="#fbfaf7"/><circle cx="48" cy="112" r="5" fill="#fbfaf7"/><circle cx="72" cy="112" r="5" fill="#fbfaf7"/>' : "") +
+        (b === 0 ? '<path d="M44 94q4 6 0 12M54 90q4 8 0 16M66 90q-4 8 0 16" stroke="#d98a40" stroke-width="3" fill="none" stroke-linecap="round"/>' : "");
+      head = '<path d="M33 46l4-24 18 14zM87 46l-4-24-18 14z" fill="' + S.ear + '" stroke="' + S.d + '" stroke-width="2" stroke-linejoin="round"/><path d="M38 40l2-11 8 7zM82 40l-2-11-8 7z" fill="' + S.ein + '"/>' +
+        '<circle cx="60" cy="62" r="29" fill="' + S.f + '"/>' +
+        (b === 0 ? '<path d="M50 36c4 4 16 4 20 0M53 42h14M32 58l8 2M32 64l8 0M88 58l-8 2M88 64l-8 0" stroke="#d98a40" stroke-width="3" fill="none" stroke-linecap="round"/>' : "") +
+        (b === 1 ? '<path d="M60 40q-14 22-16 40q16 10 32 0q-2-18-16-40z" fill="#fbfaf7"/>' : "") +
+        (b === 2 ? '<ellipse cx="60" cy="70" rx="17" ry="14" fill="#6a4632" opacity=".85"/>' : "") +
+        eye(48, 62, S.iris) + eye(72, 62, S.iris) +
+        '<path d="M57 71h6l-3 3z" fill="' + (b === 2 ? "#3a2418" : "#e0707a") + '"/><path d="M60 74q-4 5-8 2M60 74q4 5 8 2" stroke="' + (b === 0 ? "#7a4a2a" : b === 1 ? "#6a6070" : "#2a1a10") + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+        '<path d="M30 68h12M30 74l12-2M90 68H78M90 74l-12-2" stroke="' + (b === 1 ? "#d8d4dc" : "#9a6a40") + '" stroke-width="1.2" stroke-linecap="round"/>' + (b === 1 ? "" : blush);
     } else if (sp === "dog") {
-      body = '<ellipse cx="60" cy="101" rx="24" ry="14" fill="#d79b5f"/><path d="M82 96q14-6 12-18" fill="none" stroke="#d79b5f" stroke-width="6" stroke-linecap="round"/>';
-      head = '<circle cx="60" cy="61" r="29" fill="#e4ae72"/><ellipse cx="33" cy="58" rx="9" ry="19" transform="rotate(18 33 58)" fill="#8a5a2b"/><ellipse cx="87" cy="58" rx="9" ry="19" transform="rotate(-18 87 58)" fill="#8a5a2b"/>' +
-        '<ellipse cx="60" cy="73" rx="15" ry="11" fill="#fff4e4"/>' + eye(48, 58) + eye(72, 58) + '<ellipse cx="60" cy="68" rx="5.5" ry="4" fill="#3a2418"/><path d="M60 72v4M60 76q-5 4-9 0M60 76q5 4 9 0" stroke="#3a2418" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M57 79q3 6 6 0z" fill="#ff7f8f"/>' + blush;
+      // 0 柴犬（赤褐、白臉頰、立耳、捲尾）1 黃金獵犬（金色長毛垂耳）2 柯基（橘白、大立耳、短腿）
+      if (b === 0) {
+        body = '<ellipse cx="60" cy="101" rx="24" ry="14" fill="#d9813e"/><ellipse cx="60" cy="104" rx="12" ry="9" fill="#fff4e4"/><path d="M80 98q18 0 16-14q-2-9-10-5q-4 3 0 6" fill="none" stroke="#d9813e" stroke-width="7" stroke-linecap="round"/>';
+        head = '<path d="M36 46l2-22 18 12zM84 46l-2-22-18 12z" fill="#d9813e" stroke="#b8642a" stroke-width="2" stroke-linejoin="round"/><path d="M40 40l2-10 8 6zM80 40l-2-10-8 6z" fill="#3a2418" opacity=".55"/>' +
+          '<circle cx="60" cy="61" r="29" fill="#e08c48"/><path d="M33 64q8 22 27 22q19 0 27-22q-10 6-27 6q-17 0-27-6z" fill="#fff4e4"/><ellipse cx="48" cy="50" rx="4" ry="2.4" fill="#fff4e4"/><ellipse cx="72" cy="50" rx="4" ry="2.4" fill="#fff4e4"/>';
+      } else if (b === 1) {
+        body = '<ellipse cx="60" cy="101" rx="25" ry="15" fill="#e6b35c"/><path d="M82 98q18-2 16-20" fill="none" stroke="#e6b35c" stroke-width="8" stroke-linecap="round"/><path d="M48 92q4 4 0 8M60 90q4 5 0 10M72 92q-4 4 0 8" stroke="#c9913a" stroke-width="2" fill="none" stroke-linecap="round"/>';
+        head = '<circle cx="60" cy="61" r="29" fill="#f0c46e"/><path d="M30 44q-10 16-4 36q10 6 14-6q2-20-10-30z" fill="#d9a04a"/><path d="M90 44q10 16 4 36q-10 6-14-6q-2-20 10-30z" fill="#d9a04a"/>' +
+          '<ellipse cx="60" cy="73" rx="15" ry="11" fill="#fbe2a8"/>';
+      } else {
+        body = '<ellipse cx="60" cy="102" rx="27" ry="12" fill="#e2903e"/><ellipse cx="60" cy="104" rx="13" ry="8" fill="#fff4e4"/><rect x="42" y="108" width="7" height="6" rx="3" fill="#fff4e4"/><rect x="71" y="108" width="7" height="6" rx="3" fill="#fff4e4"/>';
+        head = '<path d="M30 48l2-32 22 18zM90 48l-2-32-22 18z" fill="#e2903e" stroke="#c0702a" stroke-width="2" stroke-linejoin="round"/><path d="M35 40l1-16 11 9zM85 40l-1-16-11 9z" fill="#ffc4b4"/>' +
+          '<circle cx="60" cy="61" r="28" fill="#e89a48"/><path d="M60 36q-6 14-6 24q-14 4-20 8q8 18 26 18q18 0 26-18q-6-4-20-8q0-10-6-24z" fill="#fff4e4"/>';
+      }
+      head += eye(48, 58) + eye(72, 58) + '<ellipse cx="60" cy="68" rx="5.5" ry="4" fill="#3a2418"/><path d="M60 72v4M60 76q-5 4-9 0M60 76q5 4 9 0" stroke="#3a2418" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M57 79q3 6 6 0z" fill="#ff7f8f"/>' + blush;
     } else if (sp === "bird") {
-      body = '<path d="M60 102l-6 10M66 102l4 10" stroke="#f0a030" stroke-width="3" stroke-linecap="round"/>';
-      head = '<path d="M56 30q4-14 12-6q-2 8-8 10z" fill="#4f9fe0"/><circle cx="60" cy="66" r="34" fill="#7ec8f2"/><ellipse cx="60" cy="80" rx="20" ry="17" fill="#fff8ec"/>' +
-        '<ellipse cx="30" cy="74" rx="9" ry="16" transform="rotate(20 30 74)" fill="#5cb0ea"/><ellipse cx="90" cy="74" rx="9" ry="16" transform="rotate(-20 90 74)" fill="#5cb0ea"/>' + eye(48, 60) + eye(72, 60) + '<path d="M54 68h12l-6 8z" fill="#ffa63a" stroke="#d9801a" stroke-width="1.2" stroke-linejoin="round"/>' + blush;
+      // 0 虎皮鸚鵡（綠身黃臉、黑色波紋）1 玄鳳鸚鵡（灰身、黃臉冠羽、橘腮）2 文鳥（灰身、黑頭、白臉頰、紅嘴）
+      S = [{ bd: "#7cc84a", wg: "#4fa030", bl: "#fff3a0", cr: "#f2dc3a", bk: "#d9b880", bkS: "#a88850" },
+           { bd: "#b9bcc6", wg: "#8e929e", bl: "#f4f0e4", cr: "#f6d64a", bk: "#c9b8a0", bkS: "#9a8870" },
+           { bd: "#9aa0b0", wg: "#7a8090", bl: "#e6dcd6", cr: "#2a2a30", bk: "#ef4a5a", bkS: "#b82a3a" }][b];
+      body = '<path d="M60 102l-6 10M66 102l4 10" stroke="' + (b === 2 ? "#f08a9a" : "#c9a080") + '" stroke-width="3" stroke-linecap="round"/>';
+      head = (b === 1 ? '<path d="M58 34q-6-22 4-28q2 12 2 14q6-10 12-8q-6 8-10 22z" fill="#f6d64a" stroke="#d9b42a" stroke-width="1.2"/>' : "") +
+        '<circle cx="60" cy="66" r="34" fill="' + S.bd + '"/>' +
+        (b === 0 ? '<path d="M28 60q32-50 64 0q-10-26-32-26q-22 0-32 26z" fill="' + S.cr + '"/><path d="M36 46q6-4 10 0M50 40q6-4 10 0M62 40q6-4 10 0M76 46q6-4 10 0" stroke="#2a2a20" stroke-width="2" fill="none" stroke-linecap="round"/>' : "") +
+        (b === 1 ? '<path d="M30 64q30-48 60 0q-8-24-30-24q-22 0-30 24z" fill="' + S.cr + '"/><circle cx="40" cy="70" r="7" fill="#f2843a"/><circle cx="80" cy="70" r="7" fill="#f2843a"/>' : "") +
+        (b === 2 ? '<path d="M27 62q2-32 33-32q31 0 33 32q-12-12-33-12q-21 0-33 12z" fill="' + S.cr + '"/><ellipse cx="42" cy="68" rx="11" ry="9" fill="#fbfaf7"/><ellipse cx="78" cy="68" rx="11" ry="9" fill="#fbfaf7"/>' : "") +
+        '<ellipse cx="60" cy="84" rx="19" ry="15" fill="' + S.bl + '"/>' +
+        '<ellipse cx="30" cy="76" rx="9" ry="16" transform="rotate(20 30 76)" fill="' + S.wg + '"/><ellipse cx="90" cy="76" rx="9" ry="16" transform="rotate(-20 90 76)" fill="' + S.wg + '"/>' +
+        (b === 0 ? '<path d="M24 72q6 2 10 0M24 80q6 2 10 0M86 72q6 2 10 0M86 80q6 2 10 0" stroke="#2a2a20" stroke-width="1.6" fill="none"/>' : "") +
+        eye(48, 60) + eye(72, 60) + (b === 2 ? '<circle cx="48" cy="60" r="7" fill="none" stroke="#ef4a5a" stroke-width="2"/><circle cx="72" cy="60" r="7" fill="none" stroke="#ef4a5a" stroke-width="2"/>' : "") +
+        '<path d="M53 66h14l-7 ' + (b === 2 ? 11 : 9) + 'z" fill="' + S.bk + '" stroke="' + S.bkS + '" stroke-width="1.2" stroke-linejoin="round"/>' + (b === 1 ? "" : blush);
     } else if (sp === "rabbit") {
-      body = '<ellipse cx="60" cy="101" rx="22" ry="14" fill="#f4f1ee"/><circle cx="82" cy="104" r="6" fill="#fff"/>';
-      head = '<ellipse cx="47" cy="26" rx="8" ry="22" transform="rotate(-8 47 26)" fill="#f4f1ee" stroke="#e2d9d2" stroke-width="2"/><ellipse cx="73" cy="26" rx="8" ry="22" transform="rotate(8 73 26)" fill="#f4f1ee" stroke="#e2d9d2" stroke-width="2"/>' +
-        '<ellipse cx="47" cy="27" rx="3.5" ry="15" transform="rotate(-8 47 27)" fill="#ffc0cb"/><ellipse cx="73" cy="27" rx="3.5" ry="15" transform="rotate(8 73 27)" fill="#ffc0cb"/>' +
-        '<circle cx="60" cy="64" r="28" fill="#fbf9f6" stroke="#e2d9d2" stroke-width="2"/>' + eye(49, 62) + eye(71, 62) + '<path d="M57 70h6l-3 3z" fill="#ff8a9a"/><path d="M60 73q-3 4-6 2M60 73q3 4 6 2" stroke="#9a7a7a" stroke-width="1.5" fill="none" stroke-linecap="round"/>' + blush;
+      // 0 垂耳兔（奶茶色、耳朵垂下）1 白兔（全白、紅眼、長立耳）2 侏儒兔（小、灰色、短耳）
+      S = [{ f: "#e8cfae", s: "#c9a983", ein: "#f2b8a8" }, { f: "#fbf9f6", s: "#e2d9d2", ein: "#ffc0cb" }, { f: "#a9a4ae", s: "#86808c", ein: "#e6b0bc" }][b];
+      body = '<ellipse cx="60" cy="' + (b === 2 ? 103 : 101) + '" rx="' + (b === 2 ? 19 : 22) + '" ry="' + (b === 2 ? 12 : 14) + '" fill="' + S.f + '" stroke="' + S.s + '" stroke-width="1.5"/><circle cx="' + (b === 2 ? 78 : 82) + '" cy="104" r="6" fill="#fff"/>';
+      if (b === 0) head = '<ellipse cx="32" cy="70" rx="9" ry="22" transform="rotate(22 32 70)" fill="' + S.f + '" stroke="' + S.s + '" stroke-width="2"/><ellipse cx="88" cy="70" rx="9" ry="22" transform="rotate(-22 88 70)" fill="' + S.f + '" stroke="' + S.s + '" stroke-width="2"/>' +
+        '<ellipse cx="33" cy="72" rx="4" ry="15" transform="rotate(22 33 72)" fill="' + S.ein + '"/><ellipse cx="87" cy="72" rx="4" ry="15" transform="rotate(-22 87 72)" fill="' + S.ein + '"/>';
+      else if (b === 1) head = '<ellipse cx="47" cy="24" rx="8" ry="24" transform="rotate(-8 47 24)" fill="' + S.f + '" stroke="' + S.s + '" stroke-width="2"/><ellipse cx="73" cy="24" rx="8" ry="24" transform="rotate(8 73 24)" fill="' + S.f + '" stroke="' + S.s + '" stroke-width="2"/>' +
+        '<ellipse cx="47" cy="25" rx="3.5" ry="17" transform="rotate(-8 47 25)" fill="' + S.ein + '"/><ellipse cx="73" cy="25" rx="3.5" ry="17" transform="rotate(8 73 25)" fill="' + S.ein + '"/>';
+      else head = '<ellipse cx="48" cy="40" rx="7" ry="12" transform="rotate(-14 48 40)" fill="' + S.f + '" stroke="' + S.s + '" stroke-width="2"/><ellipse cx="72" cy="40" rx="7" ry="12" transform="rotate(14 72 40)" fill="' + S.f + '" stroke="' + S.s + '" stroke-width="2"/>' +
+        '<ellipse cx="48" cy="41" rx="3" ry="7" transform="rotate(-14 48 41)" fill="' + S.ein + '"/><ellipse cx="72" cy="41" rx="3" ry="7" transform="rotate(14 72 41)" fill="' + S.ein + '"/>';
+      head = (b === 0 ? "" : head) + '<circle cx="60" cy="' + (b === 2 ? 66 : 64) + '" r="' + (b === 2 ? 25 : 28) + '" fill="' + S.f + '" stroke="' + S.s + '" stroke-width="2"/>' + (b === 0 ? head : "") +
+        (b === 0 ? '<ellipse cx="60" cy="72" rx="12" ry="8" fill="#fbf4ea"/>' : "") + (b === 2 ? '<ellipse cx="60" cy="74" rx="11" ry="7" fill="#d8d4dc"/>' : "") +
+        eye(49, 62, b === 1 ? "#d23a4a" : null) + eye(71, 62, b === 1 ? "#d23a4a" : null) + '<path d="M57 70h6l-3 3z" fill="#ff8a9a"/><path d="M60 73q-3 4-6 2M60 73q3 4 6 2" stroke="#9a7a7a" stroke-width="1.5" fill="none" stroke-linecap="round"/>' + blush;
     } else if (sp === "mouse") {
-      body = '<path d="M80 104q22 4 20-14" fill="none" stroke="#f0a0b0" stroke-width="3" stroke-linecap="round"/><ellipse cx="60" cy="101" rx="22" ry="14" fill="#b9b6c8"/>';
-      head = '<circle cx="34" cy="40" r="15" fill="#b9b6c8"/><circle cx="86" cy="40" r="15" fill="#b9b6c8"/><circle cx="34" cy="40" r="9" fill="#ffc0cb"/><circle cx="86" cy="40" r="9" fill="#ffc0cb"/>' +
-        '<ellipse cx="60" cy="65" rx="27" ry="25" fill="#c9c6d6"/>' + eye(49, 63) + eye(71, 63) + '<circle cx="60" cy="74" r="3.6" fill="#ff7f9a"/><path d="M40 73l-12-2M40 77l-12 2M80 73l12-2M80 77l12 2" stroke="#7a7890" stroke-width="1.2" stroke-linecap="round"/>' + blush;
+      // 0 黃金鼠（金橘色、白肚、小耳朵、圓胖）1 三線鼠（灰色、背上一條深色線）2 小白鼠（全白、粉紅大耳、紅眼、長尾）
+      S = [{ f: "#f2b864", d: "#d99a44", ear: "#e8a050", ein: "#ffc8b0", tail: "" }, { f: "#c4c2cc", d: "#a4a2ae", ear: "#b4b2bc", ein: "#f2c0c8", tail: "" },
+           { f: "#fbfaf8", d: "#e6e2de", ear: "#fbfaf8", ein: "#ffb0c4", tail: '<path d="M80 104q22 4 20-14" fill="none" stroke="#f0a0b0" stroke-width="3" stroke-linecap="round"/>' }][b];
+      var er = b === 2 ? 16 : 10, ey = b === 2 ? 40 : 44;
+      body = S.tail + '<ellipse cx="60" cy="101" rx="' + (b === 2 ? 22 : 26) + '" ry="' + (b === 2 ? 14 : 15) + '" fill="' + S.f + '" stroke="' + S.d + '" stroke-width="1.5"/>' +
+        (b === 0 ? '<ellipse cx="60" cy="104" rx="14" ry="9" fill="#fff6e6"/>' : "") + (b === 1 ? '<ellipse cx="60" cy="104" rx="14" ry="9" fill="#f2f0f2"/>' : "");
+      head = '<circle cx="' + (b === 2 ? 34 : 38) + '" cy="' + ey + '" r="' + er + '" fill="' + S.ear + '" stroke="' + S.d + '" stroke-width="1.5"/><circle cx="' + (b === 2 ? 86 : 82) + '" cy="' + ey + '" r="' + er + '" fill="' + S.ear + '" stroke="' + S.d + '" stroke-width="1.5"/>' +
+        '<circle cx="' + (b === 2 ? 34 : 38) + '" cy="' + ey + '" r="' + (er * 0.6) + '" fill="' + S.ein + '"/><circle cx="' + (b === 2 ? 86 : 82) + '" cy="' + ey + '" r="' + (er * 0.6) + '" fill="' + S.ein + '"/>' +
+        '<ellipse cx="60" cy="65" rx="' + (b === 2 ? 26 : 29) + '" ry="25" fill="' + S.f + '" stroke="' + S.d + '" stroke-width="1.5"/>' +
+        (b === 0 ? '<path d="M34 70q26 22 52 0q-4 16-26 16q-22 0-26-16z" fill="#fff6e6"/>' : "") +
+        (b === 1 ? '<path d="M60 40v10" stroke="#4a4858" stroke-width="5" stroke-linecap="round"/><path d="M53 42l2 6M67 42l-2 6" stroke="#8a8898" stroke-width="2.5" stroke-linecap="round"/><path d="M36 72q24 18 48 0q-4 14-24 14q-20 0-24-14z" fill="#f2f0f2"/>' : "") +
+        eye(49, 63, b === 2 ? "#d23a4a" : null) + eye(71, 63, b === 2 ? "#d23a4a" : null) + '<circle cx="60" cy="74" r="3.6" fill="#ff7f9a"/><path d="M40 73l-12-2M40 77l-12 2M80 73l12-2M80 77l12 2" stroke="' + (b === 0 ? "#a07040" : "#7a7890") + '" stroke-width="1.2" stroke-linecap="round"/>' + blush;
     } else {   // fish
+      // 0 琉金（橘紅、圓身、扇尾）1 錦鯉（白底紅斑、修長、鬚）2 鬥魚（藍紫、長飄鰭）
       body = '<circle cx="96" cy="38" r="4" fill="none" stroke="#bfe6ff" stroke-width="2"/><circle cx="104" cy="26" r="2.6" fill="none" stroke="#bfe6ff" stroke-width="2"/>';
-      head = '<path d="M90 66l22-18v36z" fill="#ff8a3a" stroke="#e06a1a" stroke-width="2" stroke-linejoin="round"/><ellipse cx="58" cy="66" rx="36" ry="28" fill="#ffa24e"/>' +
-        '<path d="M50 40q10-14 22 0z" fill="#ff8a3a"/><path d="M52 90q8 10 16 0z" fill="#ff8a3a"/><path d="M64 48q8 18 0 36" stroke="#ffd0a0" stroke-width="3" fill="none" opacity=".7"/>' +
-        eye(40, 60) + '<path d="M26 72q4 4 8 0" stroke="#7a3a1a" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="38" cy="72" rx="5" ry="3" fill="#ff9aa8" opacity=".55"/>';
+      if (b === 0) head = '<path d="M88 66q18-26 26-10q-6 10 0 20q-8 16-26-10z" fill="#ff7a3a" stroke="#e05a1a" stroke-width="2" stroke-linejoin="round"/><ellipse cx="56" cy="66" rx="34" ry="30" fill="#ff9a48"/>' +
+        '<path d="M46 38q10-16 24 0z" fill="#ff7a3a"/><path d="M50 92q8 12 16 0z" fill="#ff7a3a"/><path d="M62 46q8 20 0 40" stroke="#ffd0a0" stroke-width="3" fill="none" opacity=".7"/><ellipse cx="50" cy="80" rx="16" ry="8" fill="#ffd9a8" opacity=".55"/>' +
+        eye(38, 60) + '<path d="M24 72q4 4 8 0" stroke="#7a3a1a" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="36" cy="72" rx="5" ry="3" fill="#ff9aa8" opacity=".55"/>';
+      else if (b === 1) head = '<path d="M92 66l20-14v28z" fill="#f4f0ea" stroke="#d8d0c4" stroke-width="2" stroke-linejoin="round"/><path d="M104 56l8-4v10zM104 76l8 4v-10z" fill="#e8442e"/><ellipse cx="58" cy="66" rx="38" ry="20" fill="#f8f4ee" stroke="#e2dad0" stroke-width="1.5"/>' +
+        '<path d="M46 48q14-6 24 4q-4 10-16 8q-10-2-8-12z" fill="#e8442e"/><path d="M70 66q12-6 20 4q-6 8-14 6q-8-2-6-10z" fill="#e8442e"/><circle cx="30" cy="54" r="7" fill="#e8442e"/><path d="M50 46q10-10 20 0z" fill="#f4f0ea" stroke="#e2dad0"/>' +
+        eye(34, 62) + '<path d="M22 72q-6 4-8 10M24 74q-2 6 0 10" stroke="#c9a080" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M22 70q4 3 8 0" stroke="#7a3a1a" stroke-width="2" fill="none" stroke-linecap="round"/>';
+      else head = '<path d="M80 62q30-30 34 4q-4 34-34 6z" fill="#7a4ae0" opacity=".9"/><path d="M48 50q10-34 40-12q-14 4-22 16z" fill="#5a3ad0" opacity=".85"/><path d="M48 80q16 34 40 14q-16-2-24-18z" fill="#5a3ad0" opacity=".85"/>' +
+        '<ellipse cx="54" cy="66" rx="30" ry="18" fill="#3a6ae8"/><path d="M40 60q14-6 30 0M42 70q14 6 30 0" stroke="#8ec8ff" stroke-width="2" fill="none" opacity=".7"/><path d="M84 66l14-10v20z" fill="#e04a8a" opacity=".7"/>' +
+        eye(36, 62) + '<path d="M24 70q4 3 8 0" stroke="#1a2a5a" stroke-width="2" fill="none" stroke-linecap="round"/>';
     }
     var deco = "";
     var halo = "";   // 配件（領巾、光環等）之後依設定加上
-    var scale = stage === 1 ? 0.72 : stage === 2 ? 0.86 : 1;
-    return '<svg class="pet-svg" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="petAura"><stop offset="0" stop-color="#fff2b0" stop-opacity=".55"/><stop offset="1" stop-color="#fff2b0" stop-opacity="0"/></radialGradient></defs>' +
+    var scale = (stage === 1 ? 0.72 : stage === 2 ? 0.86 : 1) * (sp === "rabbit" && b === 2 ? 0.92 : 1);
+    return '<svg class="pet-svg" viewBox="0 0 120 120" aria-hidden="true">' +
       '<ellipse cx="60" cy="114" rx="26" ry="4" fill="rgba(0,0,0,.25)"/><g transform="translate(60 112) scale(' + scale + ') translate(-60 -112)">' + halo + body + head + deco + "</g></svg>";
   }
 
