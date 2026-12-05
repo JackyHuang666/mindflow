@@ -153,21 +153,22 @@
 
   /* ── 篇章 B：10–18 聽見身體的氣象訊號（森林溫泉） ── */
   const BSKY = { sky: '#b7d8c9', fog: '#dcefe4', sun: ['#fff6e2', 1.15], hemi: 1.0, fx: 'none' };
-  const P8 = [[1.7, 2.1], [-1.9, 1.9], [-3.8, -0.3], [3.7, -0.1], [-0.9, -3.5], [3.2, 2.9], [-3.6, 3.4], [1.2, -3.6]];
-  const B = (n, o) => Object.assign(LEVELS[n - 1], { ready: true, spirit: 'earth', spring: true, start: BSKY }, o);
+  /* 森林溫泉島的空地（避開溫泉、涼亭、燈籠與森林） */
+  const P8 = [[2.0, 3.3], [-1.9, 2.6], [-2.4, -0.8], [2.5, -0.9], [-2.2, -3.7], [2.2, -3.7], [-3.6, 3.0], [3.6, 3.0]];
+  const B = (n, o) => Object.assign(LEVELS[n - 1], { ready: true, spirit: 'earth', start: BSKY }, o);
   B(10, { task: 'game', game: 'scan', need: 1, stationName: '身體掃描石',
     story: '下班的捷運上，你忽然發現肩膀抬得好高，手也握得好緊。身體早就先一步下雨了。',
-    goal: '到溫泉邊的身體掃描石，讓光從頭頂慢慢掃到腳底，在有感覺的地方停一下。',
+    goal: '到溫泉池前的身體掃描石，讓光從頭頂慢慢掃到腳底，在有感覺的地方停一下。',
     star2: '完成一次全身掃描', hello: '歡迎來到森林溫泉！身體會說話，只是聲音很小。我們去掃描石那裡聽聽看。',
     question: '剛才掃描時，哪個地方的感覺最明顯？它像哪一種天氣？', extraQ: '這個地方平常什麼時候最容易有感覺？',
-    spots: [{ id: 'scan', kind: 'station', icon: '🧘', x: 0.4, z: 0.6 }] });
+    spots: [{ id: 'scan', kind: 'station', icon: '🧘', x: 0, z: -0.15 }] });
   B(11, { task: 'game', game: 'breath', need: 1, stationName: '呼吸石',
     start: { sky: '#7f86a8', fog: '#9aa1bf', sun: ['#d8d4f0', 0.55], hemi: 0.85, fx: 'none' },
     story: '會議上突然被點名的那一刻，胸口像是有一團雷雲，悶悶的、緊緊的。',
-    goal: '到溫泉邊的呼吸石，按住吸氣、放開吐氣，陪胸口的雷雨慢慢變小。',
+    goal: '到溫泉池前的呼吸石，按住吸氣、放開吐氣，陪胸口的雷雨慢慢變小。',
     star2: '完成 5 次深呼吸', hello: '胸口有雷雨的時候，呼吸就是最近的避雨處。去呼吸石那裡試試看。',
     question: '呼吸完之後，胸口的天氣有什麼變化？', extraQ: '下一次胸口又打雷時，你想在哪裡、怎麼做這個呼吸？',
-    spots: [{ id: 'breath', kind: 'station', icon: '🌬️', x: 0.4, z: 0.6 }] });
+    spots: [{ id: 'breath', kind: 'station', icon: '🌬️', x: 0, z: -0.15 }] });
   B(12, { task: 'find', need: 5,
     start: { sky: '#a3afbf', fog: '#c3cdd8', sun: ['#eef0f2', 0.75], hemi: 0.95, fx: 'none' },
     story: '整天低頭打電腦，肩膀上好像壓了好幾朵烏雲，越來越沉。',
@@ -175,18 +176,18 @@
     star2: '拂走 5 朵肩上的烏雲', hello: '看到那些低低的灰色雲了嗎？每一朵都是肩膀累積的疲勞。',
     question: '做完伸展之後，肩膀的天氣變得怎麼樣？', extraQ: '一天之中，什麼時候最適合提醒自己動一動肩膀？',
     spots: [
-      { id: 'p1', kind: 'puff', x: 1.7, z: 2.1, text: '慢慢把肩膀聳到耳朵旁邊，停 3 秒，再「呼」一聲放下來。' },
-      { id: 'p2', kind: 'puff', x: -1.9, z: 1.9, text: '頭輕輕往右倒，感覺左邊脖子被拉開，停 3 個呼吸。' },
-      { id: 'p3', kind: 'puff', x: -3.8, z: -0.3, text: '頭輕輕往左倒，感覺右邊脖子被拉開，停 3 個呼吸。' },
-      { id: 'p4', kind: 'puff', x: 3.7, z: -0.1, text: '雙手在背後交握，胸口往前打開，抬頭看看天空。' },
-      { id: 'p5', kind: 'puff', x: -0.9, z: -3.5, text: '肩膀往後慢慢畫 5 個大圓圈。' }
+      { id: 'p1', kind: 'puff', x: P8[0][0], z: P8[0][1], text: '慢慢把肩膀聳到耳朵旁邊，停 3 秒，再「呼」一聲放下來。' },
+      { id: 'p2', kind: 'puff', x: P8[1][0], z: P8[1][1], text: '頭輕輕往右倒，感覺左邊脖子被拉開，停 3 個呼吸。' },
+      { id: 'p3', kind: 'puff', x: P8[2][0], z: P8[2][1], text: '頭輕輕往左倒，感覺右邊脖子被拉開，停 3 個呼吸。' },
+      { id: 'p4', kind: 'puff', x: P8[3][0], z: P8[3][1], text: '雙手在背後交握，胸口往前打開，抬頭看看天空。' },
+      { id: 'p5', kind: 'puff', x: P8[4][0], z: P8[4][1], text: '肩膀往後慢慢畫 5 個大圓圈。' }
     ] });
   B(13, { task: 'game', game: 'beat', need: 1, stationName: '心跳石',
     story: '爬完樓梯，或是緊張的時候，心跳像打鼓一樣，咚咚咚停不下來。',
-    goal: '到溫泉邊的心跳石，跟著心跳點擊，陪它從很快慢慢變慢。',
+    goal: '到溫泉池前的心跳石，跟著心跳點擊，陪它從很快慢慢變慢。',
     star2: '陪心跳從快變慢', hello: '心跳是身體的鼓聲。去心跳石那裡，跟它一起打拍子吧。',
     question: '現在，你的心跳是快、是慢，還是剛剛好？', extraQ: '什麼樣的時刻，你的心跳會突然變快？',
-    spots: [{ id: 'beat', kind: 'station', icon: '💓', x: 0.4, z: 0.6 }] });
+    spots: [{ id: 'beat', kind: 'station', icon: '💓', x: 0, z: -0.15 }] });
   const EN = [{ t: '幫我充電', ic: '🔋', e: 'sunny', en: 12 }, { t: '差不多，沒什麼影響', ic: '➖', e: 'cloudy', en: 0 }, { t: '讓我耗電', ic: '🪫', e: 'rainy', en: -12 }];
   B(14, { task: 'pick', quest: '走到日常小事旁，判斷它是充電還是耗電', need: 6, battery: true,
     story: '下午三點，你覺得電量快沒了，卻說不出到底是哪裡在耗電。',
@@ -209,10 +210,10 @@
     star2: '找出 4 團霧底下的天氣', hello: '霧裡藏著看不見的天氣。慢慢走進去，看看底下是什麼。',
     question: '最近有沒有一種情緒，底下其實還藏著另一種？', extraQ: '如果把底下那種情緒說出來，你會想說給誰聽？',
     spots: [
-      { id: 'f1', kind: 'item', icon: '🌫️', x: 1.7, z: 2.1, prompt: '表面是「雷雨」——在生氣。霧的底下，可能還藏著什麼天氣？', opts: E6 },
-      { id: 'f2', kind: 'item', icon: '🌫️', x: -1.9, z: 1.9, prompt: '表面是「晴天」——笑著說沒事。霧的底下，可能還藏著什麼天氣？', opts: E6 },
-      { id: 'f3', kind: 'item', icon: '🌫️', x: 3.7, z: -0.1, prompt: '表面是「陰天」——懶得說話。霧的底下，可能還藏著什麼天氣？', opts: E6 },
-      { id: 'f4', kind: 'item', icon: '🌫️', x: -0.9, z: -3.5, prompt: '表面是「霧」——不知道自己怎麼了。再往裡面看，可能藏著什麼天氣？', opts: E6 }
+      { id: 'f1', kind: 'item', icon: '🌫️', x: P8[0][0], z: P8[0][1], prompt: '表面是「雷雨」——在生氣。霧的底下，可能還藏著什麼天氣？', opts: E6 },
+      { id: 'f2', kind: 'item', icon: '🌫️', x: P8[1][0], z: P8[1][1], prompt: '表面是「晴天」——笑著說沒事。霧的底下，可能還藏著什麼天氣？', opts: E6 },
+      { id: 'f3', kind: 'item', icon: '🌫️', x: P8[3][0], z: P8[3][1], prompt: '表面是「陰天」——懶得說話。霧的底下，可能還藏著什麼天氣？', opts: E6 },
+      { id: 'f4', kind: 'item', icon: '🌫️', x: P8[4][0], z: P8[4][1], prompt: '表面是「霧」——不知道自己怎麼了。再往裡面看，可能藏著什麼天氣？', opts: E6 }
     ] });
   const WK = [{ t: '幾乎沒電了', ic: '🪫', e: 'rainy', lv: 10 }, { t: '有點累', ic: '🔋', e: 'cloudy', lv: 35 }, { t: '還算有電', ic: '🔋', e: 'sunny', lv: 65 }, { t: '充滿電', ic: '⚡', e: 'rainbow', lv: 95 }];
   B(17, { task: 'pick', quest: '走過星期標柱，替每一天標上電量', need: 7, battery: true,
@@ -226,7 +227,7 @@
     goal: '收集 8 顆記憶石，再到觀星台打開「身心氣候總整理」，看看自己的身體星座。',
     star2: '收集 8 顆記憶石', hello: '這些石頭記得你在篇章 B 每一關的天氣和身體感受，把它們找回來吧！',
     question: '看著身體星座，你最想先照顧身體的哪個地方？', extraQ: '這段時間，你的身體最常用什麼方式提醒你？',
-    spots: [[0, 3.0], [2.3, 2.0], [3.3, 0], [1.6, -1.1], [0.1, -2.4], [-1.9, -3.4], [-3.4, 0.6], [-2.2, 2.3]].map((p, i) => ({ id: 'sb' + (i + 1), kind: 'stone', x: p[0], z: p[1], level: 10 + i, label: String(10 + i) })) });
+    spots: P8.map((p, i) => ({ id: 'sb' + (i + 1), kind: 'stone', x: p[0], z: p[1], level: 10 + i, label: String(10 + i) })) });
   root.WXD_READY = true;
 
   root.WXD = { EMO, START_SKY, BODY, NEEDS, CARES, MODES, SPIRITS, CHAPTERS, LEVELS, emo: id => EMO.find(e => e.id === id), body: id => BODY.find(b => b.id === id) };

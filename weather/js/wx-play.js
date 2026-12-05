@@ -29,7 +29,7 @@
   const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.castShadow = true; sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
   { const c = sun.shadow.camera; c.left = c.bottom = -8; c.right = c.top = 8; c.near = 0.5; c.far = 30; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; }
   sun.position.set(4, 10, 6); scene.add(sun, sun.target);
-  const isle = WXIsland.build(THREE, scene, { phone, clouds: LEVEL.clouds || {}, spring: !!LEVEL.spring, emo: D.emo, sun, hemi, onFlash: () => chime([110, 82], 0.05) });
+  const isle = WXIsland.build(THREE, scene, { phone, clouds: LEVEL.clouds || {}, theme: LEVEL.chapter, keep: (LEVEL.spots || []).map(sp => [sp.x, sp.z]), emo: D.emo, sun, hemi, onFlash: () => chime([110, 82], 0.05) });
   isle.setWeather(LEVEL.start || D.START_SKY, true);
   /* 記憶石（第 09 關）：顯示前面各關最近一次紀錄的天氣 */
   const lastRec = n => { const a = REC.all().filter(r => r.level_id === n); return a[a.length - 1] || null; };
@@ -43,7 +43,7 @@
     isle.obstacles.forEach(q => { const dx = P.x - q.x, dz = P.z - q.z, dd = Math.hypot(dx, dz), m = q.r + r; if (dd < m && dd > 1e-6) { P.x = q.x + dx / dd * m; P.z = q.z + dz / dd * m; } });
     const dd = Math.hypot(P.x, P.z), lim = isle.R - 0.5; if (dd > lim) { P.x *= lim / dd; P.z *= lim / dd; }
   };
-  const C = player.controller; C.pos.x = 0; C.pos.y = 0; C.pos.z = 4.3; C.yaw = C.targetYaw = Math.PI;
+  const C = player.controller; C.pos.x = isle.spawn.x; C.pos.y = 0; C.pos.z = isle.spawn.z; C.yaw = C.targetYaw = Math.PI;
   const AI = (window.MFCHAR_MODELS || []).map(m => Object.assign({}, m, { url: BASE + m.url }));
   let savedChar = null; try { savedChar = localStorage.getItem('swt-wx-char'); } catch (e) { /* 無法使用儲存空間 */ }
   let charIdx = Math.max(0, AI.findIndex(m => m.id === (QS.get('char') || savedChar)));
@@ -64,7 +64,7 @@
   const texL = new THREE.TextureLoader(), spTex = [];
   const spMat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false });
   const spirit = new THREE.Sprite(spMat); spirit.center.set(0.5, 0.02); scene.add(spirit);   // 以腳底為支點，任何視角都貼地
-  const spPos = new THREE.Vector3(-0.9, 0, 4.6), spPrev = spPos.clone(); let spWalk = 0, spPhase = 0;
+  const spPos = new THREE.Vector3(isle.spawn.x - 0.9, 0, isle.spawn.z + 0.4), spPrev = spPos.clone(); let spWalk = 0, spPhase = 0;
   const spShadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
   spShadow.rotation.x = -Math.PI / 2; scene.add(spShadow);
   function setForm(f) {
@@ -80,11 +80,12 @@
   /* ===== 鏡頭：2.5D 斜俯視跟隨 ===== */
   /* 鏡頭：繞著背包客的球面座標。水平拖曳＝左右轉、垂直拖曳＝俯視↔平視↔仰角、滾輪／雙指／＋－＝拉近拉遠 */
   const CAM0 = { yaw: 0, pitch: 0.77, dist: 9.2 }, PMIN = -0.26, PMAX = 1.4, DMIN = 2.4, DMAX = 15;
-  const cam = Object.assign({ pos: new THREE.Vector3(), look: new THREE.Vector3(), p: CAM0.pitch, d: CAM0.dist }, CAM0);
+  const cam = Object.assign({ pos: new THREE.Vector3(), look: new THREE.Vector3(), p: 1.25, d: 17 }, CAM0, { pitch: 1.25, dist: 17, yaw: -0.6 });   // 開場：從高空俯瞰整座島，按「開始」後飛近
   const clampCam = () => { cam.pitch = Math.max(PMIN, Math.min(PMAX, cam.pitch)); cam.dist = Math.max(DMIN, Math.min(DMAX, cam.dist)); };
   function updateCamera(dt, snap) {
     const portrait = innerHeight > innerWidth, k = snap ? 1 : 1 - Math.exp(-6 * dt);
-    cam.p += (cam.pitch - cam.p) * k; cam.d += (cam.dist * (portrait ? 1.25 : 1) - cam.d) * k;
+    const kk = S.phase === 'intro' ? 1 - Math.exp(-0.25 * dt) : snap ? 1 : 1 - Math.exp((S.fly ? -1.4 : -6) * dt); if (S.fly && Math.abs(cam.d - cam.dist) < 0.3) S.fly = false;
+    cam.p += (cam.pitch - cam.p) * kk; cam.d += (cam.dist * (portrait ? 1.25 : 1) - cam.d) * kk;
     const ly = 0.75 + Math.max(0, 0.25 - cam.p) * 2.2;            // 低角度時視線往上抬，可以仰望天空
     cam.look.x += (C.pos.x - cam.look.x) * k; cam.look.y += (ly - cam.look.y) * k; cam.look.z += (C.pos.z - cam.look.z) * k;
     const cp = Math.cos(cam.p);
@@ -151,7 +152,7 @@
       desk: S.extra.tip ? '在辦公桌做放鬆，讓天空鬆一點（' + n + '/2）' : '到 <b>辦公桌</b> 疊上工作，找出「開始覺得太多」的那一刻',
       jar: '走到雲朵下按 <b>🔭 裝瓶</b>（' + n + '/3），再到觀星台調配混合天氣',
       puff: '找到低低的烏雲，跟著做伸展把它拂走（' + n + '/' + NEED + '）' + tail,
-      station: '走到溫泉邊的 <b>' + (LEVEL.stationName || '練習石') + '</b>，開始練習' + tail
+      station: '走到溫泉池前的 <b>' + (LEVEL.stationName || '練習石') + '</b>，開始練習' + tail
     }[TASK === 'clouds' ? 'clouds' : TASK === 'jar' ? 'jar' : KIND] || '';
     if (LEVEL.quest) q.innerHTML = LEVEL.quest + '（' + n + '/' + NEED + '）' + tail;
     if (LEVEL.battery) q.innerHTML += '<small>目前電量 🔋 ' + S.extra.battery + '</small>';
@@ -172,7 +173,8 @@
   /* --- 開始：故事、星星規則、模式 --- */
   function intro() {
     const best = REC.best(LEVEL.id);
-    openPanel('<p class="wx-kicker">養生村・情緒氣象站　第 ' + String(LEVEL.id).padStart(2, '0') + ' 關</p><h2>' + esc(LEVEL.title) + '</h2>' +
+    const CH = D.CHAPTERS.find(c => c.id === LEVEL.chapter), arrive = CH && CH.id !== 'A' && LEVEL.id === CH.from;
+    openPanel((arrive ? '<p class="wx-arrive">🛶 雲朵船抵達了<b>' + esc(CH.area) + '</b></p>' : '') + '<p class="wx-kicker">養生村・情緒氣象站　篇章 ' + LEVEL.chapter + '・' + esc(CH ? CH.area : '') + '　第 ' + String(LEVEL.id).padStart(2, '0') + ' 關</p><h2>' + esc(LEVEL.title) + '</h2>' +
       (best >= 0 ? stars3(best) + '<p class="small">目前最佳：' + best + ' 顆星</p>' : '') +
       '<p class="wx-story">' + esc(LEVEL.story) + '</p><p class="wx-goal">🎯 ' + esc(LEVEL.goal) + '</p>' +
       '<ul class="arule"><li><b>★</b> 完成氣象報告（任何天氣都算）</li><li><b>★★</b> ' + esc(LEVEL.star2) + '</li><li><b>★★★</b> 寫下一句覺察，標出身體感受，並選一個需要或行動</li></ul>' +
@@ -195,6 +197,7 @@
     setTimeout(() => { if (!got) { removeEventListener('message', h); cb({ ok: true }); } }, 5000);
   }
   function startExplore() {
+    S.fly = true; Object.assign(cam, CAM0);
     closePanel(); S.phase = 'explore'; controls(true); quest();
     say('嗨！我是' + SP.name + '「' + SP.nick + '」。' + (LEVEL.hello || ''), 6);
   }
@@ -558,7 +561,7 @@
       (nxt == null ? '<p class="small">已是最終型態</p>' : '<p class="small">再 ' + (nxt - res.pts) + ' 點成長為「' + SP.form[f1 + 1] + '」</p>') + '</div></div>' +
       (up ? '<p class="wx-up">🌱 ' + SP.nick + '長大了！變成「' + SP.form[f1] + '」</p>' : '') + chapterCard() +
       '<p class="small">' + (res.ok ? res.replaced ? '今天這一關已有紀錄，已更新該筆，沒有重複新增。' : '已保存，重新整理也不會消失。' : '儲存失敗：瀏覽器空間不足或被阻擋。') + '</p>' +
-      '<div class="row"><button class="abtn" id="wxAgain">再玩一次</button><button class="abtn" id="wxDex">精靈圖鑑</button><a class="abtn" href="index.html' + (EMBED ? '?embed=1' : '') + '">關卡選單</a>' + (D.LEVELS[LEVEL.id] && D.LEVELS[LEVEL.id].ready ? '<a class="abtn go" href="play.html?lvl=' + (LEVEL.id + 1) + (EMBED ? '&embed=1' : '') + '">下一關 ›</a>' : '') + '</div>', 'sheet');
+      '<div class="row"><button class="abtn" id="wxAgain">再玩一次</button><button class="abtn" id="wxDex">精靈圖鑑</button><a class="abtn" href="index.html' + (EMBED ? '?embed=1' : '') + '">關卡選單</a>' + (D.LEVELS[LEVEL.id] && D.LEVELS[LEVEL.id].ready ? '<a class="abtn go" href="play.html?lvl=' + (LEVEL.id + 1) + (EMBED ? '&embed=1' : '') + '">' + (D.LEVELS[LEVEL.id].chapter !== LEVEL.chapter ? '🛶 前往' + esc(D.CHAPTERS.find(c => c.id === D.LEVELS[LEVEL.id].chapter).area) + ' ›' : '下一關 ›') + '</a>' : '') + '</div>', 'sheet');
     $('wxAgain').onclick = () => location.reload();
     $('wxDex').onclick = () => dex(true);
     if (up) setTimeout(() => say('我長大了！謝謝你願意看見自己的天氣。', 5), 600); else say('謝謝你把今天的天氣告訴我。', 4);
