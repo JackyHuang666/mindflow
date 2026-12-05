@@ -81,14 +81,15 @@
   /* 鏡頭：繞著背包客的球面座標。水平拖曳＝左右轉、垂直拖曳＝俯視↔平視↔仰角、滾輪／雙指／＋－＝拉近拉遠 */
   const FLY = { intro: true, on: false };   // 開場空拍：intro＝還沒按開始；on＝正在飛近
   const CAM0 = { yaw: 0, pitch: 0.77, dist: 9.2 }, PMIN = -0.26, PMAX = 1.4, DMIN = 2.4, DMAX = 15;
-  const cam = Object.assign({ pos: new THREE.Vector3(), look: new THREE.Vector3(), p: 1.25, d: 17 }, CAM0, { pitch: 1.25, dist: 17, yaw: -0.6 });   // 開場：從高空俯瞰整座島，按「開始」後飛近
+  const cam = Object.assign({ pos: new THREE.Vector3(), look: new THREE.Vector3(), p: 1.25, d: 17 }, CAM0, { pitch: 0.42, dist: 17, yaw: -0.5, p: 0.42 });   // 開場：從高空俯瞰整座島，按「開始」後飛近
   const clampCam = () => { cam.pitch = Math.max(PMIN, Math.min(PMAX, cam.pitch)); cam.dist = Math.max(DMIN, Math.min(DMAX, cam.dist)); };
   function updateCamera(dt, snap) {
     const portrait = innerHeight > innerWidth, k = snap ? 1 : 1 - Math.exp(-6 * dt);
     const kk = FLY.intro ? 1 - Math.exp(-0.25 * dt) : snap ? 1 : 1 - Math.exp((FLY.on ? -1.4 : -6) * dt); if (FLY.on && Math.abs(cam.d - cam.dist) < 0.3) FLY.on = false;
     cam.p += (cam.pitch - cam.p) * kk; cam.d += (cam.dist * (portrait ? 1.25 : 1) - cam.d) * kk;
     const ly = 0.75 + Math.max(0, 0.25 - cam.p) * 2.2;            // 低角度時視線往上抬，可以仰望天空
-    cam.look.x += (C.pos.x - cam.look.x) * k; cam.look.y += (ly - cam.look.y) * k; cam.look.z += (C.pos.z - cam.look.z) * k;
+    if (FLY.intro) { cam.yaw += dt * 0.07; cam.look.set(0, -0.6, 0); }   // 開場：繞著整座島慢慢轉，看得到島底的岩石與瀑布
+    else { cam.look.x += (C.pos.x - cam.look.x) * k; cam.look.y += (ly - cam.look.y) * k; cam.look.z += (C.pos.z - cam.look.z) * k; }
     const cp = Math.cos(cam.p);
     cam.pos.set(cam.look.x + Math.sin(cam.yaw) * cp * cam.d, Math.max(0.3, 0.75 + Math.sin(cam.p) * cam.d), cam.look.z + Math.cos(cam.yaw) * cp * cam.d);
     camera.position.copy(cam.pos); camera.lookAt(cam.look);
