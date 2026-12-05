@@ -122,3 +122,18 @@ body.wx-menu { margin: 0; min-height: 100vh; background: radial-gradient(1000px 
 .wm-n.lock { opacity: .55; } .wm-n.lock i { color: #a9bdd6; letter-spacing: 0; }
 .wm-chap { margin-left: 10px; font-size: 13px; color: #ffd34d; font-weight: 700; }
 @media (max-width: 480px) { .wx-stack { grid-template-columns: 90px 1fr; } .wx-map { grid-template-columns: repeat(2, 1fr); } }
+
+/* 篇章 B：呼吸、心跳、溫度計、身體星座 */
+.wx-breath { display: grid; place-items: center; height: 230px; }
+.wx-breath button { width: 200px; height: 200px; border-radius: 50%; border: 3px solid var(--c, #7fe0cc); background: radial-gradient(circle, color-mix(in srgb, var(--c, #7fe0cc) 45%, transparent), color-mix(in srgb, var(--c, #7fe0cc) 12%, transparent)); color: #fff; display: grid; place-items: center; align-content: center; gap: 4px; cursor: pointer; touch-action: none; transition: transform .1s linear, border-color .6s; font: inherit; }
+.wx-breath span { font-size: 54px; } .wx-breath b { font-size: 16px; }
+.wx-beat { display: grid; justify-items: center; gap: 6px; margin: 14px 0; }
+.wx-beat span { font-size: 84px; line-height: 1; transition: filter .1s; } .wx-beat span.pump { animation: wxpump .28s ease-out; } .wx-beat span.ok { filter: drop-shadow(0 0 14px #ffd34d); }
+@keyframes wxpump { 30% { transform: scale(1.25); } }
+.wx-dong { min-width: 160px; min-height: 64px !important; font-size: 22px !important; }
+.wx-thermo { display: flex; gap: 20px; align-items: center; justify-content: center; margin: 12px 0; }
+.wx-thermo .tube { width: 34px; height: 170px; border-radius: 20px; border: 3px solid rgba(255,255,255,.5); background: rgba(255,255,255,.06); display: flex; align-items: flex-end; overflow: hidden; }
+.wx-thermo .tube i { display: block; width: 100%; transition: height .15s, background .15s; }
+.wx-const { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: start; margin: 8px 0; }
+.wx-const .zone.on > * { fill: #ffd34d; stroke: #fff; filter: drop-shadow(0 0 8px #ffd34d); }
+.wx-const p { margin: 3px 0; color: #ffe08a; }

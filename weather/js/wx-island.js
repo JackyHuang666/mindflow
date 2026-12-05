@@ -57,6 +57,18 @@
     g.add(scope); obstacles.push({ x: tel.x, z: tel.z, r: 0.32 });
     const telRing = ring(1.05, '#ffd34d'); telRing.position.set(tel.x, 0.14, tel.z); g.add(telRing);
 
+    /* 溫泉（篇章 B：森林溫泉） */
+    let steam = [];
+    if (o.spring) {
+      const sx = -1.0, sz = -0.6;
+      const rim2 = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.13, 6, 20), clay('#b8afa2', { flatShading: true })); rim2.rotation.x = Math.PI / 2; rim2.position.set(sx, 0.05, sz); g.add(rim2);
+      const water = new THREE.Mesh(new THREE.CircleGeometry(0.76, 28), new THREE.MeshStandardMaterial({ color: lin('#7fd6d0'), roughness: 0.2, metalness: 0.1, emissive: lin('#2a7f86'), emissiveIntensity: 0.25 })); water.rotation.x = -Math.PI / 2; water.position.set(sx, 0.06, sz); g.add(water);
+      const sc = document.createElement('canvas'); sc.width = sc.height = 64; const sg = sc.getContext('2d'), gr = sg.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); sg.fillStyle = gr; sg.fillRect(0, 0, 64, 64);
+      const st = new THREE.CanvasTexture(sc);
+      for (let i = 0; i < 5; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false })); m.position.set(sx + (rnd() - 0.5) * 0.8, 0.2, sz + (rnd() - 0.5) * 0.8); m.userData.ph = rnd(); g.add(m); steam.push(m); }
+      obstacles.push({ x: sx, z: sz, r: 0.85 });
+    }
+
     /* 花 */
     const flowerCols = ['#ff9ec7', '#ffd166', '#b7a6ff', '#ffffff', '#ff8a7a'];
     for (let i = 0, n = phone ? 26 : 48; i < n; i++) {
@@ -154,6 +166,7 @@
         c.ring.material.color.copy(lin(c.seen ? '#ffd34d' : c.e.color));
       });
       telRing.material.opacity = 0.35 + Math.sin(t * 2.6) * 0.3;
+      steam.forEach(m => { const u = (t * 0.25 + m.userData.ph) % 1; m.position.y = 0.15 + u * 1.3; m.material.opacity = Math.sin(u * Math.PI) * 0.6; m.scale.setScalar(0.35 + u * 0.6); });
     }
     return { R, obstacles, clouds, tel, telRing, setWeather, update };
   }

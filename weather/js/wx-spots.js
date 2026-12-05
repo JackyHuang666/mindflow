@@ -21,7 +21,7 @@
       const g = new THREE.Group(); g.position.set(sp.x, 0, sp.z); scene.add(g);
       const col = sp.color || '#ffd34d', s = Object.assign({ done: false, ph: i * 1.7, g }, sp);
       s.ring = ring(col); scene.add(s.ring); s.ring.position.x = sp.x; s.ring.position.z = sp.z;
-      if (sp.kind === 'item' || sp.kind === 'desk' || sp.kind === 'post') {
+      if (sp.kind === 'item' || sp.kind === 'desk' || sp.kind === 'post' || sp.kind === 'station') {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, sp.kind === 'post' ? 1.1 : 0.7, 8), clay('#9a7350')); post.position.y = sp.kind === 'post' ? 0.55 : 0.35; post.castShadow = true; g.add(post);
         if (sp.kind === 'desk') { const top = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.55), clay('#c9a77c')); top.position.y = 0.55; top.castShadow = true; g.add(top); post.visible = false;
           [[-0.38, -0.22], [0.38, -0.22], [-0.38, 0.22], [0.38, 0.22]].forEach(([a, b]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.55, 0.05), clay('#9a7350')); l.position.set(a, 0.27, b); g.add(l); }); }
@@ -34,6 +34,10 @@
         [[0, 0, 0, 0.3], [0.26, -0.04, 0, 0.22], [-0.26, -0.04, 0, 0.22], [0.08, 0.15, 0, 0.2]].forEach(([a, b, c, r]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 7), cm); m.position.set(a, b, c); m.castShadow = true; g.add(m); });
         g.position.y = 1.3; s.icon3 = sprite(tex(sp.icon || '💭'), 0.4); s.icon3.position.y = 0.45; g.add(s.icon3);
         s.r = Math.hypot(sp.x, sp.z); s.a = Math.atan2(sp.z, sp.x);
+      } else if (sp.kind === 'puff') {
+        const cm = new THREE.MeshStandardMaterial({ color: lin('#6f7a8c'), roughness: 1 });
+        [[0, 0, 0, 0.28], [0.24, -0.04, 0.02, 0.2], [-0.24, -0.04, -0.02, 0.2], [0.06, 0.14, 0, 0.18]].forEach(([a, b, c, r]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 7), cm); m.position.set(a, b, c); m.castShadow = true; g.add(m); });
+        g.position.y = 1.0; s.icon3 = sprite(tex(sp.icon || '💨'), 0.36); s.icon3.position.y = 0.42; g.add(s.icon3); s.ring.material.color.copy(lin('#9fb3cf'));
       } else if (sp.kind === 'hidden') {
         s.icon3 = sprite(tex('✨'), 0.45); s.icon3.position.y = 0.35; g.add(s.icon3); s.ring.visible = false;
       } else if (sp.kind === 'stone') {
@@ -43,10 +47,11 @@
       }
       list.push(s);
     });
-    function setDone(s, on) { s.done = on; s.ring.visible = true; s.ring.material.color.copy(lin(on ? '#ffd34d' : (s.color || '#ffd34d'))); s.pop = 1; }
+    function setDone(s, on) { if (s.kind === 'puff' && on) s.fade = 1; s.done = on; s.ring.visible = true; s.ring.material.color.copy(lin(on ? '#ffd34d' : (s.color || '#ffd34d'))); s.pop = 1; }
     function update(t, dt, px, pz) {
       list.forEach(s => {
         if (s.kind === 'drift' && !s.done) { s.a += dt * (s.speed || 0.12); s.x = Math.cos(s.a) * s.r; s.z = Math.sin(s.a) * s.r; s.g.position.x = s.x; s.g.position.z = s.z; s.ring.position.x = s.x; s.ring.position.z = s.z; s.g.position.y = 1.3 + Math.sin(t + s.ph) * 0.08; }
+        if (s.kind === 'puff') { if (s.fade > 0) { s.fade = Math.max(0, s.fade - dt * 1.5); s.g.position.y = 1.0 + (1 - s.fade) * 1.5; s.g.scale.setScalar(Math.max(0.01, s.fade)); if (!s.fade) s.g.visible = false; } else if (!s.done) s.g.position.y = 1.0 + Math.sin(t * 1.3 + s.ph) * 0.06; }
         if (s.kind === 'bubble') s.icon3.position.y = 1.4 + Math.sin(t * 1.6 + s.ph) * 0.08;
         if (s.kind === 'hidden' && !s.done) { const d = Math.hypot(px - s.x, pz - s.z); s.icon3.material.opacity = Math.max(0, Math.min(1, (2.6 - d) / 1.2)) * (0.6 + Math.sin(t * 5 + s.ph) * 0.4); s.icon3.visible = s.icon3.material.opacity > 0.02; }
         if (s.kind === 'hidden' && s.done) s.icon3.visible = false;
