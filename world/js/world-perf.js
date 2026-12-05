@@ -86,7 +86,7 @@
         }
       });
       var st = w.ctx && w.ctx.stats || {};
-      lastScan = { staticMeshes: st.staticMeshes || null, chunkCell: st.chunkCell == null ? null : st.chunkCell, meshes: meshes, visibleMeshes: vis, instancedMeshes: inst, instanceTotal: instN, shadowCasters: cast, frustumCulledOff: noCull, sprites: sprites, points: points, lights: lights, shadowMapSize: sm, texturesScanned: Object.keys(tex).length, texturesOver1024: bigTex, texMBEstimate: Math.round(texMB) };
+      lastScan = { staticMeshes: st.staticMeshes || null, chunkCell: st.chunkCell == null ? null : st.chunkCell, staticVerts: st.staticVerts == null ? null : st.staticVerts, indexed: st.indexed == null ? null : st.indexed, meshes: meshes, visibleMeshes: vis, instancedMeshes: inst, instanceTotal: instN, shadowCasters: cast, frustumCulledOff: noCull, sprites: sprites, points: points, lights: lights, shadowMapSize: sm, texturesScanned: Object.keys(tex).length, texturesOver1024: bigTex, texMBEstimate: Math.round(texMB) };
     }
 
     /* ---- 報告 ---- */
@@ -205,7 +205,7 @@
         "Calls " + s.callsPerFrame + "  三角面 " + fmt(s.trisPerFrame) + "  CPU繪製 " + s.cpuRenderMs + "ms",
         "畫質 " + e.quality + "  PR " + e.pixelRatio + "  畫布 " + e.canvas[0] + "×" + e.canvas[1] + (e.post ? "  後製" : "")];
       if (lastScan) L.push("Mesh " + lastScan.meshes + "(見" + lastScan.visibleMeshes + ")  實例 " + lastScan.instancedMeshes + "/" + fmt(lastScan.instanceTotal) + "  光 " + Object.keys(lastScan.lights).map(function (k) { return k.replace("Light", "") + lastScan.lights[k]; }).join(" "),
-        "靜態塊 " + lastScan.staticMeshes + "(格 " + lastScan.chunkCell + "m)  陰影 " + lastScan.shadowCasters + "個/" + lastScan.shadowMapSize + "  免裁切 " + lastScan.frustumCulledOff + "  Sprite " + lastScan.sprites,
+        "靜態 " + lastScan.staticMeshes + "塊 頂點 " + (lastScan.staticVerts == null ? "?" : fmt(lastScan.staticVerts)) + (lastScan.indexed ? " 索引" : " 非索引") + "  陰影 " + lastScan.shadowCasters + "個/" + lastScan.shadowMapSize + "  免裁切 " + lastScan.frustumCulledOff + "  Sprite " + lastScan.sprites,
         "貼圖 " + e.glMemory.textures + "張 ≈" + lastScan.texMBEstimate + "MB(估)  >1024:" + lastScan.texturesOver1024,
         "幾何 " + e.glMemory.geometries + "  程式 " + e.glMemory.programs + (e.jsHeapMB != null ? "  JS堆 " + e.jsHeapMB + "MB" : ""));
       if (rec) L.push("● 錄製中，剩 " + Math.max(0, Math.ceil((rec.end - performance.now()) / 1000)) + " 秒（請正常移動）");

@@ -127,13 +127,18 @@
   NS.Physics = Physics;
 
   /* ================================================================ 靜態網格合併（同材質合成一個網格，減少繪製次數） */
+  /* 索引幾何：以前 add() 一律 toNonIndexed()，每個三角形帶 3 個獨立頂點（實測 50～77% 的頂點是重複的）。
+   * 現在保留來源幾何的索引，合併時只做索引位移；位置、法線、uv、顏色與三角形順序完全不變，畫面相同，
+   * 但頂點資料與頂點著色工作大幅減少。網址 ?idx=0 可關閉（回到舊的非索引），方便比對。 */
+  function idxOn() { try { if (new URLSearchParams(location.search).get("idx") === "0") return false; } catch (e) { } return true; }
   function Batcher(THREE) { this.THREE = THREE; this.groups = new Map(); }
   Batcher.prototype.add = function (geom, mat, matrix, opt) {
     opt = opt || {};
     var key = mat.uuid + (opt.cast === false ? "" : "|c") + (opt.receive === false ? "" : "|r");
     var g = this.groups.get(key);
     if (!g) { g = { mat: mat, parts: [], cast: opt.cast !== false, receive: opt.receive !== false }; this.groups.set(key, g); }
-    var gg = geom.index ? geom.toNonIndexed() : geom.clone();
+    var gg = geom.clone();
+    if (gg.index && !idxOn()) gg = gg.toNonIndexed();
     gg.applyMatrix4(matrix);
     g.parts.push(gg);
   };
@@ -151,13 +156,16 @@
     return CHUNK_CELL;
   }
   Batcher.prototype.build = function (parent, freeCpu, cell) {
-    var THREE = this.THREE, out = [], cellSize = cell != null ? cell : chunkCell(), nParts = 0;
+    var THREE = this.THREE, out = [], cellSize = cell != null ? cell : chunkCell(), nParts = 0, IDX = idxOn();
     function emit(g, parts) {
       var n = 0; parts.forEach(function (p) { n += p.attributes.position.count; });
       var hasCol = parts.some(function (p) { return !!p.attributes.color; });
       var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = hasCol ? new Float32Array(n * 3).fill(1) : null, o = 0;
+      var anyIdx = IDX && parts.some(function (p) { return !!p.index; }), iTot = 0, io = 0, idx = null;
+      if (anyIdx) { parts.forEach(function (p) { iTot += p.index ? p.index.count : p.attributes.position.count; }); idx = n > 65535 ? new Uint32Array(iTot) : new Uint16Array(iTot); }
       parts.forEach(function (p) {
         var c = p.attributes.position.count;
+        if (idx) { var k; if (p.index) { var ia = p.index.array; for (k = 0; k < ia.length; k++) idx[io++] = ia[k] + o; } else { for (k = 0; k < c; k++) idx[io++] = o + k; } }
         pos.set(p.attributes.position.array, o * 3);
         if (p.attributes.normal) nor.set(p.attributes.normal.array, o * 3);
         if (p.attributes.uv) uv.set(p.attributes.uv.array, o * 2);
@@ -169,9 +177,10 @@
       geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
       geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
       if (col) geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      if (idx) geo.setIndex(new THREE.BufferAttribute(idx, 1));
       geo.computeBoundingSphere(); geo.computeBoundingBox();
       // 手機／低畫質：上傳到顯示卡後就丟掉 JS 這邊的副本（靜態場景不會再改，省下一半記憶體；3D 被系統回收恢復時改成重新載入頁面）
-      if (freeCpu) Object.keys(geo.attributes).forEach(function (k) { geo.attributes[k].onUpload(function () { this.array = null; w.__mfArraysFreed = true; }); });
+      if (freeCpu) { Object.keys(geo.attributes).forEach(function (k) { geo.attributes[k].onUpload(function () { this.array = null; w.__mfArraysFreed = true; }); }); if (geo.index) geo.index.onUpload(function () { this.array = null; }); }
       var mesh = new THREE.Mesh(geo, g.mat); mesh.castShadow = g.cast; mesh.receiveShadow = g.receive; mesh.matrixAutoUpdate = false;
       parent.add(mesh); out.push(mesh);
     }
@@ -186,7 +195,7 @@
       cells.forEach(function (parts) { emit(g, parts); });
     });
     this.groups.clear();
-    out.chunkInfo = { cell: cellSize, meshes: out.length, parts: nParts };
+    out.chunkInfo = { cell: cellSize, meshes: out.length, parts: nParts, indexed: IDX };
     return out;
   };
   NS.Batcher = Batcher;
@@ -1409,8 +1418,8 @@
     this.meshes = this.batch.build(this.root, this.phone || this.low);
     var THREE = this.THREE;
     this.meshes.forEach(function (m) { if (m.material.userData.alphaCard) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.material.map, alphaTest: 0.45 }); });
-    var tris = 0; this.meshes.forEach(function (m) { tris += m.geometry.attributes.position.count / 3; });
-    this.stats = { staticMeshes: this.meshes.length, staticTris: Math.round(tris), materials: Object.keys(this.mats).length, chunkCell: this.meshes.chunkInfo ? this.meshes.chunkInfo.cell : 0 };
+    var tris = 0, verts = 0; this.meshes.forEach(function (m) { var g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; verts += g.attributes.position.count; });
+    this.stats = { staticMeshes: this.meshes.length, staticTris: Math.round(tris), materials: Object.keys(this.mats).length, chunkCell: this.meshes.chunkInfo ? this.meshes.chunkInfo.cell : 0, staticVerts: verts, indexed: !!(this.meshes.chunkInfo && this.meshes.chunkInfo.indexed) };
     return this.stats;
   };
   P.dispose = function () {
