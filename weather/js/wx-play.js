@@ -64,7 +64,7 @@
   function setForm(f) {
     const load = i => spTex[i] || (spTex[i] = texL.load(SP.img + (i + 1) + SP.ext, t => { t.encoding = THREE.sRGBEncoding; fit(); }));
     spMat.map = load(f); spMat.needsUpdate = true; fit();
-    function fit() { const t = spMat.map, im = t && t.image; if (!im || !im.width) return; const h = 0.42 + 0.58 * (SP.px[f] / 462); spirit.scale.set(h * im.width / im.height, h, 1); spirit.userData.h = h; }
+    function fit() { const t = spMat.map, im = t && t.image; if (!im || !im.width) return; const h = SP.h[f]; /* Lv.1 約 0.36（原本的一半）→ Lv.5 為 1.0 */ spirit.scale.set(h * im.width / im.height, h, 1); spirit.userData.h = h; }
   }
   setForm(form);
   /* 對話泡泡（跟著精靈在畫面上的位置） */
@@ -372,7 +372,7 @@
       if (lb.textContent !== lab) { lb.textContent = lab; ic.textContent = '🔭'; ab.setAttribute('aria-label', lab); }
       ab.classList.toggle('ready', !!near); ab.classList.toggle('dim', !near); ab.classList.remove('mode-grab'); }
     /* 精靈跟隨（在背包客左後方，輕輕浮動） */
-    const side = new THREE.Vector3(Math.cos(cam.yaw) * 0.8 - Math.sin(cam.yaw) * 0.15, 0, -Math.sin(cam.yaw) * 0.8 - Math.cos(cam.yaw) * 0.15);   // 永遠在畫面上背包客的右側，不擋住角色
+    const side = new THREE.Vector3(Math.cos(cam.yaw) * 1.2 - Math.sin(cam.yaw) * 0.225, 0, -Math.sin(cam.yaw) * 1.2 - Math.cos(cam.yaw) * 0.225);   // 永遠在畫面上背包客的右側，不擋住角色
     spPos.lerp(v3.set(C.pos.x + side.x, 0, C.pos.z + side.z), 1 - Math.exp(-3 * dt));
     const h = spirit.userData.h || 0.5; spirit.position.set(spPos.x, h / 2 + 0.05 + Math.abs(Math.sin(t * 2.2)) * 0.06, spPos.z);
     if (bubT > 0) { bubT -= dt; v3.copy(spirit.position); v3.y += h / 2 + 0.15; v3.project(camera); bub.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; bub.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px'; if (bubT <= 0) bub.classList.remove('on'); }
