@@ -144,8 +144,8 @@
   };
   /* 空間切塊：以前每種材質把「整張地圖」的靜態零件合成一個網格，包圍球涵蓋全世界，視錐裁切完全失效（每幀整個世界都畫，陰影也是）。
    * 現在每種材質再依零件中心的 x、z 切成 cell 公尺的格子，各自有包圍球，鏡頭外與陰影範圍外的塊會被 three.js 自動略過。
-   * 零件一律完整保留、不切碎，所以畫面不變。cell：預設 CHUNK_CELL；網址 ?chunk=N 可改，?chunk=0 關閉（回到舊的整張合併，方便比對）。 */
-  var CHUNK_CELL = 250;
+   * 零件一律完整保留、不切碎，所以畫面不變。cell：預設 CHUNK_CELL（目前 0＝關閉，維持舊行為）；網址 ?chunk=N 可開啟實驗。 */
+  var CHUNK_CELL = 0;           // 預設關閉：實測整張地圖主要是大型建築，切成 250m 後鏡頭內仍有約 90% 三角面，Draw Calls 卻多一倍，沒有淨收益
   function chunkCell() {
     try { var v = new URLSearchParams(location.search).get("chunk"); if (v !== null && v !== "" && isFinite(+v)) return +v > 0 ? +v : 0; } catch (e) { }
     return CHUNK_CELL;
