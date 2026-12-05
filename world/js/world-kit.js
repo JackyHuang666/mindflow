@@ -142,13 +142,21 @@
     var self = this; obj.updateMatrixWorld(true);
     obj.traverse(function (m) { if (m.isMesh && !m.userData.live) self.add(m.geometry, m.material, m.matrixWorld, Object.assign({ cast: true, receive: true }, m.userData.batch || {}, opt || {})); });
   };
-  Batcher.prototype.build = function (parent, freeCpu) {
-    var THREE = this.THREE, out = [];
-    this.groups.forEach(function (g) {
-      var n = 0; g.parts.forEach(function (p) { n += p.attributes.position.count; });
-      var hasCol = g.parts.some(function (p) { return !!p.attributes.color; });
+  /* 空間切塊：以前每種材質把「整張地圖」的靜態零件合成一個網格，包圍球涵蓋全世界，視錐裁切完全失效（每幀整個世界都畫，陰影也是）。
+   * 現在每種材質再依零件中心的 x、z 切成 cell 公尺的格子，各自有包圍球，鏡頭外與陰影範圍外的塊會被 three.js 自動略過。
+   * 零件一律完整保留、不切碎，所以畫面不變。cell：預設 CHUNK_CELL；網址 ?chunk=N 可改，?chunk=0 關閉（回到舊的整張合併，方便比對）。 */
+  var CHUNK_CELL = 250;
+  function chunkCell() {
+    try { var v = new URLSearchParams(location.search).get("chunk"); if (v !== null && v !== "" && isFinite(+v)) return +v > 0 ? +v : 0; } catch (e) { }
+    return CHUNK_CELL;
+  }
+  Batcher.prototype.build = function (parent, freeCpu, cell) {
+    var THREE = this.THREE, out = [], cellSize = cell != null ? cell : chunkCell(), nParts = 0;
+    function emit(g, parts) {
+      var n = 0; parts.forEach(function (p) { n += p.attributes.position.count; });
+      var hasCol = parts.some(function (p) { return !!p.attributes.color; });
       var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = hasCol ? new Float32Array(n * 3).fill(1) : null, o = 0;
-      g.parts.forEach(function (p) {
+      parts.forEach(function (p) {
         var c = p.attributes.position.count;
         pos.set(p.attributes.position.array, o * 3);
         if (p.attributes.normal) nor.set(p.attributes.normal.array, o * 3);
@@ -166,8 +174,19 @@
       if (freeCpu) Object.keys(geo.attributes).forEach(function (k) { geo.attributes[k].onUpload(function () { this.array = null; w.__mfArraysFreed = true; }); });
       var mesh = new THREE.Mesh(geo, g.mat); mesh.castShadow = g.cast; mesh.receiveShadow = g.receive; mesh.matrixAutoUpdate = false;
       parent.add(mesh); out.push(mesh);
+    }
+    this.groups.forEach(function (g) {
+      if (!(cellSize > 0)) { emit(g, g.parts); nParts += g.parts.length; return; }
+      var cells = new Map();
+      g.parts.forEach(function (p) {
+        p.computeBoundingBox(); var b = p.boundingBox;
+        var k = Math.floor((b.min.x + b.max.x) / 2 / cellSize) + "," + Math.floor((b.min.z + b.max.z) / 2 / cellSize), a = cells.get(k);
+        if (!a) cells.set(k, a = []); a.push(p); nParts++;
+      });
+      cells.forEach(function (parts) { emit(g, parts); });
     });
     this.groups.clear();
+    out.chunkInfo = { cell: cellSize, meshes: out.length, parts: nParts };
     return out;
   };
   NS.Batcher = Batcher;
@@ -1391,7 +1410,7 @@
     var THREE = this.THREE;
     this.meshes.forEach(function (m) { if (m.material.userData.alphaCard) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.material.map, alphaTest: 0.45 }); });
     var tris = 0; this.meshes.forEach(function (m) { tris += m.geometry.attributes.position.count / 3; });
-    this.stats = { staticMeshes: this.meshes.length, staticTris: Math.round(tris), materials: Object.keys(this.mats).length };
+    this.stats = { staticMeshes: this.meshes.length, staticTris: Math.round(tris), materials: Object.keys(this.mats).length, chunkCell: this.meshes.chunkInfo ? this.meshes.chunkInfo.cell : 0 };
     return this.stats;
   };
   P.dispose = function () {

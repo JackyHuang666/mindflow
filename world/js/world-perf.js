@@ -85,7 +85,8 @@
           for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (!m) continue; for (var k in m) { var v = m[k]; if (v && v.isTexture && !tex[v.uuid]) { var im = v.image, wd = im && (im.width || im.videoWidth) || 0, ht = im && (im.height || im.videoHeight) || 0; tex[v.uuid] = 1; texMB += wd * ht * 4 * (v.generateMipmaps !== false ? 1.33 : 1) / 1048576; if (wd >= 1024 || ht >= 1024) bigTex++; } } }
         }
       });
-      lastScan = { meshes: meshes, visibleMeshes: vis, instancedMeshes: inst, instanceTotal: instN, shadowCasters: cast, frustumCulledOff: noCull, sprites: sprites, points: points, lights: lights, shadowMapSize: sm, texturesScanned: Object.keys(tex).length, texturesOver1024: bigTex, texMBEstimate: Math.round(texMB) };
+      var st = w.ctx && w.ctx.stats || {};
+      lastScan = { staticMeshes: st.staticMeshes || null, chunkCell: st.chunkCell == null ? null : st.chunkCell, meshes: meshes, visibleMeshes: vis, instancedMeshes: inst, instanceTotal: instN, shadowCasters: cast, frustumCulledOff: noCull, sprites: sprites, points: points, lights: lights, shadowMapSize: sm, texturesScanned: Object.keys(tex).length, texturesOver1024: bigTex, texMBEstimate: Math.round(texMB) };
     }
 
     /* ---- 報告 ---- */
@@ -204,7 +205,7 @@
         "Calls " + s.callsPerFrame + "  三角面 " + fmt(s.trisPerFrame) + "  CPU繪製 " + s.cpuRenderMs + "ms",
         "畫質 " + e.quality + "  PR " + e.pixelRatio + "  畫布 " + e.canvas[0] + "×" + e.canvas[1] + (e.post ? "  後製" : "")];
       if (lastScan) L.push("Mesh " + lastScan.meshes + "(見" + lastScan.visibleMeshes + ")  實例 " + lastScan.instancedMeshes + "/" + fmt(lastScan.instanceTotal) + "  光 " + Object.keys(lastScan.lights).map(function (k) { return k.replace("Light", "") + lastScan.lights[k]; }).join(" "),
-        "陰影 " + lastScan.shadowCasters + "個/" + lastScan.shadowMapSize + "  免裁切 " + lastScan.frustumCulledOff + "  Sprite " + lastScan.sprites,
+        "靜態塊 " + lastScan.staticMeshes + "(格 " + lastScan.chunkCell + "m)  陰影 " + lastScan.shadowCasters + "個/" + lastScan.shadowMapSize + "  免裁切 " + lastScan.frustumCulledOff + "  Sprite " + lastScan.sprites,
         "貼圖 " + e.glMemory.textures + "張 ≈" + lastScan.texMBEstimate + "MB(估)  >1024:" + lastScan.texturesOver1024,
         "幾何 " + e.glMemory.geometries + "  程式 " + e.glMemory.programs + (e.jsHeapMB != null ? "  JS堆 " + e.jsHeapMB + "MB" : ""));
       if (rec) L.push("● 錄製中，剩 " + Math.max(0, Math.ceil((rec.end - performance.now()) / 1000)) + " 秒（請正常移動）");
