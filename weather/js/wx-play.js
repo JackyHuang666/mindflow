@@ -72,13 +72,41 @@
   function say(t, sec) { bub.innerHTML = '<b>' + SP.nick + '</b>' + esc(t); bub.classList.add('on'); bubT = sec || 4.5; }
 
   /* ===== 鏡頭：2.5D 斜俯視跟隨 ===== */
-  const cam = { yaw: 0, dist: 6.6, height: 6.4, pos: new THREE.Vector3(), look: new THREE.Vector3() };
+  /* 鏡頭：繞著背包客的球面座標。水平拖曳＝左右轉、垂直拖曳＝俯視↔平視↔仰角、滾輪／雙指／＋－＝拉近拉遠 */
+  const CAM0 = { yaw: 0, pitch: 0.77, dist: 9.2 }, PMIN = -0.26, PMAX = 1.4, DMIN = 2.4, DMAX = 15;
+  const cam = Object.assign({ pos: new THREE.Vector3(), look: new THREE.Vector3(), p: CAM0.pitch, d: CAM0.dist }, CAM0);
+  const clampCam = () => { cam.pitch = Math.max(PMIN, Math.min(PMAX, cam.pitch)); cam.dist = Math.max(DMIN, Math.min(DMAX, cam.dist)); };
   function updateCamera(dt, snap) {
-    const portrait = innerHeight > innerWidth, dist = cam.dist * (portrait ? 1.25 : 1), h = cam.height * (portrait ? 1.35 : 1), k = snap ? 1 : 1 - Math.exp(-4 * dt);
-    cam.pos.x += (C.pos.x + Math.sin(cam.yaw) * dist - cam.pos.x) * k; cam.pos.y += (h - cam.pos.y) * k; cam.pos.z += (C.pos.z + Math.cos(cam.yaw) * dist - cam.pos.z) * k;
-    cam.look.x += (C.pos.x - cam.look.x) * k; cam.look.y += (1.0 - cam.look.y) * k; cam.look.z += (C.pos.z - cam.look.z) * k;
+    const portrait = innerHeight > innerWidth, k = snap ? 1 : 1 - Math.exp(-6 * dt);
+    cam.p += (cam.pitch - cam.p) * k; cam.d += (cam.dist * (portrait ? 1.25 : 1) - cam.d) * k;
+    const ly = 0.75 + Math.max(0, 0.25 - cam.p) * 2.2;            // 低角度時視線往上抬，可以仰望天空
+    cam.look.x += (C.pos.x - cam.look.x) * k; cam.look.y += (ly - cam.look.y) * k; cam.look.z += (C.pos.z - cam.look.z) * k;
+    const cp = Math.cos(cam.p);
+    cam.pos.set(cam.look.x + Math.sin(cam.yaw) * cp * cam.d, Math.max(0.3, 0.75 + Math.sin(cam.p) * cam.d), cam.look.z + Math.cos(cam.yaw) * cp * cam.d);
     camera.position.copy(cam.pos); camera.lookAt(cam.look);
     sun.position.set(C.pos.x + 4, 10, C.pos.z + 6); sun.target.position.set(C.pos.x, 0, C.pos.z);
+  }
+  /* 自己追蹤鏡頭區的手指：上下拖曳改仰角、雙指捏合縮放（左右轉動沿用共用輸入系統） */
+  {
+    const pts = new Map(); let pinch0 = 0, dist0 = 0;
+    const camZone = e => e.target === renderer.domElement && (e.pointerType !== 'touch' || !input.touchUI || e.clientX >= innerWidth * 0.5);
+    stage.addEventListener('pointerdown', e => { if (!camZone(e)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [p1, p2] = [...pts.values()]; pinch0 = Math.hypot(p1.x - p2.x, p1.y - p2.y); dist0 = cam.dist; } });
+    stage.addEventListener('pointermove', e => {
+      const q = pts.get(e.pointerId); if (!q) return;
+      if (pts.size >= 2) { q.x = e.clientX; q.y = e.clientY; const [p1, p2] = [...pts.values()], dd = Math.hypot(p1.x - p2.x, p1.y - p2.y); if (pinch0 > 20) { cam.dist = dist0 * pinch0 / Math.max(20, dd); clampCam(); } return; }
+      cam.pitch += (e.clientY - q.y) * 0.006; clampCam(); q.x = e.clientX; q.y = e.clientY;
+    });
+    const end = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; };
+    stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+    renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * 0.0012); clampCam(); }, { passive: false });
+    addEventListener('keydown', e => {
+      if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if (e.key === '+' || e.key === '=') { cam.dist /= 1.2; clampCam(); } else if (e.key === '-' || e.key === '_') { cam.dist *= 1.2; clampCam(); }
+      else if (e.key === 'PageUp' || e.key === 'q' || e.key === 'Q') { cam.pitch += 0.12; clampCam(); } else if (e.key === 'PageDown' || e.key === 'z' || e.key === 'Z') { cam.pitch -= 0.12; clampCam(); }
+    });
+    const zb = d.getElementById('wxCam');
+    zb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.c;
+      if (k === 'in') cam.dist /= 1.3; else if (k === 'out') cam.dist *= 1.3; else if (k === 'up') cam.pitch += 0.2; else if (k === 'down') cam.pitch -= 0.2; else Object.assign(cam, CAM0); clampCam(); });
   }
   function resize() { const cv = renderer.domElement, W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.fov = W < H ? 55 : 42; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize(); updateCamera(0, true);

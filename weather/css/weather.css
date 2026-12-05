@@ -90,3 +90,9 @@ body.wx-menu { margin: 0; min-height: 100vh; background: radial-gradient(1000px 
 .wm-n em { font-style: normal; color: #7fe0cc; font-weight: 700; font-size: 14px; } .wm-n span { font-size: 15px; line-height: 1.4; }
 .wm-n i { font-style: normal; font-size: 13px; color: #ffd34d; letter-spacing: 1px; } .wm-n i s { text-decoration: none; color: rgba(255,255,255,.2); }
 .wm-n.open { border-color: #3fd6c4; background: rgba(63,214,196,.1); } .wm-n.soon { opacity: .5; } .wm-n.soon i { color: #a9bdd6; letter-spacing: 0; }
+
+/* 鏡頭控制：右側中間（不擋右下技能鈕） */
+.wx-cam { position: absolute; z-index: 29; right: calc(12px + var(--sa-r, 0px)); top: 50%; transform: translateY(-62%); display: flex; flex-direction: column; gap: 8px; }
+.wx-cam button { width: 46px; height: 46px; border-radius: 14px; border: 1px solid rgba(255,255,255,.22); background: rgba(16,38,79,.62); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.wx-cam button:active { transform: scale(.94); background: rgba(63,214,196,.45); }
+@media (max-height: 520px) { .wx-cam { flex-direction: row; top: calc(56px + var(--sa-t, 0px)); right: auto; left: 50%; transform: translateX(-50%); } .wx-cam button { width: 40px; height: 40px; font-size: 19px; } .wx-quest { top: calc(104px + var(--sa-t, 0px)); } }

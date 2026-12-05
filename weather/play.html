@@ -7,7 +7,7 @@
 <title>情緒氣象站・心晴氣象島｜SWT MindFlow</title>
 <link rel="stylesheet" href="../character/css/controls.css">
 <link rel="stylesheet" href="../maze/css/adventure.css">
-<link rel="stylesheet" href="css/weather.css?v=5">
+<link rel="stylesheet" href="css/weather.css?v=6">
 </head>
 <body>
 <div id="stage" class="mfc-ui">
@@ -19,11 +19,16 @@
     <button class="abtn" id="aDex" data-mfc-pass>🌱 精靈</button>
     <button class="abtn" id="aChar" data-mfc-pass>🧑 男生背包客</button>
   </header>
+  <div id="wxCam" class="wx-cam" data-mfc-pass role="group" aria-label="鏡頭">
+    <button data-c="in" aria-label="拉近">＋</button><button data-c="out" aria-label="拉遠">－</button>
+    <button data-c="up" aria-label="往上看（俯視）">⤒</button><button data-c="down" aria-label="往下降（平視、仰角）">⤓</button>
+    <button data-c="reset" aria-label="恢復預設視角">⟲</button>
+  </div>
   <div id="wxQuest" class="wx-quest" aria-live="polite"></div>
   <div id="aToast" class="atoast" aria-live="polite"></div>
   <div id="wxBubble" class="wx-bub" aria-live="polite"></div>
   <div id="wxCard" class="wx-obs" data-mfc-pass aria-live="polite"></div>
-  <div class="akeys desk-only">W A S D／方向鍵 或 點地面 移動　E 觀測　Space 跳躍　滑鼠拖曳 轉動鏡頭</div>
+  <div class="akeys desk-only">W A S D／方向鍵 或 點地面 移動　E 觀測　Space 跳躍　拖曳 轉動視角　滾輪／＋－ 縮放</div>
   <div id="wxPanel" class="wxp" data-mfc-pass hidden></div>
   <div id="aBoot" class="aboot">心晴氣象島載入中…</div>
 </div>
@@ -44,10 +49,10 @@
 <script src="../character/js/CharacterSystem.js"></script>
 <script src="../character/js/GLBCharacterLoader.js"></script>
 <script src="../character/models/models.js"></script>
-<script src="../character/gl-guard.js?v=5"></script>
-<script src="js/wx-data.js?v=5"></script>
-<script src="js/wx-records.js?v=5"></script>
-<script src="js/wx-island.js?v=5"></script>
-<script src="js/wx-play.js?v=5"></script>
+<script src="../character/gl-guard.js?v=6"></script>
+<script src="js/wx-data.js?v=6"></script>
+<script src="js/wx-records.js?v=6"></script>
+<script src="js/wx-island.js?v=6"></script>
+<script src="js/wx-play.js?v=6"></script>
 </body>
 </html>
