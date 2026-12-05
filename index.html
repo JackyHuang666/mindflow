@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-112314"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-221236"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=12"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -2366,29 +2366,33 @@
   // ---- 能量：上限 1000（2026-11-23 由 2000 調降），每玩一場遊戲 −50，每 10 分鐘自動 +10（依時間計算，關掉網頁也會回復）----
   //   p.energy = { v: 目前能量, t: 下一次回復的計時起點（毫秒）}；GM測試模式不消耗
   var EN = { max: 1000, cost: 50, gain: 10, every: 10 * 60 * 1000 };
+  // 寵物技能：「能量最大值」（skill type play）加成上限、「能量回復速度」（type first）縮短回復間隔（例：+30% → 每 7.7 分鐘 +10）
+  function enMax(p) { var o = p && p.pets && typeof skTotals === "function" ? skTotals(p) : null; return o && o.play > 0 ? Math.round(EN.max * (1 + o.play / 100)) : EN.max; }
+  function enEvery(p) { var o = p && p.pets && typeof skTotals === "function" ? skTotals(p) : null; return o && o.first > 0 ? EN.every / (1 + o.first / 100) : EN.every; }
   function energyOf(p) {
-    var now = Date.now(), e = p.energy;
-    if (!e || typeof e.v !== "number" || !(e.t > 0)) e = p.energy = { v: EN.max, t: now };
+    var now = Date.now(), e = p.energy, MX = enMax(p), EV = enEvery(p);
+    if (!e || typeof e.v !== "number" || !(e.t > 0)) e = p.energy = { v: MX, t: now };
     if (!e.cap1000) { e.cap1000 = 1; if (e.v > EN.max) e.v = EN.max; }   // 上限改成 1000：舊存檔超過的部分一次收回到 1000（只做一次，之後禮物仍可暫時超過上限）
     if (e.t > now) e.t = now;   // 裝置時間被調回去時，不讓計時卡住
-    if (e.v >= EN.max) e.t = now;   // 已滿（禮物可以讓能量暫時超過上限）時不回復
-    else { var n = Math.floor((now - e.t) / EN.every); if (n > 0) { e.v = Math.min(EN.max, e.v + n * EN.gain); e.t = e.v >= EN.max ? now : e.t + n * EN.every; } }
+    if (e.v >= MX) e.t = now;   // 已滿（禮物可以讓能量暫時超過上限）時不回復
+    else { var n = Math.floor((now - e.t) / EV); if (n > 0) { e.v = Math.min(MX, e.v + n * EN.gain); e.t = e.v >= MX ? now : e.t + n * EV; } }
     return e;
   }
   function energyWait(e, need) {   // 回復到 need 還要幾毫秒
     if (e.v >= need) return 0;
-    var steps = Math.ceil((need - e.v) / EN.gain); return Math.max(0, e.t + steps * EN.every - Date.now());
+    var steps = Math.ceil((need - e.v) / EN.gain); return Math.max(0, e.t + steps * enEvery(curP()) - Date.now());
   }
   function fmtWait(ms) { var m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + " 小時" + (m % 60 ? " " + (m % 60) + " 分鐘" : "") : m + " 分鐘"; }
   var enEl = document.getElementById("h-energy"), enBar = enEl.querySelector("i"), enTxt = enEl.querySelector("b");
   function renderEnergy(pulse) {
     var p = curP(), v0 = p.energy ? p.energy.v : null, e = energyOf(p);
     if (v0 !== e.v) saveP();
-    enBar.style.width = Math.min(100, e.v / EN.max * 100).toFixed(1) + "%";
-    enTxt.textContent = fmt(e.v) + " / " + fmt(EN.max);
+    var MX = enMax(p);
+    enBar.style.width = Math.min(100, e.v / MX * 100).toFixed(1) + "%";
+    enTxt.textContent = fmt(e.v) + " / " + fmt(MX);
     enEl.classList.toggle("low", e.v < EN.cost);
-    var tip = e.v >= EN.max ? "能量已滿" : "下一次 +" + EN.gain + "：" + fmtWait(energyWait(e, e.v + 1)) + "後";
-    enEl.title = "能量 " + e.v + " / " + EN.max + "（" + tip + "；每玩一場遊戲消耗 " + EN.cost + "）";
+    var tip = e.v >= MX ? "能量已滿" : "下一次 +" + EN.gain + "：" + fmtWait(energyWait(e, e.v + 1)) + "後";
+    enEl.title = "能量 " + e.v + " / " + MX + "（" + tip + "；每玩一場遊戲消耗 " + EN.cost + "）";
     enEl.setAttribute("aria-label", enEl.title);
     if (pulse) { enEl.classList.remove("pulse"); void enEl.offsetWidth; enEl.classList.add("pulse"); }
   }
@@ -2397,10 +2401,10 @@
     var p = curP(), e = energyOf(p), r;
     if (testMode()) r = { ok: true, free: true, msg: "測試模式：不消耗能量" };
     else if (free) r = { ok: true, free: true, msg: "⭐ 已拿到 3 星，重玩不消耗能量" };
-    else if (e.v < EN.cost) r = { ok: false, msg: "⚡ 能量不足：目前 " + e.v + "，挑戰一次需要 " + EN.cost + "。約 " + fmtWait(energyWait(e, EN.cost)) + "後就能再挑戰（每 10 分鐘 +" + EN.gain + "）。已經 3 星的關卡可以免費重玩。" };
+    else if (e.v < EN.cost) r = { ok: false, msg: "⚡ 能量不足：目前 " + e.v + "，挑戰一次需要 " + EN.cost + "。約 " + fmtWait(energyWait(e, EN.cost)) + "後就能再挑戰（約每 " + (Math.round(enEvery(p) / 6000) / 10) + " 分鐘 +" + EN.gain + "）。已經 3 星的關卡可以免費重玩。" };
     else {
-      if (e.v >= EN.max) e.t = Date.now();   // 從滿格用掉時，回復計時從現在開始
-      e.v -= EN.cost; r = { ok: true, free: false, msg: "⚡ 能量 −" + EN.cost + "（剩 " + fmt(e.v) + " / " + fmt(EN.max) + "）" + (label ? "　" + label + "開始！" : "") };
+      if (e.v >= enMax(p)) e.t = Date.now();   // 從滿格用掉時，回復計時從現在開始
+      e.v -= EN.cost; r = { ok: true, free: false, msg: "⚡ 能量 −" + EN.cost + "（剩 " + fmt(e.v) + " / " + fmt(enMax(p)) + "）" + (label ? "　" + label + "開始！" : "") };
     }
     r.v = e.v; saveP(); renderEnergy(!r.free || !r.ok);
     return r;
@@ -2476,7 +2480,7 @@
     if (!sg || lvl < 1 || lvl > sg.n) return;
     var p = curP(), g = gameByNum(num), best = starProg(p, sg.key)[lvl];
     var r = energyTry("「" + (g ? g.name : "遊戲") + "」第 " + lvl + " 關", best === 3);
-    try { e.source.postMessage({ type: "mf-energy-res", id: d.id, ok: r.ok, free: !!r.free, v: r.v, max: EN.max, msg: r.msg }, location.origin === "null" ? "*" : location.origin); } catch (x) {}
+    try { e.source.postMessage({ type: "mf-energy-res", id: d.id, ok: r.ok, free: !!r.free, v: r.v, max: enMax(curP()), msg: r.msg }, location.origin === "null" ? "*" : location.origin); } catch (x) {}
   });
   function acceptResult(r, origin) {
     if (!r || r.type !== "mindflow:result" || !r.ticket) return;
@@ -2644,7 +2648,7 @@
     (p.gifts = p.gifts || {})[id] = nowISO();
     var extra = [];
     if (+g.star > 0) { starProg(p, "maze"); p.stars += +g.star; extra.push("智慧星星 +" + g.star); }
-    if (+g.energy > 0) { var e = energyOf(p); if (e.v >= EN.max) e.t = Date.now(); e.v += +g.energy; extra.push("能量 +" + g.energy); }
+    if (+g.energy > 0) { var e = energyOf(p); if (e.v >= enMax(p)) e.t = Date.now(); e.v += +g.energy; extra.push("能量 +" + g.energy); }
     var gd = giveGoods(p, g); extra = extra.concat(gd.extra);
     var text = "禮物「" + g.title + "」" + (extra.length ? "（" + extra.join("、") + "）" : ""), coin = (+g.coin || 0) + gd.refund;
     if (+g.xp > 0 || coin > 0) grant(p, +g.xp || 0, coin, text, { from: btn, noPet: true });   // noPet：不套用寵物技能與活動加成，給多少就是多少
@@ -3142,7 +3146,7 @@
     (p.acts = p.acts || {})[id] = nowISO();
     var extra = [];
     if (+x.star > 0) { starProg(p, "maze"); p.stars += +x.star; extra.push("智慧星星 +" + x.star); }
-    if (+x.energy > 0) { var e = energyOf(p); if (e.v >= EN.max) e.t = Date.now(); e.v += +x.energy; extra.push("能量 +" + x.energy); }
+    if (+x.energy > 0) { var e = energyOf(p); if (e.v >= enMax(p)) e.t = Date.now(); e.v += +x.energy; extra.push("能量 +" + x.energy); }
     var gd = giveGoods(p, x); extra = extra.concat(gd.extra);
     var text = "活動「" + x.title + "」獎勵" + (extra.length ? "（" + extra.join("、") + "）" : ""), coin = (+x.coin || 0) + gd.refund;
     if (+x.xp > 0 || coin > 0) grant(p, +x.xp || 0, coin, text, { from: btn, noPet: true }); else { plog(p, 0, 0, text, "gift"); saveP(); }
@@ -3467,8 +3471,8 @@
     mouse: [["food", "頰囊存糧"], ["streak", "三線恆心"], ["first", "小白聰明"]], fish: [["food", "好運琉金"], ["first", "錦鯉躍龍門"], ["streak", "鬥魚鬥志"]] };
   // 類型：每級效果（%）、合計上限（%）、說明
   var SK_TYPE = { xp: [2, 30, "遊戲獲得的經驗值"], coin: [2, 30, "遊戲獲得的智慧幣"], check: [5, 50, "每日簽到的經驗值與智慧幣"],
-    feed: [6, 40, "餵食增加的親密度"], food: [10, 60, "簽到時多送一份寵物食物的機率"], first: [3, 30, "完成遊戲時的成績獎勵"],
-    play: [4, 40, "開始遊戲時的體驗獎勵"], streak: [5, 40, "連續簽到 3 天以上時的智慧幣"] };
+    feed: [6, 40, "餵食增加的親密度"], food: [10, 60, "簽到時多送一份寵物食物的機率"], first: [3, 30, "能量回復速度"],
+    play: [4, 40, "能量最大值"], streak: [5, 40, "連續簽到 3 天以上時的智慧幣"] };
   var SK_SLOT = [["a", 2, 5], ["b", 4, 5], ["c", 7, 4], ["d", 11, 5]];   // [技能代號, 解鎖等級, 最高等級]
 
   // ---- 獎勵平衡設定（遊戲授權中心 → GM → 獎勵平衡）----
@@ -3560,7 +3564,7 @@
   function petBonus(p, xp, coin, opt) {   // 由 grant() 呼叫：回傳額外的經驗值與智慧幣
     if (opt.noPet || (xp <= 0 && coin <= 0) || !p.pets) return null;
     var o = skTotals(p), bx = 0, bc = 0;
-    if (opt.game) { bx = o.xp + (opt.kind === "result" ? o.first : opt.kind === "play" ? o.play : 0); bc = o.coin + (opt.kind === "result" ? o.first : opt.kind === "play" ? o.play : 0); }
+    if (opt.game) { bx = o.xp; bc = o.coin; }
     else if (opt.chk) { bx = o.check; bc = o.check + (p.checkin && p.checkin.streak >= 3 ? o.streak : 0); }
     var r = { xp: Math.round(Math.max(0, xp) * bx / 100), coin: Math.round(Math.max(0, coin) * bc / 100) };
     return r.xp || r.coin ? r : null;
@@ -3583,7 +3587,7 @@
   // ---- 主畫面「增益」資訊欄：輪流顯示節日活動加成與寵物技能加成 ----
   var bfEl = document.getElementById("h-buff"), bfItems = [], bfI = 0, bfTimer = null;
   var BF_LBL = { xp: ["🐾", "遊戲經驗 +", "%"], coin: ["🐾", "遊戲智慧幣 +", "%"], check: ["🐾", "簽到獎勵 +", "%"], feed: ["🐾", "餵食親密度 +", "%"], food: ["🐾", "簽到多送食物 ", "%"],
-    first: ["🐾", "成績獎勵 +", "%"], play: ["🐾", "開始遊戲獎勵 +", "%"], streak: ["🐾", "連續簽到幣 +", "%"] };
+    first: ["🐾", "能量回復速度 +", "%"], play: ["🐾", "能量最大值 +", "%"], streak: ["🐾", "連續簽到幣 +", "%"] };
   function renderBuffs() {
     if (!bfEl) return;
     var p = curP(); petInit(p); var ev = rwEvent(), o = skTotals(p), items = [];
@@ -4109,7 +4113,7 @@
     if (t.dataset.skill) { petInit(p); var sp0 = p.pet, sk = skList(sp0).filter(function (s) { return s.id === t.dataset.skill; })[0], rr = skRanks(sp0);
       if (!sk || sp0.lv < sk.unlock || skPoints(sp0) <= 0 || (rr[sk.id] || 0) >= sk.max) return;
       rr[sk.id] = (rr[sk.id] || 0) + 1; plog(p, 0, 0, sp0.name + "的技能「" + sk.name + "」升到第 " + rr[sk.id] + " 級", "mind"); saveP();
-      toast("「" + sk.name + "」升到第 " + rr[sk.id] + " 級！"); var y = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = y; return; }
+      toast("「" + sk.name + "」升到第 " + rr[sk.id] + " 級！"); var y = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = y; renderEnergy(); renderBuffs(); return; }
     if (act === "pickback") { if (renderPet.pick) renderPet.pick = null; else { renderPet.adopt = false; renderPet.redo = false; } return renderDrawer(); }
     if (act === "petredo") { if (!canRedo(p)) return; renderPet.redo = true; renderPet.adopt = true; renderPet.pick = null; renderDrawer(); pdBody.scrollTop = 0; return; }
     if (act === "petadopt") { renderPet.redo = false; var gl = adoptGate(p); if (gl) return toast(adoptRuleTxt(p)); renderPet.adopt = true; renderPet.pick = null; renderDrawer(); pdBody.scrollTop = 0; return; }
