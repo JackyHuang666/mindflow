@@ -1,6 +1,6 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-064428"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-065911"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
-<script src="diag.js?v=11"></script>
+<script src="diag.js?v=12"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6823,6 +6823,13 @@
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var t0 = performance.now(), last = t0, SUN_DIR = norm(planePoint(SUN_PX[0], SUN_PX[1]));
   var glFrames = 0, glChecked = false;
+  var ONDEMAND = LITE && !(window.MF_X && window.MF_X.cont), lastSig = null, lastSoft = 0;   // 輕量 3D：只在有變動時才重畫（v145）
+  function liteDirty(view) {
+    var s = lastSig; if (!s) return true;
+    return Math.abs(s.yaw - view.yaw) > 1e-6 || Math.abs(s.pitch - view.pitch) > 1e-6 || Math.abs(s.fov - view.fov) > 1e-6 || Math.abs(s.dusk - dusk) > 1e-4 || Math.abs(s.night - night) > 1e-4 ||
+      s.b !== gfx.bright || s.c !== gfx.contrast || s.s !== gfx.sat || s.W !== W || s.H !== H || s.tex !== scene.tex || s.t0 !== MAIN_TOD[0].tex || s.t1 !== MAIN_TOD[1].tex ||
+      s.nt !== !!(window.MF_X && window.MF_X.notod) || s.m !== (lastMouse ? lastMouse[0] + "," + lastMouse[1] : "");
+  }
   var pdrawEl = document.getElementById("pdraw");
   function frame(now) {
     requestAnimationFrame(frame);
@@ -6843,13 +6850,19 @@
     }
     Object.keys(fxNow).forEach(function (kk) { fxNow[kk] += (fx[kk] - fxNow[kk]) * Math.min(1, dt * 6); });
     var tt = targetTime(); dusk += (tt[0] - dusk) * Math.min(1, dt * 2.5); night += (tt[1] - night) * Math.min(1, dt * 2.5);
+    if (Math.abs(tt[0] - dusk) < 0.002) dusk = tt[0]; if (Math.abs(tt[1] - night) < 0.002) night = tt[1];   // v145：貼近目標就定住，才不會一直微調而持續重畫
 
-    var idleTarget = (!focus && !fly && pointers.size === 0 && now - lastInput > 6000 && !reduce && fx.grade) ? 1 : 0;
+    var idleTarget = (!ONDEMAND && !focus && !fly && pointers.size === 0 && now - lastInput > 6000 && !reduce && fx.grade) ? 1 : 0;
     idle += (idleTarget - idle) * Math.min(1, dt * (idleTarget ? 0.25 : 3));
     var view = { yaw: cam.yaw + idle * Math.sin(t * 0.05) * 1.6 * D2R, pitch: cam.pitch + idle * Math.sin(t * 0.07) * 0.4 * D2R,
       fov: cam.fov * (1 - idle * (0.035 + 0.02 * Math.sin(t * 0.04))) };
     var vcl = clamped(view); view.yaw = vcl.yaw; view.pitch = vcl.pitch;
     var VP = viewProj(view); lastVP = VP;
+    // v145 防閃退：iPad 實測「主畫面一直重畫」就會在約 20 秒被系統關掉（?x=still 停止繪製後不會）。輕量 3D 改成只在畫面有變動時才重畫；沒變動時只每 0.5 秒更新一次名牌
+    if (ONDEMAND && !glLost && scene.tex && glChecked && !fly && !warping && pointers.size === 0 && now - lastInput > 400 && !liteDirty(view)) {
+      if (now - lastSoft > 500) { lastSoft = now; updateScreen(VP); plateZoom = view.fov / HOME_FOV; measureHud(); updatePlates(); }
+      return;
+    }
 
     updateScreen(VP); plateZoom = view.fov / HOME_FOV; measureHud();
     hover = focus || (lastMouse && pointers.size === 0 ? pick(lastMouse[0], lastMouse[1]) : null);
@@ -6870,6 +6883,7 @@
       var nt = window.MF_X && window.MF_X.notod; gl.uniform1f(lu.uDusk, nt ? 0 : dusk); gl.uniform1f(lu.uNight, nt ? 0 : night);
       gl.uniform1f(lu.uBright, gfx.bright / 100); gl.uniform1f(lu.uContrast, gfx.contrast / 100); gl.uniform1f(lu.uSat, gfx.sat / 100);
       attrib(P.lite.p, "aPos", mainPosBuf, 3); attrib(P.lite.p, "aImg", mainImgBuf, 2); gl.drawArrays(gl.TRIANGLES, 0, 6); resetAttribs();
+      lastSig = { yaw: view.yaw, pitch: view.pitch, fov: view.fov, dusk: dusk, night: night, b: gfx.bright, c: gfx.contrast, s: gfx.sat, W: W, H: H, tex: scene.tex, t0: MAIN_TOD[0].tex, t1: MAIN_TOD[1].tex, nt: !!(window.MF_X && window.MF_X.notod), m: lastMouse ? lastMouse[0] + "," + lastMouse[1] : "" };
       if (!glChecked && ++glFrames >= 8) { glChecked = true; canvas.classList.add("live"); setTimeout(function () { if (canvas.classList.contains("live")) stageBg(false); }, 800); }
       return;
     }
