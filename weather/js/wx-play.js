@@ -11,7 +11,7 @@
   REC.syncBest(QS.get('p'));
   const LEVEL = D.LEVELS[Math.max(1, Math.min(27, parseInt(QS.get('lvl'), 10) || 1)) - 1];
   if (!LEVEL.ready) { boot.textContent = '這一關正在準備中。'; return; }
-  { const ch = D.CHAPTERS.find(c => c.id === LEVEL.chapter); const isle2 = LEVEL.chapter === 'B' ? '森林溫泉島' : '心晴氣象島'; document.title = '情緒氣象站・' + isle2 + '｜SWT MindFlow'; boot.textContent = isle2 + '載入中…'; }
+  { const ch = D.CHAPTERS.find(c => c.id === LEVEL.chapter); const isle2 = LEVEL.chapter === 'B' ? '森林溫泉島' : '晨光小鎮'; document.title = '情緒氣象站・' + isle2 + '｜SWT MindFlow'; boot.textContent = isle2 + '載入中…'; }
   const SP = D.SPIRITS[LEVEL.spirit], BASE = window.ADV_BASE || '../character/';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let MODE = D.MODES.find(m => m.id === REC.mode()) || D.MODES[1];
@@ -30,7 +30,7 @@
   const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.castShadow = true; sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
   { const c = sun.shadow.camera; c.left = c.bottom = -8; c.right = c.top = 8; c.near = 0.5; c.far = 30; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; }
   sun.position.set(4, 10, 6); scene.add(sun, sun.target);
-  const isle = WXIsland.build(THREE, scene, { phone, clouds: LEVEL.clouds || {}, theme: LEVEL.chapter, keep: (LEVEL.spots || []).map(sp => [sp.x, sp.z]), emo: D.emo, sun, hemi, onFlash: () => chime([110, 82], 0.05) });
+  const isle = WXIsland.build(THREE, scene, { phone, clouds: LEVEL.clouds || {}, theme: LEVEL.chapter, keep: (LEVEL.spots || []).map(sp => [sp.x, sp.z]).concat(Object.values(LEVEL.clouds || {})), emo: D.emo, sun, hemi, onFlash: () => chime([110, 82], 0.05) });
   isle.setWeather(LEVEL.start || D.START_SKY, true);
   /* 記憶石（第 09 關）：顯示前面各關最近一次紀錄的天氣 */
   const lastRec = n => { const a = REC.all().filter(r => r.level_id === n); return a[a.length - 1] || null; };
