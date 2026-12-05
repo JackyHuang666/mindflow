@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10264f">
+<title>情緒氣象站・心晴氣象島｜SWT MindFlow</title>
+<link rel="stylesheet" href="../character/css/controls.css">
+<link rel="stylesheet" href="../maze/css/adventure.css">
+<link rel="stylesheet" href="css/weather.css?v=5">
+</head>
+<body>
+<div id="stage" class="mfc-ui">
+  <canvas id="cv"></canvas>
+  <header class="ahud">
+    <a class="abtn" href="index.html" data-mfc-pass>‹ 關卡</a>
+    <span class="achip" id="wxSeen">🔭 觀測 0/6</span>
+    <span class="aspacer"></span>
+    <button class="abtn" id="aDex" data-mfc-pass>🌱 精靈</button>
+    <button class="abtn" id="aChar" data-mfc-pass>🧑 男生背包客</button>
+  </header>
+  <div id="wxQuest" class="wx-quest" aria-live="polite"></div>
+  <div id="aToast" class="atoast" aria-live="polite"></div>
+  <div id="wxBubble" class="wx-bub" aria-live="polite"></div>
+  <div id="wxCard" class="wx-obs" data-mfc-pass aria-live="polite"></div>
+  <div class="akeys desk-only">W A S D／方向鍵 或 點地面 移動　E 觀測　Space 跳躍　滑鼠拖曳 轉動鏡頭</div>
+  <div id="wxPanel" class="wxp" data-mfc-pass hidden></div>
+  <div id="aBoot" class="aboot">心晴氣象島載入中…</div>
+</div>
+<script>addEventListener("error",function(e){var b=document.getElementById("aBoot");if(b&&!b.classList.contains("done")&&e.message)b.textContent="載入失敗："+e.message+(e.filename?"（"+String(e.filename).split("/").pop()+":"+e.lineno+"）":"");});</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="../character/js/core.js"></script>
+<script src="../character/js/MultiTouchManager.js"></script>
+<script src="../character/js/VirtualJoystick.js"></script>
+<script src="../character/js/MobileActionController.js"></script>
+<script src="../character/js/InputManager.js"></script>
+<script src="../character/js/CharacterController.js"></script>
+<script src="../character/js/InteractionManager.js"></script>
+<script src="../character/js/CharacterStateMachine.js"></script>
+<script src="../character/js/ClayCharacterFactory.js"></script>
+<script src="../character/js/AnimationLibrary.js"></script>
+<script src="../character/js/CharacterAnimationManager.js"></script>
+<script src="../character/js/CharacterSystem.js"></script>
+<script src="../character/js/GLBCharacterLoader.js"></script>
+<script src="../character/models/models.js"></script>
+<script src="../character/gl-guard.js?v=5"></script>
+<script src="js/wx-data.js?v=5"></script>
+<script src="js/wx-records.js?v=5"></script>
+<script src="js/wx-island.js?v=5"></script>
+<script src="js/wx-play.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10264f">
+<title>情緒氣象站・27 關｜SWT MindFlow</title>
+<link rel="stylesheet" href="css/weather.css?v=1">
+</head>
+<body class="wx-menu">
+<main class="wm">
+  <header><a class="wm-back" href="../">‹ 回學院</a><h1>☁️ 情緒氣象站</h1><p>養生村・心晴氣象島。情緒沒有好壞，只有天氣。</p>
+    <div class="wm-tot" id="tot"></div></header>
+  <div id="chaps"></div>
+</main>
+<script src="js/wx-data.js?v=1"></script>
+<script src="js/wx-records.js?v=1"></script>
+<script>
+(function () {
+  var D = WXD, R = WXRec, QS = new URLSearchParams(location.search), emb = QS.get('embed') === '1' ? '&embed=1' : '';
+  R.syncBest(QS.get('p'));
+  var sum = 0; D.LEVELS.forEach(function (l) { sum += Math.max(0, R.best(l.id)); });
+  document.getElementById('tot').innerHTML = '⭐ 智慧星星 ' + sum + ' / 81';
+  document.getElementById('chaps').innerHTML = D.CHAPTERS.map(function (c) {
+    return '<section><h2>' + c.id + '　' + c.name + '<small>' + c.area + '</small></h2><div class="wm-grid">' + D.LEVELS.slice(c.from - 1, c.to).map(function (l) {
+      var b = R.best(l.id), st = b >= 0 ? '<i>' + '★★★'.slice(0, b) + '<s>' + '★★★'.slice(b) + '</s></i>' : '';
+      return l.ready ? '<a class="wm-n open" href="play.html?lvl=' + l.id + emb + '"><em>' + String(l.id).padStart(2, '0') + '</em><span>' + l.title + '</span>' + st + '</a>'
+        : '<span class="wm-n soon"><em>' + String(l.id).padStart(2, '0') + '</em><span>' + l.title + '</span><i>準備中</i></span>';
+    }).join('') + '</div></section>';
+  }).join('');
+})();
+</script>
+</body>
+</html>
