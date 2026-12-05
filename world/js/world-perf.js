@@ -1,0 +1,181 @@
+/*!
+ * MFWorld 效能統計（診斷工具，只在網址帶 ?perf=1 時載入；不改畫面、不改遊戲流程）
+ *
+ * 用法：https://jackyhuang666.github.io/mindflow/world/?perf=1            （可再加 &q=low|mid|high|ultra 比較畫質）
+ * 面板：左下角。
+ *   FPS／幀時間：用獨立的 requestAnimationFrame 量到的實際畫面更新間隔。
+ *   Calls／三角面：每幀所有 renderer.render() 的加總（陰影 pass、後製 pass 都算在內）。
+ *   CPU 繪製：每幀所有 renderer.render() 呼叫的 JS 提交時間（不含 GPU 實際執行時間）。
+ *   貼圖估算：長寬 × 4 × mip（1.33）的 GPU 記憶體估算，不含 RenderTarget、壓縮貼圖會偏高。
+ * 按鈕：
+ *   錄 15 秒：邊走邊測，結束後顯示 平均／最低／p95 的 FPS 與平均 Calls／三角面。
+ *   複製：把最近一次報告（沒有則目前數值）的 JSON 複製起來；複製不了時會跳出文字框可以手動全選。
+ *   －／＋：縮成一行。
+ * 程式介面：window.__perf.report() 回傳目前報告；window.__perf.record(ms) 開始錄製。
+ * 對遊戲的影響：只包裝 renderer.render 與多開一個 rAF 計時；關掉（沒有 ?perf=1）時完全不載入。
+ */
+(function () {
+  "use strict";
+  if (window.__perf) return;
+  var d = document;
+
+  /* ===== 純計算（可單獨測試） ===== */
+  function pct(sorted, p) { if (!sorted.length) return 0; var i = Math.min(sorted.length - 1, Math.max(0, Math.floor(sorted.length * p))); return sorted[i]; }
+  function summarize(dts, buckets) {
+    var n = dts.length; if (!n) return null;
+    var sum = 0, i, s = dts.slice().sort(function (a, b) { return a - b; });
+    for (i = 0; i < n; i++) sum += dts[i];
+    var avgMs = sum / n, long33 = 0, long50 = 0;
+    for (i = 0; i < n; i++) { if (dts[i] > 33.4) long33++; if (dts[i] > 50) long50++; }
+    var calls = 0, tris = 0, cpu = 0, bn = buckets.length;
+    for (i = 0; i < bn; i++) { calls += buckets[i].calls; tris += buckets[i].tris; cpu += buckets[i].cpu; }
+    // 最低 FPS 以「最慢 1% 的幀」估算，比單一最慢幀穩定
+    var worst1 = pct(s, 0.99);
+    return {
+      frames: n, avgFps: +(1000 / avgMs).toFixed(1), avgMs: +avgMs.toFixed(1),
+      p50Ms: +pct(s, 0.5).toFixed(1), p95Ms: +pct(s, 0.95).toFixed(1), p99Ms: +worst1.toFixed(1), maxMs: +s[n - 1].toFixed(1),
+      lowFps1pct: +(1000 / worst1).toFixed(1), framesOver33ms: long33, framesOver50ms: long50,
+      callsPerFrame: bn ? Math.round(calls / bn) : 0, trisPerFrame: bn ? Math.round(tris / bn) : 0, cpuRenderMs: bn ? +(cpu / bn).toFixed(1) : 0
+    };
+  }
+  function refreshHz(dts) { // 用最快的 10% 幀間隔推估螢幕更新率
+    if (dts.length < 20) return 0; var s = dts.slice().sort(function (a, b) { return a - b; });
+    var ms = s[Math.floor(s.length * 0.1)] || 16.7, hz = 1000 / ms, c = [30, 48, 50, 60, 72, 90, 120, 144], best = c[0], k;
+    for (k = 0; k < c.length; k++) if (Math.abs(c[k] - hz) < Math.abs(best - hz)) best = c[k];
+    return best;
+  }
+  window.__perfCalc = { summarize: summarize, refreshHz: refreshHz }; // 給測試用
+
+  /* ===== 等 world.js 建好 window.__world ===== */
+  var tries = 0, wait = setInterval(function () {
+    if (window.__world && window.__world.renderer && window.__world.scene) { clearInterval(wait); init(window.__world); }
+    else if (++tries > 400) clearInterval(wait);          // 最多等 2 分鐘
+  }, 300);
+
+  function init(w) {
+    var r = w.renderer, info = r.info, THREE = w.THREE;
+    var ring = [], ringB = [], RING = 240;                 // 最近 240 幀（約 4 秒 @60）
+    var bucket = { calls: 0, tris: 0, cpu: 0 };
+    var rec = null, lastReport = null, lastScan = null, scanT = -1e9, gpu = "";
+    try { var gl = r.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info"); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ""; } catch (e) { }
+
+    /* ---- 包裝 renderer.render：累計每幀 calls / triangles / CPU 提交時間 ---- */
+    var orig = r.render;
+    r.render = function (scene, camera) {
+      var a = performance.now(), c0 = info.render.calls, t0 = info.render.triangles;
+      orig.call(r, scene, camera);
+      bucket.cpu += performance.now() - a;
+      var c1 = info.render.calls, t1 = info.render.triangles;
+      // info.autoReset 為真時，每次 render 開頭歸零，直接取值；否則取差
+      if (info.autoReset !== false) { bucket.calls += c1; bucket.tris += t1; } else { bucket.calls += c1 - c0; bucket.tris += t1 - t0; }
+    };
+
+    /* ---- 場景掃描（每 5 秒一次，避免自己造成負擔） ---- */
+    function scan() {
+      var meshes = 0, vis = 0, inst = 0, instN = 0, cast = 0, noCull = 0, sprites = 0, points = 0, lights = {}, tex = {}, texMB = 0, bigTex = 0, sm = 0;
+      w.scene.traverse(function (o) {
+        if (o.isLight) { lights[o.type] = (lights[o.type] || 0) + 1; if (o.isDirectionalLight && o.shadow) sm = o.shadow.mapSize.x; }
+        if (o.isSprite) sprites++; if (o.isPoints) points++;
+        if (o.isMesh) {
+          meshes++; if (o.visible) vis++; if (o.castShadow) cast++; if (o.frustumCulled === false) noCull++;
+          if (o.isInstancedMesh) { inst++; instN += o.count; }
+          var ms = Array.isArray(o.material) ? o.material : [o.material];
+          for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (!m) continue; for (var k in m) { var v = m[k]; if (v && v.isTexture && !tex[v.uuid]) { var im = v.image, wd = im && (im.width || im.videoWidth) || 0, ht = im && (im.height || im.videoHeight) || 0; tex[v.uuid] = 1; texMB += wd * ht * 4 * (v.generateMipmaps !== false ? 1.33 : 1) / 1048576; if (wd >= 1024 || ht >= 1024) bigTex++; } } }
+        }
+      });
+      lastScan = { meshes: meshes, visibleMeshes: vis, instancedMeshes: inst, instanceTotal: instN, shadowCasters: cast, frustumCulledOff: noCull, sprites: sprites, points: points, lights: lights, shadowMapSize: sm, texturesScanned: Object.keys(tex).length, texturesOver1024: bigTex, texMBEstimate: Math.round(texMB) };
+    }
+
+    /* ---- 報告 ---- */
+    function env() {
+      var cv = r.domElement, mem = performance.memory;
+      return {
+        time: new Date().toISOString(), url: location.pathname + location.search, quality: w.quality,
+        ua: navigator.userAgent, touchPoints: navigator.maxTouchPoints || 0, cores: navigator.hardwareConcurrency || 0, deviceMemoryGB: navigator.deviceMemory || 0,
+        gpu: gpu, dpr: window.devicePixelRatio, pixelRatio: r.getPixelRatio(), canvas: [cv.width, cv.height], viewport: [innerWidth, innerHeight],
+        refreshHz: refreshHz(ring), post: !!w.post, jsHeapMB: mem ? Math.round(mem.usedJSHeapSize / 1048576) : null,
+        glMemory: { geometries: info.memory.geometries, textures: info.memory.textures, programs: info.programs ? info.programs.length : null },
+        focus: d.hasFocus(), visibility: d.visibilityState
+      };
+    }
+    function report(source) {
+      var s = source || summarize(ring, ringB);
+      return { env: env(), perf: s, scene: lastScan, reliable: d.hasFocus() && d.visibilityState === "visible" };
+    }
+    window.__perf = { report: function () { return report(); }, record: function (ms) { startRec(ms); }, last: function () { return lastReport; } };
+
+    /* ---- 面板 ---- */
+    var box = d.createElement("div");
+    box.style.cssText = "position:fixed;left:max(6px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:99999;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;color:#d8ffe6;background:rgba(0,0,0,.62);border-radius:8px;padding:6px 8px;max-width:min(92vw,330px);pointer-events:none;user-select:none;-webkit-user-select:none;white-space:pre;";
+    var txt = d.createElement("div"), bar = d.createElement("div");
+    bar.style.cssText = "display:flex;gap:6px;margin-top:5px;pointer-events:auto;";
+    function btn(label, fn) {
+      var b = d.createElement("button"); b.textContent = label; b.type = "button";
+      b.style.cssText = "font:inherit;color:#fff;background:rgba(60,110,200,.85);border:0;border-radius:6px;padding:4px 9px;min-height:28px;";
+      ["pointerdown", "touchstart", "mousedown"].forEach(function (ev) { b.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); });
+      b.addEventListener("click", function (e) { e.stopPropagation(); fn(); }); return b;
+    }
+    var bRec = btn("錄 15 秒", function () { startRec(15000); }), bCopy = btn("複製", copy), bMin = btn("－", function () { mini = !mini; bMin.textContent = mini ? "＋" : "－"; bar.style.display = mini ? "none" : "flex"; draw(); });
+    bar.appendChild(bRec); bar.appendChild(bCopy); bar.appendChild(bMin);
+    box.appendChild(txt); box.appendChild(bar); d.body.appendChild(box);
+    var mini = false, note = "", noteT = 0;
+
+    function startRec(ms) { rec = { end: performance.now() + (ms || 15000), dts: [], bs: [] }; bRec.textContent = "錄製中…"; }
+    function finishRec() {
+      var s = summarize(rec.dts, rec.bs); lastReport = report(s); lastReport.perf.recordedSeconds = Math.round(rec.dts.reduce(function (a, b) { return a + b; }, 0) / 100) / 10; lastReport.recorded = true;
+      rec = null; bRec.textContent = "錄 15 秒"; setNote("錄製完成：平均 " + lastReport.perf.avgFps + " FPS，最低(1%) " + lastReport.perf.lowFps1pct + " FPS", 12000);
+      try { console.log("[perf] 15秒報告", JSON.stringify(lastReport)); } catch (e) { }
+    }
+    function setNote(t, ms) { note = t; noteT = performance.now() + (ms || 4000); }
+    function copy() {
+      var text = JSON.stringify(lastReport || report(), null, 1);
+      function fallback() {
+        var ta = d.createElement("textarea"); ta.value = text; ta.readOnly = true;
+        ta.style.cssText = "position:fixed;left:8px;right:8px;top:8px;bottom:40%;z-index:100000;font:11px monospace;background:#101820;color:#cfe;border:1px solid #4a8;border-radius:8px;padding:8px;";
+        var close = btn("關閉", function () { ta.remove(); close.remove(); }); close.style.cssText += "position:fixed;right:12px;top:12px;z-index:100001;pointer-events:auto;";
+        d.body.appendChild(ta); d.body.appendChild(close); ta.focus(); ta.select();
+        setNote("請長按全選並複製文字框內容", 6000);
+      }
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { setNote("已複製報告", 3000); }, fallback); else fallback(); } catch (e) { fallback(); }
+    }
+
+    function fmt(n) { return n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(0) + "k" : String(n); }
+    function draw() {
+      var s = summarize(ring, ringB); if (!s) return;
+      var e = env(), warn = (d.hasFocus() && d.visibilityState === "visible") ? "" : "  ⚠ 無焦點/隱藏，數值不準";
+      var line1 = "FPS " + s.avgFps + "  " + s.avgMs + "ms  p95 " + s.p95Ms + "ms  (" + e.refreshHz + "Hz)";
+      if (mini) { txt.textContent = line1 + warn; return; }
+      var L = [line1 + warn,
+        "低1% " + s.lowFps1pct + "FPS  >33ms:" + s.framesOver33ms + "/" + s.frames,
+        "Calls " + s.callsPerFrame + "  三角面 " + fmt(s.trisPerFrame) + "  CPU繪製 " + s.cpuRenderMs + "ms",
+        "畫質 " + e.quality + "  PR " + e.pixelRatio + "  畫布 " + e.canvas[0] + "×" + e.canvas[1] + (e.post ? "  後製" : "")];
+      if (lastScan) L.push("Mesh " + lastScan.meshes + "(見" + lastScan.visibleMeshes + ")  實例 " + lastScan.instancedMeshes + "/" + fmt(lastScan.instanceTotal) + "  光 " + Object.keys(lastScan.lights).map(function (k) { return k.replace("Light", "") + lastScan.lights[k]; }).join(" "),
+        "陰影 " + lastScan.shadowCasters + "個/" + lastScan.shadowMapSize + "  免裁切 " + lastScan.frustumCulledOff + "  Sprite " + lastScan.sprites,
+        "貼圖 " + e.glMemory.textures + "張 ≈" + lastScan.texMBEstimate + "MB(估)  >1024:" + lastScan.texturesOver1024,
+        "幾何 " + e.glMemory.geometries + "  程式 " + e.glMemory.programs + (e.jsHeapMB != null ? "  JS堆 " + e.jsHeapMB + "MB" : ""));
+      if (rec) L.push("● 錄製中，剩 " + Math.max(0, Math.ceil((rec.end - performance.now()) / 1000)) + " 秒（請正常移動）");
+      else if (lastReport && lastReport.recorded) L.push("上次15秒：" + lastReport.perf.avgFps + " FPS / 低1% " + lastReport.perf.lowFps1pct + " / " + lastReport.perf.callsPerFrame + " calls / " + fmt(lastReport.perf.trisPerFrame) + " 面");
+      if (note && performance.now() < noteT) L.push(note);
+      txt.textContent = L.join("\n");
+    }
+
+    /* ---- 獨立的 rAF 計時（只量間隔，不碰場景） ---- */
+    var last = 0, lastDraw = 0;
+    function tick(t) {
+      requestAnimationFrame(tick);
+      if (last) {
+        var dt = t - last;
+        if (dt < 1000) {                                       // 超過 1 秒視為切換分頁／暫停，不計入
+          ring.push(dt); ringB.push(bucket); if (ring.length > RING) { ring.shift(); ringB.shift(); }
+          if (rec) { rec.dts.push(dt); rec.bs.push(bucket); if (performance.now() >= rec.end) finishRec(); }
+        }
+      }
+      bucket = { calls: 0, tris: 0, cpu: 0 };                // 第一幀也歸零，避免把載入期的計數算進平均
+      last = t;
+      var now = performance.now();
+      if (now - scanT > 5000) { scanT = now; try { scan(); } catch (e) { } }
+      if (now - lastDraw > 500) { lastDraw = now; draw(); }
+    }
+    requestAnimationFrame(tick);
+  }
+})();
