@@ -62,9 +62,95 @@
     goal: '走到雲朵下方觀測它們，再到觀星台的望遠鏡，選出今天心裡的天氣。',
     question: '如果把今天的天氣預報給朋友聽，你會怎麼說？',
     extraQ: '這種天氣最近常出現嗎？通常在什麼時候？',
-    star2: '觀測全部 6 種雲',
+    star2: '觀測全部 6 種雲', task: 'clouds', need: 6,
+    hello: '島上飄來了六朵雲，每朵都是一種心情，一起去看看吧！',
     clouds: { sunny: [1.7, 2.1], cloudy: [-1.9, 1.7], rainy: [-3.9, -0.3], storm: [0.3, -0.9], fog: [-0.9, -3.5], rainbow: [3.7, -0.1] }
   });
+
+
+  /* ── 篇章 A：02–09（每關不同的探索互動；最後都到觀星台的望遠鏡選今天的天氣） ── */
+  const E6 = 'emo6';
+  Object.assign(LEVELS[1], { ready: true, type: 'pick', task: 'pick', need: 5, spirit: 'earth',
+    start: { sky: '#f7cfae', fog: '#fbe6d4', sun: ['#ffd9b0', 1.0], hemi: 0.9, fx: 'none' },
+    story: '鬧鐘響了。還沒完全醒來，心裡已經先有了今天的第一道天氣。',
+    goal: '調查起床時遇到的 5 樣東西，看看每一樣讓心裡飄出什麼天氣。',
+    star2: '調查起床時的 5 樣東西', hello: '早安！起床的時候，每樣東西都會帶來一點天氣，一起去看看吧。',
+    question: '今天醒來的第一個念頭是什麼？它帶來了什麼天氣？', extraQ: '如果明天想換一種起床天氣，你可以先改變哪一件小事？',
+    spots: [
+      { id: 'clock', kind: 'item', icon: '⏰', x: 1.7, z: 2.1, prompt: '鬧鐘響起的那一刻，心裡飄出哪種天氣？', opts: E6 },
+      { id: 'curtain', kind: 'item', icon: '🪟', x: -1.9, z: 1.7, prompt: '拉開窗簾看到外面，心裡是什麼天氣？', opts: E6 },
+      { id: 'phone', kind: 'item', icon: '📱', x: -3.8, z: -0.3, prompt: '打開手機看到一堆訊息，心裡是什麼天氣？', opts: E6 },
+      { id: 'bread', kind: 'item', icon: '🍞', x: 3.7, z: -0.1, prompt: '吃早餐的時候，心裡是什麼天氣？', opts: E6 },
+      { id: 'mirror', kind: 'item', icon: '🪞', x: -0.9, z: -3.5, prompt: '照鏡子看著自己，心裡是什麼天氣？', opts: E6 }
+    ] });
+  Object.assign(LEVELS[2], { ready: true, type: 'pick', task: 'pick', need: 4, spirit: 'earth', live: true,
+    story: '你傳了訊息，畫面上顯示「已讀」，卻遲遲沒有回覆。手機安靜得讓人心裡起風。',
+    goal: '走到 4 個訊息泡泡旁，看看自己心裡的第一個反應，天空會跟著變。',
+    star2: '讀完並回應 4 則訊息', hello: '島上飄著幾個訊息泡泡，看看它們讓你的天空怎麼變。',
+    question: '等不到回覆的時候，你最常對自己說什麼？', extraQ: '如果是你的好朋友遇到同樣的事，你會怎麼安慰他？',
+    spots: [
+      { id: 'm1', kind: 'bubble', icon: '💬', x: 1.7, z: 2.1, prompt: '「今晚有空嗎？」——已讀，兩個小時沒回。', opts: [{ t: '應該在忙吧，晚點再看', e: 'cloudy' }, { t: '是不是我說錯什麼了…', e: 'rainy' }, { t: '已讀不回很不尊重人！', e: 'storm' }] },
+      { id: 'm2', kind: 'bubble', icon: '👥', x: -1.9, z: 1.7, prompt: '群組裡大家都回了，只有你的訊息沒人理。', opts: [{ t: '有點失落', e: 'rainy' }, { t: '算了，不重要', e: 'cloudy' }, { t: '好想知道他們怎麼想', e: 'fog' }] },
+      { id: 'm3', kind: 'bubble', icon: '😶', x: -0.9, z: -3.5, prompt: '終於回了，只有一個字：「嗯」。', opts: [{ t: '他是不是不開心？', e: 'fog' }, { t: '好吧，至少有回', e: 'cloudy' }, { t: '有點火大', e: 'storm' }] },
+      { id: 'm4', kind: 'bubble', icon: '🔋', x: 3.7, z: -0.1, prompt: '隔天他說：「抱歉！昨天手機沒電了。」', opts: [{ t: '鬆了一口氣', e: 'rainbow' }, { t: '原來是這樣，沒事', e: 'sunny' }, { t: '還是有點悶悶的', e: 'cloudy' }] }
+    ] });
+  Object.assign(LEVELS[3], { ready: true, type: 'pick', task: 'pick', need: 6, spirit: 'earth',
+    start: { sky: '#b4bfcc', fog: '#d3d9e1', sun: ['#f2f2ee', 0.9], hemi: 0.95, fx: 'none' },
+    story: '車子一動也不動，前面一片紅色尾燈。腦袋裡的念頭像雲一樣，一朵接一朵飄過來。',
+    goal: '追上島上慢慢飄的 6 朵念頭雲，替每一朵念頭標上天氣。',
+    star2: '接住 6 朵塞車念頭雲', hello: '那些飄來飄去的，是塞車時冒出來的念頭。慢慢追，不用急。',
+    question: '這些念頭裡，哪一個最常陪你塞車？', extraQ: '下次塞車時，你想試著給自己什麼樣的念頭？',
+    spots: [
+      { id: 't1', kind: 'drift', icon: '⏱️', x: 3.0, z: 0, speed: 0.10, prompt: '「又要遲到了！」', opts: E6 },
+      { id: 't2', kind: 'drift', icon: '🚗', x: -1.5, z: 2.6, speed: 0.10, prompt: '「前面那台車到底在幹嘛？」', opts: E6 },
+      { id: 't3', kind: 'drift', icon: '🎵', x: -1.5, z: -2.6, speed: 0.10, prompt: '「剛好可以聽完一首喜歡的歌。」', opts: E6 },
+      { id: 't4', kind: 'drift', icon: '😮‍💨', x: 2.0, z: 3.5, speed: -0.08, prompt: '「早知道就早點出門…」', opts: E6 },
+      { id: 't5', kind: 'drift', icon: '📢', x: -4.0, z: 0, speed: -0.08, prompt: '「旁邊一直有人按喇叭。」', opts: E6 },
+      { id: 't6', kind: 'drift', icon: '🌤️', x: 2.0, z: -3.5, speed: -0.08, prompt: '「算了，反正急也沒用，慢慢來。」', opts: E6 }
+    ] });
+  Object.assign(LEVELS[4], { ready: true, type: 'stack', task: 'stack', need: 1, spirit: 'earth',
+    story: '辦公桌上的事情一件一件疊上來。你注意到頭頂的天空，也跟著慢慢變了。',
+    goal: '到辦公桌疊上工作，找到「開始覺得太多」的那一刻，再試著讓天空鬆一點。',
+    star2: '找到壓力臨界點，並做 2 次放鬆', hello: '辦公桌在那邊。疊工作的時候，記得看看頭上的雲。',
+    question: '壓力快滿的時候，身體最先給你什麼訊號？', extraQ: '工作中有哪一個小空檔，可以留給自己喘口氣？',
+    spots: [{ id: 'desk', kind: 'desk', icon: '🗂️', x: -1.3, z: 0.4 }] });
+  Object.assign(LEVELS[5], { ready: true, type: 'find', task: 'find', need: 5, spirit: 'earth',
+    start: { sky: '#a6dcf6', fog: '#e2f4ff', sun: ['#fff3d6', 1.35], hemi: 1.0, fx: 'none' },
+    story: '今天沒有什麼特別的事。可是如果仔細看，有些小小的光藏在角落裡。',
+    goal: '在島上找出藏起來的小確幸光點。靠近時它們才會亮起來。',
+    star2: '找到 5 個藏起來的小確幸', hello: '小確幸很害羞，要靠近才看得到。樹後面、屋子旁邊都找找看！',
+    question: '今天有哪一個小小的瞬間，讓你心裡亮了一下？', extraQ: '你可以怎麼把這種小確幸，留給明天的自己？',
+    spots: [
+      { id: 'j1', kind: 'hidden', x: 3.5, z: 3.3, text: '陌生人幫你按住了電梯門。' },
+      { id: 'j2', kind: 'hidden', x: -3.9, z: 3.0, text: '便當裡多了一顆滷蛋。' },
+      { id: 'j3', kind: 'hidden', x: 0.9, z: -4.2, text: '下班時剛好看到一片夕陽。' },
+      { id: 'j4', kind: 'hidden', x: -1.6, z: -1.3, text: '朋友突然傳來一張可愛的貼圖。' },
+      { id: 'j5', kind: 'hidden', x: 4.1, z: -1.0, text: '路邊的貓咪對你眨了眨眼。' }
+    ] });
+  Object.assign(LEVELS[6], { ready: true, type: 'pick', task: 'pick', need: 4, spirit: 'earth', live: true,
+    story: '早上出門還好好的，到了晚上卻覺得好累。一天之中，心裡的天氣其實變了好幾次。',
+    goal: '走過島上的 4 根時段標柱，替今天的早上、中午、傍晚、晚上標上天氣。',
+    star2: '為一天的 4 個時段標上天氣', hello: '每根標柱是一天中的一個時段。走過去，天空就會變成那時候的樣子。',
+    question: '今天心裡的天氣，是在什麼時候、因為什麼改變的？', extraQ: '天氣轉變之前，你有注意到什麼小訊號嗎？',
+    spots: [
+      { id: 'morning', kind: 'post', icon: '🌅', x: 1.7, z: 2.1, prompt: '今天早上，心裡是什麼天氣？', opts: E6 },
+      { id: 'noon', kind: 'post', icon: '🕛', x: -2.6, z: 1.2, prompt: '今天中午，心裡是什麼天氣？', opts: E6 },
+      { id: 'dusk', kind: 'post', icon: '🌇', x: -0.9, z: -3.4, prompt: '今天傍晚，心裡是什麼天氣？', opts: E6 },
+      { id: 'night', kind: 'post', icon: '🌙', x: 3.8, z: 0.2, prompt: '今天晚上（或現在），心裡是什麼天氣？', opts: E6 }
+    ] });
+  Object.assign(LEVELS[7], { ready: true, type: 'jar', task: 'jar', need: 2, spirit: 'earth',
+    story: '有時候開心裡帶著一點擔心，生氣裡藏著一點難過。心裡的天氣，常常不只一種。',
+    goal: '把最多 3 種天氣雲裝進氣象瓶，再到觀星台調出今天的混合天氣。',
+    star2: '調出包含 2 種以上天氣的混合天氣', hello: '走到雲朵下面，按 🔭 就能把它裝進氣象瓶。最多可以裝 3 種。',
+    question: '今天這幾種天氣同時存在時，你最想先照顧哪一種？', extraQ: '這些天氣之間，有沒有哪一種是另一種的原因？',
+    clouds: { sunny: [1.7, 2.1], cloudy: [-1.9, 1.7], rainy: [-3.9, -0.3], storm: [0.3, -0.9], fog: [-0.9, -3.5], rainbow: [3.7, -0.1] } });
+  Object.assign(LEVELS[8], { ready: true, type: 'memory', task: 'memory', need: 8, spirit: 'earth', chapterEnd: 'A',
+    story: '走了這麼多天，島上留下了一顆顆記憶石。每一顆，都記著某一天的天氣。',
+    goal: '收集 8 顆記憶石，再到觀星台打開「我的情緒天氣圖」。',
+    star2: '收集 8 顆記憶石', hello: '這些石頭記得你前面每一關的天氣。一起把它們找回來吧！',
+    question: '看著這張天氣圖，你最常出現的是哪一種天氣？你想對它說什麼？', extraQ: '這段時間，你發現自己的天氣有什麼規律？',
+    spots: [[0, 3.0], [2.3, 2.0], [3.3, 0], [1.6, -1.1], [0.1, -2.4], [-1.3, -3.7], [-3.4, 0.2], [-2.2, 2.3]].map((p, i) => ({ id: 'st' + (i + 1), kind: 'stone', x: p[0], z: p[1], level: i + 1, label: String(i + 1).padStart(2, '0') })) });
+  root.WXD_READY = true;
 
   root.WXD = { EMO, START_SKY, BODY, NEEDS, CARES, MODES, SPIRITS, CHAPTERS, LEVELS, emo: id => EMO.find(e => e.id === id), body: id => BODY.find(b => b.id === id) };
 })(window);

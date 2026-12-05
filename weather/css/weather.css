@@ -96,3 +96,29 @@ body.wx-menu { margin: 0; min-height: 100vh; background: radial-gradient(1000px 
 .wx-cam button { width: 46px; height: 46px; border-radius: 14px; border: 1px solid rgba(255,255,255,.22); background: rgba(16,38,79,.62); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .wx-cam button:active { transform: scale(.94); background: rgba(63,214,196,.45); }
 @media (max-height: 520px) { .wx-cam { flex-direction: row; top: calc(56px + var(--sa-t, 0px)); right: auto; left: 50%; transform: translateX(-50%); } .wx-cam button { width: 40px; height: 40px; font-size: 19px; } .wx-quest { top: calc(104px + var(--sa-t, 0px)); } }
+
+/* 篇章 A：選項、壓力塔、氣象瓶、天氣圖、篇章卡 */
+.wx-opts { display: grid; gap: 10px; margin: 12px 0; text-align: left; }
+.wx-opt { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 10px 16px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: 16px; cursor: pointer; text-align: left; }
+.wx-opt span { font-size: 28px; } .wx-opt:active { background: rgba(169,153,242,.3); }
+.wx-stack { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: end; margin: 10px 0; }
+.wx-stack .sky { display: grid; justify-items: center; padding: 12px 6px; border-radius: 40px 40px 20px 20px; background: color-mix(in srgb, var(--c) 30%, transparent); border: 2px solid var(--c); transition: .3s; }
+.wx-stack .sky span { font-size: 44px; } .wx-stack .sky b { font-size: 14px; }
+.wx-stack .tower { display: flex; flex-direction: column-reverse; gap: 4px; min-height: 150px; justify-content: flex-start; }
+.wx-stack .tower i { font-style: normal; display: block; padding: 7px 12px; border-radius: 10px; background: hsl(calc(200 - var(--k) * 34), 55%, 45%); color: #fff; font-size: 14px; animation: wxdrop .25s ease-out; transform: translateX(calc(var(--k) * 3px)) rotate(calc(var(--k) * .6deg)); }
+.wx-stack .tower em { color: #a9bdd6; font-style: normal; }
+@keyframes wxdrop { from { transform: translateY(-30px); opacity: 0; } }
+.chip:disabled { opacity: .35; }
+.wx-jar { display: flex; height: 64px; border-radius: 16px 16px 30px 30px; overflow: hidden; border: 2px solid rgba(255,255,255,.4); margin: 12px 0; background: rgba(255,255,255,.06); }
+.wx-jar i { display: grid; place-items: center; font-style: normal; font-size: 26px; background: color-mix(in srgb, var(--c) 55%, transparent); transition: flex .2s; min-width: 0; }
+.wx-map { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+.wx-map div { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); text-align: center; }
+.wx-map .got { background: rgba(134,196,110,.14); border-color: rgba(134,196,110,.5); }
+.wx-map small { color: #7fe0cc; font-weight: 700; } .wx-map span { font-size: 28px; } .wx-map b { font-size: 11px; font-weight: 400; color: #c9d7ea; line-height: 1.3; }
+.wx-bar { display: grid; grid-template-columns: 76px 1fr 26px; gap: 8px; align-items: center; margin: 4px 0; font-size: 14px; }
+.wx-bar i { display: block; height: 10px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; } .wx-bar b { display: block; height: 100%; } .wx-bar em { font-style: normal; color: #a9bdd6; }
+.wx-chap { margin: 12px 0; padding: 14px; border-radius: 18px; text-align: center; background: linear-gradient(135deg, rgba(255,211,77,.22), rgba(183,166,255,.22)); border: 1.5px solid #ffd34d; }
+.wx-chap small { color: #ffd34d; font-weight: 700; } .wx-chap b { display: block; font-size: 18px; margin: 2px 0; }
+.wm-n.lock { opacity: .55; } .wm-n.lock i { color: #a9bdd6; letter-spacing: 0; }
+.wm-chap { margin-left: 10px; font-size: 13px; color: #ffd34d; font-weight: 700; }
+@media (max-width: 480px) { .wx-stack { grid-template-columns: 90px 1fr; } .wx-map { grid-template-columns: repeat(2, 1fr); } }

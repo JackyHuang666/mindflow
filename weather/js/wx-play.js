@@ -29,8 +29,12 @@
   const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.castShadow = true; sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
   { const c = sun.shadow.camera; c.left = c.bottom = -8; c.right = c.top = 8; c.near = 0.5; c.far = 30; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; }
   sun.position.set(4, 10, 6); scene.add(sun, sun.target);
-  const isle = WXIsland.build(THREE, scene, { phone, clouds: LEVEL.clouds, emo: D.emo, sun, hemi, onFlash: () => chime([110, 82], 0.05) });
-  isle.setWeather(D.START_SKY, true);
+  const isle = WXIsland.build(THREE, scene, { phone, clouds: LEVEL.clouds || {}, emo: D.emo, sun, hemi, onFlash: () => chime([110, 82], 0.05) });
+  isle.setWeather(LEVEL.start || D.START_SKY, true);
+  /* 記憶石（第 09 關）：顯示前面各關最近一次紀錄的天氣 */
+  const lastRec = n => { const a = REC.all().filter(r => r.level_id === n); return a[a.length - 1] || null; };
+  (LEVEL.spots || []).forEach(sp => { if (sp.kind === 'stone') { const r = lastRec(sp.level), e = r && D.emo(r.primary_emotion); sp.icon = e ? e.icon : '❔'; sp.rec = r; } });
+  const SPOTS = WXSpots.build(THREE, scene, { spots: LEVEL.spots || [] });
 
   /* ===== 玩家（背包客） ===== */
   const inter = new NS.InteractionManager();
@@ -115,15 +119,36 @@
   (function () { let lw = -1, lh = -1; const chk = () => { const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight; if (w !== lw || h !== lh) { lw = w; lh = h; resize(); } }; addEventListener('orientationchange', () => [80, 250, 500, 900].forEach(t => setTimeout(chk, t))); setInterval(chk, 300); })();
 
   /* ===== 遊戲狀態 ===== */
-  const S = { phase: 'intro', seen: new Set(), primary: '', secondary: [], body: [], energy: 50, intensity: 50, need: '', care: '', note: '', note2: '', paid: !EMBED, near: null };
+  const S = { phase: 'intro', seen: new Set(), done: new Set(), votes: {}, extra: { relax: 0, tip: 0, stack: [] }, bottle: [], mix: null, primary: '', secondary: [], body: [], energy: 50, intensity: 50, need: '', care: '', note: '', note2: '', paid: !EMBED, near: null };
   const toastEl = $('aToast'); let toastT = 0;
   function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); toastT = 2.8; }
+  /* ===== 各關任務：進度、★★ 條件、提示文字 ===== */
+  const TASK = LEVEL.task, NEED = LEVEL.need;
+  function progress() { return TASK === 'clouds' ? S.seen.size : TASK === 'jar' ? S.bottle.length : TASK === 'stack' ? S.extra.relax : S.done.size; }
+  function star2OK() {
+    if (TASK === 'clouds') return S.seen.size >= 6;
+    if (TASK === 'stack') return !!S.extra.tip && S.extra.relax >= 2;
+    if (TASK === 'jar') return !!S.mix && S.mix.filter(m => m.v > 0).length >= 2;
+    return S.done.size >= NEED;
+  }
+  const KIND = (LEVEL.spots && LEVEL.spots[0] && LEVEL.spots[0].kind) || '';
   function quest() {
-    const n = S.seen.size, q = $('wxQuest');
-    $('wxSeen').textContent = '🔭 觀測 ' + n + '/6';
-    q.innerHTML = S.phase !== 'explore' ? '' : n < 6
-      ? '走到（或點一下）雲朵下方的光圈，按 <b>🔭 觀測</b>（' + n + '/6）<small>或直接到觀星台的望遠鏡選天氣</small>'
-      : '六朵雲都看過了！到觀星台的 <b>望遠鏡</b>，選出今天的天氣';
+    const n = progress(), q = $('wxQuest'), ok = star2OK();
+    $('wxSeen').textContent = TASK === 'stack' ? '🗂️ 放鬆 ' + n + '/2' : TASK === 'jar' ? '🫙 氣象瓶 ' + n + '/3' : '🎯 ' + n + '/' + NEED;
+    if (S.phase !== 'explore') { q.innerHTML = ''; return; }
+    const tail = '<small>完成後到觀星台的望遠鏡選今天的天氣</small>';
+    if (ok && TASK !== 'jar') { q.innerHTML = '完成了！到觀星台的 <b>望遠鏡</b>，選出今天的天氣'; return; }
+    q.innerHTML = {
+      clouds: '走到（或點一下）雲朵下方的光圈，按 <b>🔭 觀測</b>（' + n + '/6）<small>或直接到觀星台的望遠鏡選天氣</small>',
+      item: '走到發光的物品旁調查（' + n + '/' + NEED + '）' + tail,
+      bubble: '走到訊息泡泡旁，看看心裡的第一個反應（' + n + '/' + NEED + '）' + tail,
+      drift: '追上慢慢飄的念頭雲（' + n + '/' + NEED + '）' + tail,
+      post: '走過時段標柱，替那個時段標上天氣（' + n + '/' + NEED + '）' + tail,
+      hidden: '找出藏起來的小確幸（' + n + '/' + NEED + '）<small>靠近時光點才會亮起來</small>',
+      stone: '收集記憶石（' + n + '/' + NEED + '）' + tail,
+      desk: S.extra.tip ? '在辦公桌做放鬆，讓天空鬆一點（' + n + '/2）' : '到 <b>辦公桌</b> 疊上工作，找出「開始覺得太多」的那一刻',
+      jar: '走到雲朵下按 <b>🔭 裝瓶</b>（' + n + '/3），再到觀星台調配混合天氣'
+    }[TASK === 'clouds' ? 'clouds' : TASK === 'jar' ? 'jar' : KIND] || '';
   }
   let AC; function chime(fs, vol) {
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); const t = AC.currentTime;
@@ -165,7 +190,7 @@
   }
   function startExplore() {
     closePanel(); S.phase = 'explore'; controls(true); quest();
-    say('嗨！我是' + SP.name + '「' + SP.nick + '」。島上飄來了六朵雲，每朵都是一種心情，一起去看看吧！', 6);
+    say('嗨！我是' + SP.name + '「' + SP.nick + '」。' + (LEVEL.hello || ''), 6);
   }
 
   /* --- 觀測雲朵（不擋畫面的小卡） --- */
@@ -177,19 +202,113 @@
     chime(first ? [523, 784] : [659]);
     if (first) say(S.seen.size === 6 ? '六種雲都認識了！到觀星台的望遠鏡，看看哪一朵最像你今天的心情。' : '這是「' + c.e.name + '」。它沒有好壞，只是一種天氣。', 4);
   }
+  function showCard(icon, title, lines, color, tag) {
+    card.innerHTML = '<span class="ic">' + icon + '</span><div><b>' + esc(title) + '</b>' + (tag ? '<em>' + tag + '</em>' : '') + lines.map(l => '<p>' + esc(l) + '</p>').join('') + '</div>';
+    card.style.setProperty('--c', color || '#ffd34d'); card.classList.add('on');
+  }
+  /* 第 08 關：把天氣雲裝進氣象瓶（最多 3 種） */
+  function jarCard(c) { const inB = S.bottle.includes(c.id); showCard(c.e.icon, c.e.name, [inB ? '已在氣象瓶裡。再按 🔭 可以拿出來。' : S.bottle.length >= 3 ? '氣象瓶滿了（3 種）。先拿出一種才能再裝。' : '按 🔭 把它裝進氣象瓶。', '像是：' + c.e.feel], c.e.color, inB ? '瓶中' : ''); }
+  function bottle(c) {
+    const i = S.bottle.indexOf(c.id);
+    if (i >= 0) S.bottle.splice(i, 1); else if (S.bottle.length < 3) S.bottle.push(c.id); else { toast('氣象瓶最多裝 3 種天氣'); return; }
+    c.seen = S.bottle.includes(c.id); chime(c.seen ? [523, 784] : [440]); jarCard(c); quest();
+    if (c.seen) say('「' + c.e.name + '」裝進瓶子了。' + (S.bottle.length >= 2 ? '可以到觀星台調配看看。' : ''), 3.5);
+  }
+  /* 互動點：走進光圈或按 🔭 */
+  function onSpot(sp, act) {
+    if (sp.kind === 'hidden') { if (sp.done) return; S.done.add(sp.id); SPOTS.setDone(sp, true); chime([784, 988, 1175]); showCard('✨', '找到小確幸！', [sp.text], '#ffd34d', S.done.size + '/' + NEED); say(S.done.size >= NEED ? '全部找到了！小確幸一直都在，只是要停下來看。' : '找到一個！還有 ' + (NEED - S.done.size) + ' 個藏在島上。', 4); quest(); return; }
+    if (sp.kind === 'stone') { const first = !sp.done; if (first) { S.done.add(sp.id); SPOTS.setDone(sp, true); chime([660, 880]); } const r = sp.rec, e = r && D.emo(r.primary_emotion), L = D.LEVELS[sp.level - 1];
+      showCard(e ? e.icon : '❔', '第 ' + sp.label + ' 關・' + L.title, e ? [r.record_date + ' 的天氣：' + e.name + (r.reflection_note ? '　「' + r.reflection_note.slice(0, 24) + '」' : '')] : ['這一關還沒有紀錄。之後完成它，記憶石就會記住那天的天氣。'], e ? e.color : '#a9bdd6', first ? S.done.size + '/' + NEED : ''); quest();
+      if (first && S.done.size >= NEED) say('8 顆記憶石都回來了！到觀星台看看你的情緒天氣圖。', 4); return; }
+    if (sp.kind === 'desk') { stackGame(sp); return; }
+    if (sp.done && !act) { const e = D.emo(sp.choice); showCard(e.icon, '已標記：' + e.name, [sp.prompt, '按 🔭 可以重新選擇。'], e.color); return; }
+    pickPanel(sp);
+  }
+  function pickPanel(sp) {
+    const custom = Array.isArray(sp.opts);
+    openPanel('<p class="wx-kicker">' + (sp.kind === 'bubble' ? '💬 訊息' : sp.kind === 'drift' ? '💭 念頭雲' : sp.kind === 'post' ? '🕰️ 時段標柱' : '🔎 調查') + '</p><h2>' + esc(sp.prompt) + '</h2>' +
+      (custom ? '<p class="small">你心裡的第一個反應最接近哪一個？沒有對錯。</p><div class="wx-opts">' + sp.opts.map((o, i) => '<button class="wx-opt" data-i="' + i + '"><span>' + D.emo(o.e).icon + '</span>' + esc(o.t) + '</button>').join('') + '</div>'
+        : '<p class="small">選一朵最接近的天氣雲。沒有對錯。</p><div class="wx-sky">' + D.EMO.map((e, i) => '<button class="wx-cl" style="--c:' + e.color + ';--i:' + i + '" data-e="' + e.id + '"><span>' + e.icon + '</span><b>' + e.name + '</b></button>').join('') + '</div>') +
+      '<div class="row"><button class="abtn" id="wxLater">等一下再說</button></div>', custom ? 'center' : 'sky');
+    const pick = e => {
+      const first = !sp.done; if (sp.choice) S.votes[sp.choice]--; sp.choice = e; S.votes[e] = (S.votes[e] || 0) + 1;
+      S.done.add(sp.id); SPOTS.setDone(sp, true); if (sp.kind === 'post' || sp.kind === 'item') SPOTS.setIcon(sp, D.emo(e).icon);
+      if (LEVEL.live) isle.setWeather(D.emo(e));
+      closePanel(); chime([587, 880]); quest();
+      say(S.done.size >= NEED && first ? '都完成了！到觀星台的望遠鏡，選出現在心裡的天氣。' : D.emo(e).fb, 4);
+    };
+    panel.querySelectorAll('[data-e]').forEach(b => b.onclick = () => pick(b.dataset.e));
+    panel.querySelectorAll('[data-i]').forEach(b => b.onclick = () => pick(sp.opts[+b.dataset.i].e));
+    $('wxLater').onclick = closePanel;
+  }
+  /* 第 05 關：壓力塔（疊工作 → 標出臨界點 → 放鬆讓天空變輕） */
+  const JOBS = ['回覆 Email', '開會', '報告截止', '主管來電', '同事求助', '臨時加班'], RELAX = ['喝一杯水', '伸展肩頸', '深呼吸三次', '請同事幫忙', '起來走一走'];
+  const stackWx = n => n <= 1 ? 'sunny' : n <= 3 ? 'cloudy' : n === 4 ? 'rainy' : 'storm';
+  function stackGame(sp) {
+    const X = S.extra;
+    const draw = () => {
+      const n = X.stack.length, e = D.emo(stackWx(n));
+      openPanel('<p class="wx-kicker">🗂️ 工作壓力氣象台</p><h2>' + (X.tip ? '試著讓天空鬆一點' : '把工作一件一件疊上去') + '</h2>' +
+        '<div class="wx-stack"><div class="sky" style="--c:' + e.color + '"><span>' + e.icon + '</span><b>' + e.name + '</b></div><div class="tower">' +
+        X.stack.map((j, i) => '<i style="--k:' + i + '">' + esc(j) + '</i>').join('') + (n ? '' : '<em>桌上還是空的</em>') + '</div></div>' +
+        (X.tip ? '<p class="wx-fb">你在疊到第 ' + X.tip + ' 件時覺得太多了。這就是你的壓力臨界點，記住這個感覺。</p><h4>做一件放鬆的事，拿掉最上面的工作（' + X.relax + '/2）</h4><div class="chips">' + RELAX.map(r => '<button class="chip" data-r="' + r + '"' + (n ? '' : ' disabled') + '>' + r + '</button>').join('') + '</div>'
+          : '<p class="small">每疊一件，看看頭上的天氣怎麼變。覺得「太多了」的那一刻，按下面的按鈕。</p><div class="chips">' + JOBS.map(j => '<button class="chip" data-j="' + j + '"' + (X.stack.includes(j) ? ' disabled' : '') + '>＋ ' + j + '</button>').join('') + '</div>' +
+            '<div class="row"><button class="abtn go" id="wxTip"' + (n ? '' : ' disabled') + '>✋ 我開始覺得太多了</button></div>') +
+        '<div class="row"><button class="abtn" id="wxStackX">回到島上</button></div>', 'sheet');
+      panel.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { X.stack.push(b.dataset.j); isle.setWeather(D.emo(stackWx(X.stack.length))); chime([300 + X.stack.length * 40]); draw(); });
+      panel.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { if (!X.stack.length) return; X.stack.pop(); X.relax++; isle.setWeather(D.emo(stackWx(X.stack.length))); chime([660, 880]); if (star2OK()) { SPOTS.setDone(sp, true); say('天空鬆開了一點。壓力來的時候，你也可以這樣照顧自己。', 4); } quest(); draw(); });
+      const tb = $('wxTip'); if (tb) tb.onclick = () => { X.tip = X.stack.length; chime([523, 659]); quest(); draw(); };
+      $('wxStackX').onclick = () => { closePanel(); quest(); };
+    };
+    draw();
+  }
+  /* 第 08 關：調配混合天氣 */
+  function mixPanel() {
+    if (!S.bottle.length) { toast('先到雲朵下按 🔭 把天氣裝進氣象瓶'); return; }
+    const mix = S.mix ? S.mix.slice() : S.bottle.map(id => ({ e: id, v: 50 }));
+    const draw = () => {
+      const tot = mix.reduce((a, m) => a + m.v, 0) || 1;
+      openPanel('<p class="wx-kicker">🫙 氣象瓶</p><h2>調出今天的混合天氣</h2><p class="small">拉動滑桿，決定每種天氣在今天佔了多少。沒有正確比例，只有你的感覺。</p>' +
+        '<div class="wx-jar">' + mix.map(m => { const e = D.emo(m.e); return '<i style="flex:' + Math.max(0.0001, m.v) + ';--c:' + e.color + '">' + (m.v ? e.icon : '') + '</i>'; }).join('') + '</div>' +
+        mix.map((m, i) => { const e = D.emo(m.e); return '<label class="wx-sl"><span>' + e.icon + ' ' + e.name + '　' + Math.round(m.v / tot * 100) + '%</span><input type="range" min="0" max="100" value="' + m.v + '" data-m="' + i + '"></label>'; }).join('') +
+        '<div class="row"><button class="abtn" id="wxMixX">回到島上</button><button class="abtn go" id="wxMixGo">就是這樣的天氣</button></div>', 'sheet');
+      panel.querySelectorAll('[data-m]').forEach(r => r.oninput = () => { mix[+r.dataset.m].v = +r.value; draw(); });
+      $('wxMixX').onclick = () => { S.mix = mix; closePanel(); quest(); };
+      $('wxMixGo').onclick = () => {
+        const use = mix.filter(m => m.v > 0).sort((a, b) => b.v - a.v);
+        if (!use.length) { toast('至少要有一種天氣'); return; }
+        S.mix = mix; S.primary = use[0].e; S.secondary = use.slice(1).map(m => m.e); catchWeather();
+      };
+    };
+    draw();
+  }
+  /* 第 09 關：我的情緒天氣圖 */
+  function mapPanel() {
+    const all = REC.all(), cnt = {}; all.forEach(r => { cnt[r.primary_emotion] = (cnt[r.primary_emotion] || 0) + 1; });
+    const max = Math.max(1, ...Object.values(cnt));
+    openPanel('<p class="wx-kicker">🗺️ 篇章 A</p><h2>我的情緒天氣圖</h2>' +
+      '<div class="wx-map">' + LEVEL.spots.map(sp => { const r = sp.rec, e = r && D.emo(r.primary_emotion); return '<div class="' + (sp.done ? 'got' : '') + '"><small>' + sp.label + '</small><span>' + (sp.done ? (e ? e.icon : '❔') : '·') + '</span><b>' + esc(D.LEVELS[sp.level - 1].title) + '</b></div>'; }).join('') + '</div>' +
+      '<h4>到目前為止，每種天氣出現的次數（共 ' + all.length + ' 筆紀錄）</h4>' + D.EMO.map(e => '<div class="wx-bar"><span>' + e.icon + ' ' + e.name + '</span><i><b style="width:' + ((cnt[e.id] || 0) / max * 100) + '%;background:' + e.color + '"></b></i><em>' + (cnt[e.id] || 0) + '</em></div>').join('') +
+      '<p class="small">每一種天氣都一樣珍貴，次數多寡沒有好壞。</p><div class="row"><button class="abtn" id="wxMapX">回到島上</button><button class="abtn go" id="wxMapGo">選今天的天氣</button></div>', 'sheet');
+    $('wxMapX').onclick = () => { closePanel(); quest(); };
+    $('wxMapGo').onclick = () => { telescope.ok = true; telescope(true); };
+  }
 
   /* --- 望遠鏡：選主要天氣（＋次要） --- */
-  function telescope() {
-    if (S.seen.size < 6 && !telescope.ok) {
-      openPanel('<h2>🔭 觀星台</h2><p>還有 ' + (6 - S.seen.size) + ' 種雲沒觀測。全部觀測完可以拿到 ★★。</p><div class="row"><button class="abtn" id="wxBack">再去看看</button><button class="abtn go" id="wxAnyway">直接選天氣</button></div>', 'center');
+  function telescope(fromMap) {
+    if (TASK === 'jar') { mixPanel(); return; }
+    if (TASK === 'memory' && !fromMap) { mapPanel(); return; }
+    if (!star2OK() && !telescope.ok) {
+      openPanel('<h2>🔭 觀星台</h2><p>還沒完成：' + esc(LEVEL.star2) + '（' + progress() + '/' + (TASK === 'stack' ? 2 : NEED) + '）。完成可以拿到 ★★。</p><div class="row"><button class="abtn" id="wxBack">再去看看</button><button class="abtn go" id="wxAnyway">直接選天氣</button></div>', 'center');
       $('wxBack').onclick = closePanel; $('wxAnyway').onclick = () => { telescope.ok = true; telescope(); }; return;
     }
+    const top = Object.keys(S.votes).filter(k => S.votes[k] > 0).sort((a, b) => S.votes[b] - S.votes[a])[0];
     S.phase = 'scope';
     const draw = () => {
       openPanel('<h2>從望遠鏡看出去…</h2><p class="small">' + (MODE.secondary ? '先點一朵最像今天的雲（主要天氣）；還有別的感覺，可以再點其他雲當作次要天氣。' : '點一朵最像今天心情的雲。') + '</p>' +
         '<div class="wx-sky">' + D.EMO.map((e, i) => { const on = S.primary === e.id, sec = S.secondary.includes(e.id);
           return '<button class="wx-cl' + (on ? ' on' : sec ? ' sec' : '') + '" style="--c:' + e.color + ';--i:' + i + '" data-e="' + e.id + '"><span>' + e.icon + '</span><b>' + e.name + '</b>' + (on ? '<u>主要</u>' : sec ? '<u>次要</u>' : '') + '</button>'; }).join('') + '</div>' +
-        '<p class="wx-fb">' + (S.primary ? esc(D.emo(S.primary).fb) : '同一天可以同時有好幾種天氣。') + '</p>' +
+        '<p class="wx-fb">' + (S.primary ? esc(D.emo(S.primary).fb) : top ? '剛才你最常選的是「' + D.emo(top).icon + D.emo(top).name + '」。現在心裡的天氣呢？' : '同一天可以同時有好幾種天氣。') + '</p>' +
         '<div class="row"><button class="abtn" id="wxClose">回到島上</button><button class="abtn go" id="wxCatch"' + (S.primary ? '' : ' disabled') + '>收進氣象瓶</button></div>', 'sky');
       panel.querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
         const id = b.dataset.e;
@@ -277,10 +396,11 @@
   /* --- 結算 --- */
   function record() {
     return { level_id: LEVEL.id, primary_emotion: S.primary, secondary_emotions: S.secondary.slice(), body_sensations: S.body.slice(), energy_level: S.energy,
-      emotion_intensity: MODE.intensity ? S.intensity : null, personal_need: S.need, self_care_action: S.care, reflection_note: [S.note.trim(), S.note2.trim()].filter(Boolean).join('｜'), mode: MODE.id };
+      emotion_intensity: MODE.intensity ? S.intensity : null, personal_need: S.need, self_care_action: S.care, reflection_note: [S.note.trim(), S.note2.trim()].filter(Boolean).join('｜'), mode: MODE.id,
+      task: { votes: S.votes, picks: (LEVEL.spots || []).filter(sp => sp.choice).map(sp => [sp.id, sp.choice]), tip: S.extra.tip || null, relax: S.extra.relax || null, mix: S.mix } };
   }
   function finish() {
-    const got = [true, S.seen.size >= 6, deepOK()], stars = got.filter(Boolean).length;
+    const got = [true, star2OK(), deepOK()], stars = got.filter(Boolean).length;
     const res = REC.save(record(), stars, LEVEL.spirit);
     if (EMBED) try { window.parent.postMessage({ type: 'mf-weather', level: LEVEL.id, stars, sec: Math.round((performance.now() - T0) / 1000) }, location.origin === 'null' ? '*' : location.origin); } catch (e) { /* ignore */ }
     const f0 = formOf(res.ptsBefore), f1 = formOf(res.pts), up = f1 > f0;
@@ -301,14 +421,21 @@
       '<div class="wx-sp"><img src="' + SP.img + (f1 + 1) + SP.ext + '" alt="' + SP.name + '"><div><b>' + SP.name + '・' + SP.form[f1] + '（Lv.' + (f1 + 1) + '）</b>' +
       '<p class="small">成長值 ' + res.pts + (res.gained ? '（星星 +' + res.gained + '）' : '') + (res.daily ? '（今日首筆 +1）' : '') + '</p><i class="bar"><b style="width:' + pct + '%"></b></i>' +
       (nxt == null ? '<p class="small">已是最終型態</p>' : '<p class="small">再 ' + (nxt - res.pts) + ' 點成長為「' + SP.form[f1 + 1] + '」</p>') + '</div></div>' +
-      (up ? '<p class="wx-up">🌱 ' + SP.nick + '長大了！變成「' + SP.form[f1] + '」</p>' : '') +
+      (up ? '<p class="wx-up">🌱 ' + SP.nick + '長大了！變成「' + SP.form[f1] + '」</p>' : '') + chapterCard() +
       '<p class="small">' + (res.ok ? res.replaced ? '今天這一關已有紀錄，已更新該筆，沒有重複新增。' : '已保存，重新整理也不會消失。' : '儲存失敗：瀏覽器空間不足或被阻擋。') + '</p>' +
-      '<div class="row"><button class="abtn" id="wxAgain">再玩一次</button><button class="abtn" id="wxDex">精靈圖鑑</button><a class="abtn go" href="index.html' + (EMBED ? '?embed=1' : '') + '">關卡選單</a></div>', 'sheet');
+      '<div class="row"><button class="abtn" id="wxAgain">再玩一次</button><button class="abtn" id="wxDex">精靈圖鑑</button><a class="abtn" href="index.html' + (EMBED ? '?embed=1' : '') + '">關卡選單</a>' + (D.LEVELS[LEVEL.id] && D.LEVELS[LEVEL.id].ready ? '<a class="abtn go" href="play.html?lvl=' + (LEVEL.id + 1) + (EMBED ? '&embed=1' : '') + '">下一關 ›</a>' : '') + '</div>', 'sheet');
     $('wxAgain').onclick = () => location.reload();
     $('wxDex').onclick = () => dex(true);
     if (up) setTimeout(() => say('我長大了！謝謝你願意看見自己的天氣。', 5), 600); else say('謝謝你把今天的天氣告訴我。', 4);
   }
 
+  /* 篇章紀念卡：篇章內每一關都完成過時出現 */
+  function chapterCard() {
+    const ch = D.CHAPTERS.find(c => LEVEL.id >= c.from && LEVEL.id <= c.to);
+    if (!ch || D.LEVELS.slice(ch.from - 1, ch.to).some(l => REC.best(l.id) < 0)) return '';
+    const cnt = {}; REC.all().filter(r => r.level_id >= ch.from && r.level_id <= ch.to).forEach(r => { cnt[r.primary_emotion] = (cnt[r.primary_emotion] || 0) + 1; });
+    return '<div class="wx-chap"><small>🎴 篇章紀念卡</small><b>篇章 ' + ch.id + '・' + ch.name + '</b><p>' + D.EMO.filter(e => cnt[e.id]).map(e => e.icon + '×' + cnt[e.id]).join('　') + '</p><p class="small">你完成了這個篇章的 ' + (ch.to - ch.from + 1) + ' 關。謝謝你一路認真看見自己的天氣。</p></div>';
+  }
   /* --- 精靈圖鑑（五種型態；測試預覽可切換場景裡的型態） --- */
   function dex(fromResult) {
     const pts = REC.spirit(LEVEL.spirit).pts, f = formOf(pts), back = panel.innerHTML;
@@ -333,9 +460,10 @@
     const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
     let tgt = null;
     isle.clouds.forEach(c => { if (!tgt && ray.intersectObject(c.grp, true).length) tgt = { x: c.x, z: c.z }; });
+    SPOTS.list.forEach(c => { if (!tgt && c.kind !== 'hidden' && ray.intersectObject(c.g, true).length) tgt = { x: c.x, z: c.z }; });
     if (!tgt && ray.ray.intersectPlane(plane, hit) && Math.hypot(hit.x, hit.z) < isle.R) {
       tgt = { x: hit.x, z: hit.z };
-      isle.clouds.forEach(c => { if (Math.hypot(hit.x - c.x, hit.z - c.z) < 1.0) tgt = { x: c.x, z: c.z }; });
+      isle.clouds.concat(SPOTS.list).forEach(c => { if (Math.hypot(hit.x - c.x, hit.z - c.z) < 1.0) tgt = { x: c.x, z: c.z }; });
       if (Math.hypot(hit.x - isle.tel.x, hit.z - isle.tel.z) < 1.3) tgt = { x: isle.tel.x, z: isle.tel.z + 0.9, tel: true };
     }
     if (tgt) { goal = tgt; marker.position.set(tgt.x, 0.05, tgt.z); marker.visible = true; }
@@ -363,14 +491,18 @@
     player.update(dt, cam.yaw, s);
     /* 附近的目標：雲朵觀測圈或望遠鏡 */
     let near = null, best = 1e9;
-    isle.clouds.forEach(c => { const dd = Math.hypot(C.pos.x - c.x, C.pos.z - c.z); if (dd < 0.85 && dd < best) { best = dd; near = c; } });
+    isle.clouds.concat(SPOTS.list).forEach(c => { const dd = Math.hypot(C.pos.x - c.x, C.pos.z - c.z); if (dd < (c.kind === 'drift' ? 1.0 : 0.85) && dd < best) { best = dd; near = c; } });
     if (Math.hypot(C.pos.x - isle.tel.x, C.pos.z - isle.tel.z) < 1.35) near = 'tel';
-    if (S.phase === 'explore') {
-      if (near !== S.near) { S.near = near; if (!near) card.classList.remove('on'); if (near && near !== 'tel' && !near.seen) observe(near); }
-      if (act && near) near === 'tel' ? telescope() : observe(near);
+    const isCloud = near && near !== 'tel' && !near.kind;
+    if (S.phase === 'explore' && panel.hidden) {
+      if (near !== S.near) { S.near = near; if (!near) card.classList.remove('on');
+        if (isCloud) { if (TASK === 'jar') jarCard(near); else if (!near.seen) observe(near); }
+        else if (near && near !== 'tel') onSpot(near, false); }
+      if (act && near) near === 'tel' ? telescope() : isCloud ? (TASK === 'jar' ? bottle(near) : observe(near)) : onSpot(near, true);
     }
+    SPOTS.update(t, dt, C.pos.x, C.pos.z);
     const ab = actBtn();
-    if (ab) { const ic = ab.querySelector('.mfc-btn-ic'), lb = ab.querySelector('.mfc-btn-lb'), lab = near === 'tel' ? '望遠鏡' : '觀測';
+    if (ab) { const ic = ab.querySelector('.mfc-btn-ic'), lb = ab.querySelector('.mfc-btn-lb'), lab = near === 'tel' ? '望遠鏡' : isCloud ? (TASK === 'jar' ? '裝瓶' : '觀測') : near ? '調查' : '觀測';
       if (lb.textContent !== lab) { lb.textContent = lab; ic.textContent = '🔭'; ab.setAttribute('aria-label', lab); }
       ab.classList.toggle('ready', !!near); ab.classList.toggle('dim', !near); ab.classList.remove('mode-grab'); }
     /* 精靈跟隨（在背包客左後方，輕輕浮動） */
