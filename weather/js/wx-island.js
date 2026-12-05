@@ -311,7 +311,7 @@
     }
 
     /* ===== 天空之城（篇章 C）：參考使用者提供的「天空之城」圖——
-       中央螺旋訊息塔、五色光帶與流動的光球、圓頂宮殿與尖塔、訊息平台、銀河與彎月、遠方小浮島、天燈 ===== */
+       中央螺旋訊息塔、五色光帶與流動的光球、圓頂宮殿與尖塔、訊息平台、彎月、遠方小浮島、天燈 ===== */
     let ribbons = [], lanterns = [];
     if (isC) {
       const wallM = clay('#ece1cc'), wallD = clay('#d9cbb2'), domeM = clay('#6f9cc4', { metalness: 0.15, roughness: 0.55 }), domeG = clay('#c9a85c', { metalness: 0.45, roughness: 0.4 }), spireM = clay('#5a6fa8', { flatShading: true });
@@ -382,12 +382,7 @@
         g.add(orb); ribbons.push({ curve, orb, sp: 0.06 + k * 0.012, ph: k / 5 });
       });
 
-      /* 夜空：銀河、彎月、星星（不受霧影響，遠遠掛在天上） */
-      const galaxy = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.translate(128, 128);
-        for (let i = 0; i < 1600; i++) { const arm = i % 2, u = rnd(), a = u * 9 + arm * Math.PI, r = u * 118, j = (rnd() - 0.5) * (8 + r * 0.25); x.fillStyle = 'rgba(' + (200 + rnd() * 55 | 0) + ',' + (190 + rnd() * 50 | 0) + ',255,' + (0.25 + rnd() * 0.6) + ')'; x.fillRect(Math.cos(a) * r + j, Math.sin(a) * r * 0.55 + j * 0.5, 1.5, 1.5); }
-        const gr = x.createRadialGradient(0, 0, 0, 0, 0, 40); gr.addColorStop(0, 'rgba(255,240,220,.9)'); gr.addColorStop(1, 'rgba(255,240,220,0)'); x.fillStyle = gr; x.fillRect(-60, -60, 120, 120);
-        return new THREE.CanvasTexture(c); })();
-      const gx = new THREE.Sprite(new THREE.SpriteMaterial({ map: galaxy, transparent: true, depthWrite: false, fog: false, opacity: 0.85 })); gx.scale.set(34, 34, 1); gx.position.set(-18, 20, -40); scene.add(gx);
+      /* 夜空：彎月、星星（不受霧影響，遠遠掛在天上） */
       const moon = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fff6d8'; x.beginPath(); x.arc(64, 64, 52, 0, 6.283); x.fill(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(86, 50, 48, 0, 6.283); x.fill(); return new THREE.CanvasTexture(c); })();
       const mn = new THREE.Sprite(new THREE.SpriteMaterial({ map: moon, transparent: true, depthWrite: false, fog: false })); mn.scale.set(9, 9, 1); mn.position.set(16, 17, -34); scene.add(mn);
       const sp = new Float32Array(500 * 3); for (let i = 0; i < 500; i++) { const a = rnd() * 6.283, b = rnd() * 1.2 + 0.1, r = 70; sp.set([Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r, Math.sin(a) * Math.cos(b) * r], i * 3); }
