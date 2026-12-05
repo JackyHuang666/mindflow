@@ -154,7 +154,7 @@
       r.setPixelRatio(pr); r.setSize(W, H, false); if (comp) { comp.setPixelRatio(pr); comp.setSize(W, H); }
     }
     function combo(list) { var undos = list.map(function (f) { return f(); }); return function () { for (var i = undos.length - 1; i >= 0; i--) undos[i](); }; }
-    function xShadow() { r.shadowMap.autoUpdate = false; return function () { r.shadowMap.autoUpdate = true; }; }
+    function xShadow() { var was = w.shadowEvery; w.shadowEvery = 1e9; return function () { w.shadowEvery = was; }; }
     function xInst() { return hideWhere(function (o) { return o.isInstancedMesh; }); }
     function xTrans() { return hideWhere(function (o) { return o.isSprite || o.isPoints || (o.isMesh && o.material && !Array.isArray(o.material) && o.material.transparent); }); }
     function xRes() { var pr = r.getPixelRatio(); setRes(0.6); return function () { setRes(pr); }; }

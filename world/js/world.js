@@ -43,6 +43,10 @@
   var sun = new THREE.DirectionalLight(lin(MAP.sun.color), MAP.sun.intensity), SUN = new THREE.Vector3().fromArray(MAP.sun.dir).normalize();
   sun.castShadow = renderer.shadowMap.enabled;
   var SM = Q === "mid" ? (phone ? 1024 : 2048) : 4096; sun.shadow.mapSize.set(SM, SM);   // 高解析度柔和陰影（PCFSoftShadowMap）
+  // 陰影更新頻率：手機＋中畫質預設每 2 幀重畫一次陰影圖（另一幀沿用上一張，影子最多落後一幀）；?sh=1 每幀（原行為）、?sh=2／3 強制隔 N 幀
+  var SHE = QS.get("sh") ? Math.max(1, Math.min(6, parseInt(QS.get("sh"), 10) || 1)) : (phone && Q === "mid" ? 2 : 1), shN = 0;
+  function setSHE(n) { SHE = Math.max(1, n); renderer.shadowMap.autoUpdate = SHE === 1; if (SHE === 1) renderer.shadowMap.needsUpdate = false; }
+  setSHE(SHE);
   var SHR = WS > 1 ? 42 : 18, SUND = WS > 1 ? 160 : 50;                      // 陰影範圍（以玩家為中心）
   (function (c) { c.left = c.bottom = -SHR; c.right = c.top = SHR; c.near = 1; c.far = SUND * 2.6; })(sun.shadow.camera);
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
@@ -352,6 +356,7 @@
     if (intro) { if (intro.update(rawDt)) endIntro(); } else updateCamera(dt, false, s.mag > 0.05, s);
     drawMap(now);
     if (toastT > 0 && (toastT -= dt) <= 0) $("wToast").classList.remove("on");
+    if (SHE > 1 && renderer.shadowMap.enabled) { if (shN++ % SHE === 0) renderer.shadowMap.needsUpdate = true; }   // 隔幀更新陰影圖
     if (POST) POST.comp.render(dt); else renderer.render(scene, camera);
     FX.renderOverlay();
   }
@@ -393,6 +398,7 @@
   // 給自動化測試使用
   window.__world = { THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
     get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
+    get shadowEvery() { return SHE; }, set shadowEvery(n) { setSHE(n); },
     toSpawn: toSpawn, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };
   }
 })();
