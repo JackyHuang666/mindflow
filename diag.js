@@ -13,16 +13,23 @@
 
   // ---- 測試開關（v116）：用來一項一項排除閃退原因，不改變預設畫面 ----
   //   ?x=nointro,nopet,notod,no3d（也可以單獨寫 ?nointro=1）
+  //   still：主畫面畫 90 格後停止繪製　noanim：關掉所有 CSS 動畫　noblur：關掉模糊／濾鏡　nohook：不攔截 WebGL（關閉本程式的 3D 統計）　smalltex：底圖貼圖縮到 1024×512
   //   nomusic：不播背景音樂　nointro：不播序章　nopet：寵物用平面圖、不載入 three.js　notod：只載白天底圖　no3d：主畫面不用 3D（靜態圖）
   //   有開關時：這次使用忽略已存的省電保護等級、不升降級，閃退紀錄會標上開關名稱；畫面上方顯示已開啟幾秒
   var XF = (function () {
-    var q = location.search || "", o = {}, names = [], m = /[?&]x=([a-z0-9,]+)/i.exec(q), ALL = ["nointro", "nopet", "notod", "no3d", "nomusic"];
+    var q = location.search || "", o = {}, names = [], m = /[?&]x=([a-z0-9,]+)/i.exec(q), ALL = ["nointro", "nopet", "notod", "no3d", "nomusic", "still", "noanim", "noblur", "nohook", "smalltex"];
     (m ? m[1].split(",") : []).forEach(function (k) { if (ALL.indexOf(k) >= 0) o[k] = 1; });
     ALL.forEach(function (k) { if (new RegExp("[?&]" + k + "=1(&|$)").test(q)) o[k] = 1; });
     ALL.forEach(function (k) { if (o[k]) names.push(k); });
     window.MF_X = names.length ? o : null; window.MF_XF = names.join(",");
     return names.join(",");
   })();
+  if (XF && (window.MF_X.noanim || window.MF_X.noblur)) {   // 測試：用樣式關掉 CSS 動畫／模糊
+    var xs = document.createElement("style"), xc = "";
+    if (window.MF_X.noanim) xc += "*,*::before,*::after{animation:none!important;transition:none!important}";
+    if (window.MF_X.noblur) xc += "*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}";
+    xs.textContent = xc; (document.head || document.documentElement).appendChild(xs);
+  }
   var NAV = ""; try { var ne = performance.getEntriesByType("navigation")[0]; NAV = ne ? ne.type : ""; } catch (e) {}
   var lastInput = Date.now();
   ["pointerdown", "touchstart", "keydown", "wheel"].forEach(function (t) { addEventListener(t, function () { lastInput = Date.now(); }, { capture: true, passive: true }); });
@@ -48,6 +55,7 @@
   //   tex／buf：估計的 3D 貼圖與緩衝記憶體（MB）；ctx：建立過的 WebGL 數，live：還在使用的；rs：WebGL 畫布改尺寸次數；fps：最近 5 秒每秒格數
   var G = { tex: 0, buf: 0, ctx: 0, rs: 0, fr: 0, fps: 0, cvs: [] };
   (function hookGL() {
+    if (window.MF_X && window.MF_X.nohook) return;
     function hook(P) {
       if (!P) return;
       var tb = new WeakMap(), bb = new WeakMap(), curT = new WeakMap(), curB = new WeakMap();
