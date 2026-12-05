@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-041031"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-042118"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=8"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -1003,6 +1003,10 @@
     box-shadow:0 0 0 1.5px rgba(255,218,140,.85),0 4px 10px rgba(0,0,0,.4);text-shadow:0 1px 2px rgba(0,0,0,.5);transition:box-shadow .2s,transform .2s}
   .stag b{display:inline-block;min-width:1.5em;margin-right:.4em;border-radius:999px;font:600 .9em/1.5em var(--fun);text-align:center;background:#f2c75e;color:#3b2304}
   .stag.show{display:block}
+  .stag.big{padding:.3em .9em .3em .32em}
+  .stag.lock{background:linear-gradient(180deg,#4a5370,#2c334a);color:#d8dcea;box-shadow:0 0 0 1.5px rgba(200,205,225,.6),0 4px 10px rgba(0,0,0,.4)}
+  .stag.lock b{background:#9aa2b8;color:#1e2436}
+  .stag.lock::after{content:"🔒";margin-left:.35em;font-size:.85em}
   .stag.on{transform:translateX(-50%) scale(1.08);box-shadow:0 0 0 2px #ffe7a2,0 0 16px rgba(255,206,110,.85)}
   /* 場景轉場 */
   #warp{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;
@@ -1554,6 +1558,21 @@
   WIND_STATIONS = makeStations(WIND_STATIONS, "共創村・智慧棋局");
   LIGHT_STATIONS = makeStations(LIGHT_STATIONS, "圓滿村・生命價值");
   HALL_STATIONS = makeStations(HALL_STATIONS, "智慧殿堂");
+  // v138：五個村莊和智慧殿堂換成新的全景圖（2500×900，放在座標 x −360、y 0、寬 2000、高 720）。
+  //   新圖上沒有畫名牌，改由畫面上的名牌顯示；下面是每一關遊戲在新圖上的位置（原圖像素，依關卡編號順序）
+  var VILLAGE_NEW = window.MF_TEST !== "main", VILLAGE_RECT = [-360, 0, 2000, 720];
+  var VILLAGE_POS = {
+    gate: [[781, 320], [1000, 336], [1484, 336], [1734, 336], [719, 500], [1797, 516], [781, 703], [1117, 640], [1414, 719], [1797, 703]],
+    mind: [[766, 203], [961, 359], [1523, 320], [1820, 320], [680, 531], [898, 672], [1234, 703], [1562, 734], [1625, 555], [1867, 562]],
+    mentor: [[688, 266], [977, 328], [1547, 336], [1797, 328], [1859, 516], [1813, 719], [1430, 727], [1078, 727], [688, 703], [664, 469]],
+    chess: [[664, 297], [945, 313], [1555, 320], [1852, 320], [625, 500], [1852, 539], [688, 695], [1039, 719], [1461, 750], [1852, 750]],
+    life: [[711, 219], [961, 336], [1578, 336], [1898, 297], [672, 484], [1867, 516], [625, 703], [1039, 703], [1492, 750], [1852, 750]],
+    hallin: [[688, 234], [922, 297], [1563, 313], [1852, 352], [703, 500], [969, 555], [1609, 578], [719, 727], [1234, 750], [1758, 734]]
+  };
+  if (VILLAGE_NEW) [["gate", GATE_STATIONS], ["mind", MIND_STATIONS], ["mentor", MENTOR_STATIONS], ["chess", WIND_STATIONS], ["life", LIGHT_STATIONS], ["hallin", HALL_STATIONS]].forEach(function (v) {
+    v[1].forEach(function (st, i) { var q = VILLAGE_POS[v[0]][i], X = VILLAGE_RECT[0] + q[0] * 0.8, Y = q[1] * 0.8, hw = 34 + st.zh.length * 11;
+      st.spot = [X, Y, 60]; st.label = [X - hw, Y - 70, X + hw, Y - 36]; });
+  });
   // 主畫面的村莊 → 進入後的場景
   var VILLAGE_SCENE = { earth: "gate", water: "mind", fire: "mentor", wind: "chess", light: "life", hall: "hallin" };
   function padArr(arr, n, filler) { var o = arr.slice(0, n); while (o.length < n) o.push(filler); return o; }
@@ -1561,7 +1580,7 @@
     main: { id: "main", src: window.MF_TEST === "main" ? MAIN_SRC : "scenes/main_day.jpg", main: 1, title: ["SWT MindFlow", "身心智慧學院", "覺察・成長・創造・共好"],
       items: AREAS, lamps: LAMPS, settle: SETTLE,
       pulse: [[640, 258, 32], [640, 408, 26]], petal: [[860, 400, 1280, 720], [0, 610, 1280, 720]], center: [640, 340, 330, 270] },
-    gate: { id: "gate", src: "scenes/gate.jpg", main: 0, title: ["養生村・地學院", "覺察之門", "認識自己・建立專注"],
+    gate: { id: "gate", src: VILLAGE_NEW ? "scenes/gate_v2.jpg" : "scenes/gate.jpg", rect: VILLAGE_NEW ? VILLAGE_RECT : null, main: 0, title: ["養生村・地學院", "覺察之門", "認識自己・建立專注"],
       items: GATE_STATIONS,
       lamps: [[205, 250, 30, WARM], [425, 255, 40, CYAN], [795, 270, 34, WARM],
         [1035, 300, 30, WARM], [120, 320, 26, PINK], [1030, 395, 36, ORANGE], [505, 470, 40, WARM], [790, 570, 50, PURPLE], [1095, 565, 46, PINK],
@@ -1569,7 +1588,7 @@
       settle: [[640, 420, 900, 520]],
       pulse: [[640, 330, 30], [640, 380, 22]], petal: [[0, 60, 260, 330], [1060, 100, 1280, 360]], center: [640, 300, 330, 260],
       welcome: "歡迎來到覺察之門：點選任一關卡名牌查看遊戲。" },
-    mind: { id: "mind", src: "scenes/mind.jpg", main: 0, title: ["智慧村・水學院", "認知覺醒", "發現思考盲點・理解自己如何看待世界"],
+    mind: { id: "mind", src: VILLAGE_NEW ? "scenes/mind_v2.jpg" : "scenes/mind.jpg", rect: VILLAGE_NEW ? VILLAGE_RECT : null, main: 0, title: ["智慧村・水學院", "認知覺醒", "發現思考盲點・理解自己如何看待世界"],
       items: MIND_STATIONS,
       lamps: [[235, 205, 36, CYAN], [405, 300, 26, PURPLE], [860, 255, 30, PINK], [1100, 270, 34, WARM],
         [150, 400, 34, PINK], [360, 520, 34, CYAN], [590, 600, 40, WARM], [880, 570, 40, WARM], [975, 435, 34, CYAN], [1150, 450, 40, CYAN],
@@ -1577,7 +1596,7 @@
       settle: [[640, 400, 900, 560]],
       pulse: [[640, 220, 34], [640, 340, 24]], petal: [[0, 520, 260, 720], [1080, 560, 1280, 720]], center: [640, 280, 300, 240],
       welcome: "歡迎來到認知覺醒：點選任一關卡名牌查看遊戲。" },
-    mentor: { id: "mentor", src: "scenes/mentor.jpg", main: 0, title: ["導師村・火學院", "心智突破", "從解決問題進階到創造新方法"],
+    mentor: { id: "mentor", src: VILLAGE_NEW ? "scenes/mentor_v2.jpg" : "scenes/mentor.jpg", rect: VILLAGE_NEW ? VILLAGE_RECT : null, main: 0, title: ["導師村・火學院", "心智突破", "從解決問題進階到創造新方法"],
       items: MENTOR_STATIONS,
       lamps: [[240, 200, 34, WARM], [420, 260, 30, PURPLE], [875, 270, 36, WARM], [1100, 210, 30, ORANGE], [170, 360, 36, CYAN], [195, 470, 34, PURPLE],
         [500, 520, 40, CYAN], [790, 540, 36, WARM], [1080, 520, 40, ORANGE], [1140, 400, 34, CYAN], [1000, 250, 26, WARM], [520, 230, 26, WARM],
@@ -1585,21 +1604,21 @@
       settle: [[640, 400, 900, 560]],
       pulse: [[640, 200, 30], [640, 300, 22]], petal: [[0, 520, 200, 720], [1100, 540, 1280, 720]], center: [640, 260, 300, 240],
       welcome: "歡迎來到心智突破：點選任一關卡名牌查看遊戲。" },
-    chess: { id: "chess", src: "scenes/chess.jpg", main: 0, title: ["共創村・風學院", "智慧棋局", "理解全局・預測變化・做出有策略的選擇"],
+    chess: { id: "chess", src: VILLAGE_NEW ? "scenes/chess_v2.jpg" : "scenes/chess.jpg", rect: VILLAGE_NEW ? VILLAGE_RECT : null, main: 0, title: ["共創村・風學院", "智慧棋局", "理解全局・預測變化・做出有策略的選擇"],
       items: WIND_STATIONS,
       lamps: [[220, 230, 34, WARM], [390, 250, 34, CYAN], [880, 270, 32, WARM], [1100, 260, 32, ORANGE], [180, 400, 36, PURPLE], [1110, 420, 38, CYAN],
         [190, 560, 40, PURPLE], [480, 590, 40, CYAN], [800, 590, 36, WARM], [1140, 590, 44, WARM], [560, 400, 22, WARM], [720, 400, 22, WARM]],
       settle: [[640, 400, 900, 560]],
       pulse: [[640, 240, 30], [640, 330, 22]], petal: [[0, 480, 260, 720], [1080, 560, 1280, 720]], center: [640, 260, 300, 240],
       welcome: "歡迎來到智慧棋局：點選任一關卡名牌查看遊戲。" },
-    life: { id: "life", src: "scenes/life.jpg", main: 0, title: ["圓滿村・光學院", "生命價值", "探索內在價值・信念・生命方向與人我關係"],
+    life: { id: "life", src: VILLAGE_NEW ? "scenes/life_v2.jpg" : "scenes/life.jpg", rect: VILLAGE_NEW ? VILLAGE_RECT : null, main: 0, title: ["圓滿村・光學院", "生命價值", "探索內在價值・信念・生命方向與人我關係"],
       items: LIGHT_STATIONS,
       lamps: [[180, 190, 34, WARM], [420, 300, 34, PINK], [870, 260, 32, WARM], [1120, 230, 32, WARM], [150, 390, 38, PURPLE], [1120, 400, 38, WARM],
         [80, 560, 36, PINK], [470, 580, 40, CYAN], [810, 600, 40, PURPLE], [1100, 600, 36, WARM], [560, 420, 22, WARM], [720, 420, 22, WARM]],
       settle: [[640, 400, 900, 560]],
       pulse: [[640, 210, 30], [640, 300, 22]], petal: [[0, 0, 1280, 720], [0, 500, 400, 720]], center: [640, 250, 300, 240],
       welcome: "歡迎來到生命價值：點選任一關卡名牌查看遊戲。" },
-    hallin: { id: "hallin", src: "scenes/hallin.jpg", main: 0, title: ["智慧殿堂", "智慧殿堂", "整合心智、精神、策略與團隊智慧"],
+    hallin: { id: "hallin", src: VILLAGE_NEW ? "scenes/hallin_v2.jpg" : "scenes/hallin.jpg", rect: VILLAGE_NEW ? VILLAGE_RECT : null, main: 0, title: ["智慧殿堂", "智慧殿堂", "整合心智、精神、策略與團隊智慧"],
       items: HALL_STATIONS,
       lamps: [[200, 190, 34, CYAN], [380, 270, 30, WARM], [900, 260, 32, WARM], [1150, 260, 32, PURPLE], [140, 420, 36, WARM], [390, 430, 40, CYAN],
         [960, 440, 40, PURPLE], [220, 600, 40, CYAN], [640, 620, 40, WARM], [1060, 610, 44, WARM], [560, 300, 22, WARM], [720, 300, 22, WARM]],
@@ -6189,9 +6208,9 @@
     flyTo({ yaw: tc.yaw, pitch: tc.pitch, fov: fov });
     var acts = document.getElementById("card-actions"), list = document.getElementById("card-list");
     if (isFogged(a)) {
-      document.getElementById("card-title").textContent = "第 " + (a.num < 10 ? "0" + a.num : a.num) + " 關　未探索";
-      document.getElementById("card-sub").textContent = a.place + "　・　迷霧籠罩中";
-      document.getElementById("card-list").outerHTML = '<p id="card-list" class="skills">這一關的遊戲尚未開放，仍被迷霧籠罩。提供遊戲連結、開放這一關後，迷霧會以溶解動畫散去。</p>';
+      document.getElementById("card-title").textContent = (a.num < 10 ? "0" + a.num : a.num) + "　" + a.zh;
+      document.getElementById("card-sub").textContent = a.place + "　第 " + a.num + " 關・即將開放";
+      document.getElementById("card-list").outerHTML = '<p id="card-list" class="skills">這一關的遊戲正在準備中，開放後就能進入挑戰。訓練能力：' + esc(a.skills) + '</p>';
       acts.innerHTML = '<button class="enter" disabled>尚未開放</button>';
     } else if (a.station) {
       document.getElementById("card-title").textContent = (a.num < 10 ? "0" + a.num : a.num) + "　" + a.zh;
@@ -6458,6 +6477,11 @@
       if (s.a.station) {
         w = L[2] - L[0]; h = L[3] - L[1];
         var fogged = isFogged(s.a), fgt = s.a.fogTag;
+        if (VILLAGE_NEW) {   // v138：新村莊圖上沒有名牌 → 每一關都顯示名牌；還沒開放的關卡名牌變暗、加鎖，不再有迷霧
+          var tg0 = s.a.tag; fgt.classList.remove("show"); tg0.classList.add("show", "big"); tg0.classList.toggle("on", on); tg0.classList.toggle("lock", fogged);
+          tg0.style.left = cx + "px"; tg0.style.top = L[1] + "px"; tg0.style.fontSize = Math.max(12, Math.min(22, h * 0.52)) + "px";
+          s.a.plateRect = null; el.classList.remove("on"); return;
+        }
         fgt.classList.toggle("show", fogged && s.a.sc === scene); fgt.classList.toggle("on", on && fogged);
         if (fogged) { fgt.style.left = cx + "px"; fgt.style.top = (L[1] + h * 0.5) + "px"; fgt.style.fontSize = Math.max(14, h * 0.24) + "px"; }
         var hidden = hudRects.some(function (r) { return cx > r.left && cx < r.right && L[1] + h * 0.3 < r.bottom && L[1] + h * 0.3 > r.top; });
@@ -6738,7 +6762,7 @@
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.tex); gl.uniform1i(lu.uImg, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, multi && MAIN_TOD[0].tex || scene.tex); gl.uniform1i(lu.uImg1, 1);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, multi && MAIN_TOD[1].tex || scene.tex); gl.uniform1i(lu.uImg2, 2); gl.activeTexture(gl.TEXTURE0);
-      gl.uniform1f(lu.uMulti, multi); gl.uniform4fv(lu.uRect, multi ? MAIN_RECT : NO_RECT);
+      gl.uniform1f(lu.uMulti, multi); gl.uniform4fv(lu.uRect, multi ? MAIN_RECT : scene.rect || NO_RECT);
       gl.uniform1f(lu.uDusk, dusk); gl.uniform1f(lu.uNight, night);
       gl.uniform1f(lu.uBright, gfx.bright / 100); gl.uniform1f(lu.uContrast, gfx.contrast / 100); gl.uniform1f(lu.uSat, gfx.sat / 100);
       attrib(P.lite.p, "aPos", mainPosBuf, 3); attrib(P.lite.p, "aImg", mainImgBuf, 2); gl.drawArrays(gl.TRIANGLES, 0, 6); resetAttribs();
