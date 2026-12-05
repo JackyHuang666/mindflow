@@ -19,6 +19,29 @@
     advanced: { id: "advanced", zh: "進階能力", list: D.advanced, c: "#d4a6ff", c2: "#9b5cff", soft: "rgba(212,166,255,.30)" }
   };
   var UNLOCK_AVG = 60, RECENT = 3, MAX_EV = 3000, SCORE_VER = "V1.0-prov", SELF_VER = "V1.0";
+  // ---- 正念能力計分公式（GM 在遊戲授權中心調整；預設值＝評量表 V1.0）----
+  //   cfg：wg 遊戲權重(0–1，其餘給自評)、recent 每款遊戲取最近幾場、p1 主要能力1 權重(0–1，主要能力2 = 1−p1)、
+  //        sec 次要能力權重(0–1，相對於主要能力的平均權重；0＝不納入)、agg "equal" 各遊戲等權｜"plays" 依場次加權、
+  //        unlock 進階解鎖門檻、minSec 有效場次最短秒數
+  //   games：{ 遊戲編號: { p:[主要1, 主要2], s:次要, k:難度乘數, b:加減分, off:不計分 } }（只存和預設不同的）
+  var CFG0 = { wg: D.weights.game, recent: RECENT, p1: 0.5, sec: 0, agg: "equal", unlock: UNLOCK_AVG, minSec: 30 };
+  var MAP0 = {}; D.games.forEach(function (g) { MAP0[g.num] = { p: g.p.slice(), s: g.s }; });
+  var CFG = Object.assign({}, CFG0), GX = {};
+  function num(v, d, lo, hi) { v = +v; return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); }
+  function setFormula(f) {
+    f = f || {}; var c = f.cfg || {};
+    CFG = { wg: num(c.wg, CFG0.wg, 0, 1), recent: Math.round(num(c.recent, CFG0.recent, 1, 50)), p1: num(c.p1, CFG0.p1, 0, 1), sec: num(c.sec, CFG0.sec, 0, 1),
+      agg: c.agg === "plays" ? "plays" : "equal", unlock: num(c.unlock, CFG0.unlock, 0, 100), minSec: Math.round(num(c.minSec, CFG0.minSec, 0, 3600)) };
+    RECENT = CFG.recent; UNLOCK_AVG = CFG.unlock; SCORE_VER = (f.ver || "V1.0") + "-prov"; GX = {};
+    D.games.forEach(function (g) {
+      var o = (f.games || {})[g.num] || {}, m = MAP0[g.num];
+      var p = Array.isArray(o.p) && o.p.length === 2 && AB[o.p[0]] && AB[o.p[1]] && o.p[0] !== o.p[1] ? o.p.slice() : m.p.slice();
+      g.p = p; g.s = o.s && AB[o.s] && p.indexOf(o.s) < 0 ? o.s : (p.indexOf(m.s) < 0 ? m.s : null);
+      GX[g.num] = { k: num(o.k, 1, 0, 5), b: num(o.b, 0, -100, 100), off: !!o.off };
+    });
+    if (el && !el.hidden) setTimeout(render, 0);
+  }
+  function formulaDefaults() { return { cfg: Object.assign({}, CFG0), map: JSON.parse(JSON.stringify(MAP0)) }; }
   var LEVELS = [[0, "🌱", "覺察萌芽"], [40, "🌿", "成長新葉"], [55, "🌳", "穩健茁壯"], [70, "✨", "智慧閃耀"], [85, "👑", "圓滿光輝"]];
   var TIPS = {
     HQ: "每天留意一次身體的感受（呼吸、肩頸、睡眠），再挑戰身體覺察相關的關卡。",
@@ -64,15 +87,20 @@
   function compute(p, until) {
     var d = q(p), lim = until || Infinity, per = {}, out = {};
     d.ev.forEach(function (e) { if (e[0] <= lim) (per[e[1]] = per[e[1]] || []).push(e); });
-    var gScore = {};   // 每款遊戲：最近 3 場平均（反映目前程度，也不讓舊成績拖住進步）
-    Object.keys(per).forEach(function (n) { var a = per[n].slice(-RECENT); gScore[n] = { s: mean(a.map(function (e) { return e[2]; })), n: per[n].length, at: a[a.length - 1][0] }; });
+    var gScore = {};   // 每款遊戲：最近 N 場平均（反映目前程度，也不讓舊成績拖住進步），再套難度乘數與加減分
+    Object.keys(per).forEach(function (n) { var x = GX[n] || { k: 1, b: 0 }; if (x.off) return; var a = per[n].slice(-RECENT);
+      gScore[n] = { s: Math.max(0, Math.min(100, mean(a.map(function (e) { return e[2]; })) * x.k + x.b)), n: per[n].length, at: a[a.length - 1][0] }; });
+    var wSec = CFG.sec * 0.5;   // 次要能力權重：相對於主要能力的平均權重（0.5）
     D.abilities.forEach(function (ab) {
-      var A = ab.code, gs = [], sess = 0, at = 0;
-      Object.keys(gScore).forEach(function (n) { if (GAMES[n].p.indexOf(A) >= 0) { gs.push(gScore[n].s); sess += gScore[n].n; at = Math.max(at, gScore[n].at); } });
+      var A = ab.code, gs = [], ws = 0, wsum = 0, sess = 0, at = 0;
+      Object.keys(gScore).forEach(function (n) {
+        var g = GAMES[n], w = g.p[0] === A ? CFG.p1 : g.p[1] === A ? 1 - CFG.p1 : g.s === A ? wSec : 0; if (w <= 0) return;
+        if (CFG.agg === "plays") w *= gScore[n].n;
+        gs.push(gScore[n].s); ws += w * gScore[n].s; wsum += w; sess += gScore[n].n; at = Math.max(at, gScore[n].at); });
       var selfs = d.self.filter(function (s) { return s.t <= lim && s.a[A]; }), last = selfs[selfs.length - 1];
-      var game = mean(gs), self = last ? (last.a[A] - 1) / 4 * 100 : null;
+      var game = wsum > 0 ? ws / wsum : null, self = last ? (last.a[A] - 1) / 4 * 100 : null;
       if (last) at = Math.max(at, last.t);
-      var w = D.weights, score = game != null && self != null ? game * w.game + self * w.self : game != null ? game : self;
+      var w = { game: CFG.wg, self: 1 - CFG.wg }, score = game != null && self != null ? game * w.game + self * w.self : game != null ? game : self;
       out[A] = { score: score, game: game, self: self, nGames: gs.length, nSess: sess, nSelf: selfs.length, at: at || null,
         comp: (game != null ? w.game : 0) + (self != null ? w.self : 0) };
     });
@@ -375,6 +403,6 @@
   window.MFQ = {
     init: function (hooks) { H = hooks || {}; if (!H.testMode) H.testMode = function () { return false; }; if (!H.toast) H.toast = function () {}; if (!H.gameInfo) H.gameInfo = function () { return null; }; if (!H.goStation) H.goStation = function () {}; },
     open: open, close: close, record: record, recordSelf: recordSelf, compute: compute, history: history, groupStat: groupStat, unlocked: unlocked, seedDemo: seedDemo,
-    data: D, version: SCORE_VER, isOpen: function () { return !!el && !el.hidden; }
+    data: D, get version() { return SCORE_VER; }, setFormula: setFormula, formulaDefaults: formulaDefaults, cfg: function () { return Object.assign({}, CFG); }, gameX: function (n) { return GX[n] || { k: 1, b: 0, off: false }; }, isOpen: function () { return !!el && !el.hidden; }
   };
 })();

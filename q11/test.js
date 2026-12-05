@@ -50,5 +50,31 @@ ok(last.open, "示範資料最後已解鎖進階");
 ok(M.compute(p5).TQ.score === null, "示範資料 TQ 尚待探索");
 ok(h[0].basic.avg < last.basic.avg, "示範資料呈現成長");
 
+// 正念能力計分公式（GM 可調）
+var pf = {}; M.record(pf, 1, 80, 60); M.record(pf, 2, 60, 60); M.recordSelf(pf, { IQ: 4 });   // IQ：迷宮 80、記憶 60、自評 75
+M.setFormula({ ver: "V1.1", cfg: { wg: 0.5 } }); sc = M.compute(pf);
+ok(near(sc.IQ.score, 70 * 0.5 + 75 * 0.5) && near(sc.IQ.comp, 1), "遊戲權重改 50%");
+ok(M.version === "V1.1-prov", "計分版本跟著公式版本");
+M.setFormula({ cfg: { recent: 1 } }); var pr = {}; [10, 90].forEach(function (x) { M.record(pr, 1, x, 60); });
+ok(near(M.compute(pr).IQ.game, 90), "只取最近 1 場");
+M.setFormula({ games: { 1: { k: 1.2, b: -10 } } });
+ok(near(M.compute(pf).IQ.game, ((80 * 1.2 - 10) + 60) / 2), "難度乘數與加減分");
+M.setFormula({ games: { 1: { k: 2 } } }); ok(near(M.compute(pf).AQ.game, 100), "校正後上限 100");
+M.setFormula({ games: { 1: { off: true } } }); sc = M.compute(pf);
+ok(near(sc.IQ.game, 60) && sc.AQ.score === null, "不計分的遊戲排除");
+M.setFormula({ games: { 1: { p: ["HQ", "EQ"] } } }); sc = M.compute(pf);
+ok(near(sc.HQ.game, 80) && near(sc.IQ.game, 60) && M.data.games[0].p[0] === "HQ", "改主要能力對應");
+M.setFormula({ games: { 1: { p: ["IQ", "IQ"] } } }); ok(M.data.games[0].p.join() === "IQ,AQ", "兩項主要能力相同時用預設");
+M.setFormula({ cfg: { p1: 0.8 } }); var pw = {}; M.record(pw, 1, 100, 60); M.record(pw, 2, 0, 60);   // 迷宮 IQ 是主要 1、記憶 IQ 也是主要 1
+M.record(pw, 4, 40, 60);   // 心念捕手：IQ 主要 1
+ok(near(M.compute(pw).IQ.game, (100 + 0 + 40) / 3), "同為主要 1 時權重相同");
+var pa = {}; M.record(pa, 1, 100, 60); M.record(pa, 3, 0, 60);   // 情緒氣象台：EQ 主要 1、IQ 主要 2
+ok(near(M.compute(pa).IQ.game, (100 * 0.8 + 0 * 0.2) / 1), "主要 1／主要 2 權重 80／20");
+M.setFormula({ cfg: { sec: 1 } }); ok(near(M.compute(pf).RQ.game, 80), "次要能力納入計分");
+M.setFormula({ cfg: { agg: "plays" } }); var pp = {}; [50, 50, 50].forEach(function (x) { M.record(pp, 1, x, 60); }); M.record(pp, 2, 90, 60);
+ok(near(M.compute(pp).IQ.game, (50 * 3 + 90) / 4), "依場次加權");
+M.setFormula({ cfg: { unlock: 0 } }); ok(M.unlocked(M.compute(p5)), "解鎖門檻可調");
+M.setFormula(null); ok(near(M.compute(pf).IQ.score, 70 * 0.7 + 75 * 0.3) && M.version === "V1.0-prov" && M.data.games[0].p.join() === "IQ,AQ", "還原 V1.0 預設");
+
 console.log(pass + " 通過，" + fail + " 失敗");
 process.exit(fail ? 1 : 0);
