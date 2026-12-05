@@ -9,6 +9,7 @@
   const QS = new URLSearchParams(location.search);
   const EMBED = QS.get('embed') === '1' && window.parent !== window;
   REC.syncBest(QS.get('p'));
+  if (EMBED) { const back = d.querySelector('.ahud a[href="index.html"]'); if (back) back.href = 'index.html?embed=1'; }
   const LEVEL = D.LEVELS[Math.max(1, Math.min(27, parseInt(QS.get('lvl'), 10) || 1)) - 1];
   if (!LEVEL.ready) { boot.textContent = '這一關正在準備中。'; return; }
   { const ch = D.CHAPTERS.find(c => c.id === LEVEL.chapter); const isle2 = { A: '晨光小鎮', B: '森林溫泉島', C: '天空之城' }[LEVEL.chapter]; document.title = '情緒氣象站・' + isle2 + '｜SWT MindFlow'; boot.textContent = isle2 + '載入中…'; }
@@ -642,7 +643,7 @@
   function finish() {
     const got = [true, star2OK(), deepOK()], stars = got.filter(Boolean).length;
     const res = REC.save(record(), stars, LEVEL.spirit);
-    if (EMBED) try { window.parent.postMessage({ type: 'mf-weather', level: LEVEL.id, stars, sec: Math.round((performance.now() - T0) / 1000) }, location.origin === 'null' ? '*' : location.origin); } catch (e) { /* ignore */ }
+    if (EMBED) try { window.parent.postMessage({ type: 'mf-weather', level: LEVEL.id, stars, sec: Math.round((performance.now() - T0) / 1000), primary: S.primary, energy: S.energy, body: S.body.slice(), note: res.rec.reflection_note || '' }, location.origin === 'null' ? '*' : location.origin); } catch (e) { /* ignore */ }
     const f0 = formOf(res.ptsBefore), f1 = formOf(res.pts), up = f1 > f0;
     form = f1; if (preview < 0) setForm(form);
     S.phase = 'result'; player.act('celebrate'); chime([523, 659, 784, 1047]);

@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-165658"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-111933"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=12"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -1503,7 +1503,7 @@
     // [編號, 名稱, 訓練能力, 名牌範圍（設計稿 2000×1125）, 關卡中心, 示範網址]
     [1, "迷宮尋寶", "專注力、視野盲區、協同合作", [240, 205, 425, 340], [330, 400], "https://maze-game-iryd.onrender.com/"],
     [2, "記憶星球", "短期記憶、工作記憶、記憶策略", [580, 215, 755, 340], [670, 410], "memory/index.html"],
-    [3, "情緒氣象台", "情緒辨識、感受覺察、自我觀察", [1240, 215, 1420, 340], [1320, 410], "https://jackyhuang666.github.io/game/game3/index1.html"],
+    [3, "情緒氣象台", "情緒辨識、感受覺察、自我觀察", [1240, 215, 1420, 340], [1320, 410], "weather/index.html"],
     [4, "心念捕手", "思緒觀察、注意力、覺察力", [1565, 215, 1745, 340], [1660, 400], null],
     [5, "五感偵探", "感官辨識、觀察力", [165, 460, 360, 575], [270, 620], null],
     [6, "反應力挑戰", "反應速度、專注切換", [1640, 460, 1850, 575], [1720, 640], null],
@@ -1762,6 +1762,8 @@
   if (!DB || DB.v !== 2) DB = seedDB();
   // 站內遊戲：記憶星球改用站內版本（memory/），舊資料裡沒有網址或是舊網址時補上
   (function () { var g = (DB.games || []).filter(function (x) { return x.num === 2; })[0]; if (g && (!g.url || !/memory\/index\.html$/.test(g.url))) { g.url = "memory/index.html"; try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} } })();
+  // 情緒氣象台（第 3 款）改用站內 27 關版本（weather/）
+  (function () { var g = (DB.games || []).filter(function (x) { return x.num === 3; })[0]; if (g && (!g.url || !/weather\/index\.html$/.test(g.url))) { g.url = "weather/index.html"; try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} } })();
   function saveDB() { try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} if (window.MFOrg) MFOrg.changed(); }
   window.MFAppBridge = { setCloudName: function (n) { try { var cp = PDB.profiles.cloud; if (cp && cp.autoName && n) { cp.name = n; delete cp.autoName; saveP(); renderPlayerHud(false); } } catch (e) {} }, db: function () { return DB; }, saveRaw: function () { try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} }, toast: function (m) { toast(m); },
     refresh: function () { [function () { rwApply(); }, function () { if (typeof qfApply === "function") qfApply(); }, function () { if (typeof shopExtApply === "function" && FIGS) shopExtApply(); }, function () { refreshGameWorld(); }, function () { renderPlayerHud(false); }, function () { if (!authEl.hidden) renderAuth(); }, function () { renderLoginPane(); updateLoginSub(); }].forEach(function (f) { try { f(); } catch (e) {} }); } };
@@ -2421,11 +2423,12 @@
     window.open(u.toString(), "_blank");   // 只對自己的網站保留與學院頁面的聯繫，遊戲才能回傳成績
   }
   // ---- 站內星星遊戲：過關星數換成「智慧星星」（新的累積貨幣，未來在商店兌換）----
-  //   迷宮尋寶（第 1 款）：36 關 × 3 星 = 108；記憶星球（第 2 款）：9 星球 × 5 關 × 3 星 = 135。每款總數固定。
+  //   迷宮尋寶（第 1 款）：36 關 × 3 星 = 108；記憶星球（第 2 款）：9 星球 × 5 關 × 3 星 = 135；情緒氣象台（第 3 款）：27 關 × 3 星 = 81。每款總數固定。
   //   p[key][關卡] = 該關最佳星數；p.stars = 可用的智慧星星；p.starsEarned = 累計取得。重玩只補上比之前多出來的星星。
   var STAR_GAMES = {
     1: { key: "maze", n: 36, url: "maze/index.html", msg: "mf-maze", zero: true },     // 迷宮：完成但超過 8 分鐘記為 0 星
-    2: { key: "mem", n: 45, url: "memory/index.html", msg: "mf-memory", zero: false }  // 記憶星球：過關 1–3 星
+    2: { key: "mem", n: 45, url: "memory/index.html", msg: "mf-memory", zero: false },  // 記憶星球：過關 1–3 星
+    3: { key: "wx", n: 27, url: "weather/index.html", msg: "mf-weather", zero: false }   // 情緒氣象台：完成氣象報告 1–3 星（依覺察完整度，不看情緒好壞）
   };
   function starProg(p, key) { if (!p[key] || typeof p[key] !== "object") p[key] = {}; if (typeof p.stars !== "number") p.stars = 0; if (typeof p.starsEarned !== "number") p.starsEarned = 0; return p[key]; }
   function mazeProg(p) { return starProg(p, "maze"); }
@@ -2447,18 +2450,29 @@
     toast("「" + name + "」第 " + lvl + " 關完成" + (st ? "　" + "★★★".slice(0, st) : "") + (gain ? "　⭐ 智慧星星 +" + gain : "") + (out && out.xp ? "　+" + out.xp + " 經驗值" : ""));
     var w = starFrame(); if (w) try { w.postMessage({ type: sg.msg + "-sync", p: starStr(p, sg) }, location.origin === "null" ? "*" : location.origin); } catch (e) {}
   }
+  // 情緒氣象台的紀錄寫進學院「身心紀錄」：每日心情（當天還沒打卡才填入，不覆寫）＋成長日記（有寫覺察句時）
+  //   詳細紀錄本身存在 localStorage 的 mf-wx-v1（mf- 開頭，登入時跟著雲端存檔同步）
+  var WX_MOOD = { sunny: "sunny", rainbow: "partly", cloudy: "cloudy", fog: "cloudy", rainy: "rain", storm: "storm" };
+  function wxDaily(d) {
+    var p = gInit(curP()), t = todayStr(), lvl = d.level | 0;
+    if (d.primary && WX_MOOD[d.primary] && !p.mood[t]) p.mood[t] = WX_MOOD[d.primary];
+    var note = String(d.note || "").slice(0, 120);
+    if (note && !p.diary.some(function (x) { return x.wx === t + "-" + lvl; })) p.diary.push({ t: nowISO(), text: note, g: "情緒氣象台・第 " + lvl + " 關", wx: t + "-" + lvl });
+    if (p.diary.length > 300) p.diary = p.diary.slice(-300);
+  }
   window.addEventListener("message", function (e) {
     var d = e.data; if (!d || typeof d.type !== "string") return;
     var num = 0; Object.keys(STAR_GAMES).forEach(function (k) { if (STAR_GAMES[k].msg === d.type) num = +k; });
     if (!num) return;
     if (e.source !== starFrame() || (location.origin !== "null" && e.origin !== location.origin)) return;   // 只接受站內遊戲頁面的回報
+    if (num === 3) wxDaily(d);
     starResult(num, d);
   });
   // 站內關卡遊戲每次開始一關前會送 { type:"mf-energy", game:"maze"|"memory", level, id }；已 3 星免費，否則扣 50
   window.addEventListener("message", function (e) {
     var d = e.data; if (!d || d.type !== "mf-energy") return;
     if (e.source !== starFrame() || (location.origin !== "null" && e.origin !== location.origin)) return;
-    var num = d.game === "maze" ? 1 : d.game === "memory" ? 2 : 0, sg = STAR_GAMES[num], lvl = d.level | 0;
+    var num = d.game === "maze" ? 1 : d.game === "memory" ? 2 : d.game === "weather" ? 3 : 0, sg = STAR_GAMES[num], lvl = d.level | 0;
     if (!sg || lvl < 1 || lvl > sg.n) return;
     var p = curP(), g = gameByNum(num), best = starProg(p, sg.key)[lvl];
     var r = energyTry("「" + (g ? g.name : "遊戲") + "」第 " + lvl + " 關", best === 3);
@@ -4778,6 +4792,22 @@
     return h;
   }
   var med = null;
+  /* 身心紀錄 → 情緒氣象台：讀遊戲存的 mf-wx-v1（每一筆含天氣、身體、能量、需要、覺察句） */
+  var WX_ICON = { sunny: "☀️", cloudy: "☁️", rainy: "🌧️", storm: "⛈️", fog: "🌫️", rainbow: "🌈" }, WX_NAME = { sunny: "晴天", cloudy: "陰天", rainy: "雨天", storm: "雷雨", fog: "霧", rainbow: "彩虹" };
+  var WX_BODY = { head: "頭部", throat: "喉嚨", shoulder: "肩頸", chest: "胸口", stomach: "胃部", belly: "下腹", hands: "雙手", legs: "雙腿", feet: "雙腳" };
+  function wxCard() {
+    var o = null; try { o = JSON.parse(localStorage.getItem("mf-wx-v1") || "null"); } catch (e) {}
+    var rec = o && Array.isArray(o.rec) ? o.rec.slice() : [], wk = periodRange("week"), inWk = rec.filter(function (r) { return r.record_date >= wk[0]; });
+    var avg = inWk.length ? Math.round(inWk.reduce(function (a, r) { return a + (+r.energy_level || 0); }, 0) / inWk.length) : null;
+    var h = '<div class="gr-card"><div class="gr-head"><h3>情緒氣象台紀錄</h3><small>共 ' + rec.length + " 筆" + (avg != null ? "・本週平均能量 " + avg : "") + "</small></div>";
+    if (!rec.length) return h + '<p class="gr-empty">到養生村的「情緒氣象台」完成一關，你的情緒天氣、身體感受和能量會記錄在這裡。</p></div>';
+    h += '<ul class="gr-dl">' + rec.reverse().slice(0, 12).map(function (r) {
+      var sec = (r.secondary_emotions || []).map(function (x) { return WX_ICON[x] || ""; }).join(""), body = (r.body_sensations || []).map(function (x) { return WX_BODY[x] || x; }).join("、");
+      return "<li><small>" + esc(String(r.record_date).slice(5).replace("-", "/")) + " " + esc(r.record_time || "") + "・第 " + r.level_id + " 關</small><p>" + (WX_ICON[r.primary_emotion] || "") + " " + (WX_NAME[r.primary_emotion] || "") + (sec ? "　＋" + sec : "") +
+        "　⚡" + (+r.energy_level || 0) + (body ? "　身體：" + esc(body) : "") + (r.personal_need ? "　需要：" + esc(r.personal_need) : "") + "</p>" + (r.reflection_note ? "<p>「" + esc(r.reflection_note) + "」</p>" : "") + "</li>";
+    }).join("") + "</ul></div>";
+    return h;
+  }
   function renderMind(p) {
     var t = todayStr(), cm = p.mood[t], now = new Date(), y = now.getFullYear(), mo = now.getMonth(), first = new Date(y, mo, 1).getDay(), dim = new Date(y, mo + 1, 0).getDate(), cal = "";
     for (var i = 0; i < first; i++) cal += "<span></span>";
@@ -4786,6 +4816,7 @@
     var h = '<div class="gr-card"><div class="gr-head"><h3>每日心情</h3><small>' + (cm ? "今天已打卡" : "今天的心情像什麼天氣？") + '</small></div><div class="gr-moods">' +
       MOODS.map(function (x) { return '<button data-mood="' + x[0] + '" class="' + (cm === x[0] ? "on" : "") + '"><i>' + x[1] + "</i><small>" + x[2] + "</small></button>"; }).join("") + "</div>" +
       '<h4 class="gr-sub">' + (mo + 1) + '月心情月曆</h4><div class="gr-cal">' + "日一二三四五六".split("").map(function (c) { return "<b>" + c + "</b>"; }).join("") + cal + "</div></div>";
+    h += wxCard();
     var mt = sumRange(p.med, "0000", "9999"), mw = sumRange(p.med, periodRange("week")[0], t), md = Object.keys(p.med).length;
     h += '<div class="gr-card"><div class="gr-head"><h3>冥想練習</h3><small>累積 ' + mt + " 分鐘・" + md + " 天</small></div>" +
       (med ? '<div class="gr-med run"><div class="gr-ring" id="gr-ring"><b id="gr-left"></b><small>跟著光圈呼吸</small></div><div class="gr-row"><button class="gr-btn" data-ga="medstop">結束並記錄</button></div></div>' :
