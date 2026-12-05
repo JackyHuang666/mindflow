@@ -105,7 +105,7 @@
     return { ua: navigator.userAgent.slice(0, 200), dm: navigator.deviceMemory || null, scr: screen.width + "x" + screen.height,
       vp: innerWidth + "x" + innerHeight, dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
       heap: m ? Math.round(m.usedJSHeapSize / 1e6) : null, heapMax: m ? Math.round(m.jsHeapSizeLimit / 1e6) : null,
-      up: Math.round(performance.now() / 1000), ver: VER, tier: window.MF_TIER || "", touch: navigator.maxTouchPoints || 0, gl: glStat(), pg: pageStat(), nav: NAV, xf: XF };
+      up: Math.round(performance.now() / 1000), ver: VER, tier: window.MF_TIER || "", touch: navigator.maxTouchPoints || 0, gl: glStat(), pg: pageStat(), nav: NAV, xf: XF, au: (window.MF_AU ? window.MF_AU() : ""), app: ((document.querySelector('meta[name="app-version"]') || {}).content || "") };
   }
   function player() { try { return (window.MFDiagPlayer && window.MFDiagPlayer()) || (ls && ls.getItem("mf-user")) || ""; } catch (e) { return ""; } }
   function load() { try { return JSON.parse((ls && ls.getItem(KEY)) || "[]") || []; } catch (e) { return []; } }
