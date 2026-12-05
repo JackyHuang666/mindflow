@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-044134"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-045014"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=8"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -1583,7 +1583,8 @@
   };
   if (VILLAGE_NEW) [["gate", GATE_STATIONS], ["mind", MIND_STATIONS], ["mentor", MENTOR_STATIONS], ["chess", WIND_STATIONS], ["life", LIGHT_STATIONS], ["hallin", HALL_STATIONS]].forEach(function (v) {
     v[1].forEach(function (st, i) { var q = VILLAGE_POS[v[0]][i], X = VILLAGE_RECT[0] + q[0] * 0.8, Y = q[1] * 0.8, hw = 34 + st.zh.length * 11;
-      st.spot = [X, Y, 60]; st.label = [X - hw, Y - 70, X + hw, Y - 36]; });
+      var lx = Math.max(60 + hw, Math.min(IMG_W - 60 - hw, X));   // 靠邊的名牌往內移一點，預設畫面不會被切到
+      st.spot = [X, Y, 60]; st.label = [lx - hw, Y - 70, lx + hw, Y - 36]; });
   });
   // 主畫面的村莊 → 進入後的場景
   var VILLAGE_SCENE = { earth: "gate", water: "mind", fire: "mentor", wind: "chess", light: "life", hall: "hallin" };
@@ -5590,6 +5591,8 @@
   // v137：主畫面改用白天／黃昏／夜晚三張底圖（2500×900 全景），依時段切換；只用簡單著色器繪製（霧氣、雲層、光暈、夜晚燈光、後製都取消）
   //   底圖在 1280×720 座標裡的位置（對齊六個村莊路牌）：x −269、y 53、寬 1835、高 661。?test=main 可切回舊版完整特效比較
   var MAIN_NEW = window.MF_TEST !== "main", MAIN_RECT = [-269, 53, 1835, 661], NO_RECT = [0, 0, IMG_W, IMG_H];
+  if (MAIN_NEW) AREAS.forEach(function (a) {   // v141：主畫面預設看全貌時左右較窄，靠邊的村莊名牌往內移一點
+    var L = a.label, w = L[2] - L[0], d = Math.max(0, 150 - L[0]) - Math.max(0, L[2] - 1130); a.label = [L[0] + d, L[1], L[0] + d + w, L[3]]; });
   var MAIN_TOD = [{ id: "main_dusk", src: "scenes/main_dusk.jpg", main: 1 }, { id: "main_night", src: "scenes/main_night.jpg", main: 1 }];
   function mainTodSrc() { var t = [0, 0]; try { t = targetTime(); } catch (e) {} return t[1] > 0.5 ? MAIN_TOD[1].src : t[0] > 0.5 ? MAIN_TOD[0].src : SCENES.main.src; }
   function srcFor(sc) { var s = sc.src || ""; s = TIER !== "desktop" && /^scenes\/[a-z]+\.jpg$/.test(s) ? s.replace(/\.jpg$/, "_m.jpg") : s; return SCENE_VER[sc.id] ? s + "?v=" + SCENE_VER[sc.id] : s; }
@@ -6167,12 +6170,22 @@
   function computeHomeFov() {
     // 首頁視角：完整呈現整張場景圖（16:9 螢幕剛好滿版；直向手機以高度為準，左右滑動觀看）
     HOME_FOV = aspect < 1 ? 2 * IMG_VHALF : 2 * Math.atan(Math.min(Math.tan(IMG_VHALF), Math.tan(IMG_HHALF) / aspect));
-    if (VILLAGE_NEW && scene && !scene.main) HOME_FOV = 2 * Math.atan(Math.tan(HOME_FOV / 2) * 1.16);   // v139：新村莊圖較寬，預設視角拉遠一點，名牌都看得到
     // 可移動範圍：在首頁畫面（或原圖）之外，左右再保留一點空間，讓畫面可以微微轉動
     var th = Math.tan(HOME_FOV / 2), hw = PD * th * Math.max(aspect, 0), hh = PD * th;
     LIM_X = Math.max(PD * Math.tan(IMG_HHALF + FOG_EXT), hw * 1.02); LIM_Y = PD * Math.tan(Math.atan(Math.max(PH / 2, hh) / PD) + 5 * D2R);   // v140：上下保留約 5 度可以滑動
-    MIN_FOV = Math.min(HOME_FOV * 0.6, 2 * IMG_VHALF * 0.36);
+    MIN_FOV = Math.min(HOME_FOV * 0.6, 2 * IMG_VHALF * 0.36); FIT_FOV = HOME_FOV;
+    // v141：新底圖（主畫面三時段、村莊、智慧殿堂）只在原始圖範圍內縮放和移動，絕不顯示圖外（不再有鏡射延伸）
+    var R = VILLAGE_NEW && scene && (scene.main ? MAIN_NEW && MAIN_RECT : scene.rect);
+    if (R) {
+      LIM_X = Math.min(IMG_W / 2 - R[0], R[0] + R[2] - IMG_W / 2) * PW / IMG_W - 0.01;
+      LIM_Y = Math.min(IMG_H / 2 - R[1], R[1] + R[3] - IMG_H / 2) * PH / IMG_H - 0.01;
+      var fvh = Math.min(Math.atan(LIM_Y / PD), Math.atan(LIM_X / PD / Math.max(aspect, 0.01)));   // 剛好整張圖塞滿畫面
+      FIT_FOV = 2 * fvh;                                                                           // 最多縮小到這裡
+      HOME_FOV = FIT_FOV;   // 預設：整張圖的高度剛好塞滿畫面（看得到全貌）；放大後就能上下左右滑動，但都不會超出原始圖
+      MIN_FOV = Math.min(HOME_FOV * 0.6, 2 * IMG_VHALF * 0.36);
+    }
   }
+  var FIT_FOV = 0;
   // 視角限制：把畫面四個角投影到原圖上，四個角都必須在原圖範圍內（不會看到原圖以外）
   function cornersInside(c) {
     // 左右：以實際朝向檢查；上下：以未轉動時檢查（轉到側面時上下角落露出的部分由雲霧覆蓋）
@@ -6202,7 +6215,7 @@
   function zoomAt(sx, sy, factor) {
     if (fly) return;
     lastInput = performance.now();
-    var nf = Math.max(MIN_FOV, Math.min(HOME_FOV, cam.fov * factor));
+    var nf = Math.max(MIN_FOV, Math.min(Math.max(HOME_FOV, FIT_FOV), cam.fov * factor));
     if (Math.abs(nf - cam.fov) < 1e-6) return;
     var target = anglesOf(rayDir(cam, sx, sy));
     cam.fov = nf;
