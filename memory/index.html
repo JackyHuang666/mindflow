@@ -990,7 +990,7 @@ const MF=(()=>{let q;try{q=new URLSearchParams(location.search)}catch(e){q=null}
     b.onclick=()=>{try{window.parent.postMessage({type:'mfc-lab-close'},tgt)}catch(e){}};
     const tr=document.querySelector('.top-r');tr&&tr.prepend(b);
   }
-  // 能量：從學院開啟時，每次挑戰一關前向學院要 50 能量（已 3 星免費）；直接開啟檔案不需要
+  // 能量：從學院開啟時，每次挑戰一關前向學院要能量（數量由學院的獎勵平衡設定）（已 3 星免費）；直接開啟檔案不需要
   function energy(key){return new Promise(res=>{if(!embed)return res({ok:true});const n=keys.indexOf(key);if(n<0)return res({ok:true});
     const id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);let got=false;
     const h=e=>{if(e.origin!==location.origin&&location.origin!=='null')return;const d=e.data;if(d&&d.type==='mf-energy-res'&&d.id===id){got=true;removeEventListener('message',h);res(d)}};
