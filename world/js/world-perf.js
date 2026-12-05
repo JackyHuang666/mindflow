@@ -29,15 +29,16 @@
     for (i = 0; i < n; i++) sum += dts[i];
     var avgMs = sum / n, long33 = 0, long50 = 0;
     for (i = 0; i < n; i++) { if (dts[i] > 33.4) long33++; if (dts[i] > 50) long50++; }
-    var calls = 0, tris = 0, cpu = 0, bn = buckets.length;
-    for (i = 0; i < bn; i++) { calls += buckets[i].calls; tris += buckets[i].tris; cpu += buckets[i].cpu; }
+    var calls = 0, tris = 0, cpu = 0, sC = 0, sT = 0, sU = 0, bn = buckets.length;
+    for (i = 0; i < bn; i++) { calls += buckets[i].calls; tris += buckets[i].tris; cpu += buckets[i].cpu; sC += buckets[i].sCalls || 0; sT += buckets[i].sTris || 0; sU += buckets[i].sCpu || 0; }
     // 最低 FPS 以「最慢 1% 的幀」估算，比單一最慢幀穩定
     var worst1 = pct(s, 0.99);
     return {
       frames: n, avgFps: +(1000 / avgMs).toFixed(1), avgMs: +avgMs.toFixed(1),
       p50Ms: +pct(s, 0.5).toFixed(1), p95Ms: +pct(s, 0.95).toFixed(1), p99Ms: +worst1.toFixed(1), maxMs: +s[n - 1].toFixed(1),
       lowFps1pct: +(1000 / worst1).toFixed(1), framesOver33ms: long33, framesOver50ms: long50,
-      callsPerFrame: bn ? Math.round(calls / bn) : 0, trisPerFrame: bn ? Math.round(tris / bn) : 0, cpuRenderMs: bn ? +(cpu / bn).toFixed(1) : 0
+      callsPerFrame: bn ? Math.round(calls / bn) : 0, trisPerFrame: bn ? Math.round(tris / bn) : 0, cpuRenderMs: bn ? +(cpu / bn).toFixed(1) : 0,
+      shadowCalls: bn ? Math.round(sC / bn) : 0, shadowTris: bn ? Math.round(sT / bn) : 0, shadowCpuMs: bn ? +(sU / bn).toFixed(1) : 0
     };
   }
   function refreshHz(dts) { // 用最快的 10% 幀間隔推估螢幕更新率
@@ -57,7 +58,7 @@
   function init(w) {
     var r = w.renderer, info = r.info, THREE = w.THREE;
     var ring = [], ringB = [], RING = 240;                 // 最近 240 幀（約 4 秒 @60）
-    var bucket = { calls: 0, tris: 0, cpu: 0 };
+    var bucket = { calls: 0, tris: 0, cpu: 0, sCalls: 0, sTris: 0, sCpu: 0 };
     var ab = null, lastAB = null, rec = null, lastReport = null, lastScan = null, scanT = -1e9, gpu = "";
     try { var gl = r.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info"); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ""; } catch (e) { }
 
@@ -71,6 +72,17 @@
       // info.autoReset 為真時，每次 render 開頭歸零，直接取值；否則取差
       if (info.autoReset !== false) { bucket.calls += c1; bucket.tris += t1; } else { bucket.calls += c1 - c0; bucket.tris += t1 - t0; }
     };
+
+    /* ---- 包裝陰影 pass：量陰影圖每幀畫多少 calls / 三角面 / CPU 提交時間 ---- */
+    try {
+      var sm0 = r.shadowMap, sOrig = sm0.render;
+      if (sOrig) sm0.render = function (lights, scene, camera) {
+        var a = performance.now(), c0 = info.render.calls, t0 = info.render.triangles;
+        sOrig.call(sm0, lights, scene, camera);
+        bucket.sCpu += performance.now() - a;
+        bucket.sCalls += info.render.calls - c0; bucket.sTris += info.render.triangles - t0;
+      };
+    } catch (e) { }
 
     /* ---- 場景掃描（每 5 秒一次，避免自己造成負擔） ---- */
     function scan() {
@@ -203,6 +215,7 @@
       var L = [line1 + warn,
         "低1% " + s.lowFps1pct + "FPS  >33ms:" + s.framesOver33ms + "/" + s.frames,
         "Calls " + s.callsPerFrame + "  三角面 " + fmt(s.trisPerFrame) + "  CPU繪製 " + s.cpuRenderMs + "ms",
+        "陰影 pass：" + s.shadowCalls + " calls / " + fmt(s.shadowTris) + " 面（占 " + (s.trisPerFrame ? Math.round(100 * s.shadowTris / s.trisPerFrame) : 0) + "%）  CPU " + s.shadowCpuMs + "ms",
         "畫質 " + e.quality + "  PR " + e.pixelRatio + "  畫布 " + e.canvas[0] + "×" + e.canvas[1] + (e.post ? "  後製" : "")];
       if (lastScan) L.push("Mesh " + lastScan.meshes + "(見" + lastScan.visibleMeshes + ")  實例 " + lastScan.instancedMeshes + "/" + fmt(lastScan.instanceTotal) + "  光 " + Object.keys(lastScan.lights).map(function (k) { return k.replace("Light", "") + lastScan.lights[k]; }).join(" "),
         "靜態 " + lastScan.staticMeshes + "塊 頂點 " + (lastScan.staticVerts == null ? "?" : fmt(lastScan.staticVerts)) + (lastScan.indexed ? " 索引" : " 非索引") + "  陰影 " + lastScan.shadowCasters + "個/" + lastScan.shadowMapSize + "  免裁切 " + lastScan.frustumCulledOff + "  Sprite " + lastScan.sprites,
@@ -227,7 +240,7 @@
           if (rec) { rec.dts.push(dt); rec.bs.push(bucket); if (performance.now() >= rec.end) finishRec(); }
         }
       }
-      bucket = { calls: 0, tris: 0, cpu: 0 };                // 第一幀也歸零，避免把載入期的計數算進平均
+      bucket = { calls: 0, tris: 0, cpu: 0, sCalls: 0, sTris: 0, sCpu: 0 };                // 第一幀也歸零，避免把載入期的計數算進平均
       last = t;
       var now = performance.now();
       if (now - scanT > 5000) { scanT = now; try { scan(); } catch (e) { } }
