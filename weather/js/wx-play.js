@@ -59,8 +59,10 @@
   let form = formOf(spState.pts), preview = -1;
   const texL = new THREE.TextureLoader(), spTex = [];
   const spMat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false });
-  const spirit = new THREE.Sprite(spMat); scene.add(spirit);
-  const spPos = new THREE.Vector3(-0.9, 0, 4.6);
+  const spirit = new THREE.Sprite(spMat); spirit.center.set(0.5, 0.02); scene.add(spirit);   // 以腳底為支點，任何視角都貼地
+  const spPos = new THREE.Vector3(-0.9, 0, 4.6), spPrev = spPos.clone(); let spWalk = 0, spPhase = 0;
+  const spShadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
+  spShadow.rotation.x = -Math.PI / 2; scene.add(spShadow);
   function setForm(f) {
     const load = i => spTex[i] || (spTex[i] = texL.load(SP.img + (i + 1) + SP.ext, t => { t.encoding = THREE.sRGBEncoding; fit(); }));
     spMat.map = load(f); spMat.needsUpdate = true; fit();
@@ -374,8 +376,15 @@
     /* 精靈跟隨（在背包客左後方，輕輕浮動） */
     const side = new THREE.Vector3(Math.cos(cam.yaw) * 1.2 - Math.sin(cam.yaw) * 0.225, 0, -Math.sin(cam.yaw) * 1.2 - Math.cos(cam.yaw) * 0.225);   // 永遠在畫面上背包客的右側，不擋住角色
     spPos.lerp(v3.set(C.pos.x + side.x, 0, C.pos.z + side.z), 1 - Math.exp(-3 * dt));
-    const h = spirit.userData.h || 0.5; spirit.position.set(spPos.x, h / 2 + 0.05 + Math.abs(Math.sin(t * 2.2)) * 0.06, spPos.z);
-    if (bubT > 0) { bubT -= dt; v3.copy(spirit.position); v3.y += h / 2 + 0.15; v3.project(camera); bub.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; bub.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px'; if (bubT <= 0) bub.classList.remove('on'); }
+    /* 精靈在地上走路：腳貼地面；移動時小步跳動＋左右搖擺，停下時輕輕呼吸 */
+    const h = spirit.userData.h || 0.5, spd = Math.hypot(spPos.x - spPrev.x, spPos.z - spPrev.z) / Math.max(dt, 1e-3); spPrev.copy(spPos);
+    spWalk += ((spd > 0.15 ? 1 : 0) - spWalk) * (1 - Math.exp(-8 * dt)); spPhase += dt * (6 + Math.min(spd, 3) * 3);
+    const step = Math.abs(Math.sin(spPhase)), breathe = 1 + Math.sin(t * 2) * 0.02 * (1 - spWalk);
+    spirit.position.set(spPos.x, step * 0.05 * h * spWalk, spPos.z);
+    spMat.rotation = Math.sin(spPhase) * 0.09 * spWalk;
+    spirit.scale.y = h * breathe * (1 - (1 - step) * 0.04 * spWalk);
+    spShadow.position.set(spPos.x, 0.03, spPos.z); spShadow.scale.setScalar(h * (1 - step * 0.15 * spWalk));
+    if (bubT > 0) { bubT -= dt; v3.copy(spirit.position); v3.y += h + 0.15; v3.project(camera); bub.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; bub.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px'; if (bubT <= 0) bub.classList.remove('on'); }
     isle.update(t, dt, C.pos.x, C.pos.z);
     if (toastT > 0 && (toastT -= dt) <= 0) toastEl.classList.remove('on');
     updateCamera(dt);
