@@ -287,7 +287,7 @@
     const all = REC.all(), cnt = {}; all.forEach(r => { cnt[r.primary_emotion] = (cnt[r.primary_emotion] || 0) + 1; });
     const max = Math.max(1, ...Object.values(cnt));
     openPanel('<p class="wx-kicker">🗺️ 篇章 A</p><h2>我的情緒天氣圖</h2>' +
-      '<div class="wx-map">' + LEVEL.spots.map(sp => { const r = sp.rec, e = r && D.emo(r.primary_emotion); return '<div class="' + (sp.done ? 'got' : '') + '"><small>' + sp.label + '</small><span>' + (sp.done ? (e ? e.icon : '❔') : '·') + '</span><b>' + esc(D.LEVELS[sp.level - 1].title) + '</b></div>'; }).join('') + '</div>' +
+      '<div class="wx-map">' + SPOTS.list.map(sp => { const r = sp.rec, e = r && D.emo(r.primary_emotion); return '<div class="' + (sp.done ? 'got' : '') + '"><small>' + sp.label + '</small><span>' + (sp.done ? (e ? e.icon : '❔') : '·') + '</span><b>' + esc(D.LEVELS[sp.level - 1].title) + '</b></div>'; }).join('') + '</div>' +
       '<h4>到目前為止，每種天氣出現的次數（共 ' + all.length + ' 筆紀錄）</h4>' + D.EMO.map(e => '<div class="wx-bar"><span>' + e.icon + ' ' + e.name + '</span><i><b style="width:' + ((cnt[e.id] || 0) / max * 100) + '%;background:' + e.color + '"></b></i><em>' + (cnt[e.id] || 0) + '</em></div>').join('') +
       '<p class="small">每一種天氣都一樣珍貴，次數多寡沒有好壞。</p><div class="row"><button class="abtn" id="wxMapX">回到島上</button><button class="abtn go" id="wxMapGo">選今天的天氣</button></div>', 'sheet');
     $('wxMapX').onclick = () => { closePanel(); quest(); };
@@ -397,7 +397,7 @@
   function record() {
     return { level_id: LEVEL.id, primary_emotion: S.primary, secondary_emotions: S.secondary.slice(), body_sensations: S.body.slice(), energy_level: S.energy,
       emotion_intensity: MODE.intensity ? S.intensity : null, personal_need: S.need, self_care_action: S.care, reflection_note: [S.note.trim(), S.note2.trim()].filter(Boolean).join('｜'), mode: MODE.id,
-      task: { votes: S.votes, picks: (LEVEL.spots || []).filter(sp => sp.choice).map(sp => [sp.id, sp.choice]), tip: S.extra.tip || null, relax: S.extra.relax || null, mix: S.mix } };
+      task: { votes: S.votes, picks: SPOTS.list.filter(sp => sp.choice).map(sp => [sp.id, sp.choice]), tip: S.extra.tip || null, relax: S.extra.relax || null, mix: S.mix } };
   }
   function finish() {
     const got = [true, star2OK(), deepOK()], stars = got.filter(Boolean).length;
