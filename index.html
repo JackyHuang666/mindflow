@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-221403"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-221828"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=12"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -2333,17 +2333,25 @@
     if (st.d !== today) { st.d = today; st.n = 0; }
     gInit(p); var dsec = Math.max(0, Math.min(7200, +r.durationSec || 0));
     st.plays = (st.plays || 0) + 1; st.sec = (st.sec || 0) + dsec; st.lastAt = nowISO(); p.playSec[today] = (p.playSec[today] || 0) + dsec;
-    var mult = st.n < RW.repeat.length ? RW.repeat[st.n] : 0; st.n++;
+    // 站內關卡遊戲（r.level）：每個小關卡各自計算當天次數與個人最佳；其他遊戲仍以整款遊戲計算
+    var lvl = +r.level || 0, mult, bestOld = st.best;
+    if (lvl) { var L = st.L; if (!L || L.d !== today) L = st.L = { d: today, n: {} }; var c = L.n[lvl] || 0; mult = c < RW.repeat.length ? RW.repeat[c] : 0; L.n[lvl] = c + 1;
+      st.lb = st.lb || {}; bestOld = st.lb[lvl] != null ? st.lb[lvl] : -1; }
+    else { mult = st.n < RW.repeat.length ? RW.repeat[st.n] : 0; st.n++; }
     var max = +r.maxScore || 0, ratio = max > 0 ? (+r.score || 0) / max : (r.accuracy != null ? +r.accuracy : (r.completed ? 1 : 0));
     ratio = Math.max(0, Math.min(1, ratio || 0));
     var valid = (+r.durationSec || 0) >= RW.minSec, stars = 0;
     RW.starAt.forEach(function (a, i) { if (ratio >= a) stars = i + 1; });
     var xp = 0, coin = 0, notes = [];
+    if (r.full) {   // 這一關已經拿過 3 星：只記學習紀錄，不再給經驗值、智慧幣
+      if (window.MFQ && dsec >= (MFQ.cfg ? MFQ.cfg().minSec : RW.minSec)) MFQ.record(p, g.num, ratio * 100, dsec);
+      return { xp: 0, coin: 0, stars: stars, notes: ["已 3 星，不再計算獎勵"], ratio: ratio, full: true };
+    }
     if (r.completed) xp += RW.completeXP * mult;
     if (valid) { xp += RW.perfXP * ratio * mult; coin += RW.starCoin[stars] * mult; } else notes.push("遊玩少於 " + RW.minSec + " 秒，不計表現獎勵");
     if (r.completed && !st.cleared) { st.cleared = true; xp += RW.firstXP; coin += RW.firstCoin; notes.push("首次通關"); }
-    if (valid && st.best >= 0 && ratio > st.best + 1e-6) { xp += RW.pbXP; coin += RW.pbCoin; notes.push("突破個人最佳"); }
-    if (valid) st.best = Math.max(st.best, ratio);
+    if (valid && bestOld >= 0 && ratio > bestOld + 1e-6) { xp += RW.pbXP; coin += RW.pbCoin; notes.push("突破個人最佳"); }
+    if (valid) { st.best = Math.max(st.best, ratio); if (lvl) st.lb[lvl] = Math.max(bestOld, ratio); }
     if (window.MFQ && dsec >= (MFQ.cfg ? MFQ.cfg().minSec : RW.minSec)) MFQ.record(p, g.num, ratio * 100, dsec);   // 學習地圖：有效場次記入 11Q 評量（該遊戲的兩項主要能力）
     if (mult === 0) notes.push("今天這關已達獎勵次數");
     xp = Math.round(xp); coin = Math.round(coin);
@@ -2443,9 +2451,9 @@
     if (st > old) m[lvl] = st;
     var g = gameByNum(num), name = g ? g.name : "遊戲";
     if (gain) { p.stars += gain; p.starsEarned += gain; plog(p, 0, 0, "「" + name + "」第 " + lvl + " 關：智慧星星 +" + gain, "star", num); }
-    var out = g ? rewardResult(g, { completed: true, score: st, maxScore: 3, durationSec: d.sec != null ? +d.sec : RW.minSec }, "star") : null;
+    var out = g ? rewardResult(g, { completed: true, score: st, maxScore: 3, durationSec: d.sec != null ? +d.sec : RW.minSec, level: lvl, full: old === 3 }, "star") : null;
     saveP();
-    toast("「" + name + "」第 " + lvl + " 關完成" + (st ? "　" + "★★★".slice(0, st) : "") + (gain ? "　⭐ 智慧星星 +" + gain : "") + (out && out.xp ? "　+" + out.xp + " 經驗值" : ""));
+    toast("「" + name + "」第 " + lvl + " 關完成" + (st ? "　" + "★★★".slice(0, st) : "") + (gain ? "　⭐ 智慧星星 +" + gain : "") + (out && out.full ? "　已 3 星，不再計算獎勵" : out && out.xp ? "　+" + out.xp + " 經驗值" : ""));
     var w = starFrame(); if (w) try { w.postMessage({ type: sg.msg + "-sync", p: starStr(p, sg) }, location.origin === "null" ? "*" : location.origin); } catch (e) {}
   }
   // 情緒氣象台的紀錄寫進學院「身心紀錄」：每日心情（當天還沒打卡才填入，不覆寫）＋成長日記（有寫覺察句時）
