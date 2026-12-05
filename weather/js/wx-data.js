@@ -59,7 +59,7 @@
   Object.assign(LEVELS[0], {
     ready: true, type: 'skyWatch', spirit: 'earth',
     story: '清晨，心晴氣象島上飄來了六朵不一樣的雲。每一朵雲，都像是一種心情。',
-    goal: '走到雲朵下方觀測它們，再到觀星台的望遠鏡，選出今天心裡的天氣。',
+    goal: '走到雲朵下方觀測它們，再到氣象塔的望遠鏡，選出今天心裡的天氣。',
     question: '如果把今天的天氣預報給朋友聽，你會怎麼說？',
     extraQ: '這種天氣最近常出現嗎？通常在什麼時候？',
     star2: '觀測全部 6 種雲', task: 'clouds', need: 6,
@@ -68,7 +68,7 @@
   });
 
 
-  /* ── 篇章 A：02–09（每關不同的探索互動；最後都到觀星台的望遠鏡選今天的天氣） ── */
+  /* ── 篇章 A：02–09（每關不同的探索互動；最後都到氣象塔的望遠鏡選今天的天氣） ── */
   const E6 = 'emo6';
   Object.assign(LEVELS[1], { ready: true, type: 'pick', task: 'pick', need: 5, spirit: 'earth',
     start: { sky: '#f7cfae', fog: '#fbe6d4', sun: ['#ffd9b0', 1.0], hemi: 0.9, fx: 'none' },
@@ -140,13 +140,13 @@
     ] });
   Object.assign(LEVELS[7], { ready: true, type: 'jar', task: 'jar', need: 2, spirit: 'earth',
     story: '有時候開心裡帶著一點擔心，生氣裡藏著一點難過。心裡的天氣，常常不只一種。',
-    goal: '把最多 3 種天氣雲裝進氣象瓶，再到觀星台調出今天的混合天氣。',
+    goal: '把最多 3 種天氣雲裝進氣象瓶，再到氣象塔調出今天的混合天氣。',
     star2: '調出包含 2 種以上天氣的混合天氣', hello: '走到雲朵下面，按 🔭 就能把它裝進氣象瓶。最多可以裝 3 種。',
     question: '今天這幾種天氣同時存在時，你最想先照顧哪一種？', extraQ: '這些天氣之間，有沒有哪一種是另一種的原因？',
     clouds: { sunny: [1.7, 2.1], cloudy: [-1.9, 1.7], rainy: [-3.9, -0.3], storm: [0.3, -0.9], fog: [-0.9, -3.5], rainbow: [3.7, -0.1] } });
   Object.assign(LEVELS[8], { ready: true, type: 'memory', task: 'memory', need: 8, spirit: 'earth', chapterEnd: 'A',
     story: '走了這麼多天，島上留下了一顆顆記憶石。每一顆，都記著某一天的天氣。',
-    goal: '收集 8 顆記憶石，再到觀星台打開「我的情緒天氣圖」。',
+    goal: '收集 8 顆記憶石，再到氣象塔打開「我的情緒天氣圖」。',
     star2: '收集 8 顆記憶石', hello: '這些石頭記得你前面每一關的天氣。一起把它們找回來吧！',
     question: '看著這張天氣圖，你最常出現的是哪一種天氣？你想對它說什麼？', extraQ: '這段時間，你發現自己的天氣有什麼規律？',
     spots: [[0, 3.0], [2.3, 2.0], [3.3, 0], [1.6, -1.1], [0.1, -2.4], [-1.3, -3.7], [-3.4, 0.2], [-2.2, 2.3]].map((p, i) => ({ id: 'st' + (i + 1), kind: 'stone', x: p[0], z: p[1], level: i + 1, label: String(i + 1).padStart(2, '0') })) });
@@ -228,6 +228,84 @@
     star2: '收集 8 顆記憶石', hello: '這些石頭記得你在篇章 B 每一關的天氣和身體感受，把它們找回來吧！',
     question: '看著身體星座，你最想先照顧身體的哪個地方？', extraQ: '這段時間，你的身體最常用什麼方式提醒你？',
     spots: P8.map((p, i) => ({ id: 'sb' + (i + 1), kind: 'stone', x: p[0], z: p[1], level: 10 + i, label: String(10 + i) })) });
+
+  /* ── 篇章 C：19–27 探索情緒背後的訊息（天空之城） ── */
+  const CSKY = { sky: '#5a64a3', fog: '#8d8fc6', sun: ['#dcd8ff', 0.8], hemi: 0.9, fx: 'none' };
+  const Q8 = [[1.9, 2.8], [-1.9, 2.8], [-3.2, 0.6], [3.2, 0.6], [-2.4, -1.2], [2.4, -1.2], [-3.4, 3.2], [3.4, 3.2]];
+  const CS = { x: 0, z: 0.7 };
+  const Cc = (n, o) => Object.assign(LEVELS[n - 1], { ready: true, spirit: 'earth', start: CSKY }, o);
+  const LT = (ic, e, list) => list.map(t => ({ t, e, ic }));
+  Cc(19, { task: 'pick', need: 4, quest: '打開信雲，聽聽每一朵雲想說什麼',
+    story: '天空之城的上空，飄著幾朵帶著信封的雲。每一種情緒，都是來送訊息的信差。',
+    goal: '打開 4 朵信雲，在每封信裡選出最有共鳴的那一句話。',
+    star2: '讀完 4 朵信雲的信', hello: '歡迎來到天空之城！在這裡，情緒會寄信給你。我們一封一封打開來看。',
+    question: '如果你最近的情緒寫了一封信給你，它最想說的是什麼？', extraQ: '收到這封信之後，你想怎麼回信給它？',
+    spots: [
+      { id: 'l1', kind: 'bubble', icon: '✉️', x: Q8[0][0], z: Q8[0][1], prompt: '「雨天」雲寄來一封信，上面寫著…', opts: LT('💌', 'rainy', ['我需要被理解', '我失去了一些重要的東西', '我需要一個擁抱']) },
+      { id: 'l2', kind: 'bubble', icon: '✉️', x: Q8[1][0], z: Q8[1][1], prompt: '「雷雨」雲寄來一封信，上面寫著…', opts: LT('💌', 'storm', ['我的界線被踩到了', '我需要被聽見', '我需要先離開現場，冷靜一下']) },
+      { id: 'l3', kind: 'bubble', icon: '✉️', x: Q8[4][0], z: Q8[4][1], prompt: '「霧」雲寄來一封信，上面寫著…', opts: LT('💌', 'fog', ['我需要更多資訊', '我不想一次決定所有事', '我需要有人陪我一起看']) },
+      { id: 'l4', kind: 'bubble', icon: '✉️', x: Q8[5][0], z: Q8[5][1], prompt: '「陰天」雲寄來一封信，上面寫著…', opts: LT('💌', 'cloudy', ['我需要慢下來', '我還沒想清楚', '我有點累了，想休息'])
+    }] });
+  Cc(20, { task: 'pick', need: 4, quest: '翻開生氣卡，看看背面藏著什麼',
+    start: { sky: '#6a5a92', fog: '#9488bf', sun: ['#e6d0ff', 0.7], hemi: 0.85, fx: 'none' },
+    story: '生氣常常像一張卡片的正面，又大又紅。可是翻到背面，常常寫著別的心情。',
+    goal: '找到城裡的 4 張生氣卡，翻過來看看，生氣的背面可能藏著什麼。',
+    star2: '翻開 4 張生氣卡', hello: '生氣不是壞東西，它常常在保護更柔軟的心情。我們去翻翻看。',
+    question: '最近一次生氣時，背面藏著的是什麼心情？', extraQ: '如果把背面的心情說出來，對方會聽見什麼不一樣的東西？',
+    spots: [
+      { id: 'c1', kind: 'item', icon: '🃏', x: Q8[0][0], z: Q8[0][1], prompt: '「你怎麼又遲到了！」——生氣的背面，可能是？', opts: [{ t: '擔心你路上出事', e: 'fog', ic: '😟' }, { t: '覺得自己不被重視', e: 'rainy', ic: '💧' }, { t: '累了，沒力氣再等', e: 'cloudy', ic: '😮‍💨' }] },
+      { id: 'c2', kind: 'item', icon: '🃏', x: Q8[1][0], z: Q8[1][1], prompt: '孩子又把房間弄得一團亂——生氣的背面，可能是？', opts: [{ t: '累壞了，需要休息', e: 'cloudy', ic: '😮‍💨' }, { t: '擔心他學不會負責', e: 'fog', ic: '😟' }, { t: '覺得自己的努力都白費了', e: 'rainy', ic: '💧' }] },
+      { id: 'c3', kind: 'item', icon: '🃏', x: Q8[2][0], z: Q8[2][1], prompt: '同事搶走了你的功勞——生氣的背面，可能是？', opts: [{ t: '覺得不公平、很委屈', e: 'rainy', ic: '💧' }, { t: '擔心被主管看輕', e: 'fog', ic: '😟' }, { t: '希望自己的努力被看見', e: 'cloudy', ic: '🙋' }] },
+      { id: 'c4', kind: 'item', icon: '🃏', x: Q8[3][0], z: Q8[3][1], prompt: '家人沒問你一聲就做了決定——生氣的背面，可能是？', opts: [{ t: '覺得自己被忽略', e: 'rainy', ic: '💧' }, { t: '希望被尊重、被問問看', e: 'cloudy', ic: '🙋' }, { t: '擔心結果會不好', e: 'fog', ic: '😟' }] }
+    ] });
+  Cc(21, { task: 'game', game: 'comfort', need: 1, stationName: '雨精靈的家',
+    start: { sky: '#5f6f94', fog: '#8796b4', sun: ['#d8e4f0', 0.5], hemi: 0.85, fx: 'rain' },
+    story: '城裡有一隻雨精靈，最近一直在下雨。它不需要被修好，只是需要有人陪。',
+    goal: '到雨精靈的家，試試看幾種陪伴的方式，找到它最喜歡的那一種。',
+    star2: '試 3 種陪伴，找到它最喜歡的', hello: '悲傷的時候，比起被叫「不要哭」，更需要有人在旁邊。我們去陪陪雨精靈。',
+    question: '你難過的時候，最希望別人怎麼陪你？', extraQ: '你可以把這種陪伴，先送給自己嗎？要怎麼做？',
+    spots: [{ id: 'rain', kind: 'station', icon: '🌧️', x: CS.x, z: CS.z }] });
+  const WORRY = [{ t: '我可以做點什麼', ic: '🛠️', e: 'sunny' }, { t: '我控制不了，先放下', ic: '🍃', e: 'cloudy' }, { t: '還不確定，先觀察看看', ic: '🔭', e: 'fog' }];
+  Cc(22, { task: 'pick', need: 6, quest: '把擔心雲分類：能做點什麼，還是控制不了',
+    start: { sky: '#7d84a8', fog: '#a3a8c4', sun: ['#eeeeff', 0.65], hemi: 0.9, fx: 'none' },
+    story: '焦慮像一張還沒發生的天氣預報，一直說「明天可能會下大雨」。',
+    goal: '找到 6 朵擔心雲，把每一個擔心分類：我能做點什麼？還是控制不了？',
+    star2: '分類 6 個擔心', hello: '擔心的雲很多，不用一次全部處理。先分清楚哪些是你能做點什麼的。',
+    question: '在你分類的擔心裡，有哪一件事是你今天就能做一小步的？', extraQ: '對那些控制不了的擔心，你想對自己說什麼？',
+    spots: ['明天的報告會不會被罵？', '家人的身體健康', '下個月的帳單', '別人會怎麼看我', '週末會不會下雨', '考試或面試的結果']
+      .map((t, i) => ({ id: 'w' + i, kind: 'item', icon: '❓', x: Q8[i][0], z: Q8[i][1], prompt: '擔心：「' + t + '」', opts: WORRY, noVote: true })) });
+  Cc(23, { task: 'game', game: 'compass', need: 1, stationName: '需要羅盤',
+    story: '在天空之城的中央，有一座需要羅盤。它的指針，會指向你心裡真正想要的東西。',
+    goal: '到需要羅盤前，轉動指針，找到此刻你最需要的是什麼。',
+    star2: '用羅盤找到自己的需要', hello: '情緒背後，常常藏著一個需要。去羅盤那裡找找看。',
+    question: '羅盤指向的這個需要，你最近有照顧到它嗎？', extraQ: '誰或什麼，可以幫你滿足這個需要？',
+    spots: [{ id: 'compass', kind: 'station', icon: '🧭', x: CS.x, z: CS.z }] });
+  Cc(24, { task: 'game', game: 'skills', need: 1, stationName: '轉晴練習台',
+    start: { sky: '#4d5079', fog: '#62668c', sun: ['#c9c6ff', 0.35], hemi: 0.75, fx: 'storm' },
+    story: '天空又打雷了。這一次，你手上有幾張照顧自己的技能卡。',
+    goal: '到轉晴練習台，選 3 張技能卡實際做一做，看看天氣怎麼變。',
+    star2: '做完 3 張技能卡', hello: '轉晴不是把烏雲趕走，而是找到陪自己度過的方法。去練習台試試看。',
+    question: '哪一張技能卡最適合你？什麼時候你會想用它？', extraQ: '還有什麼是你自己發明、很有用的「轉晴技能」？',
+    spots: [{ id: 'skills', kind: 'station', icon: '🌤️', x: CS.x, z: CS.z }] });
+  Cc(25, { task: 'pick', need: 3, quest: '走到每個人旁邊，預報他和你的天氣',
+    story: '每個人頭上都有自己的天氣。有時候，我們會把別人的雷雨，當成是自己做錯了什麼。',
+    goal: '走到同事、家人、朋友的身邊，猜猜他們今天的天氣，也看看和他們在一起時自己的天氣。',
+    star2: '完成 3 個人的天氣預報', hello: '別人的天氣，不一定是因為你。我們來練習分清楚。',
+    question: '有沒有一個人的天氣，常常影響你的天氣？', extraQ: '下次他是雷雨時，你可以怎麼照顧自己的天氣？',
+    spots: [['👔', '同事'], ['👨‍👩‍👧', '家人'], ['🧑‍🤝‍🧑', '朋友']].map((a, i) => ({ id: 'pp' + i, kind: 'post', icon: a[0], x: Q8[[0, 1, 4][i]][0], z: Q8[[0, 1, 4][i]][1], prompt: a[1], pair: true })) });
+  Cc(26, { task: 'game', game: 'rx', need: 1, stationName: '晴天藥草櫃',
+    start: { sky: '#8fb5e0', fog: '#c6d8f0', sun: ['#fff3d6', 1.1], hemi: 1.0, fx: 'none' },
+    story: '天空之城的藥草櫃裡，收著很多照顧自己的小方法。今天，要替自己開一張處方。',
+    goal: '到晴天藥草櫃，從抽屜裡挑 3 個照顧自己的方法，開出你的晴天處方籤。',
+    star2: '開出一張晴天處方籤', hello: '每個人的晴天處方都不一樣。挑你真的做得到的就好。',
+    question: '這張處方裡，你最想先試哪一個？打算什麼時候做？', extraQ: '如果有人陪你一起做，你會想找誰？',
+    spots: [{ id: 'rx', kind: 'station', icon: '🌿', x: CS.x, z: CS.z }] });
+  Cc(27, { task: 'memory', need: 8, chapterEnd: 'C',
+    story: '旅程走到了最後。訊息塔的頂端亮起光，記憶石從城裡各處浮了出來。',
+    goal: '收集 8 顆記憶石，再到訊息塔打開「我的生命氣象報告」，播報你這段旅程的天氣。',
+    star2: '收集 8 顆記憶石', hello: '這是最後一關了！把篇章 C 的記憶石找回來，我們一起看看整段旅程。',
+    question: '回頭看這整段旅程，你最想對自己說什麼？', extraQ: '接下來的日子，你想怎麼繼續照顧自己的天氣？',
+    spots: Q8.map((p, i) => ({ id: 'sc' + (i + 1), kind: 'stone', x: p[0], z: p[1], level: 19 + i, label: String(19 + i) })) });
   root.WXD_READY = true;
 
   root.WXD = { EMO, START_SKY, BODY, NEEDS, CARES, MODES, SPIRITS, CHAPTERS, LEVELS, emo: id => EMO.find(e => e.id === id), body: id => BODY.find(b => b.id === id) };

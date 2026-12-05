@@ -139,3 +139,22 @@ body.wx-menu { margin: 0; min-height: 100vh; background: radial-gradient(1000px 
 .wx-const p { margin: 3px 0; color: #ffe08a; }
 .wx-arrive { margin: -4px 0 8px; padding: 8px 12px; border-radius: 12px; background: linear-gradient(90deg, rgba(127,224,204,.25), rgba(127,224,204,0)); color: #bff5ea; font-size: 15px; }
 .wx-arrive b { color: #fff; margin-left: 4px; font-size: 17px; }
+
+/* 篇章 C：雨精靈、需要羅盤、技能卡、處方籤、生命氣象報告 */
+.wx-rain { display: grid; justify-items: center; gap: 2px; margin: 8px 0; } .wx-rain span { font-size: 70px; line-height: 1; } .wx-rain i { font-style: normal; font-size: 20px; letter-spacing: 4px; min-height: 24px; } .wx-rain b { font-size: 16px; }
+.wx-opt.on { border-color: #7fe0cc; background: rgba(127,224,204,.15); }
+.wx-compass { display: grid; place-items: center; margin: 14px 0 6px; }
+.wx-compass .dial { position: relative; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.08), rgba(255,255,255,.02) 70%); border: 2px solid rgba(201,168,92,.6); }
+.wx-compass .nd { position: absolute; left: 50%; top: 50%; margin: -17px 0 0 -44px; width: 88px; height: 34px; border-radius: 99px; border: 1px solid rgba(255,255,255,.2); background: rgba(16,30,58,.9); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.wx-compass .nd.on { background: #c9a85c; color: #2a1e05; font-weight: 700; border-color: #ffe08a; }
+.wx-compass .needle { position: absolute; left: 50%; top: 50%; width: 6px; height: 92px; margin: -92px 0 0 -3px; border-radius: 3px; background: linear-gradient(#ff6b6b, #ffd34d); transform-origin: 50% 100%; transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
+.wx-compass .hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 30px; }
+@media (max-width: 420px) { .wx-compass .dial { transform: scale(.86); } }
+.wx-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+.wx-card2 { position: relative; display: grid; justify-items: center; gap: 4px; padding: 14px 6px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.2); background: linear-gradient(160deg, rgba(183,166,255,.18), rgba(127,224,204,.1)); color: inherit; font: inherit; cursor: pointer; }
+.wx-card2 span { font-size: 32px; } .wx-card2 b { font-size: 14px; } .wx-card2.on { border-color: #ffd34d; } .wx-card2 u { position: absolute; top: 4px; right: 8px; text-decoration: none; color: #ffd34d; }
+.wx-rx { margin: 12px 0 0; padding: 14px 16px; border-radius: 12px; background: #fdf6e3; color: #4a3a20; font-family: "Noto Serif TC", serif; box-shadow: inset 0 0 0 2px #e6d3a3; }
+.wx-rx b { display: block; margin-bottom: 4px; } .wx-rx p { margin: 2px 0; } .wx-rx small { color: #8a7348; }
+.wx-report { margin: 8px 0 12px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, rgba(183,166,255,.2), rgba(255,211,77,.12)); border: 1px solid rgba(255,211,77,.4); }
+.wx-report p { margin: 4px 0; } .wx-report b { color: #ffe08a; }
+.wx-sky.sm .wx-cl { padding: 8px 2px 6px; } .wx-sky.sm .wx-cl span { font-size: 28px; } .wx-sky.sm .wx-cl b { font-size: 13px; }
