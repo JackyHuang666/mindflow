@@ -4,7 +4,8 @@
  * 用法：https://jackyhuang666.github.io/mindflow/world/?perf=1            （可再加 &q=low|mid|high|ultra 比較畫質）
  * 面板：左下角。
  *   FPS／幀時間：用獨立的 requestAnimationFrame 量到的實際畫面更新間隔。
- *   Calls／三角面：每幀所有 renderer.render() 的加總（陰影 pass、後製 pass 都算在內）。
+ *   Calls／三角面：每幀所有 renderer.render() 的加總（主畫面＋後製 pass；three r128 會在陰影 pass 之後才歸零，所以不含陰影）。
+ *   陰影 pass：另外單獨統計（shadowCalls／shadowTris／shadowCpuMs），實際每幀總負擔 = 主畫面 + 陰影。
  *   CPU 繪製：每幀所有 renderer.render() 呼叫的 JS 提交時間（不含 GPU 實際執行時間）。
  *   貼圖估算：長寬 × 4 × mip（1.33）的 GPU 記憶體估算，不含 RenderTarget、壓縮貼圖會偏高。
  * 按鈕：
@@ -214,8 +215,8 @@
       if (mini) { txt.textContent = line1 + warn; return; }
       var L = [line1 + warn,
         "低1% " + s.lowFps1pct + "FPS  >33ms:" + s.framesOver33ms + "/" + s.frames,
-        "Calls " + s.callsPerFrame + "  三角面 " + fmt(s.trisPerFrame) + "  CPU繪製 " + s.cpuRenderMs + "ms",
-        "陰影 pass：" + s.shadowCalls + " calls / " + fmt(s.shadowTris) + " 面（占 " + (s.trisPerFrame ? Math.round(100 * s.shadowTris / s.trisPerFrame) : 0) + "%）  CPU " + s.shadowCpuMs + "ms",
+        "主畫面 Calls " + s.callsPerFrame + "  三角面 " + fmt(s.trisPerFrame) + "  CPU繪製 " + s.cpuRenderMs + "ms",
+        "陰影 pass（另計）：" + s.shadowCalls + " calls / " + fmt(s.shadowTris) + " 面（隔幀時為平均）  CPU " + s.shadowCpuMs + "ms",
         "畫質 " + e.quality + "  PR " + e.pixelRatio + "  畫布 " + e.canvas[0] + "×" + e.canvas[1] + (e.post ? "  後製" : "")];
       if (lastScan) L.push("Mesh " + lastScan.meshes + "(見" + lastScan.visibleMeshes + ")  實例 " + lastScan.instancedMeshes + "/" + fmt(lastScan.instanceTotal) + "  光 " + Object.keys(lastScan.lights).map(function (k) { return k.replace("Light", "") + lastScan.lights[k]; }).join(" "),
         "靜態 " + lastScan.staticMeshes + "塊 頂點 " + (lastScan.staticVerts == null ? "?" : fmt(lastScan.staticVerts)) + (lastScan.indexed ? " 索引" : " 非索引") + "  陰影 " + lastScan.shadowCasters + "個/" + lastScan.shadowMapSize + "  免裁切 " + lastScan.frustumCulledOff + "  Sprite " + lastScan.sprites,
