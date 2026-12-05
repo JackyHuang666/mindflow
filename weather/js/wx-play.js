@@ -526,5 +526,5 @@
   if (AI.length) { player.object.visible = false; applyChar(() => { player.object.visible = true; start(); }); } else start();
   controls(false);
   requestAnimationFrame(frame);
-  window.__wx = { S, isle, player, C, REC, get ready() { return ready; }, observe, telescope, finish };
+  window.__wx = { S, isle, SPOTS, star2OK, progress, player, C, REC, get ready() { return ready; }, observe, telescope, finish };
 })();
