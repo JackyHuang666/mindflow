@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-230326"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-231541"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=12"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -250,6 +250,7 @@
   .g-url a{color:#9fd0ff}
   .g-status{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .g-meta{font-size:12px;color:var(--muted)}
+  .g-en{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px;font-size:13px;color:#ffe7a6}.g-en .rw-in{width:76px}.g-en small{color:var(--muted);font-size:11.5px}
   .g-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
   .chip{display:inline-block;padding:2px 9px;border-radius:999px;font:600 12px/1.5 var(--fun);letter-spacing:.02em}
   .chip.on{background:#2f9e63}.chip.off{background:rgba(255,255,255,.18)}.chip.lock{background:#9b2430}.chip.warn{background:#c47a12}
@@ -1975,10 +1976,19 @@
         '<div class="g-url">' + (g.url ? '<a href="' + esc(g.url) + '" target="_blank" rel="noopener">' + esc(g.url.replace(/^https:\/\//, "")) + "</a>" : '<span class="muted">尚未設定遊戲網址</span>') + "</div>" +
         '<div class="g-status">' + stHtml + "</div>" +
         '<div class="g-meta">' + meta + "</div>" +
+        (sup ? '<label class="g-en">⚡ 能量消耗<input type="number" class="rw-in" data-gen="' + g.num + '" value="' + enCost(g.num) + '" min="0" max="9999" step="1"><small>' + (STAR_GAMES[g.num] ? "每挑戰一關（3 星免費）" : "每次開始遊戲") + "</small></label>" : "") +
         (isUser(a) ? "" : '<div class="g-meta">已授權：' + (names.length ? esc(names.join("、")) : "—") + "</div>") +
         '<div class="g-btns">' + btns + "</div></div></article>";
     }).join("") + "</div>";
   }
+  authEl.addEventListener("change", function (e) {   // GM：每款遊戲各自的能量消耗值
+    var t = e.target.closest("[data-gen]"); if (!t) return; var a = me(); if (!isSuper(a)) return;
+    var n = +t.dataset.gen, g = gameByNum(n), x = Math.round(parseFloat(t.value)); if (!g) return;
+    if (!isFinite(x) || x < 0 || x > 9999) { t.value = enCost(n); return toast("能量消耗請輸入 0～9999 的整數。"); }
+    var old = enCost(n); if (x === old) { t.value = x; return; }
+    g.en = x; g.updatedAt = nowISO(); log("調整能量消耗", n, g.name + "：" + old + " → " + x); saveDB(); t.value = x;
+    toast("「" + g.name + "」能量消耗已改為 " + x + "，玩家立即生效。");
+  });
   function grantSummary(t) {
     var g = grantOf(t.id); if (!g) return "未授權";
     var s = g.mode === "all" ? "全部遊戲" : g.mode === "category" ? g.cats.map(function (c) { return catById(c).zh; }).join("、") : g.games.length + " 款指定遊戲";
@@ -2245,7 +2255,6 @@
     pbXP: 20, pbCoin: 100,                       // 突破個人最佳
     repeat: [1, 0.5, 0.2],                       // 同一關一天：第 1／2／3 次的倍率，之後不給獎勵
     minSec: 30,                                  // 少於 30 秒不給表現獎勵
-    en_1: 80, en_2: 50, en_3: 100, en_def: 50,   // 每關消耗的能量：迷宮尋寶、記憶星球、情緒氣象台，其他遊戲每次開始
     checkXP: 20, checkStreakXP: 5, checkStreakMax: 30, checkCoin: 20,
     qCheckCoin: 50, qFeedLove: 15, qGameXP: 80   // 今日任務完成後按「領取」的獎勵
   };
@@ -2395,16 +2404,19 @@
     var MX = enMax(p);
     enBar.style.width = Math.min(100, e.v / MX * 100).toFixed(1) + "%";
     enTxt.textContent = fmt(e.v) + " / " + fmt(MX);
-    enEl.classList.toggle("low", e.v < Math.min(RW.en_1, RW.en_2, RW.en_3, RW.en_def));
+    enEl.classList.toggle("low", e.v < enMin());
     var tip = e.v >= MX ? "能量已滿" : "下一次 +" + EN.gain + "：" + fmtWait(energyWait(e, e.v + 1)) + "後";
-    enEl.title = "能量 " + e.v + " / " + MX + "（" + tip + "；每關消耗：迷宮 " + RW.en_1 + "、記憶 " + RW.en_2 + "、氣象 " + RW.en_3 + "、其他 " + RW.en_def + "）";
+    enEl.title = "能量 " + e.v + " / " + MX + "（" + tip + "；每款遊戲消耗的能量不同，開始遊戲前的卡片會顯示）";
     enEl.setAttribute("aria-label", enEl.title);
     if (pulse) { enEl.classList.remove("pulse"); void enEl.offsetWidth; enEl.classList.add("pulse"); }
   }
   // 嘗試扣一次能量。free：這次免費（例如已經 3 星的關卡）。回傳 { ok, free, v, msg }
-  function enCost(num) { var v = RW["en_" + num]; return typeof v === "number" && v >= 0 ? v : RW.en_def; }   // 這款遊戲每關（每次開始）消耗的能量，GM 可在「獎勵平衡」調整
+  // 每款遊戲每關（站內關卡遊戲）或每次開始（其他遊戲）消耗的能量：存在遊戲資料 g.en，GM 在「遊戲管理中心」每款遊戲各自設定；沒設定時用預設值
+  var EN_DEF = { 1: 80, 2: 50, 3: 100 }, EN_DEF_OTHER = 50;
+  function enCost(num) { var g = gameByNum(num); if (g && typeof g.en === "number" && g.en >= 0) return g.en; return EN_DEF[num] != null ? EN_DEF[num] : EN_DEF_OTHER; }
+  function enMin() { var m = EN_DEF_OTHER; (DB.games || []).forEach(function (g) { if (g.url) m = Math.min(m, enCost(g.num)); }); return m; }
   function energyTry(label, free, cost) {
-    var p = curP(), e = energyOf(p), r, C = cost == null ? RW.en_def : cost;
+    var p = curP(), e = energyOf(p), r, C = cost == null ? EN_DEF_OTHER : cost;
     if (testMode()) r = { ok: true, free: true, msg: "測試模式：不消耗能量" };
     else if (free) r = { ok: true, free: true, msg: "⭐ 已拿到 3 星，重玩不消耗能量" };
     else if (e.v < C) r = { ok: false, msg: "⚡ 能量不足：目前 " + e.v + "，挑戰一次需要 " + C + "。約 " + fmtWait(energyWait(e, C)) + "後就能再挑戰（約每 " + (Math.round(enEvery(p) / 6000) / 10) + " 分鐘 +" + EN.gain + "）。已經 3 星的關卡可以免費重玩。" };
@@ -3488,7 +3500,6 @@
       ["firstXP", "首次通關經驗值"], ["firstCoin", "首次通關智慧幣"], ["pbXP", "突破個人最佳經驗值"], ["pbCoin", "突破個人最佳智慧幣"], ["minSec", "表現獎勵的最短遊玩秒數"]]],
     ["📅 每日簽到", [["checkXP", "簽到經驗值"], ["checkCoin", "簽到智慧幣"], ["checkStreakXP", "連續簽到每天多加的經驗值"], ["checkStreakMax", "連續簽到加成的上限（經驗值）"]]],
     ["📋 今日任務", [["qCheckCoin", "任務「完成每日簽到」領取的智慧幣"], ["qFeedLove", "任務「餵養寵物一次」領取的寵物親密度"], ["qGameXP", "任務「進行一場遊戲」領取的經驗值"]]],
-    ["⚡ 能量消耗（每玩一關；已 3 星的關卡免費）", [["en_1", "01 迷宮尋寶（每關）"], ["en_2", "02 記憶星球（每關）"], ["en_3", "03 情緒氣象台（每關）"], ["en_def", "其他遊戲（每按一次開始遊戲）"]]],
     ["⬆️ 角色升級", [["lvBase", "升級所需經驗值：基本值"], ["lvStep", "升級所需經驗值：每級增加"]]],
     ["🐾 寵物養成", [["feedCap", "每隻寵物每天可餵食次數"], ["adoptLv", "領養下一隻需要的寵物等級"], ["foodLoveX", "食物親密度倍率"], ["foodPriceX", "食物價格倍率"]]]
   ];
