@@ -13,10 +13,10 @@
 
   // ---- 測試開關（v116）：用來一項一項排除閃退原因，不改變預設畫面 ----
   //   ?x=nointro,nopet,notod,no3d（也可以單獨寫 ?nointro=1）
-  //   nointro：不播序章　nopet：寵物用平面圖、不載入 three.js　notod：只載白天底圖　no3d：主畫面不用 3D（靜態圖）
+  //   nomusic：不播背景音樂　nointro：不播序章　nopet：寵物用平面圖、不載入 three.js　notod：只載白天底圖　no3d：主畫面不用 3D（靜態圖）
   //   有開關時：這次使用忽略已存的省電保護等級、不升降級，閃退紀錄會標上開關名稱；畫面上方顯示已開啟幾秒
   var XF = (function () {
-    var q = location.search || "", o = {}, names = [], m = /[?&]x=([a-z0-9,]+)/i.exec(q), ALL = ["nointro", "nopet", "notod", "no3d"];
+    var q = location.search || "", o = {}, names = [], m = /[?&]x=([a-z0-9,]+)/i.exec(q), ALL = ["nointro", "nopet", "notod", "no3d", "nomusic"];
     (m ? m[1].split(",") : []).forEach(function (k) { if (ALL.indexOf(k) >= 0) o[k] = 1; });
     ALL.forEach(function (k) { if (new RegExp("[?&]" + k + "=1(&|$)").test(q)) o[k] = 1; });
     ALL.forEach(function (k) { if (o[k]) names.push(k); });
