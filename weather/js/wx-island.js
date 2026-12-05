@@ -394,17 +394,6 @@
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
       scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.35, color: 0xffffff, transparent: true, opacity: 0.85, fog: false })));
 
-      /* 遠方的小浮島 */
-      [[-13, 3, -10, 1.3], [12, 4.5, -12, 1.0], [-10, 1, 9, 0.9], [14, 2, 6, 0.8]].forEach(([x, y, z, s]) => {
-        const I = new THREE.Group(); I.position.set(x, y, z); I.scale.setScalar(s); g.add(I);
-        const c = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.6, 7), cliffM); c.rotation.x = Math.PI; c.position.y = -1.3; I.add(c);
-        const top = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.2, 14), clay('#79b467')); I.add(top);
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 0.8, 12), wallM); b.position.y = 0.5; I.add(b);
-        const d = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), domeM); d.position.y = 0.9; I.add(d);
-        bobs.push({ o: I, y, a: 0.25, ph: x });
-      });
-      /* 天燈 */
-      for (let i = 0; i < (phone ? 5 : 9); i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.22), new THREE.MeshStandardMaterial({ color: lin('#ffd38a'), emissive: lin('#ff9a3c'), emissiveIntensity: 1.0 })); l.userData = { a: rnd() * 6.283, r: 6.5 + rnd() * 4, y: 1 + rnd() * 4, sp: 0.03 + rnd() * 0.04 }; g.add(l); lanterns.push(l); }
       /* 路燈 */
       [[-0.8, 3.4], [0.8, 3.4], [-0.8, 1.6], [0.8, 1.6], [-1.9, -0.4], [1.9, -0.4]].forEach(([x, z]) => {
         const L = new THREE.Group(); L.position.set(x, 0, z); g.add(L);
