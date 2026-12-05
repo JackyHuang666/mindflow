@@ -43,12 +43,10 @@
     css();
     var v = vendor(), list = v ? [v] : ["amd", "intel", "nvidia"];
     var safe = window.MF_SAFE || 0, lite = !!window.MF_LITE;
-    var mode = safe >= 4 ? "靜態畫面（沒有 3D）" : "輕量 3D（少了雲霧、光暈等特效）";
-    var why = window.MF_LITE_REASON === "amd-old"
-      ? "這台電腦的顯示卡驅動版本比較舊，完整的 3D 特效可能會讓電腦當機，所以先用" + mode + "。"
-      : "這台電腦之前開啟 3D 時停止回應，所以先用" + mode + "。";
+    var why = safe >= 4 ? "這台電腦之前開啟 3D 時停止回應，所以先用靜態畫面（沒有 3D）。"
+      : "這台電腦的顯示卡驅動版本比較舊，3D 學院全景等 3D 功能可能會讓電腦當機。";
     var box = document.createElement("div"); box.id = "drvg"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "更新顯示卡驅動");
-    box.innerHTML = '<div class="drvg-card"><h3>🛠️ 更新顯示卡驅動，就能玩完整 3D</h3>' +
+    box.innerHTML = '<div class="drvg-card"><h3>🛠️ 更新顯示卡驅動，3D 玩得更順</h3>' +
       '<p class="why">' + esc(why) + "大多數情況，<b>免費更新顯示卡驅動</b>就能解決，不用換電腦。</p>" +
       "<ol><li>先存好手上的工作，筆電接上電源。</li>" +
       "<li>打開下方的<b>官方免費下載頁</b>，下載並執行安裝程式（安裝時螢幕閃黑是正常的）。</li>" +
@@ -68,7 +66,7 @@
     if (window.MFDiag) MFDiag.crumb("顯示驅動更新指引");
   }
   function hidden() { try { return !!localStorage.getItem(HIDE_KEY); } catch (e) { return false; } }
-  function needed() { return !!window.MF_LITE || (window.MF_SAFE || 0) >= 3; }
+  function needed() { return window.MF_LITE_REASON === "amd-old" || (window.MF_SAFE || 0) >= 4; }   // v137：主畫面大家都用簡單繪製，只在舊驅動或完全不能用 3D 時提醒
   // 自動跳出一次：等序章、登入畫面都關掉，而且這次使用還沒跳過
   function autoShow() {
     if (!needed() || hidden()) return;

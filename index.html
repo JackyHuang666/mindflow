@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-040256"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-041031"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=8"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -1235,7 +1235,7 @@
 <script src="q11/q11.js?v=2"></script>
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=12">
 <script src="wardrobe/wardrobe.js?v=12"></script>
-<script src="drvguide.js?v=2"></script>
+<script src="drvguide.js?v=3"></script>
 <script>
 (function () {
   "use strict";
@@ -1558,7 +1558,7 @@
   var VILLAGE_SCENE = { earth: "gate", water: "mind", fire: "mentor", wind: "chess", light: "life", hall: "hallin" };
   function padArr(arr, n, filler) { var o = arr.slice(0, n); while (o.length < n) o.push(filler); return o; }
   var SCENES = {
-    main: { id: "main", src: MAIN_SRC, main: 1, title: ["SWT MindFlow", "身心智慧學院", "覺察・成長・創造・共好"],
+    main: { id: "main", src: window.MF_TEST === "main" ? MAIN_SRC : "scenes/main_day.jpg", main: 1, title: ["SWT MindFlow", "身心智慧學院", "覺察・成長・創造・共好"],
       items: AREAS, lamps: LAMPS, settle: SETTLE,
       pulse: [[640, 258, 32], [640, 408, 26]], petal: [[860, 400, 1280, 720], [0, 610, 1280, 720]], center: [640, 340, 330, 270] },
     gate: { id: "gate", src: "scenes/gate.jpg", main: 0, title: ["養生村・地學院", "覺察之門", "認識自己・建立專注"],
@@ -5556,9 +5556,14 @@
   window.MF_TIER = TIER;
   // SCENE_VER：換過圖的場景加版本號，讓玩家的瀏覽器重新下載（v125：主畫面移除背包客人物）
   var SCENE_VER = { main: 2 };
+  // v137：主畫面改用白天／黃昏／夜晚三張底圖（2500×900 全景），依時段切換；只用簡單著色器繪製（霧氣、雲層、光暈、夜晚燈光、後製都取消）
+  //   底圖在 1280×720 座標裡的位置（對齊六個村莊路牌）：x −269、y 53、寬 1835、高 661。?test=main 可切回舊版完整特效比較
+  var MAIN_NEW = window.MF_TEST !== "main", MAIN_RECT = [-269, 53, 1835, 661], NO_RECT = [0, 0, IMG_W, IMG_H];
+  var MAIN_TOD = [{ id: "main_dusk", src: "scenes/main_dusk.jpg", main: 1 }, { id: "main_night", src: "scenes/main_night.jpg", main: 1 }];
+  function mainTodSrc() { var t = [0, 0]; try { t = targetTime(); } catch (e) {} return t[1] > 0.5 ? MAIN_TOD[1].src : t[0] > 0.5 ? MAIN_TOD[0].src : SCENES.main.src; }
   function srcFor(sc) { var s = sc.src || ""; s = TIER !== "desktop" && /^scenes\/[a-z]+\.jpg$/.test(s) ? s.replace(/\.jpg$/, "_m.jpg") : s; return SCENE_VER[sc.id] ? s + "?v=" + SCENE_VER[sc.id] : s; }
   // 3D 畫面正常顯示時把 CSS 背景圖拿掉（不然瀏覽器會再多解壓一份大圖一直留在記憶體）；3D 不能用時才放回來
-  function stageBg(on) { document.getElementById("stage").style.backgroundImage = on ? 'url("' + srcFor(scene) + '")' : "none"; }
+  function stageBg(on) { document.getElementById("stage").style.backgroundImage = on ? 'url("' + (scene.main && MAIN_NEW ? mainTodSrc() : srcFor(scene)) + '")' : "none"; }
   stageBg(true);
   // 無 3D 安全模式（v129）：上次一打開就當機（顯示卡卡死）或網址 ?safe=1 時，完全不建立 3D，改用靜態畫面
   // 輕量 3D（v131）：只用一個簡單的著色器畫場景圖（保留鏡頭、村莊路牌、時段色調），不編譯霧氣、光暈、後製等複雜著色器
@@ -5583,6 +5588,7 @@
   }
   if (/AMD Radeon(?:\(TM\))? Graphics/i.test(GPU_NAME) && amdOldDriver(GPU_NAME) && window.MF_TEST !== "main") { LITE = true; window.MF_LITE_REASON = window.MF_LITE_REASON || "amd-old"; }
   window.MF_LITE = LITE;
+  LITE = MAIN_NEW;   // v137：所有裝置都用簡單著色器（?test=main 才用舊版完整特效）
   if (!gl) return fallback("<b>這個瀏覽器的 3D 繪圖（WebGL）目前無法使用</b>，先以靜態畫面顯示。<br>請到瀏覽器設定開啟「使用圖形加速／硬體加速」後重新開啟，或改用最新版 Chrome、Edge。");
 
   var NOISE = [
@@ -5922,15 +5928,17 @@
     return { p: pr, u: u };
   }
   var P = {};
-  var LITE_F = "precision highp float; uniform sampler2D uImg; uniform float uDusk, uNight, uBright, uContrast, uSat; varying vec2 vImg; varying vec3 vDir; const vec2 IMG = vec2(1280.0, 720.0);" +
-    "void main(){ vec2 p = vImg; bool o = p.x < 0.0 || p.y < 0.0 || p.x > IMG.x || p.y > IMG.y;" +
-    " vec2 m = clamp(vec2(p.x < 0.0 ? -p.x : (p.x > IMG.x ? 2.0 * IMG.x - p.x : p.x), p.y < 0.0 ? -p.y : (p.y > IMG.y ? 2.0 * IMG.y - p.y : p.y)), vec2(0.0), IMG);" +
-    " vec3 c = o ? texture2D(uImg, m / IMG, 4.0).rgb * 0.9 + 0.08 : texture2D(uImg, m / IMG).rgb;" +
-    " c = mix(c, c * vec3(1.06, 0.9, 0.78), uDusk * 0.45); c = mix(c, c * vec3(0.36, 0.42, 0.7), uNight * 0.8);" +
+  var LITE_F = "precision highp float; uniform sampler2D uImg, uImg1, uImg2; uniform float uDusk, uNight, uBright, uContrast, uSat, uMulti; uniform vec4 uRect; varying vec2 vImg; varying vec3 vDir;" +
+    "void main(){ vec2 S = uRect.zw, p = vImg - uRect.xy; bool o = p.x < 0.0 || p.y < 0.0 || p.x > S.x || p.y > S.y;" +
+    " vec2 m = clamp(vec2(p.x < 0.0 ? -p.x : (p.x > S.x ? 2.0 * S.x - p.x : p.x), p.y < 0.0 ? -p.y : (p.y > S.y ? 2.0 * S.y - p.y : p.y)), vec2(0.0), S), uv = m / S;" +
+    " float bs = o ? 4.0 - 2.5 * uMulti : 0.0;" +
+    " vec3 c0 = texture2D(uImg, uv, bs).rgb, c1 = texture2D(uImg1, uv, bs).rgb, c2 = texture2D(uImg2, uv, bs).rgb;" +
+    " vec3 t = mix(c0, c0 * vec3(1.06, 0.9, 0.78), uDusk * 0.45); t = mix(t, t * vec3(0.36, 0.42, 0.7), uNight * 0.8);" +
+    " vec3 c = mix(t, mix(mix(c0, c1, uDusk), c2, uNight), uMulti); if (o) c = mix(c * 0.9 + 0.08, c * 0.96, uMulti);" +
     " c *= uBright; c = (c - 0.5) * uContrast + 0.5; float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, uSat);" +
     " gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }";
   function makeProgs() {
-    if (LITE) { P.lite = program(MAIN_V, LITE_F, ["uMVP", "uImg", "uDusk", "uNight", "uBright", "uContrast", "uSat"]); return; }
+    if (LITE) { P.lite = program(MAIN_V, LITE_F, ["uMVP", "uImg", "uImg1", "uImg2", "uMulti", "uRect", "uDusk", "uNight", "uBright", "uContrast", "uSat"]); return; }
     P.fog = program(FULL_V, FOG_F, ["uTime", "uDusk", "uNight", "uYaw", "uFQ", "uHalf", "uF", "uR", "uU", "uTh", "uAspect"]);
     P.main = program(MAIN_V, MAIN_F, ["uTime", "uDusk", "uNight", "uMVP", "uImg", "uTexel", "uHalo", "uSpark", "uWater", "uLife", "uRays", "uSun", "uLamp", "uLampC", "uSettle", "uMain", "uPulse", "uPetal", "uCenter", "uYaw", "uFQ", "uFow", "uReveal"]);
     P.bird = program(BIRD_V, BIRD_F, ["uMVP", "uBird", "uNight", "uDusk"]);
@@ -6036,8 +6044,8 @@
       mainPosBuf = buffer(new Float32Array(mainPos)); mainImgBuf = buffer(new Float32Array(mainImg));
       birdTex = texFrom(birdCv, false); birdBuf = gl.createBuffer(); birdUvBuf = gl.createBuffer(); birdABuf = gl.createBuffer();
       enabledAttribs = []; RT.scene = RT.a = RT.b = null; resize();
-      Object.keys(SCENES).forEach(function (k) { SCENES[k].tex = null; });
-      glLost = false;
+      Object.keys(SCENES).forEach(function (k) { SCENES[k].tex = null; }); MAIN_TOD.forEach(function (sc) { sc.tex = null; });
+      glLost = false; loadTod();
       if (!released) loadSceneTex(scene, function (ok) { if (ok && !glLost) { canvas.classList.add("live"); setTimeout(function () { if (canvas.classList.contains("live")) stageBg(false); }, 800); } });
       if (window.MFDiag) MFDiag.crumb("3D 畫面已恢復");
     } catch (e) { console.warn("rebuildGL", e); location.reload(); }
@@ -6046,12 +6054,15 @@
   window.__mfSceneRelease = function () {
     if (released) return; released = true; if (glLost) return;
     Object.keys(SCENES).forEach(function (k) { var sc = SCENES[k]; if (sc.tex) { gl.deleteTexture(sc.tex); sc.tex = null; } });
+    MAIN_TOD.forEach(function (sc) { if (sc.tex) { gl.deleteTexture(sc.tex); sc.tex = null; } });
   };
   window.__mfSceneRestore = function () {
     if (!released) return; released = false; if (glLost) return;
     loadSceneTex(scene, function (ok) { if (!ok && !glLost) { stageBg(true); toast("場景載入失敗，請檢查網路後再試一次。"); } });
+    loadTod();
   };
-  loadSceneTex(SCENES.main, function (ok) { if (!ok) fallback("場景圖載入失敗，請檢查網路後重新整理頁面。"); });
+  loadSceneTex(SCENES.main, function (ok) { if (!ok) fallback("場景圖載入失敗，請檢查網路後重新整理頁面。"); else loadTod(); });
+  function loadTod() { if (MAIN_NEW && !released && !glLost) MAIN_TOD.forEach(function (sc) { loadSceneTex(sc); }); }
 
   var birdCv = document.createElement("canvas"); birdCv.width = 128; birdCv.height = 64;
   (function () {
@@ -6565,7 +6576,7 @@
     if (!sp) { sp = document.createElement("div"); sp.id = "g-safe"; sp.className = "qwarn"; document.getElementById("g-qhint").insertAdjacentElement("afterend", sp); }
     sp.hidden = !lv && !window.MF_LITE;
     if (!lv && window.MF_LITE) {   // 舊版 AMD 驅動自動用輕量 3D（v135）
-      sp.innerHTML = "<b>🛠️ 這台電腦使用輕量 3D</b><p>顯示卡驅動版本比較舊，完整的 3D 特效可能會讓電腦當機，所以主畫面少了雲霧、光暈等特效。免費更新顯示卡驅動後就能恢復。</p><div class=\"qwarn-b\"><button type=\"button\" id=\"g-drv\">更新驅動教學</button></div>";
+      sp.innerHTML = "<b>🛠️ 建議更新顯示卡驅動</b><p>顯示卡驅動版本比較舊，3D 學院全景等 3D 功能可能會讓電腦當機。免費更新顯示卡驅動後就能放心使用。</p><div class=\"qwarn-b\"><button type=\"button\" id=\"g-drv\">更新驅動教學</button></div>";
       sp.querySelector("#g-drv").onclick = function () { if (window.MFDriverGuide) MFDriverGuide.open(); };
     } else if (lv) {
       sp.innerHTML = "<b>🛡️ 省電保護中（第 " + lv + " 級）</b><p>這台裝置剛剛發生畫面突然關閉，所以暫時把畫質降到「" + Q_NAME[effQ()] + "」" + (lv >= 2 ? "，寵物改用平面圖" : "") + (lv === 3 ? "，主畫面改用輕量 3D" : "") + (lv >= 4 ? "，主畫面改用靜態畫面" : "") +
@@ -6723,7 +6734,11 @@
       gl.clearColor(0.81, 0.88, 0.95, 1); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(P.lite.p); var lu = P.lite.u;
       gl.uniformMatrix4fv(lu.uMVP, false, new Float32Array(VP));
+      var multi = scene.main && MAIN_NEW ? 1 : 0;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.tex); gl.uniform1i(lu.uImg, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, multi && MAIN_TOD[0].tex || scene.tex); gl.uniform1i(lu.uImg1, 1);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, multi && MAIN_TOD[1].tex || scene.tex); gl.uniform1i(lu.uImg2, 2); gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1f(lu.uMulti, multi); gl.uniform4fv(lu.uRect, multi ? MAIN_RECT : NO_RECT);
       gl.uniform1f(lu.uDusk, dusk); gl.uniform1f(lu.uNight, night);
       gl.uniform1f(lu.uBright, gfx.bright / 100); gl.uniform1f(lu.uContrast, gfx.contrast / 100); gl.uniform1f(lu.uSat, gfx.sat / 100);
       attrib(P.lite.p, "aPos", mainPosBuf, 3); attrib(P.lite.p, "aImg", mainImgBuf, 2); gl.drawArrays(gl.TRIANGLES, 0, 6); resetAttribs();
