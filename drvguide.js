@@ -66,7 +66,7 @@
     if (window.MFDiag) MFDiag.crumb("顯示驅動更新指引");
   }
   function hidden() { try { return !!localStorage.getItem(HIDE_KEY); } catch (e) { return false; } }
-  function needed() { return window.MF_LITE_REASON === "amd-old" || (window.MF_SAFE || 0) >= 4; }   // v137：主畫面大家都用簡單繪製，只在舊驅動或完全不能用 3D 時提醒
+  function needed() { if (window.MF_XF) return false; return window.MF_LITE_REASON === "amd-old" || (window.MF_SAFE || 0) >= 4; }   // v137：主畫面大家都用簡單繪製，只在舊驅動或完全不能用 3D 時提醒
   // 自動跳出一次：等序章、登入畫面都關掉，而且這次使用還沒跳過
   function autoShow() {
     if (!needed() || hidden()) return;

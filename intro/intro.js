@@ -285,7 +285,8 @@
     var oauth = /access_token=|error=/.test(location.hash);
     var loggedOut = gateOpen() && where() === "in";
     var safe3 = (window.MF_SAFE || 0) >= 3 && window.MF_TEST !== "intro" && window.MF_TEST !== "video";   // 無 3D 安全模式（v129）：不自動播放序章影片（播放影片也要用顯示卡），仍可從「重播序章」手動播放
-    if (forced || (!safe3 && !oauth && (!sessionPlayed() || loggedOut))) open(false);
+    var noIntro = !!(window.MF_X && window.MF_X.nointro);   // v116：?x=nointro 測試開關，不播序章
+    if (forced || (!safe3 && !noIntro && !oauth && (!sessionPlayed() || loggedOut))) open(false);
     noteWhere();
     // 開場入口之後才出現或被移除時（登入、訪客進入、登出），同步「重播序章」按鈕與目前位置
     try { new MutationObserver(function () { replayBtn(); noteWhere(); }).observe(document.body, { childList: true }); } catch (e) {}
