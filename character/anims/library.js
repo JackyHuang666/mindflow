@@ -12,7 +12,7 @@
  *   file    動作檔位置（相對 character/）；還沒有檔案＝「待下載」
  *   src     原始 Mixamo 檔名
  *   note    使用注意事項
- *   headFix 手碰頭的動作：把手推到 Q 版大頭的表面、手臂不夠長時低頭靠過去（true，或 { forehead: true } 固定在額頭）
+ *   headFix 手碰頭的動作：手放到 Q 版大頭的表面外（forehead 額頭定位、height 高度、margin 離臉距離、palm:"down" 掌心朝下、stretch 手臂伸長倍率、maxBend 低頭角度）
  *   speed   播放速度倍率（例如撿起、放下原本太慢）
  * 沒勾 In Place 的動作，水平位移會自動拉回原地（角色移動交給程式控制）。
  * 下載設定：Format FBX Binary、Skin Without Skin、30 fps、Keyframe Reduction none。
@@ -65,7 +65,7 @@ window.MFCHAR_ANIMS = [
   { id: "thinking", label: "思考", cat: "emotion", search: "Thinking", src: "Thinking", file: "anims/mixamo/thinking.fbx" },
   /* ---- 探索與功能 ---- */
   { id: "lookAround", label: "四處張望", cat: "explore", search: "Look Around", src: "Look Around", file: "anims/mixamo/lookAround.fbx" },
-  { id: "looking", label: "遠望", cat: "explore", search: "Looking", src: "Looking (1)", file: "anims/mixamo/looking.fbx?v=3", headFix: { forehead: true, height: 0.15, sideBias: 0.15, sweep: 0, margin: 0.035, maxBend: 12, shrug: 15, stretch: 1.35 } },
+  { id: "looking", label: "遠望", cat: "explore", search: "Looking", src: "Looking (1)", file: "anims/mixamo/looking.fbx?v=3", headFix: { forehead: true, height: 0.36, sideBias: 0.1, sweep: 0, margin: 0.06, maxBend: 12, shrug: 15, stretch: 1.4, palm: "down" } },
   { id: "lookBack", label: "回頭看", cat: "explore", search: "Looking Behind", src: "Looking Behind", file: "anims/mixamo/lookBack.fbx" },
   { id: "kneel", label: "跪下查看", cat: "explore", search: "Kneeling Down", src: "Kneeling Down", file: "anims/mixamo/kneel.fbx", note: "結尾是跪姿（正式使用要搭配角色位移）" },
   { id: "crouchCover", label: "蹲姿移動", cat: "explore", search: "Crouch Cover To Cover", src: "Crouch Cover To Cover", file: "anims/mixamo/crouchCover.fbx" },
