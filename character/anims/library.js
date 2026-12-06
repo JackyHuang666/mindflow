@@ -14,6 +14,7 @@
  *   note    使用注意事項
  *   headFix 手碰頭的動作：手放到 Q 版大頭的表面外（forehead 額頭定位、height 高度、margin 離臉距離、palm:"down" 掌心朝下、stretch 手臂伸長倍率、maxBend 低頭角度）
  *   limit   限制關節轉動角度（度，例如 { neck: 15, head: 20 }，避免頭仰太多下巴的皮被拉開）
+ *   face    播放時換的表情（FaceDecal 的表情名稱，例如 "sad"）
  *   speed   播放速度倍率（例如撿起、放下原本太慢）
  * 沒勾 In Place 的動作，水平位移會自動拉回原地（角色移動交給程式控制）。
  * 下載設定：Format FBX Binary、Skin Without Skin、30 fps、Keyframe Reduction none。
@@ -58,7 +59,7 @@ window.MFCHAR_ANIMS = [
   { id: "wipeSweat", label: "擦汗（累了）", cat: "emotion", search: "Wiping Sweat", src: "Wiping Sweat", file: "anims/mixamo/wipeSweat.fbx?v=2" },
   { id: "happy", label: "開心", cat: "emotion", search: "Happy Idle", loop: true, src: "happy", file: "anims/mixamo/happy.fbx" },
   { id: "excited", label: "興奮", cat: "emotion", search: "Excited", src: "excited", file: "anims/mixamo/excited.fbx" },
-  { id: "sad", label: "難過", cat: "emotion", search: "Sad Idle", loop: true, src: "Sad Idle", file: "anims/mixamo/sad.fbx" },
+  { id: "sad", label: "難過", cat: "emotion", search: "Sad Idle", loop: true, src: "Sad Idle", file: "anims/mixamo/sad.fbx", face: "sad" },
   { id: "defeated", label: "失落", cat: "emotion", search: "Defeated" },
   { id: "surprised", label: "驚訝", cat: "emotion", search: "Surprised", src: "Surprised", file: "anims/mixamo/surprised.fbx" },
   { id: "angry", label: "生氣", cat: "emotion", search: "Angry", src: "Angry Point", file: "anims/mixamo/angry.fbx" },

@@ -146,6 +146,7 @@
     toast("載入 3D 模型中…");
     NS.GLBCharacterLoader.load(THREE, c.glb.url, Object.assign({ height: 1 }, c.glb, { name: c.label })).then(function (rig) {
       rig.keep = true; glbCache[c.id] = rig;
+      if (c.glb.face && NS.FaceDecal) NS.FaceDecal.load(THREE, rig, c.glb.face).catch(function (e) { console.error(e); });   // 表情貼片
       if (CHARS[charIdx] === c) player.setCharacter({ rig: rig });
       toast(c.label + " 已載入"); if (done) done();
     }, function (err) { console.error(err); toast("模型載入失敗：" + (err && err.message || err)); });
@@ -216,6 +217,7 @@
       player.lib.clips[nm] = r.clip;
       if (player.sm.state !== "IDLE") return;
       player.anim.play(nm, { fade: 0.25, once: !e.loop, restart: true });
+      setFace(e.face);
       toast("▶ " + e.label + "（" + r.info.duration.toFixed(1) + " 秒）" + (e.loop ? "｜移動就會停止" : "") + (e.note ? "｜" + e.note : ""));
     }, function (err) { console.error(err); toast("「" + e.label + "」載入失敗：" + (err && err.message || err)); });
   }
@@ -231,7 +233,9 @@
     }).join("");
     $("#anim-base").checked = LIB.on;
   }
-  function onFinished(name) { if (/^mx_/.test(name) && player.sm.state === "IDLE") player.sm.locoClip = null; }   // 預覽播完回到待機
+  function setFace(n) { var f = player.rig && player.rig.__face; if (f) f.set(n || "normal"); }
+  function onFinished(name) { if (/^mx_/.test(name) && player.sm.state === "IDLE") { player.sm.locoClip = null; setFace("normal"); } }   // 預覽播完回到待機
+  player.on("state", function (e) { if (e && e.to !== "IDLE") setFace("normal"); });   // 開始移動就換回平常的臉
   player.anim.on("finished", onFinished);
   player.on("character", function () { player.anim.on("finished", onFinished); applyBase(); });   // 換角色後重新套用
   $("#anim-base").addEventListener("change", function () { LIB.on = this.checked; applyBase(); toast(LIB.on ? "基本動作：Mixamo（已下載的）" : "基本動作：程式動作"); });
@@ -322,6 +326,7 @@
     else if (cmd === "check-reset") { CK.reset(); }
     else if (cmd === "celebrate") input.push("celebrate", "keyboard");
     if (b.dataset.acat) { LIB.cat = b.dataset.acat; renderAnims(); }
+    if (b.dataset.face) { if (!(player.rig && player.rig.__face)) toast("這個角色還沒有表情貼片"); else { setFace(b.dataset.face); toast("表情：" + player.rig.__face.label(b.dataset.face)); } }
     if (b.dataset.anim) { var ae = LIB.list.filter(function (x) { return x.id === b.dataset.anim; })[0]; if (ae) preview(ae); }
     if (b.dataset.view) {
       var off = { front: 0, left: -Math.PI / 2, back: Math.PI, right: Math.PI / 2 }[b.dataset.view];
