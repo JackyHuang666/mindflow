@@ -215,17 +215,20 @@
     }
     sides.forEach(function (c) {
       var A = T[c.sd + "arm"], F = T[c.sd + "forearm"], Hd = T[c.sd + "hand"];
-      var poleHint = new THREE.Vector3(c.sd === "left" ? 1 : -1, -0.5, -0.15).normalize();   // 手肘往外、往下（不往臉的方向收）
+      var out = c.sd === "left" ? 1 : -1;
+      var poleHint = o.pole === "in" ? new THREE.Vector3(-out * 0.5, -0.85, 0.2).normalize()   // 手肘往內、往下（手臂向內微彎）
+        : new THREE.Vector3(out, -0.5, -0.15).normalize();                                        // 手肘往外、往下
+      var slack = c.onlyAvoid ? 0.98 : 0.98 - ((o.slack != null ? 0.98 - o.slack : 0) * c.g);
       var st = (o.stretch || 1) * c.g + (1 - c.g);
       var wg = c.onlyAvoid ? charP(THREE, troot, Hd) : wristGoal(c);
-      armIK(THREE, troot, A, F, Hd, wg, st, poleHint);
+      armIK(THREE, troot, A, F, Hd, wg, st, poleHint, slack);
       // 防穿頭：手腕、手肘、手指只要還在頭裡，就把手往外推再算一次
       for (var it = 0; it < 8 && armInHead(c.sd) < 1.03; it++) {
         if (c.onlyAvoid) {
           var hp = charP(THREE, troot, Hd), hc = troot.worldToLocal(T.head.localToWorld(shape.c.clone()));
           wg = hp.add(hp.clone().sub(hc).normalize().multiplyScalar(0.02));
         } else { c.extra = (c.extra || 0) + 0.015; wg = wristGoal(c); }
-        armIK(THREE, troot, A, F, Hd, wg, Math.max(st, 1.0), poleHint);
+        armIK(THREE, troot, A, F, Hd, wg, Math.max(st, 1.0), poleHint, slack);
       }
       if (ctx.dbg && c === c0) { ctx.dbg.g = c.g; ctx.dbg.err = charP(THREE, troot, T[c.sd + "hand"]).distanceTo(wg); ctx.dbg.reach = reach; ctx.dbg.dist = charP(THREE, troot, T[c.sd + "arm"]).distanceTo(wg); }
     });
@@ -236,12 +239,12 @@
     bone.updateMatrixWorld(true);
   }
   /** 兩節 IK：上臂 A、前臂 F、手 Hd；手腕移到 tgt（角色座標），手掌世界方向不變 */
-  function armIK(THREE, troot, A, F, Hd, tgt, maxStretch, poleHint) {
+  function armIK(THREE, troot, A, F, Hd, tgt, maxStretch, poleHint, slack) {
     var S0 = charP(THREE, troot, A), E0 = charP(THREE, troot, F), H0 = charP(THREE, troot, Hd);
     var la = E0.distanceTo(S0), lb = H0.distanceTo(E0);
     [F, Hd].forEach(function (b) { if (b.userData.__mfRP) b.position.copy(b.userData.__mfRP); else b.userData.__mfRP = b.position.clone(); });   // 同一幀重算時不重複拉長
     F.updateMatrixWorld(true); E0 = charP(THREE, troot, F); H0 = charP(THREE, troot, Hd); la = E0.distanceTo(S0); lb = H0.distanceTo(E0);
-    var need = tgt.distanceTo(S0) / (0.98 * (la + lb));
+    var need = tgt.distanceTo(S0) / ((slack || 0.98) * (la + lb));   // slack < 1：留一點彎度（手臂不打直）
     if (maxStretch > 1 && need > 1) {                                // 卡通伸長：手臂不夠長時把上臂、前臂拉長一點
       var k = Math.min(maxStretch, need);
       F.position.multiplyScalar(k); Hd.position.multiplyScalar(k); F.updateMatrixWorld(true);
