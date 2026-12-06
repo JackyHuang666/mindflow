@@ -65,7 +65,7 @@ window.MFCHAR_ANIMS = [
   { id: "thinking", label: "思考", cat: "emotion", search: "Thinking", src: "Thinking", file: "anims/mixamo/thinking.fbx" },
   /* ---- 探索與功能 ---- */
   { id: "lookAround", label: "四處張望", cat: "explore", search: "Look Around", src: "Look Around", file: "anims/mixamo/lookAround.fbx" },
-  { id: "looking", label: "遠望", cat: "explore", search: "Looking", src: "Looking (1)", file: "anims/mixamo/looking.fbx?v=3" },
+  { id: "looking", label: "遠望", cat: "explore", search: "Looking", src: "Looking (1)", file: "anims/mixamo/looking.fbx?v=3", headFix: { forehead: true, height: 0.15, sideBias: 0.15, sweep: 0, margin: 0.035, maxBend: 12, shrug: 15, stretch: 1.35 } },
   { id: "lookBack", label: "回頭看", cat: "explore", search: "Looking Behind", src: "Looking Behind", file: "anims/mixamo/lookBack.fbx" },
   { id: "kneel", label: "跪下查看", cat: "explore", search: "Kneeling Down", src: "Kneeling Down", file: "anims/mixamo/kneel.fbx", note: "結尾是跪姿（正式使用要搭配角色位移）" },
   { id: "crouchCover", label: "蹲姿移動", cat: "explore", search: "Crouch Cover To Cover", src: "Crouch Cover To Cover", file: "anims/mixamo/crouchCover.fbx" },
