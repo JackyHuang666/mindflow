@@ -52,7 +52,8 @@
       g2.save();
       if (o.lid) {                    // 上眼皮斜切：內側高、外側低（難過）或相反
         var t = o.lid * side;           // 外側往下切的量（像素）
-        g2.beginPath(); g2.moveTo(cx - rx * 1.6, cy - ry * 0.25 - t); g2.lineTo(cx + rx * 1.6, cy - ry * 0.25 + t); g2.lineTo(cx + rx * 1.6, cy + ry * 2); g2.lineTo(cx - rx * 1.6, cy + ry * 2); g2.closePath(); g2.clip();
+        var cy0 = cy - ry * (o.cut != null ? o.cut : 0.25);
+        g2.beginPath(); g2.moveTo(cx - rx * 1.6, cy0 - t); g2.lineTo(cx + rx * 1.6, cy0 + t); g2.lineTo(cx + rx * 1.6, cy + ry * 2); g2.lineTo(cx - rx * 1.6, cy + ry * 2); g2.closePath(); g2.clip();
       }
       if (hi) { g2.beginPath(); g2.ellipse(cx - rx * 0.25, cy - ry * 0.05, rx * 0.28, ry * 0.22, 0, 0, Math.PI * 2); g2.fill(); }
       else { g2.beginPath(); g2.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g2.fill(); }
@@ -60,7 +61,7 @@
     };
   }
   function eyeSpark(g, e, o) {        // 眼睛的反光點（白色小點）
-    var cx = e.cx - e.w * 0.12, cy = e.cy + (o.drop || 0) - e.h * 0.12;
+    var cx = e.cx - e.w * 0.12, cy = e.cy + (o.drop || 0) + (o.lid ? e.h * 0.08 : -e.h * 0.12);   // 有眼皮時反光點放低一點
     g.save(); g.fillStyle = "rgba(255,255,255,0.85)"; g.beginPath(); g.arc(cx, cy, Math.max(2, e.w * 0.12), 0, Math.PI * 2); g.fill(); g.restore();
   }
   function mouth(m, o) {
@@ -75,9 +76,9 @@
   var EXPR = {
     sad: {
       label: "難過",
-      brow: { tilt: 0.42, lift: -2, arch: -1, thick: 8 },
-      eye: { sy: 0.92, drop: 2, lid: 7 },
-      mouth: { w: 0.55, dy: 6, bend: -9, thick: 6 }
+      brow: { tilt: 0.4, lift: -3, arch: -1, thick: 11 },
+      eye: { sy: 0.95, drop: 2, lid: 6, cut: 0.5 },
+      mouth: { w: 0.5, dy: 6, bend: -9, thick: 7 }
     }
   };
 

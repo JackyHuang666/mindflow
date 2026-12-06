@@ -245,6 +245,7 @@
 
   /* ================= 鏡頭 ================= */
   var cam = { yaw: 0, dist: 4.4, height: 2.35, look: new THREE.Vector3(), pos: new THREE.Vector3() };
+  if (w.__mfLab) w.__mfLab.cam = cam;
   function updateCamera(dt, snap) {
     var P = player.controller.pos, portrait = w.innerHeight > w.innerWidth;
     var dist = cam.dist * (portrait ? 1.3 : 1), h = cam.height * (portrait ? 1.22 : 1);
