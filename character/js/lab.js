@@ -155,6 +155,48 @@
   if (AI.length) { var ob = d.querySelector('[data-cmd="outfit"]'); if (ob) ob.hidden = true; }   // AI 模型的換裝＝換一套模型，用「角色」鈕切換
   player.controller.pos.z = 1.5; player.controller.yaw = player.controller.targetYaw = 0;
 
+  /* ================= 走路動作對照：程式動作 ↔ Mixamo 動作（測試用） ================= */
+  var MIX = { on: QS.walk === "mixamo", url: "anims/mixamo/Walking.fbx", src: null, loading: false, info: "" };
+  function walkBtn() {
+    var b = d.querySelector('[data-cmd="walk"]');
+    if (b) { b.textContent = MIX.loading ? "🚶 載入中…" : MIX.on ? "🚶 走路：Mixamo" : "🚶 走路：程式"; b.classList.toggle("on", MIX.on); }
+  }
+  function patchWalk() {
+    var lib = player.lib, anim = player.anim, rig = player.rig;
+    if (!lib.__proc) lib.__proc = { walk: lib.clips.walk, walk_noArms: lib.clips.walk_noArms, stride: lib.stride.walk };
+    var use = lib.__proc;
+    if (MIX.on && MIX.src) {
+      try {
+        if (!rig.__mfWalk) rig.__mfWalk = NS.MixamoClip.bake(rig, MIX.src, { name: "walk" });
+        var r = rig.__mfWalk;
+        use = { walk: r.clip, walk_noArms: r.clipNoArms, stride: r.stride || lib.__proc.stride };
+        MIX.info = "Mixamo 走路：" + r.info.duration.toFixed(2) + " 秒、" + r.info.bones + "/" + r.info.total + " 根骨頭、步速 " + use.stride.toFixed(2) + " m/s";
+      } catch (e) { console.error(e); toast("動作換算失敗：" + e.message); MIX.on = false; }
+    }
+    if (!MIX.on) MIX.info = "";
+    if (lib.clips.walk === use.walk) return;
+    lib.clips.walk = use.walk; lib.clips.walk_noArms = use.walk_noArms; lib.stride.walk = use.stride;
+    var playing = anim.cur === "walk";
+    ["walk", "walk_noArms"].forEach(function (n) {
+      var a = anim.actions[n]; if (!a) return;
+      if (a !== anim.curAction) { a.stop(); anim.mixer.uncacheAction(a.getClip()); }
+      delete anim.actions[n];
+    });
+    if (playing) { player.sm.locoClip = null; anim.play("walk", { fade: 0.15 }); }   // 正在走路：直接淡入換成新動作
+  }
+  function setWalk(on) {
+    MIX.on = on;
+    if (!on || MIX.src) { patchWalk(); walkBtn(); toast(on ? "走路：Mixamo 動作" : "走路：程式動作"); return; }
+    if (MIX.loading) return;
+    MIX.loading = true; walkBtn();
+    NS.MixamoClip.load(THREE, MIX.url).then(function (src) {
+      MIX.src = src; MIX.loading = false; patchWalk(); walkBtn();
+      toast(MIX.on ? "走路：Mixamo 動作（往前走看看）" : "走路：程式動作");
+    }, function (e) { console.error(e); MIX.loading = false; MIX.on = false; walkBtn(); toast("Mixamo 動作載入失敗：" + (e && e.message || e)); });
+  }
+  player.on("character", function () { patchWalk(); });        // 換角色後重新套用
+  if (MIX.on) setWalk(true);
+
   /* ================= 鏡頭 ================= */
   var cam = { yaw: 0, dist: 4.4, height: 2.35, look: new THREE.Vector3(), pos: new THREE.Vector3() };
   function updateCamera(dt, snap) {
@@ -227,6 +269,7 @@
     var cmd = b.dataset.cmd;
     if (cmd === "preview") { w.location.href = "../device-preview.html?page=lab&from=lab&char=" + encodeURIComponent(CHARS[charIdx].id) + (EMBED ? "&embed=1" : ""); return; }
     if (cmd === "char") { charIdx = (charIdx + 1) % CHARS.length; applyChar(); CK.tick("swapChar"); }
+    else if (cmd === "walk") setWalk(!MIX.on);
     else if (cmd === "outfit") {
       if (CHARS[charIdx].glb) { toast("AI 模型的換裝＝換成另一套模型"); return; }
       outfitIdx = (outfitIdx + 1) % OUTFIT_KEYS.length; player.setCharacter(charSpec()); toast("換裝：" + ["森林綠", "天空藍", "夕陽橘"][outfitIdx]); CK.tick("swapChar");
@@ -326,7 +369,7 @@
       $("#dbg-txt").textContent =
         "FPS      " + fpsShown + (fpsCap ? "（上限 " + fpsCap + "）" : "") +
         "\n狀態     " + player.sm.state + (player.sm.sub ? " / " + player.sm.sub : "") +
-        "\n動畫     " + player.anim.cur + (player.anim.armsOn ? " + 抱持層" : "") +
+        "\n動畫     " + player.anim.cur + (player.anim.armsOn ? " + 抱持層" : "") + (MIX.info ? "\n" + MIX.info : "") +
         "\n速度     " + C.speed().toFixed(2) + " m/s  " + (C.grounded ? "地面" : "空中 y=" + C.pos.y.toFixed(2)) +
         "\n跳躍     " + C.jumpPhase +
         "\n持有     " + (inter.held ? inter.held.name : "—") + (inter.busy ? "（" + inter.busy + "）" : "") +

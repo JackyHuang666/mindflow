@@ -1,0 +1,205 @@
+/*!
+ * MixamoClip — 把 Mixamo 下載的動作（.fbx，Without Skin）換算成本系統角色可用的 AnimationClip
+ *
+ *   MFChar.MixamoClip.load(THREE, "anims/mixamo/Walking.fbx").then(function (src) {
+ *     var r = MFChar.MixamoClip.bake(player.rig, src, { name: "walk" });
+ *     // r.clip、r.clipNoArms（持物時用）、r.stride（腳步速度 m/s，給步伐同步）
+ *   });
+ *
+ * 換算方式（世界方向對應）：
+ *   1. 骨頭用名稱對應（mixamorig:Hips ↔ mixamorigHips…，連 Spine2、手指、腳趾都對得上）
+ *   2. Mixamo 的站姿是 T 字，本系統角色是 A 字：先把來源手臂、腿「對準」目標角色站姿的方向
+ *   3. 每一幀：目標骨頭的世界方向 = 來源骨頭的世界方向 × 站姿差（每根骨頭固定一個）
+ *      再換回各骨頭自己的 local 旋轉 → 不管兩副骨架的骨頭座標軸怎麼擺都能正確套用
+ *   4. 臀部上下起伏依兩個角色的臀部高度等比例縮放
+ * 不改動角色模型；只產生新的 AnimationClip，軌道名稱與程式動作相同，可以直接互相 crossFade。
+ * 需要 THREE.FBXLoader（第一次使用時自動從 CDN 載入 three r128 的 FBXLoader 與 fflate）。
+ */
+(function (w) {
+  "use strict";
+  var NS = w.MFChar;
+  var CDN = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/";
+  var ALIGN = [["LeftArm", "LeftForeArm"], ["LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm"], ["RightForeArm", "RightHand"],
+    ["LeftUpLeg", "LeftLeg"], ["LeftLeg", "LeftFoot"], ["RightUpLeg", "RightLeg"], ["RightLeg", "RightFoot"]];
+
+  function script(src) {
+    return new Promise(function (res, rej) {
+      var s = w.document.createElement("script"); s.src = src; s.onload = res;
+      s.onerror = function () { rej(new Error("載入失敗：" + src)); };
+      w.document.head.appendChild(s);
+    });
+  }
+  var loaderReady = null;
+  function ensureLoader(THREE) {
+    if (THREE.FBXLoader) return Promise.resolve();
+    if (!loaderReady) loaderReady = (w.fflate ? Promise.resolve() : script(CDN + "libs/fflate.min.js"))
+      .then(function () { return script(CDN + "loaders/FBXLoader.js"); });
+    return loaderReady;
+  }
+
+  var cache = {};
+  /** 讀取 Mixamo .fbx，回傳 { root, clip }（同一個網址只讀一次） */
+  function load(THREE, url) {
+    if (!cache[url]) cache[url] = ensureLoader(THREE).then(function () {
+      return new Promise(function (res, rej) {
+        new THREE.FBXLoader().load(url, function (g) {
+          if (!g.animations || !g.animations.length) return rej(new Error("檔案裡沒有動作"));
+          res({ root: g, clip: g.animations[0], url: url });
+        }, undefined, rej);
+      });
+    });
+    return cache[url];
+  }
+
+  function norm(n) { return String(n || "").replace(/^mixamorig[:_]?/i, "").replace(/^.*[:|]/, "").replace(/[\s_.-]/g, "").toLowerCase(); }
+  function boneList(root) {
+    var out = [];
+    root.traverse(function (o) { if (o.isBone || (o !== root && /mixamorig/i.test(o.name))) out.push(o); });
+    return out;                                                   // traverse 為先父後子
+  }
+
+  /** 物件在「角色座標」（root 底下）的旋轉 */
+  function charQ(THREE, root, o, out) {
+    var rq = new THREE.Quaternion(); root.getWorldQuaternion(rq);
+    o.getWorldQuaternion(out);
+    return out.premultiply(rq.invert());
+  }
+  function charP(THREE, root, o) {
+    var p = new THREE.Vector3(); o.getWorldPosition(p);
+    return root.worldToLocal(p);
+  }
+
+  /** 讓 bone 指向 child 的方向轉到 dir（角色座標），與 GLBCharacterLoader 的站姿校正相同 */
+  function aim(THREE, root, bone, child, dir) {
+    root.updateMatrixWorld(true);
+    var cur = charP(THREE, root, child).sub(charP(THREE, root, bone));
+    if (cur.lengthSq() < 1e-10 || dir.lengthSq() < 1e-10) return;
+    var C = new THREE.Quaternion().setFromUnitVectors(cur.normalize(), dir.clone().normalize());
+    var rootQ = new THREE.Quaternion(); root.getWorldQuaternion(rootQ);
+    var Cw = rootQ.clone().multiply(C).multiply(rootQ.clone().invert());
+    var bw = new THREE.Quaternion(); bone.getWorldQuaternion(bw);
+    var pw = new THREE.Quaternion(); bone.parent.getWorldQuaternion(pw);
+    bone.quaternion.copy(pw.invert().multiply(Cw.multiply(bw)));
+  }
+
+  /**
+   * 把來源動作換算到 rig（ClayCharacterFactory 或 GLBCharacterLoader 產生的角色）。
+   * opts = { name: "walk", fps: 30, armBones: [...]（持物時要拿掉的骨頭，預設＝雙肩以下全部） }
+   */
+  function bake(rig, src, opts) {
+    opts = opts || {};
+    var THREE = rig.THREE, name = opts.name || src.clip.name, FPS = opts.fps || 30;
+    var troot = rig.root;
+
+    /* ---- 目標角色：全部骨頭的站姿 ---- */
+    var tb = boneList(troot);
+    var saved = tb.map(function (b) { return { q: b.quaternion.clone(), p: b.position.clone() }; });
+    if (!rig.__mfRestAll) {                                      // 第一次換算時記下完整站姿（程式動作只動標準骨頭）
+      rig.__mfRestAll = {};
+      tb.forEach(function (b) { rig.__mfRestAll[b.uuid] = b.quaternion.clone(); });
+    }
+    tb.forEach(function (b) { var q = rig.__mfRestAll[b.uuid]; if (q) b.quaternion.copy(q); });
+    Object.keys(rig.rest).forEach(function (n) { var b = rig.bones[n]; if (b) { b.quaternion.copy(rig.rest[n].q); b.position.copy(rig.rest[n].p); } });
+    troot.updateMatrixWorld(true);
+
+    var tIdx = {}; tb.forEach(function (b, i) { tIdx[b.uuid] = i; });
+    var tRestW = tb.map(function (b) { return charQ(THREE, troot, b, new THREE.Quaternion()); });
+    var tRestL = tb.map(function (b) { return b.quaternion.clone(); });
+    var tParentRestW = tb.map(function (b) { return charQ(THREE, troot, b.parent, new THREE.Quaternion()); });
+    var tByName = {}; tb.forEach(function (b) { tByName[norm(b.name)] = b; });
+    var tHips = tByName.hips;
+    if (!tHips) throw new Error("角色沒有 Hips 骨頭");
+    var tHipsY = charP(THREE, troot, tHips).y;
+    var hipsRestP = tHips.position.clone();
+    var hipsParentInv = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().copy(troot.matrixWorld).invert().multiply(tHips.parent.matrixWorld)).invert();
+    var tDir = {};                                                // 目標站姿的手臂、腿方向
+    ALIGN.forEach(function (pr) {
+      var a = tByName[pr[0].toLowerCase()], c = tByName[pr[1].toLowerCase()];
+      if (a && c) tDir[pr[0]] = charP(THREE, troot, c).sub(charP(THREE, troot, a));
+    });
+
+    /* ---- 來源動作：同一個面向、對準 A 字站姿 ---- */
+    var sroot = new THREE.Group(), model = src.root.clone();     // clone：同一份 fbx 可換算到多個角色
+    sroot.add(model); sroot.updateMatrixWorld(true);
+    var sb = boneList(model), sByName = {};
+    sb.forEach(function (b) { sByName[norm(b.name)] = b; });
+    if (!sByName.hips) throw new Error("動作檔沒有 Hips 骨頭");
+    if (sByName.leftarm && sByName.rightarm) {                    // 面向 +Z、左手在 +X（與目標角色一致）
+      var side = charP(THREE, sroot, sByName.leftarm).sub(charP(THREE, sroot, sByName.rightarm)); side.y = 0;
+      if (side.lengthSq() > 1e-8) model.rotation.y = -Math.atan2(-side.z, side.x);
+      sroot.updateMatrixWorld(true);
+    }
+    ALIGN.forEach(function (pr) {
+      var a = sByName[pr[0].toLowerCase()], c = sByName[pr[1].toLowerCase()];
+      if (a && c && tDir[pr[0]]) aim(THREE, sroot, a, c, tDir[pr[0]]);
+    });
+    sroot.updateMatrixWorld(true);
+    var sHipsY = charP(THREE, sroot, sByName.hips).y, sHipsRest = charP(THREE, sroot, sByName.hips);
+    var scale = tHipsY / Math.max(1e-6, sHipsY);
+
+    // 對應表與每根骨頭固定的站姿差：offset = 來源站姿⁻¹ · 目標站姿
+    var map = tb.map(function (b, i) {
+      var s = sByName[norm(b.name)];
+      if (!s) return null;
+      var sw = charQ(THREE, sroot, s, new THREE.Quaternion());
+      return { s: s, off: sw.invert().multiply(tRestW[i]) };
+    });
+
+    /* ---- 逐幀取樣 ---- */
+    var mixer = new THREE.AnimationMixer(model);
+    var act = mixer.clipAction(src.clip); act.play();
+    var dur = src.clip.duration, frames = Math.max(2, Math.round(dur * FPS) + 1);
+    var times = new Float32Array(frames), vals = tb.map(function (b, i) { return map[i] ? new Float32Array(frames * 4) : null; });
+    var hv = new Float32Array(frames * 3), W = tb.map(function () { return new THREE.Quaternion(); });
+    var q = new THREE.Quaternion(), inv = new THREE.Quaternion(), d = new THREE.Vector3();
+    var feet = [sByName.lefttoebase || sByName.leftfoot, sByName.righttoebase || sByName.rightfoot], footPrev = null, footSum = 0, footN = 0;
+    for (var f = 0; f < frames; f++) {
+      var t = f === frames - 1 ? dur : f / FPS; times[f] = t;
+      mixer.setTime(t); sroot.updateMatrixWorld(true);
+      for (var i = 0; i < tb.length; i++) {
+        var pi = tIdx[tb[i].parent.uuid], PW = pi != null ? W[pi] : tParentRestW[i];
+        if (map[i]) {
+          charQ(THREE, sroot, map[i].s, W[i]).multiply(map[i].off);
+          inv.copy(PW).invert(); q.copy(inv).multiply(W[i]);
+          q.toArray(vals[i], f * 4);
+        } else W[i].copy(PW).multiply(tRestL[i]);
+      }
+      d.copy(charP(THREE, sroot, sByName.hips)).sub(sHipsRest).multiplyScalar(scale).applyMatrix3(hipsParentInv);
+      hv[f * 3] = hipsRestP.x + d.x; hv[f * 3 + 1] = hipsRestP.y + d.y; hv[f * 3 + 2] = hipsRestP.z + d.z;
+      // 腳步速度：著地那隻腳（較低的腳）往後滑的速度＝走路速度
+      if (feet[0] && feet[1]) {
+        var a0 = charP(THREE, sroot, feet[0]), a1 = charP(THREE, sroot, feet[1]), low = a0.y <= a1.y ? 0 : 1, lp = low ? a1 : a0;
+        if (footPrev && footPrev.low === low && t > footPrev.t) { footSum += Math.abs(lp.z - footPrev.z) / (t - footPrev.t); footN++; }
+        footPrev = { low: low, z: lp.z, t: t };
+      }
+    }
+    mixer.stopAllAction(); mixer.uncacheRoot(model);
+
+    /* ---- 還原目標角色姿勢、組成 AnimationClip ---- */
+    tb.forEach(function (b, i) { b.quaternion.copy(saved[i].q); b.position.copy(saved[i].p); });
+    troot.updateMatrixWorld(true);
+
+    var armSet = {};
+    (opts.armBones || ["LeftShoulder", "RightShoulder"]).forEach(function (n) { armSet[n.toLowerCase()] = 1; });
+    function isArm(b) { for (var o = b; o && o !== troot; o = o.parent) if (armSet[norm(o.name)]) return true; return false; }
+    var tracks = [], noArms = [], mapped = 0;
+    tb.forEach(function (b, i) {
+      if (!vals[i]) return;
+      mapped++;
+      var tr = new THREE.QuaternionKeyframeTrack(b.name + ".quaternion", times, vals[i]);
+      tracks.push(tr); if (!isArm(b)) noArms.push(tr);
+    });
+    var ht = new THREE.VectorKeyframeTrack(tHips.name + ".position", times, hv);
+    tracks.push(ht); noArms.push(ht);
+
+    var stride = footN ? footSum / footN * scale : 0;
+    return {
+      clip: new THREE.AnimationClip(name, dur, tracks),
+      clipNoArms: new THREE.AnimationClip(name + "_noArms", dur, noArms),
+      stride: stride,
+      info: { duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale }
+    };
+  }
+
+  NS.MixamoClip = { load: load, bake: bake };
+})(window);
