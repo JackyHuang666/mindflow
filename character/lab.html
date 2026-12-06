@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#cfe6d6">
 <title>角色控制測試場｜SWT MindFlow</title>
 <link rel="stylesheet" href="css/controls.css">
-<link rel="stylesheet" href="css/lab.css">
+<link rel="stylesheet" href="css/lab.css?v=2">
 </head>
 <body>
 <div id="stage" class="mfc-ui">
@@ -25,7 +25,7 @@
       <button data-cmd="close" class="embed-only" title="返回角色檔案">✕ 返回</button>
       <button data-cmd="char" title="切換角色">👦 男生</button>
       <button data-cmd="outfit" title="換裝">🎨 換裝</button>
-      <button data-cmd="walk" title="切換走路動作：程式動作／Mixamo 動作">🚶 走路：程式</button>
+      <button data-cmd="anims" title="動作庫（Mixamo）">🎬 動作庫</button>
       <button data-cmd="preview" class="preview-only" title="在電腦上預覽手機、平板畫面">📱 裝置預覽</button>
       <button data-cmd="views" title="四視角轉身">🔄 轉身</button>
       <button data-cmd="celebrate" class="desk-only" title="慶祝（C）">🎉 慶祝</button>
@@ -40,6 +40,14 @@
       <button data-view="front">正面</button><button data-view="left">左側</button><button data-view="back">背面</button><button data-view="right">右側</button>
     </div>
     <label class="row"><input type="checkbox" id="spin"> 自動轉一圈</label>
+  </div>
+
+  <div id="anims" class="pop anims" data-mfc-pass data-mfc-scroll hidden>
+    <div class="anim-hd"><b>🎬 動作庫</b><small id="anim-count"></small></div>
+    <div class="row" id="anim-cats"></div>
+    <div class="anim-grid" id="anim-list"></div>
+    <label class="row"><input type="checkbox" id="anim-base"> 基本移動改用 Mixamo（只套用已下載的）</label>
+    <small class="anim-tip">▶ 已收錄，點一下預覽（要先停下來）　⬇ 待下載，點一下顯示 Mixamo 搜尋關鍵字</small>
   </div>
 
   <div id="debug" class="pop debug" data-mfc-pass hidden>
@@ -79,8 +87,9 @@
 <script src="js/CharacterSystem.js"></script>
 <script src="js/GLBCharacterLoader.js"></script>
 <script src="js/MixamoClip.js?v=1"></script>
+<script src="anims/library.js?v=1"></script>
 <script src="models/models.js"></script>
 <script src="gl-guard.js?v=1"></script>
-<script src="js/lab.js?v=4"></script>
+<script src="js/lab.js?v=5"></script>
 </body>
 </html>

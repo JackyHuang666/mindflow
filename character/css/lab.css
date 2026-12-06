@@ -69,3 +69,13 @@ html.embed .hud-tools button[data-cmd="close"] { background: #24343a; color: #ff
 /* 電腦上才顯示「裝置預覽」 */
 html.mfc-touch .preview-only { display: none !important; }
 html.in-preview .preview-only { display: none !important; }
+
+/* 動作庫 */
+.anims { width: min(360px, calc(100vw - 24px)); }
+.anim-hd { display: flex; align-items: baseline; gap: 8px; }
+.anim-hd small, .anim-tip { color: #5b6b70; }
+.anim-tip { display: block; margin-top: 8px; line-height: 1.5; }
+.anim-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; max-height: 40vh; overflow: auto; }
+.anim-grid button { padding: 8px 4px; font-size: 13px; position: relative; }
+.anim-grid button.miss { opacity: .5; }
+.anim-grid button i { position: absolute; top: -5px; right: -3px; font-style: normal; font-size: 9px; background: #7ee0c3; color: #173; border-radius: 6px; padding: 0 4px; }
