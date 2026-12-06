@@ -11,6 +11,7 @@
  *   slot    取代哪一個基本動作（idle / walk / run / grab / release / celebrate…）
  *   file    動作檔位置（相對 character/）；還沒有檔案＝「待下載」
  *   src     原始 Mixamo 檔名
+ *   note    使用注意事項
  * 沒勾 In Place 的動作，水平位移會自動拉回原地（角色移動交給程式控制）。
  * 下載設定：Format FBX Binary、Skin Without Skin、30 fps、Keyframe Reduction none。
  * 新增動作：把 .fbx 以動作代號命名放進 anims/mixamo/，在這裡填上 file 即可，測試場的「🎬 動作庫」會自動出現。
@@ -31,11 +32,11 @@ window.MFCHAR_ANIMS = [
   { id: "walk", label: "走路", cat: "basic", search: "Walking", inPlace: true, loop: true, slot: "walk", src: "Walking", file: "anims/mixamo/walk.fbx" },
   { id: "run", label: "跑步", cat: "basic", search: "Running", inPlace: true, loop: true, slot: "run", src: "Running", file: "anims/mixamo/run.fbx" },
   { id: "jump", label: "跳躍", cat: "basic", search: "Jumping", inPlace: true, src: "Jumping", file: "anims/mixamo/jump.fbx" },
-  { id: "jumpDown", label: "往下跳", cat: "basic", search: "Jumping Down", src: "Jumping Down", file: "anims/mixamo/jumpDown.fbx" },
+  { id: "jumpDown", label: "往下跳", cat: "basic", search: "Jumping Down", src: "Jumping Down", file: "anims/mixamo/jumpDown.fbx", note: "結尾位置變低（正式使用要搭配角色位移）" },
   { id: "turnLeft", label: "左轉", cat: "basic", search: "Left Turn", src: "Left Turn", file: "anims/mixamo/turnLeft.fbx" },
   { id: "turnRight", label: "右轉", cat: "basic", search: "Right Turn", src: "Right Turn ", file: "anims/mixamo/turnRight.fbx" },
   { id: "runTurn", label: "跑步迴轉", cat: "basic", search: "Running Turn 180", src: "Running Turn 180", file: "anims/mixamo/runTurn.fbx" },
-  { id: "crouchStand", label: "蹲下起身", cat: "basic", search: "Crouched To Standing", src: "Crouched To Standing", file: "anims/mixamo/crouchStand.fbx" },
+  { id: "crouchStand", label: "蹲下起身", cat: "basic", search: "Crouched To Standing", src: "Crouched To Standing", file: "anims/mixamo/crouchStand.fbx", note: "從蹲姿開始（正式使用要搭配角色位移）" },
   { id: "pickup", label: "撿起", cat: "basic", search: "Picking Up", slot: "grab" },
   { id: "putdown", label: "放下", cat: "basic", search: "Put Down／Placing", slot: "release" },
   { id: "cheer", label: "歡呼", cat: "basic", search: "Cheering", slot: "celebrate" },
@@ -64,16 +65,16 @@ window.MFCHAR_ANIMS = [
   { id: "lookAround", label: "四處張望", cat: "explore", search: "Look Around", src: "Look Around", file: "anims/mixamo/lookAround.fbx" },
   { id: "looking", label: "遠望", cat: "explore", search: "Looking", src: "Looking", file: "anims/mixamo/looking.fbx" },
   { id: "lookBack", label: "回頭看", cat: "explore", search: "Looking Behind", src: "Looking Behind", file: "anims/mixamo/lookBack.fbx" },
-  { id: "kneel", label: "跪下查看", cat: "explore", search: "Kneeling Down", src: "Kneeling Down", file: "anims/mixamo/kneel.fbx" },
+  { id: "kneel", label: "跪下查看", cat: "explore", search: "Kneeling Down", src: "Kneeling Down", file: "anims/mixamo/kneel.fbx", note: "結尾是跪姿（正式使用要搭配角色位移）" },
   { id: "crouchCover", label: "蹲姿移動", cat: "explore", search: "Crouch Cover To Cover", src: "Crouch Cover To Cover", file: "anims/mixamo/crouchCover.fbx" },
   { id: "push", label: "推東西", cat: "explore", search: "Pushing", loop: true, src: "Pushing", file: "anims/mixamo/push.fbx" },
-  { id: "pull", label: "拉重物", cat: "explore", search: "Pull Heavy Object", src: "Pull Heavy Object", file: "anims/mixamo/pull.fbx" },
+  { id: "pull", label: "拉重物", cat: "explore", search: "Pull Heavy Object", loop: true, src: "Pull Heavy Object", file: "anims/mixamo/pull.fbx" },
   { id: "lift", label: "抬起重物", cat: "explore", search: "Lifting Object", src: "Lifting Object", file: "anims/mixamo/lift.fbx" },
   { id: "moveObject", label: "搬移物品", cat: "explore", search: "Moving Object", src: "Moving Object", file: "anims/mixamo/moveObject.fbx" },
-  { id: "ladder", label: "爬梯子", cat: "explore", search: "Start Climbing Ladder", src: "Start Climbing Ladder", file: "anims/mixamo/ladder.fbx" },
-  { id: "climb", label: "攀爬", cat: "explore", search: "Climbing", loop: true, src: "Climbing", file: "anims/mixamo/climb.fbx" },
+  { id: "ladder", label: "爬梯子", cat: "explore", search: "Start Climbing Ladder", src: "Start Climbing Ladder", file: "anims/mixamo/ladder.fbx", note: "結尾位置變高（正式使用要搭配角色位移）" },
+  { id: "climb", label: "攀爬", cat: "explore", search: "Climbing", src: "Climbing", file: "anims/mixamo/climb.fbx", note: "結尾位置變高（正式使用要搭配角色位移）" },
   { id: "climbRope", label: "爬繩", cat: "explore", search: "Climbing A Rope", loop: true, src: "Climbing A Rope", file: "anims/mixamo/climbRope.fbx" },
-  { id: "climbDown", label: "爬下牆", cat: "explore", search: "Climbing Down Wall", src: "Climbing Down Wall", file: "anims/mixamo/climbDown.fbx" },
+  { id: "climbDown", label: "爬下牆", cat: "explore", search: "Climbing Down Wall", src: "Climbing Down Wall", file: "anims/mixamo/climbDown.fbx", note: "結尾位置變低（正式使用要搭配角色位移）" },
   { id: "open", label: "開門／開箱", cat: "explore", search: "Opening" },
   { id: "drink", label: "喝水", cat: "explore", search: "Drinking" },
   /* ---- 水上活動 ---- */
@@ -92,7 +93,7 @@ window.MFCHAR_ANIMS = [
   { id: "roll", label: "翻滾閃避", cat: "skill", search: "Sprinting Forward Roll", src: "Sprinting Forward Roll", file: "anims/mixamo/roll.fbx" },
   { id: "fallRoll", label: "落地翻滾", cat: "skill", search: "Falling To Roll", src: "Falling To Roll", file: "anims/mixamo/fallRoll.fbx" },
   { id: "runFlip", label: "跑跳空翻", cat: "skill", search: "Run To Flip", src: "Run To Flip", file: "anims/mixamo/runFlip.fbx" },
-  { id: "wallClimb", label: "衝刺翻牆", cat: "skill", search: "Sprint To Wall Climb", src: "Sprint To Wall Climb", file: "anims/mixamo/wallClimb.fbx" },
+  { id: "wallClimb", label: "衝刺翻牆", cat: "skill", search: "Sprint To Wall Climb", src: "Sprint To Wall Climb", file: "anims/mixamo/wallClimb.fbx", note: "結尾位置變高（正式使用要搭配角色位移）" },
   { id: "throw", label: "投擲", cat: "skill", search: "Goalkeeper Overhand Throw", src: "Goalkeeper Overhand Throw", file: "anims/mixamo/throw.fbx" },
   { id: "cast", label: "施法", cat: "skill", search: "Magic Spell／Spell Casting" },
   { id: "powerUp", label: "蓄力", cat: "skill", search: "Power Up" },

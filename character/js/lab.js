@@ -206,7 +206,7 @@
       player.lib.clips[nm] = r.clip;
       if (player.sm.state !== "IDLE") return;
       player.anim.play(nm, { fade: 0.25, once: !e.loop, restart: true });
-      toast("▶ " + e.label + "（" + r.info.duration.toFixed(1) + " 秒）" + (e.loop ? "｜移動就會停止" : ""));
+      toast("▶ " + e.label + "（" + r.info.duration.toFixed(1) + " 秒）" + (e.loop ? "｜移動就會停止" : "") + (e.note ? "｜" + e.note : ""));
     }, function (err) { console.error(err); toast("「" + e.label + "」載入失敗：" + (err && err.message || err)); });
   }
   function renderAnims() {
