@@ -1,0 +1,127 @@
+import sys, json, base64, numpy as np
+sys.path.insert(0,'/home/claude/tools')
+from gltfmesh import load
+
+def rotm(axis, deg):
+    a=np.asarray(axis,float); a/=np.linalg.norm(a); t=np.radians(deg); c,s=np.cos(t),np.sin(t); x,y,z=a
+    return np.array([[c+x*x*(1-c),x*y*(1-c)-z*s,x*z*(1-c)+y*s],[y*x*(1-c)+z*s,c+y*y*(1-c),y*z*(1-c)-x*s],[z*x*(1-c)-y*s,z*y*(1-c)+x*s,c+z*z*(1-c)]])
+def about(R,p):
+    M=np.eye(4); M[:3,:3]=R; M[:3,3]=p-R@p; return M
+
+class Model:
+    def __init__(s,path):
+        s.path=path; s.d,s.buf,acc=load(path)
+        prim=s.d['meshes'][0]['primitives'][0]; s.A=prim['attributes']
+        s.P=acc(s.A['POSITION']).astype(float); s.J=acc(s.A['JOINTS_0']).astype(int); s.W=acc(s.A['WEIGHTS_0']).astype(float); s.I=acc(prim['indices']).reshape(-1,3)
+        sk=s.d['skins'][0]; s.jn=[s.d['nodes'][j]['name'].replace('mixamorig:','') for j in sk['joints']]
+        ab=s.d['accessors'][sk['inverseBindMatrices']]; bv=s.d['bufferViews'][ab['bufferView']]
+        ibm=np.frombuffer(s.buf,np.float32,len(s.jn)*16,bv.get('byteOffset',0)+ab.get('byteOffset',0)).reshape(-1,4,4)
+        s.jp={n:np.linalg.inv(ibm[k].T)[:3,3] for k,n in enumerate(s.jn)}
+        nv=len(s.P); s.Wf=np.zeros((nv,len(s.jn))); np.add.at(s.Wf,(np.repeat(np.arange(nv),4),s.J.ravel()),s.W.ravel())
+        key=np.round(s.P/1e-5).astype(np.int64); _,s.wid,s.inv=np.unique(key,axis=0,return_index=True,return_inverse=True); s.inv=s.inv.ravel()
+        side=s.jp['LeftArm']-s.jp['RightArm']; s.side=side/np.linalg.norm(side); s.up=np.array([0,1.,0]); s.fwd=np.cross(s.up,s.side)  # forward
+        if (s.P-s.jp['Head'])[s.Wf[:,s.jn.index('Head')]>0.9].dot(s.fwd).mean()<0: s.fwd=-s.fwd
+    def skin(s,Wf,mats):
+        Ph=np.c_[s.P,np.ones(len(s.P))]; out=np.zeros_like(s.P); 
+        used=set(mats)
+        rest=1-sum(Wf[:,s.jn.index(n)] for n in used)
+        out+=s.P*rest[:,None]
+        for n,M in mats.items(): out+=(Ph@M.T)[:,:3]*Wf[:,s.jn.index(n)][:,None]
+        return out
+    def poses(s):
+        pn,ph=s.jp['Neck'],s.jp['Head']; out={}
+        for nm,ax,a1,a2 in [('back',s.side,-30,-45),('fwd',s.side,25,35),('roll',s.fwd,25,35),('yaw',s.up,30,45),('backroll',s.side+0.6*s.fwd,-30,-45)]:
+            R1=rotm(ax,a1); R2=rotm(ax,a2); M1=about(R1,pn); M2=M1@about(R2,ph)
+            out[nm]={'Neck':M1,'Head':M2}
+        return out
+    def stretch(s,Wf,region_tris):
+        res={}
+        T=s.I[region_tris]; e0=lambda P:np.stack([np.linalg.norm(P[T[:,a]]-P[T[:,b]],axis=1) for a,b in [(0,1),(1,2),(2,0)]],1)
+        L0=e0(s.P)+1e-9
+        for nm,m in s.poses().items():
+            Q=s.skin(Wf,m); E1=e0(Q); ok=L0>0.003; rr=np.where(ok,E1/L0,1); r=rr.max(1)
+            # area ratio & flips
+            def nrm(P): return np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]])
+            n0=nrm(s.P); n1=nrm(Q); ar=np.linalg.norm(n1,axis=1)/(np.linalg.norm(n0,axis=1)+1e-12)
+            ar=np.where(np.linalg.norm(n0,axis=1)>1e-5,ar,1)
+            w=np.argmax(r); c=s.P[T[w]].mean(0)-s.jp['Neck']
+            res[nm]=(r.max(),np.percentile(r,99.5),ar.max(),(c@s.fwd,c[1],c@s.side))
+        return res
+
+def smooth_weights(m, R=0.12, iters=40, lam=0.5, joints=('Spine2','Neck','Head')):
+    nW=len(m.wid); inv=m.inv
+    Wu=m.Wf[m.wid].copy()
+    js=[m.jn.index(j) for j in joints]
+    IW=inv[m.I]; E=np.concatenate([IW[:,[0,1]],IW[:,[1,2]],IW[:,[2,0]]]); E=np.unique(np.sort(E,1),axis=0)
+    Pu=m.P[m.wid]; pn=m.jp['Neck']
+    dist=np.linalg.norm(Pu-pn,axis=1)
+    t=Wu[:,js].sum(1)
+    free=(dist<R)&(t>0.5)
+    # soft falloff: blend factor from 1 (center) to 0 at R
+    p=np.where(t[:,None]>1e-6, Wu[:,js]/np.maximum(t,1e-9)[:,None], 0)
+    deg=np.zeros(nW); np.add.at(deg,E[:,0],1); np.add.at(deg,E[:,1],1)
+    for _ in range(iters):
+        acc=np.zeros_like(p); np.add.at(acc,E[:,0],p[E[:,1]]); np.add.at(acc,E[:,1],p[E[:,0]])
+        avg=acc/np.maximum(deg,1)[:,None]
+        p=np.where(free[:,None], (1-lam)*p+lam*avg, p)
+    fall=np.clip((R-dist)/(R*0.35),0,1)[:,None]   # 外圍漸進，避免邊界突然改變
+    p_orig=np.where(t[:,None]>1e-6, Wu[:,js]/np.maximum(t,1e-9)[:,None], 0)
+    p=np.where(free[:,None], fall*p+(1-fall)*p_orig, p_orig)
+    Wn=Wu.copy(); Wn[:,js]=p*t[:,None]
+    return Wn[inv]   # back to all vertices
+
+def top4(Wf):
+    idx=np.argsort(-Wf,1)[:,:4]; w=np.take_along_axis(Wf,idx,1); w=w/np.maximum(w.sum(1,keepdims=True),1e-9)
+    return idx,w
+
+def sstep(x): x=np.clip(x,0,1); return x*x*(3-2*x)
+def band_weights(m, below=0.03, above=0.05, rad=0.09, feather=0.025, joints=('Spine2','Neck','Head')):
+    js=[m.jn.index(j) for j in joints]
+    pn,ph=m.jp['Neck'],m.jp['Head']; a=(ph-pn)/np.linalg.norm(ph-pn); L=np.linalg.norm(ph-pn)
+    rel=m.P-pn; s=rel@a; lat=np.linalg.norm(rel-np.outer(s,a),axis=1)
+    s0,s1=-below,L+above
+    u=sstep((s-s0)/(s1-s0))
+    wS=np.clip(1-2*u,0,1); wH=np.clip(2*u-1,0,1); wN=1-wS-wH
+    t=m.Wf[:,js].sum(1)
+    # 影響範圍：靠近脖子軸、且主要由這三根骨頭控制；邊緣淡出
+    f=sstep((rad-lat)/feather)*sstep((s-(s0-feather))/feather)*sstep(((s1+feather)-s)/feather)*sstep((t-0.6)/0.2)
+    newp=np.stack([wS,wN,wH],1)
+    oldp=m.Wf[:,js]/np.maximum(t,1e-9)[:,None]
+    p=f[:,None]*newp+(1-f[:,None])*oldp
+    W=m.Wf.copy(); W[:,js]=p*t[:,None]
+    return W,f
+
+def skin_mask(m, N, lat_r=0.085, feather=0.02):
+    pn,ph=m.jp['Neck'],m.jp['Head']; a=(ph-pn)/np.linalg.norm(ph-pn)
+    rel=m.P-pn; s=rel@a; lat=np.linalg.norm(rel-np.outer(s,a),axis=1); fw=rel@m.fwd
+    wS=m.Wf[:,m.jn.index('Spine2')]+m.Wf[:,m.jn.index('Spine1')]
+    wH=m.Wf[:,m.jn.index('Head')]
+    # 頭部：只要下巴底面（法線朝下）；脖子：頭與衣領之間
+    under=sstep((-(N@m.up)-0.15)/0.3)
+    is_head=sstep((wH-0.5)/0.3)
+    head_part=is_head*under
+    neck_part=(1-is_head)*sstep((0.6-wS)/0.3)
+    mk=np.maximum(head_part,neck_part)*sstep((lat_r-lat)/feather)*sstep((fw+0.01)/feather)*sstep((s+0.02)/0.02)
+    return mk
+
+def paint(img, UV, I, mk, color, grow=1.5):
+    H,W=img.shape[:2]; out=img.astype(np.float32)
+    tri=np.where(mk[I].max(1)>0.01)[0]
+    col=np.array(color,np.float32)
+    for t in tri:
+        v=I[t]; p=UV[v]*[W,H]; mv=mk[v]
+        c=p.mean(0); d=p-c; L=np.linalg.norm(d,axis=1,keepdims=True)+1e-9; pg=c+d*(L+grow)/L   # 外擴幾個像素，避免縫隙
+        x0,y0=np.floor(pg.min(0)).astype(int); x1,y1=np.ceil(pg.max(0)).astype(int)
+        x0=max(x0,0); y0=max(y0,0); x1=min(x1,W-1); y1=min(y1,H-1)
+        if x1<x0 or y1<y0: continue
+        ys,xs=np.mgrid[y0:y1+1,x0:x1+1]; P=np.stack([xs+0.5,ys+0.5],-1).reshape(-1,2)
+        a,b,cc=pg; v0=b-a; v1=cc-a; v2=P-a
+        den=v0[0]*v1[1]-v1[0]*v0[1]
+        if abs(den)<1e-9: continue
+        l1=(v2[:,0]*v1[1]-v1[0]*v2[:,1])/den; l2=(v0[0]*v2[:,1]-v2[:,0]*v0[1])/den; l0=1-l1-l2
+        inside=(l0>=-1e-6)&(l1>=-1e-6)&(l2>=-1e-6)
+        if not inside.any(): continue
+        mval=(l0*mv[0]+l1*mv[1]+l2*mv[2])[inside]
+        yy=ys.reshape(-1)[inside]; xx=xs.reshape(-1)[inside]
+        cur=out[yy,xx]; out[yy,xx]=np.maximum(cur*(1-mval[:,None])+col*mval[:,None], 0)
+    return np.clip(out,0,255).astype(np.uint8), len(tri)
