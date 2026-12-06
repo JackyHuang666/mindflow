@@ -102,41 +102,77 @@
     }
     if (n < 50) return null;
     var c = box.getCenter(new THREE.Vector3()), a = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
-    rig.__mfHead = { c: c, a: a };
+    var hqi = charQ(THREE, troot, head, new THREE.Quaternion()).invert();   // 角色的前、上、左方向換成頭骨 local 方向
+    rig.__mfHead = { c: c, a: a, fwd: new THREE.Vector3(0, 0, 1).applyQuaternion(hqi), up: new THREE.Vector3(0, 1, 0).applyQuaternion(hqi), side: new THREE.Vector3(1, 0, 0).applyQuaternion(hqi) };
     return rig.__mfHead;
   }
   function smooth01(x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }
 
   /**
-   * 頭部接觸修正：Q 版頭比 Mixamo 角色大很多，摸頭、擦汗的手會插進頭裡。
-   * 手掌靠近頭時，依「離頭表面的距離」把手掌推到 Q 版頭的表面外（方向不變），
-   * 再用手臂兩節 IK（上臂、前臂）讓手腕到位；手掌方向維持原動作。
+   * 頭部接觸修正：Q 版頭比 Mixamo 角色大很多、手臂又短，摸頭、擦汗的手會插進頭裡或碰不到。
+   *   1. 手掌靠近頭時，把手掌目標放到 Q 版頭的表面外（opts.forehead：固定在額頭，左右跟著原動作擦過去）
+   *   2. 手臂長度不夠時，上半身與脖子往手的方向低頭（像真的把頭靠過去擦汗）
+   *   3. 手臂兩節 IK（上臂、前臂）讓手腕到位，手掌方向維持原動作
    */
   function fixHeadContact(THREE, ctx) {
     var troot = ctx.troot, sroot = ctx.sroot, T = ctx.tByName, S = ctx.sByName, shape = ctx.shape, o = ctx.opts;
     if (!T.head || !S.head || !S.headtopend) return;
     var sTop = charP(THREE, sroot, S.headtopend), sHead = charP(THREE, sroot, S.head);
     var sC = sHead.clone().add(sTop).multiplyScalar(0.5), Rs = sTop.distanceTo(sHead) * 0.5 * ctx.scale;
-    var hq = charQ(THREE, troot, T.head, new THREE.Quaternion()), hqi = hq.clone().invert();
-    var tC = troot.worldToLocal(T.head.localToWorld(shape.c.clone()));
-    var up = o.up || 0, margin = o.margin != null ? o.margin : 0.012;
-    ["left", "right"].forEach(function (sd) {
-      var sPalm = S[sd + "handmiddle1"] || S[sd + "hand"], tWrist = T[sd + "hand"], tPalm = T[sd + "handmiddle1"] || tWrist, tArm = T[sd + "arm"], tFore = T[sd + "forearm"];
-      if (!sPalm || !tWrist || !tArm || !tFore) return;
+    var margin = o.margin != null ? o.margin : 0.012;
+    var sides = ["left", "right"].map(function (sd) {
+      var sPalm = S[sd + "handmiddle1"] || S[sd + "hand"];
+      if (!sPalm || !T[sd + "hand"] || !T[sd + "arm"] || !T[sd + "forearm"]) return null;
       var vs = charP(THREE, sroot, sPalm).sub(sC).multiplyScalar(ctx.scale), rs = vs.length();
       var g = 1 - smooth01((rs / Rs - 1.4) / 1.8);                 // 1.4 倍頭半徑內完全修正，3.2 倍外不動
-      if (g <= 0 || rs < 1e-6) return;
-      var u = vs.divideScalar(rs);
-      if (up) { u.y += up * g; u.normalize(); }                      // 往額頭方向偏一點
-      var ul = u.clone().applyQuaternion(hqi), a = shape.a;
-      var Rl = 1 / Math.sqrt(Math.pow(ul.x / a.x, 2) + Math.pow(ul.y / a.y, 2) + Math.pow(ul.z / a.z, 2));
-      var edge = troot.worldToLocal(T.head.localToWorld(shape.c.clone().add(ul.multiplyScalar(Rl))));
-      var Rt = edge.distanceTo(tC);
-      var desired = tC.clone().add(u.multiplyScalar(Math.max(rs, Rs) + (Rt + margin - Rs) * g));
-      var cur = charP(THREE, troot, tPalm), palm = cur.clone().lerp(desired, g);
-      var wristT = palm.sub(cur.sub(charP(THREE, troot, tWrist)));
-      armIK(THREE, troot, tArm, tFore, tWrist, wristT);
-    });
+      return g > 0 && rs > 1e-6 ? { sd: sd, g: g, u: vs.divideScalar(rs), rs: rs } : null;
+    }).filter(Boolean).sort(function (x, y) { return y.g - x.g; });
+    if (!sides.length) return;
+
+    // 目標：手掌要到的位置（角色座標），會跟著頭的姿勢（低頭後重新計算）
+    function palmGoal(c) {
+      var hq = charQ(THREE, troot, T.head, new THREE.Quaternion()), hqi = hq.clone().invert();
+      var tC = troot.worldToLocal(T.head.localToWorld(shape.c.clone()));
+      var dl;
+      if (o.forehead) {                                              // 額頭：前方偏上，左右依原動作的手位置
+        var lat = Math.max(-0.75, Math.min(0.75, c.u.x * (o.sweep != null ? o.sweep : 1.2)));
+        dl = shape.fwd.clone().multiplyScalar(0.85).add(shape.up.clone().multiplyScalar(o.height != null ? o.height : 0.55)).add(shape.side.clone().multiplyScalar(lat)).normalize();
+      } else dl = c.u.clone().applyQuaternion(hqi);
+      var a = shape.a, Rl = 1 / Math.sqrt(Math.pow(dl.x / a.x, 2) + Math.pow(dl.y / a.y, 2) + Math.pow(dl.z / a.z, 2));
+      var edge = troot.worldToLocal(T.head.localToWorld(shape.c.clone().add(dl.multiplyScalar(Rl))));
+      var Rt = edge.distanceTo(tC), out = edge.sub(tC).normalize();
+      var dist = o.forehead ? Rt + margin : Math.max(c.rs, Rs) + (Rt + margin - Rs) * c.g;
+      return tC.add(out.multiplyScalar(dist));
+    }
+    function wristGoal(c) {
+      var tw = T[c.sd + "hand"], tp = T[c.sd + "handmiddle1"] || tw;
+      var cur = charP(THREE, troot, tp), palm = cur.clone().lerp(palmGoal(c), c.g);
+      return palm.sub(cur.sub(charP(THREE, troot, tw)));
+    }
+
+    // 低頭：手臂碰不到時，上半身＋脖子朝手的方向彎（最多 maxBend 度）
+    var c0 = sides[0], arm = T[c0.sd + "arm"], fore = T[c0.sd + "forearm"], hand = T[c0.sd + "hand"];
+    var chain = [[T.spine2 || T.spine1, 0.35], [T.neck, 0.4], [T.head, 0.25]].filter(function (x) { return x[0]; });
+    if (o.bend !== false && chain.length) {
+      var la = charP(THREE, troot, fore).distanceTo(charP(THREE, troot, arm)), lb = charP(THREE, troot, hand).distanceTo(charP(THREE, troot, fore));
+      var reach = 0.95 * (la + lb), saved = chain.map(function (x) { return x[0].quaternion.clone(); });
+      var need = function () { return charP(THREE, troot, arm).distanceTo(wristGoal(c0)) - reach; };
+      if (need() > 0) {
+        var pv = charP(THREE, troot, T.neck || T.head), sh = charP(THREE, troot, arm);
+        var axis = palmGoal(c0).sub(pv).cross(sh.sub(pv)); if (axis.lengthSq() < 1e-10) axis.set(1, 0, 0); axis.normalize();
+        var apply = function (phi) {
+          chain.forEach(function (x, k) { x[0].quaternion.copy(saved[k]); });
+          troot.updateMatrixWorld(true);
+          chain.forEach(function (x) { setCharQ(THREE, troot, x[0], new THREE.Quaternion().setFromAxisAngle(axis, phi * x[1]).multiply(charQ(THREE, troot, x[0], new THREE.Quaternion()))); });
+        };
+        var lo = 0, hi = (o.maxBend || 60) * Math.PI / 180;
+        apply(hi);
+        if (need() > 0) lo = hi;                                     // 彎到最大還不夠：就彎到最大
+        else for (var it = 0; it < 14; it++) { var mid = (lo + hi) / 2; apply(mid); if (need() > 0) lo = mid; else hi = mid; }
+        apply(hi * c0.g);                                            // 隨靠近程度漸進彎曲
+      }
+    }
+    sides.forEach(function (c) { armIK(THREE, troot, T[c.sd + "arm"], T[c.sd + "forearm"], T[c.sd + "hand"], wristGoal(c)); });
   }
   function setCharQ(THREE, troot, bone, Wc) {
     var pq = charQ(THREE, troot, bone.parent, new THREE.Quaternion());
