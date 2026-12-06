@@ -54,7 +54,7 @@ window.MFCHAR_ANIMS = [
   { id: "thumbsUp", label: "比讚", cat: "interact", search: "Thumbs Up", src: "Standing Thumbs Up", file: "anims/mixamo/thumbsUp.fbx" },
   { id: "talk", label: "說話", cat: "interact", search: "Talking", loop: true, src: "Talking", file: "anims/mixamo/talk.fbx" },
   /* ---- 情緒 ---- */
-  { id: "wipeSweat", label: "擦汗（累了）", cat: "emotion", search: "Wiping Sweat", src: "Wiping Sweat", file: "anims/mixamo/wipeSweat.fbx" },
+  { id: "wipeSweat", label: "擦汗（累了）", cat: "emotion", search: "Wiping Sweat", src: "Wiping Sweat", file: "anims/mixamo/wipeSweat.fbx?v=2" },
   { id: "happy", label: "開心", cat: "emotion", search: "Happy Idle", loop: true, src: "happy", file: "anims/mixamo/happy.fbx" },
   { id: "excited", label: "興奮", cat: "emotion", search: "Excited", src: "excited", file: "anims/mixamo/excited.fbx" },
   { id: "sad", label: "難過", cat: "emotion", search: "Sad Idle", loop: true, src: "Sad Idle", file: "anims/mixamo/sad.fbx" },
