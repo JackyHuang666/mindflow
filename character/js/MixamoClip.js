@@ -135,8 +135,9 @@
       var tC = troot.worldToLocal(T.head.localToWorld(shape.c.clone()));
       var dl;
       if (o.forehead) {                                              // 額頭：前方偏上，左右依原動作的手位置
-        var lat = Math.max(-0.75, Math.min(0.75, c.u.x * (o.sweep != null ? o.sweep : 1.2)));
-        dl = shape.fwd.clone().multiplyScalar(0.85).add(shape.up.clone().multiplyScalar(o.height != null ? o.height : 0.55)).add(shape.side.clone().multiplyScalar(lat)).normalize();
+        var lat = c.u.x * (o.sweep != null ? o.sweep : 1.2) + (c.sd === "left" ? 1 : -1) * (o.sideBias != null ? o.sideBias : 0.3);   // 偏向擦汗那隻手的一側（手臂短，碰得到）
+        lat = Math.max(-0.8, Math.min(0.8, lat));
+        dl = shape.fwd.clone().multiplyScalar(0.85).add(shape.up.clone().multiplyScalar(o.height != null ? o.height : 0.4)).add(shape.side.clone().multiplyScalar(lat)).normalize();
       } else dl = c.u.clone().applyQuaternion(hqi);
       var a = shape.a, Rl = 1 / Math.sqrt(Math.pow(dl.x / a.x, 2) + Math.pow(dl.y / a.y, 2) + Math.pow(dl.z / a.z, 2));
       var edge = troot.worldToLocal(T.head.localToWorld(shape.c.clone().add(dl.multiplyScalar(Rl))));
@@ -152,7 +153,14 @@
 
     // 低頭：手臂碰不到時，上半身＋脖子朝手的方向彎（最多 maxBend 度）
     var reach = 0, c0 = sides[0], arm = T[c0.sd + "arm"], fore = T[c0.sd + "forearm"], hand = T[c0.sd + "hand"];
-    var chain = [[T.spine2 || T.spine1, 0.35], [T.neck, 0.4], [T.head, 0.25]].filter(function (x) { return x[0]; });
+    var chain = [[T.neck, 0.55], [T.head, 0.45]].filter(function (x) { return x[0]; });
+    // 聳肩：肩膀往上抬，讓短手臂更接近頭
+    var shoulder = T[c0.sd + "shoulder"];
+    if (shoulder && o.shrug !== false) {
+      var sp = charP(THREE, troot, shoulder), ap = charP(THREE, troot, arm), sdir = ap.sub(sp).normalize();
+      var sax = sdir.clone().cross(new THREE.Vector3(0, 1, 0)); 
+      if (sax.lengthSq() > 1e-8) setCharQ(THREE, troot, shoulder, new THREE.Quaternion().setFromAxisAngle(sax.normalize(), (o.shrug || 22) * Math.PI / 180 * c0.g).multiply(charQ(THREE, troot, shoulder, new THREE.Quaternion())));
+    }
     if (o.bend !== false && chain.length) {
       var la = charP(THREE, troot, fore).distanceTo(charP(THREE, troot, arm)), lb = charP(THREE, troot, hand).distanceTo(charP(THREE, troot, fore));
       reach = 0.95 * (la + lb); var saved = chain.map(function (x) { return x[0].quaternion.clone(); });
@@ -165,7 +173,7 @@
           troot.updateMatrixWorld(true);
           chain.forEach(function (x) { setCharQ(THREE, troot, x[0], new THREE.Quaternion().setFromAxisAngle(axis, phi * x[1]).multiply(charQ(THREE, troot, x[0], new THREE.Quaternion()))); });
         };
-        var lo = 0, hi = (o.maxBend || 60) * Math.PI / 180;
+        var lo = 0, hi = (o.maxBend || 45) * Math.PI / 180;
         apply(hi);
         if (need() > 0) lo = hi;                                     // 彎到最大還不夠：就彎到最大
         else for (var it = 0; it < 14; it++) { var mid = (lo + hi) / 2; apply(mid); if (need() > 0) lo = mid; else hi = mid; }
