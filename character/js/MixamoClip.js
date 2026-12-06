@@ -149,7 +149,7 @@
     var mixer = new THREE.AnimationMixer(model);
     var act = mixer.clipAction(src.clip);
     act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.play();   // 最後一幀取真正的結尾姿勢（循環模式會繞回開頭）
-    var dur = src.clip.duration, frames = Math.max(2, Math.round(dur * FPS) + 1);
+    var dur = src.clip.duration, speed = opts.speed || 1, frames = Math.max(2, Math.round(dur * FPS) + 1);
     var times = new Float32Array(frames), vals = tb.map(function (b, i) { return map[i] ? new Float32Array(frames * 4) : null; });
     var hv = new Float32Array(frames * 3), hc = new Float32Array(frames * 3), W = tb.map(function () { return new THREE.Quaternion(); });
     var q = new THREE.Quaternion(), inv = new THREE.Quaternion(), d = new THREE.Vector3();
@@ -201,6 +201,7 @@
     var armSet = {};
     (opts.armBones || ["LeftShoulder", "RightShoulder"]).forEach(function (n) { armSet[n.toLowerCase()] = 1; });
     function isArm(b) { for (var o = b; o && o !== troot; o = o.parent) if (armSet[norm(o.name)]) return true; return false; }
+    if (speed !== 1) { for (var f5 = 0; f5 < frames; f5++) times[f5] /= speed; dur /= speed; }   // 播放速度（例如撿起動作太慢）
     var tracks = [], noArms = [], mapped = 0;
     tb.forEach(function (b, i) {
       if (!vals[i]) return;
@@ -212,12 +213,12 @@
     tracks.push(ht); noArms.push(ht);
 
     var rootSpeed = Math.hypot(move.x, move.z) / Math.max(1e-6, dur);
-    var stride = rootSpeed > 0.15 ? rootSpeed : footN ? footSum / footN * scale : 0;   // 沒勾 In Place：用整體位移算步速
+    var stride = rootSpeed > 0.15 ? rootSpeed : footN ? footSum / footN * scale * speed : 0;   // 沒勾 In Place：用整體位移算步速
     return {
       clip: new THREE.AnimationClip(name, dur, tracks),
       clipNoArms: new THREE.AnimationClip(name + "_noArms", dur, noArms),
       stride: stride,
-      info: { duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale, move: move, loopErr: loopErr, handLow: handLow.t / Math.max(1e-6, dur) }
+      info: { duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale, move: move, loopErr: loopErr, handLow: handLow.t / speed / Math.max(1e-6, dur), speed: speed }
     };
   }
 

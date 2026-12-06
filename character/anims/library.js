@@ -12,6 +12,7 @@
  *   file    動作檔位置（相對 character/）；還沒有檔案＝「待下載」
  *   src     原始 Mixamo 檔名
  *   note    使用注意事項
+ *   speed   播放速度倍率（例如撿起、放下原本太慢）
  * 沒勾 In Place 的動作，水平位移會自動拉回原地（角色移動交給程式控制）。
  * 下載設定：Format FBX Binary、Skin Without Skin、30 fps、Keyframe Reduction none。
  * 新增動作：把 .fbx 以動作代號命名放進 anims/mixamo/，在這裡填上 file 即可，測試場的「🎬 動作庫」會自動出現。
@@ -37,8 +38,8 @@ window.MFCHAR_ANIMS = [
   { id: "turnRight", label: "右轉", cat: "basic", search: "Right Turn", src: "Right Turn ", file: "anims/mixamo/turnRight.fbx" },
   { id: "runTurn", label: "跑步迴轉", cat: "basic", search: "Running Turn 180", src: "Running Turn 180", file: "anims/mixamo/runTurn.fbx" },
   { id: "crouchStand", label: "蹲下起身", cat: "basic", search: "Crouched To Standing", src: "Crouched To Standing", file: "anims/mixamo/crouchStand.fbx", note: "從蹲姿開始（正式使用要搭配角色位移）" },
-  { id: "pickup", label: "撿起", cat: "basic", search: "Picking Up", slot: "grab", src: "Picking Up", file: "anims/mixamo/pickup.fbx" },
-  { id: "putdown", label: "放下", cat: "basic", search: "Put Down／Placing", slot: "release", src: "Putting Down", file: "anims/mixamo/putdown.fbx" },
+  { id: "pickup", label: "撿起", cat: "basic", search: "Picking Up", slot: "grab", src: "Picking Up", file: "anims/mixamo/pickup.fbx", speed: 1.6 },
+  { id: "putdown", label: "放下", cat: "basic", search: "Put Down／Placing", slot: "release", src: "Putting Down", file: "anims/mixamo/putdown.fbx", speed: 1.6 },
   { id: "cheer", label: "歡呼", cat: "basic", search: "Cheering", slot: "celebrate", src: "Cheering", file: "anims/mixamo/cheer.fbx" },
   /* ---- 互動表情 ---- */
   { id: "wave", label: "揮手", cat: "interact", search: "Waving", src: "Waving", file: "anims/mixamo/wave.fbx" },
@@ -83,7 +84,7 @@ window.MFCHAR_ANIMS = [
   { id: "paddle", label: "划船", cat: "water", search: "Paddling", loop: true, src: "Paddling", file: "anims/mixamo/paddle.fbx" },
   { id: "fishCast", label: "甩竿釣魚", cat: "water", search: "Fishing Cast", src: "Fishing Cast", file: "anims/mixamo/fishCast.fbx" },
   /* ---- 休閒與靜心 ---- */
-  { id: "sit", label: "坐下", cat: "relax", search: "Sitting Idle", loop: true, src: "Sitting", file: "anims/mixamo/sit.fbx" },
+  { id: "sit", label: "坐下", cat: "relax", search: "Sitting Idle", src: "Sitting", file: "anims/mixamo/sit.fbx", note: "從站姿坐下，結尾是坐姿（正式使用要搭配椅子位置）" },
   { id: "meditate", label: "打坐冥想", cat: "relax", search: "Meditation／Praying", loop: true },
   { id: "stretch", label: "伸展", cat: "relax", search: "Stretching" },
   { id: "yoga", label: "瑜伽", cat: "relax", search: "Yoga" },
