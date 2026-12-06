@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261206-002211"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261206-003141"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=13"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -1066,6 +1066,22 @@
   .fallback{position:fixed;left:50%;top:calc(var(--u,0.64px) * 250);transform:translateX(-50%);z-index:20;max-width:min(560px,calc(100% - 32px));padding:14px 18px;border-radius:14px;
     font:400 14px/1.6 "Noto Sans TC",sans-serif;color:#fff;background:rgba(14,28,66,.9);border:1px solid rgba(255,226,150,.6);box-shadow:0 8px 24px rgba(0,0,0,.4)}
   .fallback b{color:#ffe08a}
+  /* v150 安全模式的村莊選單 */
+  .fallback .vl-open{margin-top:10px;padding:8px 16px;border-radius:999px;font:500 15px/1.2 var(--round);color:#3b2304;background:linear-gradient(180deg,#fff3c2,#f2c75e);border:0}
+  #vlist{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(4,8,24,.6)}
+  #vlist .vl-box{width:min(520px,100%);max-height:calc(100% - 20px);display:flex;flex-direction:column;border-radius:16px;background:#14244f;border:1px solid rgba(255,226,150,.5);color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  #vlist .vl-h{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,226,150,.3)}
+  #vlist h3{margin:0;font:400 20px/1.2 var(--round);color:var(--gold)}
+  #vlist .vl-x{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:none;color:#fff;font-size:22px}
+  #vlist .vl-b{overflow:auto;padding:8px 12px 14px}
+  #vlist summary{display:flex;align-items:baseline;gap:10px;padding:10px 6px;cursor:pointer;font-size:17px}
+  #vlist summary small{color:var(--muted);font-size:13px}
+  #vlist .vl-g{display:flex;align-items:center;gap:10px;padding:7px 6px;border-top:1px solid rgba(255,255,255,.08)}
+  #vlist .vl-g b{min-width:2em;color:#f2c75e}
+  #vlist .vl-g span{flex:1}
+  #vlist .vl-g button{padding:6px 12px;border-radius:999px;border:0;font:500 13px/1.2 var(--body);background:linear-gradient(180deg,#fff3c2,#f2c75e);color:#3b2304}
+  #vlist .vl-g button:disabled{background:rgba(255,255,255,.15);color:#c9d6f2}
+  #vlist .vl-none{margin:4px 6px 10px;color:var(--muted);font-size:14px}
 
   /* 收起操作介面：所有介面往畫面外淡出，只留下一顆切換按鈕 */
   .hud-el,.tools,.zoom,.slogan-x{transition:opacity .45s ease,translate .5s cubic-bezier(.4,0,.2,1),visibility 0s linear 0s}
@@ -5782,6 +5798,292 @@
   // 3D 畫面正常顯示時把 CSS 背景圖拿掉（不然瀏覽器會再多解壓一份大圖一直留在記憶體）；3D 不能用時才放回來
   function stageBg(on) { document.getElementById("stage").style.backgroundImage = on ? 'url("' + (scene.main && MAIN_NEW ? mainTodSrc() : srcFor(scene)) + '")' : "none"; }
   stageBg(true);
+  // v150：時段、背景音樂、設定選單、畫質、字體大小移到建立 3D 之前，安全模式（不用 3D）時也能使用；需要 3D 的部分（resize 等）在沒有 3D 時直接略過
+  var fx = { rays: 1, life: 1, grade: 1, halo: 1, water: 1, spark: 1 }, fxNow = { rays: 1, life: 1, grade: 1, halo: 1, water: 1, spark: 1 };
+  // v138：設定裡的「畫面效果」已移除（改為背景音樂）；6 種效果固定開啟，fx 旗標仍供畫面與 3D 全景讀取
+  var timeMode = "auto", dusk = 0, night = 0;
+  function targetTime() {
+    if (timeMode === "day") return [0, 0];
+    if (timeMode === "dusk") return [1, 0];
+    if (timeMode === "night") return [0, 1];
+    var dd = new Date(), h = dd.getHours() + dd.getMinutes() / 60;
+    if (h >= 6.5 && h < 16.5) return [0, 0];
+    if ((h >= 16.5 && h < 18.5) || (h >= 5.5 && h < 6.5)) return [1, 0];
+    return [0, 1];
+  }
+  document.querySelectorAll(".seg button[data-time]").forEach(function (b) {
+    b.addEventListener("click", function () { setTimeout(menuSubs, 0); });
+    b.addEventListener("click", function () { timeMode = b.dataset.time; document.querySelectorAll(".seg button[data-time]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); if (!gl) stageBg(true); });
+  });
+  // 3D 全景（world/，iframe）讀取與修改主畫面的時段、6 種畫面效果，兩邊保持一致
+  window.__mfFx = {
+    get: function () { return { time: timeMode, fx: Object.assign({}, fx) }; },
+    setTime: function (m) { var b = document.querySelector('.seg button[data-time="' + m + '"]'); if (b && m !== timeMode) b.click(); }
+  };
+
+  // ---------------------------------------------------------------- 背景音樂（v138）：依遊戲時段播放，白天〈心晨曦〉、黃昏〈心孕育〉、夜晚〈心劃空〉
+  //   設定記在這台裝置（mf-bgm：on、vol）；用 Web Audio 的增益控制音量（iPhone／iPad 不能直接調 audio.volume）；
+  //   瀏覽器規定要玩家第一次點擊或按鍵後才能播放；序章動畫播放中、頁面在背景時暫停；換時段時漸入漸出
+  var BGM_SRC = { day: "audio/bgm_day.mp3?v=1", dusk: "audio/bgm_dusk.mp3?v=1", night: "audio/bgm_night.mp3?v=1" };
+  var BGM_NAME = { day: "心晨曦", dusk: "心孕育", night: "心劃空" }, BGM_TIME = { day: "白天", dusk: "黃昏", night: "夜晚" };
+  var bgm = { on: 1, vol: 60 };
+  try { var bs = JSON.parse(localStorage.getItem("mf-bgm") || "null"); if (bs) { bgm.on = bs.on ? 1 : 0; bgm.vol = Math.max(0, Math.min(100, +bs.vol >= 0 ? +bs.vol : 60)); } } catch (e) {}
+  function saveBgm() { try { localStorage.setItem("mf-bgm", JSON.stringify(bgm)); } catch (e) {} }
+  var bgmAc = null, bgmUnlocked = false, bgmTr = {}, bgmSlotNow = "day";
+  function bgmGain() { var v = bgm.vol / 100; return v * v; }   // 音量用平方曲線，小聲區比較好調
+  function bgmSlot() { var t = targetTime(); return t[1] ? "night" : t[0] ? "dusk" : "day"; }
+  function bgmIntroOpen() { try { return !!(window.MFIntro && window.MFIntro.isOpen()); } catch (e) { return false; } }
+  function bgmApply(t) {
+    var lv = t.lvl * bgmGain();
+    if (t.node) t.node.gain.value = lv; else t.el.volume = Math.max(0, Math.min(1, lv));
+  }
+  function bgmGet(k) {
+    var t = bgmTr[k]; if (t) return t;
+    var el = new Audio(); el.loop = true; el.preload = "none"; el.src = BGM_SRC[k];
+    t = bgmTr[k] = { el: el, lvl: 0, node: null };
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && bgmAc) { t.node = bgmAc.createGain(); bgmAc.createMediaElementSource(el).connect(t.node); t.node.connect(bgmAc.destination); }
+    } catch (e) { t.node = null; }
+    bgmApply(t); return t;
+  }
+  function bgmAcOk() { return !bgmAc || bgmAc.state === "running"; }   // 有 Web Audio 時，要等它真的在執行才播（否則音樂接在暫停的音訊環境上會完全無聲）
+  function bgmWant() { return !(window.MF_X && window.MF_X.nomusic) && bgm.on && bgm.vol > 0 && bgmUnlocked && !document.hidden && !bgmIntroOpen() && bgmAcOk(); }
+  function bgmStep() {
+    var slot = bgmSlot(), want = bgmWant();
+    if (slot !== bgmSlotNow) { bgmSlotNow = slot; bgmSubs(); }
+    ["day", "dusk", "night"].forEach(function (k) {
+      var t = bgmTr[k], goal = want && k === slot ? 1 : 0;
+      if (!t) { if (!goal) return; t = bgmGet(k); }
+      if (goal && t.el.paused) { var pr = t.el.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      if (t.lvl !== goal) { t.lvl = goal > t.lvl ? Math.min(goal, t.lvl + 0.06) : Math.max(goal, t.lvl - 0.06); bgmApply(t); }
+      if (!goal && t.lvl === 0 && !t.el.paused) t.el.pause();
+    });
+  }
+  // 解鎖：每次玩家操作都會再試一次，直到 Web Audio 真的在執行為止（v147：修正閃退重開後背景音樂消失——
+  //   以前只在「第一次」操作時解鎖一次；iOS 重新載入後若那次沒成功，音訊環境會一直停在暫停狀態，音樂就永遠沒聲音）
+  var bgmTry = 0, GEST = ["pointerdown", "pointerup", "touchstart", "touchend", "click", "keydown"];
+  function bgmMakeAc() { try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) { bgmAc = new AC(); bgmAc.onstatechange = function () { bgmStep(); }; } } catch (e) { bgmAc = null; } }
+  function bgmReset() {   // 音訊環境壞掉時：丟掉舊的重新建立（音樂元件一旦接上某個音訊環境就換不掉，所以一起重建）
+    Object.keys(bgmTr).forEach(function (k) { try { bgmTr[k].el.pause(); bgmTr[k].el.removeAttribute("src"); bgmTr[k].el.load(); } catch (e) {} });
+    bgmTr = {}; try { if (bgmAc) { bgmAc.onstatechange = null; bgmAc.close(); } } catch (e) {} bgmAc = null; bgmTry = 0; bgmMakeAc();
+  }
+  var bgmLastTry = 0;
+  function bgmUnlock() {
+    if (!bgmAc) bgmMakeAc();
+    if (bgmAc && bgmAc.state !== "running") {
+      try { var rp = bgmAc.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {}
+      var nw = Date.now(); if (nw - bgmLastTry > 800) { bgmLastTry = nw; if (++bgmTry > 5) bgmReset(); }   // 一次點擊會觸發好幾個事件，所以 0.8 秒內只算一次
+    }
+    bgmUnlocked = true; bgmStep();
+  }
+  GEST.forEach(function (ev) { window.addEventListener(ev, bgmUnlock, true); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { Object.keys(bgmTr).forEach(function (k) { var t = bgmTr[k]; t.lvl = 0; bgmApply(t); t.el.pause(); }); }
+    else { try { if (bgmAc && bgmAc.state !== "running") { var rp = bgmAc.resume(); if (rp && rp.catch) rp.catch(function () {}); } } catch (e) {} bgmStep(); }
+  });
+  setInterval(bgmStep, 100);
+  window.MF_AU = function () {   // 給閃退紀錄用：背景音樂目前的狀態（v148）
+    try {
+      var o = { ac: bgmAc ? bgmAc.state : "none", un: bgmUnlocked ? 1 : 0, on: bgm.on, vol: bgm.vol, try: bgmTry, slot: bgmSlotNow, tr: {} };
+      Object.keys(bgmTr).forEach(function (k) { var t = bgmTr[k], e = t.el; o.tr[k] = { p: e.paused ? 0 : 1, t: Math.round(e.currentTime), rs: e.readyState, ns: e.networkState, er: e.error ? e.error.code : 0, n: t.node ? 1 : 0, l: Math.round(t.lvl * 100) }; });
+      return JSON.stringify(o);
+    } catch (e) { return "err " + e; }
+  };
+  function bgmSubs() {
+    var sub = document.getElementById("mi-bgm-sub"); if (sub) sub.textContent = bgm.on ? "開啟・音量 " + bgm.vol : "已關閉";
+    var now = document.getElementById("bgm-now");
+    if (now) now.textContent = bgm.on ? "目前時段：" + BGM_TIME[bgmSlotNow] + "・播放〈" + BGM_NAME[bgmSlotNow] + "〉" : "背景音樂已關閉。";
+  }
+  (function () {
+    var on = document.getElementById("bgm-on"), vol = document.getElementById("bgm-vol");
+    on.checked = !!bgm.on; vol.value = bgm.vol; vol.nextElementSibling.textContent = bgm.vol;
+    on.addEventListener("change", function () { bgm.on = on.checked ? 1 : 0; saveBgm(); bgmUnlock(); bgmSubs(); });
+    vol.addEventListener("input", function () {
+      bgm.vol = +vol.value; vol.nextElementSibling.textContent = bgm.vol; saveBgm(); bgmUnlock();
+      Object.keys(bgmTr).forEach(function (k) { bgmApply(bgmTr[k]); }); bgmSubs();
+    });
+    bgmSubs();
+  })();
+
+  // ---------------------------------------------------------------- 設定下拉選單
+  var tools = document.getElementById("tools"), navSet = document.getElementById("nav-settings");
+  var TIME_NAME = { auto: "依時間", day: "白天", dusk: "黃昏", night: "夜晚" }, Q_NAME = { low: "低", mid: "中", high: "高", ultra: "超高" };
+  function menuSubs() {
+    bgmSubs();
+    document.getElementById("mi-time-sub").textContent = "目前：" + TIME_NAME[timeMode];
+    document.getElementById("mi-gfx-sub").textContent = "畫質：" + (Q_NAME[gfx.quality] || gfx.quality) + (gfx.quality === Q_REC ? "（推薦）" : "") + ((window.MF_SAFE || 0) ? "・🛡️省電保護" : "") + "・亮度 " + gfx.bright + "・對比 " + gfx.contrast + "・飽和 " + gfx.sat;
+  }
+  var curPage = "root";
+  function goBack() { var pg = tools.querySelector('.menu-page[data-page="' + curPage + '"]'); showPage(pg && pg.dataset.parent ? pg.dataset.parent : "root"); }
+  function showPage(id) {
+    tools.querySelectorAll(".menu-page").forEach(function (pg) { pg.hidden = pg.dataset.page !== id; });
+    var pg = tools.querySelector('.menu-page[data-page="' + id + '"]');
+    document.getElementById("menu-title").textContent = id === "root" ? "設定" : pg.dataset.title;
+    document.getElementById("menu-back").hidden = id === "root";
+    curPage = id; if (id === "effects") menuSubs(); if (id === "login") renderLoginPane(); if (id === "root") updateLoginSub();
+    var f = id === "root" ? tools.querySelector(".menu-item") : document.getElementById("menu-back");
+    if (pg && pg.querySelector(".menu-item") && id !== "root") f = pg.querySelector(".menu-item"); if (f) f.focus({ preventScroll: true });
+  }
+  function placeMenu() {
+    var r = navSet.getBoundingClientRect(), mw = Math.min(290, window.innerWidth - 20);
+    var right = Math.max(10, window.innerWidth - r.right - 10);
+    tools.style.right = right + "px"; tools.style.top = (r.bottom + 10) + "px";
+    tools.style.setProperty("--arrow", Math.max(14, Math.min(mw - 28, window.innerWidth - right - (r.left + r.right) / 2 - 7)) + "px");
+  }
+  function openMenu() { placeMenu(); tools.hidden = false; navSet.setAttribute("aria-expanded", "true"); showPage("root"); }
+  function closeMenu() { if (tools.hidden) return; tools.hidden = true; navSet.setAttribute("aria-expanded", "false"); navSet.focus({ preventScroll: true }); }
+  navSet.addEventListener("click", function (e) { e.stopPropagation(); if (tools.hidden) openMenu(); else closeMenu(); });
+  tools.querySelectorAll(".menu-item").forEach(function (b) { b.addEventListener("click", function () { if (b.dataset.act === "auth") { closeMenu(); openAuth(); } else showPage(b.dataset.go); }); });
+  document.getElementById("menu-back").addEventListener("click", goBack);
+  document.getElementById("menu-close").addEventListener("click", closeMenu);
+  document.addEventListener("pointerdown", function (e) { if (!tools.hidden && !tools.contains(e.target) && !navSet.contains(e.target)) closeMenu(); });
+  window.addEventListener("keydown", function (e) { if (e.key === "Escape" && !tools.hidden) { e.stopImmediatePropagation(); if (!document.getElementById("menu-back").hidden) goBack(); else closeMenu(); } }, true);
+  window.addEventListener("resize", function () { if (!tools.hidden) placeMenu(); });
+
+  // 燈光與聚落範圍改由各場景設定（見 SCENES）
+
+  // ---------------------------------------------------------------- 畫質與色彩調節（設定記在這台裝置的瀏覽器）
+  var QUALITY = { low: { scale: 0.6, cap: 1, hint: "低：解析度降低、關閉柔光暈，適合較舊的裝置。" },
+    mid: { scale: 0.8, cap: 1.25, hint: "中：較省電，畫面略柔。" },
+    high: { scale: 1, cap: 1.5, hint: "高：清晰與流暢的平衡。" },
+    ultra: { scale: 1, cap: 2, hint: "超高：完整解析度，最清晰（需要較好的顯示卡）。" } };
+  // 推薦畫質（v117）：手機、平板、記憶體 ≤ 4GB 的電腦是「中」（解析度上限 1.25 倍、場景貼圖 2048），其他電腦也是「中」（v128）。
+  //   - 新玩家、以及 v114 以前存過畫質的玩家，一律改成這台裝置的推薦值（qv:2 表示已套用新規則）
+  //   - 玩家之後自己選的畫質會記住（qUser:1）；選得比推薦高時，先溫馨提醒、確認後才套用
+  var Q_ORDER = ["low", "mid", "high", "ultra"], Q_REC = "mid";   // v128：電腦也預設「中」
+  function qRank(q) { return Q_ORDER.indexOf(q); }
+  var GFX_DEFAULT = { bright: 100, contrast: 100, sat: 100, quality: Q_REC, qv: 3 }, gfx = Object.assign({}, GFX_DEFAULT);
+  try {
+    var saved = JSON.parse(localStorage.getItem("mf-gfx") || "null");
+    if (saved && QUALITY[saved.quality]) {
+      gfx = Object.assign(gfx, saved);
+      if (saved.qv !== 3 || !saved.qUser) { gfx.quality = Q_REC; delete gfx.qUser; }   // 舊設定（v128 以前，含自己選過的）或沒有自己選過：改回推薦「中」
+      gfx.qv = 3;
+    }
+  } catch (e) {}
+  function saveGfx() { try { localStorage.setItem("mf-gfx", JSON.stringify(gfx)); } catch (e) {} }
+  saveGfx();
+  // 實際使用的畫質（v115）：省電保護（diag.js 偵測到開站不久就被系統關閉）會暫時壓低畫質，不改玩家存的設定
+  //   第 1 級比推薦畫質再低一級（手機、平板是「低」），第 2 級「低」；正常使用滿 10 分鐘自動降一級
+  var effLow = false;
+  function effQ() {
+    var q = gfx.quality, lv = window.MF_SAFE || 0;
+    var cap = Q_ORDER[Math.max(0, qRank(Q_REC) - 1)];
+    if (lv >= 2) q = "low"; else if (lv >= 1 && qRank(q) > qRank(cap)) q = cap;
+    effLow = q === "low"; return q;
+  }
+  var GFX_INPUTS = { bright: "g-bright", contrast: "g-contrast", sat: "g-sat" };
+  function syncGfxUI() {
+    Object.keys(GFX_INPUTS).forEach(function (k) { var el = document.getElementById(GFX_INPUTS[k]); el.value = gfx[k]; el.nextElementSibling.textContent = gfx[k]; });
+    document.querySelectorAll("#g-quality button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.q === gfx.quality));
+      if (b.dataset.q === Q_REC && !b.querySelector(".qrec")) b.insertAdjacentHTML("beforeend", '<small class="qrec">推薦</small>');
+    });
+    var hi = qRank(gfx.quality) > qRank(Q_REC);
+    document.getElementById("g-qhint").innerHTML = QUALITY[gfx.quality].hint + (gfx.quality === Q_REC ? "<br>✅ 這是這台裝置的推薦設定。" : hi ? '<br><span class="qwarn-t">⚠️ 高於這台裝置的推薦設定，如果出現卡頓、發熱或畫面突然關閉，請改回「' + Q_NAME[Q_REC] + "」。</span>" : "");
+    var w = document.getElementById("g-qwarn"); if (w) w.hidden = true;
+    var lv = window.MF_SAFE || 0, sp = document.getElementById("g-safe");
+    if (!sp) { sp = document.createElement("div"); sp.id = "g-safe"; sp.className = "qwarn"; document.getElementById("g-qhint").insertAdjacentElement("afterend", sp); }
+    sp.hidden = !lv && !window.MF_LITE;
+    if (!lv && window.MF_LITE) {   // 舊版 AMD 驅動自動用輕量 3D（v135）
+      sp.innerHTML = "<b>🛠️ 建議更新顯示卡驅動</b><p>顯示卡驅動版本比較舊，3D 學院全景等 3D 功能可能會讓電腦當機。免費更新顯示卡驅動後就能放心使用。</p><div class=\"qwarn-b\"><button type=\"button\" id=\"g-drv\">更新驅動教學</button></div>";
+      sp.querySelector("#g-drv").onclick = function () { if (window.MFDriverGuide) MFDriverGuide.open(); };
+    } else if (lv) {
+      sp.innerHTML = "<b>🛡️ 省電保護中（第 " + lv + " 級）</b><p>這台裝置剛剛發生畫面突然關閉，所以暫時把畫質降到「" + Q_NAME[effQ()] + "」" + (lv >= 2 ? "，寵物改用平面圖" : "") + (lv === 3 ? "，主畫面改用輕量 3D" : "") + (lv >= 4 ? "，主畫面改用靜態畫面" : "") +
+        (lv >= 3 ? "。這一級不會自動解除，想恢復時按下方按鈕。</p>" : "。正常使用滿 10 分鐘會自動恢復一級。</p>") + "<div class=\"qwarn-b\"><button type=\"button\" id=\"g-safe-off\">現在就解除</button>" + (lv >= 3 ? "<button type=\"button\" id=\"g-drv\">更新驅動教學</button>" : "") + "</div>";
+      if (sp.querySelector("#g-drv")) sp.querySelector("#g-drv").onclick = function () { if (window.MFDriverGuide) MFDriverGuide.open(); };
+      sp.querySelector("#g-safe-off").onclick = function () { if (window.MFDiag) MFDiag.setSafe(0); window.MF_SAFE = 0; if (lv >= 2) location.reload(); else { syncGfxUI(); resize(); toast("已解除省電保護。"); } };
+    }
+  }
+  // 選比推薦高的畫質：先顯示提醒，按「仍要使用」才套用
+  function applyQuality(q) { gfx.quality = q; gfx.qUser = 1; syncGfxUI(); saveGfx(); resize(); }
+  function askQuality(q) {
+    var w = document.getElementById("g-qwarn");
+    if (!w) { w = document.createElement("div"); w.id = "g-qwarn"; w.className = "qwarn"; document.getElementById("g-qhint").insertAdjacentElement("afterend", w); }
+    w.innerHTML = "<b>💡 溫馨提醒</b><p>「" + Q_NAME[q] + "」畫質會使用比較多的記憶體和電力。這台裝置建議使用「" + Q_NAME[Q_REC] + "」；改用「" + Q_NAME[q] + "」可能會讓裝置發熱、耗電變快，記憶體不夠時畫面也可能突然關閉（進度會保留）。</p>" +
+      '<div class="qwarn-b"><button type="button" data-qw="ok">仍要使用「' + Q_NAME[q] + '」</button><button type="button" data-qw="no" class="pri">維持推薦「' + Q_NAME[Q_REC] + "」</button></div>";
+    w.hidden = false;
+    w.querySelector('[data-qw="ok"]').onclick = function () { applyQuality(q); toast("已改成「" + Q_NAME[q] + "」畫質。如果覺得卡頓或發熱，隨時可以改回推薦設定。"); };
+    w.querySelector('[data-qw="no"]').onclick = function () { w.hidden = true; };
+  }
+  Object.keys(GFX_INPUTS).forEach(function (k) {
+    document.getElementById(GFX_INPUTS[k]).addEventListener("input", function (e) { gfx[k] = +e.target.value; e.target.nextElementSibling.textContent = gfx[k]; saveGfx(); });
+  });
+  document.querySelectorAll("#g-quality button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var q = b.dataset.q; if (q === gfx.quality) return;
+      if (qRank(q) > qRank(Q_REC)) askQuality(q); else applyQuality(q);
+    });
+  });
+  document.getElementById("g-reset").addEventListener("click", function () { gfx = Object.assign({}, GFX_DEFAULT); syncGfxUI(); saveGfx(); resize(); if (window.MFFloat) MFFloat.reset(); });   // 也把沉浸模式、全螢幕按鈕放回預設位置
+  syncGfxUI();
+  // ---------------------------------------------------------------- 字體大小（v123）：標準／大／特大
+  // 全站文字大小都是寫死的 px，改成相對單位要大改。這裡改用「縮放樣式規則」：把每條 CSS 規則的 font-size（px）乘上倍率，
+  // 原始值記在規則上（__fs0），切換時一律從原始值重算，所以可以來回切換。之後才載入的樣式表（cloud.js、試衣間…）也會自動處理。
+  //   面板、選單、提示：×1 ／×1.15 ／×1.3
+  //   主畫面操作介面（#h-…、迷你寵物）：版面是依螢幕等比例縮放的固定設計，放大 8 成（×1.12 ／×1.24）；標題 Logo 不變
+  //   （v124 修正：font: 簡寫含 var() 的規則瀏覽器不拆出 font-size，要改簡寫裡的字級，主畫面文字才會跟著變）
+  // 設定存在 mf-font（會跟著學員的雲端存檔，換裝置也一樣）
+  var FONT_K = { std: 1, lg: 1.15, xl: 1.3 }, FONT_NAME = { std: "標準", lg: "大", xl: "特大" };
+  var fontMode = "std"; try { fontMode = localStorage.getItem("mf-font") || "std"; } catch (e) {} if (!FONT_K[fontMode]) fontMode = "std";
+  function fontRules(list, fn) { for (var i = 0; i < list.length; i++) { var r = list[i]; if (r.cssRules && !r.selectorText) fontRules(r.cssRules, fn); else if (r.style) fn(r); } }
+  function applyFont() {
+    var k = FONT_K[fontMode], hk = 1 + (k - 1) * 0.8;
+    for (var i = 0; i < document.styleSheets.length; i++) {
+      var rules; try { rules = document.styleSheets[i].cssRules; } catch (e) { continue; }   // 外部字型樣式表（跨網域）讀不到，略過
+      if (!rules) continue;
+      fontRules(rules, function (r) {
+        if (r.__fs0 === undefined) { r.__fs0 = r.style.getPropertyValue("font-size") || ""; r.__ff0 = r.style.getPropertyValue("font") || ""; }
+        var sel = r.selectorText || "";
+        if (/#h-title|#mf-intro|\.nav-lv/.test(sel)) return;
+        var kk = /#h-|\.hud-el|#mini-pet|#hud-toggle|#fs-wrap/.test(sel) ? hk : k;
+        var px = function (v) { return (+v * kk).toFixed(2).replace(/\.?0+$/, "") + "px"; };
+        var m = /^([\d.]+)px$/.exec(r.__fs0);
+        if (m) { r.style.setProperty("font-size", px(m[1]), r.style.getPropertyPriority("font-size")); return; }
+        // 簡寫 font: 600 33px/1 var(--fun)：含 var() 時瀏覽器不拆出 font-size，直接改簡寫裡的字級
+        if (r.__ff0 && /var\(/.test(r.__ff0)) {
+          var f = r.__ff0.replace(/(^|\s)([\d.]+)px(?=\s*\/|\s)/, function (all, sp, v) { return sp + px(v); });
+          if (f !== r.__ff0 || kk === 1) r.style.setProperty("font", f, r.style.getPropertyPriority("font"));
+        }
+      });
+    }
+    document.documentElement.setAttribute("data-font", fontMode);
+    requestAnimationFrame(fitHudLabels);
+    var sub = document.getElementById("mi-font-sub"); if (sub) sub.textContent = "目前：" + FONT_NAME[fontMode];
+    document.querySelectorAll("#g-font button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.font === fontMode)); });
+  }
+  // 主畫面按鈕標籤是固定寬度的膠囊：字放大後放不下時，只把那一個標籤縮到剛好放得下（量實際文字寬度，扣掉兩側留白）
+  function fitHudLabels() {
+    document.querySelectorAll("#h-actions span.lab, #h-nav button>span, #h-buff .bf-tag, #h-slogan p").forEach(function (el) {
+      el.style.fontSize = "";
+      if (!el.offsetWidth || !el.firstChild) return;
+      var rg = document.createRange(); rg.selectNodeContents(el);
+      var sc = el.getBoundingClientRect().width / el.offsetWidth || 1, tw = rg.getBoundingClientRect().width / sc;
+      var avail = el.clientWidth - (el.matches(".bf-tag, #h-slogan p") ? 0 : 12);
+      if (tw > avail && avail > 0) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * avail / tw).toFixed(2) + "px";
+    });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitHudLabels(); });
+  document.querySelectorAll("#g-font button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.dataset.font === fontMode) return;
+      fontMode = b.dataset.font; try { localStorage.setItem("mf-font", fontMode); } catch (e) {}
+      applyFont(); if (typeof layoutHud === "function") layoutHud(); toast("字體大小：" + FONT_NAME[fontMode]);
+    });
+  });
+  applyFont();
+  // 之後加入的樣式表也套用（只處理還沒記錄過原始值的規則，已處理的會從原始值重算，不會越放越大）
+  try { new MutationObserver(function (ms) { if (ms.some(function (m) { return Array.prototype.some.call(m.addedNodes, function (n) { return n.tagName === "STYLE" || n.tagName === "LINK"; }); })) setTimeout(applyFont, 50); }).observe(document.head, { childList: true }); } catch (e) {}
+  window.addEventListener("load", applyFont);
+  window.MFFont = { fit: function () { fitHudLabels(); }, set: function (m) { if (FONT_K[m]) { fontMode = m; try { localStorage.setItem("mf-font", m); } catch (e) {} applyFont(); } }, get: function () { return fontMode; } };
+  // 上次使用中畫面突然關閉：自動進入省電保護時告訴玩家；畫質高於推薦時建議改回
+  setTimeout(function () {
+    if (window.MFDiag && MFDiag.safeRaised && MFDiag.safeRaised())
+      toast("🛡️ 偵測到畫面剛剛突然關閉，已自動切換到省電模式（畫質「" + Q_NAME[effQ()] + "」）。正常使用一段時間後會自動恢復，進度都有保留。");
+    else if (qRank(gfx.quality) > qRank(Q_REC) && window.MFDiag && MFDiag.crashedLastTime && MFDiag.crashedLastTime())
+      toast("上次畫面好像突然關閉了。目前是「" + Q_NAME[gfx.quality] + "」畫質，建議到「設定 → 畫面」改回推薦的「" + Q_NAME[Q_REC] + "」。");
+  }, 4000);
   // 無 3D 安全模式（v129）：上次一打開就當機（顯示卡卡死）或網址 ?safe=1 時，完全不建立 3D，改用靜態畫面
   // 輕量 3D（v131）：只用一個簡單的著色器畫場景圖（保留鏡頭、村莊路牌、時段色調），不編譯霧氣、光暈、後製等複雜著色器
   //   給讓顯示卡驅動卡死的電腦使用（例：AMD Radeon 0x15BF 內建顯示卡）。?test=lite 測試
@@ -6732,294 +7034,10 @@
     });
   }
 
-  var fx = { rays: 1, life: 1, grade: 1, halo: 1, water: 1, spark: 1 }, fxNow = { rays: 1, life: 1, grade: 1, halo: 1, water: 1, spark: 1 };
-  // v138：設定裡的「畫面效果」已移除（改為背景音樂）；6 種效果固定開啟，fx 旗標仍供畫面與 3D 全景讀取
-  var timeMode = "auto", dusk = 0, night = 0;
-  function targetTime() {
-    if (timeMode === "day") return [0, 0];
-    if (timeMode === "dusk") return [1, 0];
-    if (timeMode === "night") return [0, 1];
-    var dd = new Date(), h = dd.getHours() + dd.getMinutes() / 60;
-    if (h >= 6.5 && h < 16.5) return [0, 0];
-    if ((h >= 16.5 && h < 18.5) || (h >= 5.5 && h < 6.5)) return [1, 0];
-    return [0, 1];
-  }
-  document.querySelectorAll(".seg button[data-time]").forEach(function (b) {
-    b.addEventListener("click", function () { setTimeout(menuSubs, 0); });
-    b.addEventListener("click", function () { timeMode = b.dataset.time; document.querySelectorAll(".seg button[data-time]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); });
-  });
-  // 3D 全景（world/，iframe）讀取與修改主畫面的時段、6 種畫面效果，兩邊保持一致
-  window.__mfFx = {
-    get: function () { return { time: timeMode, fx: Object.assign({}, fx) }; },
-    setTime: function (m) { var b = document.querySelector('.seg button[data-time="' + m + '"]'); if (b && m !== timeMode) b.click(); }
-  };
-
-  // ---------------------------------------------------------------- 背景音樂（v138）：依遊戲時段播放，白天〈心晨曦〉、黃昏〈心孕育〉、夜晚〈心劃空〉
-  //   設定記在這台裝置（mf-bgm：on、vol）；用 Web Audio 的增益控制音量（iPhone／iPad 不能直接調 audio.volume）；
-  //   瀏覽器規定要玩家第一次點擊或按鍵後才能播放；序章動畫播放中、頁面在背景時暫停；換時段時漸入漸出
-  var BGM_SRC = { day: "audio/bgm_day.mp3?v=1", dusk: "audio/bgm_dusk.mp3?v=1", night: "audio/bgm_night.mp3?v=1" };
-  var BGM_NAME = { day: "心晨曦", dusk: "心孕育", night: "心劃空" }, BGM_TIME = { day: "白天", dusk: "黃昏", night: "夜晚" };
-  var bgm = { on: 1, vol: 60 };
-  try { var bs = JSON.parse(localStorage.getItem("mf-bgm") || "null"); if (bs) { bgm.on = bs.on ? 1 : 0; bgm.vol = Math.max(0, Math.min(100, +bs.vol >= 0 ? +bs.vol : 60)); } } catch (e) {}
-  function saveBgm() { try { localStorage.setItem("mf-bgm", JSON.stringify(bgm)); } catch (e) {} }
-  var bgmAc = null, bgmUnlocked = false, bgmTr = {}, bgmSlotNow = "day";
-  function bgmGain() { var v = bgm.vol / 100; return v * v; }   // 音量用平方曲線，小聲區比較好調
-  function bgmSlot() { var t = targetTime(); return t[1] ? "night" : t[0] ? "dusk" : "day"; }
-  function bgmIntroOpen() { try { return !!(window.MFIntro && window.MFIntro.isOpen()); } catch (e) { return false; } }
-  function bgmApply(t) {
-    var lv = t.lvl * bgmGain();
-    if (t.node) t.node.gain.value = lv; else t.el.volume = Math.max(0, Math.min(1, lv));
-  }
-  function bgmGet(k) {
-    var t = bgmTr[k]; if (t) return t;
-    var el = new Audio(); el.loop = true; el.preload = "none"; el.src = BGM_SRC[k];
-    t = bgmTr[k] = { el: el, lvl: 0, node: null };
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (AC && bgmAc) { t.node = bgmAc.createGain(); bgmAc.createMediaElementSource(el).connect(t.node); t.node.connect(bgmAc.destination); }
-    } catch (e) { t.node = null; }
-    bgmApply(t); return t;
-  }
-  function bgmAcOk() { return !bgmAc || bgmAc.state === "running"; }   // 有 Web Audio 時，要等它真的在執行才播（否則音樂接在暫停的音訊環境上會完全無聲）
-  function bgmWant() { return !(window.MF_X && window.MF_X.nomusic) && bgm.on && bgm.vol > 0 && bgmUnlocked && !document.hidden && !bgmIntroOpen() && bgmAcOk(); }
-  function bgmStep() {
-    var slot = bgmSlot(), want = bgmWant();
-    if (slot !== bgmSlotNow) { bgmSlotNow = slot; bgmSubs(); }
-    ["day", "dusk", "night"].forEach(function (k) {
-      var t = bgmTr[k], goal = want && k === slot ? 1 : 0;
-      if (!t) { if (!goal) return; t = bgmGet(k); }
-      if (goal && t.el.paused) { var pr = t.el.play(); if (pr && pr.catch) pr.catch(function () {}); }
-      if (t.lvl !== goal) { t.lvl = goal > t.lvl ? Math.min(goal, t.lvl + 0.06) : Math.max(goal, t.lvl - 0.06); bgmApply(t); }
-      if (!goal && t.lvl === 0 && !t.el.paused) t.el.pause();
-    });
-  }
-  // 解鎖：每次玩家操作都會再試一次，直到 Web Audio 真的在執行為止（v147：修正閃退重開後背景音樂消失——
-  //   以前只在「第一次」操作時解鎖一次；iOS 重新載入後若那次沒成功，音訊環境會一直停在暫停狀態，音樂就永遠沒聲音）
-  var bgmTry = 0, GEST = ["pointerdown", "pointerup", "touchstart", "touchend", "click", "keydown"];
-  function bgmMakeAc() { try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) { bgmAc = new AC(); bgmAc.onstatechange = function () { bgmStep(); }; } } catch (e) { bgmAc = null; } }
-  function bgmReset() {   // 音訊環境壞掉時：丟掉舊的重新建立（音樂元件一旦接上某個音訊環境就換不掉，所以一起重建）
-    Object.keys(bgmTr).forEach(function (k) { try { bgmTr[k].el.pause(); bgmTr[k].el.removeAttribute("src"); bgmTr[k].el.load(); } catch (e) {} });
-    bgmTr = {}; try { if (bgmAc) { bgmAc.onstatechange = null; bgmAc.close(); } } catch (e) {} bgmAc = null; bgmTry = 0; bgmMakeAc();
-  }
-  var bgmLastTry = 0;
-  function bgmUnlock() {
-    if (!bgmAc) bgmMakeAc();
-    if (bgmAc && bgmAc.state !== "running") {
-      try { var rp = bgmAc.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {}
-      var nw = Date.now(); if (nw - bgmLastTry > 800) { bgmLastTry = nw; if (++bgmTry > 5) bgmReset(); }   // 一次點擊會觸發好幾個事件，所以 0.8 秒內只算一次
-    }
-    bgmUnlocked = true; bgmStep();
-  }
-  GEST.forEach(function (ev) { window.addEventListener(ev, bgmUnlock, true); });
-  document.addEventListener("visibilitychange", function () {
-    if (document.hidden) { Object.keys(bgmTr).forEach(function (k) { var t = bgmTr[k]; t.lvl = 0; bgmApply(t); t.el.pause(); }); }
-    else { try { if (bgmAc && bgmAc.state !== "running") { var rp = bgmAc.resume(); if (rp && rp.catch) rp.catch(function () {}); } } catch (e) {} bgmStep(); }
-  });
-  setInterval(bgmStep, 100);
-  window.MF_AU = function () {   // 給閃退紀錄用：背景音樂目前的狀態（v148）
-    try {
-      var o = { ac: bgmAc ? bgmAc.state : "none", un: bgmUnlocked ? 1 : 0, on: bgm.on, vol: bgm.vol, try: bgmTry, slot: bgmSlotNow, tr: {} };
-      Object.keys(bgmTr).forEach(function (k) { var t = bgmTr[k], e = t.el; o.tr[k] = { p: e.paused ? 0 : 1, t: Math.round(e.currentTime), rs: e.readyState, ns: e.networkState, er: e.error ? e.error.code : 0, n: t.node ? 1 : 0, l: Math.round(t.lvl * 100) }; });
-      return JSON.stringify(o);
-    } catch (e) { return "err " + e; }
-  };
-  function bgmSubs() {
-    var sub = document.getElementById("mi-bgm-sub"); if (sub) sub.textContent = bgm.on ? "開啟・音量 " + bgm.vol : "已關閉";
-    var now = document.getElementById("bgm-now");
-    if (now) now.textContent = bgm.on ? "目前時段：" + BGM_TIME[bgmSlotNow] + "・播放〈" + BGM_NAME[bgmSlotNow] + "〉" : "背景音樂已關閉。";
-  }
-  (function () {
-    var on = document.getElementById("bgm-on"), vol = document.getElementById("bgm-vol");
-    on.checked = !!bgm.on; vol.value = bgm.vol; vol.nextElementSibling.textContent = bgm.vol;
-    on.addEventListener("change", function () { bgm.on = on.checked ? 1 : 0; saveBgm(); bgmUnlock(); bgmSubs(); });
-    vol.addEventListener("input", function () {
-      bgm.vol = +vol.value; vol.nextElementSibling.textContent = bgm.vol; saveBgm(); bgmUnlock();
-      Object.keys(bgmTr).forEach(function (k) { bgmApply(bgmTr[k]); }); bgmSubs();
-    });
-    bgmSubs();
-  })();
-
-  // ---------------------------------------------------------------- 設定下拉選單
-  var tools = document.getElementById("tools"), navSet = document.getElementById("nav-settings");
-  var TIME_NAME = { auto: "依時間", day: "白天", dusk: "黃昏", night: "夜晚" }, Q_NAME = { low: "低", mid: "中", high: "高", ultra: "超高" };
-  function menuSubs() {
-    bgmSubs();
-    document.getElementById("mi-time-sub").textContent = "目前：" + TIME_NAME[timeMode];
-    document.getElementById("mi-gfx-sub").textContent = "畫質：" + (Q_NAME[gfx.quality] || gfx.quality) + (gfx.quality === Q_REC ? "（推薦）" : "") + ((window.MF_SAFE || 0) ? "・🛡️省電保護" : "") + "・亮度 " + gfx.bright + "・對比 " + gfx.contrast + "・飽和 " + gfx.sat;
-  }
-  var curPage = "root";
-  function goBack() { var pg = tools.querySelector('.menu-page[data-page="' + curPage + '"]'); showPage(pg && pg.dataset.parent ? pg.dataset.parent : "root"); }
-  function showPage(id) {
-    tools.querySelectorAll(".menu-page").forEach(function (pg) { pg.hidden = pg.dataset.page !== id; });
-    var pg = tools.querySelector('.menu-page[data-page="' + id + '"]');
-    document.getElementById("menu-title").textContent = id === "root" ? "設定" : pg.dataset.title;
-    document.getElementById("menu-back").hidden = id === "root";
-    curPage = id; if (id === "effects") menuSubs(); if (id === "login") renderLoginPane(); if (id === "root") updateLoginSub();
-    var f = id === "root" ? tools.querySelector(".menu-item") : document.getElementById("menu-back");
-    if (pg && pg.querySelector(".menu-item") && id !== "root") f = pg.querySelector(".menu-item"); if (f) f.focus({ preventScroll: true });
-  }
-  function placeMenu() {
-    var r = navSet.getBoundingClientRect(), mw = Math.min(290, window.innerWidth - 20);
-    var right = Math.max(10, window.innerWidth - r.right - 10);
-    tools.style.right = right + "px"; tools.style.top = (r.bottom + 10) + "px";
-    tools.style.setProperty("--arrow", Math.max(14, Math.min(mw - 28, window.innerWidth - right - (r.left + r.right) / 2 - 7)) + "px");
-  }
-  function openMenu() { placeMenu(); tools.hidden = false; navSet.setAttribute("aria-expanded", "true"); showPage("root"); }
-  function closeMenu() { if (tools.hidden) return; tools.hidden = true; navSet.setAttribute("aria-expanded", "false"); navSet.focus({ preventScroll: true }); }
-  navSet.addEventListener("click", function (e) { e.stopPropagation(); if (tools.hidden) openMenu(); else closeMenu(); });
-  tools.querySelectorAll(".menu-item").forEach(function (b) { b.addEventListener("click", function () { if (b.dataset.act === "auth") { closeMenu(); openAuth(); } else showPage(b.dataset.go); }); });
-  document.getElementById("menu-back").addEventListener("click", goBack);
-  document.getElementById("menu-close").addEventListener("click", closeMenu);
-  document.addEventListener("pointerdown", function (e) { if (!tools.hidden && !tools.contains(e.target) && !navSet.contains(e.target)) closeMenu(); });
-  window.addEventListener("keydown", function (e) { if (e.key === "Escape" && !tools.hidden) { e.stopImmediatePropagation(); if (!document.getElementById("menu-back").hidden) goBack(); else closeMenu(); } }, true);
-  window.addEventListener("resize", function () { if (!tools.hidden) placeMenu(); });
-
-  // 燈光與聚落範圍改由各場景設定（見 SCENES）
-
-  // ---------------------------------------------------------------- 畫質與色彩調節（設定記在這台裝置的瀏覽器）
-  var QUALITY = { low: { scale: 0.6, cap: 1, hint: "低：解析度降低、關閉柔光暈，適合較舊的裝置。" },
-    mid: { scale: 0.8, cap: 1.25, hint: "中：較省電，畫面略柔。" },
-    high: { scale: 1, cap: 1.5, hint: "高：清晰與流暢的平衡。" },
-    ultra: { scale: 1, cap: 2, hint: "超高：完整解析度，最清晰（需要較好的顯示卡）。" } };
-  // 推薦畫質（v117）：手機、平板、記憶體 ≤ 4GB 的電腦是「中」（解析度上限 1.25 倍、場景貼圖 2048），其他電腦也是「中」（v128）。
-  //   - 新玩家、以及 v114 以前存過畫質的玩家，一律改成這台裝置的推薦值（qv:2 表示已套用新規則）
-  //   - 玩家之後自己選的畫質會記住（qUser:1）；選得比推薦高時，先溫馨提醒、確認後才套用
-  var Q_ORDER = ["low", "mid", "high", "ultra"], Q_REC = "mid";   // v128：電腦也預設「中」
-  function qRank(q) { return Q_ORDER.indexOf(q); }
-  var GFX_DEFAULT = { bright: 100, contrast: 100, sat: 100, quality: Q_REC, qv: 3 }, gfx = Object.assign({}, GFX_DEFAULT);
-  try {
-    var saved = JSON.parse(localStorage.getItem("mf-gfx") || "null");
-    if (saved && QUALITY[saved.quality]) {
-      gfx = Object.assign(gfx, saved);
-      if (saved.qv !== 3 || !saved.qUser) { gfx.quality = Q_REC; delete gfx.qUser; }   // 舊設定（v128 以前，含自己選過的）或沒有自己選過：改回推薦「中」
-      gfx.qv = 3;
-    }
-  } catch (e) {}
-  function saveGfx() { try { localStorage.setItem("mf-gfx", JSON.stringify(gfx)); } catch (e) {} }
-  saveGfx();
-  // 實際使用的畫質（v115）：省電保護（diag.js 偵測到開站不久就被系統關閉）會暫時壓低畫質，不改玩家存的設定
-  //   第 1 級比推薦畫質再低一級（手機、平板是「低」），第 2 級「低」；正常使用滿 10 分鐘自動降一級
-  var effLow = false;
-  function effQ() {
-    var q = gfx.quality, lv = window.MF_SAFE || 0;
-    var cap = Q_ORDER[Math.max(0, qRank(Q_REC) - 1)];
-    if (lv >= 2) q = "low"; else if (lv >= 1 && qRank(q) > qRank(cap)) q = cap;
-    effLow = q === "low"; return q;
-  }
-  var GFX_INPUTS = { bright: "g-bright", contrast: "g-contrast", sat: "g-sat" };
-  function syncGfxUI() {
-    Object.keys(GFX_INPUTS).forEach(function (k) { var el = document.getElementById(GFX_INPUTS[k]); el.value = gfx[k]; el.nextElementSibling.textContent = gfx[k]; });
-    document.querySelectorAll("#g-quality button").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.dataset.q === gfx.quality));
-      if (b.dataset.q === Q_REC && !b.querySelector(".qrec")) b.insertAdjacentHTML("beforeend", '<small class="qrec">推薦</small>');
-    });
-    var hi = qRank(gfx.quality) > qRank(Q_REC);
-    document.getElementById("g-qhint").innerHTML = QUALITY[gfx.quality].hint + (gfx.quality === Q_REC ? "<br>✅ 這是這台裝置的推薦設定。" : hi ? '<br><span class="qwarn-t">⚠️ 高於這台裝置的推薦設定，如果出現卡頓、發熱或畫面突然關閉，請改回「' + Q_NAME[Q_REC] + "」。</span>" : "");
-    var w = document.getElementById("g-qwarn"); if (w) w.hidden = true;
-    var lv = window.MF_SAFE || 0, sp = document.getElementById("g-safe");
-    if (!sp) { sp = document.createElement("div"); sp.id = "g-safe"; sp.className = "qwarn"; document.getElementById("g-qhint").insertAdjacentElement("afterend", sp); }
-    sp.hidden = !lv && !window.MF_LITE;
-    if (!lv && window.MF_LITE) {   // 舊版 AMD 驅動自動用輕量 3D（v135）
-      sp.innerHTML = "<b>🛠️ 建議更新顯示卡驅動</b><p>顯示卡驅動版本比較舊，3D 學院全景等 3D 功能可能會讓電腦當機。免費更新顯示卡驅動後就能放心使用。</p><div class=\"qwarn-b\"><button type=\"button\" id=\"g-drv\">更新驅動教學</button></div>";
-      sp.querySelector("#g-drv").onclick = function () { if (window.MFDriverGuide) MFDriverGuide.open(); };
-    } else if (lv) {
-      sp.innerHTML = "<b>🛡️ 省電保護中（第 " + lv + " 級）</b><p>這台裝置剛剛發生畫面突然關閉，所以暫時把畫質降到「" + Q_NAME[effQ()] + "」" + (lv >= 2 ? "，寵物改用平面圖" : "") + (lv === 3 ? "，主畫面改用輕量 3D" : "") + (lv >= 4 ? "，主畫面改用靜態畫面" : "") +
-        (lv >= 3 ? "。這一級不會自動解除，想恢復時按下方按鈕。</p>" : "。正常使用滿 10 分鐘會自動恢復一級。</p>") + "<div class=\"qwarn-b\"><button type=\"button\" id=\"g-safe-off\">現在就解除</button>" + (lv >= 3 ? "<button type=\"button\" id=\"g-drv\">更新驅動教學</button>" : "") + "</div>";
-      if (sp.querySelector("#g-drv")) sp.querySelector("#g-drv").onclick = function () { if (window.MFDriverGuide) MFDriverGuide.open(); };
-      sp.querySelector("#g-safe-off").onclick = function () { if (window.MFDiag) MFDiag.setSafe(0); window.MF_SAFE = 0; if (lv >= 2) location.reload(); else { syncGfxUI(); resize(); toast("已解除省電保護。"); } };
-    }
-  }
-  // 選比推薦高的畫質：先顯示提醒，按「仍要使用」才套用
-  function applyQuality(q) { gfx.quality = q; gfx.qUser = 1; syncGfxUI(); saveGfx(); resize(); }
-  function askQuality(q) {
-    var w = document.getElementById("g-qwarn");
-    if (!w) { w = document.createElement("div"); w.id = "g-qwarn"; w.className = "qwarn"; document.getElementById("g-qhint").insertAdjacentElement("afterend", w); }
-    w.innerHTML = "<b>💡 溫馨提醒</b><p>「" + Q_NAME[q] + "」畫質會使用比較多的記憶體和電力。這台裝置建議使用「" + Q_NAME[Q_REC] + "」；改用「" + Q_NAME[q] + "」可能會讓裝置發熱、耗電變快，記憶體不夠時畫面也可能突然關閉（進度會保留）。</p>" +
-      '<div class="qwarn-b"><button type="button" data-qw="ok">仍要使用「' + Q_NAME[q] + '」</button><button type="button" data-qw="no" class="pri">維持推薦「' + Q_NAME[Q_REC] + "」</button></div>";
-    w.hidden = false;
-    w.querySelector('[data-qw="ok"]').onclick = function () { applyQuality(q); toast("已改成「" + Q_NAME[q] + "」畫質。如果覺得卡頓或發熱，隨時可以改回推薦設定。"); };
-    w.querySelector('[data-qw="no"]').onclick = function () { w.hidden = true; };
-  }
-  Object.keys(GFX_INPUTS).forEach(function (k) {
-    document.getElementById(GFX_INPUTS[k]).addEventListener("input", function (e) { gfx[k] = +e.target.value; e.target.nextElementSibling.textContent = gfx[k]; saveGfx(); });
-  });
-  document.querySelectorAll("#g-quality button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var q = b.dataset.q; if (q === gfx.quality) return;
-      if (qRank(q) > qRank(Q_REC)) askQuality(q); else applyQuality(q);
-    });
-  });
-  document.getElementById("g-reset").addEventListener("click", function () { gfx = Object.assign({}, GFX_DEFAULT); syncGfxUI(); saveGfx(); resize(); if (window.MFFloat) MFFloat.reset(); });   // 也把沉浸模式、全螢幕按鈕放回預設位置
-  syncGfxUI();
-  // ---------------------------------------------------------------- 字體大小（v123）：標準／大／特大
-  // 全站文字大小都是寫死的 px，改成相對單位要大改。這裡改用「縮放樣式規則」：把每條 CSS 規則的 font-size（px）乘上倍率，
-  // 原始值記在規則上（__fs0），切換時一律從原始值重算，所以可以來回切換。之後才載入的樣式表（cloud.js、試衣間…）也會自動處理。
-  //   面板、選單、提示：×1 ／×1.15 ／×1.3
-  //   主畫面操作介面（#h-…、迷你寵物）：版面是依螢幕等比例縮放的固定設計，放大 8 成（×1.12 ／×1.24）；標題 Logo 不變
-  //   （v124 修正：font: 簡寫含 var() 的規則瀏覽器不拆出 font-size，要改簡寫裡的字級，主畫面文字才會跟著變）
-  // 設定存在 mf-font（會跟著學員的雲端存檔，換裝置也一樣）
-  var FONT_K = { std: 1, lg: 1.15, xl: 1.3 }, FONT_NAME = { std: "標準", lg: "大", xl: "特大" };
-  var fontMode = "std"; try { fontMode = localStorage.getItem("mf-font") || "std"; } catch (e) {} if (!FONT_K[fontMode]) fontMode = "std";
-  function fontRules(list, fn) { for (var i = 0; i < list.length; i++) { var r = list[i]; if (r.cssRules && !r.selectorText) fontRules(r.cssRules, fn); else if (r.style) fn(r); } }
-  function applyFont() {
-    var k = FONT_K[fontMode], hk = 1 + (k - 1) * 0.8;
-    for (var i = 0; i < document.styleSheets.length; i++) {
-      var rules; try { rules = document.styleSheets[i].cssRules; } catch (e) { continue; }   // 外部字型樣式表（跨網域）讀不到，略過
-      if (!rules) continue;
-      fontRules(rules, function (r) {
-        if (r.__fs0 === undefined) { r.__fs0 = r.style.getPropertyValue("font-size") || ""; r.__ff0 = r.style.getPropertyValue("font") || ""; }
-        var sel = r.selectorText || "";
-        if (/#h-title|#mf-intro|\.nav-lv/.test(sel)) return;
-        var kk = /#h-|\.hud-el|#mini-pet|#hud-toggle|#fs-wrap/.test(sel) ? hk : k;
-        var px = function (v) { return (+v * kk).toFixed(2).replace(/\.?0+$/, "") + "px"; };
-        var m = /^([\d.]+)px$/.exec(r.__fs0);
-        if (m) { r.style.setProperty("font-size", px(m[1]), r.style.getPropertyPriority("font-size")); return; }
-        // 簡寫 font: 600 33px/1 var(--fun)：含 var() 時瀏覽器不拆出 font-size，直接改簡寫裡的字級
-        if (r.__ff0 && /var\(/.test(r.__ff0)) {
-          var f = r.__ff0.replace(/(^|\s)([\d.]+)px(?=\s*\/|\s)/, function (all, sp, v) { return sp + px(v); });
-          if (f !== r.__ff0 || kk === 1) r.style.setProperty("font", f, r.style.getPropertyPriority("font"));
-        }
-      });
-    }
-    document.documentElement.setAttribute("data-font", fontMode);
-    requestAnimationFrame(fitHudLabels);
-    var sub = document.getElementById("mi-font-sub"); if (sub) sub.textContent = "目前：" + FONT_NAME[fontMode];
-    document.querySelectorAll("#g-font button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.font === fontMode)); });
-  }
-  // 主畫面按鈕標籤是固定寬度的膠囊：字放大後放不下時，只把那一個標籤縮到剛好放得下（量實際文字寬度，扣掉兩側留白）
-  function fitHudLabels() {
-    document.querySelectorAll("#h-actions span.lab, #h-nav button>span, #h-buff .bf-tag, #h-slogan p").forEach(function (el) {
-      el.style.fontSize = "";
-      if (!el.offsetWidth || !el.firstChild) return;
-      var rg = document.createRange(); rg.selectNodeContents(el);
-      var sc = el.getBoundingClientRect().width / el.offsetWidth || 1, tw = rg.getBoundingClientRect().width / sc;
-      var avail = el.clientWidth - (el.matches(".bf-tag, #h-slogan p") ? 0 : 12);
-      if (tw > avail && avail > 0) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * avail / tw).toFixed(2) + "px";
-    });
-  }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitHudLabels(); });
-  document.querySelectorAll("#g-font button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      if (b.dataset.font === fontMode) return;
-      fontMode = b.dataset.font; try { localStorage.setItem("mf-font", fontMode); } catch (e) {}
-      applyFont(); if (typeof layoutHud === "function") layoutHud(); toast("字體大小：" + FONT_NAME[fontMode]);
-    });
-  });
-  applyFont();
-  // 之後加入的樣式表也套用（只處理還沒記錄過原始值的規則，已處理的會從原始值重算，不會越放越大）
-  try { new MutationObserver(function (ms) { if (ms.some(function (m) { return Array.prototype.some.call(m.addedNodes, function (n) { return n.tagName === "STYLE" || n.tagName === "LINK"; }); })) setTimeout(applyFont, 50); }).observe(document.head, { childList: true }); } catch (e) {}
-  window.addEventListener("load", applyFont);
-  window.MFFont = { fit: function () { fitHudLabels(); }, set: function (m) { if (FONT_K[m]) { fontMode = m; try { localStorage.setItem("mf-font", m); } catch (e) {} applyFont(); } }, get: function () { return fontMode; } };
-  // 上次使用中畫面突然關閉：自動進入省電保護時告訴玩家；畫質高於推薦時建議改回
-  setTimeout(function () {
-    if (window.MFDiag && MFDiag.safeRaised && MFDiag.safeRaised())
-      toast("🛡️ 偵測到畫面剛剛突然關閉，已自動切換到省電模式（畫質「" + Q_NAME[effQ()] + "」）。正常使用一段時間後會自動恢復，進度都有保留。");
-    else if (qRank(gfx.quality) > qRank(Q_REC) && window.MFDiag && MFDiag.crashedLastTime && MFDiag.crashedLastTime())
-      toast("上次畫面好像突然關閉了。目前是「" + Q_NAME[gfx.quality] + "」畫質，建議到「設定 → 畫面」改回推薦的「" + Q_NAME[Q_REC] + "」。");
-  }, 4000);
 
   var W = 1, H = 1;
   function resize() {
+    if (!gl) return;   // v150：安全模式（沒有 3D）時略過
     var Q = QUALITY[effQ()]; window.MF_Q = effQ();
     var dpr = (window.devicePixelRatio || 1) * Q.scale; dpr = Math.max(0.5, Math.min(dpr, Q.cap));
     var nw = Math.max(1, Math.round(canvas.clientWidth * dpr)), nh = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -7187,7 +7205,30 @@
     corners: function () { return [[0, 0], [IMG_W, 0], [0, IMG_H], [IMG_W, IMG_H]].map(function (q) { var p = toScreen(lastVP, q[0], q[1]); return [Math.round(p[0]), Math.round(p[1])]; }); }
   };
 
-  function fallback(msg) { var old = document.querySelector(".fallback"); if (old) old.remove(); var dv = document.createElement("div"); dv.className = "fallback"; dv.setAttribute("role", "alert"); dv.innerHTML = msg; document.body.appendChild(dv); canvas.classList.remove("live"); try { stageBg(true); } catch (e) {} document.getElementById("plates").style.display = "none"; }
+  // v150 安全模式（沒有 3D）的村莊選單：靜態畫面點不到村莊名牌，改用清單進入各村莊的關卡（開始遊戲走同一個 launchGame）
+  function openVillageList() {
+    var old = document.getElementById("vlist"); if (old) old.remove();
+    var h = "";
+    AREAS.forEach(function (a) {
+      if (a.station || !RANGE[a.id]) return;
+      var sc = SCENES[VILLAGE_SCENE[a.id]], items = sc && sc.items ? sc.items.filter(function (x) { return x.station; }) : [];
+      h += '<details class="vl-v"><summary><b>' + esc(a.zh) + "</b><small>第 " + RANGE[a.id][0] + "–" + RANGE[a.id][1] + " 關</small></summary>";
+      if (!items.length) h += '<p class="vl-none">這座村莊建置中，完成後就能從這裡進入。</p>';
+      items.forEach(function (st) {
+        var fog = isFogged(st), btn = fog ? '<button disabled>尚未開放</button>' : st.url ? '<button data-play="' + st.num + '">開始遊戲</button>' : "<button disabled>敬請期待</button>";
+        h += '<div class="vl-g"><b>' + (st.num < 10 ? "0" + st.num : st.num) + "</b><span>" + esc(st.zh) + "</span>" + btn + "</div>";
+      });
+      h += "</details>";
+    });
+    var el = document.createElement("div"); el.id = "vlist"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "村莊與關卡");
+    el.innerHTML = '<div class="vl-box"><div class="vl-h"><h3>🏘️ 村莊與關卡</h3><button class="vl-x" aria-label="關閉">×</button></div><div class="vl-b">' + h + "</div></div>";
+    document.body.appendChild(el);
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-play]"); if (b) { launchGame(+b.dataset.play, b); return; }
+      if (e.target === el || e.target.closest(".vl-x")) el.remove();
+    });
+  }
+  function fallback(msg) { var old = document.querySelector(".fallback"); if (old) old.remove(); var dv = document.createElement("div"); dv.className = "fallback"; dv.setAttribute("role", "alert"); dv.innerHTML = msg + '<br><button type="button" class="vl-open">🏘️ 村莊與關卡</button>'; dv.querySelector(".vl-open").addEventListener("click", openVillageList); document.body.appendChild(dv); canvas.classList.remove("live"); try { stageBg(true); } catch (e) {} document.getElementById("plates").style.display = "none"; }
 })();
 </script>
 
