@@ -151,11 +151,11 @@
     }
 
     // 低頭：手臂碰不到時，上半身＋脖子朝手的方向彎（最多 maxBend 度）
-    var c0 = sides[0], arm = T[c0.sd + "arm"], fore = T[c0.sd + "forearm"], hand = T[c0.sd + "hand"];
+    var reach = 0, c0 = sides[0], arm = T[c0.sd + "arm"], fore = T[c0.sd + "forearm"], hand = T[c0.sd + "hand"];
     var chain = [[T.spine2 || T.spine1, 0.35], [T.neck, 0.4], [T.head, 0.25]].filter(function (x) { return x[0]; });
     if (o.bend !== false && chain.length) {
       var la = charP(THREE, troot, fore).distanceTo(charP(THREE, troot, arm)), lb = charP(THREE, troot, hand).distanceTo(charP(THREE, troot, fore));
-      var reach = 0.95 * (la + lb), saved = chain.map(function (x) { return x[0].quaternion.clone(); });
+      reach = 0.95 * (la + lb); var saved = chain.map(function (x) { return x[0].quaternion.clone(); });
       var need = function () { return charP(THREE, troot, arm).distanceTo(wristGoal(c0)) - reach; };
       if (need() > 0) {
         var pv = charP(THREE, troot, T.neck || T.head), sh = charP(THREE, troot, arm);
@@ -170,9 +170,14 @@
         if (need() > 0) lo = hi;                                     // 彎到最大還不夠：就彎到最大
         else for (var it = 0; it < 14; it++) { var mid = (lo + hi) / 2; apply(mid); if (need() > 0) lo = mid; else hi = mid; }
         apply(hi * c0.g);                                            // 隨靠近程度漸進彎曲
+        if (ctx.dbg) ctx.dbg.phi = hi * c0.g * 180 / Math.PI;
       }
     }
-    sides.forEach(function (c) { armIK(THREE, troot, T[c.sd + "arm"], T[c.sd + "forearm"], T[c.sd + "hand"], wristGoal(c)); });
+    sides.forEach(function (c) {
+      var wg = wristGoal(c);
+      armIK(THREE, troot, T[c.sd + "arm"], T[c.sd + "forearm"], T[c.sd + "hand"], wg);
+      if (ctx.dbg && c === c0) { ctx.dbg.g = c.g; ctx.dbg.err = charP(THREE, troot, T[c.sd + "hand"]).distanceTo(wg); ctx.dbg.reach = reach; ctx.dbg.dist = charP(THREE, troot, T[c.sd + "arm"]).distanceTo(wg); }
+    });
   }
   function setCharQ(THREE, troot, bone, Wc) {
     var pq = charQ(THREE, troot, bone.parent, new THREE.Quaternion());
@@ -272,7 +277,7 @@
     var times = new Float32Array(frames), vals = tb.map(function (b, i) { return map[i] ? new Float32Array(frames * 4) : null; });
     var hv = new Float32Array(frames * 3), hc = new Float32Array(frames * 3), W = tb.map(function () { return new THREE.Quaternion(); });
     var q = new THREE.Quaternion(), inv = new THREE.Quaternion(), d = new THREE.Vector3();
-    var feet = [sByName.lefttoebase || sByName.leftfoot, sByName.righttoebase || sByName.rightfoot], footPrev = null, footSum = 0, footN = 0, handLow = { y: Infinity, t: 0 };
+    var feet = [sByName.lefttoebase || sByName.leftfoot, sByName.righttoebase || sByName.rightfoot], footPrev = null, footSum = 0, footN = 0, dbgFrames = null, handLow = { y: Infinity, t: 0 };
     for (var f = 0; f < frames; f++) {
       var t = f === frames - 1 ? dur : f / FPS; times[f] = t;
       mixer.setTime(t); sroot.updateMatrixWorld(true);
@@ -287,7 +292,9 @@
       if (shape) {                                                   // 頭部接觸修正（Q 版大頭）
         for (var i2 = 0; i2 < tb.length; i2++) if (vals[i2]) tb[i2].quaternion.fromArray(vals[i2], f * 4);
         troot.updateMatrixWorld(true);
-        fixHeadContact(THREE, { troot: troot, sroot: sroot, tByName: tByName, sByName: sByName, shape: shape, scale: scale, opts: headFix });
+        var hd = opts.debug ? {} : null;
+        fixHeadContact(THREE, { troot: troot, sroot: sroot, tByName: tByName, sByName: sByName, shape: shape, scale: scale, opts: headFix, dbg: hd });
+        if (hd) (dbgFrames = dbgFrames || []).push([+t.toFixed(2), hd]);
         for (var i3 = 0; i3 < tb.length; i3++) if (vals[i3]) tb[i3].quaternion.toArray(vals[i3], f * 4);
       }
       d.copy(charP(THREE, sroot, sByName.hips)).sub(sHipsRest).multiplyScalar(scale);
@@ -343,7 +350,7 @@
       clip: new THREE.AnimationClip(name, dur, tracks),
       clipNoArms: new THREE.AnimationClip(name + "_noArms", dur, noArms),
       stride: stride,
-      info: { headFix: !!shape, duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale, move: move, loopErr: loopErr, handLow: handLow.t / speed / Math.max(1e-6, dur), speed: speed }
+      info: { headFix: !!shape, headDbg: dbgFrames, duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale, move: move, loopErr: loopErr, handLow: handLow.t / speed / Math.max(1e-6, dur), speed: speed }
     };
   }
 
