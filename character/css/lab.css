@@ -75,7 +75,7 @@ html.in-preview .preview-only { display: none !important; }
 .anim-hd { display: flex; align-items: baseline; gap: 8px; }
 .anim-hd small, .anim-tip { color: #5b6b70; }
 .anim-tip { display: block; margin-top: 8px; line-height: 1.5; }
-.anim-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; max-height: 40vh; overflow: auto; }
+.anim-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; max-height: 40vh; overflow-y: auto; overflow-x: hidden; padding: 6px 2px 2px; }
 .anim-grid button { padding: 8px 4px; font-size: 13px; position: relative; }
 .anim-grid button.miss { opacity: .5; }
-.anim-grid button i { position: absolute; top: -5px; right: -3px; font-style: normal; font-size: 9px; background: #7ee0c3; color: #173; border-radius: 6px; padding: 0 4px; }
+.anim-grid button i { position: absolute; top: -5px; right: 2px; font-style: normal; font-size: 9px; background: #7ee0c3; color: #173; border-radius: 6px; padding: 0 4px; }
