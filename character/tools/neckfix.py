@@ -193,3 +193,19 @@ def underhead_relabel(m, N, img, UV, skin, hair, cloth, iters=6):
         acc=rf.copy(); np.add.at(acc,E[:,0],rf[E[:,1]]); np.add.at(acc,E[:,1],rf[E[:,0]]); rf=acc/(deg+1)
     masks=soft*rf[:,None]
     return masks[inv], region[inv]
+
+def hair_lock_weights(m, img, UV, hair, top_drop=0.0, bottom_drop=0.12):
+    """頭髮（含垂到肩膀的髮尾）改成只跟頭、脖子動：上段 100% 頭，越往下脖子越多（最多 40%），拿掉肩膀、脊椎的權重。
+    這樣頭往後仰或轉頭時，頭髮跟著頭一起動，不會被肩膀拉成一片。"""
+    H,W=img.shape[:2]; inv=m.inv; wid=m.wid
+    col=img[np.clip((UV[:,1]*H).astype(int),0,H-1),np.clip((UV[:,0]*W).astype(int),0,W-1)].astype(float)
+    hairlike=((col-hair)**2).sum(1)<55**2
+    hi=m.jn.index('Head'); ni=m.jn.index('Neck'); ph=m.jp['Head']
+    wHead=m.Wf[:,hi]
+    sel=hairlike&(wHead>0.05)&(wHead<0.98)&(m.P[:,1]>ph[1]-bottom_drop-0.03)
+    # 同一個位置的重複頂點一起處理
+    selu=np.zeros(len(wid),bool); np.logical_or.at(selu,inv,sel); sel=selu[inv]
+    k=0.4*sstep((ph[1]-top_drop-m.P[:,1])/(bottom_drop-top_drop))
+    W2=m.Wf.copy()
+    W2[sel]=0; W2[sel,hi]=1-k[sel]; W2[sel,ni]=k[sel]
+    return W2, sel
