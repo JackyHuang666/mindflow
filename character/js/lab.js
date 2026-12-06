@@ -227,6 +227,7 @@
   $("#anim-base").addEventListener("change", function () { LIB.on = this.checked; applyBase(); toast(LIB.on ? "基本動作：Mixamo（已下載的）" : "基本動作：程式動作"); });
   renderAnims();
   if (LIB.on) applyBase();
+  w.__mfLab = { LIB: LIB, player: player, srcOf: srcOf, baked: baked };   // 除錯用（動作庫檢查）
 
   /* ================= 鏡頭 ================= */
   var cam = { yaw: 0, dist: 4.4, height: 2.35, look: new THREE.Vector3(), pos: new THREE.Vector3() };

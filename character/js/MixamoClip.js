@@ -150,7 +150,7 @@
     var act = mixer.clipAction(src.clip); act.play();
     var dur = src.clip.duration, frames = Math.max(2, Math.round(dur * FPS) + 1);
     var times = new Float32Array(frames), vals = tb.map(function (b, i) { return map[i] ? new Float32Array(frames * 4) : null; });
-    var hv = new Float32Array(frames * 3), W = tb.map(function () { return new THREE.Quaternion(); });
+    var hv = new Float32Array(frames * 3), hc = new Float32Array(frames * 3), W = tb.map(function () { return new THREE.Quaternion(); });
     var q = new THREE.Quaternion(), inv = new THREE.Quaternion(), d = new THREE.Vector3();
     var feet = [sByName.lefttoebase || sByName.leftfoot, sByName.righttoebase || sByName.rightfoot], footPrev = null, footSum = 0, footN = 0;
     for (var f = 0; f < frames; f++) {
@@ -164,8 +164,8 @@
           q.toArray(vals[i], f * 4);
         } else W[i].copy(PW).multiply(tRestL[i]);
       }
-      d.copy(charP(THREE, sroot, sByName.hips)).sub(sHipsRest).multiplyScalar(scale).applyMatrix3(hipsParentInv);
-      hv[f * 3] = hipsRestP.x + d.x; hv[f * 3 + 1] = hipsRestP.y + d.y; hv[f * 3 + 2] = hipsRestP.z + d.z;
+      d.copy(charP(THREE, sroot, sByName.hips)).sub(sHipsRest).multiplyScalar(scale);
+      hc[f * 3] = d.x; hc[f * 3 + 1] = d.y; hc[f * 3 + 2] = d.z;   // 角色座標的臀部位移（先存，最後再去掉整體位移）
       // 腳步速度：著地那隻腳（較低的腳）往後滑的速度＝走路速度
       if (feet[0] && feet[1]) {
         var a0 = charP(THREE, sroot, feet[0]), a1 = charP(THREE, sroot, feet[1]), low = a0.y <= a1.y ? 0 : 1, lp = low ? a1 : a0;
@@ -174,6 +174,19 @@
       }
     }
     mixer.stopAllAction(); mixer.uncacheRoot(model);
+
+    // 整體位移（沒勾 In Place 的動作會往前跑、往上爬…）：預設把水平位移拉回原地，角色的實際移動交給程式
+    var L = (frames - 1) * 3, move = { x: hc[L] - hc[0], y: hc[L + 1] - hc[1], z: hc[L + 2] - hc[2] };
+    var strip = { x: opts.keepRoot ? 0 : 1, y: opts.stripY ? 1 : 0, z: opts.keepRoot ? 0 : 1 };
+    for (var f4 = 0; f4 < frames; f4++) {
+      var u = times[f4] / Math.max(1e-6, dur);
+      d.set(hc[f4 * 3] - move.x * u * strip.x, hc[f4 * 3 + 1] - move.y * u * strip.y, hc[f4 * 3 + 2] - move.z * u * strip.z).applyMatrix3(hipsParentInv);
+      hv[f4 * 3] = hipsRestP.x + d.x; hv[f4 * 3 + 1] = hipsRestP.y + d.y; hv[f4 * 3 + 2] = hipsRestP.z + d.z;
+    }
+    // 頭尾姿勢差（度）：小＝可以無縫循環
+    var loopErr = 0, nErr = 0, qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+    vals.forEach(function (v) { if (!v) return; qa.fromArray(v, 0); qb.fromArray(v, (frames - 1) * 4); loopErr += qa.angleTo(qb); nErr++; });
+    loopErr = nErr ? loopErr / nErr * 180 / Math.PI : 0;
 
     /* ---- 還原目標角色姿勢、組成 AnimationClip ---- */
     tb.forEach(function (b, i) { b.quaternion.copy(saved[i].q); b.position.copy(saved[i].p); });
@@ -192,12 +205,13 @@
     var ht = new THREE.VectorKeyframeTrack(tHips.name + ".position", times, hv);
     tracks.push(ht); noArms.push(ht);
 
-    var stride = footN ? footSum / footN * scale : 0;
+    var rootSpeed = Math.hypot(move.x, move.z) / Math.max(1e-6, dur);
+    var stride = rootSpeed > 0.15 ? rootSpeed : footN ? footSum / footN * scale : 0;   // 沒勾 In Place：用整體位移算步速
     return {
       clip: new THREE.AnimationClip(name, dur, tracks),
       clipNoArms: new THREE.AnimationClip(name + "_noArms", dur, noArms),
       stride: stride,
-      info: { duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale }
+      info: { duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale, move: move, loopErr: loopErr }
     };
   }
 

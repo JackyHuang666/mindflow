@@ -10,30 +10,39 @@
  *   loop    重複播放（待機、走路類）；沒有寫＝播一次
  *   slot    取代哪一個基本動作（idle / walk / run / grab / release / celebrate…）
  *   file    動作檔位置（相對 character/）；還沒有檔案＝「待下載」
+ *   src     原始 Mixamo 檔名
+ * 沒勾 In Place 的動作，水平位移會自動拉回原地（角色移動交給程式控制）。
  * 下載設定：Format FBX Binary、Skin Without Skin、30 fps、Keyframe Reduction none。
- * 新增動作：把 .fbx 放進 anims/mixamo/，在這裡填上 file 即可，測試場的「🎬 動作庫」會自動出現。
+ * 新增動作：把 .fbx 以動作代號命名放進 anims/mixamo/，在這裡填上 file 即可，測試場的「🎬 動作庫」會自動出現。
  */
 window.MFCHAR_ANIM_CATS = [
   { id: "basic", label: "基本移動" },
   { id: "interact", label: "互動表情" },
   { id: "emotion", label: "情緒" },
   { id: "explore", label: "探索與功能" },
+  { id: "water", label: "水上活動" },
   { id: "relax", label: "休閒與靜心" },
   { id: "skill", label: "技能姿態" }
 ];
 
 window.MFCHAR_ANIMS = [
-  /* ---- 基本移動（可取代程式動作） ---- */
+  /* ---- 基本移動 ---- */
   { id: "idle", label: "待機", cat: "basic", search: "Breathing Idle", loop: true, slot: "idle" },
-  { id: "walk", label: "走路", cat: "basic", search: "Walking", inPlace: true, loop: true, slot: "walk", file: "anims/mixamo/Walking.fbx" },
-  { id: "run", label: "跑步", cat: "basic", search: "Running", inPlace: true, loop: true, slot: "run" },
-  { id: "jump", label: "跳躍", cat: "basic", search: "Jumping", inPlace: true },
+  { id: "walk", label: "走路", cat: "basic", search: "Walking", inPlace: true, loop: true, slot: "walk", src: "Walking", file: "anims/mixamo/walk.fbx" },
+  { id: "run", label: "跑步", cat: "basic", search: "Running", inPlace: true, loop: true, slot: "run", src: "Running", file: "anims/mixamo/run.fbx" },
+  { id: "jump", label: "跳躍", cat: "basic", search: "Jumping", inPlace: true, src: "Jumping", file: "anims/mixamo/jump.fbx" },
+  { id: "jumpDown", label: "往下跳", cat: "basic", search: "Jumping Down", src: "Jumping Down", file: "anims/mixamo/jumpDown.fbx" },
+  { id: "turnLeft", label: "左轉", cat: "basic", search: "Left Turn", src: "Left Turn", file: "anims/mixamo/turnLeft.fbx" },
+  { id: "turnRight", label: "右轉", cat: "basic", search: "Right Turn", src: "Right Turn ", file: "anims/mixamo/turnRight.fbx" },
+  { id: "runTurn", label: "跑步迴轉", cat: "basic", search: "Running Turn 180", src: "Running Turn 180", file: "anims/mixamo/runTurn.fbx" },
+  { id: "crouchStand", label: "蹲下起身", cat: "basic", search: "Crouched To Standing", src: "Crouched To Standing", file: "anims/mixamo/crouchStand.fbx" },
   { id: "pickup", label: "撿起", cat: "basic", search: "Picking Up", slot: "grab" },
   { id: "putdown", label: "放下", cat: "basic", search: "Put Down／Placing", slot: "release" },
   { id: "cheer", label: "歡呼", cat: "basic", search: "Cheering", slot: "celebrate" },
-
   /* ---- 互動表情 ---- */
-  { id: "wave", label: "揮手", cat: "interact", search: "Waving" },
+  { id: "wave", label: "揮手", cat: "interact", search: "Waving", src: "Waving", file: "anims/mixamo/wave.fbx" },
+  { id: "pat", label: "拍拍", cat: "interact", search: "Patting", src: "Patting", file: "anims/mixamo/pat.fbx" },
+  { id: "pet", label: "摸摸寵物", cat: "interact", search: "Petting", src: "Petting", file: "anims/mixamo/pet.fbx" },
   { id: "nod", label: "點頭", cat: "interact", search: "Head Nod Yes" },
   { id: "shakeHead", label: "搖頭", cat: "interact", search: "Shaking Head No" },
   { id: "clap", label: "拍手", cat: "interact", search: "Clapping" },
@@ -41,8 +50,8 @@ window.MFCHAR_ANIMS = [
   { id: "point", label: "指向", cat: "interact", search: "Pointing" },
   { id: "thumbsUp", label: "比讚", cat: "interact", search: "Thumbs Up" },
   { id: "talk", label: "說話", cat: "interact", search: "Talking", loop: true },
-
-  /* ---- 情緒（肢體表現） ---- */
+  /* ---- 情緒 ---- */
+  { id: "wipeSweat", label: "擦汗（累了）", cat: "emotion", search: "Wiping Sweat", src: "Wiping Sweat", file: "anims/mixamo/wipeSweat.fbx" },
   { id: "happy", label: "開心", cat: "emotion", search: "Happy Idle", loop: true },
   { id: "excited", label: "興奮", cat: "emotion", search: "Excited" },
   { id: "sad", label: "難過", cat: "emotion", search: "Sad Idle", loop: true },
@@ -51,16 +60,27 @@ window.MFCHAR_ANIMS = [
   { id: "angry", label: "生氣", cat: "emotion", search: "Angry" },
   { id: "scared", label: "害怕", cat: "emotion", search: "Terrified" },
   { id: "thinking", label: "思考", cat: "emotion", search: "Thinking" },
-
   /* ---- 探索與功能 ---- */
-  { id: "lookAround", label: "四處張望", cat: "explore", search: "Looking Around" },
-  { id: "inspect", label: "蹲下查看", cat: "explore", search: "Kneeling" },
-  { id: "crouchWalk", label: "蹲著走", cat: "explore", search: "Crouched Walking", inPlace: true, loop: true },
-  { id: "push", label: "推東西", cat: "explore", search: "Pushing", inPlace: true, loop: true },
+  { id: "lookAround", label: "四處張望", cat: "explore", search: "Look Around", src: "Look Around", file: "anims/mixamo/lookAround.fbx" },
+  { id: "looking", label: "遠望", cat: "explore", search: "Looking", src: "Looking", file: "anims/mixamo/looking.fbx" },
+  { id: "lookBack", label: "回頭看", cat: "explore", search: "Looking Behind", src: "Looking Behind", file: "anims/mixamo/lookBack.fbx" },
+  { id: "kneel", label: "跪下查看", cat: "explore", search: "Kneeling Down", src: "Kneeling Down", file: "anims/mixamo/kneel.fbx" },
+  { id: "crouchCover", label: "蹲姿移動", cat: "explore", search: "Crouch Cover To Cover", src: "Crouch Cover To Cover", file: "anims/mixamo/crouchCover.fbx" },
+  { id: "push", label: "推東西", cat: "explore", search: "Pushing", loop: true, src: "Pushing", file: "anims/mixamo/push.fbx" },
+  { id: "pull", label: "拉重物", cat: "explore", search: "Pull Heavy Object", src: "Pull Heavy Object", file: "anims/mixamo/pull.fbx" },
+  { id: "lift", label: "抬起重物", cat: "explore", search: "Lifting Object", src: "Lifting Object", file: "anims/mixamo/lift.fbx" },
+  { id: "moveObject", label: "搬移物品", cat: "explore", search: "Moving Object", src: "Moving Object", file: "anims/mixamo/moveObject.fbx" },
+  { id: "ladder", label: "爬梯子", cat: "explore", search: "Start Climbing Ladder", src: "Start Climbing Ladder", file: "anims/mixamo/ladder.fbx" },
+  { id: "climb", label: "攀爬", cat: "explore", search: "Climbing", loop: true, src: "Climbing", file: "anims/mixamo/climb.fbx" },
+  { id: "climbRope", label: "爬繩", cat: "explore", search: "Climbing A Rope", loop: true, src: "Climbing A Rope", file: "anims/mixamo/climbRope.fbx" },
+  { id: "climbDown", label: "爬下牆", cat: "explore", search: "Climbing Down Wall", src: "Climbing Down Wall", file: "anims/mixamo/climbDown.fbx" },
   { id: "open", label: "開門／開箱", cat: "explore", search: "Opening" },
-  { id: "climb", label: "攀爬", cat: "explore", search: "Climbing", inPlace: true, loop: true },
   { id: "drink", label: "喝水", cat: "explore", search: "Drinking" },
-
+  /* ---- 水上活動 ---- */
+  { id: "swim", label: "游泳", cat: "water", search: "Swimming", loop: true, src: "Swimming", file: "anims/mixamo/swim.fbx" },
+  { id: "tread", label: "水中踩水", cat: "water", search: "Treading Water", loop: true, src: "Treading Water", file: "anims/mixamo/tread.fbx" },
+  { id: "paddle", label: "划船", cat: "water", search: "Paddling", loop: true, src: "Paddling", file: "anims/mixamo/paddle.fbx" },
+  { id: "fishCast", label: "甩竿釣魚", cat: "water", search: "Fishing Cast", src: "Fishing Cast", file: "anims/mixamo/fishCast.fbx" },
   /* ---- 休閒與靜心 ---- */
   { id: "sit", label: "坐著", cat: "relax", search: "Sitting Idle", loop: true },
   { id: "meditate", label: "打坐冥想", cat: "relax", search: "Meditation／Praying", loop: true },
@@ -68,12 +88,14 @@ window.MFCHAR_ANIMS = [
   { id: "yoga", label: "瑜伽", cat: "relax", search: "Yoga" },
   { id: "lie", label: "躺著休息", cat: "relax", search: "Laying Idle", loop: true },
   { id: "dance", label: "跳舞", cat: "relax", search: "Dancing", loop: true },
-
   /* ---- 技能姿態 ---- */
+  { id: "roll", label: "翻滾閃避", cat: "skill", search: "Sprinting Forward Roll", src: "Sprinting Forward Roll", file: "anims/mixamo/roll.fbx" },
+  { id: "fallRoll", label: "落地翻滾", cat: "skill", search: "Falling To Roll", src: "Falling To Roll", file: "anims/mixamo/fallRoll.fbx" },
+  { id: "runFlip", label: "跑跳空翻", cat: "skill", search: "Run To Flip", src: "Run To Flip", file: "anims/mixamo/runFlip.fbx" },
+  { id: "wallClimb", label: "衝刺翻牆", cat: "skill", search: "Sprint To Wall Climb", src: "Sprint To Wall Climb", file: "anims/mixamo/wallClimb.fbx" },
+  { id: "throw", label: "投擲", cat: "skill", search: "Goalkeeper Overhand Throw", src: "Goalkeeper Overhand Throw", file: "anims/mixamo/throw.fbx" },
   { id: "cast", label: "施法", cat: "skill", search: "Magic Spell／Spell Casting" },
   { id: "powerUp", label: "蓄力", cat: "skill", search: "Power Up" },
-  { id: "throw", label: "投擲", cat: "skill", search: "Throw" },
   { id: "swing", label: "揮棒", cat: "skill", search: "Baseball Hit" },
-  { id: "roll", label: "翻滾閃避", cat: "skill", search: "Sprinting Forward Roll", inPlace: true },
   { id: "victory", label: "勝利姿勢", cat: "skill", search: "Victory" }
 ];
