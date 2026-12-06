@@ -128,3 +128,15 @@ def paint(img, UV, I, mk, color, grow=1.5):
         yy=ys.reshape(-1)[inside]; xx=xs.reshape(-1)[inside]
         cur=out[yy,xx]; out[yy,xx]=np.maximum(cur*(1-mval[:,None])+col*mval[:,None], 0)
     return np.clip(out,0,255).astype(np.uint8), len(tri)
+
+def fringe_mask(m, N, low=0.185):
+    """瀏海底面：頭的前方、眉毛以上、法線朝下的面（應該是頭髮，不該有皮膚色）"""
+    ph=m.jp['Head']; rel=m.P-ph; up=rel[:,1]; fw=rel@m.fwd
+    wH=m.Wf[:,m.jn.index('Head')]
+    return sstep((wH-0.5)/0.3)*sstep((up-low)/0.02)*sstep((-(N@m.up)-0.08)/0.2)*sstep((fw+0.01)/0.03)
+
+def hair_color(m, N, img, UV):
+    H,W=img.shape[:2]; ph=m.jp['Head']; rel=m.P-ph
+    col=img[np.clip((UV[:,1]*H).astype(int),0,H-1),np.clip((UV[:,0]*W).astype(int),0,W-1)].astype(float)
+    top=(rel[:,1]>0.24)&(col.mean(1)<130)
+    return np.median(col[top],0)
