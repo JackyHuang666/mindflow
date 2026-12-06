@@ -147,7 +147,8 @@
 
     /* ---- 逐幀取樣 ---- */
     var mixer = new THREE.AnimationMixer(model);
-    var act = mixer.clipAction(src.clip); act.play();
+    var act = mixer.clipAction(src.clip);
+    act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.play();   // 最後一幀取真正的結尾姿勢（循環模式會繞回開頭）
     var dur = src.clip.duration, frames = Math.max(2, Math.round(dur * FPS) + 1);
     var times = new Float32Array(frames), vals = tb.map(function (b, i) { return map[i] ? new Float32Array(frames * 4) : null; });
     var hv = new Float32Array(frames * 3), hc = new Float32Array(frames * 3), W = tb.map(function () { return new THREE.Quaternion(); });
