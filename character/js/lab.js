@@ -232,6 +232,8 @@
       return '<button data-anim="' + e.id + '" class="' + (e.file ? "" : "miss") + '" title="Mixamo：' + e.search + '">' + (e.file ? "▶ " : "⬇ ") + e.label + (e.slot ? "<i>基本</i>" : "") + "</button>";
     }).join("");
     $("#anim-base").checked = LIB.on;
+    var EX = NS.FaceDecal ? NS.FaceDecal.EXPR : {};               // 表情按鈕
+    $("#face-row").innerHTML = '<span>表情</span><button data-face="normal">平常</button>' + Object.keys(EX).map(function (k) { return '<button data-face="' + k + '">' + EX[k].label + "</button>"; }).join("");
   }
   function setFace(n) { var f = player.rig && player.rig.__face; if (f) f.set(n || "normal"); }
   function onFinished(name) { if (/^mx_/.test(name) && player.sm.state === "IDLE") { player.sm.locoClip = null; setFace("normal"); } }   // 預覽播完回到待機

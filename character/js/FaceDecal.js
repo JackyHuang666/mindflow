@@ -24,62 +24,138 @@
   function rgb(c, k) { k = k || 1; return "rgb(" + Math.round(c[0] * k) + "," + Math.round(c[1] * k) + "," + Math.round(c[2] * k) + ")"; }
 
   /* ---------- 黏土風五官畫法（座標是 400×400 臉部投影圖的像素） ---------- */
-  function clay(g, col, draw) {
-    g.save();
-    g.shadowColor = "rgba(40,20,10,0.35)"; g.shadowBlur = 3; g.shadowOffsetY = 1.5;   // 黏土壓在臉上的陰影
-    g.fillStyle = rgb(col); g.strokeStyle = rgb(col);
-    draw(g, false);
-    g.restore();
-    g.save();                                                                            // 左上方的亮面
-    g.globalAlpha = 0.28; g.fillStyle = rgb(col, 1.7); g.strokeStyle = rgb(col, 1.7);
-    g.translate(-0.8, -1.2); g.scale(1, 1);
-    draw(g, true);
-    g.restore();
+  var TAU = Math.PI * 2;
+  function clay(g, col, draw) {           // 先畫本體（帶壓在臉上的陰影），再疊一層左上方亮面
+    g.save(); g.shadowColor = "rgba(40,20,10,0.35)"; g.shadowBlur = 3; g.shadowOffsetY = 1.5;
+    g.fillStyle = rgb(col); g.strokeStyle = rgb(col); draw(g, false); g.restore();
+    g.save(); g.globalAlpha = 0.28; g.fillStyle = rgb(col, 1.7); g.strokeStyle = rgb(col, 1.7); g.translate(-0.8, -1.2); draw(g, true); g.restore();
   }
-  function brow(g, b, side, o) {   // side：-1 畫面左邊的眉（角色右眉），+1 畫面右邊
+  function spark(g, x, y, r) { g.save(); g.fillStyle = "rgba(255,255,255,0.9)"; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.restore(); }
+  function star(g, x, y, r) {             // 四角星亮光（興奮）
+    g.save(); g.fillStyle = "rgba(255,255,255,0.95)"; g.beginPath();
+    for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r * 0.32 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    g.closePath(); g.fill(); g.restore();
+  }
+
+  /** 眉毛。side：-1 畫面左邊（角色的右眉），+1 畫面右邊；tilt > 0 內側（靠鼻子）往上 */
+  function drawBrow(g, col, b, side, o) {
     var cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, len = (b.x1 - b.x0) * (o.len || 0.92);
-    var tilt = o.tilt || 0;               // 正值：內側（靠鼻子那端）往上
-    var ix = cx - side * len / 2, ox = cx + side * len / 2;   // 內側、外側端點
-    var iy = cy + (o.lift || 0) - tilt * len * 0.5, oy = cy + (o.lift || 0) + tilt * len * 0.5;
-    return function (g2, hi) {
-      g2.lineCap = "round"; g2.lineWidth = hi ? 3 : (o.thick || 8);
-      g2.beginPath(); g2.moveTo(ix, iy); g2.quadraticCurveTo(cx, (iy + oy) / 2 - (o.arch || 4), ox, oy); g2.stroke();
-    };
+    var lift = (o.lift || 0) + (o.raise && o.raise.side === side ? o.raise.lift : 0), tilt = o.tilt || 0;
+    var ix = cx - side * len / 2, ox = cx + side * len / 2, iy = cy + lift - tilt * len * 0.5, oy = cy + lift + tilt * len * 0.5;
+    clay(g, col, function (g2, hi) {
+      g2.lineCap = "round"; g2.lineWidth = hi ? 3 : (o.thick || 10);
+      g2.beginPath(); g2.moveTo(ix, iy); g2.quadraticCurveTo(cx, (iy + oy) / 2 - (o.arch || 3), ox, oy); g2.stroke();
+    });
   }
-  function eye(e, side, o) {
-    var cx = e.cx, cy = e.cy + (o.drop || 0), rx = e.w / 2 * (o.sx || 1), ry = e.h / 2 * (o.sy || 1);
-    return function (g2, hi) {
+
+  /** 眼睛 */
+  function drawEye(g, col, e, side, o) {
+    var t = o.type || "oval", lx = (o.look ? o.look[0] : 0) * e.w * 0.5, ly = (o.look ? o.look[1] : 0) * e.h * 0.5;
+    var cx = e.cx + lx, cy = e.cy + (o.drop || 0) + ly, rx = e.w / 2 * (o.sx || 1), ry = e.h / 2 * (o.sy || 1);
+    if (t === "arc") {                      // 笑瞇眼 ∩
+      clay(g, col, function (g2, hi) {
+        g2.lineCap = "round"; g2.lineWidth = hi ? 3 : (o.thick || 8);
+        g2.beginPath(); g2.moveTo(cx - rx * 1.15, cy + ry * 0.25); g2.quadraticCurveTo(cx, cy - ry * 1.05, cx + rx * 1.15, cy + ry * 0.25); g2.stroke();
+      });
+      return;
+    }
+    if (t === "white") {                    // 害怕：瞪大的眼白＋小瞳孔
+      g.save(); g.shadowColor = "rgba(40,20,10,0.3)"; g.shadowBlur = 3; g.shadowOffsetY = 1;
+      g.fillStyle = "#fffaf4"; g.strokeStyle = rgb(col); g.lineWidth = 3.5;
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.fill(); g.stroke(); g.restore();
+      var pr = rx * (o.pupil || 0.35);
+      clay(g, col, function (g2, hi) { g2.beginPath(); g2.arc(cx + side * -rx * 0.05, cy + ry * 0.1, hi ? pr * 0.4 : pr, 0, TAU); g2.fill(); });
+      return;
+    }
+    clay(g, col, function (g2, hi) {
       g2.save();
-      if (o.lid) {                    // 上眼皮斜切：內側高、外側低（難過）或相反
-        var t = o.lid * side;           // 外側往下切的量（像素）
-        var cy0 = cy - ry * (o.cut != null ? o.cut : 0.25);
-        g2.beginPath(); g2.moveTo(cx - rx * 1.6, cy0 - t); g2.lineTo(cx + rx * 1.6, cy0 + t); g2.lineTo(cx + rx * 1.6, cy + ry * 2); g2.lineTo(cx - rx * 1.6, cy + ry * 2); g2.closePath(); g2.clip();
+      if (o.lid != null || o.cut != null) {   // 上眼皮切掉一塊：lid > 0 外側往下（難過、累），< 0 內側往下（生氣）
+        var k = (o.lid || 0) * side, y0 = cy - ry * (o.cut != null ? o.cut : 0.25);
+        g2.beginPath(); g2.moveTo(cx - rx * 1.6, y0 - k); g2.lineTo(cx + rx * 1.6, y0 + k); g2.lineTo(cx + rx * 1.6, cy + ry * 2); g2.lineTo(cx - rx * 1.6, cy + ry * 2); g2.closePath(); g2.clip();
       }
-      if (hi) { g2.beginPath(); g2.ellipse(cx - rx * 0.25, cy - ry * 0.05, rx * 0.28, ry * 0.22, 0, 0, Math.PI * 2); g2.fill(); }
-      else { g2.beginPath(); g2.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g2.fill(); }
-      g2.restore();
-    };
+      g2.beginPath();
+      if (hi) g2.ellipse(cx - rx * 0.25, cy - ry * 0.05, rx * 0.28, ry * 0.22, 0, 0, TAU); else g2.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+      g2.fill(); g2.restore();
+    });
+    if (o.spark === false) return;
+    var lidded = o.lid != null || o.cut != null;
+    var sx = cx - rx * 0.3, sy = cy + (lidded ? ry * 0.2 : -ry * 0.3);
+    if (t === "star") { star(g, sx, sy - ry * 0.05, rx * 0.75); spark(g, cx + rx * 0.35, cy + ry * 0.45, rx * 0.18); }
+    else spark(g, sx, sy, Math.max(2, rx * (t === "round" ? 0.3 : 0.24)));
   }
-  function eyeSpark(g, e, o) {        // 眼睛的反光點（白色小點）
-    var cx = e.cx - e.w * 0.12, cy = e.cy + (o.drop || 0) + (o.lid ? e.h * 0.08 : -e.h * 0.12);   // 有眼皮時反光點放低一點
-    g.save(); g.fillStyle = "rgba(255,255,255,0.85)"; g.beginPath(); g.arc(cx, cy, Math.max(2, e.w * 0.12), 0, Math.PI * 2); g.fill(); g.restore();
+
+  /** 嘴巴 */
+  function drawMouth(g, col, m, o) {
+    var t = o.type || "curve", cx = m.cx + (o.dx || 0), cy = m.cy + (o.dy || 0), hw = m.w / 2 * (o.w || 1), h = o.h || 16;
+    var inside = "#7d2f27", tongue = "#e58a86";
+    function outlined(path) {
+      g.save(); g.shadowColor = "rgba(40,20,10,0.3)"; g.shadowBlur = 3; g.shadowOffsetY = 1.2;
+      g.fillStyle = inside; path(); g.fill(); g.restore();
+      g.save(); path(); g.clip(); g.fillStyle = tongue; g.beginPath(); g.ellipse(cx, cy + h * 0.85, hw * 0.55, h * 0.45, 0, 0, TAU); g.fill(); g.restore();
+      g.save(); g.strokeStyle = rgb(col); g.lineWidth = 3.5; g.lineJoin = "round"; path(); g.stroke(); g.restore();
+    }
+    if (t === "open") {                      // 張口笑（D 字形）
+      outlined(function () { g.beginPath(); g.moveTo(cx - hw, cy - h * 0.15); g.quadraticCurveTo(cx, cy + h * 0.05, cx + hw, cy - h * 0.15); g.quadraticCurveTo(cx + hw * 0.6, cy + h * 1.25, cx, cy + h * 1.2); g.quadraticCurveTo(cx - hw * 0.6, cy + h * 1.25, cx - hw, cy - h * 0.15); g.closePath(); });
+      return;
+    }
+    if (t === "o" || t === "oval") {        // 驚訝的 O 型嘴、累的小開口
+      outlined(function () { g.beginPath(); g.ellipse(cx, cy + h * 0.3, hw, h / 2, 0, 0, TAU); });
+      return;
+    }
+    clay(g, col, function (g2, hi) {
+      g2.lineCap = "round"; g2.lineJoin = "round"; g2.lineWidth = hi ? 2.5 : (o.thick || 7);
+      g2.beginPath();
+      if (t === "wavy") {                     // 害怕、失落：波浪嘴
+        var n = o.waves || 4, amp = o.amp || 3;
+        for (var i = 0; i <= n * 2; i++) { var x = cx - hw + (2 * hw) * i / (n * 2), y = cy + (i % 2 ? -amp : amp); if (i) g2.lineTo(x, y); else g2.moveTo(x, y); }
+      } else if (t === "side") {              // 思考：歪一邊的短嘴
+        var tl = o.tilt || -0.25; g2.moveTo(cx - hw, cy - tl * hw); g2.quadraticCurveTo(cx, cy + 2, cx + hw, cy + tl * hw);
+      } else {                                 // 一般弧線：bend > 0 笑、< 0 嘴角往下
+        var bend = o.bend || 0; g2.moveTo(cx - hw, cy - bend * 0.5); g2.quadraticCurveTo(cx, cy + bend * 1.2, cx + hw, cy - bend * 0.5);
+      }
+      g2.stroke();
+    });
   }
-  function mouth(m, o) {
-    var cx = m.cx, cy = m.cy + (o.dy || 0), hw = m.w / 2 * (o.w || 1), bend = o.bend || 0;   // bend > 0 嘴角往上（笑），< 0 往下
-    return function (g2, hi) {
-      g2.lineCap = "round"; g2.lineWidth = hi ? 2.5 : (o.thick || 6);
-      g2.beginPath(); g2.moveTo(cx - hw, cy - bend * 0.5); g2.quadraticCurveTo(cx, cy + bend * 1.2, cx + hw, cy - bend * 0.5); g2.stroke();
-    };
+
+  /* ---------- 額外符號：腮紅、汗滴、眼淚、生氣青筋、陰影線 ---------- */
+  function blush(g, meta, a) {
+    meta.eyes.forEach(function (e, i) {
+      var x = e.cx + (i === 0 ? -1 : 1) * e.w * 0.6, y = e.cy + e.h * 1.15, r = e.w * 1.25;
+      var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(240,110,110," + a + ")"); gr.addColorStop(1, "rgba(240,110,110,0)");
+      g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r * 0.6, 0, 0, TAU); g.fill();
+    });
+  }
+  function drop(g, x, y, r, color) {       // 水滴（汗、淚）
+    g.save(); g.shadowColor = "rgba(30,60,90,0.25)"; g.shadowBlur = 2; g.shadowOffsetY = 1;
+    g.fillStyle = color || "#9fd6f2"; g.beginPath(); g.moveTo(x, y - r * 1.8); g.quadraticCurveTo(x + r * 1.1, y - r * 0.2, x, y + r); g.quadraticCurveTo(x - r * 1.1, y - r * 0.2, x, y - r * 1.8); g.fill(); g.restore();
+    spark(g, x - r * 0.3, y - r * 0.1, r * 0.25);
+  }
+  function angerMark(g, x, y, r) {          // 漫畫的生氣青筋
+    g.save(); g.strokeStyle = "#d8463c"; g.lineWidth = 4; g.lineCap = "round";
+    for (var i = 0; i < 4; i++) {
+      g.save(); g.translate(x, y); g.rotate(i * Math.PI / 2 + Math.PI / 4);
+      g.beginPath(); g.moveTo(r * 0.35, -r * 0.55); g.quadraticCurveTo(r * 0.2, 0, r * 0.35, r * 0.55); g.stroke(); g.restore();
+    }
+    g.restore();
+  }
+  function gloom(g, meta) {                // 失落：額頭的陰影線
+    var x0 = meta.brows[0].x0, x1 = meta.brows[1].x1, y0 = Math.min(meta.brows[0].y0, meta.brows[1].y0) - 38, y1 = y0 + 30;
+    g.save(); g.strokeStyle = "rgba(110,90,170,0.45)"; g.lineWidth = 3.5; g.lineCap = "round";
+    for (var i = 0; i < 6; i++) { var x = x0 + (x1 - x0) * (i + 0.5) / 6; g.beginPath(); g.moveTo(x, y0 + (i % 2) * 4); g.lineTo(x, y1 - (i % 3) * 3); g.stroke(); }
+    g.restore();
   }
 
   /* ---------- 表情設定（之後新增表情就在這裡加一筆） ---------- */
   var EXPR = {
-    sad: {
-      label: "難過",
-      brow: { tilt: 0.4, lift: -3, arch: -1, thick: 11 },
-      eye: { sy: 0.95, drop: 2, lid: 6, cut: 0.5 },
-      mouth: { w: 0.5, dy: 6, bend: -9, thick: 7 }
-    }
+    happy: { label: "開心", brow: { lift: -5, tilt: 0.08, arch: 6 }, eye: { type: "arc" }, mouth: { type: "open", w: 0.8, h: 20, dy: -4 }, blush: 0.45 },
+    angry: { label: "生氣", brow: { lift: 9, tilt: -0.5, arch: -2, thick: 13 }, eye: { lid: -7, cut: 0.25, sy: 0.9 }, mouth: { w: 0.5, dy: 8, bend: -7 }, anger: true },
+    sad: { label: "難過", brow: { tilt: 0.4, lift: -3, arch: -1, thick: 11 }, eye: { sy: 0.95, drop: 2, lid: 6, cut: 0.5 }, mouth: { w: 0.5, dy: 6, bend: -9 } },
+    excited: { label: "興奮", brow: { lift: -9, tilt: 0.05, arch: 7 }, eye: { type: "star", sx: 1.15, sy: 1.1 }, mouth: { type: "open", w: 0.95, h: 27, dy: -6 }, blush: 0.6 },
+    defeated: { label: "失落", brow: { tilt: 0.32, lift: 3, arch: -2 }, eye: { cut: 0.05, drop: 5, sy: 0.85, lid: 3 }, mouth: { type: "wavy", w: 0.42, dy: 8, amp: 2.2, waves: 3, thick: 6 }, tear: true, gloom: true },
+    scared: { label: "害怕", brow: { tilt: 0.5, lift: -9, arch: 2 }, eye: { type: "white", sx: 1.25, sy: 1.1, pupil: 0.33 }, mouth: { type: "wavy", w: 0.6, dy: 6, amp: 4, waves: 4 }, sweat: 1 },
+    surprised: { label: "驚訝", brow: { lift: -14, tilt: 0.1, arch: 9 }, eye: { type: "round", sx: 1.3, sy: 1.05 }, mouth: { type: "o", w: 0.3, h: 22, dy: 2 } },
+    tired: { label: "累了", brow: { tilt: 0.25, lift: 3, arch: 0 }, eye: { cut: 0.05, drop: 4, sy: 0.9, spark: false }, mouth: { type: "oval", w: 0.33, h: 10, dy: 6 }, sweat: 2 },
+    thinking: { label: "思考", brow: { arch: 3, raise: { side: 1, lift: -10 } }, eye: { look: [0.3, -0.28] }, mouth: { type: "side", w: 0.32, dx: 10, dy: 4, tilt: -0.3 } }
   };
 
   function drawFace(g, meta, base, name) {
@@ -89,9 +165,15 @@
     if (!e) return;
     g.setTransform(s, 0, 0, s, 0, 0);
     var col = meta.color.feature;
-    meta.brows.forEach(function (b, i) { clay(g, col, brow(g, b, i === 0 ? -1 : 1, e.brow)); });
-    meta.eyes.forEach(function (ey, i) { clay(g, col, eye(ey, i === 0 ? -1 : 1, e.eye)); if (e.eye.spark !== false) eyeSpark(g, ey, e.eye); });
-    clay(g, col, mouth(meta.mouth, e.mouth));
+    if (e.blush) blush(g, meta, e.blush);
+    if (e.gloom) gloom(g, meta);
+    meta.brows.forEach(function (b, i) { drawBrow(g, col, b, i === 0 ? -1 : 1, e.brow || {}); });
+    meta.eyes.forEach(function (ey, i) { drawEye(g, col, ey, i === 0 ? -1 : 1, e.eye || {}); });
+    drawMouth(g, col, meta.mouth, e.mouth || {});
+    var R = meta.eyes[1], L = meta.eyes[0];
+    if (e.tear) drop(g, L.cx - L.w * 0.1, L.cy + L.h * 0.95, 5);
+    if (e.sweat) { drop(g, R.cx + R.w * 2.1, R.cy - R.h * 0.9, 6); if (e.sweat > 1) drop(g, R.cx + R.w * 2.6, R.cy + R.h * 0.1, 4.5); }
+    if (e.anger) angerMark(g, R.cx + R.w * 1.9, meta.brows[1].y0 - 22, 13);
   }
 
   /** 從蒙皮網格複製臉部頂點，換算到頭骨座標 */
