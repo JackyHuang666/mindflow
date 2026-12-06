@@ -48,7 +48,7 @@ window.MFCHAR_ANIMS = [
   { id: "pet", label: "摸摸寵物", cat: "interact", search: "Petting", src: "Petting", file: "anims/mixamo/pet.fbx" },
   { id: "nod", label: "點頭", cat: "interact", search: "Head Nod Yes", src: "Head Nod Yes", file: "anims/mixamo/nod.fbx" },
   { id: "shakeHead", label: "搖頭", cat: "interact", search: "Shaking Head No", src: "Annoyed Head Shake", file: "anims/mixamo/shakeHead.fbx" },
-  { id: "clap", label: "拍手", cat: "interact", search: "Clapping", src: "Clapping", file: "anims/mixamo/clap.fbx" },
+  { id: "clap", label: "拍手", cat: "interact", search: "Clapping", src: "Clapping", file: "anims/mixamo/clap.fbx?v=2" },
   { id: "bow", label: "鞠躬", cat: "interact", search: "Bow", src: "Quick Formal Bow", file: "anims/mixamo/bow.fbx" },
   { id: "point", label: "指向", cat: "interact", search: "Pointing", src: "Pointing", file: "anims/mixamo/point.fbx" },
   { id: "thumbsUp", label: "比讚", cat: "interact", search: "Thumbs Up", src: "Standing Thumbs Up", file: "anims/mixamo/thumbsUp.fbx" },
