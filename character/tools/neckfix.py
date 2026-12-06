@@ -160,3 +160,31 @@ def cloth_color(m, img, UV):
         sel|=(t>0.2)&(t<0.6)&(m.Wf[:,m.jn.index(sd+'ForeArm')]>0.9)
     c=col[sel]; green=c[(c[:,1]/np.maximum(c[:,0],1)>0.88)]
     return np.median(green,0)
+
+def underhead_relabel(m, N, img, UV, skin, hair, cloth, iters=6):
+    """頭部下緣（下巴底、下顎、耳下、垂下的頭髮）：每個點依顏色分成皮膚／頭髮／衣服，
+    在網格上做多數決平滑，去掉混雜的斑點，回傳三種顏色各自的遮罩（0～1）"""
+    H,W=img.shape[:2]; inv=m.inv; Pu=m.P[m.wid]; Nu=N[m.wid]; wid=m.wid
+    ph=m.jp['Head']; rel=Pu-ph; fw=rel@m.fwd
+    wH=m.Wf[wid,m.jn.index('Head')]+m.Wf[wid,m.jn.index('Neck')]   # 頭＋脖子（脖子權重平滑後，下巴底也會分到脖子）
+    col=img[np.clip((UV[wid,1]*H).astype(int),0,H-1),np.clip((UV[wid,0]*W).astype(int),0,W-1)].astype(float)
+    region=(wH>0.5)&(Pu[:,1]<ph[1]+0.12)&((Nu@m.up)<0.25)&~((fw>0.06)&((Nu@m.fwd)>0.45))
+    C=np.stack([skin,hair,cloth]).astype(float)
+    d=((col[:,None,:]-C[None])**2).sum(2); lab=np.zeros((len(Pu),3)); lab[np.arange(len(Pu)),d.argmin(1)]=1
+    IW=inv[m.I]; E=np.unique(np.sort(np.concatenate([IW[:,[0,1]],IW[:,[1,2]],IW[:,[2,0]]]),1),axis=0)
+    deg=np.zeros(len(Pu)); np.add.at(deg,E[:,0],1); np.add.at(deg,E[:,1],1)
+    for _ in range(iters):
+        acc=lab.copy(); np.add.at(acc,E[:,0],lab[E[:,1]]); np.add.at(acc,E[:,1],lab[E[:,0]])
+        acc/= (deg+1)[:,None]
+        hard=np.zeros_like(acc); hard[np.arange(len(acc)),acc.argmax(1)]=1
+        lab=np.where(region[:,None],hard,lab)
+    # 邊緣柔化：再平均兩次當作遮罩
+    soft=lab.copy()
+    for _ in range(2):
+        acc=soft.copy(); np.add.at(acc,E[:,0],soft[E[:,1]]); np.add.at(acc,E[:,1],soft[E[:,0]]); soft=acc/(deg+1)[:,None]
+    rf=region.astype(float)
+    # 區域邊界淡出
+    for _ in range(2):
+        acc=rf.copy(); np.add.at(acc,E[:,0],rf[E[:,1]]); np.add.at(acc,E[:,1],rf[E[:,0]]); rf=acc/(deg+1)
+    masks=soft*rf[:,None]
+    return masks[inv], region[inv]
