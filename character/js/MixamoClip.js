@@ -151,6 +151,22 @@
       return palm.sub(cur.sub(charP(THREE, troot, tw)));
     }
 
+    // 手掌方向（opts.palm = "down"：手搭涼棚，掌心朝下、手指往前並朝臉的中間）
+    if (o.palm === "down") sides.forEach(function (c) {
+      var H = T[c.sd + "hand"], M1 = T[c.sd + "handmiddle1"], I1 = T[c.sd + "handindex1"], P1 = T[c.sd + "handpinky1"];
+      if (!H || !M1 || !I1 || !P1) return;
+      var hp = charP(THREE, troot, H), f = charP(THREE, troot, M1).sub(hp).normalize();
+      var n = charP(THREE, troot, I1).sub(charP(THREE, troot, P1)).cross(f).normalize();
+      if (c.sd === "left") n.negate();                               // 掌心方向（右手、左手相反）
+      var inward = c.sd === "left" ? -1 : 1, fin = o.fingerIn != null ? o.fingerIn : 0.6;
+      var Df = new THREE.Vector3(inward * fin, -0.15, 1 - fin * 0.4).normalize(), Dn = new THREE.Vector3(0, -1, 0);
+      Dn.sub(Df.clone().multiplyScalar(Dn.dot(Df))).normalize();
+      var Mc = new THREE.Matrix4().makeBasis(f, n, f.clone().cross(n)), Md = new THREE.Matrix4().makeBasis(Df, Dn, Df.clone().cross(Dn));
+      var R = new THREE.Quaternion().setFromRotationMatrix(Md.multiply(Mc.transpose()));
+      var hw = charQ(THREE, troot, H, new THREE.Quaternion()), goal = R.multiply(hw);
+      setCharQ(THREE, troot, H, hw.clone().slerp(goal, c.g));
+    });
+
     // 低頭：手臂碰不到時，上半身＋脖子朝手的方向彎（最多 maxBend 度）
     var reach = 0, c0 = sides[0], arm = T[c0.sd + "arm"], fore = T[c0.sd + "forearm"], hand = T[c0.sd + "hand"];
     var chain = [[T.neck, 0.55], [T.head, 0.45]].filter(function (x) { return x[0]; });
