@@ -82,6 +82,86 @@
     bone.quaternion.copy(pw.invert().multiply(Cw.multiply(bw)));
   }
 
+
+  /** 角色頭部形狀（頭骨 local 座標的中心與半徑）：從蒙皮網格中主要跟著 Head 動的頂點算出 */
+  function headShapeOf(THREE, rig, troot, head) {
+    if (rig.__mfHead !== undefined) return rig.__mfHead;
+    var mesh = null; troot.traverse(function (o) { if (o.isSkinnedMesh && !mesh) mesh = o; });
+    rig.__mfHead = null;
+    if (!mesh || !head) return null;
+    var hi = mesh.skeleton.bones.indexOf(head); if (hi < 0) return null;
+    var pa = mesh.geometry.attributes.position, si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight;
+    var norm = sw.normalized ? (sw.array instanceof Uint8Array ? 1 / 255 : sw.array instanceof Uint16Array ? 1 / 65535 : 1) : 1;
+    var v = new THREE.Vector3(), box = new THREE.Box3(), n = 0;
+    troot.updateMatrixWorld(true);
+    for (var i = 0; i < pa.count; i++) {
+      var w = 0; for (var k = 0; k < 4; k++) if (si.array[i * 4 + k] === hi) w += sw.array[i * 4 + k] * norm;
+      if (w < 0.8) continue;
+      v.fromBufferAttribute(pa, i); mesh.boneTransform(i, v); mesh.localToWorld(v); head.worldToLocal(v);
+      box.expandByPoint(v); n++;
+    }
+    if (n < 50) return null;
+    var c = box.getCenter(new THREE.Vector3()), a = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    rig.__mfHead = { c: c, a: a };
+    return rig.__mfHead;
+  }
+  function smooth01(x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }
+
+  /**
+   * 頭部接觸修正：Q 版頭比 Mixamo 角色大很多，摸頭、擦汗的手會插進頭裡。
+   * 手掌靠近頭時，依「離頭表面的距離」把手掌推到 Q 版頭的表面外（方向不變），
+   * 再用手臂兩節 IK（上臂、前臂）讓手腕到位；手掌方向維持原動作。
+   */
+  function fixHeadContact(THREE, ctx) {
+    var troot = ctx.troot, sroot = ctx.sroot, T = ctx.tByName, S = ctx.sByName, shape = ctx.shape, o = ctx.opts;
+    if (!T.head || !S.head || !S.headtopend) return;
+    var sTop = charP(THREE, sroot, S.headtopend), sHead = charP(THREE, sroot, S.head);
+    var sC = sHead.clone().add(sTop).multiplyScalar(0.5), Rs = sTop.distanceTo(sHead) * 0.5 * ctx.scale;
+    var hq = charQ(THREE, troot, T.head, new THREE.Quaternion()), hqi = hq.clone().invert();
+    var tC = troot.worldToLocal(T.head.localToWorld(shape.c.clone()));
+    var up = o.up || 0, margin = o.margin != null ? o.margin : 0.012;
+    ["left", "right"].forEach(function (sd) {
+      var sPalm = S[sd + "handmiddle1"] || S[sd + "hand"], tWrist = T[sd + "hand"], tPalm = T[sd + "handmiddle1"] || tWrist, tArm = T[sd + "arm"], tFore = T[sd + "forearm"];
+      if (!sPalm || !tWrist || !tArm || !tFore) return;
+      var vs = charP(THREE, sroot, sPalm).sub(sC).multiplyScalar(ctx.scale), rs = vs.length();
+      var g = 1 - smooth01((rs / Rs - 1.4) / 1.8);                 // 1.4 倍頭半徑內完全修正，3.2 倍外不動
+      if (g <= 0 || rs < 1e-6) return;
+      var u = vs.divideScalar(rs);
+      if (up) { u.y += up * g; u.normalize(); }                      // 往額頭方向偏一點
+      var ul = u.clone().applyQuaternion(hqi), a = shape.a;
+      var Rl = 1 / Math.sqrt(Math.pow(ul.x / a.x, 2) + Math.pow(ul.y / a.y, 2) + Math.pow(ul.z / a.z, 2));
+      var edge = troot.worldToLocal(T.head.localToWorld(shape.c.clone().add(ul.multiplyScalar(Rl))));
+      var Rt = edge.distanceTo(tC);
+      var desired = tC.clone().add(u.multiplyScalar(Math.max(rs, Rs) + (Rt + margin - Rs) * g));
+      var cur = charP(THREE, troot, tPalm), palm = cur.clone().lerp(desired, g);
+      var wristT = palm.sub(cur.sub(charP(THREE, troot, tWrist)));
+      armIK(THREE, troot, tArm, tFore, tWrist, wristT);
+    });
+  }
+  function setCharQ(THREE, troot, bone, Wc) {
+    var pq = charQ(THREE, troot, bone.parent, new THREE.Quaternion());
+    bone.quaternion.copy(pq.invert().multiply(Wc));
+    bone.updateMatrixWorld(true);
+  }
+  /** 兩節 IK：上臂 A、前臂 F、手 Hd；手腕移到 tgt（角色座標），手掌世界方向不變 */
+  function armIK(THREE, troot, A, F, Hd, tgt) {
+    var S0 = charP(THREE, troot, A), E0 = charP(THREE, troot, F), H0 = charP(THREE, troot, Hd);
+    var la = E0.distanceTo(S0), lb = H0.distanceTo(E0);
+    var D = tgt.clone().sub(S0), d = Math.min(la + lb - 1e-4, Math.max(Math.abs(la - lb) + 1e-4, D.length())), dir = D.normalize();
+    var pole = E0.clone().sub(S0); pole.sub(dir.clone().multiplyScalar(pole.dot(dir)));
+    if (pole.lengthSq() < 1e-10) pole.set(0, -1, 0).sub(dir.clone().multiplyScalar(-dir.y));
+    pole.normalize();
+    var cA = (la * la + d * d - lb * lb) / (2 * la * d), sA = Math.sqrt(Math.max(0, 1 - cA * cA));
+    var E2 = S0.clone().add(dir.clone().multiplyScalar(la * cA)).add(pole.multiplyScalar(la * sA)), H2 = S0.clone().add(dir.clone().multiplyScalar(d));
+    var handW = charQ(THREE, troot, Hd, new THREE.Quaternion());
+    var r1 = new THREE.Quaternion().setFromUnitVectors(E0.clone().sub(S0).normalize(), E2.clone().sub(S0).normalize());
+    setCharQ(THREE, troot, A, r1.multiply(charQ(THREE, troot, A, new THREE.Quaternion())));
+    var E1 = charP(THREE, troot, F), H1 = charP(THREE, troot, Hd);
+    var r2 = new THREE.Quaternion().setFromUnitVectors(H1.sub(E1).normalize(), H2.sub(E1).normalize());
+    setCharQ(THREE, troot, F, r2.multiply(charQ(THREE, troot, F, new THREE.Quaternion())));
+    setCharQ(THREE, troot, Hd, handW);
+  }
+
   /**
    * 把來源動作換算到 rig（ClayCharacterFactory 或 GLBCharacterLoader 產生的角色）。
    * opts = { name: "walk", fps: 30, armBones: [...]（持物時要拿掉的骨頭，預設＝雙肩以下全部） }
@@ -117,6 +197,9 @@
       var a = tByName[pr[0].toLowerCase()], c = tByName[pr[1].toLowerCase()];
       if (a && c) tDir[pr[0]] = charP(THREE, troot, c).sub(charP(THREE, troot, a));
     });
+
+    var headFix = opts.headFix ? (opts.headFix === true ? {} : opts.headFix) : null;
+    var shape = headFix ? headShapeOf(THREE, rig, troot, tHips && tByName.head) : null;
 
     /* ---- 來源動作：同一個面向、對準 A 字站姿 ---- */
     var sroot = new THREE.Group(), model = src.root.clone();     // clone：同一份 fbx 可換算到多個角色
@@ -164,6 +247,12 @@
           inv.copy(PW).invert(); q.copy(inv).multiply(W[i]);
           q.toArray(vals[i], f * 4);
         } else W[i].copy(PW).multiply(tRestL[i]);
+      }
+      if (shape) {                                                   // 頭部接觸修正（Q 版大頭）
+        for (var i2 = 0; i2 < tb.length; i2++) if (vals[i2]) tb[i2].quaternion.fromArray(vals[i2], f * 4);
+        troot.updateMatrixWorld(true);
+        fixHeadContact(THREE, { troot: troot, sroot: sroot, tByName: tByName, sByName: sByName, shape: shape, scale: scale, opts: headFix });
+        for (var i3 = 0; i3 < tb.length; i3++) if (vals[i3]) tb[i3].quaternion.toArray(vals[i3], f * 4);
       }
       d.copy(charP(THREE, sroot, sByName.hips)).sub(sHipsRest).multiplyScalar(scale);
       hc[f * 3] = d.x; hc[f * 3 + 1] = d.y; hc[f * 3 + 2] = d.z;   // 角色座標的臀部位移（先存，最後再去掉整體位移）
@@ -218,7 +307,7 @@
       clip: new THREE.AnimationClip(name, dur, tracks),
       clipNoArms: new THREE.AnimationClip(name + "_noArms", dur, noArms),
       stride: stride,
-      info: { duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale, move: move, loopErr: loopErr, handLow: handLow.t / speed / Math.max(1e-6, dur), speed: speed }
+      info: { headFix: !!shape, duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale, move: move, loopErr: loopErr, handLow: handLow.t / speed / Math.max(1e-6, dur), speed: speed }
     };
   }
 

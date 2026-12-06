@@ -12,6 +12,7 @@
  *   file    動作檔位置（相對 character/）；還沒有檔案＝「待下載」
  *   src     原始 Mixamo 檔名
  *   note    使用注意事項
+ *   headFix 手碰頭的動作：把手推到 Q 版大頭的表面（true，或 { up: 往額頭偏的量 }）
  *   speed   播放速度倍率（例如撿起、放下原本太慢）
  * 沒勾 In Place 的動作，水平位移會自動拉回原地（角色移動交給程式控制）。
  * 下載設定：Format FBX Binary、Skin Without Skin、30 fps、Keyframe Reduction none。
@@ -53,7 +54,7 @@ window.MFCHAR_ANIMS = [
   { id: "thumbsUp", label: "比讚", cat: "interact", search: "Thumbs Up", src: "Standing Thumbs Up", file: "anims/mixamo/thumbsUp.fbx" },
   { id: "talk", label: "說話", cat: "interact", search: "Talking", loop: true, src: "Talking", file: "anims/mixamo/talk.fbx" },
   /* ---- 情緒 ---- */
-  { id: "wipeSweat", label: "擦汗（累了）", cat: "emotion", search: "Wiping Sweat", src: "Wiping Sweat", file: "anims/mixamo/wipeSweat.fbx" },
+  { id: "wipeSweat", label: "擦汗（累了）", cat: "emotion", search: "Wiping Sweat", src: "Wiping Sweat", file: "anims/mixamo/wipeSweat.fbx", headFix: true },
   { id: "happy", label: "開心", cat: "emotion", search: "Happy Idle", loop: true, src: "happy", file: "anims/mixamo/happy.fbx" },
   { id: "excited", label: "興奮", cat: "emotion", search: "Excited", src: "excited", file: "anims/mixamo/excited.fbx" },
   { id: "sad", label: "難過", cat: "emotion", search: "Sad Idle", loop: true, src: "Sad Idle", file: "anims/mixamo/sad.fbx" },
