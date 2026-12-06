@@ -183,7 +183,7 @@
     }
     sides.forEach(function (c) {
       var wg = wristGoal(c);
-      armIK(THREE, troot, T[c.sd + "arm"], T[c.sd + "forearm"], T[c.sd + "hand"], wg);
+      armIK(THREE, troot, T[c.sd + "arm"], T[c.sd + "forearm"], T[c.sd + "hand"], wg, (o.stretch || 1) * c.g + (1 - c.g));
       if (ctx.dbg && c === c0) { ctx.dbg.g = c.g; ctx.dbg.err = charP(THREE, troot, T[c.sd + "hand"]).distanceTo(wg); ctx.dbg.reach = reach; ctx.dbg.dist = charP(THREE, troot, T[c.sd + "arm"]).distanceTo(wg); }
     });
   }
@@ -193,9 +193,15 @@
     bone.updateMatrixWorld(true);
   }
   /** 兩節 IK：上臂 A、前臂 F、手 Hd；手腕移到 tgt（角色座標），手掌世界方向不變 */
-  function armIK(THREE, troot, A, F, Hd, tgt) {
+  function armIK(THREE, troot, A, F, Hd, tgt, maxStretch) {
     var S0 = charP(THREE, troot, A), E0 = charP(THREE, troot, F), H0 = charP(THREE, troot, Hd);
     var la = E0.distanceTo(S0), lb = H0.distanceTo(E0);
+    var need = tgt.distanceTo(S0) / (0.98 * (la + lb));
+    if (maxStretch > 1 && need > 1) {                                // 卡通伸長：手臂不夠長時把上臂、前臂拉長一點
+      var k = Math.min(maxStretch, need);
+      F.position.multiplyScalar(k); Hd.position.multiplyScalar(k); F.updateMatrixWorld(true);
+      E0 = charP(THREE, troot, F); H0 = charP(THREE, troot, Hd); la *= k; lb *= k;
+    }
     var D = tgt.clone().sub(S0), d = Math.min(la + lb - 1e-4, Math.max(Math.abs(la - lb) + 1e-4, D.length())), dir = D.normalize();
     var pole = E0.clone().sub(S0); pole.sub(dir.clone().multiplyScalar(pole.dot(dir)));
     if (pole.lengthSq() < 1e-10) pole.set(0, -1, 0).sub(dir.clone().multiplyScalar(-dir.y));
@@ -249,6 +255,10 @@
 
     var headFix = opts.headFix ? (opts.headFix === true ? {} : opts.headFix) : null;
     var shape = headFix ? headShapeOf(THREE, rig, troot, tHips && tByName.head) : null;
+    var restPos = tb.map(function (b) { return b.position.clone(); }), posTrack = tb.map(function () { return null; });
+    if (shape && headFix.stretch > 1) ["leftforearm", "lefthand", "rightforearm", "righthand"].forEach(function (n) {   // 伸長手臂用的位置軌道
+      var b = tByName[n]; if (b) posTrack[tb.indexOf(b)] = new Float32Array(Math.max(2, Math.round(src.clip.duration * (opts.fps || 30)) + 1) * 3);
+    });
 
     /* ---- 來源動作：同一個面向、對準 A 字站姿 ---- */
     var sroot = new THREE.Group(), model = src.root.clone();     // clone：同一份 fbx 可換算到多個角色
@@ -298,12 +308,12 @@
         } else W[i].copy(PW).multiply(tRestL[i]);
       }
       if (shape) {                                                   // 頭部接觸修正（Q 版大頭）
-        for (var i2 = 0; i2 < tb.length; i2++) if (vals[i2]) tb[i2].quaternion.fromArray(vals[i2], f * 4);
+        for (var i2 = 0; i2 < tb.length; i2++) { if (vals[i2]) tb[i2].quaternion.fromArray(vals[i2], f * 4); if (posTrack[i2]) tb[i2].position.copy(restPos[i2]); }
         troot.updateMatrixWorld(true);
         var hd = opts.debug ? {} : null;
         fixHeadContact(THREE, { troot: troot, sroot: sroot, tByName: tByName, sByName: sByName, shape: shape, scale: scale, opts: headFix, dbg: hd });
         if (hd) (dbgFrames = dbgFrames || []).push([+t.toFixed(2), hd]);
-        for (var i3 = 0; i3 < tb.length; i3++) if (vals[i3]) tb[i3].quaternion.toArray(vals[i3], f * 4);
+        for (var i3 = 0; i3 < tb.length; i3++) { if (vals[i3]) tb[i3].quaternion.toArray(vals[i3], f * 4); if (posTrack[i3]) tb[i3].position.toArray(posTrack[i3], f * 3); }
       }
       d.copy(charP(THREE, sroot, sByName.hips)).sub(sHipsRest).multiplyScalar(scale);
       hc[f * 3] = d.x; hc[f * 3 + 1] = d.y; hc[f * 3 + 2] = d.z;   // 角色座標的臀部位移（先存，最後再去掉整體位移）
@@ -348,6 +358,11 @@
       mapped++;
       var tr = new THREE.QuaternionKeyframeTrack(b.name + ".quaternion", times, vals[i]);
       tracks.push(tr); if (!isArm(b)) noArms.push(tr);
+    });
+    tb.forEach(function (b, i) {
+      if (!posTrack[i]) return;
+      var pt = new THREE.VectorKeyframeTrack(b.name + ".position", times, posTrack[i]);
+      tracks.push(pt); if (!isArm(b)) noArms.push(pt);
     });
     var ht = new THREE.VectorKeyframeTrack(tHips.name + ".position", times, hv);
     tracks.push(ht); noArms.push(ht);
