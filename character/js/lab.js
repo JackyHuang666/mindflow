@@ -179,10 +179,11 @@
     var playing = anim.cur === "walk";
     ["walk", "walk_noArms"].forEach(function (n) {
       var a = anim.actions[n]; if (!a) return;
-      if (a !== anim.curAction) { a.stop(); anim.mixer.uncacheAction(a.getClip()); }
+      if (a !== anim.curAction) a.stop();                         // 不呼叫 uncacheAction（r128 在淡出中解除快取會出錯）
       delete anim.actions[n];
     });
-    if (playing) { player.sm.locoClip = null; anim.play("walk", { fade: 0.15 }); }   // 正在走路：直接淡入換成新動作
+    if (player.sm) player.sm.locoClip = null;                     // 讓狀態機下一次重新播放 walk（換成新的動作）
+    if (playing) anim.play("walk", { fade: 0.15 });               // 正在走路：直接淡入換成新動作
   }
   function setWalk(on) {
     MIX.on = on;
