@@ -91,7 +91,7 @@ def band_weights(m, below=0.03, above=0.05, rad=0.09, feather=0.025, joints=('Sp
     W=m.Wf.copy(); W[:,js]=p*t[:,None]
     return W,f
 
-def skin_mask(m, N, lat_r=0.085, feather=0.02):
+def skin_mask(m, N, lat_r=0.085, feather=0.02, chin_w=0.14):
     pn,ph=m.jp['Neck'],m.jp['Head']; a=(ph-pn)/np.linalg.norm(ph-pn)
     rel=m.P-pn; s=rel@a; lat=np.linalg.norm(rel-np.outer(s,a),axis=1); fw=rel@m.fwd
     wS=m.Wf[:,m.jn.index('Spine2')]+m.Wf[:,m.jn.index('Spine1')]
@@ -102,7 +102,10 @@ def skin_mask(m, N, lat_r=0.085, feather=0.02):
     head_part=is_head*under
     neck_part=(1-is_head)*sstep((0.6-wS)/0.3)
     mk=np.maximum(head_part,neck_part)*sstep((lat_r-lat)/feather)*sstep((fw+0.01)/feather)*sstep((s+0.02)/0.02)
-    return mk
+    # 整個下巴底面（往前延伸到下巴尖、左右到下顎）：頭部頂點、法線朝下、在頭的前半部
+    relh=m.P-ph; fwh=relh@m.fwd; sdh=np.abs(relh@m.side)
+    chin=is_head*sstep((-(N@m.up)-0.05)/0.3)*sstep((fwh+0.02)/0.03)*sstep((chin_w-sdh)/0.03)*sstep((ph[1]+0.10-m.P[:,1])/0.03)
+    return np.maximum(mk,chin)
 
 def paint(img, UV, I, mk, color, grow=1.5):
     H,W=img.shape[:2]; out=img.astype(np.float32)
