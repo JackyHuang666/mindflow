@@ -335,6 +335,9 @@
       return { s: s, off: sw.invert().multiply(tRestW[i]) };
     });
 
+    var limitIdx = [], lq0 = new THREE.Quaternion(), lq1 = new THREE.Quaternion();                                              // opts.limit = { head: 25, neck: 20 }（度，相對站姿）
+    Object.keys(opts.limit || {}).forEach(function (n) { var b = tByName[n.toLowerCase()], i = b ? tb.indexOf(b) : -1; if (i >= 0 && map[i]) limitIdx.push([i, opts.limit[n] * Math.PI / 180]); });
+
     /* ---- 逐幀取樣 ---- */
     var mixer = new THREE.AnimationMixer(model);
     var act = mixer.clipAction(src.clip);
@@ -354,6 +357,10 @@
           inv.copy(PW).invert(); q.copy(inv).multiply(W[i]);
           q.toArray(vals[i], f * 4);
         } else W[i].copy(PW).multiply(tRestL[i]);
+      }
+      if (limitIdx.length) for (var li = 0; li < limitIdx.length; li++) {   // 限制轉動角度（例如頭往後仰太多，下巴的皮會被拉開）
+        var L0 = limitIdx[li]; lq1.fromArray(vals[L0[0]], f * 4); var ang = lq1.angleTo(tRestL[L0[0]]);
+        if (ang > L0[1]) { lq0.copy(tRestL[L0[0]]).slerp(lq1, L0[1] / ang); lq0.toArray(vals[L0[0]], f * 4); }
       }
       if (shape) {                                                   // 頭部接觸修正（Q 版大頭）
         for (var i2 = 0; i2 < tb.length; i2++) { if (vals[i2]) tb[i2].quaternion.fromArray(vals[i2], f * 4); if (posTrack[i2]) tb[i2].position.copy(restPos[i2]); }

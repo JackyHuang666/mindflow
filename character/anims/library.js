@@ -13,6 +13,7 @@
  *   src     原始 Mixamo 檔名
  *   note    使用注意事項
  *   headFix 手碰頭的動作：手放到 Q 版大頭的表面外（forehead 額頭定位、height 高度、margin 離臉距離、palm:"down" 掌心朝下、stretch 手臂伸長倍率、maxBend 低頭角度）
+ *   limit   限制關節轉動角度（度，例如 { neck: 15, head: 20 }，避免頭仰太多下巴的皮被拉開）
  *   speed   播放速度倍率（例如撿起、放下原本太慢）
  * 沒勾 In Place 的動作，水平位移會自動拉回原地（角色移動交給程式控制）。
  * 下載設定：Format FBX Binary、Skin Without Skin、30 fps、Keyframe Reduction none。
@@ -75,7 +76,7 @@ window.MFCHAR_ANIMS = [
   { id: "moveObject", label: "搬移物品", cat: "explore", search: "Moving Object", src: "Moving Object", file: "anims/mixamo/moveObject.fbx" },
   { id: "ladder", label: "爬梯子", cat: "explore", search: "Start Climbing Ladder", src: "Start Climbing Ladder", file: "anims/mixamo/ladder.fbx", note: "結尾位置變高（正式使用要搭配角色位移）" },
   { id: "climb", label: "攀爬", cat: "explore", search: "Climbing", src: "Climbing", file: "anims/mixamo/climb.fbx", note: "結尾位置變高（正式使用要搭配角色位移）" },
-  { id: "climbRope", label: "爬繩", cat: "explore", search: "Climbing A Rope", loop: true, src: "Climbing A Rope", file: "anims/mixamo/climbRope.fbx" },
+  { id: "climbRope", label: "爬繩", cat: "explore", search: "Climbing A Rope", loop: true, src: "Climbing A Rope", file: "anims/mixamo/climbRope.fbx", limit: { neck: 15, head: 20 } },
   { id: "climbDown", label: "爬下牆", cat: "explore", search: "Climbing Down Wall", src: "Climbing Down Wall", file: "anims/mixamo/climbDown.fbx", note: "結尾位置變低（正式使用要搭配角色位移）" },
   { id: "open", label: "開門", cat: "explore", search: "Opening", src: "Open Door Outwards", file: "anims/mixamo/open.fbx" },
   { id: "drink", label: "喝水", cat: "explore", search: "Drinking" },
