@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261205-160311"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261206-002211"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=13"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -6279,7 +6279,20 @@
     loadTod();
   };
   loadSceneTex(SCENES.main, function (ok) { if (!ok) fallback("場景圖載入失敗，請檢查網路後重新整理頁面。"); else loadTod(); });
-  function loadTod() { if (MAIN_NEW && !released && !glLost && !(window.MF_X && window.MF_X.notod)) MAIN_TOD.forEach(function (sc) { loadSceneTex(sc); }); }
+  // v149 手機只載當下時段的底圖（實機：只載白天 ?x=notod 不閃退、三張都載會在換場景／重畫時被 iOS 關掉）
+  //   白天底圖一定在；黃昏或夜晚只留當下要用的那一張；換時段時先讓舊的淡出、釋放，再載入新的淡入，同時最多 2 張；進村莊時釋放
+  var TOD_LAZY = TIER === "phone" || (window.MF_SAFE || 0) >= 1;
+  function loadTod() {
+    if (TOD_LAZY) { todSync(); return; }
+    if (MAIN_NEW && !released && !glLost && !(window.MF_X && window.MF_X.notod)) MAIN_TOD.forEach(function (sc) { loadSceneTex(sc); });
+  }
+  function todSync() {
+    if (!TOD_LAZY || !MAIN_NEW || released || glLost || !gl) return;
+    var on = scene.main && !(window.MF_X && window.MF_X.notod), want = on ? targetTime() : [0, 0], w = [dusk, night];
+    for (var i = 0; i < 2; i++) { var sc = MAIN_TOD[i]; if (!want[i] && sc.tex && (!on || w[i] === 0)) { gl.deleteTexture(sc.tex); sc.tex = null; } }
+    for (var j = 0; j < 2; j++) { var o = MAIN_TOD[1 - j]; if (want[j] && !MAIN_TOD[j].tex && !MAIN_TOD[j].loading && !o.tex && !o.loading) loadSceneTex(MAIN_TOD[j]); }
+  }
+  if (TOD_LAZY) setInterval(todSync, 400);
 
   var birdCv = document.createElement("canvas"); birdCv.width = 128; birdCv.height = 64;
   (function () {
@@ -7053,7 +7066,8 @@
       var cc = clamped(cam); if (cc.yaw !== cam.yaw) vel.yaw = 0; if (cc.pitch !== cam.pitch) vel.pitch = 0; cam.yaw = cc.yaw; cam.pitch = cc.pitch;
     }
     Object.keys(fxNow).forEach(function (kk) { fxNow[kk] += (fx[kk] - fxNow[kk]) * Math.min(1, dt * 6); });
-    var tt = targetTime(); dusk += (tt[0] - dusk) * Math.min(1, dt * 2.5); night += (tt[1] - night) * Math.min(1, dt * 2.5);
+    var tt = targetTime(); if (TOD_LAZY && scene.main) { if (tt[0] > 0 && !MAIN_TOD[0].tex) tt[0] = dusk; if (tt[1] > 0 && !MAIN_TOD[1].tex) tt[1] = night; }   // v149：新時段底圖還沒載好前先不淡入
+    dusk += (tt[0] - dusk) * Math.min(1, dt * 2.5); night += (tt[1] - night) * Math.min(1, dt * 2.5);
     if (Math.abs(tt[0] - dusk) < 0.002) dusk = tt[0]; if (Math.abs(tt[1] - night) < 0.002) night = tt[1];   // v145：貼近目標就定住，才不會一直微調而持續重畫
 
     var idleTarget = (!ONDEMAND && !focus && !fly && pointers.size === 0 && now - lastInput > 6000 && !reduce && fx.grade) ? 1 : 0;
