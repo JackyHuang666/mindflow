@@ -140,3 +140,23 @@ def hair_color(m, N, img, UV):
     col=img[np.clip((UV[:,1]*H).astype(int),0,H-1),np.clip((UV[:,0]*W).astype(int),0,W-1)].astype(float)
     top=(rel[:,1]>0.24)&(col.mean(1)<130)
     return np.median(col[top],0)
+
+def sleeve_mask(m, t0=0.7):
+    """袖口：前臂骨主導、靠近手腕的一段（整段統一成衣服顏色）"""
+    out=np.zeros(len(m.P))
+    for sd in ['Left','Right']:
+        E=m.jp[sd+'ForeArm']; Hd=m.jp[sd+'Hand']; ax=Hd-E; L=np.linalg.norm(ax); ax=ax/L
+        rel=m.P-E; t=(rel@ax)/L; r=np.linalg.norm(rel-np.outer(rel@ax,ax),axis=1)
+        wF=m.Wf[:,m.jn.index(sd+'ForeArm')]; wH=m.Wf[:,m.jn.index(sd+'Hand')]
+        mk=sstep((t-t0)/0.08)*sstep((wF-wH-0.15)/0.2)*sstep((0.075-r)/0.01)
+        out=np.maximum(out,mk)
+    return out
+
+def cloth_color(m, img, UV):
+    H,W=img.shape[:2]; col=img[np.clip((UV[:,1]*H).astype(int),0,H-1),np.clip((UV[:,0]*W).astype(int),0,W-1)].astype(float)
+    sel=np.zeros(len(m.P),bool)
+    for sd in ['Left','Right']:
+        E=m.jp[sd+'ForeArm']; Hd=m.jp[sd+'Hand']; ax=Hd-E; L=np.linalg.norm(ax); ax=ax/L; t=((m.P-E)@ax)/L
+        sel|=(t>0.2)&(t<0.6)&(m.Wf[:,m.jn.index(sd+'ForeArm')]>0.9)
+    c=col[sel]; green=c[(c[:,1]/np.maximum(c[:,0],1)>0.88)]
+    return np.median(green,0)
