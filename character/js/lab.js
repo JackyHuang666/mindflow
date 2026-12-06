@@ -186,12 +186,22 @@
     var n = 0;
     LIB.list.forEach(function (e) {
       if (!e.slot || !e.file) return;
-      if (!LIB.on) { swapClip(e.slot, null); return; }
+      if (!LIB.on) {
+        swapClip(e.slot, null);
+        var op0 = player.sm.opt; if (op0.__def) { op0.grabContact = op0.__def.grabContact; op0.releaseContact = op0.__def.releaseContact; }
+        return;
+      }
       n++;
       var rig = player.rig;
       srcOf(e).then(function (src) {
         if (!LIB.on || player.rig !== rig) return;
-        try { var r = baked(e, src); swapClip(e.slot, r.clip, r.clipNoArms, e.loop && e.inPlace ? r.stride : 0); }
+        try {
+          var r = baked(e, src); swapClip(e.slot, r.clip, r.clipNoArms, e.loop && e.inPlace ? r.stride : 0);
+          // 撿起／放下：手碰到物品的時間點＝動作中手最低的時候
+          var op = player.sm.opt; op.__def = op.__def || { grabContact: op.grabContact, releaseContact: op.releaseContact };
+          if (e.slot === "grab") op.grabContact = Math.min(0.85, Math.max(0.2, r.info.handLow));
+          if (e.slot === "release") op.releaseContact = Math.min(0.85, Math.max(0.2, r.info.handLow));
+        }
         catch (err) { console.error(err); toast("「" + e.label + "」換算失敗：" + err.message); }
       }, function (err) { console.error(err); toast("「" + e.label + "」載入失敗"); });
     });

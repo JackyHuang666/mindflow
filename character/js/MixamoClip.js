@@ -153,7 +153,7 @@
     var times = new Float32Array(frames), vals = tb.map(function (b, i) { return map[i] ? new Float32Array(frames * 4) : null; });
     var hv = new Float32Array(frames * 3), hc = new Float32Array(frames * 3), W = tb.map(function () { return new THREE.Quaternion(); });
     var q = new THREE.Quaternion(), inv = new THREE.Quaternion(), d = new THREE.Vector3();
-    var feet = [sByName.lefttoebase || sByName.leftfoot, sByName.righttoebase || sByName.rightfoot], footPrev = null, footSum = 0, footN = 0;
+    var feet = [sByName.lefttoebase || sByName.leftfoot, sByName.righttoebase || sByName.rightfoot], footPrev = null, footSum = 0, footN = 0, handLow = { y: Infinity, t: 0 };
     for (var f = 0; f < frames; f++) {
       var t = f === frames - 1 ? dur : f / FPS; times[f] = t;
       mixer.setTime(t); sroot.updateMatrixWorld(true);
@@ -167,6 +167,11 @@
       }
       d.copy(charP(THREE, sroot, sByName.hips)).sub(sHipsRest).multiplyScalar(scale);
       hc[f * 3] = d.x; hc[f * 3 + 1] = d.y; hc[f * 3 + 2] = d.z;   // 角色座標的臀部位移（先存，最後再去掉整體位移）
+      // 手最低的時間點（撿起／放下時手碰到物品的時機）
+      if (sByName.lefthand && sByName.righthand) {
+        var hy = Math.min(charP(THREE, sroot, sByName.lefthand).y, charP(THREE, sroot, sByName.righthand).y);
+        if (hy < handLow.y) { handLow.y = hy; handLow.t = t; }
+      }
       // 腳步速度：著地那隻腳（較低的腳）往後滑的速度＝走路速度
       if (feet[0] && feet[1]) {
         var a0 = charP(THREE, sroot, feet[0]), a1 = charP(THREE, sroot, feet[1]), low = a0.y <= a1.y ? 0 : 1, lp = low ? a1 : a0;
@@ -212,7 +217,7 @@
       clip: new THREE.AnimationClip(name, dur, tracks),
       clipNoArms: new THREE.AnimationClip(name + "_noArms", dur, noArms),
       stride: stride,
-      info: { duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale, move: move, loopErr: loopErr }
+      info: { duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale, move: move, loopErr: loopErr, handLow: handLow.t / Math.max(1e-6, dur) }
     };
   }
 
