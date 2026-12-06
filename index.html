@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261206-003141"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261206-003459"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=13"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -4108,7 +4108,7 @@
     if (act === "devpreview") return openCharLab(null, "device-preview.html?embed=1&page=main");
     // v133：輕量 3D 或安全模式的電腦，開 3D 學院全景前先提醒，由玩家決定（更新顯示卡驅動後可能就能玩）
     if (act === "world3d" && ((window.MF_SAFE || 0) >= 3 || window.MF_LITE) &&
-        !confirm("這台電腦的顯示卡之前開啟 3D 時曾經停止回應，3D 學院全景可能會讓電腦當機。\n\n如果已經更新過顯示卡驅動，可以試試看。要開啟嗎？")) return;
+        !confirm(window.MF_TIER === "desktop" ? "這台電腦的顯示卡之前開啟 3D 時曾經停止回應，3D 學院全景可能會讓電腦當機。\n\n如果已經更新過顯示卡驅動，可以試試看。要開啟嗎？" : (window.MF_TIER === "phone" ? "這支手機" : "這台平板") + "之前開啟 3D 畫面時曾被系統關閉，3D 學院全景比較耗資源，可能會讓遊戲中斷（進度會保留）。\n\n要開啟嗎？")) return;
     if (act === "world3d") return openCharLab(null, "world/index.html?embed=1&char=" + (p.wd && p.wd.g === "f" ? "girl-ai" : "boy-ai"));
     if (act === "checkin") return checkIn(t);
     if (act === "reapply") { var nt = (document.getElementById("cert-note") || {}).value || ""; if (requestCert(p, pid(), nt.trim(), true)) renderDrawer(); return; }
@@ -5785,6 +5785,7 @@
   var UA = navigator.userAgent, COARSE = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   var TIER = (COARSE && Math.min(screen.width, screen.height) < 600) || /iPhone|iPod|Android.+Mobile/.test(UA) ? "phone" : (COARSE || (navigator.deviceMemory || 8) <= 4) ? "tablet" : "desktop";
   window.MF_TIER = TIER;
+  var DEV = TIER === "phone" ? "這支手機" : TIER === "tablet" ? "這台平板" : "這台電腦", MOBILE = TIER !== "desktop";   // v151：提示文字依裝置用詞
   // SCENE_VER：換過圖的場景加版本號，讓玩家的瀏覽器重新下載（v125：主畫面移除背包客人物）
   var SCENE_VER = { main: 2 };
   // v137：主畫面改用白天／黃昏／夜晚三張底圖（2500×900 全景），依時段切換；只用簡單著色器繪製（霧氣、雲層、光暈、夜晚燈光、後製都取消）
@@ -6090,9 +6091,9 @@
   // v132：省電保護第 3 級自動用輕量 3D；第 4 級（輕量也當機、或 ?safe=1）才完全不用 3D
   var LITE = window.MF_TEST === "lite" || window.MF_LITE === true || (window.MF_SAFE || 0) === 3;
   if ((window.MF_SAFE || 0) === 3) window.MF_LITE_REASON = "safe";
-  if ((window.MF_SAFE || 0) >= 4 && window.MF_TEST !== "main" && window.MF_TEST !== "lite") return fallback("<b>🛡️ 安全模式：先不使用 3D 畫面</b><br>這台電腦上次開啟 3D 時停止回應，所以先用靜態畫面顯示，遊戲功能都可以正常使用。<br>" +
+  if ((window.MF_SAFE || 0) >= 4 && window.MF_TEST !== "main" && window.MF_TEST !== "lite") return fallback("<b>🛡️ 安全模式：先不使用 3D 畫面</b><br>" + DEV + (MOBILE ? "上次開啟 3D 畫面時被系統關閉" : "上次開啟 3D 時停止回應") + "，所以先用靜態畫面顯示，遊戲功能都可以正常使用。<br>" +
     '<button type="button" onclick="try{MFDiag.setSafe(0)}catch(e){}location.replace(location.pathname)" style="margin-top:8px;padding:6px 14px;border-radius:999px;border:0;background:#f4cf73;color:#3a2a00;font:inherit;font-weight:700;cursor:pointer">嘗試開啟 3D</button> ' +
-    '<button type="button" onclick="window.MFDriverGuide&&MFDriverGuide.open()" style="margin-top:8px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:inherit;font:inherit;cursor:pointer">🛠️ 更新驅動教學</button>');
+    (MOBILE ? "" : '<button type="button" onclick="window.MFDriverGuide&&MFDriverGuide.open()" style="margin-top:8px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:inherit;font:inherit;cursor:pointer">🛠️ 更新驅動教學</button>'));
   var gl = canvas.getContext("webgl", { antialias: false, alpha: false, failIfMajorPerformanceCaveat: false }) || canvas.getContext("experimental-webgl", { antialias: false, alpha: false });
   // AMD 內建顯示卡（名稱只有「AMD Radeon Graphics」、沒有型號，例：Ryzen 7040 的 0x15BF）：完整版主畫面著色器會讓驅動卡死、整台電腦當機，自動改用輕量 3D（v132）
   var GPU_NAME = "";
@@ -6471,7 +6472,7 @@
     // 訊息空白或 3D 一建立就被收回：通常是顯示卡驅動剛當掉重置，Chrome 暫時停用 3D（v127）
     if (gl.isContextLost() || !String(e.message || "").trim())
       return fallback("<b>顯示卡暫時沒有回應，先以靜態畫面顯示。</b><br>請把瀏覽器<b>所有視窗都關掉後重新開啟</b>（或重新開機），3D 畫面就會恢復。<br>如果還是不行：到瀏覽器「設定 → 系統」確認已開啟「使用圖形加速功能」。");
-    return fallback("<b>這台電腦的顯示卡無法執行 3D 特效</b>，先以靜態畫面顯示。<br>（技術訊息：" + String(e.message).slice(0, 160).replace(/</g, "&lt;") + "）");
+    return fallback("<b>" + DEV + "的顯示卡無法執行 3D 特效</b>，先以靜態畫面顯示。<br>（技術訊息：" + String(e.message).slice(0, 160).replace(/</g, "&lt;") + "）");
   }
 
   function buffer(data, usage) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage || gl.STATIC_DRAW); return b; }
@@ -7186,7 +7187,7 @@
       var px = new Uint8Array(4 * 9), sum = 0;
       for (var gy = 0; gy < 3; gy++) for (var gx = 0; gx < 3; gx++) { gl.readPixels(Math.round(W * (gx + 1) / 4), Math.round(H * (gy + 1) / 4), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px.subarray((gy * 3 + gx) * 4)); }
       for (var pi = 0; pi < px.length; pi += 4) sum += px[pi] + px[pi + 1] + px[pi + 2];
-      if (sum < 30 || gl.isContextLost()) fallback("<b>這台電腦的顯示卡無法正確繪製 3D 特效</b>，先以靜態畫面顯示。<br>請確認瀏覽器已開啟「硬體加速」，或在效果設定把畫質調低後重新整理。");
+      if (sum < 30 || gl.isContextLost()) fallback("<b>" + DEV + "的顯示卡無法正確繪製 3D 特效</b>，先以靜態畫面顯示。<br>" + (MOBILE ? "請關閉其他 App 後重新開啟，或在效果設定把畫質調低後重新整理。" : "請確認瀏覽器已開啟「硬體加速」，或在效果設定把畫質調低後重新整理。"));
       else { canvas.classList.add("live"); setTimeout(function () { if (canvas.classList.contains("live")) stageBg(false); }, 800); }
     }
   }
