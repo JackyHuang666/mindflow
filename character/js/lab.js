@@ -141,6 +141,7 @@
   function applyChar(done) {
     var c = CHARS[charIdx], btn = d.querySelector('[data-cmd="char"]');
     if (btn) btn.textContent = c.label;
+    if ($("#anim-cats")) renderAnims();                       // 換角色：技能姿態分類跟著顯示／隱藏
     if (!c.glb) { player.setCharacter(charSpec()); if (done) done(); return; }
     if (glbCache[c.id]) { player.setCharacter({ rig: glbCache[c.id] }); if (done) done(); return; }
     toast("載入 3D 模型中…");
@@ -225,10 +226,14 @@
       toast("▶ " + e.label + "（" + r.info.duration.toFixed(1) + " 秒）" + (e.loop ? "｜移動就會停止" : "") + (e.note ? "｜" + e.note : ""));
     }, function (err) { console.error(err); toast("「" + e.label + "」載入失敗：" + (err && err.message || err)); });
   }
+  // 技能姿態只給有法杖／書的導師造型（背包客沒有）
+  function catOk(id) { var c = CHARS[charIdx]; return id !== "skill" || !!(c && c.glb && c.glb.props); }
   function renderAnims() {
-    var have = LIB.list.filter(function (e) { return e.file; }).length;
-    $("#anim-count").textContent = "已收錄 " + have + " / " + LIB.list.length;
-    $("#anim-cats").innerHTML = LIB.cats.map(function (c) {
+    if (!catOk(LIB.cat)) LIB.cat = "basic";
+    var vis = LIB.list.filter(function (e) { return catOk(e.cat); });
+    var have = vis.filter(function (e) { return e.file; }).length;
+    $("#anim-count").textContent = "已收錄 " + have + " / " + vis.length;
+    $("#anim-cats").innerHTML = LIB.cats.filter(function (c) { return catOk(c.id); }).map(function (c) {
       var k = LIB.list.filter(function (e) { return e.cat === c.id; }), h = k.filter(function (e) { return e.file; }).length;
       return '<button data-acat="' + c.id + '" class="' + (c.id === LIB.cat ? "on" : "") + '">' + c.label + " " + h + "/" + k.length + "</button>";
     }).join("");
