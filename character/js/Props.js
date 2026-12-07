@@ -9,8 +9,9 @@
   "use strict";
   var NS = w.MFChar = w.MFChar || {};
 
+  function lin(THREE, hex) { var c = new THREE.Color(hex); return c.convertSRGBToLinear ? c.convertSRGBToLinear() : c; }   // 輸出是 sRGB，顏色先轉線性才不會偏淡
   function std(THREE, color, o) {
-    return new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.75, metalness: 0 }, o || {}));
+    return new THREE.MeshStandardMaterial(Object.assign({ color: lin(THREE, color), roughness: 0.75, metalness: 0 }, o || {}));
   }
 
   /** 法杖：原點在握把（手掌）位置，往上 +Y。總長約 0.9（角色身高 1） */
@@ -44,7 +45,7 @@
       g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.0035, 5, false), gold));
     }
     // 綠水晶：拉長的六角水晶，會發光
-    var cm = new THREE.MeshStandardMaterial({ color: 0x1f9e55, emissive: 0x23d06a, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 });
+    var cm = new THREE.MeshStandardMaterial({ color: lin(THREE, 0x1f9e55), emissive: lin(THREE, 0x23d06a), emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 });
     var body = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.07, 6), cm); body.position.y = top + 0.085;
     var tip = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.05, 6), cm); tip.position.y = top + 0.145;
     var bot = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.03, 6), cm); bot.rotation.x = Math.PI; bot.position.y = top + 0.035;
