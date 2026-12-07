@@ -141,11 +141,11 @@
   function tearStreak(g, e, side) {        // 難過：眼角下方的淚痕＋淚滴
     var x = e.cx + side * e.w * 0.55, y0 = e.cy + e.h * 0.55, y1 = y0 + e.h * 0.9;
     g.save(); g.lineCap = "round";
-    var gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, "rgba(150,210,240,0.85)"); gr.addColorStop(1, "rgba(150,210,240,0.25)");
-    g.strokeStyle = gr; g.lineWidth = 4.5; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + side * 3, (y0 + y1) / 2, x + side * 1, y1); g.stroke();
-    g.strokeStyle = "rgba(255,255,255,0.6)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - side * 0.8, y0 + 2); g.quadraticCurveTo(x + side * 2, (y0 + y1) / 2, x, y1 - 4); g.stroke();
+    var gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, "rgba(110,185,235,0.95)"); gr.addColorStop(1, "rgba(110,185,235,0.45)");
+    g.strokeStyle = gr; g.lineWidth = 7; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + side * 3, (y0 + y1) / 2, x + side * 1, y1); g.stroke();
+    g.strokeStyle = "rgba(255,255,255,0.6)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x - side * 1.2, y0 + 2); g.quadraticCurveTo(x + side * 2, (y0 + y1) / 2, x, y1 - 4); g.stroke();
     g.restore();
-    drop(g, x + side * 1, y1 + 4, 5.5);
+    drop(g, x + side * 1, y1 + 6, 7.5, "#86c6ee");
   }
   function angerMark(g, x, y, r) {          // 漫畫的生氣青筋
     g.save(); g.strokeStyle = "#d8463c"; g.lineWidth = 4; g.lineCap = "round";
