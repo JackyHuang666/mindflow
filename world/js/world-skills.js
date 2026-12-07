@@ -23,8 +23,8 @@
 
     // HUD：✨ 技能 按鈕＋選單
     var hud = w.document.querySelector(".whud"), btn = w.document.createElement("button");
-    btn.className = "wbtn"; btn.id = "wSkill"; btn.setAttribute("data-mfc-pass", ""); btn.setAttribute("data-cap", "技能"); btn.setAttribute("data-close", ""); btn.textContent = "✨ 技能設定"; btn.hidden = true;
-    var ref = w.document.getElementById("wTime"); if (ref && ref.parentNode) ref.parentNode.insertBefore(btn, ref); else if (hud) hud.appendChild(btn);   // 放進右上「⚙️ 設定」選單
+    btn.className = "wbtn"; btn.id = "wSkill"; btn.setAttribute("data-mfc-pass", ""); btn.setAttribute("data-close", ""); btn.textContent = "技能設定"; btn.hidden = true;
+    var ref = w.document.getElementById("wSkillSlot") || w.document.getElementById("wTime"); if (ref && ref.parentNode) ref.parentNode.insertBefore(btn, ref); else if (hud) hud.appendChild(btn);   // 放進右上「⚙️ 設定」選單
     var pop = w.document.createElement("div"); pop.className = "wskpop"; pop.setAttribute("data-mfc-pass", ""); pop.setAttribute("data-mfc-scroll", ""); pop.hidden = true;
     w.document.body.appendChild(pop);
     var css = w.document.createElement("style");

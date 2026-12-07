@@ -300,12 +300,36 @@
     else location.href = "../index.html";
   };
   $("wHelp").onclick = function () { $("wHelpBox").hidden = !$("wHelpBox").hidden; };
-  // 右上「⚙️ 設定」下拉選單：角色／時段／鏡頭點了會切換並保持開著；操作、技能、說明會打開各自的面板並收起選單
+  // 右上「⚙️ 設定」下拉選單：第一層只有項目名稱（靠右），點進去才是細部選項
   (function () {
-    var mb = $("wMenuBtn"), mn = $("wMenu");
-    function show(on) { mn.hidden = !on; mb.setAttribute("aria-expanded", on ? "true" : "false"); }
+    var mb = $("wMenuBtn"), mn = $("wMenu"), list = $("wMenuList"), sub = $("wMenuSub"), cur = null;
+    function show(on) { mn.hidden = !on; mb.setAttribute("aria-expanded", on ? "true" : "false"); if (on) back(); }
+    function back() { cur = null; sub.hidden = true; list.hidden = false; }
+    var SUB = {
+      char: { title: "角色選擇", items: function () { return AI.map(function (m, i) { return [i, m.label, i === charIdx]; }); },
+        pick: function (i) { if (i === charIdx) return; charIdx = i; applyChar(); var q = new URLSearchParams(location.search); q.set("char", AI[charIdx].id); history.replaceState(null, "", "?" + q); } },
+      time: { title: "時段選擇", items: function () { return TIME_ORDER.map(function (k) { return [k, TIME_LABEL[k], k === timeMode]; }); },
+        pick: function (k) { setTime(k); } },
+      cam: { title: "鏡頭遠近", items: function () { return PRESETS.map(function (p, i) { return [i, p[2], i === preset]; }); },
+        pick: function (i) { preset = +i; cam.dist = PRESETS[preset][0]; cam.pitch = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; } }
+    };
+    function open(k) {
+      cur = k; var S = SUB[k];
+      sub.innerHTML = '<div class="wsub-hd"><button class="wbtn" data-back>‹ 返回</button><b>' + S.title + "</b></div>" +
+        S.items().map(function (it) { return '<button class="wbtn' + (it[2] ? " on" : "") + '" data-v="' + it[0] + '">' + it[1] + "</button>"; }).join("");
+      list.hidden = true; sub.hidden = false;
+    }
     mb.onclick = function () { show(mn.hidden); };
-    mn.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && b.hasAttribute("data-close")) setTimeout(function () { show(false); }, 0); });
+    list.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.sub) open(b.dataset.sub);
+      else if (b.hasAttribute("data-close")) setTimeout(function () { show(false); }, 0);
+    });
+    sub.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-back")) return back();
+      var k = cur; SUB[k].pick(isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v); open(k);   // 選了之後打勾，選單保持開著
+    });
     d.addEventListener("pointerdown", function (e) { if (!mn.hidden && !e.target.closest(".wmenu-wrap") && !e.target.closest(".wskpop")) show(false); }, true);
   })();
   $("wHelpBox").onclick = function () { $("wHelpBox").hidden = true; };

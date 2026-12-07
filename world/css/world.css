@@ -41,13 +41,18 @@ html.mfc-touch .wprompt { top: calc(52px + var(--sa-t)); left: 50%; transform: t
 
 /* 右上「⚙️ 設定」下拉選單：角色、操作、技能、時段、鏡頭、說明 */
 .wmenu-wrap { position: relative; }
-.wmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; display: flex; flex-direction: column; gap: 4px; min-width: 230px; max-height: calc(100vh - 70px); overflow: auto;
+.wmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; display: flex; flex-direction: column; gap: 4px; min-width: 170px; max-height: calc(100vh - 70px); overflow: auto;
   padding: 6px; border-radius: 16px; background: rgba(14,30,52,.92); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 12px 30px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .wmenu[hidden] { display: none; }
-.wmenu .wbtn { justify-content: flex-start; width: 100%; background: transparent; border-color: transparent; border-radius: 10px; padding: 10px 10px; font-size: 14px; white-space: nowrap; }
+.wmenu .wbtn { justify-content: flex-end; text-align: right; width: 100%; background: transparent; border-color: transparent; border-radius: 10px; padding: 11px 12px; font-size: 15px; white-space: nowrap; }
 .wmenu .wbtn:active, .wmenu .wbtn:hover { background: rgba(255,255,255,.1); }
-.wmenu .wbtn[data-cap]::before { content: attr(data-cap); flex: 0 0 auto; min-width: 38px; margin-right: 8px; font-size: 12px; color: #9fc0de; }
-.wmenu .wbtn[hidden] { display: none; }
+.wmenu .wbtn[hidden], .wmenu-list[hidden], .wmenu-sub[hidden] { display: none; }
+.wmenu-list, .wmenu-sub { display: flex; flex-direction: column; gap: 2px; }
+.wmenu-sub .wsub-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 6px 2px; border-bottom: 1px solid rgba(255,255,255,.15); margin-bottom: 4px; }
+.wmenu-sub .wsub-hd b { font-size: 15px; color: #fff2cf; padding-right: 8px; }
+.wmenu-sub .wsub-hd .wbtn { width: auto; justify-content: flex-start; padding: 8px 10px; font-size: 14px; color: #cfe2f6; }
+.wmenu-sub .wbtn.on { color: #7ee0c3; }
+.wmenu-sub .wbtn.on::after { content: "✓"; margin-left: 8px; font-weight: 800; }
 #wMenuBtn[aria-expanded="true"] { background: rgba(126,224,195,.3); border-color: #c9fff0; }
 /* 左右手對調：技能鈕在左下，地圖改到右上（設定鈕下方） */
 html.mfc-touch.mfc-lefty .wmap:not(.big) { left: auto; right: calc(12px + var(--sa-r)); }
