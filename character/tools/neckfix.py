@@ -209,3 +209,9 @@ def hair_lock_weights(m, img, UV, hair, top_drop=0.0, bottom_drop=0.12):
     W2=m.Wf.copy()
     W2[sel]=0; W2[sel,hi]=1-k[sel]; W2[sel,ni]=k[sel]
     return W2, sel
+
+def jaw_hair_mask(m, N, inner=0.058):
+    """下顎兩側（鮑伯頭內側貼著臉頰下緣、朝外或朝下的面）→ 頭髮色（女生）"""
+    ph=m.jp['Head']; rel=m.P-ph; up=rel[:,1]; sd=rel@m.side
+    wH=m.Wf[:,m.jn.index('Head')]; nS=N@m.side; nU=N@m.up; nF=N@m.fwd
+    return sstep((wH-0.5)/0.2)*sstep((np.abs(sd)-inner)/0.015)*sstep((0.085-up)/0.02)*sstep((up+0.03)/0.02)*sstep((0.1-nU)/0.15)*sstep((0.7-nF)/0.15)*sstep((np.sign(sd)*nS-0.2)/0.2)
