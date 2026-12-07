@@ -363,3 +363,81 @@ def armpit_fix(m, img, UV, R=0.11, iters=5):
         acc=np.zeros_like(c); np.add.at(acc,E2[:,0],c[E2[:,1]]); np.add.at(acc,E2[:,1],c[E2[:,0]])
         avg=np.where(d2[:,None]>0,acc/np.maximum(d2,1)[:,None],c); c=np.where(bad[:,None],avg,c)
     return c[inv], bad[inv].astype(float), bad.sum()
+
+def pack_pixel_fix(m, img, UV, fmax=-0.05, ratio=0.85, grow=1.5):
+    """背包：三個頂點都是咖啡色、位在背後的三角形，三角形中間混到的外套綠（像素層級），
+    改成用三個頂點顏色漸變補上。回傳新貼圖與修改的像素數"""
+    H,W=img.shape[:2]; out=img.astype(np.float32).copy()
+    col=img[np.clip((UV[:,1]*H).astype(int),0,H-1),np.clip((UV[:,0]*W).astype(int),0,W-1)].astype(float)
+    brown=col[:,1]/np.maximum(col[:,0],1)<ratio
+    f=(m.P-m.jp['Spine2'])@m.fwd
+    warm=sum(m.Wf[:,m.jn.index(s)] for s in ['LeftArm','LeftForeArm','RightArm','RightForeArm','LeftHand','RightHand'])
+    ok=brown&(f<fmax)&(warm<0.3)&(m.Wf[:,m.jn.index('Head')]<0.3)
+    tri=np.where(ok[m.I].all(1))[0]; cnt=0
+    for t in tri:
+        v=m.I[t]; p=UV[v]*[W,H]; cv=col[v].astype(np.float32)
+        c=p.mean(0); d=p-c; L=np.linalg.norm(d,axis=1,keepdims=True)+1e-9; pg=c+d*(L+grow)/L
+        x0,y0=np.floor(pg.min(0)).astype(int); x1,y1=np.ceil(pg.max(0)).astype(int)
+        x0=max(x0,0); y0=max(y0,0); x1=min(x1,W-1); y1=min(y1,H-1)
+        if x1<x0 or y1<y0: continue
+        ys,xs=np.mgrid[y0:y1+1,x0:x1+1]; P=np.stack([xs+0.5,ys+0.5],-1).reshape(-1,2)
+        a,b,cc=pg; v0=b-a; v1=cc-a; v2=P-a; den=v0[0]*v1[1]-v1[0]*v0[1]
+        if abs(den)<1e-9: continue
+        l1=(v2[:,0]*v1[1]-v1[0]*v2[:,1])/den; l2=(v0[0]*v2[:,1]-v2[:,0]*v0[1])/den; l0=1-l1-l2
+        ins=(l0>=-1e-6)&(l1>=-1e-6)&(l2>=-1e-6)
+        yy=ys.reshape(-1)[ins]; xx=xs.reshape(-1)[ins]
+        px=out[yy,xx]; g=px[:,1]/np.maximum(px[:,0],1)>ratio+0.02
+        if not g.any(): continue
+        L0=np.clip(l0[ins],0,1); L1=np.clip(l1[ins],0,1); L2=np.clip(l2[ins],0,1); s=L0+L1+L2
+        cc2=(L0[:,None]*cv[0]+L1[:,None]*cv[1]+L2[:,None]*cv[2])/s[:,None]
+        out[yy[g],xx[g]]=cc2[g]; cnt+=g.sum()
+    return np.clip(out,0,255).astype(np.uint8), cnt, len(tri)
+
+def pack_fix(m, img, UV, iters=12, ratio=0.86, fmax=0.0):
+    """背包：在背後半身用網格多數決（咖啡 vs 綠）找出整塊背包，
+    背包範圍內混到的外套綠（頂點與三角形中間的像素）改成周圍背包咖啡色漸變。
+    只會把綠改成咖啡，不會動到外套上的背帶。回傳 (新貼圖, 修改頂點數, 修改像素數)"""
+    H,W=img.shape[:2]; inv=m.inv; wid=m.wid; n=len(wid); Pu=m.P[wid]
+    def samp(uv): return img[np.clip((uv[:,1]*H).astype(int),0,H-1),np.clip((uv[:,0]*W).astype(int),0,W-1)].astype(float)
+    col=samp(UV[wid]); isg=col[:,1]/np.maximum(col[:,0],1)>ratio
+    f=(Pu-m.jp['Spine2'])@m.fwd
+    warm=sum(m.Wf[wid,m.jn.index(s)] for s in ['LeftArm','LeftForeArm','RightArm','RightForeArm','LeftHand','RightHand'])
+    reg=(f<fmax)&(warm<0.3)&(m.Wf[wid,m.jn.index('Head')]<0.3)
+    IW=inv[m.I]; E=np.unique(np.sort(np.concatenate([IW[:,[0,1]],IW[:,[1,2]],IW[:,[2,0]]]),1),axis=0)
+    # 三角形中間是綠色的也算進頂點投票
+    tg=samp(UV[m.I].mean(1)); tgr=tg[:,1]/np.maximum(tg[:,0],1)>ratio
+    L=np.stack([~isg,isg],1).astype(float)
+    for _ in range(iters):
+        acc=L.copy(); np.add.at(acc,E[:,0],L[E[:,1]]); np.add.at(acc,E[:,1],L[E[:,0]])
+        hard=np.eye(2)[acc.argmax(1)]; L=np.where(reg[:,None],hard,L)
+    pack=reg&(L[:,0]>0.5)
+    bad=pack&isg
+    known=pack&~isg
+    node=bad|known; E2=E[node[E[:,0]]&node[E[:,1]]]
+    c=col.copy(); c[bad]=np.median(col[known],0)
+    deg=np.zeros(n); np.add.at(deg,E2[:,0],1); np.add.at(deg,E2[:,1],1)
+    for _ in range(300):
+        acc=np.zeros_like(c); np.add.at(acc,E2[:,0],c[E2[:,1]]); np.add.at(acc,E2[:,1],c[E2[:,0]])
+        avg=np.where(deg[:,None]>0,acc/np.maximum(deg,1)[:,None],c); c=np.where(bad[:,None],avg,c)
+    vc=c[inv]
+    out,_=paint_vc(img,UV,m.I,bad[inv].astype(float),vc,grow=1.0)
+    out=out.astype(np.float32)
+    # 像素層級：背包三角形裡面偏綠的像素，用三個頂點顏色補
+    tri=np.where(pack[IW].all(1))[0]; cnt=0
+    for t in tri:
+        v=m.I[t]; p=UV[v]*[W,H]; cv=vc[v].astype(np.float32)
+        x0,y0=np.floor(p.min(0)).astype(int); x1,y1=np.ceil(p.max(0)).astype(int)
+        x0=max(x0,0); y0=max(y0,0); x1=min(x1,W-1); y1=min(y1,H-1)
+        if x1<x0 or y1<y0: continue
+        ys,xs=np.mgrid[y0:y1+1,x0:x1+1]; P=np.stack([xs+0.5,ys+0.5],-1).reshape(-1,2)
+        a,b,cc=p; v0=b-a; v1=cc-a; v2=P-a; den=v0[0]*v1[1]-v1[0]*v0[1]
+        if abs(den)<1e-9: continue
+        l1=(v2[:,0]*v1[1]-v1[0]*v2[:,1])/den; l2=(v0[0]*v2[:,1]-v2[:,0]*v0[1])/den; l0=1-l1-l2
+        ins=(l0>=-0.02)&(l1>=-0.02)&(l2>=-0.02)
+        yy=ys.reshape(-1)[ins]; xx=xs.reshape(-1)[ins]; px=out[yy,xx]
+        g=px[:,1]/np.maximum(px[:,0],1)>ratio
+        if not g.any(): continue
+        L0=np.clip(l0[ins],0,1); L1=np.clip(l1[ins],0,1); L2=np.clip(l2[ins],0,1); s=np.maximum(L0+L1+L2,1e-6)
+        cc2=(L0[:,None]*cv[0]+L1[:,None]*cv[1]+L2[:,None]*cv[2])/s[:,None]
+        out[yy[g],xx[g]]=cc2[g]; cnt+=int(g.sum())
+    return np.clip(out,0,255).astype(np.uint8), int(bad.sum()), cnt
