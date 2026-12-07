@@ -30,6 +30,10 @@
   /* ================= 輸入 ================= */
   var input = new NS.InputManager({ root: stage, uiParent: stage, actionKeys: { KeyC: "celebrate" } });
   input.actions.addButton({ id: "celebrate", label: "慶祝", icon: "🎉", mode: "tap", slot: 3 });   // 示範：新增技能只要一行
+  // 導師技能：右手 4 顆技能鈕（slot 3～6，換成導師時取代「慶祝」），內容可在「✨ 技能」選單換
+  var SKILL_ICON = ["🔮", "🌀", "💚", "✨"], SK_KEY = "mfc.skillSlots.v1";
+  var skillSlots = (function () { try { var v = JSON.parse(w.localStorage.getItem(SK_KEY)); if (v && v.length === 4) return v; } catch (e) {} return ["magicAttack1", "areaAttack1", "magicHeal", "castSpell2H"]; })();
+  [0, 1, 2, 3].forEach(function (i) { input.actions.addButton({ id: "skill" + (i + 1), label: "技能", icon: SKILL_ICON[i], mode: "tap", slot: 3 + i }); });
 
   /* ================= 場景 ================= */
   var device = input.device;
@@ -142,6 +146,7 @@
     var c = CHARS[charIdx], btn = d.querySelector('[data-cmd="char"]');
     if (btn) btn.textContent = c.label;
     if (LIB && $("#anim-cats")) renderAnims();               // 換角色：技能姿態分類跟著顯示／隱藏
+    if (LIB) refreshSkillUI();                                // 換角色：導師才有右手技能鈕
     if (!c.glb) { player.setCharacter(charSpec()); if (done) done(); return; }
     if (glbCache[c.id]) { player.setCharacter({ rig: glbCache[c.id] }); if (done) done(); return; }
     toast("載入 3D 模型中…");
@@ -250,7 +255,7 @@
   player.anim.on("finished", onFinished);
   player.on("character", function () { player.anim.on("finished", onFinished); applyBase(); });   // 換角色後重新套用
   $("#anim-base").addEventListener("change", function () { LIB.on = this.checked; applyBase(); toast(LIB.on ? "基本動作：Mixamo（已下載的）" : "基本動作：程式動作"); });
-  renderAnims();
+  renderAnims(); refreshSkillUI();
   if (LIB.on) applyBase();
   w.__mfLab = { LIB: LIB, player: player, srcOf: srcOf, baked: baked };   // 除錯用（動作庫檢查）
 
@@ -321,13 +326,41 @@
 
   // 工具列
   var openPop = null;
-  function toggle(id) { var el = $("#" + id), on = el.hidden; ["views", "debug", "check", "anims"].forEach(function (k) { $("#" + k).hidden = true; }); el.hidden = !on; openPop = on ? id : null; if (id === "check" && on) CK.render(); }
+  function skillEntry(i) { return LIB.list.filter(function (x) { return x.id === skillSlots[i] && x.cat === "skill" && x.file; })[0]; }
+  function hasSkills() { var c = CHARS[charIdx]; return !!(c && c.glb && c.glb.props); }
+  function castSkill(i) { if (!hasSkills()) return; var e = skillEntry(i); if (e) preview(e); }
+  function refreshSkillUI() {
+    var on = hasSkills(), btn = $('[data-cmd="skills"]'); if (btn) btn.hidden = !on;
+    if (!on && !$("#skills").hidden) $("#skills").hidden = true;
+    var cb = input.actions.buttons.celebrate; if (cb) cb.el.style.display = on ? "none" : "";
+    [0, 1, 2, 3].forEach(function (i) {
+      var b = input.actions.buttons["skill" + (i + 1)]; if (!b) return;
+      b.el.style.display = on ? "" : "none"; b.handler.enabled = on;
+      var e = skillEntry(i); b.el.querySelector(".mfc-btn-lb").textContent = e ? e.label.replace(/\s+/g, "") : "未設定";
+    });
+  }
+  function renderSkills() {
+    var opts = LIB.list.filter(function (x) { return x.cat === "skill" && x.file; });
+    $("#skill-slots").innerHTML = [0, 1, 2, 3].map(function (i) {
+      return '<label class="row"><span>' + SKILL_ICON[i] + " " + (i + 1) + '</span><select data-skslot="' + i + '">' +
+        opts.map(function (x) { return '<option value="' + x.id + '"' + (x.id === skillSlots[i] ? " selected" : "") + ">" + x.label + "</option>"; }).join("") + "</select></label>";
+    }).join("");
+  }
+  $("#skill-slots").addEventListener("change", function (e) {
+    var sel = e.target.closest("select[data-skslot]"); if (!sel) return;
+    skillSlots[+sel.dataset.skslot] = sel.value; try { w.localStorage.setItem(SK_KEY, JSON.stringify(skillSlots)); } catch (er) {}
+    refreshSkillUI(); var en = skillEntry(+sel.dataset.skslot); toast("技能 " + (+sel.dataset.skslot + 1) + " 換成「" + (en ? en.label : sel.value) + "」");
+  });
+  input.on("press", function (id) { var m = /^skill(\d)$/.exec(id); if (m) castSkill(+m[1] - 1); });
+  w.addEventListener("keydown", function (e) { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; var m = /^Digit([1-4])$/.exec(e.code); if (m && hasSkills()) { castSkill(+m[1] - 1); e.preventDefault(); } });
+  function toggle(id) { var el = $("#" + id), on = el.hidden; ["views", "debug", "check", "anims", "skills"].forEach(function (k) { $("#" + k).hidden = true; }); el.hidden = !on; openPop = on ? id : null; if (id === "check" && on) CK.render(); }
   stage.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     var cmd = b.dataset.cmd;
     if (cmd === "preview") { w.location.href = "../device-preview.html?page=lab&from=lab&char=" + encodeURIComponent(CHARS[charIdx].id) + (EMBED ? "&embed=1" : ""); return; }
     if (cmd === "char") { charIdx = (charIdx + 1) % CHARS.length; applyChar(); CK.tick("swapChar"); }
     else if (cmd === "anims") { renderAnims(); toggle("anims"); }
+    else if (cmd === "skills") { renderSkills(); toggle("skills"); }
     else if (cmd === "outfit") {
       if (CHARS[charIdx].glb) { toast("AI 模型的換裝＝換成另一套模型"); return; }
       outfitIdx = (outfitIdx + 1) % OUTFIT_KEYS.length; player.setCharacter(charSpec()); toast("換裝：" + ["森林綠", "天空藍", "夕陽橘"][outfitIdx]); CK.tick("swapChar");
