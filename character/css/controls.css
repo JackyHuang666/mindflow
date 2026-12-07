@@ -62,13 +62,13 @@
 .mfc-btn {
   position: absolute; left: 50%; top: 50%; pointer-events: auto;
   width: var(--mfc-btn); height: var(--mfc-btn); border-radius: 50%; padding: 0;
-  transform: translate(-50%, -50%) translate(var(--px, 0px), var(--py, 0px));   /* 位置由 MobileActionController.relayout() 算好 */
+  transform: translate(-50%, -50%) translate(var(--px, 0px), var(--py, 0px)) scale(var(--s, 1));   /* 位置由 MobileActionController.relayout() 算好 */
   border: 1.5px solid var(--mfc-line); color: #fff; cursor: pointer;
   background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.22), rgba(255,255,255,0) 60%), var(--mfc-glass);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   box-shadow: 0 6px 18px rgba(0,0,0,.2); font-family: "Noto Sans TC", system-ui, sans-serif;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  transition: background .15s, box-shadow .15s, opacity .15s, border-color .15s;
+  transition: background .15s, box-shadow .15s, opacity .15s, border-color .15s, transform .08s, filter .12s;
   touch-action: none; -webkit-tap-highlight-color: transparent; outline: none;
 }
 .mfc-btn::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }   /* 感應範圍比外觀大一圈 */
@@ -77,12 +77,38 @@
 .mfc-btn.main .mfc-btn-ic { font-size: calc(var(--mfc-main) * .36); }
 .mfc-btn-lb { font-size: clamp(11px, 2.6vmin, 14px); font-weight: 700; letter-spacing: .06em; text-shadow: 0 1px 3px rgba(0,0,0,.45); }
 .mfc-btn.pressed { background: radial-gradient(circle at 50% 35%, rgba(126,224,195,.65), rgba(126,224,195,.25) 70%), var(--mfc-glass); box-shadow: 0 0 0 4px rgba(126,224,195,.35), 0 0 24px rgba(126,224,195,.55); border-color: #c9fff0; }
-.mfc-btn.pressed .mfc-btn-ic { transform: scale(.9); }
+.mfc-btn.pressed { --s: .92; filter: brightness(1.25); }
 .mfc-btn.id-sprint.pressed { background: radial-gradient(circle at 50% 35%, rgba(255,211,107,.75), rgba(255,170,60,.35) 70%), var(--mfc-glass); box-shadow: 0 0 0 4px rgba(255,211,107,.35), 0 0 24px rgba(255,190,80,.6); border-color: #ffe9b0; }
 .mfc-btn.mode-release { border-color: #ffe08a; background: radial-gradient(circle at 50% 35%, rgba(255,214,120,.5), rgba(255,180,80,.15) 70%), var(--mfc-glass); }
 .mfc-btn.ready { border-color: #c9fff0; box-shadow: 0 0 0 3px rgba(126,224,195,.4), 0 0 18px rgba(126,224,195,.55); animation: mfc-pulse 1.4s ease-in-out infinite; }
 .mfc-btn.dim { opacity: .58; }
 .mfc-btn.locked { opacity: .45; filter: grayscale(.4); }
+.mfc-btn.unavail { opacity: .5; filter: grayscale(.85); }
+.mfc-btn.unavail.pressed { filter: grayscale(.85) brightness(1.15); }
+
+/* 冷卻：順時針減少的深色扇形＋秒數 */
+.mfc-btn.cd::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(rgba(8,16,24,.68) var(--cd, 0deg), transparent 0); }
+.mfc-btn-cd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1; pointer-events: none;
+  font: 800 calc(var(--mfc-btn) * .34) / 1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+.mfc-btn.cd .mfc-btn-ic, .mfc-btn.cd .mfc-btn-lb { opacity: .45; }
+
+/* 瞄準：從按鈕拉出的方向線；拖回按鈕上顯示取消 */
+.mfc-aim { position: absolute; left: 50%; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; pointer-events: none; transform-origin: 0 50%;
+  transform: translate(var(--px, 0px), var(--py, 0px)) rotate(var(--rot, 0rad));
+  background: linear-gradient(90deg, rgba(255,233,160,0), rgba(255,233,160,.9)); box-shadow: 0 0 10px rgba(255,210,110,.7); }
+.mfc-aim::after { content: ""; position: absolute; right: -6px; top: -6px; border: 9px solid transparent; border-left: 12px solid #ffe9a0; border-right: 0; }
+.mfc-btn.aiming { border-color: #ffe9b0; box-shadow: 0 0 0 4px rgba(255,211,107,.35), 0 0 22px rgba(255,190,80,.6); }
+.mfc-btn.aim-cancel { border-color: #ff9a8a; background: radial-gradient(circle, rgba(255,110,90,.55), rgba(255,110,90,.2) 70%), var(--mfc-glass); }
+.mfc-btn.aim-cancel::before { content: "✕"; inset: 0; display: flex; align-items: center; justify-content: center; font: 800 calc(var(--mfc-btn) * .5) / 1 system-ui; color: #fff; z-index: 2; }
+.mfc-btn.aim-cancel .mfc-btn-ic, .mfc-btn.aim-cancel .mfc-btn-lb { opacity: 0; }
+
+/* 技能名稱／原因泡泡 */
+.mfc-bubble { position: fixed; z-index: 70; display: none; pointer-events: none; white-space: nowrap; opacity: 0; transform: translateY(6px);
+  padding: 6px 12px; border-radius: 999px; font: 700 14px/1.2 "Noto Sans TC", system-ui, sans-serif; color: #3a2600;
+  background: linear-gradient(180deg, #fff2c4, #f2c95c); box-shadow: 0 4px 14px rgba(0,0,0,.3); transition: opacity .15s, transform .15s; }
+.mfc-bubble.no { color: #fff; background: rgba(40,48,58,.92); border: 1px solid rgba(255,255,255,.35); }
+.mfc-bubble.show { opacity: 1; transform: none; }
 .mfc-btn.shake { animation: mfc-shake .3s; }
 @keyframes mfc-pulse { 50% { box-shadow: 0 0 0 6px rgba(126,224,195,.18), 0 0 26px rgba(126,224,195,.7); } }
 @keyframes mfc-shake { 25% { margin-left: -4px; } 75% { margin-left: 4px; } }

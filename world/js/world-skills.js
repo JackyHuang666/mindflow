@@ -10,7 +10,7 @@
   var N = 6, ICON = ["🔮", "🌀", "💚", "✨", "🔥", "⚡"], KEY = "mfc.skillSlots.v1", DEF = ["magicAttack1", "areaAttack1", "magicHeal", "castSpell2H", "magicAttack2H", "magicAttack3"];
   var IDX = []; for (var _i = 0; _i < N; _i++) IDX.push(_i);
   // 技能 1～4 在外圈弧線；技能 5 在跳躍鈕左邊、技能 6 在跳躍鈕上方（和抓取／進入同一圈）
-  function skillDef(i) { var d = { id: "skill" + (i + 1), label: "技能", icon: ICON[i], mode: "tap", slot: 3 + i }; if (i === 4) { d.ring = "inner"; d.order = 1; } if (i === 5) { d.ring = "inner"; d.order = 3; } return d; }
+  function skillDef(i) { var d = { id: "skill" + (i + 1), label: "技能", icon: ICON[i], mode: "aim", slot: 3 + i }; if (i === 4) { d.ring = "inner"; d.order = 1; } if (i === 5) { d.ring = "inner"; d.order = 3; } return d; }
   NS.skillDef = skillDef; NS.SKILL_N = N; NS.SKILL_ICON = ICON; NS.SKILL_DEF = DEF;
 
   function init(o) {
@@ -55,25 +55,24 @@
         var e = entry(i); b.el.querySelector(".mfc-btn-lb").textContent = e ? e.label.replace(/\s+/g, "").replace(/^單手魔法攻擊/, "魔攻").replace(/^雙手/, "") : "未設定";
       });
     }
-    function cast(i) {
-      if (!on()) return;
-      var e = entry(i), rig = player.rig; if (!e || !rig) return;
-      if (player.sm.state !== "IDLE") { toast("先停下來再施放技能"); return; }
+    // 播放技能動作，回傳 Promise<動作秒數>（手感：緩衝、冷卻、瞄準、提示由 SkillCaster 處理）
+    function play(e) {
+      var rig = player.rig; if (!rig) return Promise.reject(null);
       if (!src[e.id]) src[e.id] = NS.MixamoClip.load(THREE, BASE + e.file);
-      src[e.id].then(function (s) {
+      return src[e.id].then(function (s) {
         rig.__mfAnims = rig.__mfAnims || {};
         if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror });
         var nm = "mx_" + e.id; player.lib.clips[nm] = rig.__mfAnims[e.id].clip;
-        if (player.rig !== rig || player.sm.state !== "IDLE") return;
+        if (player.rig !== rig || player.sm.state !== "IDLE") return 0;
         player.anim.play(nm, { fade: 0.2, once: true, restart: true });
         var dur = player.lib.clips[nm].duration;   // 招式放完回到待機（不要停在最後一格；換角色時 anim 會換新，所以用計時而不是事件）
         setTimeout(function () { if (player.rig === rig && player.anim.cur === nm && player.sm.state === "IDLE") player.anim.play("idle", { fade: 0.35 }); }, dur * 1000 + 150);
         if (rig.props && rig.props.glow) { rig.props.glow(2); setTimeout(function () { if (rig.props) rig.props.glow(1); }, 1600); }
-      }, function (err) { console.error(err); toast("「" + e.label + "」載入失敗"); });
+        return dur;
+      });
     }
-    // 招式放完回到待機（不要停在最後一格）
-    input.on("press", function (id) { var m = /^skill(\d)$/.exec(id); if (m) cast(+m[1] - 1); });
-    w.addEventListener("keydown", function (e) { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; var m = /^Digit([1-6])$/.exec(e.code); if (m && on()) { cast(+m[1] - 1); e.preventDefault(); } });
+    var caster = NS.SkillCaster({ input: input, player: player, n: N, camYaw: o.camYaw, entry: entry, enabled: on, play: play });
+    function cast(i) { caster.request(i, null); }
 
     /** 角色模型載入後：表情貼片、手持道具（待機／走跑跳時拿道具的手勢） */
     function attach(rig, m) {

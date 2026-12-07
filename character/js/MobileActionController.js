@@ -57,20 +57,39 @@
     b.innerHTML = '<span class="mfc-btn-ic">' + def.icon + '</span><span class="mfc-btn-lb">' + def.label + "</span>";
     b.dataset.slot = def.slot;
     this.el.appendChild(b);
+    var aimEl = null, AIM_MIN = 26;                         // 拖曳超過 26px 才算「瞄準」
     var h = {
       name: def.id, el: b, priority: 10,
-      onDown: function () {
-        if (b.disabled || b.classList.contains("locked")) { self.emit("blocked", def.id); b.classList.add("shake"); setTimeout(function () { b.classList.remove("shake"); }, 300); return; }
+      onDown: function (p) {
+        if (b.disabled || b.classList.contains("locked")) { self.emit("blocked", def.id); self.shake(def.id); return; }
         b.classList.add("pressed");
         self.held[def.id] = true;
-        if (w.navigator.vibrate && self.haptics !== false) try { w.navigator.vibrate(8); } catch (e) {}
+        h.aim = null; h.aimed = false;
+        if (def.mode === "aim") { var r = b.getBoundingClientRect(); h.cx = r.left + r.width / 2; h.cy = r.top + r.height / 2; h.rad = r.width / 2; }
+        self.vibrate(8);
         self.emit("press", def.id);
       },
+      onMove: function (p) {
+        if (def.mode !== "aim" || !self.held[def.id]) return;
+        var dx = p.x - h.cx, dy = p.y - h.cy, d = Math.hypot(dx, dy);
+        if (!h.aimed && d > AIM_MIN) h.aimed = true;
+        if (!h.aimed) return;
+        var back = d < h.rad + 4;                               // 拖回按鈕上＝取消
+        h.aim = back ? null : { dx: dx / d, dy: dy / d, dist: d };
+        b.classList.toggle("aiming", !back); b.classList.toggle("aim-cancel", back);
+        if (!aimEl) { aimEl = w.document.createElement("i"); aimEl.className = "mfc-aim"; self.el.appendChild(aimEl); }
+        var L = Math.min(d, h.rad * 2.6);
+        aimEl.style.display = back ? "none" : "";
+        aimEl.style.setProperty("--px", b.style.getPropertyValue("--px") || "0px"); aimEl.style.setProperty("--py", b.style.getPropertyValue("--py") || "0px");
+        aimEl.style.width = L + "px"; aimEl.style.setProperty("--rot", Math.atan2(dy, dx).toFixed(3) + "rad");
+        self.emit("aim", { id: def.id, aim: h.aim, cancel: back });
+      },
       onUp: function (p, cancelled) {
-        b.classList.remove("pressed");
+        b.classList.remove("pressed", "aiming", "aim-cancel");
+        if (aimEl) aimEl.style.display = "none";
         if (!self.held[def.id]) return;
         self.held[def.id] = false;
-        self.emit("release", { id: def.id, cancelled: cancelled });
+        self.emit("release", { id: def.id, cancelled: cancelled, aim: h.aim, aimCancel: h.aimed && !h.aim });
       }
     };
     this.buttons[def.id] = { def: def, el: b, handler: h, unregister: this.mt.register(h) };
@@ -111,6 +130,40 @@
       inner.place(); outer.place(); R = outer.R;
     } else one.place();
     this.radiusPx = R;
+  };
+
+  MobileActionController.prototype.vibrate = function (pat) { if (w.navigator.vibrate && this.haptics !== false) try { w.navigator.vibrate(pat); } catch (e) {} };
+  MobileActionController.prototype.shake = function (id) { var b = this.buttons[id]; if (!b) return; b.el.classList.remove("shake"); void b.el.offsetWidth; b.el.classList.add("shake"); setTimeout(function () { b.el.classList.remove("shake"); }, 320); };
+
+  /** 冷卻遮罩：frac 1→0（剩餘比例），secs 顯示的秒數（0 或空＝不顯示） */
+  MobileActionController.prototype.setCooldown = function (id, frac, secs) {
+    var b = this.buttons[id]; if (!b) return;
+    var on = frac > 0.001, el = b.el;
+    if (!on && !el.classList.contains("cd")) return;
+    el.classList.toggle("cd", on);
+    el.style.setProperty("--cd", on ? (frac * 360).toFixed(1) + "deg" : "0deg");
+    var t = el.querySelector(".mfc-btn-cd");
+    if (!t) { t = w.document.createElement("span"); t.className = "mfc-btn-cd"; el.appendChild(t); }
+    t.textContent = on && secs ? String(secs) : "";
+  };
+
+  /** 暫時不能用（變灰，但仍可按：按了會說明原因） */
+  MobileActionController.prototype.setUnavailable = function (id, on) { var b = this.buttons[id]; if (b) b.el.classList.toggle("unavail", !!on); };
+
+  /** 在按鈕上方顯示一下文字（技能名稱、不能施放的原因）。kind: 'ok' | 'no' */
+  MobileActionController.prototype.bubble = function (id, text, kind) {
+    var b = this.buttons[id]; if (!b) return;
+    var e = b.bubble;
+    if (!e) { e = b.bubble = w.document.createElement("div"); e.className = "mfc-bubble"; w.document.body.appendChild(e); }
+    e.textContent = text; e.className = "mfc-bubble " + (kind || "ok");
+    var r = b.el.getBoundingClientRect(), W = w.innerWidth;
+    e.style.left = "0px"; e.style.top = "0px"; e.style.display = "block";
+    var bw = e.offsetWidth, bh = e.offsetHeight;
+    var x = Math.max(8, Math.min(W - bw - 8, r.left + r.width / 2 - bw / 2)), y = r.top - bh - 8;
+    if (y < 8) y = r.bottom + 8;
+    e.style.left = x + "px"; e.style.top = y + "px";
+    e.classList.remove("show"); void e.offsetWidth; e.classList.add("show");
+    clearTimeout(b.bubbleT); b.bubbleT = setTimeout(function () { e.classList.remove("show"); }, kind === "no" ? 1600 : 1100);
   };
 
   MobileActionController.prototype.isHeld = function (id) { return !!this.held[id]; };

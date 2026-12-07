@@ -187,7 +187,7 @@
   var OWN = EMBED ? String(QS.get("own") || "").split(",").filter(Boolean) : null;
   var AI = (window.MFCHAR_MODELS || []).concat((window.MFCHAR_LAB_MODELS || []).filter(function (m) { return !OWN || OWN.indexOf(m.id) >= 0; }))
     .map(function (m) { return Object.assign({}, m, { url: BASE + m.url, face: m.face, tex: m.tex && BASE + m.tex }); });
-  var WSK = window.MFWorldSkills ? MFWorldSkills.init({ THREE: THREE, player: player, input: input, toast: function (t) { toast(t); }, base: BASE }) : null;
+  var WSK = window.MFWorldSkills ? MFWorldSkills.init({ THREE: THREE, player: player, input: input, toast: function (t) { toast(t); }, base: BASE, camYaw: function () { return cam.yaw; } }) : null;
   var charIdx = Math.max(0, AI.findIndex(function (m) { return m.id === QS.get("char"); }));
   var rigCache = {};
   function applyChar(done) {

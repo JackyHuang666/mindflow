@@ -35,7 +35,7 @@
   var SK_DEF = ["magicAttack1", "areaAttack1", "magicHeal", "castSpell2H", "magicAttack2H", "magicAttack3"];
   var skillSlots = (function () { try { var v = JSON.parse(w.localStorage.getItem(SK_KEY)); if (v && v.length >= 4) return v.slice(0, 6).concat(SK_DEF.slice(v.length)); } catch (e) {} return SK_DEF.slice(); })();
   // 技能 1～4 在外圈弧線；技能 5 在跳躍鈕左邊、技能 6 在跳躍鈕上方（和抓取同一圈）
-  SK_IDX.forEach(function (i) { var d = { id: "skill" + (i + 1), label: "技能", icon: SKILL_ICON[i], mode: "tap", slot: 3 + i }; if (i === 4) { d.ring = "inner"; d.order = 1; } if (i === 5) { d.ring = "inner"; d.order = 3; } input.actions.addButton(d); });
+  SK_IDX.forEach(function (i) { var d = { id: "skill" + (i + 1), label: "技能", icon: SKILL_ICON[i], mode: "aim", slot: 3 + i }; if (i === 4) { d.ring = "inner"; d.order = 1; } if (i === 5) { d.ring = "inner"; d.order = 3; } input.actions.addButton(d); });
 
   /* ================= 場景 ================= */
   var device = input.device;
@@ -225,18 +225,19 @@
     });
     LIB.info = LIB.on ? "基本動作   Mixamo（" + n + " 個已下載，其餘仍用程式動作）" : "";
   }
-  function preview(e) {
+  function preview(e, quiet) {
     if (!e.file) { toast("「" + e.label + "」還沒下載｜Mixamo 搜尋：" + e.search + (e.inPlace ? "（勾 In Place）" : "")); return; }
     if (player.sm.state !== "IDLE") { toast("先停下來，再預覽動作"); return; }
-    toast("載入「" + e.label + "」…");
-    srcOf(e).then(function (src) {
+    if (!quiet) toast("載入「" + e.label + "」…");
+    return srcOf(e).then(function (src) {
       var r = baked(e, src), nm = "mx_" + e.id;
       player.lib.clips[nm] = r.clip;
-      if (player.sm.state !== "IDLE") return;
+      if (player.sm.state !== "IDLE") return 0;
       player.anim.play(nm, { fade: 0.25, once: !e.loop, restart: true });
       setFace(e.face);
-      toast("▶ " + e.label + "（" + r.info.duration.toFixed(1) + " 秒）" + (e.loop ? "｜移動就會停止" : "") + (e.note ? "｜" + e.note : ""));
-    }, function (err) { console.error(err); toast("「" + e.label + "」載入失敗：" + (err && err.message || err)); });
+      if (!quiet) toast("▶ " + e.label + "（" + r.info.duration.toFixed(1) + " 秒）" + (e.loop ? "｜移動就會停止" : "") + (e.note ? "｜" + e.note : ""));
+      return r.info.duration;
+    }, function (err) { console.error(err); if (!quiet) toast("「" + e.label + "」載入失敗：" + (err && err.message || err)); throw err; });
   }
   // 技能姿態只給有法杖／書的導師造型（背包客沒有）
   function catOk(id) { var c = CHARS[charIdx]; return id !== "skill" || !!(c && c.glb && c.glb.props); }
@@ -334,7 +335,10 @@
   function skillEntry(i) { return LIB.list.filter(function (x) { return x.id === skillSlots[i] && x.cat === "skill" && x.file; })[0]; }
   function hasSkills() { var c = CHARS[charIdx]; return !!(c && c.glb && c.glb.props); }
   var skillPlaying = {};
-  function castSkill(i) { if (!hasSkills()) return; var e = skillEntry(i); if (e) { skillPlaying["mx_" + e.id] = 1; preview(e); } }
+  // 技能施放手感（點一下／拖曳瞄準／輸入緩衝／冷卻／名稱提示）：共用 SkillCaster
+  var caster = NS.SkillCaster({ input: input, player: player, n: SK_IDX.length, camYaw: function () { return cam.yaw; }, entry: skillEntry, enabled: hasSkills,
+    play: function (e) { skillPlaying["mx_" + e.id] = 1; return preview(e, true); } });
+  function castSkill(i) { caster.request(i, null); }
   setInterval(function () {   // 技能鈕放完回到待機（不要停在最後一格）
     var n = player.anim.cur, a = player.anim.curAction;
     if (skillPlaying[n] && a && a.paused && player.sm.state === "IDLE") { delete skillPlaying[n]; player.anim.play("idle", { fade: 0.35 }); }
@@ -361,8 +365,6 @@
     skillSlots[+sel.dataset.skslot] = sel.value; try { w.localStorage.setItem(SK_KEY, JSON.stringify(skillSlots)); } catch (er) {}
     refreshSkillUI(); var en = skillEntry(+sel.dataset.skslot); toast("技能 " + (+sel.dataset.skslot + 1) + " 換成「" + (en ? en.label : sel.value) + "」");
   });
-  input.on("press", function (id) { var m = /^skill(\d)$/.exec(id); if (m) castSkill(+m[1] - 1); });
-  w.addEventListener("keydown", function (e) { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; var m = /^Digit([1-6])$/.exec(e.code); if (m && hasSkills()) { castSkill(+m[1] - 1); e.preventDefault(); } });
   function toggle(id) { var el = $("#" + id), on = el.hidden; ["views", "debug", "check", "anims", "skills"].forEach(function (k) { $("#" + k).hidden = true; }); el.hidden = !on; openPop = on ? id : null; if (id === "check" && on) CK.render(); }
   stage.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
