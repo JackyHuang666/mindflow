@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>斗篷飄動模擬｜地元素導師</title>
 <style>body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#dfeee0;overflow:hidden}#v{position:fixed;inset:0}
-#ui{position:fixed;left:12px;top:12px;background:#fffd;border-radius:12px;padding:12px 14px;box-shadow:0 2px 10px #0002;font-size:14px;line-height:2;max-width:300px}
+#ui{position:fixed;left:12px;bottom:12px;background:#fffd;border-radius:12px;padding:12px 14px;box-shadow:0 2px 10px #0002;font-size:14px;line-height:2;max-width:300px}
 button{font:inherit;border:1px solid #9b9;border-radius:8px;background:#fff;padding:2px 10px;margin:2px;cursor:pointer}button.on{background:#2e6b3a;color:#fff}
 input[type=range]{width:180px;vertical-align:middle}b{color:#2e6b3a}#msg{color:#666;font-size:12px}</style></head><body>
 <div id="v"></div>
@@ -27,15 +27,15 @@ input[type=range]{width:180px;vertical-align:middle}b{color:#2e6b3a}#msg{color:#
 <script>
 (function(){
 var NS=window.MFChar, $=function(s){return document.querySelector(s)};
-var R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(2,devicePixelRatio)); R.shadowMap.enabled=true; $('#v').appendChild(R.domElement);
+var R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(2,devicePixelRatio)); R.outputEncoding=THREE.sRGBEncoding; R.shadowMap.enabled=true; $('#v').appendChild(R.domElement);
 var S=new THREE.Scene(); S.background=new THREE.Color(0xdfeee0);
 var cam=new THREE.PerspectiveCamera(35,1,0.05,50);
-S.add(new THREE.HemisphereLight(0xffffff,0x88aa88,0.9)); var dl=new THREE.DirectionalLight(0xffffff,0.9); dl.position.set(2,4,3); dl.castShadow=true; S.add(dl);
-var gnd=new THREE.Mesh(new THREE.CircleGeometry(3,48),new THREE.MeshStandardMaterial({color:0xbfd9b5})); gnd.rotation.x=-Math.PI/2; gnd.receiveShadow=true; S.add(gnd);
+S.add(new THREE.HemisphereLight(0xffffff,0x667766,0.7)); var dl=new THREE.DirectionalLight(0xffffff,0.8); dl.position.set(2,4,3); dl.castShadow=true; S.add(dl);
+var gnd=new THREE.Mesh(new THREE.CircleGeometry(3,48),new THREE.MeshStandardMaterial({color:0x7fa070})); gnd.rotation.x=-Math.PI/2; gnd.receiveShadow=true; S.add(gnd);
 // 地上的方向箭頭：綠色＝導師正前方
 var arr=new THREE.ArrowHelper(new THREE.Vector3(0,0,1),new THREE.Vector3(0,0.005,0.25),0.35,0x2e6b3a,0.08,0.06); S.add(arr);
 function size(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();} addEventListener('resize',size); size();
-var VIEWS={side:[2.6,0.6,0],back:[0,0.7,-2.6],q:[1.8,0.7,-1.8],front:[0,0.6,2.6]}, view='side';
+var VIEWS={side:[3.4,0.6,0],back:[0,0.8,-3.4],q:[2.4,0.8,-2.4],front:[0,0.6,3.4]}, view='side';
 var rigs={}, cur=null, mixer=null, act='run', srcs={}, clock=new THREE.Clock();
 var M={}; (window.MFCHAR_LAB_MODELS||[]).forEach(function(m){M[m.id]=m;});
 var A={}; (window.MFCHAR_ANIMS||[]).forEach(function(e){ if(e.slot && e.file && !A[e.slot]) A[e.slot]=e; });
@@ -66,7 +66,7 @@ document.querySelectorAll('#ui button').forEach(function(b){ b.onclick=function(
 $('#ang').oninput=function(){window.__cloakAng=+this.value;$('#av').textContent=this.value;};
 $('#wave').onchange=function(){window.__cloakWave=this.checked?1:0;};
 (function loop(){ requestAnimationFrame(loop); var dt=clock.getDelta()*($('#slow').checked?0.25:1); if(mixer) mixer.update(dt);
-  var v=VIEWS[view]; cam.position.set(v[0],v[1],v[2]); cam.lookAt(0,0.45,0); R.render(S,cam); })();
+  var v=VIEWS[view]; cam.position.set(v[0],v[1],v[2]); cam.lookAt(0,0.42,0); R.render(S,cam); })();
 setChar('earth-boy');
 })();
 </script></body></html>
