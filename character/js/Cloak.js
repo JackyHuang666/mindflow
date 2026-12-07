@@ -12,15 +12,15 @@
       (rig.meshes || []).forEach(function (mesh) {
         var g = mesh.geometry; if (!g || !g.attributes.position || g.attributes.position.count !== j.n) return;
         g.setAttribute("flut", new THREE.BufferAttribute(arr, 1));
-        var u = { uFl: { value: 0 }, uT: { value: 0 }, uPiv: { value: new THREE.Vector2(j.pivot ? j.pivot[0] : 0, j.pivot ? j.pivot[1] : 0.56) } }; us.push(u);
+        var u = { uFl: { value: 0 }, uT: { value: 0 }, uAng: { value: 0.785 }, uWave: { value: 1 }, uPiv: { value: new THREE.Vector2(j.pivot ? j.pivot[0] : 0, j.pivot ? j.pivot[1] : 0.56) } }; us.push(u);
         (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(function (m) {
           m.onBeforeCompile = function (sh) {
-            sh.uniforms.uFl = u.uFl; sh.uniforms.uT = u.uT; sh.uniforms.uPiv = u.uPiv;
-            sh.vertexShader = "attribute float flut;\nuniform float uFl;\nuniform float uT;\nuniform vec2 uPiv;\n" + sh.vertexShader.replace("#include <skinning_vertex>",
+            sh.uniforms.uFl = u.uFl; sh.uniforms.uT = u.uT; sh.uniforms.uPiv = u.uPiv; sh.uniforms.uAng = u.uAng; sh.uniforms.uWave = u.uWave;
+            sh.vertexShader = "attribute float flut;\nuniform float uFl;\nuniform float uT;\nuniform vec2 uPiv;\nuniform float uAng;\nuniform float uWave;\n" + sh.vertexShader.replace("#include <skinning_vertex>",
               "#include <skinning_vertex>\n" +
               "{ float f = flut * uFl; if (f > 0.0) {\n" +
               // 以肩膀高度、背後為軸，把背面斗篷整片往後轉（剛體旋轉，不拉伸，形狀不變），最多約 45 度，帶一點起伏
-              "  float th = f * (0.785 + 0.06 * sin(uT * 11.0 + position.y * 6.0));\n" +
+              "  float th = f * (uAng + uWave * 0.06 * sin(uT * 11.0 + position.y * 6.0));\n" +
               "  vec2 r = transformed.xy - uPiv; float c = cos(th), s = sin(th);\n" +
               "  transformed.xy = uPiv + vec2(r.x * c + r.y * s, -r.x * s + r.y * c); } }");
           };
@@ -34,6 +34,8 @@
           cur += (tg - cur) * Math.min(1, dt * (tg > cur ? 6 : 3));
           t += dt * (0.6 + cur);
           u.uFl.value = cur; u.uT.value = t;
+          if (w.__cloakAng != null) u.uAng.value = w.__cloakAng * Math.PI / 180;   // 模擬頁的滑桿
+          if (w.__cloakWave != null) u.uWave.value = w.__cloakWave;
         };
       });
       return us;

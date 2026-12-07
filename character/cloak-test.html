@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>斗篷飄動模擬｜地元素導師</title>
+<style>body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#dfeee0;overflow:hidden}#v{position:fixed;inset:0}
+#ui{position:fixed;left:12px;top:12px;background:#fffd;border-radius:12px;padding:12px 14px;box-shadow:0 2px 10px #0002;font-size:14px;line-height:2;max-width:300px}
+button{font:inherit;border:1px solid #9b9;border-radius:8px;background:#fff;padding:2px 10px;margin:2px;cursor:pointer}button.on{background:#2e6b3a;color:#fff}
+input[type=range]{width:180px;vertical-align:middle}b{color:#2e6b3a}#msg{color:#666;font-size:12px}</style></head><body>
+<div id="v"></div>
+<div id="ui"><b>斗篷飄動模擬</b><br>
+角色 <button data-g="earth-boy" class="on">男</button><button data-g="earth-girl">女</button><br>
+動作 <button data-a="run" class="on">跑步</button><button data-a="walk">走路</button><button data-a="idle">待機</button><br>
+視角 <button data-c="side" class="on">側面</button><button data-c="back">背後</button><button data-c="q">斜後</button><button data-c="front">正面</button><br>
+飄動角度 <input id="ang" type="range" min="0" max="80" value="45"> <span id="av">45</span>°<br>
+<label><input id="wave" type="checkbox" checked> 加上起伏</label> <label><input id="slow" type="checkbox"> 慢動作</label><br>
+<span id="msg">載入中…</span></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="js/GLBCharacterLoader.js?v=2"></script>
+<script src="js/MixamoClip.js?v=17"></script>
+<script src="js/Props.js?v=27"></script>
+<script src="js/FaceDecal.js?v=7"></script>
+<script src="js/Cloak.js?v=6"></script>
+<script src="anims/library.js?v=27"></script>
+<script src="models/models.js?v=32"></script>
+<script>
+(function(){
+var NS=window.MFChar, $=function(s){return document.querySelector(s)};
+var R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(2,devicePixelRatio)); R.outputEncoding=THREE.sRGBEncoding; R.shadowMap.enabled=true; $('#v').appendChild(R.domElement);
+var S=new THREE.Scene(); S.background=new THREE.Color(0xdfeee0);
+var cam=new THREE.PerspectiveCamera(35,1,0.05,50);
+S.add(new THREE.HemisphereLight(0xffffff,0x88aa88,0.9)); var dl=new THREE.DirectionalLight(0xffffff,0.9); dl.position.set(2,4,3); dl.castShadow=true; S.add(dl);
+var gnd=new THREE.Mesh(new THREE.CircleGeometry(3,48),new THREE.MeshStandardMaterial({color:0xbfd9b5})); gnd.rotation.x=-Math.PI/2; gnd.receiveShadow=true; S.add(gnd);
+// 地上的方向箭頭：綠色＝導師正前方
+var arr=new THREE.ArrowHelper(new THREE.Vector3(0,0,1),new THREE.Vector3(0,0.005,0.25),0.35,0x2e6b3a,0.08,0.06); S.add(arr);
+function size(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();} addEventListener('resize',size); size();
+var VIEWS={side:[2.6,0.6,0],back:[0,0.7,-2.6],q:[1.8,0.7,-1.8],front:[0,0.6,2.6]}, view='side';
+var rigs={}, cur=null, mixer=null, act='run', srcs={}, clock=new THREE.Clock();
+var M={}; (window.MFCHAR_LAB_MODELS||[]).forEach(function(m){M[m.id]=m;});
+var A={}; (window.MFCHAR_ANIMS||[]).forEach(function(e){ if(e.slot && e.file && !A[e.slot]) A[e.slot]=e; });
+window.__cloakAng=45; window.__cloakWave=1;
+function state(){ return act==='run'?1:act==='walk'?0.35:0; }
+function loadRig(id){
+  if(rigs[id]) return Promise.resolve(rigs[id]); var m=M[id];
+  return NS.GLBCharacterLoader.load(THREE,m.url,Object.assign({height:1},m)).then(function(rig){
+    if(m.face&&NS.FaceDecal) NS.FaceDecal.load(THREE,rig,m.face).catch(console.error);
+    if(m.props&&NS.Props){ var pr=NS.Props.attach(THREE,rig,m.props,{base:'models/'}); pr.holdFn=function(){return true;}; }
+    if(m.cloak&&NS.Cloak) NS.Cloak.attach(THREE,rig,m.cloak,state).catch(console.error);
+    rig.__m=m; rigs[id]=rig; return rig; });
+}
+function play(){
+  if(!cur) return; var e=A[act]; if(!e) return;
+  if(!srcs[e.id]) srcs[e.id]=NS.MixamoClip.load(THREE,e.file);
+  srcs[e.id].then(function(s){
+    cur.__b=cur.__b||{};
+    if(!cur.__b[act]) cur.__b[act]=NS.MixamoClip.bake(cur,s,{name:'mx_'+e.id,speed:e.speed,headFix:e.headFix,mirror:e.mirror,limit:(act==='run'||act==='walk')&&cur.__m.locoLimit?Object.assign({},e.limit||{},cur.__m.locoLimit):e.limit});
+    if(mixer) mixer.stopAllAction(); mixer=new THREE.AnimationMixer(cur.root); mixer.clipAction(cur.__b[act].clip).play();
+    $('#msg').textContent='綠色箭頭＝導師正前方';
+  },function(err){$('#msg').textContent='動作載入失敗：'+err;});
+}
+function setChar(id){ $('#msg').textContent='載入中…'; loadRig(id).then(function(rig){ if(cur) S.remove(cur.root); cur=rig; S.add(rig.root); play(); }); }
+document.querySelectorAll('#ui button').forEach(function(b){ b.onclick=function(){
+  var k=b.dataset.g?'g':b.dataset.a?'a':'c'; document.querySelectorAll('[data-'+k+']').forEach(function(x){x.classList.toggle('on',x===b);});
+  if(k==='g') setChar(b.dataset.g); if(k==='a'){act=b.dataset.a;play();} if(k==='c') view=b.dataset.c; };});
+$('#ang').oninput=function(){window.__cloakAng=+this.value;$('#av').textContent=this.value;};
+$('#wave').onchange=function(){window.__cloakWave=this.checked?1:0;};
+(function loop(){ requestAnimationFrame(loop); var dt=clock.getDelta()*($('#slow').checked?0.25:1); if(mixer) mixer.update(dt);
+  var v=VIEWS[view]; cam.position.set(v[0],v[1],v[2]); cam.lookAt(0,0.45,0); R.render(S,cam); })();
+setChar('earth-boy');
+})();
+</script></body></html>
