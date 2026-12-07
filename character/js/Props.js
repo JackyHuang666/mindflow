@@ -110,7 +110,7 @@
     if (n.dot(down) < 0) n.negate();                                     // A 字站姿時掌心朝下
     var palmC = wp(F.Middle[0]).addScaledVector(n, 0.02);
     var AX = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
-    var ANG = { Thumb: [0.5, 0.5, 0.45], Index: [1.0, 1.3, 0.9], Middle: [1.05, 1.35, 0.95], Ring: [1.1, 1.35, 0.95], Pinky: [1.15, 1.35, 0.95] };
+    var ANG = { Thumb: [0.12, 0.15, 0.1], Index: [1.0, 1.3, 0.9], Middle: [1.05, 1.35, 0.95], Ring: [1.1, 1.35, 0.95], Pinky: [1.15, 1.35, 0.95] };
     var list = [], q0 = new THREE.Quaternion();
     Object.keys(F).forEach(function (k) {
       var chain = F[k];
