@@ -75,6 +75,7 @@
     function attach(rig, m) {
       rig.__locoLimit = m.locoLimit;
       if (m.face && NS.FaceDecal) NS.FaceDecal.load(THREE, rig, BASE + m.face).catch(function (e) { console.error(e); });
+      if (m.cloak && NS.Cloak) NS.Cloak.attach(THREE, rig, BASE + m.cloak, function () { var n = rig === player.rig && player.anim && player.anim.cur || ""; return /^run/.test(n) ? 1 : /^walk/.test(n) ? 0.35 : 0; }).catch(function (e) { console.error(e); });   // 斗篷飄動
       if (m.props && NS.Props) {
         var pr = NS.Props.attach(THREE, rig, m.props, { base: BASE + "models/" });
         pr.holdFn = function () { return rig === player.rig && /^(idle|walk|run|turn|jump)/.test(player.anim && player.anim.cur || "") && !(player.interaction && player.interaction.held); };
