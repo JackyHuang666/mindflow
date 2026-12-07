@@ -104,7 +104,8 @@
       .filter(function (b) { return !(SLOTS[b.def.slot] || {}).main && b.el.style.display !== "none" && !b.el.hidden; })
       .sort(function (a, b) { return (a.def.slot - b.def.slot) || 0; });
     var main = this.el.offsetWidth, btn = list.length ? list[0].el.offsetWidth : 0;
-    var key = [W, H, main, btn, list.map(function (b) { return b.def.id; }).join()].join("|");
+    var off = this.btnOff || {}, sx = this.lefty ? -1 : 1;        // 自訂位置（右手座標）；左右手對調時整個水平鏡像
+    var key = [W, H, main, btn, list.map(function (b) { return b.def.id; }).join(), sx, JSON.stringify(off)].join("|");
     if (key === this._layKey) return;
     this._layKey = key;
     if (!main || !btn) { this._layKey = ""; return; }          // 還沒顯示（電腦模式），之後再排
@@ -115,8 +116,9 @@
       var R = Math.max(rMin, k > 1 ? (btn + GAP) / (2 * Math.sin(step * Math.PI / 360)) : 0);
       return { R: R, place: function () { items.forEach(function (bt, i) {
         var rad = (a0 - step * i) * Math.PI / 180;
-        bt.el.style.setProperty("--px", (Math.cos(rad) * R).toFixed(1) + "px");
-        bt.el.style.setProperty("--py", (-Math.sin(rad) * R).toFixed(1) + "px");
+        var o = off[bt.def.id] || [0, 0];
+        bt.el.style.setProperty("--px", (sx * (Math.cos(rad) * R + o[0])).toFixed(1) + "px");
+        bt.el.style.setProperty("--py", (-Math.sin(rad) * R + o[1]).toFixed(1) + "px");
       }); } };
     }
     var one = ring(list, port ? ARC.port : ARC.land, R1), R = one.R;

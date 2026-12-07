@@ -34,7 +34,12 @@
     var self = this;
     this.handler = {
       name: "joystick", priority: 1,
-      zone: function (x, y) { var z = self.zone(); return x < z.w && y > z.top && self.enabled !== false; },
+      zone: function (x, y) {
+        if (self.enabled === false) return false;
+        var z = self.zone(), c = self.restCenter(), R = self.radius() * 1.3;
+        if (Math.hypot(x - c.x, y - c.y) < R) return true;      // 玩家自訂位置把搖桿移出觸發區時，搖桿本身仍可按
+        return (self.lefty ? x > w.innerWidth - z.w : x < z.w) && y > z.top;
+      },
       onDown: function (p) { self._start(p); },
       onMove: function (p) { self._drag(p); },
       onUp: function (p, cancelled) { self._end(cancelled); }
@@ -60,7 +65,9 @@
   VirtualJoystick.prototype._start = function (p) {
     var rest = this.restCenter(), R = this.radius();
     // 手指落點離預設位置太遠時，把搖桿底座移到手指下（不超出畫面）
-    var cx = M.clamp(p.x, R + 8, Math.max(R + 8, this.zone().w - R * 0.3));
+    var zw = this.zone().w, W = w.innerWidth;
+    var cx = this.lefty ? M.clamp(p.x, Math.min(W - R - 8, W - zw + R * 0.3), W - R - 8)   // 左右手對調：搖桿在右下
+                        : M.clamp(p.x, R + 8, Math.max(R + 8, zw - R * 0.3));
     var cy = M.clamp(p.y, R + 8, w.innerHeight - R - 8);
     var near = Math.hypot(p.x - rest.x, p.y - rest.y) < R * 1.1;
     this.center = near ? rest : { x: cx, y: cy };

@@ -40,6 +40,7 @@ html.mfc-touch .desk-only { display: none !important; }
 @media (max-height: 460px) and (orientation: landscape) {
   html.mfc-touch .wmap { right: auto; left: calc(12px + var(--sa-l)); }
   html.mfc-touch .wprompt { left: 50%; transform: translateX(-50%); max-width: calc(100vw - 2 * (124px + var(--sa-l))); }
+  html.mfc-touch.mfc-lefty .wmap { left: auto; right: calc(12px + var(--sa-r)); }   /* 左右手對調：技能鈕在左，小地圖回到右上 */
 }
 
 .whelp { position: absolute; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(5,16,30,.45); }

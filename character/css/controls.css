@@ -26,7 +26,7 @@
 .mfc-joy {
   position: absolute; z-index: 20; pointer-events: none;
   left: var(--mfc-edge-l); bottom: var(--mfc-edge-b);
-  width: var(--mfc-joy); height: var(--mfc-joy);
+  width: calc(var(--mfc-joy) * var(--mfc-kj, 1)); height: calc(var(--mfc-joy) * var(--mfc-kj, 1));
 }
 .mfc-joy-base {
   position: absolute; inset: 0; border-radius: 50%;
@@ -34,7 +34,7 @@
   border: 1.5px solid var(--mfc-line);
   box-shadow: 0 6px 22px rgba(0,0,0,.18), inset 0 0 18px rgba(126,224,195,.18);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  opacity: .62; transition: opacity .18s;
+  opacity: calc(.62 * var(--mfc-op, 1)); transition: opacity .18s;
 }
 .mfc-joy.on .mfc-joy-base { opacity: 1; transition: opacity .1s; }
 .mfc-joy-knob {
@@ -57,11 +57,11 @@
 .mfc-actions {
   position: absolute; z-index: 20; pointer-events: none;
   right: var(--mfc-edge-r); bottom: var(--mfc-edge-b);
-  width: var(--mfc-main); height: var(--mfc-main);
+  width: calc(var(--mfc-main) * var(--mfc-kb, 1)); height: calc(var(--mfc-main) * var(--mfc-kb, 1));
 }
 .mfc-btn {
   position: absolute; left: 50%; top: 50%; pointer-events: auto;
-  width: var(--mfc-btn); height: var(--mfc-btn); border-radius: 50%; padding: 0;
+  width: calc(var(--mfc-btn) * var(--mfc-kb, 1)); height: calc(var(--mfc-btn) * var(--mfc-kb, 1)); border-radius: 50%; padding: 0; opacity: var(--mfc-op, 1);
   transform: translate(-50%, -50%) translate(var(--px, 0px), var(--py, 0px)) scale(var(--s, 1));   /* 位置由 MobileActionController.relayout() 算好 */
   border: 1.5px solid var(--mfc-line); color: #fff; cursor: pointer;
   background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.22), rgba(255,255,255,0) 60%), var(--mfc-glass);
@@ -72,25 +72,25 @@
   touch-action: none; -webkit-tap-highlight-color: transparent; outline: none;
 }
 .mfc-btn::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }   /* 感應範圍比外觀大一圈 */
-.mfc-btn.main { width: var(--mfc-main); height: var(--mfc-main); border-width: 2px; }
-.mfc-btn-ic { font-size: calc(var(--mfc-btn) * .36); line-height: 1; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.35); }
-.mfc-btn.main .mfc-btn-ic { font-size: calc(var(--mfc-main) * .36); }
-.mfc-btn-lb { font-size: clamp(11px, 2.6vmin, 14px); font-weight: 700; letter-spacing: .06em; text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+.mfc-btn.main { width: calc(var(--mfc-main) * var(--mfc-kb, 1)); height: calc(var(--mfc-main) * var(--mfc-kb, 1)); border-width: 2px; }
+.mfc-btn-ic { font-size: calc(var(--mfc-btn) * var(--mfc-kb, 1) * .36); line-height: 1; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.mfc-btn.main .mfc-btn-ic { font-size: calc(var(--mfc-main) * var(--mfc-kb, 1) * .36); }
+.mfc-btn-lb { font-size: max(10px, calc(clamp(11px, 2.6vmin, 14px) * var(--mfc-kb, 1))); font-weight: 700; letter-spacing: .06em; text-shadow: 0 1px 3px rgba(0,0,0,.45); }
 .mfc-btn.pressed { background: radial-gradient(circle at 50% 35%, rgba(126,224,195,.65), rgba(126,224,195,.25) 70%), var(--mfc-glass); box-shadow: 0 0 0 4px rgba(126,224,195,.35), 0 0 24px rgba(126,224,195,.55); border-color: #c9fff0; }
 .mfc-btn.pressed { --s: .92; filter: brightness(1.25); }
 .mfc-btn.id-sprint.pressed { background: radial-gradient(circle at 50% 35%, rgba(255,211,107,.75), rgba(255,170,60,.35) 70%), var(--mfc-glass); box-shadow: 0 0 0 4px rgba(255,211,107,.35), 0 0 24px rgba(255,190,80,.6); border-color: #ffe9b0; }
 .mfc-btn.mode-release { border-color: #ffe08a; background: radial-gradient(circle at 50% 35%, rgba(255,214,120,.5), rgba(255,180,80,.15) 70%), var(--mfc-glass); }
 .mfc-btn.ready { border-color: #c9fff0; box-shadow: 0 0 0 3px rgba(126,224,195,.4), 0 0 18px rgba(126,224,195,.55); animation: mfc-pulse 1.4s ease-in-out infinite; }
-.mfc-btn.dim { opacity: .58; }
-.mfc-btn.locked { opacity: .45; filter: grayscale(.4); }
-.mfc-btn.unavail { opacity: .5; filter: grayscale(.85); }
+.mfc-btn.dim { opacity: calc(.58 * var(--mfc-op, 1)); }
+.mfc-btn.locked { opacity: calc(.45 * var(--mfc-op, 1)); filter: grayscale(.4); }
+.mfc-btn.unavail { opacity: calc(.5 * var(--mfc-op, 1)); filter: grayscale(.85); }
 .mfc-btn.unavail.pressed { filter: grayscale(.85) brightness(1.15); }
 
 /* 冷卻：順時針減少的深色扇形＋秒數 */
 .mfc-btn.cd::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background: conic-gradient(rgba(8,16,24,.68) var(--cd, 0deg), transparent 0); }
 .mfc-btn-cd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1; pointer-events: none;
-  font: 800 calc(var(--mfc-btn) * .34) / 1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+  font: 800 calc(var(--mfc-btn) * var(--mfc-kb, 1) * .34) / 1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
 .mfc-btn.cd .mfc-btn-ic, .mfc-btn.cd .mfc-btn-lb { opacity: .45; }
 
 /* 瞄準：從按鈕拉出的方向線；拖回按鈕上顯示取消 */
@@ -113,5 +113,13 @@
 @keyframes mfc-pulse { 50% { box-shadow: 0 0 0 6px rgba(126,224,195,.18), 0 0 26px rgba(126,224,195,.7); } }
 @keyframes mfc-shake { 25% { margin-left: -4px; } 75% { margin-left: 4px; } }
 
+/* 按下時一律清楚可見（透明度調低時也一樣） */
+.mfc-btn.pressed { opacity: 1; }
+
+/* 左右手對調：搖桿在右下、按鈕在左下 */
+html.mfc-lefty .mfc-joy { left: auto; right: var(--mfc-edge-r); }
+html.mfc-lefty .mfc-actions { right: auto; left: var(--mfc-edge-l); }
+
 /* 電腦模式不顯示觸控介面 */
 html:not(.mfc-touch) .mfc-joy, html:not(.mfc-touch) .mfc-actions { display: none !important; }
+html:not(.mfc-touch) [data-mfc-settings] { display: none !important; }

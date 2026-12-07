@@ -47,7 +47,7 @@
     // 右半邊空白處：拖曳轉動鏡頭（不會搶走技能鈕或搖桿的手指）
     this.camHandler = {
       name: "camera", priority: 0,
-      zone: function (x, y, e) { return (e.target === self.root || e.target.tagName === "CANVAS") && (self.touchUI ? x >= w.innerWidth * 0.5 : true); },
+      zone: function (x, y, e) { return (e.target === self.root || e.target.tagName === "CANVAS") && (self.touchUI ? (self.lefty ? x < w.innerWidth * 0.5 : x >= w.innerWidth * 0.5) : true); },
       onDown: function (p) { this._lx = p.x; },
       onMove: function (p) { self.camDelta += (p.x - this._lx); this._lx = p.x; },
       onUp: function () {}
@@ -75,6 +75,8 @@
 
     this.setTouchUI(this.device.touch);
     this.mt.on("cancel", function (d) { self.emit("touchcancel", d); });
+    // 操作設定（按鈕大小、透明度、左右手對調、自訂位置）：所有遊戲共用，記在這台裝置
+    if (NS.ControlSettings) this.settings = new NS.ControlSettings(this);
   }
   InputManager.prototype = Object.create(NS.Emitter.prototype);
 
