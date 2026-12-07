@@ -107,7 +107,9 @@
     var across = wp(F.Index[0]).sub(wp(F.Pinky[0])).normalize();
     var n = new THREE.Vector3().crossVectors(d, across).normalize();
     var down = new THREE.Vector3(0, -1, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
-    if (n.dot(down) < 0) n.negate();                                     // A 字站姿時掌心朝下
+    if (n.dot(down) < 0) n.negate();                                     // 先假設 A 字站姿時掌心朝下
+    var th = F.Thumb && (F.Thumb[2] || F.Thumb[1]);                       // 再用拇指確認：拇指尖一定在掌心那一側（Tripo 的 A 字手掌不一定朝下）
+    if (th && wp(th).sub(wp(F.Middle[0])).dot(n) < 0) n.negate();
     var palmC = wp(F.Middle[0]).addScaledVector(n, 0.02);
     var AX = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
     var ANG = { Thumb: thumb ? [0.3, 0.45, 0.35] : [0, 0, 0], Index: [1.0, 1.3, 0.9], Middle: [1.05, 1.35, 0.95], Ring: [1.1, 1.35, 0.95], Pinky: [1.15, 1.35, 0.95] };
@@ -237,7 +239,8 @@
     var hq = hand.getWorldQuaternion(new THREE.Quaternion());
     var palm = fist ? fist.palmL.clone().applyQuaternion(hq) : V(0, 1, 0).applyQuaternion(rq);
     var P = F.Middle[0].getWorldPosition(new THREE.Vector3()).lerp(hand.getWorldPosition(new THREE.Vector3()), 0.35)
-      .addScaledVector(palm, (0.012 + 0.015) * sc);                                               // 書在掌心內側（書厚的一半）
+      .addScaledVector(palm, (0.012 + 0.015) * sc);
+    P.addScaledVector(V(0, 1, 0).applyQuaternion(rq), -0.012 * sc);                                // 書底壓低一點，落在手指上                                               // 書在掌心內側（書厚的一半）
     var q = rq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), s * 0.3))     // 上緣往身體中線靠
       .multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), s * 1.15));                    // 封面朝外前方、書口朝前
     var box = bk.children[0], Wd = box.geometry.parameters.width, Hd = box.geometry.parameters.height;
