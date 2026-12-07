@@ -22,18 +22,18 @@
     var bottom = -0.12, top = 0.2;                                  // 短杖：全長約為原本一半，握把在下段
     // 杖身：下細上粗、微微不規則的木頭
     var pts = [], n = 14;
-    for (var i = 0; i <= n; i++) { var t = i / n, y = bottom + (top - bottom) * t; pts.push(new THREE.Vector2(0.0105 + 0.006 * t + 0.0012 * Math.sin(t * 19), y)); }
+    for (var i = 0; i <= n; i++) { var t = i / n, y = bottom + (top - bottom) * t; pts.push(new THREE.Vector2(0.0078 + 0.0045 * t + 0.0008 * Math.sin(t * 19), y)); }
     var shaft = new THREE.Mesh(new THREE.LatheGeometry(pts, 10), wood); g.add(shaft);
     // 底部金色杖尾
-    var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.011, 0.025, 12), gold); cap.position.y = bottom - 0.008; g.add(cap);
+    var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0085, 0.022, 12), gold); cap.position.y = bottom - 0.008; g.add(cap);
     // 綁繩握把
     for (var k = 0; k < 9; k++) {
-      var ring = new THREE.Mesh(new THREE.TorusGeometry(0.0128, 0.0032, 6, 14), wrap);
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(0.0092, 0.0022, 6, 14), wrap);
       ring.rotation.x = Math.PI / 2; ring.position.y = -0.02 + k * 0.0105; g.add(ring);
     }
     // 金色雕紋帶
     [0.09, 0.15].forEach(function (y) {
-      var band = new THREE.Mesh(new THREE.TorusGeometry(0.0158, 0.0022, 6, 16), gold); band.rotation.x = Math.PI / 2; band.position.y = y; g.add(band);
+      var band = new THREE.Mesh(new THREE.TorusGeometry(0.0128, 0.002, 6, 16), gold); band.rotation.x = Math.PI / 2; band.position.y = y; g.add(band);
     });
     // 金球
     var ball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 12), gold); ball.position.y = top + 0.015; g.add(ball);
@@ -283,7 +283,7 @@
     var SS = opts.staffHand === "Right" ? "Right" : "Left", BS = SS === "Left" ? "Right" : "Left";
     var ss = SS === "Left" ? 1 : -1, bs = -ss;                       // +1＝角色左側（+X）
     var hasS = list.indexOf("staff") >= 0 && B[SS + "Hand"], hasB = list.indexOf("book") >= 0 && B[BS + "Hand"];
-    var fS = hasS ? makeFist(THREE, rig, SS, 1, true) : null;          // 握拳要在站姿下算彎曲軸；握杖的手拇指扣住
+    var fS = hasS ? makeFist(THREE, rig, SS, 0.85, true) : null;          // 握拳要在站姿下算彎曲軸；握杖的手拇指扣住
     var fB = hasB ? makeFist(THREE, rig, BS, 0.75) : null;             // 抱書的手：手指彎起來包住書的下緣
     var holding = function () { return props.hold && (!props.holdFn || props.holdFn()); };
     var U = V(0, 1, 0);
