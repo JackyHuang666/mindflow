@@ -1,0 +1,83 @@
+/*!
+ * 3D 學院：造型角色（地元素導師…）的道具、表情與右手 4 顆技能鈕
+ *   world.js 載入角色後呼叫 WS.attach(rig, model)；換角色時呼叫 WS.refresh(model)
+ *   技能＝動作庫「技能姿態」的 Mixamo 招式（character/anims/library.js），只有拿道具的造型才有
+ *   ✨ 技能 選單：4 格各選一招，記在這台裝置（和練習場共用同一份設定）
+ */
+(function (w) {
+  "use strict";
+  var NS = w.MFChar;
+  var ICON = ["🔮", "🌀", "💚", "✨"], KEY = "mfc.skillSlots.v1", DEF = ["magicAttack1", "areaAttack1", "magicHeal", "castSpell2H"];
+
+  function init(o) {
+    var THREE = o.THREE, player = o.player, input = o.input, toast = o.toast, BASE = o.base;
+    var LIST = (w.MFCHAR_ANIMS || []).filter(function (e) { return e.cat === "skill" && e.file; });
+    var slots = (function () { try { var v = JSON.parse(w.localStorage.getItem(KEY)); if (v && v.length === 4) return v; } catch (e) {} return DEF.slice(); })();
+    var cur = null, src = {};
+
+    [0, 1, 2, 3].forEach(function (i) { input.actions.addButton({ id: "skill" + (i + 1), label: "技能", icon: ICON[i], mode: "tap", slot: 3 + i }); });
+
+    // HUD：✨ 技能 按鈕＋選單
+    var hud = w.document.querySelector(".whud"), btn = w.document.createElement("button");
+    btn.className = "wbtn"; btn.id = "wSkill"; btn.setAttribute("data-mfc-pass", ""); btn.textContent = "✨ 技能"; btn.hidden = true;
+    var ref = w.document.getElementById("wTime"); if (hud) hud.insertBefore(btn, ref || null);
+    var pop = w.document.createElement("div"); pop.className = "wskpop"; pop.setAttribute("data-mfc-pass", ""); pop.setAttribute("data-mfc-scroll", ""); pop.hidden = true;
+    w.document.body.appendChild(pop);
+    var css = w.document.createElement("style");
+    css.textContent = ".wskpop{position:fixed;z-index:60;right:calc(12px + env(safe-area-inset-right));top:calc(60px + env(safe-area-inset-top));background:rgba(20,32,36,.88);color:#fff;border-radius:16px;padding:12px 14px;font:13px/1.4 inherit;font-family:inherit;max-width:min(330px,calc(100vw - 24px));box-shadow:0 10px 30px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}" +
+      ".wskpop b{display:block;margin-bottom:6px}.wskpop label{display:flex;align-items:center;gap:8px;margin:7px 0}.wskpop select{flex:1;font:inherit;font-family:inherit;padding:6px 8px;border-radius:10px;border:0}.wskpop small{opacity:.75}";
+    w.document.head.appendChild(css);
+    btn.onclick = function () { if (pop.hidden) render(); pop.hidden = !pop.hidden; };
+    function render() {
+      pop.innerHTML = "<b>✨ 技能設定</b><small>右下角 4 顆技能鈕（電腦按 1～4）</small>" + [0, 1, 2, 3].map(function (i) {
+        return '<label>' + ICON[i] + " " + (i + 1) + '<select data-sk="' + i + '">' + LIST.map(function (e) { return '<option value="' + e.id + '"' + (e.id === slots[i] ? " selected" : "") + ">" + e.label + "</option>"; }).join("") + "</select></label>";
+      }).join("") + '<small>停下來時施放。設定會記在這台裝置。</small>';
+    }
+    pop.addEventListener("change", function (e) {
+      var s = e.target.closest("select[data-sk]"); if (!s) return;
+      slots[+s.dataset.sk] = s.value; try { w.localStorage.setItem(KEY, JSON.stringify(slots)); } catch (er) {}
+      refresh(cur); var en = entry(+s.dataset.sk); toast("技能 " + (+s.dataset.sk + 1) + " 換成「" + (en ? en.label : s.value) + "」");
+    });
+
+    function entry(i) { return LIST.filter(function (e) { return e.id === slots[i]; })[0]; }
+    function on() { return !!(cur && cur.props); }
+    function refresh(m) {
+      cur = m || null; var v = on();
+      btn.hidden = !v; if (!v) pop.hidden = true;
+      var cb = input.actions.buttons.celebrate; if (cb) cb.el.style.display = v ? "none" : "";
+      [0, 1, 2, 3].forEach(function (i) {
+        var b = input.actions.buttons["skill" + (i + 1)]; if (!b) return;
+        b.el.style.display = v ? "" : "none"; b.handler.enabled = v;
+        var e = entry(i); b.el.querySelector(".mfc-btn-lb").textContent = e ? e.label.replace(/\s+/g, "").replace(/^單手魔法攻擊/, "魔攻").replace(/^雙手/, "") : "未設定";
+      });
+    }
+    function cast(i) {
+      if (!on()) return;
+      var e = entry(i), rig = player.rig; if (!e || !rig) return;
+      if (player.sm.state !== "IDLE") { toast("先停下來再施放技能"); return; }
+      if (!src[e.id]) src[e.id] = NS.MixamoClip.load(THREE, BASE + e.file);
+      src[e.id].then(function (s) {
+        rig.__mfAnims = rig.__mfAnims || {};
+        if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror });
+        var nm = "mx_" + e.id; player.lib.clips[nm] = rig.__mfAnims[e.id].clip;
+        if (player.rig !== rig || player.sm.state !== "IDLE") return;
+        player.anim.play(nm, { fade: 0.2, once: true, restart: true });
+        if (rig.props && rig.props.glow) { rig.props.glow(2); setTimeout(function () { if (rig.props) rig.props.glow(1); }, 1600); }
+      }, function (err) { console.error(err); toast("「" + e.label + "」載入失敗"); });
+    }
+    input.on("press", function (id) { var m = /^skill(\d)$/.exec(id); if (m) cast(+m[1] - 1); });
+    w.addEventListener("keydown", function (e) { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; var m = /^Digit([1-4])$/.exec(e.code); if (m && on()) { cast(+m[1] - 1); e.preventDefault(); } });
+
+    /** 角色模型載入後：表情貼片、手持道具（待機／走跑跳時拿道具的手勢） */
+    function attach(rig, m) {
+      if (m.face && NS.FaceDecal) NS.FaceDecal.load(THREE, rig, BASE + m.face).catch(function (e) { console.error(e); });
+      if (m.props && NS.Props) {
+        var pr = NS.Props.attach(THREE, rig, m.props, { base: BASE + "models/" });
+        pr.holdFn = function () { return rig === player.rig && /^(idle|walk|run|turn|jump)/.test(player.anim && player.anim.cur || "") && !(player.interaction && player.interaction.held); };
+      }
+    }
+    refresh(null);
+    return { attach: attach, refresh: refresh };
+  }
+  w.MFWorldSkills = { init: init };
+})(window);

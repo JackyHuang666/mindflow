@@ -17,7 +17,7 @@
  */
 (function (global) {
   "use strict";
-  var VER = "12";
+  var VER = "13";
   var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, "") : "wardrobe/"; })();
 
   // 套裝：id、名稱、分類、價格（智慧星星）、g：MF＝分男女版、U＝男女共用；d：男／女的［斜側、側面］臉朝右＝1、朝左＝-1
@@ -32,7 +32,8 @@
     { id: "sage", zh: "古風學者", cat: "學院", price: 140, g: "U", d: [[-1, 1], [-1, 1]] },
     { id: "teach", zh: "溫柔老師", cat: "職業", price: 120, g: "MF", d: [[-1, 1], [1, -1]] },
     { id: "biz", zh: "職場菁英", cat: "職業", price: 130, g: "MF", d: [[1, -1], [-1, 1]] },
-    { id: "wiz", zh: "星空魔法師", cat: "奇幻", price: 180, g: "MF", d: [[-1, 1], [1, -1]] }
+    { id: "wiz", zh: "星空魔法師", cat: "奇幻", price: 180, g: "MF", d: [[-1, 1], [1, -1]] },
+    { id: "earth", zh: "地元素導師", cat: "奇幻", price: 300, g: "MF", d: [[1, 1], [1, -1]], c3d: { m: "earth-boy", f: "earth-girl" } }   // c3d：買了之後練習場、3D 學院可以換成的 3D 角色
   ];
   var CATS = ["全部", "冒險", "運動", "休閒", "學院", "職業", "奇幻"];
   // 縮圖範圍（以單格 820×1150 為準）
@@ -49,7 +50,8 @@
     sage: [["古風學者長袍", "coat", "U", 0, "coat"], ["古風長褲", "bottom", "U", 0, "bottom"], ["古風布鞋", "shoes", "U", 0, "shoes"], ["皮革書包", "bag", "U", 0, "Rlow"], ["古董鑰匙", "held", "U", 0, "L"], ["古籍", "book", "U", 0, "R"]],
     teach: [["卡其西裝外套", "coat", "M", 0, "coat"], ["卡其針織外套", "coat", "F", 0, "coat"], ["白色上衣", "top", "U", 0, "top"], ["咖啡九分褲", "bottom", "M", 0, "bottom"], ["咖啡百褶裙", "bottom", "F", 0, "bottom"], ["咖啡樂福鞋", "shoes", "M", 0, "shoes"], ["圓頭平底鞋", "shoes", "F", 0, "shoes"], ["教鞭", "held", "U", 0, "R"], ["綠色課本", "book", "U", 0, "L"]],
     biz: [["深藍西裝外套", "coat", "U", 0, "coat"], ["白襯衫", "top", "U", 0, "top"], ["藍色斜紋領帶", "scarf", "M", 0, "scarf"], ["西裝長褲", "bottom", "U", 0, "bottom"], ["咖啡皮鞋", "shoes", "M", 0, "shoes"], ["黑色低跟鞋", "shoes", "F", 0, "shoes"], ["銀色筆電", "held", "U", 0, "L"]],
-    wiz: [["星空法袍", "coat", "M", 0, "whole"], ["星空法袍（長裙版）", "coat", "F", 0, "whole"], ["星芒水晶杖", "held", "M", 0, "R"], ["星星法杖", "held", "F", 0, "R"], ["魔法書", "book", "U", 0, "L"], ["黑色長靴", "shoes", "M", 0, "shoes"], ["咖啡平底鞋", "shoes", "F", 0, "shoes"], ["圓框眼鏡", "glasses", "M", 0, "glasses"]]
+    wiz: [["星空法袍", "coat", "M", 0, "whole"], ["星空法袍（長裙版）", "coat", "F", 0, "whole"], ["星芒水晶杖", "held", "M", 0, "R"], ["星星法杖", "held", "F", 0, "R"], ["魔法書", "book", "U", 0, "L"], ["黑色長靴", "shoes", "M", 0, "shoes"], ["咖啡平底鞋", "shoes", "F", 0, "shoes"], ["圓框眼鏡", "glasses", "M", 0, "glasses"]],
+    earth: [["地元素絨布斗篷", "coat", "M", 0, "whole"], ["地元素斗篷（長裙版）", "coat", "F", 0, "whole"], ["大地水晶杖", "held", "U", 0, "R"], ["大地魔法書", "book", "U", 0, "L"], ["黑色長靴", "shoes", "M", 0, "shoes"], ["咖啡平底鞋", "shoes", "F", 0, "shoes"]]
   };
   var GROUPS = [
     { id: "head", zh: "頭部裝備", side: "L", subs: [["髮型", "hair"], ["帽子", "hat"], ["眼鏡", "glasses"]] },
@@ -340,7 +342,13 @@
     setTimeout(function () { try { var p = H.getP && H.getP(); if (p && p.wd && "col" in p.wd) { delete p.wd.col; H.save(); } } catch (e) {} }, 1500);
   }
   /** 目前穿著的套裝與性別（給其他功能用，例如之後換頭像或遊戲角色） */
+  // 已擁有的 3D 造型角色（練習場、3D 學院用）：[{ id: "earth-boy", outfit: "earth", g: "m" }, …]；測試模式全部可用
+  function chars3d(p) {
+    var out = [];
+    OUT.forEach(function (o) { if (!o.c3d) return; ["m", "f"].forEach(function (g) { if (o.c3d[g] && (H.testMode() || (p && owns(p, o.id, g)))) out.push({ id: o.c3d[g], outfit: o.id, g: g, name: o.zh }); }); });
+    return out;
+  }
   function current(p) { var w = wd(p); return { id: w.cur, g: w.g, name: outOf(w.cur).zh, img: src(w.cur, w.g) }; }
 
-  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
+  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, owns: function (p, id, g) { return owns(p, id, g); }, chars3d: chars3d, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
 })(window);

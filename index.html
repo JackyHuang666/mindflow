@@ -1288,7 +1288,7 @@
 <script src="q11/q11-data.js?v=1"></script>
 <script src="q11/q11.js?v=3"></script>
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=12">
-<script src="wardrobe/wardrobe.js?v=12"></script>
+<script src="wardrobe/wardrobe.js?v=13"></script>
 <script src="drvguide.js?v=4"></script>
 <script>
 (function () {
@@ -3843,10 +3843,11 @@
   if (window.MFWardrobe) MFWardrobe.init({ openShop: function () { closeDrawer(); shWdOn = true; openShop("fashion"); }, getP: function () { return curP(); }, save: function () { saveP(); }, testMode: function () { return testMode(); }, toast: function (m) { toast(m); },
     log: function (p, text) { plog(p, 0, 0, text, "star"); }, onChange: function () { renderDrawer(); } });
   // ---------- 角色動作測試（嵌入 character/lab.html，與主畫面完全隔離） ----------
+  function ownQS() { var cs = window.MFWardrobe && MFWardrobe.chars3d ? MFWardrobe.chars3d(curP()) : []; return cs.length ? "&own=" + cs.map(function (c) { return c.id; }).join(",") : ""; }
   function openCharLab(ch, url) {
     if (document.getElementById("mfc-lab")) return;
     var box = document.createElement("div"); box.id = "mfc-lab";
-    box.innerHTML = '<iframe title="' + (url ? "裝置預覽" : "練習場") + '" allow="fullscreen; vibrate" src="' + (url || "character/lab.html?embed=1&char=" + (/^[a-z-]+$/.test(ch) ? ch : "boy-ai")) + '"></iframe>';
+    box.innerHTML = '<iframe title="' + (url ? "裝置預覽" : "練習場") + '" allow="fullscreen; vibrate" src="' + (url || "character/lab.html?embed=1&char=" + (/^[a-z-]+$/.test(ch) ? ch : "boy-ai") + ownQS()) + '"></iframe>';
     document.body.appendChild(box); document.body.classList.add("mfc-lab-open");
     if (window.MFDiag) MFDiag.crumb("開啟遊戲 " + String(url || "character/lab.html").split("?")[0]);
     if (window.__mfSceneRelease) window.__mfSceneRelease();   // 遊戲開著時放掉主畫面的場景貼圖（v112 防閃退）
@@ -3883,6 +3884,11 @@
     if (window.MFWardrobe) h += MFWardrobe.html();   // 我的穿搭（360° 試衣間，wardrobe/wardrobe.js）
     h += '<div class="pd-card pd-lab"><h3>練習場<small>左手移動、右手技能，實際操作角色</small></h3>' +
       '<div class="pd-row"><button class="pd-btn gold" data-pa="lab-boy-ai">🧑 男生背包客</button><button class="pd-btn gold" data-pa="lab-girl-ai">👩 女生背包客</button></div>' +
+      (function () {   // 造型角色（商店時裝買了才能用，例如地元素導師）
+        var cs = window.MFWardrobe && MFWardrobe.chars3d ? MFWardrobe.chars3d(p) : [];
+        if (cs.length) return '<div class="pd-row">' + cs.map(function (c) { return '<button class="pd-btn gold" data-pa="lab-' + c.id + '">' + (c.g === "f" ? "🧙‍♀️ " : "🧙 ") + esc(c.name) + (c.g === "f" ? "（女）" : "（男）") + "</button>"; }).join("") + "</div>";
+        return '<div class="pd-row"><button class="pd-btn" data-pa="lab-locked">🔒 🧙 地元素導師（商店・時裝 ⭐300）</button></div>';
+      })() +
       '<div class="pd-row"><button class="pd-btn gold" data-pa="world3d">🏛️ 3D 學院全景（自由探索）</button></div>' +
       '<p class="pd-muted">可以測試待機、走路、衝刺、跳躍、轉身、抓取／放下、慶祝。手機與平板：左手推搖桿，右手按技能鈕。電腦：WASD／方向鍵移動、Shift 衝刺、Space 跳躍、E 抓取／放下。</p></div>';
     if (p.cert || p.level >= CERT_FROM - 5) h += renderCertCard(p);
@@ -4105,11 +4111,16 @@
       toast("歡迎「" + p.pet.name + "」（" + PET_BR[asp][abr] + "）成為你的守護寵物！"); return renderDrawer(); }
     var act = t.dataset.pa;
     if (/^lab-(boy|girl)-ai$/.test(act)) return openCharLab(act.slice(4));
+    if (act === "lab-locked") return toast("地元素導師要先在「商店 → 時裝 → 整套造型」用 300 顆智慧星星購買，買了之後就能在練習場和 3D 學院使用技能。");
+    if (/^lab-[a-z-]+$/.test(act) && window.MFWardrobe && MFWardrobe.chars3d(p).some(function (c) { return "lab-" + c.id === act; })) return openCharLab(act.slice(4));
     if (act === "devpreview") return openCharLab(null, "device-preview.html?embed=1&page=main");
     // v133：輕量 3D 或安全模式的電腦，開 3D 學院全景前先提醒，由玩家決定（更新顯示卡驅動後可能就能玩）
     if (act === "world3d" && ((window.MF_SAFE || 0) >= 3 || window.MF_LITE) &&
         !confirm(window.MF_TIER === "desktop" ? "這台電腦的顯示卡之前開啟 3D 時曾經停止回應，3D 學院全景可能會讓電腦當機。\n\n如果已經更新過顯示卡驅動，可以試試看。要開啟嗎？" : (window.MF_TIER === "phone" ? "這支手機" : "這台平板") + "之前開啟 3D 畫面時曾被系統關閉，3D 學院全景比較耗資源，可能會讓遊戲中斷（進度會保留）。\n\n要開啟嗎？")) return;
-    if (act === "world3d") return openCharLab(null, "world/index.html?embed=1&char=" + (p.wd && p.wd.g === "f" ? "girl-ai" : "boy-ai"));
+    if (act === "world3d") {   // 身上穿的是已購買的 3D 造型（例如地元素導師）就用那個角色進學院
+      var c3 = window.MFWardrobe ? MFWardrobe.chars3d(p).filter(function (c) { return p.wd && c.outfit === p.wd.cur && c.g === p.wd.g; })[0] : null;
+      return openCharLab(null, "world/index.html?embed=1&char=" + (c3 ? c3.id : p.wd && p.wd.g === "f" ? "girl-ai" : "boy-ai") + ownQS());
+    }
     if (act === "checkin") return checkIn(t);
     if (act === "reapply") { var nt = (document.getElementById("cert-note") || {}).value || ""; if (requestCert(p, pid(), nt.trim(), true)) renderDrawer(); return; }
     if (act === "avatar") { pdTab = "me"; pdEdit = "avatar"; return renderDrawer(); }

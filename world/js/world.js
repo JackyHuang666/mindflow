@@ -183,15 +183,20 @@
   player.object.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
   function toSpawn() { var s = MAP.spawn; C.pos.x = s.x; C.pos.z = s.z; C.pos.y = phys.groundAt(s.x, s.z) || 0; C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = s.yaw; cam.yaw = s.yaw + Math.PI; }
 
-  var AI = (window.MFCHAR_MODELS || []).map(function (m) { return Object.assign({}, m, { url: BASE + m.url }); });
+  // 造型角色（地元素導師…）：從學院開啟時只列出玩家已購買的（網址 own=earth-boy,earth-girl），直接開網址（測試）則全部列出
+  var OWN = EMBED ? String(QS.get("own") || "").split(",").filter(Boolean) : null;
+  var AI = (window.MFCHAR_MODELS || []).concat((window.MFCHAR_LAB_MODELS || []).filter(function (m) { return !OWN || OWN.indexOf(m.id) >= 0; }))
+    .map(function (m) { return Object.assign({}, m, { url: BASE + m.url, face: m.face }); });
+  var WSK = window.MFWorldSkills ? MFWorldSkills.init({ THREE: THREE, player: player, input: input, toast: function (t) { toast(t); }, base: BASE }) : null;
   var charIdx = Math.max(0, AI.findIndex(function (m) { return m.id === QS.get("char"); }));
   var rigCache = {};
   function applyChar(done) {
     var m = AI[charIdx]; $("wChar").textContent = m ? m.label : "🧑 背包客";
+    if (WSK) WSK.refresh(m);
     if (!m) { if (done) done(); return; }
     if (rigCache[m.id]) { player.setCharacter({ rig: rigCache[m.id] }); shadowOn(); if (done) done(); return; }
     NS.GLBCharacterLoader.load(THREE, m.url, Object.assign({ height: 1 }, m, { name: m.label })).then(function (rig) {
-      rig.keep = true; rigCache[m.id] = rig; if (AI[charIdx] === m) { player.setCharacter({ rig: rig }); shadowOn(); } if (done) done();
+      rig.keep = true; rigCache[m.id] = rig; if (WSK) WSK.attach(rig, m); if (AI[charIdx] === m) { player.setCharacter({ rig: rig }); shadowOn(); } if (done) done();
     }, function (err) { console.error(err); toast("角色模型載入失敗，先用備用角色"); if (done) done(); });
   }
   function shadowOn() {

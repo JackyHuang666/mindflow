@@ -137,7 +137,9 @@
   /* ================= 玩家 ================= */
   // 角色清單：程式建模角色＋AI 生成的 .glb 模型（放在 character/models/）
   // 有 AI 模型時只列 AI 模型；沒有模型檔時才退回程式建模角色
-  var AI = (w.MFCHAR_MODELS || []).concat(w.MFCHAR_LAB_MODELS || []).map(function (m) { return { id: m.id, label: m.label, glb: m }; });
+  // 從學院開啟（embed）時，造型角色只列出玩家已購買的（網址 own=earth-boy,earth-girl）；直接開測試場則全部顯示
+  var OWN = EMBED ? String(QS.own || "").split(",").filter(Boolean) : null;
+  var AI = (w.MFCHAR_MODELS || []).concat((w.MFCHAR_LAB_MODELS || []).filter(function (m) { return !OWN || OWN.indexOf(m.id) >= 0; })).map(function (m) { return { id: m.id, label: m.label, glb: m }; });
   var CHARS = AI.length ? AI : [{ id: "boy", label: "👦 男生" }, { id: "girl", label: "👧 女生" }];
   var charIdx = Math.max(0, CHARS.findIndex(function (c) { return c.id === QS.char; }));
   var OUTFIT_KEYS = Object.keys(NS.ClayCharacterFactory.OUTFITS), outfitIdx = 0, glbCache = {};
