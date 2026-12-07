@@ -141,7 +141,7 @@
   function applyChar(done) {
     var c = CHARS[charIdx], btn = d.querySelector('[data-cmd="char"]');
     if (btn) btn.textContent = c.label;
-    if ($("#anim-cats")) renderAnims();                       // 換角色：技能姿態分類跟著顯示／隱藏
+    if (LIB && $("#anim-cats")) renderAnims();               // 換角色：技能姿態分類跟著顯示／隱藏
     if (!c.glb) { player.setCharacter(charSpec()); if (done) done(); return; }
     if (glbCache[c.id]) { player.setCharacter({ rig: glbCache[c.id] }); if (done) done(); return; }
     toast("載入 3D 模型中…");
