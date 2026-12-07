@@ -165,7 +165,7 @@
   function srcOf(e) { if (!LIB.src[e.id]) LIB.src[e.id] = NS.MixamoClip.load(THREE, e.file); return LIB.src[e.id]; }
   function baked(e, src) {
     var rig = player.rig; rig.__mfAnims = rig.__mfAnims || {};
-    if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, src, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit });
+    if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, src, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror });
     return rig.__mfAnims[e.id];
   }
   /** 把基本動作 name 換成 Mixamo 版本（clip 為 null＝換回程式動作） */

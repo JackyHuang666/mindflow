@@ -386,10 +386,14 @@
     var scale = tHipsY / Math.max(1e-6, sHipsY);
 
     // 對應表與每根骨頭固定的站姿差：offset = 來源站姿⁻¹ · 目標站姿
+    // opts.mirror：左右鏡像（右手的招式改成左手）→ 目標的左骨頭取來源的右骨頭，旋轉對角色的左右平面（x=0）鏡射
+    var MIR = !!opts.mirror, mirQ = function (qq) { qq.y = -qq.y; qq.z = -qq.z; return qq; };
+    var twin = function (n) { return n.indexOf("left") === 0 ? "right" + n.slice(4) : n.indexOf("right") === 0 ? "left" + n.slice(5) : n; };
     var map = tb.map(function (b, i) {
-      var s = sByName[norm(b.name)];
+      var s = sByName[MIR ? twin(norm(b.name)) : norm(b.name)];
       if (!s) return null;
       var sw = charQ(THREE, sroot, s, new THREE.Quaternion());
+      if (MIR) mirQ(sw);
       return { s: s, off: sw.invert().multiply(tRestW[i]) };
     });
 
@@ -411,7 +415,7 @@
       for (var i = 0; i < tb.length; i++) {
         var pi = tIdx[tb[i].parent.uuid], PW = pi != null ? W[pi] : tParentRestW[i];
         if (map[i]) {
-          charQ(THREE, sroot, map[i].s, W[i]).multiply(map[i].off);
+          charQ(THREE, sroot, map[i].s, W[i]); if (MIR) mirQ(W[i]); W[i].multiply(map[i].off);
           inv.copy(PW).invert(); q.copy(inv).multiply(W[i]);
           q.toArray(vals[i], f * 4);
         } else W[i].copy(PW).multiply(tRestL[i]);
@@ -428,7 +432,7 @@
         if (hd) (dbgFrames = dbgFrames || []).push([+t.toFixed(2), hd]);
         for (var i3 = 0; i3 < tb.length; i3++) { if (vals[i3]) tb[i3].quaternion.toArray(vals[i3], f * 4); if (posTrack[i3]) tb[i3].position.toArray(posTrack[i3], f * 3); }
       }
-      d.copy(charP(THREE, sroot, sByName.hips)).sub(sHipsRest).multiplyScalar(scale);
+      d.copy(charP(THREE, sroot, sByName.hips)).sub(sHipsRest).multiplyScalar(scale); if (MIR) d.x = -d.x;
       hc[f * 3] = d.x; hc[f * 3 + 1] = d.y; hc[f * 3 + 2] = d.z;   // 角色座標的臀部位移（先存，最後再去掉整體位移）
       // 手最低的時間點（撿起／放下時手碰到物品的時機）
       if (sByName.lefthand && sByName.righthand) {
