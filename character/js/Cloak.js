@@ -12,7 +12,7 @@
       (rig.meshes || []).forEach(function (mesh) {
         var g = mesh.geometry; if (!g || !g.attributes.position || g.attributes.position.count !== j.n) return;
         g.setAttribute("flut", new THREE.BufferAttribute(arr, 1));
-        var u = { uFl: { value: 0 }, uT: { value: 0 }, uBack: { value: new THREE.Vector3(0, 0, -1) } }; us.push(u);
+        var u = { uFl: { value: 0 }, uT: { value: 0 }, uBack: { value: new THREE.Vector3(-1, 0, 0)  /* 模型座標：腳尖朝 +X，所以正後方是 -X（由骨架實測，不隨轉向改變） */ } }; us.push(u);
         (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(function (m) {
           m.onBeforeCompile = function (sh) {
             sh.uniforms.uFl = u.uFl; sh.uniforms.uT = u.uT; sh.uniforms.uBack = u.uBack;
@@ -34,8 +34,6 @@
           cur += (tg - cur) * Math.min(1, dt * (tg > cur ? 6 : 3));
           t += dt * (0.6 + cur);
           u.uFl.value = cur; u.uT.value = t;
-          // 「正後方」＝角色根節點朝向的反方向，換算到網格自己的座標（模型節點有旋轉，不能直接用 -Z）
-          if (rig.root) { rig.root.getWorldQuaternion(qa); mesh.getWorldQuaternion(qb); u.uBack.set(0, 0, -1).applyQuaternion(qa).applyQuaternion(qb.invert()).setY(0).normalize(); }
         };
       });
       return us;
