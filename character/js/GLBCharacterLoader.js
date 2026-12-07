@@ -134,6 +134,23 @@
             m.needsUpdate = true;
           }
         });
+        if (opts.gloss && THREE.MeshPhysicalMaterial) {
+          // 黏土公仔光澤（opts.gloss = { roughness, clearcoat, clearcoatRoughness }）：
+          // 底層保持黏土的柔霧，上面薄薄一層透明亮光，打光時有柔和的高光，像上過亮光漆的黏土公仔
+          var G = opts.gloss;
+          var conv = function (m) {
+            if (!m || !("roughness" in m)) return m;
+            var p = new THREE.MeshPhysicalMaterial({
+              map: m.map, normalMap: m.normalMap, normalScale: m.normalScale ? m.normalScale.clone() : undefined,
+              color: m.color ? m.color.clone() : undefined, skinning: m.skinning, side: m.side,
+              metalness: 0, roughness: G.roughness != null ? G.roughness : 0.55,
+              clearcoat: G.clearcoat != null ? G.clearcoat : 0.35, clearcoatRoughness: G.clearcoatRoughness != null ? G.clearcoatRoughness : 0.32
+            });
+            if ("sheen" in p && G.sheen) p.sheen = new THREE.Color(G.sheen);
+            p.name = m.name; return p;
+          };
+          o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
+        }
       }
     });
 
