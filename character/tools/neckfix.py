@@ -215,3 +215,43 @@ def jaw_hair_mask(m, N, inner=0.058):
     ph=m.jp['Head']; rel=m.P-ph; up=rel[:,1]; sd=rel@m.side
     wH=m.Wf[:,m.jn.index('Head')]; nS=N@m.side; nU=N@m.up; nF=N@m.fwd
     return sstep((wH-0.5)/0.2)*sstep((np.abs(sd)-inner)/0.015)*sstep((0.085-up)/0.02)*sstep((up+0.03)/0.02)*sstep((0.1-nU)/0.15)*sstep((0.7-nF)/0.15)*sstep((np.sign(sd)*nS-0.2)/0.2)
+
+def paint_vc(img, UV, I, mk, vcol, grow=1.5):
+    """和 paint 一樣，但每個頂點有自己的顏色（三角形內用重心座標漸變）"""
+    H,W=img.shape[:2]; out=img.astype(np.float32)
+    tri=np.where(mk[I].max(1)>0.01)[0]
+    for t in tri:
+        v=I[t]; p=UV[v]*[W,H]; mv=mk[v]; cv=vcol[v].astype(np.float32)
+        c=p.mean(0); d=p-c; L=np.linalg.norm(d,axis=1,keepdims=True)+1e-9; pg=c+d*(L+grow)/L
+        x0,y0=np.floor(pg.min(0)).astype(int); x1,y1=np.ceil(pg.max(0)).astype(int)
+        x0=max(x0,0); y0=max(y0,0); x1=min(x1,W-1); y1=min(y1,H-1)
+        if x1<x0 or y1<y0: continue
+        ys,xs=np.mgrid[y0:y1+1,x0:x1+1]; P=np.stack([xs+0.5,ys+0.5],-1).reshape(-1,2)
+        a,b,cc=pg; v0=b-a; v1=cc-a; v2=P-a; den=v0[0]*v1[1]-v1[0]*v0[1]
+        if abs(den)<1e-9: continue
+        l1=(v2[:,0]*v1[1]-v1[0]*v2[:,1])/den; l2=(v0[0]*v2[:,1]-v2[:,0]*v0[1])/den; l0=1-l1-l2
+        ins=(l0>=-1e-6)&(l1>=-1e-6)&(l2>=-1e-6)
+        if not ins.any(): continue
+        L0=np.clip(l0[ins],0,1); L1=np.clip(l1[ins],0,1); L2=np.clip(l2[ins],0,1)
+        mval=L0*mv[0]+L1*mv[1]+L2*mv[2]; col=L0[:,None]*cv[0]+L1[:,None]*cv[1]+L2[:,None]*cv[2]
+        yy=ys.reshape(-1)[ins]; xx=xs.reshape(-1)[ins]
+        out[yy,xx]=out[yy,xx]*(1-mval[:,None])+col*mval[:,None]
+    return np.clip(out,0,255).astype(np.uint8), len(tri)
+
+def harmonic_skin(m, img, UV, mk, skin, tol=48, iters=400):
+    """遮罩內的頂點顏色＝周圍「真的是皮膚」的頂點顏色平滑內插（拉普拉斯），讓補色和周圍膚色沒有色差"""
+    H,W=img.shape[:2]; inv=m.inv; wid=m.wid
+    col=img[np.clip((UV[wid,1]*H).astype(int),0,H-1),np.clip((UV[wid,0]*W).astype(int),0,W-1)].astype(float)
+    mu=np.zeros(len(wid)); np.maximum.at(mu,inv,mk)
+    free=mu>0.02
+    skinlike=(((col-skin)**2).sum(1)<tol**2)&~free
+    IW=inv[m.I]; E=np.unique(np.sort(np.concatenate([IW[:,[0,1]],IW[:,[1,2]],IW[:,[2,0]]]),1),axis=0)
+    node=free|skinlike
+    E=E[node[E[:,0]]&node[E[:,1]]]
+    c=col.copy(); c[free]=skin
+    deg=np.zeros(len(wid)); np.add.at(deg,E[:,0],1); np.add.at(deg,E[:,1],1)
+    for _ in range(iters):
+        acc=np.zeros_like(c); np.add.at(acc,E[:,0],c[E[:,1]]); np.add.at(acc,E[:,1],c[E[:,0]])
+        avg=np.where(deg[:,None]>0,acc/np.maximum(deg,1)[:,None],c)
+        c=np.where(free[:,None],avg,c)
+    return c[inv], skinlike[inv]
