@@ -159,6 +159,25 @@
     });
   }
 
+  /** 前臂沿自己的長軸轉，讓掌心朝上（托書用）；palmW＝站姿時掌心法線（世界座標） */
+  function palmUpHook(THREE, rig, fore, hand, palmW, active) {
+    fore.parent.updateMatrixWorld(true); fore.updateMatrixWorld(true);
+    var nH = palmW.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()).invert());
+    var pq = new THREE.Quaternion(), fq = new THREE.Quaternion(), hq = new THREE.Quaternion(), rq = new THREE.Quaternion(), r = new THREE.Quaternion();
+    var ax = new THREE.Vector3(), p = new THREE.Vector3(), t = new THREE.Vector3(), cr = new THREE.Vector3();
+    hook(fore, function () {
+      if (!active()) return;
+      fore.parent.getWorldQuaternion(pq); fq.copy(pq).multiply(fore.quaternion); hq.copy(fq).multiply(hand.quaternion);
+      ax.copy(hand.position).normalize().applyQuaternion(fq);
+      p.copy(nH).applyQuaternion(hq); p.addScaledVector(ax, -p.dot(ax));
+      t.set(0, 1, 0).applyQuaternion(rig.root.getWorldQuaternion(rq)); t.addScaledVector(ax, -t.dot(ax));
+      if (p.lengthSq() < 1e-8 || t.lengthSq() < 1e-8) return;
+      var ang = Math.atan2(cr.crossVectors(p, t).dot(ax), p.dot(t));
+      fq.premultiply(r.setFromAxisAngle(ax, ang));
+      fore.quaternion.copy(pq.invert().multiply(fq));
+    });
+  }
+
   /** 道具保持大致直立：每幀把「跟著手轉」和「角色直立」混合（k＝直立比例） */
   function stabilize(THREE, obj, root, k, extra) {
     var q0 = obj.quaternion.clone(), hq = new THREE.Quaternion(), rq = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
@@ -263,6 +282,7 @@
       aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], V(ss * 0.05, 0.55, 0.83), holding);
     }
     if (hasB && B[BS + "Arm"]) {        // 抱書：上臂貼身、手肘往前彎，前臂斜橫在胸腹前往身體中線
+      if (fB) palmUpHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], fB.palm, holding);   // 先裝＝在瞄準之後才執行
       aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.12, -0.95, 0.28), holding);
       aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.86, 0.1, 0.5), holding);
     }
