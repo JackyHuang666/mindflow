@@ -7,22 +7,27 @@
 <title>身心智慧學院・3D 全景｜SWT MindFlow</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=2">
 <link rel="stylesheet" href="../character/css/controls.css?v=ctl4">
-<link rel="stylesheet" href="css/world.css?v=5">
+<link rel="stylesheet" href="css/world.css?v=6">
 </head>
 <body>
 <div id="stage" class="mfc-ui">
   <canvas id="cv"></canvas>
   <header class="whud">
     <button class="wbtn" id="wBack" data-mfc-pass>‹ 返回學院</button>
-    <span class="wchip" id="wTitle">3D 全景</span>
+    <span id="wTitle" hidden></span>
     <span class="wspacer"></span>
-    <button class="wbtn" id="wChar" data-mfc-pass>🧑 男生背包客</button>
-    <button class="wbtn" data-mfc-settings data-mfc-pass title="操作設定：按鈕大小、位置、左右手" aria-label="操作設定">🎮</button>
-    <button class="wbtn" id="wTime" data-mfc-pass title="時段：依時間／白天／黃昏／夜晚">🕒 依時間</button>
-    <button class="wbtn" id="wCam" data-mfc-pass title="鏡頭遠近">🎥 中</button>
-    <button class="wbtn" id="wHelp" data-mfc-pass title="操作說明">❔</button>
+    <div class="wmenu-wrap">
+      <button class="wbtn" id="wMenuBtn" data-mfc-pass aria-haspopup="true" aria-expanded="false">⚙️ 設定</button>
+      <div class="wmenu" id="wMenu" data-mfc-pass hidden>
+        <button class="wbtn" id="wChar" data-mfc-pass data-cap="角色">🧑 男生背包客</button>
+        <button class="wbtn" data-mfc-settings data-mfc-pass data-cap="操作" data-close>🎮 按鈕大小、位置、左右手</button>
+        <button class="wbtn" id="wTime" data-mfc-pass data-cap="時段" title="時段：依時間／白天／黃昏／夜晚">🕒 依時間</button>
+        <button class="wbtn" id="wCam" data-mfc-pass data-cap="鏡頭" title="鏡頭遠近">🎥 中</button>
+        <button class="wbtn" id="wHelp" data-mfc-pass data-cap="說明" data-close>❔ 操作說明</button>
+      </div>
+    </div>
   </header>
-  <canvas id="wMap" class="wmap" data-mfc-pass title="小地圖（點一下放大）"></canvas>
+  <canvas id="wMap" class="wmap" data-mfc-pass title="地圖（點一下放大／縮小）"></canvas>
   <div id="wPrompt" class="wprompt" data-mfc-pass hidden>
     <div><b id="wPName"></b><small id="wPSub"></small></div>
     <button class="wbtn go" id="wGo">🚪 進入</button>
@@ -32,8 +37,8 @@
   <div id="wHelpBox" class="whelp" data-mfc-pass hidden>
     <div class="card">
       <h3>操作說明</h3>
-      <p><b>手機／平板</b>：左手推搖桿移動，右手按「跳躍」「衝刺」「慶祝」；右半邊畫面拖曳轉動鏡頭，兩指捏合縮放。</p>
-      <p><b>電腦</b>：WASD／方向鍵移動、Shift 跑步、Space 跳躍、C 慶祝；滑鼠拖曳轉動鏡頭、滾輪縮放。</p>
+      <p><b>手機／平板</b>：左手推搖桿移動（推到底會跑步），右手按「跳躍」和技能（從技能鈕往外拖可以瞄準方向）；右半邊畫面拖曳轉動鏡頭，兩指捏合縮放。右上「⚙️ 設定」可以換角色、調整按鈕大小與位置、時段、鏡頭。</p>
+      <p><b>電腦</b>：WASD／方向鍵移動、Shift 跑步、Space 跳躍、1～6 技能、C 慶祝；滑鼠拖曳轉動鏡頭、滾輪縮放。</p>
       <p>走到各學院大門前，按「🚪 進入」（電腦按 E）就會回到學院主畫面並進入該村莊。</p>
       <p class="small">點一下關閉</p>
     </div>
@@ -66,7 +71,7 @@
 <script src="../character/js/Cloak.js?v=9"></script>
 <script src="../character/anims/library.js?v=27"></script>
 <script src="../character/js/SkillCaster.js?v=1"></script>
-<script src="js/world-skills.js?v=10"></script>
+<script src="js/world-skills.js?v=11"></script>
 <script src="../character/gl-guard.js?v=4"></script>
 <script src="js/world-tex.js?v=1"></script>
 <script src="js/world-kit.js?v=28"></script>
@@ -74,7 +79,7 @@
 <script src="js/world-real.js?v=9"></script>
 <script src="js/world-fx.js?v=6"></script>
 <script src="js/maps/academy-hub.js?v=22"></script>
-<script src="js/world.js?v=18"></script>
+<script src="js/world.js?v=19"></script>
 <script>if (/[?&]perf=1(&|$)/.test(location.search)) { var __pf = document.createElement("script"); __pf.src = "js/world-perf.js?v=8"; document.body.appendChild(__pf); }</script>
 </body>
 </html>

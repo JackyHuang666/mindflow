@@ -23,8 +23,8 @@
 
     // HUD：✨ 技能 按鈕＋選單
     var hud = w.document.querySelector(".whud"), btn = w.document.createElement("button");
-    btn.className = "wbtn"; btn.id = "wSkill"; btn.setAttribute("data-mfc-pass", ""); btn.textContent = "✨ 技能"; btn.hidden = true;
-    var ref = w.document.getElementById("wTime"); if (hud) hud.insertBefore(btn, ref || null);
+    btn.className = "wbtn"; btn.id = "wSkill"; btn.setAttribute("data-mfc-pass", ""); btn.setAttribute("data-cap", "技能"); btn.setAttribute("data-close", ""); btn.textContent = "✨ 技能設定"; btn.hidden = true;
+    var ref = w.document.getElementById("wTime"); if (ref && ref.parentNode) ref.parentNode.insertBefore(btn, ref); else if (hud) hud.appendChild(btn);   // 放進右上「⚙️ 設定」選單
     var pop = w.document.createElement("div"); pop.className = "wskpop"; pop.setAttribute("data-mfc-pass", ""); pop.setAttribute("data-mfc-scroll", ""); pop.hidden = true;
     w.document.body.appendChild(pop);
     var css = w.document.createElement("style");
@@ -32,6 +32,7 @@
       ".wskpop b{display:block;margin-bottom:6px}.wskpop label{display:flex;align-items:center;gap:8px;margin:7px 0}.wskpop select{flex:1;font:inherit;font-family:inherit;padding:6px 8px;border-radius:10px;border:0}.wskpop small{opacity:.75}";
     w.document.head.appendChild(css);
     btn.onclick = function () { if (pop.hidden) render(); pop.hidden = !pop.hidden; };
+    w.document.addEventListener("pointerdown", function (e) { if (!pop.hidden && !e.target.closest(".wskpop") && e.target !== btn) pop.hidden = true; }, true);   // 點其他地方收起
     function render() {
       pop.innerHTML = "<b>✨ 技能設定</b><small>右下角 6 顆技能鈕（電腦按 1～6）</small>" + IDX.map(function (i) {
         return '<label>' + ICON[i] + " " + (i + 1) + '<select data-sk="' + i + '">' + LIST.map(function (e) { return '<option value="' + e.id + '"' + (e.id === slots[i] ? " selected" : "") + ">" + e.label + "</option>"; }).join("") + "</select></label>";

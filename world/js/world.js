@@ -300,6 +300,14 @@
     else location.href = "../index.html";
   };
   $("wHelp").onclick = function () { $("wHelpBox").hidden = !$("wHelpBox").hidden; };
+  // 右上「⚙️ 設定」下拉選單：角色／時段／鏡頭點了會切換並保持開著；操作、技能、說明會打開各自的面板並收起選單
+  (function () {
+    var mb = $("wMenuBtn"), mn = $("wMenu");
+    function show(on) { mn.hidden = !on; mb.setAttribute("aria-expanded", on ? "true" : "false"); }
+    mb.onclick = function () { show(mn.hidden); };
+    mn.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && b.hasAttribute("data-close")) setTimeout(function () { show(false); }, 0); });
+    d.addEventListener("pointerdown", function (e) { if (!mn.hidden && !e.target.closest(".wmenu-wrap") && !e.target.closest(".wskpop")) show(false); }, true);
+  })();
   $("wHelpBox").onclick = function () { $("wHelpBox").hidden = true; };
 
   /* ===== 小地圖（由可走區域自動畫出；點一下放大） ===== */

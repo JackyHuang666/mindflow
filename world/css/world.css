@@ -32,16 +32,25 @@ html.mfc-touch .wtoast { top: calc(128px + var(--sa-t)); }
 html:not(.mfc-touch) .wprompt { bottom: calc(46px + var(--sa-b)); }
 html.mfc-touch .desk-only { display: none !important; }
 
-.wmap { position: absolute; z-index: 29; right: calc(12px + var(--sa-r)); top: calc(58px + var(--sa-t)); width: 128px; height: 128px; border-radius: 14px;
+.wmap { position: absolute; z-index: 29; left: calc(12px + var(--sa-l)); top: calc(56px + var(--sa-t)); width: 92px; height: 92px; border-radius: 14px;
   background: rgba(30,80,140,.45); border: 1px solid rgba(255,255,255,.45); box-shadow: 0 6px 18px rgba(0,0,0,.2); cursor: pointer; transition: width .2s, height .2s; }
-.wmap.big { width: min(320px, 72vmin); height: min(320px, 72vmin); }
-@media (max-height: 460px) { .wmap { width: 96px; height: 96px; top: calc(52px + var(--sa-t)); } html.mfc-touch .wprompt { top: calc(52px + var(--sa-t)); } }
-/* 手機橫式：右邊是技能鈕，小地圖改到左上（返回學院下方），進入提示改到上方中間 */
-@media (max-height: 460px) and (orientation: landscape) {
-  html.mfc-touch .wmap { right: auto; left: calc(12px + var(--sa-l)); }
-  html.mfc-touch .wprompt { left: 50%; transform: translateX(-50%); max-width: calc(100vw - 2 * (124px + var(--sa-l))); }
-  html.mfc-touch.mfc-lefty .wmap { left: auto; right: calc(12px + var(--sa-r)); }   /* 左右手對調：技能鈕在左，小地圖回到右上 */
-}
+.wmap.big { width: min(340px, 74vmin); height: min(340px, 74vmin); z-index: 36; opacity: .78; background: rgba(20,50,90,.28);   /* 放大：半透明，移到上方中間，不擋搖桿和技能鈕 */
+  left: 50%; right: auto; transform: translateX(-50%); }
+@media (max-height: 460px) { .wmap { width: 76px; height: 76px; top: calc(50px + var(--sa-t)); } .wmap.big { width: min(300px, 74vmin); height: min(300px, 74vmin); } }
+html.mfc-touch .wprompt { top: calc(52px + var(--sa-t)); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 2 * (110px + var(--sa-l))); }
+
+/* 右上「⚙️ 設定」下拉選單：角色、操作、技能、時段、鏡頭、說明 */
+.wmenu-wrap { position: relative; }
+.wmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; display: flex; flex-direction: column; gap: 4px; min-width: 230px; max-height: calc(100vh - 70px); overflow: auto;
+  padding: 6px; border-radius: 16px; background: rgba(14,30,52,.92); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 12px 30px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.wmenu[hidden] { display: none; }
+.wmenu .wbtn { justify-content: flex-start; width: 100%; background: transparent; border-color: transparent; border-radius: 10px; padding: 10px 10px; font-size: 14px; white-space: nowrap; }
+.wmenu .wbtn:active, .wmenu .wbtn:hover { background: rgba(255,255,255,.1); }
+.wmenu .wbtn[data-cap]::before { content: attr(data-cap); flex: 0 0 auto; min-width: 38px; margin-right: 8px; font-size: 12px; color: #9fc0de; }
+.wmenu .wbtn[hidden] { display: none; }
+#wMenuBtn[aria-expanded="true"] { background: rgba(126,224,195,.3); border-color: #c9fff0; }
+/* 左右手對調：技能鈕在左下，地圖改到右上（設定鈕下方） */
+html.mfc-touch.mfc-lefty .wmap:not(.big) { left: auto; right: calc(12px + var(--sa-r)); }
 
 .whelp { position: absolute; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(5,16,30,.45); }
 .whelp .card { background: rgba(14,34,58,.95); border: 1px solid rgba(242,207,122,.6); border-radius: 18px; padding: 18px 22px; max-width: min(420px, 88vw); line-height: 1.6; font-size: 14px; }
@@ -54,7 +63,6 @@ html.mfc-touch .desk-only { display: none !important; }
 @media (max-width: 560px) {
   .wbtn { padding: 8px 9px; font-size: 12px; min-height: 34px; }
   .wchip { padding: 7px 9px; font-size: 12px; }
-  #wTitle { display: none; }
 }
 
 /* 進場空拍：電影黑邊、片名、略過鈕；空拍時隱藏操作介面 */
