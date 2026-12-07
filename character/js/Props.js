@@ -227,8 +227,8 @@
       meshes.forEach(function (m) {
         var g = m.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, bones = m.skeleton.bones;
         for (var k = 0; k < P.count; k++) {
-          var bi = SI.getX(k), bw = SW.getX(k);
-          for (var j = 1; j < 4; j++) if (SW.getComponent(k, j) > bw) { bw = SW.getComponent(k, j); bi = SI.getComponent(k, j); }
+          var ws = [SW.getX(k), SW.getY(k), SW.getZ(k), SW.getW(k)], is = [SI.getX(k), SI.getY(k), SI.getZ(k), SI.getW(k)], bi = is[0], bw = ws[0];
+          for (var j = 1; j < 4; j++) if (ws[j] > bw) { bw = ws[j]; bi = is[j]; }
           if (/Arm|Hand|Shoulder/.test(bones[bi].name)) continue;
           v.fromBufferAttribute(P, k); m.boneTransform(k, v); toR(v.applyMatrix4(m.matrixWorld));
           if (v.x > x0 && v.x < x1 && v.y > y0 && v.y < y1 && v.z > front) front = v.z;
