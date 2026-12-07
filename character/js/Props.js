@@ -113,6 +113,7 @@
     var ANG = { Thumb: [0.12, 0.15, 0.1], Index: [1.0, 1.3, 0.9], Middle: [1.05, 1.35, 0.95], Ring: [1.1, 1.35, 0.95], Pinky: [1.15, 1.35, 0.95] };
     var list = [], q0 = new THREE.Quaternion();
     Object.keys(F).forEach(function (k) {
+      if (k === "Thumb") return;                                  // 拇指不彎（Tripo 拇指權重不穩，彎了會拉出尖角）
       var chain = F[k];
       chain.forEach(function (b, i) {
         if (!b || !chain[i + 1]) return;
