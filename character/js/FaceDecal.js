@@ -138,6 +138,15 @@
     g.fillStyle = color || "#9fd6f2"; g.beginPath(); g.moveTo(x, y - r * 1.8); g.quadraticCurveTo(x + r * 1.1, y - r * 0.2, x, y + r); g.quadraticCurveTo(x - r * 1.1, y - r * 0.2, x, y - r * 1.8); g.fill(); g.restore();
     spark(g, x - r * 0.3, y - r * 0.1, r * 0.25);
   }
+  function tearStreak(g, e, side) {        // 難過：眼角下方的淚痕＋淚滴
+    var x = e.cx + side * e.w * 0.55, y0 = e.cy + e.h * 0.55, y1 = y0 + e.h * 0.9;
+    g.save(); g.lineCap = "round";
+    var gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, "rgba(150,210,240,0.85)"); gr.addColorStop(1, "rgba(150,210,240,0.25)");
+    g.strokeStyle = gr; g.lineWidth = 4.5; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + side * 3, (y0 + y1) / 2, x + side * 1, y1); g.stroke();
+    g.strokeStyle = "rgba(255,255,255,0.6)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - side * 0.8, y0 + 2); g.quadraticCurveTo(x + side * 2, (y0 + y1) / 2, x, y1 - 4); g.stroke();
+    g.restore();
+    drop(g, x + side * 1, y1 + 4, 5.5);
+  }
   function angerMark(g, x, y, r) {          // 漫畫的生氣青筋
     g.save(); g.strokeStyle = "#d8463c"; g.lineWidth = 4; g.lineCap = "round";
     for (var i = 0; i < 4; i++) {
@@ -157,7 +166,7 @@
   var EXPR = {
     happy: { label: "開心", brow: { lift: -5, tilt: 0.08, arch: 6 }, eye: { type: "arc" }, mouth: { type: "open", w: 0.8, h: 20, dy: -4 }, blush: 0.45 },
     angry: { label: "生氣", brow: { lift: 9, tilt: -0.5, arch: -2, thick: 13 }, eye: { lid: -7, cut: 0.25, sy: 0.9 }, mouth: { w: 0.5, dy: 8, bend: -7 }, anger: true, flush: 0.42, blush: 0.7 },
-    sad: { label: "難過", brow: { tilt: 0.4, lift: -3, arch: -1, thick: 11 }, eye: { sy: 0.95, drop: 2, lid: 6, cut: 0.5 }, mouth: { w: 0.5, dy: 6, bend: -9 } },
+    sad: { label: "難過", brow: { tilt: 0.4, lift: -3, arch: -1, thick: 11 }, eye: { sy: 0.95, drop: 2, lid: 6, cut: 0.5 }, mouth: { w: 0.5, dy: 6, bend: -9 }, tears: true },
     excited: { label: "興奮", brow: { lift: -9, tilt: 0.05, arch: 7 }, eye: { type: "star", sx: 1.15, sy: 1.1 }, mouth: { type: "open", w: 0.95, h: 27, dy: -6 }, blush: 0.6 },
     defeated: { label: "失落", brow: { tilt: 0.32, lift: 3, arch: -2 }, eye: { cut: 0.05, drop: 5, sy: 0.85, lid: 3 }, mouth: { type: "wavy", w: 0.42, dy: 8, amp: 2.2, waves: 3, thick: 6 }, tear: true, gloom: true },
     scared: { label: "害怕", brow: { tilt: 0.5, lift: -9, arch: 2 }, eye: { type: "white", sx: 1.25, sy: 1.1, pupil: 0.33 }, mouth: { type: "wavy", w: 0.6, dy: 6, amp: 4, waves: 4 }, sweat: 1 },
@@ -180,6 +189,7 @@
     meta.eyes.forEach(function (ey, i) { drawEye(g, col, ey, i === 0 ? -1 : 1, e.eye || {}); });
     drawMouth(g, col, meta.mouth, e.mouth || {});
     var R = meta.eyes[1], L = meta.eyes[0];
+    if (e.tears) meta.eyes.forEach(function (ey, i) { tearStreak(g, ey, i === 0 ? -1 : 1); });
     if (e.tear) drop(g, L.cx - L.w * 0.1, L.cy + L.h * 0.95, 5);
     if (e.sweat) { drop(g, R.cx + R.w * 2.1, R.cy - R.h * 0.9, 6); if (e.sweat > 1) drop(g, R.cx + R.w * 2.6, R.cy + R.h * 0.1, 4.5); }
     if (e.anger) angerMark(g, R.cx + R.w * 1.9, meta.brows[1].y0 - 22, 13);
