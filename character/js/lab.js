@@ -133,7 +133,7 @@
   /* ================= 玩家 ================= */
   // 角色清單：程式建模角色＋AI 生成的 .glb 模型（放在 character/models/）
   // 有 AI 模型時只列 AI 模型；沒有模型檔時才退回程式建模角色
-  var AI = (w.MFCHAR_MODELS || []).map(function (m) { return { id: m.id, label: m.label, glb: m }; });
+  var AI = (w.MFCHAR_MODELS || []).concat(w.MFCHAR_LAB_MODELS || []).map(function (m) { return { id: m.id, label: m.label, glb: m }; });
   var CHARS = AI.length ? AI : [{ id: "boy", label: "👦 男生" }, { id: "girl", label: "👧 女生" }];
   var charIdx = Math.max(0, CHARS.findIndex(function (c) { return c.id === QS.char; }));
   var OUTFIT_KEYS = Object.keys(NS.ClayCharacterFactory.OUTFITS), outfitIdx = 0, glbCache = {};
@@ -147,6 +147,7 @@
     NS.GLBCharacterLoader.load(THREE, c.glb.url, Object.assign({ height: 1 }, c.glb, { name: c.label })).then(function (rig) {
       rig.keep = true; glbCache[c.id] = rig;
       if (c.glb.face && NS.FaceDecal) NS.FaceDecal.load(THREE, rig, c.glb.face).catch(function (e) { console.error(e); });   // 表情貼片
+      if (c.glb.props && NS.Props) NS.Props.attach(THREE, rig, c.glb.props, { base: "models/" });                         // 手持道具
       if (CHARS[charIdx] === c) player.setCharacter({ rig: rig });
       toast(c.label + " 已載入"); if (done) done();
     }, function (err) { console.error(err); toast("模型載入失敗：" + (err && err.message || err)); });

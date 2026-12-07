@@ -271,26 +271,35 @@
    */
   /** 取樣角色網格的頂點（不含腿、腳；腳本來就該踩地），快取在 mesh 上 */
   function groundSamples(THREE, troot) {
-    var mesh = null; troot.traverse(function (o) { if (o.isSkinnedMesh && (!mesh || o.geometry.attributes.position.count > mesh.geometry.attributes.position.count)) mesh = o; });
-    if (!mesh) return null;
-    if (mesh.userData.__mfGround) return mesh.userData.__mfGround;
-    var g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = g.attributes.position.count;
-    var nrm = sw.normalized ? (sw.array instanceof Uint8Array ? 1 / 255 : sw.array instanceof Uint16Array ? 1 / 65535 : 1) : 1;
-    var legSet = {}; mesh.skeleton.bones.forEach(function (b, i) { if (/(upleg|leg|foot|toe)/i.test(b.name)) legSet[i] = 1; });
-    var idx = [], step = Math.max(1, Math.floor(n / 2500));
-    for (var i = 0; i < n; i += step) {
-      var wl = 0; for (var k = 0; k < 4; k++) if (legSet[si.array[i * 4 + k]]) wl += sw.array[i * 4 + k] * nrm;
-      if (wl < 0.2) idx.push(i);
-    }
-    return (mesh.userData.__mfGround = { mesh: mesh, idx: idx });
+    var list = []; troot.traverse(function (o) { if (o.isSkinnedMesh) list.push(o); });
+    if (!list.length) return null;
+    if (troot.userData.__mfGround) return troot.userData.__mfGround;
+    var parts = [], total = 0;
+    list.forEach(function (m) { total += m.geometry.attributes.position.count; });
+    var step = Math.max(1, Math.floor(total / 2500));
+    list.forEach(function (mesh) {
+      var g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = g.attributes.position.count;
+      var nrm = sw.normalized ? (sw.array instanceof Uint8Array ? 1 / 255 : sw.array instanceof Uint16Array ? 1 / 65535 : 1) : 1;
+      var legSet = {}; mesh.skeleton.bones.forEach(function (b, i) { if (/(upleg|leg|foot|toe)/i.test(b.name)) legSet[i] = 1; });
+      var idx = [];
+      for (var i = 0; i < n; i += step) {
+        var wl = 0; for (var k = 0; k < 4; k++) if (legSet[si.array[i * 4 + k]]) wl += sw.array[i * 4 + k] * nrm;
+        if (wl < 0.2) idx.push(i);
+      }
+      parts.push({ mesh: mesh, idx: idx });
+    });
+    return (troot.userData.__mfGround = { parts: parts, idx: parts.reduce(function (a, p) { return a.concat(p.idx); }, []) });
   }
   function lowestY(THREE, troot, gs, tmp, invRoot) {
     troot.updateMatrixWorld(true); invRoot.copy(troot.matrixWorld).invert();
-    var y = Infinity, m = gs.mesh;
-    for (var j = 0; j < gs.idx.length; j++) {
-      tmp.fromBufferAttribute(m.geometry.attributes.position, gs.idx[j]); m.boneTransform(gs.idx[j], tmp);
-      tmp.applyMatrix4(m.matrixWorld).applyMatrix4(invRoot); if (tmp.y < y) y = tmp.y;
-    }
+    var y = Infinity;
+    gs.parts.forEach(function (pt) {
+      var m = pt.mesh, pa = m.geometry.attributes.position;
+      for (var j = 0; j < pt.idx.length; j++) {
+        tmp.fromBufferAttribute(pa, pt.idx[j]); m.boneTransform(pt.idx[j], tmp);
+        tmp.applyMatrix4(m.matrixWorld).applyMatrix4(invRoot); if (tmp.y < y) y = tmp.y;
+      }
+    });
     return y;
   }
   function liftAboveGround(THREE, troot, tb, vals, tHips, hv, frames, hipsParentInv) {
