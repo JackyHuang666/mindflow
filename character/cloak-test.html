@@ -14,6 +14,9 @@ input[type=range]{width:180px;vertical-align:middle}b{color:#2e6b3a}#msg{color:#
 <span id="msg">載入中…</span></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="js/core.js"></script>
+<script src="js/ClayCharacterFactory.js"></script>
+<script src="js/AnimationLibrary.js"></script>
 <script src="js/GLBCharacterLoader.js?v=2"></script>
 <script src="js/MixamoClip.js?v=17"></script>
 <script src="js/Props.js?v=27"></script>
@@ -24,7 +27,7 @@ input[type=range]{width:180px;vertical-align:middle}b{color:#2e6b3a}#msg{color:#
 <script>
 (function(){
 var NS=window.MFChar, $=function(s){return document.querySelector(s)};
-var R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(2,devicePixelRatio)); R.outputEncoding=THREE.sRGBEncoding; R.shadowMap.enabled=true; $('#v').appendChild(R.domElement);
+var R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(2,devicePixelRatio)); R.shadowMap.enabled=true; $('#v').appendChild(R.domElement);
 var S=new THREE.Scene(); S.background=new THREE.Color(0xdfeee0);
 var cam=new THREE.PerspectiveCamera(35,1,0.05,50);
 S.add(new THREE.HemisphereLight(0xffffff,0x88aa88,0.9)); var dl=new THREE.DirectionalLight(0xffffff,0.9); dl.position.set(2,4,3); dl.castShadow=true; S.add(dl);
