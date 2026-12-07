@@ -79,6 +79,23 @@
     bone.add(obj);
   }
 
+  /** 法杖保持大致直立：每幀把「跟著手轉」的方向和「角色直立」方向混合（k＝直立比例），跑跳時不會倒過來 */
+  function stabilize(THREE, obj, root, k) {
+    var q0 = obj.quaternion.clone(), hq = new THREE.Quaternion(), rq = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+    var orig = obj.updateMatrixWorld;
+    obj.userData.upright = k;
+    obj.updateMatrixWorld = function (force) {
+      var kk = obj.userData.upright;
+      if (kk > 0 && obj.parent) {
+        obj.parent.getWorldQuaternion(hq); root.getWorldQuaternion(rq);
+        qa.copy(hq).multiply(q0);                 // 跟著手
+        qb.copy(qa).slerp(rq, kk);                // 往直立靠
+        obj.quaternion.copy(hq.invert().multiply(qb));
+      }
+      return orig.call(obj, force);
+    };
+  }
+
   function attach(THREE, rig, list, opts) {
     opts = opts || {};
     var B = rig.bones, root = rig.root, props = rig.props || {};
@@ -94,6 +111,7 @@
     if (list.indexOf("staff") >= 0 && B.RightHand) {
       var st = makeStaff(THREE);
       mount(THREE, B.RightHand, st, palm("Right"), rq.clone(), rs.x);        // 直立
+      stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.8);
       props.staff = st;
     }
     if (list.indexOf("book") >= 0 && B.LeftHand) {
