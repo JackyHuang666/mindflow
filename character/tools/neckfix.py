@@ -284,3 +284,82 @@ def arm_cloth_fix(m, img, UV, ratio=0.9, wrist=0.88):
         acc=np.zeros_like(c); np.add.at(acc,E2[:,0],c[E2[:,1]]); np.add.at(acc,E2[:,1],c[E2[:,0]])
         avg=np.where(deg[:,None]>0,acc/np.maximum(deg,1)[:,None],c); c=np.where(bad[:,None],avg,c)
     return c[inv], bad[inv].astype(float), bad.sum()
+
+def collar_fix(m, img, UV, rlim=0.068, keep_front_v=None, N=None, up_thr=0.45, back_thr=-0.3, far=0.09):
+    """外套領口／肩膀上方：脖子以外（離脖子中心 > rlim）卻是皮膚色的地方，
+    依網格上最近的非皮膚顏色（外套綠、背包咖啡、內衣）補回，並用同色周圍平滑內插保留明暗。
+    keep_front_v=(下緣, 半徑, 角度) 保留胸前 V 領露出的皮膚（女生）"""
+    from collections import deque
+    H,W=img.shape[:2]; inv=m.inv; wid=m.wid; n=len(wid); Pu=m.P[wid]
+    col=img[np.clip((UV[wid,1]*H).astype(int),0,H-1),np.clip((UV[wid,0]*W).astype(int),0,W-1)].astype(float)
+    pn=m.jp['Neck']; rel=Pu-pn; y=rel@m.up
+    wH=m.Wf[wid,m.jn.index('Head')]
+    SK=np.array([199,144,113.]); skin=((col-SK)**2).sum(1)<50**2
+    s=(np.abs(y-0.01)<0.03)&skin&(wH<0.6); c=rel[s].mean(0); c-=m.up*(c@m.up)
+    r2=rel-c; hz=r2-np.outer(r2@m.up,m.up); rad=np.linalg.norm(hz,axis=1); dirf=(hz@m.fwd)/np.maximum(rad,1e-9)
+    region=(wH<0.3)&(y>-0.09)&(y<0.05)&(rad<0.2)
+    Nu=N[wid]; nup=Nu@m.up; nfw=Nu@m.fwd
+    # 領口：朝上的面（脖子底部往外攤開到肩膀上方）、脖子後方的面、離脖子較遠的肩膀，都應該是外套
+    bad=region&skin&((nup>up_thr)|((nfw<back_thr)&(rad>0.045))|(rad>far)|((rad>rlim)&(dirf<np.cos(np.radians(30)))))
+    if keep_front_v is not None:
+        yb,rv,ang=keep_front_v; bad&=~((dirf>np.cos(np.radians(ang)))&(y>yb)&(rad<rv))
+    IW=inv[m.I]; E=np.unique(np.sort(np.concatenate([IW[:,[0,1]],IW[:,[1,2]],IW[:,[2,0]]]),1),axis=0)
+    nb=[[] for _ in range(n)]
+    for a,b in E: nb[a].append(b); nb[b].append(a)
+    # 已知顏色：區域附近、不是皮膚的頂點；分成幾種布料顏色
+    near=(wH<0.3)&(y>-0.16)&(y<0.07)&(rad<0.26)
+    known=near&~skin&~bad
+    lab=-np.ones(n,int); dist=np.full(n,1e9)
+    pal=[]; 
+    PAL=np.array([[150,150,92],[105,70,45],[205,170,120],[80,55,40]],float)  # 綠外套、背包咖啡、米色內衣、深咖啡
+    kl=((col[:,None]-PAL[None])**2).sum(2).argmin(1)
+    q=deque()
+    for i in np.where(known)[0]: lab[i]=kl[i]; dist[i]=0; q.append(i)
+    while q:
+        a=q.popleft()
+        for b in nb[a]:
+            if bad[b] and lab[b]<0: lab[b]=lab[a]; dist[b]=dist[a]+1; q.append(b)
+    # 只有緊貼背帶的一兩圈才補咖啡色，其餘都是外套綠，避免外套上出現咖啡色斑
+    lab[bad&((lab==1)|(lab==3))&(dist>2)]=0
+    cc=col.copy()
+    for k in range(len(PAL)):
+        fr=bad&(lab==k)
+        if not fr.any(): continue
+        kn=known&(kl==k); node=fr|kn
+        E2=E[node[E[:,0]]&node[E[:,1]]&(lab[E[:,0]]==lab[E[:,1]]) | (node[E[:,0]]&node[E[:,1]]&(kn[E[:,0]]|kn[E[:,1]])&((kl[E[:,0]]==k)|(kl[E[:,1]]==k)))]
+        cc[fr]=np.median(col[kn],0) if kn.any() else PAL[k]
+        deg=np.zeros(n); np.add.at(deg,E2[:,0],1); np.add.at(deg,E2[:,1],1)
+        for _ in range(300):
+            acc=np.zeros_like(cc); np.add.at(acc,E2[:,0],cc[E2[:,1]]); np.add.at(acc,E2[:,1],cc[E2[:,0]])
+            avg=np.where(deg[:,None]>0,acc/np.maximum(deg,1)[:,None],cc); cc=np.where(fr[:,None],avg,cc)
+    left=bad&(lab<0); bad&=~left
+    return cc[inv], bad[inv].astype(float), bad.sum(), np.bincount(lab[bad],minlength=4)
+
+def armpit_fix(m, img, UV, R=0.11, iters=5):
+    """腋下／手臂根部的外套（平常被手臂擋住，舉手時會露出）：
+    依顏色分綠／咖啡／皮膚，網格多數決平滑，去掉外套上零星的咖啡色、皮膚色斑點（整條背帶不受影響），
+    該是綠色的地方用周圍綠色平滑內插補上"""
+    H,W=img.shape[:2]; inv=m.inv; wid=m.wid; n=len(wid); Pu=m.P[wid]
+    col=img[np.clip((UV[wid,1]*H).astype(int),0,H-1),np.clip((UV[wid,0]*W).astype(int),0,W-1)].astype(float)
+    region=np.zeros(n,bool)
+    for sd in ['Left','Right']:
+        A=m.jp[sd+'Arm']; wa=m.Wf[wid,m.jn.index(sd+'Arm')]+m.Wf[wid,m.jn.index(sd+'ForeArm')]
+        region|=(np.linalg.norm(Pu-A,axis=1)<R)&(wa<0.5)&(m.Wf[wid,m.jn.index('Head')]<0.2)
+    PAL=np.array([[150,150,92],[100,66,40],[199,144,113]],float)
+    lab0=((col[:,None]-PAL[None])**2).sum(2).argmin(1)
+    L=np.eye(3)[lab0]
+    IW=inv[m.I]; E=np.unique(np.sort(np.concatenate([IW[:,[0,1]],IW[:,[1,2]],IW[:,[2,0]]]),1),axis=0)
+    deg=np.zeros(n); np.add.at(deg,E[:,0],1); np.add.at(deg,E[:,1],1)
+    for _ in range(iters):
+        acc=L.copy(); np.add.at(acc,E[:,0],L[E[:,1]]); np.add.at(acc,E[:,1],L[E[:,0]])
+        hard=np.eye(3)[acc.argmax(1)]; L=np.where(region[:,None],hard,L)
+    lab=L.argmax(1)
+    bad=region&(lab==0)&(lab0!=0)          # 該是外套綠，卻是咖啡或皮膚色
+    known=(lab==0)&(lab0==0)
+    node=bad|known; E2=E[node[E[:,0]]&node[E[:,1]]]
+    c=col.copy(); c[bad]=PAL[0]
+    d2=np.zeros(n); np.add.at(d2,E2[:,0],1); np.add.at(d2,E2[:,1],1)
+    for _ in range(300):
+        acc=np.zeros_like(c); np.add.at(acc,E2[:,0],c[E2[:,1]]); np.add.at(acc,E2[:,1],c[E2[:,0]])
+        avg=np.where(d2[:,None]>0,acc/np.maximum(d2,1)[:,None],c); c=np.where(bad[:,None],avg,c)
+    return c[inv], bad[inv].astype(float), bad.sum()
