@@ -142,7 +142,7 @@
         f.last.copy(f.b.quaternion);
       }
     });
-    return { state: st, palm: n, dir: d, across: across };
+    return { state: st, palm: n, palmL: n.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()).invert()), dir: d, across: across };
   }
 
   /** 骨頭指向角色座標的某方向（只轉最小角度，保留原本的扭轉）；active() 為真才作用 */
@@ -159,8 +159,8 @@
     });
   }
 
-  /** 前臂沿自己的長軸轉，讓掌心朝上（托書用）；palmW＝站姿時掌心法線（世界座標） */
-  function palmUpHook(THREE, rig, fore, hand, palmW, active) {
+  /** 前臂沿自己的長軸轉，讓掌心朝向 target（角色座標）；palmW＝站姿時掌心法線（世界座標）。扭轉放在前臂，手腕才不會扭成麻花 */
+  function palmHook(THREE, rig, fore, hand, palmW, target, active) {
     fore.parent.updateMatrixWorld(true); fore.updateMatrixWorld(true);
     var nH = palmW.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()).invert());
     var pq = new THREE.Quaternion(), fq = new THREE.Quaternion(), hq = new THREE.Quaternion(), rq = new THREE.Quaternion(), r = new THREE.Quaternion();
@@ -170,7 +170,7 @@
       fore.parent.getWorldQuaternion(pq); fq.copy(pq).multiply(fore.quaternion); hq.copy(fq).multiply(hand.quaternion);
       ax.copy(hand.position).normalize().applyQuaternion(fq);
       p.copy(nH).applyQuaternion(hq); p.addScaledVector(ax, -p.dot(ax));
-      t.set(0, 1, 0).applyQuaternion(rig.root.getWorldQuaternion(rq)); t.addScaledVector(ax, -t.dot(ax));
+      t.copy(target).applyQuaternion(rig.root.getWorldQuaternion(rq)); t.addScaledVector(ax, -t.dot(ax));
       if (p.lengthSq() < 1e-8 || t.lengthSq() < 1e-8) return;
       var ang = Math.atan2(cr.crossVectors(p, t).dot(ax), p.dot(t));
       fq.premultiply(r.setFromAxisAngle(ax, ang));
@@ -180,7 +180,8 @@
 
   /** 道具保持大致直立：每幀把「跟著手轉」和「角色直立」混合（k＝直立比例） */
   function stabilize(THREE, obj, root, k, extra) {
-    var q0 = obj.quaternion.clone(), hq = new THREE.Quaternion(), rq = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+    obj.userData.q0 = obj.quaternion.clone();
+    var hq = new THREE.Quaternion(), rq = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
     var orig = obj.updateMatrixWorld;
     obj.userData.upright = k;
     obj.updateMatrixWorld = function (force) {
@@ -188,77 +189,80 @@
       if (kk > 0 && obj.parent) {
         obj.parent.getWorldQuaternion(hq); root.getWorldQuaternion(rq);
         if (extra) rq.multiply(extra);
-        qa.copy(hq).multiply(q0); qb.copy(qa).slerp(rq, kk);
+        qa.copy(hq).multiply(obj.userData.q0); qb.copy(qa).slerp(rq, kk);
         obj.quaternion.copy(hq.invert().multiply(qb));
       }
       return orig.call(obj, force);
     };
   }
 
-  /** 第一次握住時，把杖身移到彎好的手指後面、掌心前面（手指包住杖身） */
-  function centerInFist(THREE, st, F, active, root, off) {
-    var bones = [];
-    ["Index", "Middle", "Ring", "Pinky"].forEach(function (k) { (F[k] || []).forEach(function (b) { if (b) bones.push(b); }); });
-    if (!bones.length) return;
-    var orig = st.updateMatrixWorld, n = 0, done = false, c = new THREE.Vector3(), t = new THREE.Vector3(), q = new THREE.Quaternion();
-    st.updateMatrixWorld = function (force) {
-      var r = orig.call(st, force);
-      if (!done && active() && ++n > 3 && st.parent) {
-        c.set(0, 0, 0); bones.forEach(function (b) { c.add(b.getWorldPosition(t)); }); c.multiplyScalar(1 / bones.length);
-        var sp = st.getWorldPosition(new THREE.Vector3()), ax = new THREE.Vector3(0, 1, 0).applyQuaternion(st.getWorldQuaternion(q));
-        c.add(off.clone().applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(root.getWorldScale(t).x));   // 手指圈中心往掌心、往身體偏一點
-        var d = c.sub(sp); d.addScaledVector(ax, -d.dot(ax));
-        st.position.copy(st.parent.worldToLocal(sp.add(d)));
-        done = true; r = orig.call(st, true);
-      }
+  /** 第一次在拿道具姿勢下畫出來時（手臂、手指都到位後）跑一次 fn，算道具的對齊 */
+  function onFirstHold(obj, active, fn) {
+    var orig = obj.updateMatrixWorld, n = 0, done = false;
+    obj.updateMatrixWorld = function (force) {
+      var r = orig.call(obj, force);
+      if (!done && active() && ++n > 3 && obj.parent) { done = true; fn(); r = orig.call(obj, true); }
       return r;
     };
   }
 
+  /** 把物件放到世界座標的位置／方向（掛在原本的骨頭下） */
+  function setWorld(THREE, obj, pos, quat) {
+    var pq = obj.parent.getWorldQuaternion(new THREE.Quaternion());
+    obj.position.copy(obj.parent.worldToLocal(pos.clone()));
+    obj.quaternion.copy(pq.invert().multiply(quat));
+    if (obj.userData.q0) obj.userData.q0.copy(obj.quaternion);
+  }
+
   /**
-   * 書本對齊（Anchor＝抱書手的 Hand 骨頭，掛上後跟著手走）：第一次抱書時，在角色座標下
-   *  - 書底貼在掌心上緣、書脊朝外（角色外側），書往身體中線延伸，手在書的內下角扶住
-   *  - 讀出蒙皮後的身體表面（排除手臂／手的頂點），把書背貼在胸腹前緣外 4mm，不穿進胸口或披風
+   * 法杖對齊（Socket＝握杖手的 Hand 骨頭）：拳心＝中指根部往掌心內 1.8cm，
+   * 杖身直立、極微往外傾，從拳心穿過 → 掌心貼杖、四指從前面包住、拇指扣在上面
    */
-  function fitBook(THREE, bk, rig, hand, F, side, active) {
-    var root = rig.root, orig = bk.updateMatrixWorld, n = 0, done = false;
-    var meshes = []; root.traverse(function (o) { if (o.isSkinnedMesh) meshes.push(o); });
-    bk.updateMatrixWorld = function (force) {
-      var r = orig.call(bk, force);
-      if (done || !active() || ++n <= 3 || !bk.parent) return r;
-      done = true;
-      var inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), sc = root.getWorldScale(new THREE.Vector3()).x;
-      var toR = function (v) { return v.applyMatrix4(inv).multiplyScalar(sc); };          // 世界 → 角色座標（公尺）
-      var box = bk.children[0]; box.geometry.computeBoundingBox();
-      var bb = box.geometry.boundingBox, lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = lo.clone().multiplyScalar(-1);
-      for (var i = 0; i < 8; i++) {
-        var v = toR(new THREE.Vector3(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(box.matrixWorld));
-        lo.min(v); hi.max(v);
+  function placeStaff(THREE, st, root, hand, F, fist, s) {
+    var rq = root.getWorldQuaternion(new THREE.Quaternion()), sc = root.getWorldScale(new THREE.Vector3()).x;
+    var hq = hand.getWorldQuaternion(new THREE.Quaternion());
+    var palm = fist ? fist.palmL.clone().applyQuaternion(hq) : new THREE.Vector3();
+    var c = F.Middle[0].getWorldPosition(new THREE.Vector3()).lerp(F.Middle[1].getWorldPosition(new THREE.Vector3()), 0.25).addScaledVector(palm, 0.018 * sc);
+    var tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s * 0.05);
+    setWorld(THREE, st, c, rq.clone().multiply(tilt));
+  }
+
+  /**
+   * 書本對齊（Socket＝抱書手的 Hand 骨頭）：書立在掌心上、封面朝外前方、書口朝前、書背朝後，
+   * 上緣往胸口靠；手在書下緣靠前的位置托住。最後讀身體表面，書背若碰到腰／胸就往外推到離 4mm
+   */
+  function placeBook(THREE, bk, rig, hand, F, fist, s) {
+    var root = rig.root, rq = root.getWorldQuaternion(new THREE.Quaternion()), sc = root.getWorldScale(new THREE.Vector3()).x;
+    var V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
+    var hq = hand.getWorldQuaternion(new THREE.Quaternion());
+    var palm = fist ? fist.palmL.clone().applyQuaternion(hq) : V(0, 1, 0).applyQuaternion(rq);
+    var P = F.Middle[0].getWorldPosition(new THREE.Vector3()).lerp(hand.getWorldPosition(new THREE.Vector3()), 0.35).addScaledVector(palm, 0.012 * sc);
+    var q = rq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), s * 0.3))     // 上緣往身體中線靠
+      .multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), s * 1.15));                    // 封面朝外前方、書口朝前
+    var box = bk.children[0], Wd = box.geometry.parameters.width, Hd = box.geometry.parameters.height;
+    var pos = P.clone().sub(V(0.62 * Wd, -Hd / 2, 0).applyQuaternion(q).multiplyScalar(sc));   // 手在書下緣、靠前 38% 的地方
+    setWorld(THREE, bk, pos, q);
+    bk.updateMatrixWorld(true);
+    // 防穿模：書範圍內的身體頂點（不含手臂／手），算它們在封面法線方向超過書背多少
+    var cn = V(0, 0, 1).applyQuaternion(q), back = box.localToWorld(V(0, 0, -box.geometry.parameters.depth / 2));
+    var ax = V(1, 0, 0).applyQuaternion(q), ay = V(0, 1, 0).applyQuaternion(q), ctr = box.localToWorld(V(0, 0, 0));
+    var push = 0, v = new THREE.Vector3(), meshes = [];
+    root.traverse(function (o) { if (o.isSkinnedMesh) meshes.push(o); });
+    meshes.forEach(function (m) {
+      var g = m.geometry, Pa = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, bones = m.skeleton.bones;
+      for (var k = 0; k < Pa.count; k++) {
+        var ws = [SW.getX(k), SW.getY(k), SW.getZ(k), SW.getW(k)], is = [SI.getX(k), SI.getY(k), SI.getZ(k), SI.getW(k)], bi = is[0], bw = ws[0];
+        for (var j = 1; j < 4; j++) if (ws[j] > bw) { bw = ws[j]; bi = is[j]; }
+        if (/Arm|Hand|Shoulder/.test(bones[bi].name)) continue;
+        v.fromBufferAttribute(Pa, k); m.boneTransform(k, v); v.applyMatrix4(m.matrixWorld);
+        var d = v.clone().sub(ctr);
+        if (Math.abs(d.dot(ax)) > Wd * sc / 2 || Math.abs(d.dot(ay)) > Hd * sc / 2) continue;
+        var dep = v.clone().sub(back).dot(cn);                          // >0：身體在書背外側（穿進書裡）
+        if (dep > -0.004 * sc && dep < 0.08 * sc) push = Math.max(push, dep + 0.004 * sc);
       }
-      var W = hi.x - lo.x;
-      var hp = toR(hand.getWorldPosition(new THREE.Vector3())), kn = toR(F.Middle[0].getWorldPosition(new THREE.Vector3()));
-      var s = side === "Left" ? 1 : -1;                                                       // +1＝角色左側
-      // 手在書的內下角（靠身體中線那一角），書往外側延伸，書脊在外側
-      var dx = s < 0 ? (kn.x + 0.015) - hi.x : (kn.x - 0.015) - lo.x;
-      var dy = (Math.max(kn.y, hp.y) + 0.004) - lo.y;                                         // 書底貼掌心上緣
-      // 身體前緣：書覆蓋範圍內、非手臂的蒙皮頂點，取最前面的 z
-      var front = -1e9, v = new THREE.Vector3(), x0 = lo.x + dx - 0.01, x1 = hi.x + dx + 0.01, y0 = lo.y + dy, y1 = hi.y + dy;
-      meshes.forEach(function (m) {
-        var g = m.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, bones = m.skeleton.bones;
-        for (var k = 0; k < P.count; k++) {
-          var ws = [SW.getX(k), SW.getY(k), SW.getZ(k), SW.getW(k)], is = [SI.getX(k), SI.getY(k), SI.getZ(k), SI.getW(k)], bi = is[0], bw = ws[0];
-          for (var j = 1; j < 4; j++) if (ws[j] > bw) { bw = ws[j]; bi = is[j]; }
-          if (/Arm|Hand|Shoulder/.test(bones[bi].name)) continue;
-          v.fromBufferAttribute(P, k); m.boneTransform(k, v); toR(v.applyMatrix4(m.matrixWorld));
-          if (v.x > x0 && v.x < x1 && v.y > y0 && v.y < y1 && v.z > front) front = v.z;
-        }
-      });
-      var dz = front > -1e8 ? front + 0.004 - lo.z : 0;
-      var w = bk.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(dx, dy, dz).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())));
-      bk.position.copy(bk.parent.worldToLocal(w));
-      bk.userData.fit = { dx: dx, dy: dy, dz: dz, bodyFront: front };
-      return orig.call(bk, true);
-    };
+    });
+    if (push > 0) { pos.addScaledVector(cn, push); setWorld(THREE, bk, pos, q); }
+    bk.userData.fit = { push: push / sc };
   }
 
   function attach(THREE, rig, list, opts) {
@@ -275,40 +279,39 @@
     var ss = SS === "Left" ? 1 : -1, bs = -ss;                       // +1＝角色左側（+X）
     var hasS = list.indexOf("staff") >= 0 && B[SS + "Hand"], hasB = list.indexOf("book") >= 0 && B[BS + "Hand"];
     var fS = hasS ? makeFist(THREE, rig, SS, 1, true) : null;          // 握拳要在站姿下算彎曲軸；握杖的手拇指扣住
-    var fB = hasB ? makeFist(THREE, rig, BS, 0.55) : null;             // 抱書的手：手指自然微曲、包住書角
+    var fB = hasB ? makeFist(THREE, rig, BS, 0.75) : null;             // 抱書的手：手指彎起來包住書的下緣
     var holding = function () { return props.hold && (!props.holdFn || props.holdFn()); };
-    if (hasS && B[SS + "Arm"]) {        // 握杖：上臂微往外前、手肘微彎，前臂斜向前上，拳頭在腰胸高度
+    var U = V(0, 1, 0);
+    if (hasS && B[SS + "Arm"]) {
+      // 握杖（參考圖）：上臂微往外前、手肘微彎；前臂斜向前上；前臂扭轉讓掌心朝身體中線；
+      // 手腕再往下折一點讓手指朝前 → 拳頭的「指圈」變成直立，直立的杖身剛好從掌心與五指之間穿過
+      if (fS) palmHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], fS.palm, V(-ss, 0, -0.15), holding);
       aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], V(ss * 0.2, -0.95, 0.22), holding);
       aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], V(ss * 0.05, 0.55, 0.83), holding);
+      var FSm = fingerBones(root, SS).Middle;
+      if (FSm && FSm[0]) aimHook(THREE, rig, B[SS + "Hand"], FSm[0], V(-ss * 0.15, 0.05, 1), holding);
     }
-    if (hasB && B[BS + "Arm"]) {        // 抱書：上臂貼身、手肘往前彎，前臂斜橫在胸腹前往身體中線
-      if (fB) palmUpHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], fB.palm, holding);   // 先裝＝在瞄準之後才執行
-      aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.12, -0.95, 0.28), holding);
-      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.86, 0.1, 0.5), holding);
+    if (hasB && B[BS + "Arm"]) {
+      // 抱書（參考圖）：上臂貼著身體側邊下垂、手肘彎；前臂往前稍往內、略往下，手在右腰前；
+      // 前臂扭轉讓掌心朝上偏內，書立在掌心、夾在前臂內側與腰側之間
+      if (fB) palmHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], fB.palm, V(-bs * 0.45, 1, 0), holding);
+      aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.1, -0.98, -0.05), holding);
+      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.3, -0.12, 0.95), holding);
     }
     root.updateMatrixWorld(true);
     if (hasS) {
       var FS = fingerBones(root, SS);
-      var c = wp(FS.Middle[0]).lerp(wp(FS.Middle[1]), 0.3);
-      if (fS) c.addScaledVector(fS.palm, 0.017 * rs.x);
       var st = makeStaff(THREE);
-      mount(THREE, B[SS + "Hand"], st, c, rq.clone(), rs.x);
-      stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.75);
-      centerInFist(THREE, st, FS, holding, root, V(-ss * 0.008, 0, -0.014));
+      mount(THREE, B[SS + "Hand"], st, wp(B[SS + "Hand"]), rq.clone(), rs.x);
+      stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.85);
+      onFirstHold(st, holding, function () { placeStaff(THREE, st, root, B[SS + "Hand"], FS, fS, ss); });
       props.staff = st; props.fistStaff = fS && fS.state;
     }
     if (hasB) {
       var FB = fingerBones(root, BS);
       var bk = makeBook(THREE, opts.base);
-      // 書立著、封面朝前並稍微朝抱書那一側；書背在手的外側，書往身體中線延伸
-      var yaw = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bs * 0.12);
-      var q = rq.clone().multiply(yaw);
-      var p = wp(FB.Middle[0]).lerp(wp(B[BS + "Hand"]), 0.4);
-      if (fB) p.addScaledVector(fB.palm, 0.012 * rs.x);
-      p.add(V(0, 0.025, 0.018).applyQuaternion(rq).multiplyScalar(rs.x)).add(V(bs > 0 ? -0.07 : -0.03, 0, 0).applyQuaternion(q).multiplyScalar(rs.x));
-      mount(THREE, B[BS + "Hand"], bk, p, q, rs.x);
-      stabilize(THREE, bk, root, 0.6, yaw);
-      fitBook(THREE, bk, rig, B[BS + "Hand"], FB, BS, holding);
+      mount(THREE, B[BS + "Hand"], bk, wp(B[BS + "Hand"]), rq.clone(), rs.x);
+      onFirstHold(bk, holding, function () { placeBook(THREE, bk, rig, B[BS + "Hand"], FB, fB, bs); });
       props.book = bk; props.fistBook = fB && fB.state;
     }
     props.glow = function (k) { if (props.staff) props.staff.userData.crystal.emissiveIntensity = 0.55 * (k == null ? 1 : k); };
