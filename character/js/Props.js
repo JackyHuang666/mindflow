@@ -217,14 +217,15 @@
   }
 
   /**
-   * 法杖對齊（Socket＝握杖手的 Hand 骨頭）：拳心＝中指根部往掌心內 1.8cm，
+   * 法杖對齊（Socket＝握杖手的 Hand 骨頭）：拳心＝中指根部與彎回的指尖之間，
    * 杖身直立、極微往外傾，從拳心穿過 → 掌心貼杖、四指從前面包住、拇指扣在上面
    */
   function placeStaff(THREE, st, root, hand, F, fist, s) {
     var rq = root.getWorldQuaternion(new THREE.Quaternion()), sc = root.getWorldScale(new THREE.Vector3()).x;
     var hq = hand.getWorldQuaternion(new THREE.Quaternion());
     var palm = fist ? fist.palmL.clone().applyQuaternion(hq) : new THREE.Vector3();
-    var c = F.Middle[0].getWorldPosition(new THREE.Vector3()).lerp(F.Middle[1].getWorldPosition(new THREE.Vector3()), 0.25).addScaledVector(palm, 0.018 * sc);
+    var tipB = F.Middle[2] || F.Middle[1];                                   // 拳心＝中指根部與彎回來的指尖中間（杖夾在掌心與四指之間）
+    var c = F.Middle[0].getWorldPosition(new THREE.Vector3()).lerp(tipB.getWorldPosition(new THREE.Vector3()), 0.5).addScaledVector(palm, 0.004 * sc);
     var tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s * 0.05);
     setWorld(THREE, st, c, rq.clone().multiply(tilt));
   }
