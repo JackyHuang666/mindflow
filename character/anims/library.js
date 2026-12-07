@@ -89,9 +89,10 @@ window.MFCHAR_ANIMS = [
   /* ---- 休閒與靜心 ---- */
   { id: "sit", label: "坐下", cat: "relax", search: "Sitting Idle", src: "Sitting", file: "anims/mixamo/sit.fbx", note: "從站姿坐下，結尾是坐姿（正式使用要搭配椅子位置）" },
   { id: "meditate", label: "打坐冥想", cat: "relax", search: "Meditation／Praying", loop: true },
-  { id: "stretch", label: "伸展", cat: "relax", search: "Stretching" },
+  { id: "stretch", label: "手臂伸展", cat: "relax", search: "Arm Stretching", src: "Arm Stretching", file: "anims/mixamo/stretch.fbx" },
+  { id: "neckStretch", label: "頸部伸展", cat: "relax", search: "Neck Stretching", src: "Neck Stretching", file: "anims/mixamo/neckStretch.fbx" },
   { id: "yoga", label: "瑜伽", cat: "relax", search: "Yoga" },
-  { id: "lie", label: "躺著休息", cat: "relax", search: "Laying Idle", loop: true },
+  { id: "lie", label: "躺著休息", cat: "relax", search: "Laying Idle", src: "Laying Idle", file: "anims/mixamo/lie.fbx", loop: true },
   { id: "dance", label: "跳舞", cat: "relax", search: "Dancing", loop: true },
   /* ---- 技能姿態 ---- */
   { id: "roll", label: "翻滾閃避", cat: "skill", search: "Sprinting Forward Roll", src: "Sprinting Forward Roll", file: "anims/mixamo/roll.fbx" },
@@ -102,5 +103,5 @@ window.MFCHAR_ANIMS = [
   { id: "cast", label: "施法", cat: "skill", search: "Magic Spell／Spell Casting" },
   { id: "powerUp", label: "蓄力", cat: "skill", search: "Power Up" },
   { id: "swing", label: "揮棒", cat: "skill", search: "Baseball Hit" },
-  { id: "victory", label: "勝利姿勢", cat: "skill", search: "Victory" }
+  { id: "victory", label: "勝利姿勢", cat: "skill", search: "Victory", src: "Victory", file: "anims/mixamo/victory.fbx" }
 ];
