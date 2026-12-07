@@ -4,7 +4,7 @@
 (function (w) {
   "use strict";
   var NS = w.MFChar = w.MFChar || {};
-  function attach(THREE, rig, url, getState) {
+  function attach(THREE, rig, url, getState, opt) {
     return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       var bin = atob(j.w), arr = new Float32Array(j.n);
       for (var i = 0; i < j.n; i++) arr[i] = bin.charCodeAt(i) / 255;
@@ -14,7 +14,7 @@
       (rig.meshes || []).forEach(function (mesh) {
         var g = mesh.geometry; if (!g || !g.attributes.position || g.attributes.position.count !== j.n) return;
         g.setAttribute("flut", new THREE.BufferAttribute(arr, 1)); g.setAttribute("ctint", new THREE.BufferAttribute(tint, 1));
-        var u = { uFl: { value: 0 }, uT: { value: 0 }, uAng: { value: 0.785 }, uWave: { value: 1 }, uGreen: { value: new THREE.Color().fromArray(j.green || [0.12, 0.25, 0.12]).convertSRGBToLinear() }, uPiv: { value: new THREE.Vector2(j.pivot ? j.pivot[0] : 0, j.pivot ? j.pivot[1] : 0.56) } }; us.push(u);
+        var u = { uFl: { value: 0 }, uT: { value: 0 }, uAng: { value: 0.785 }, uWave: { value: 1 }, uGreen: { value: new THREE.Color().fromArray((opt && opt.color) || j.green || [0.12, 0.25, 0.12]).convertSRGBToLinear() }, uPiv: { value: new THREE.Vector2(j.pivot ? j.pivot[0] : 0, j.pivot ? j.pivot[1] : 0.56) } }; us.push(u);
         (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(function (m) {
           m.onBeforeCompile = function (sh) {
             sh.uniforms.uFl = u.uFl; sh.uniforms.uT = u.uT; sh.uniforms.uPiv = u.uPiv; sh.uniforms.uAng = u.uAng; sh.uniforms.uWave = u.uWave; sh.uniforms.uGreen = u.uGreen;

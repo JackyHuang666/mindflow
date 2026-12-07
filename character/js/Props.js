@@ -15,10 +15,13 @@
   }
 
   /** 法杖：原點在握把（手掌）位置，往上 +Y。總長約 0.9（角色身高 1） */
-  function makeStaff(THREE) {
+  /* 元素造型（opts.style）：metal 金屬色、crystal/glow 水晶色、shape: "hex"（六角水晶）｜"drop"（水滴）、
+     extra: "wings"（風：翅膀）｜"star"（火：星形框）、book 書背色、cover 封面圖 */
+  function makeStaff(THREE, S) {
+    S = S || {};
     var g = new THREE.Group(); g.name = "Prop_staff";
-    var wood = std(THREE, 0x7a4b2a, { roughness: 0.8 }), wrap = std(THREE, 0xa86a3c, { roughness: 0.85 });
-    var gold = std(THREE, 0xd9a93f, { roughness: 0.35, metalness: 0.55 });
+    var wood = std(THREE, 0x7a4b2a, { roughness: 0.8 }), wrap = std(THREE, S.wrap || 0xa86a3c, { roughness: 0.85 });
+    var gold = std(THREE, S.metal || 0xd9a93f, { roughness: 0.35, metalness: 0.55 });
     var bottom = -0.12, top = 0.2;                                  // 短杖：全長約為原本一半，握把在下段
     // 杖身：下細上粗、微微不規則的木頭
     var pts = [], n = 14;
@@ -37,30 +40,59 @@
     });
     // 金球
     var ball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 12), gold); ball.position.y = top + 0.015; g.add(ball);
-    // 金色爪托（5 根彎爪抱住水晶）
-    for (var c = 0; c < 5; c++) {
-      var a = c / 5 * Math.PI * 2;
-      var curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(Math.cos(a) * 0.012, top + 0.03, Math.sin(a) * 0.012),
-        new THREE.Vector3(Math.cos(a) * 0.04, top + 0.06, Math.sin(a) * 0.04), new THREE.Vector3(Math.cos(a) * 0.022, top + 0.11, Math.sin(a) * 0.022));
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.0035, 5, false), gold));
+    var cm = new THREE.MeshStandardMaterial({ color: lin(THREE, S.crystal || 0x1f9e55), emissive: lin(THREE, S.glow || 0x23d06a), emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 });
+    if (S.shape === "drop") {
+      // 水滴水晶：下圓上尖，底下一圈金屬托
+      var dp = [], m = 16;
+      for (var d = 0; d <= m; d++) { var tt = d / m, r = tt < 0.45 ? Math.sin(tt / 0.45 * Math.PI / 2) * 0.03 : 0.03 * Math.pow(1 - (tt - 0.45) / 0.55, 1.4); dp.push(new THREE.Vector2(Math.max(r, 0.0005), tt * 0.12)); }
+      var drop = new THREE.Mesh(new THREE.LatheGeometry(dp, 16), cm); drop.position.y = top + 0.03; g.add(drop);
+      var cup = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.004, 6, 16), gold); cup.rotation.x = Math.PI / 2; cup.position.y = top + 0.035; g.add(cup);
+    } else {
+      // 金色爪托（5 根彎爪抱住水晶）＋拉長的六角水晶
+      for (var c = 0; c < 5; c++) {
+        var a = c / 5 * Math.PI * 2;
+        var curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(Math.cos(a) * 0.012, top + 0.03, Math.sin(a) * 0.012),
+          new THREE.Vector3(Math.cos(a) * 0.04, top + 0.06, Math.sin(a) * 0.04), new THREE.Vector3(Math.cos(a) * 0.022, top + 0.11, Math.sin(a) * 0.022));
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.0035, 5, false), gold));
+      }
+      var body = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.07, 6), cm); body.position.y = top + 0.085;
+      var tip = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.05, 6), cm); tip.position.y = top + 0.145;
+      var bot = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.03, 6), cm); bot.rotation.x = Math.PI; bot.position.y = top + 0.035;
+      g.add(body, tip, bot);
     }
-    // 綠水晶：拉長的六角水晶，會發光
-    var cm = new THREE.MeshStandardMaterial({ color: lin(THREE, 0x1f9e55), emissive: lin(THREE, 0x23d06a), emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 });
-    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.07, 6), cm); body.position.y = top + 0.085;
-    var tip = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.05, 6), cm); tip.position.y = top + 0.145;
-    var bot = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.03, 6), cm); bot.rotation.x = Math.PI; bot.position.y = top + 0.035;
-    g.add(body, tip, bot);
+    if (S.extra === "wings") {
+      // 風：水晶兩側一對發光的小翅膀（三片羽毛）
+      var wm = new THREE.MeshStandardMaterial({ color: lin(THREE, S.crystal || 0xbfefff), emissive: lin(THREE, S.glow || 0x9fe8ff), emissiveIntensity: 0.6, roughness: 0.3, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+      [-1, 1].forEach(function (sd) {
+        for (var f = 0; f < 3; f++) {
+          var fe = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), wm);
+          fe.scale.set(0.034 - f * 0.006, 0.011, 0.004);
+          fe.position.set(sd * (0.034 - f * 0.002), top + 0.1 - f * 0.014, 0);
+          fe.rotation.z = sd * (0.55 - f * 0.3); g.add(fe);
+        }
+      });
+    }
+    if (S.extra === "star") {
+      // 火：水晶外一圈四角星形金框
+      var sp = new THREE.Shape(), R1 = 0.06, R2 = 0.03;
+      for (var q = 0; q < 8; q++) { var an = q / 8 * Math.PI * 2 + Math.PI / 2, rr = q % 2 ? R2 : R1; sp[q ? "lineTo" : "moveTo"](Math.cos(an) * rr, Math.sin(an) * rr); }
+      var hole = new THREE.Path(); hole.absarc(0, 0, 0.036, 0, Math.PI * 2, true); sp.holes.push(hole);
+      var star = new THREE.Mesh(new THREE.ExtrudeGeometry(sp, { depth: 0.008, bevelEnabled: false }), gold);
+      star.position.set(0, top + 0.09, -0.004); g.add(star);
+      var star2 = star.clone(); star2.rotation.y = Math.PI / 2; star2.position.set(-0.004, top + 0.09, 0); g.add(star2);
+    }
     g.userData.crystal = cm;
     return g;
   }
 
   /** 魔法書：原點在書背中間，書立著，封面朝 +Z */
-  function makeBook(THREE, base) {
+  function makeBook(THREE, base, S) {
+    S = S || {};
     var g = new THREE.Group(); g.name = "Prop_book";
     var W = 0.1, H = 0.14, D = 0.03;
-    var green = std(THREE, 0x2f7d3e, { roughness: 0.7 }), pages = std(THREE, 0xf1e6c8, { roughness: 0.9 });
+    var green = std(THREE, S.book || 0x2f7d3e, { roughness: 0.7 }), pages = std(THREE, 0xf1e6c8, { roughness: 0.9 });
     var cover = std(THREE, 0xffffff, { roughness: 0.6 });
-    var tex = new THREE.TextureLoader().load((base || "models/") + "prop_book_cover.jpg?v=1");
+    var tex = new THREE.TextureLoader().load((base || "models/") + (S.cover || "prop_book_cover.jpg?v=1"));
     if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
     cover.map = tex;
     // 材質順序：+x（書口）、-x（書背）、+y、-y（書頁上下緣）、+z（封面）、-z（封底）
@@ -316,7 +348,7 @@
     root.updateMatrixWorld(true);
     if (hasS) {
       var FS = fingerBones(root, SS);
-      var st = makeStaff(THREE);
+      var st = makeStaff(THREE, opts.style);
       mount(THREE, B[SS + "Hand"], st, wp(B[SS + "Hand"]), rq.clone(), rs.x);
       stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.85);
       onFirstHold(st, holding, function () { placeStaff(THREE, st, root, B[SS + "Hand"], FS, fS, ss); });
@@ -324,7 +356,7 @@
     }
     if (hasB) {
       var FB = fingerBones(root, BS);
-      var bk = makeBook(THREE, opts.base);
+      var bk = makeBook(THREE, opts.base, opts.style);
       mount(THREE, B[BS + "Hand"], bk, wp(B[BS + "Hand"]), rq.clone(), rs.x);
       onFirstHold(bk, holding, function () { placeBook(THREE, bk, rig, B[BS + "Hand"], FB, fB, bs); });
       props.book = bk; props.fistBook = fB && fB.state;

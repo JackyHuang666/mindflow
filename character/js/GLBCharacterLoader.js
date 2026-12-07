@@ -154,6 +154,13 @@
       }
     });
 
+    // 換貼圖（同一個模型的不同配色造型，例如水／火／風／光元素導師共用地元素導師的模型）
+    if (opts.tex) {
+      var ntex = new THREE.TextureLoader().load(opts.tex);
+      ntex.flipY = false; if (THREE.sRGBEncoding) ntex.encoding = THREE.sRGBEncoding; ntex.anisotropy = 4;
+      meshes.forEach(function (o) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m && m.map) { m.map = ntex; m.needsUpdate = true; } }); });
+    }
+
     // 站姿紀錄：local 站姿、相對角色根節點的世界站姿（動作換算用）
     var rest = {}, names = [];
     var rootQ = new THREE.Quaternion(); root.getWorldQuaternion(rootQ); var rootQi = rootQ.clone().invert();

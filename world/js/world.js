@@ -186,7 +186,7 @@
   // 造型角色（地元素導師…）：從學院開啟時只列出玩家已購買的（網址 own=earth-boy,earth-girl），直接開網址（測試）則全部列出
   var OWN = EMBED ? String(QS.get("own") || "").split(",").filter(Boolean) : null;
   var AI = (window.MFCHAR_MODELS || []).concat((window.MFCHAR_LAB_MODELS || []).filter(function (m) { return !OWN || OWN.indexOf(m.id) >= 0; }))
-    .map(function (m) { return Object.assign({}, m, { url: BASE + m.url, face: m.face }); });
+    .map(function (m) { return Object.assign({}, m, { url: BASE + m.url, face: m.face, tex: m.tex && BASE + m.tex }); });
   var WSK = window.MFWorldSkills ? MFWorldSkills.init({ THREE: THREE, player: player, input: input, toast: function (t) { toast(t); }, base: BASE }) : null;
   var charIdx = Math.max(0, AI.findIndex(function (m) { return m.id === QS.get("char"); }));
   var rigCache = {};

@@ -6,7 +6,7 @@ button{font:inherit;border:1px solid #9b9;border-radius:8px;background:#fff;padd
 input[type=range]{width:180px;vertical-align:middle}b{color:#2e6b3a}#msg{color:#666;font-size:12px}</style></head><body>
 <div id="v"></div>
 <div id="ui"><b>斗篷飄動模擬</b><br>
-角色 <button data-g="earth-boy" class="on">男</button><button data-g="earth-girl">女</button><br>
+角色 <span id="chars"></span><br>
 動作 <button data-a="run" class="on">跑步</button><button data-a="walk">走路</button><button data-a="idle">待機</button><br>
 視角 <button data-c="side" class="on">側面</button><button data-c="back">背後</button><button data-c="q">斜後</button><button data-c="front">正面</button><br>
 飄動角度 <input id="ang" type="range" min="0" max="80" value="45"> <span id="av">45</span>°<br>
@@ -17,13 +17,13 @@ input[type=range]{width:180px;vertical-align:middle}b{color:#2e6b3a}#msg{color:#
 <script src="js/core.js"></script>
 <script src="js/ClayCharacterFactory.js"></script>
 <script src="js/AnimationLibrary.js"></script>
-<script src="js/GLBCharacterLoader.js?v=2"></script>
+<script src="js/GLBCharacterLoader.js?v=3"></script>
 <script src="js/MixamoClip.js?v=17"></script>
-<script src="js/Props.js?v=27"></script>
+<script src="js/Props.js?v=28"></script>
 <script src="js/FaceDecal.js?v=7"></script>
-<script src="js/Cloak.js?v=8"></script>
+<script src="js/Cloak.js?v=9"></script>
 <script src="anims/library.js?v=27"></script>
-<script src="models/models.js?v=39"></script>
+<script src="models/models.js?v=40"></script>
 <script>
 (function(){
 var NS=window.MFChar, $=function(s){return document.querySelector(s)};
@@ -45,8 +45,8 @@ function loadRig(id){
   if(rigs[id]) return Promise.resolve(rigs[id]); var m=M[id];
   return NS.GLBCharacterLoader.load(THREE,m.url,Object.assign({height:1},m)).then(function(rig){
     if(m.face&&NS.FaceDecal) NS.FaceDecal.load(THREE,rig,m.face).catch(console.error);
-    if(m.props&&NS.Props){ var pr=NS.Props.attach(THREE,rig,m.props,{base:'models/'}); pr.holdFn=function(){return true;}; }
-    if(m.cloak&&NS.Cloak) NS.Cloak.attach(THREE,rig,m.cloak,state).catch(console.error);
+    if(m.props&&NS.Props){ var pr=NS.Props.attach(THREE,rig,m.props,{base:'models/',style:m.style}); pr.holdFn=function(){return true;}; }
+    if(m.cloak&&NS.Cloak) NS.Cloak.attach(THREE,rig,m.cloak,state,{color:m.cloakColor}).catch(console.error);
     rig.__m=m; rigs[id]=rig; return rig; });
 }
 function play(){
@@ -60,6 +60,7 @@ function play(){
   },function(err){$('#msg').textContent='動作載入失敗：'+err;});
 }
 function setChar(id){ $('#msg').textContent='載入中…'; loadRig(id).then(function(rig){ if(cur) S.remove(cur.root); cur=rig; S.add(rig.root); play(); }); }
+$('#chars').innerHTML=(window.MFCHAR_LAB_MODELS||[]).map(function(m,i){return '<button data-g="'+m.id+'"'+(i?'':' class="on"')+'>'+m.label.replace(/^\S+\s/,'').replace('元素導師','')+'</button>';}).join('');
 document.querySelectorAll('#ui button').forEach(function(b){ b.onclick=function(){
   var k=b.dataset.g?'g':b.dataset.a?'a':'c'; document.querySelectorAll('[data-'+k+']').forEach(function(x){x.classList.toggle('on',x===b);});
   if(k==='g') setChar(b.dataset.g); if(k==='a'){act=b.dataset.a;play();} if(k==='c') view=b.dataset.c; };});
