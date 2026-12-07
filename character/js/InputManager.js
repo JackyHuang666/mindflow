@@ -4,7 +4,7 @@
  * 所以電腦與手機共用同一套角色動畫、狀態管理與互動系統。
  *
  *   電腦：↑/W 前、↓/S 後、←/A 左、→/D 右、Shift 按住衝刺、Space 跳躍、E 抓取／放下（＋自訂按鍵）
- *   手機／平板：左手搖桿、右手技能鈕；右半邊空白處拖曳可轉動鏡頭
+ *   手機／平板：左手搖桿（推到底自動跑步）、右手技能鈕；右半邊空白處拖曳可轉動鏡頭
  *
  * 每幀：var s = input.sample();  →  { moveX, moveY, mag, sprint, actions: ['jump', ...], cameraDelta, source }
  */
@@ -110,7 +110,7 @@
     }
     var out = {
       moveX: x, moveY: y, mag: mag,
-      sprint: !!this.keys.sprint || this.actions.isHeld("sprint"),
+      sprint: !!this.keys.sprint || this.actions.isHeld("sprint") || !!(j.active && j.run && j.mag > 0),   // 搖桿推到底＝跑步
       joystickActive: j.active,
       actions: this.queue.splice(0),
       cameraDelta: this.camDelta,

@@ -1,9 +1,11 @@
 /*!
  * VirtualJoystick — 左手虛擬方向搖桿
- * - 平常停在螢幕左下角；手指按在左半邊任何位置，搖桿會移到手指下方（浮動式，拇指不必找準位置）。
- * - 360 度自由方向、斜向移動、類比力道（推越遠走越快）、中央死區。
+ * - 平常停在螢幕左下角（半透明底座，玩家知道手指放哪裡）；手指按在「左下觸發區」任何位置，搖桿會移到手指下方。
+ *   觸發區：橫式＝左邊 42% 寬 × 下方 65% 高；直式＝左邊 50% 寬 × 下方 55% 高（上方的玩家卡、地圖不會誤觸）。
+ * - 手指拖出搖桿外圈時，底座會跟著手指走（大拇指慢慢偏移也不會「推不動」）。
+ * - 360 度自由方向、類比力道、中央死區 14%；推到 90% 以上自動變成跑步（value.run），不用另外按衝刺。
  * - 放開後數值立刻歸零（角色停止），搖桿頭以彈簧動畫回彈到中心。
- * 輸出 value = { x: -1..1（右為正）, y: -1..1（上＝向前為正）, mag: 0..1, active: bool }
+ * 輸出 value = { x: -1..1（右為正）, y: -1..1（上＝向前為正）, mag: 0..1, run: bool, active: bool }
  */
 (function (w) {
   "use strict";
@@ -14,8 +16,11 @@
     opts = opts || {};
     this.mt = mt;
     this.deadZone = opts.deadZone != null ? opts.deadZone : 0.14;
-    this.zoneRatio = opts.zoneRatio || 0.5;      // 左半邊都是搖桿區
-    this.value = { x: 0, y: 0, mag: 0, active: false };
+    this.zoneW = opts.zoneW || [0.42, 0.5];      // 觸發區寬度比例 [橫式, 直式]
+    this.zoneH = opts.zoneH || [0.65, 0.55];     // 觸發區高度比例（從底部往上算）[橫式, 直式]
+    this.runAt = opts.runAt != null ? opts.runAt : 0.9;   // 推到外圈 90% 以上＝跑步（設 2 可關閉）
+    this.follow = opts.follow !== false;         // 拖出外圈時底座跟著手指走
+    this.value = { x: 0, y: 0, mag: 0, run: false, active: false };
     this.pointerId = null;
     this.knob = { x: 0, y: 0, vx: 0, vy: 0 };   // 搖桿頭位移（px），放開後做彈簧回彈
 
@@ -29,7 +34,7 @@
     var self = this;
     this.handler = {
       name: "joystick", priority: 1,
-      zone: function (x, y) { return x < w.innerWidth * self.zoneRatio && y > w.innerHeight * 0.18 && self.enabled !== false; },
+      zone: function (x, y) { var z = self.zone(); return x < z.w && y > z.top && self.enabled !== false; },
       onDown: function (p) { self._start(p); },
       onMove: function (p) { self._drag(p); },
       onUp: function (p, cancelled) { self._end(cancelled); }
@@ -37,6 +42,12 @@
     this.unregister = mt.register(this.handler);
   }
   VirtualJoystick.prototype = Object.create(NS.Emitter.prototype);
+
+  /** 觸發區（px）：w＝右邊界、top＝上邊界 */
+  VirtualJoystick.prototype.zone = function () {
+    var W = w.innerWidth, H = w.innerHeight, i = H > W ? 1 : 0;
+    return { w: W * this.zoneW[i], top: H * (1 - this.zoneH[i]) };
+  };
 
   VirtualJoystick.prototype.radius = function () { return this.base.offsetWidth * 0.5 || 60; };
 
@@ -49,7 +60,7 @@
   VirtualJoystick.prototype._start = function (p) {
     var rest = this.restCenter(), R = this.radius();
     // 手指落點離預設位置太遠時，把搖桿底座移到手指下（不超出畫面）
-    var cx = M.clamp(p.x, R + 8, w.innerWidth * this.zoneRatio - R * 0.3);
+    var cx = M.clamp(p.x, R + 8, Math.max(R + 8, this.zone().w - R * 0.3));
     var cy = M.clamp(p.y, R + 8, w.innerHeight - R - 8);
     var near = Math.hypot(p.x - rest.x, p.y - rest.y) < R * 1.1;
     this.center = near ? rest : { x: cx, y: cy };
@@ -65,10 +76,17 @@
     var R = this.radius();
     var dx = p.x - this.center.x, dy = p.y - this.center.y;
     var d = Math.hypot(dx, dy);
+    if (d > R && this.follow) {                   // 底座跟著手指走，手指永遠在外圈上
+      var k = (d - R) / d, rest = this.restCenter();
+      this.center = { x: M.clamp(this.center.x + dx * k, R + 4, w.innerWidth - R - 4), y: M.clamp(this.center.y + dy * k, R + 4, w.innerHeight - R - 4) };
+      this.base.style.transform = "translate(" + (this.center.x - rest.x).toFixed(1) + "px," + (this.center.y - rest.y).toFixed(1) + "px)";
+      dx = p.x - this.center.x; dy = p.y - this.center.y; d = Math.hypot(dx, dy);
+    }
     if (d > R) { dx *= R / d; dy *= R / d; d = R; }
     this.knob.x = dx; this.knob.y = dy; this.knob.vx = this.knob.vy = 0;
     var n = d / R, mag = n < this.deadZone ? 0 : (n - this.deadZone) / (1 - this.deadZone);
     this.value.mag = mag;
+    this.value.run = n >= this.runAt;
     this.value.x = d ? dx / d * mag : 0;
     this.value.y = d ? -dy / d * mag : 0;        // 螢幕往上 = 向前
     this._render();
@@ -78,8 +96,8 @@
   VirtualJoystick.prototype._end = function (cancelled) {
     this.pointerId = null;
     this.value.x = this.value.y = this.value.mag = 0;   // 放開立刻停止
-    this.value.active = false;
-    this.el.classList.remove("on");
+    this.value.active = this.value.run = false;
+    this.el.classList.remove("on", "run");
     this.base.style.transform = "";
     this.emit("end", { cancelled: cancelled });
   };
@@ -105,6 +123,7 @@
     var v = this.value, arrows = this.el.querySelectorAll(".mfc-joy-arrow");
     arrows[0].classList.toggle("lit", v.y > 0.35); arrows[1].classList.toggle("lit", v.x > 0.35);
     arrows[2].classList.toggle("lit", v.y < -0.35); arrows[3].classList.toggle("lit", v.x < -0.35);
+    this.el.classList.toggle("run", !!v.run);
   };
 
   VirtualJoystick.prototype.setVisible = function (on) { this.el.style.display = on ? "" : "none"; this.enabled = on; if (!on) this.mt.releaseOwner(this.handler); };

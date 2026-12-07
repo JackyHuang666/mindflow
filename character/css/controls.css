@@ -12,7 +12,11 @@
   --mfc-btn: clamp(58px, 15.5vmin, 80px);
   --mfc-main: clamp(76px, 20vmin, 104px);
   --mfc-gap: clamp(10px, 2.6vmin, 18px);
-  --mfc-pad: clamp(14px, 4vmin, 34px);
+  --mfc-pad: clamp(16px, 4.5vmin, 30px);
+  /* 操作鈕離邊緣：左右只讓出一半的瀏海安全區（橫式瀏海約 59px，全讓會離大拇指太遠）；底部全讓，避開主畫面手勢條 */
+  --mfc-edge-l: calc(var(--mfc-pad) + var(--mfc-safe-l) * .5);
+  --mfc-edge-r: calc(var(--mfc-pad) + var(--mfc-safe-r) * .5);
+  --mfc-edge-b: calc(var(--mfc-pad) + var(--mfc-safe-b));
 }
 [data-mfc-device="tablet"] { --mfc-joy: clamp(150px, 24vmin, 200px); --mfc-btn: clamp(70px, 10.5vmin, 88px); --mfc-main: clamp(92px, 14vmin, 118px); }
 
@@ -21,7 +25,7 @@
 /* ---------- 左手搖桿 ---------- */
 .mfc-joy {
   position: absolute; z-index: 20; pointer-events: none;
-  left: calc(var(--mfc-pad) + var(--mfc-safe-l)); bottom: calc(var(--mfc-pad) + var(--mfc-safe-b));
+  left: var(--mfc-edge-l); bottom: var(--mfc-edge-b);
   width: var(--mfc-joy); height: var(--mfc-joy);
 }
 .mfc-joy-base {
@@ -30,7 +34,7 @@
   border: 1.5px solid var(--mfc-line);
   box-shadow: 0 6px 22px rgba(0,0,0,.18), inset 0 0 18px rgba(126,224,195,.18);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  opacity: .62; transition: opacity .18s, transform .12s;
+  opacity: .62; transition: opacity .18s;
 }
 .mfc-joy.on .mfc-joy-base { opacity: 1; transition: opacity .1s; }
 .mfc-joy-knob {
@@ -39,6 +43,8 @@
   background: radial-gradient(circle at 38% 32%, #ffffff, #dff7ef 45%, #9fe3cf);
   box-shadow: 0 4px 12px rgba(0,0,0,.28), 0 0 0 4px rgba(126,224,195,.25);
 }
+.mfc-joy.run .mfc-joy-base { border-color: #ffe9b0; box-shadow: 0 6px 22px rgba(0,0,0,.18), inset 0 0 22px rgba(255,200,90,.35), 0 0 18px rgba(255,200,90,.35); }
+.mfc-joy.run .mfc-joy-knob { background: radial-gradient(circle at 38% 32%, #ffffff, #fff1cc 45%, #ffd36b); }
 .mfc-joy.on .mfc-joy-knob { box-shadow: 0 4px 14px rgba(0,0,0,.3), 0 0 0 6px rgba(126,224,195,.38), 0 0 22px rgba(126,224,195,.6); }
 .mfc-joy-arrow { position: absolute; width: 0; height: 0; border: 7px solid transparent; opacity: .55; transition: opacity .12s, filter .12s; }
 .mfc-joy-arrow.u { left: 50%; top: 7%; transform: translateX(-50%); border-bottom: 9px solid #fff; border-top: 0; }
@@ -50,14 +56,13 @@
 /* ---------- 右手技能鈕（以主按鈕為圓心排成弧形，預留擴充欄位） ---------- */
 .mfc-actions {
   position: absolute; z-index: 20; pointer-events: none;
-  right: calc(var(--mfc-pad) + var(--mfc-safe-r)); bottom: calc(var(--mfc-pad) + var(--mfc-safe-b));
+  right: var(--mfc-edge-r); bottom: var(--mfc-edge-b);
   width: var(--mfc-main); height: var(--mfc-main);
-  --ring: calc((var(--mfc-main) * .5 + var(--mfc-btn) * .5 + var(--mfc-gap)) * 1.08);
 }
 .mfc-btn {
   position: absolute; left: 50%; top: 50%; pointer-events: auto;
   width: var(--mfc-btn); height: var(--mfc-btn); border-radius: 50%; padding: 0;
-  transform: translate(-50%, -50%) translate(calc(var(--ring) * var(--dx, 0)), calc(var(--ring) * var(--dy, 0)));
+  transform: translate(-50%, -50%) translate(var(--px, 0px), var(--py, 0px));   /* 位置由 MobileActionController.relayout() 算好 */
   border: 1.5px solid var(--mfc-line); color: #fff; cursor: pointer;
   background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.22), rgba(255,255,255,0) 60%), var(--mfc-glass);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
@@ -66,6 +71,7 @@
   transition: background .15s, box-shadow .15s, opacity .15s, border-color .15s;
   touch-action: none; -webkit-tap-highlight-color: transparent; outline: none;
 }
+.mfc-btn::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }   /* 感應範圍比外觀大一圈 */
 .mfc-btn.main { width: var(--mfc-main); height: var(--mfc-main); border-width: 2px; }
 .mfc-btn-ic { font-size: calc(var(--mfc-btn) * .36); line-height: 1; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .mfc-btn.main .mfc-btn-ic { font-size: calc(var(--mfc-main) * .36); }

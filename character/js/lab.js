@@ -407,7 +407,7 @@
     done: {}, flag: {}, view: {},
     groups: [
       ["角色動畫", [["idle", "待機：呼吸、眨眼、偶爾轉頭"], ["walk", "走路"], ["run", "衝刺（跑步）"], ["jump", "跳躍：下蹲 → 起跳 → 滯空 → 落地"], ["turn4", "轉身：正面、左側、背面、右側（連續旋轉）", "按 🔄 轉身 逐一點四個方向"], ["grab", "抓取動畫"], ["release", "放下動畫"], ["celebrate", "慶祝"], ["swapChar", "切換角色或換裝，動畫照常"]]],
-      ["多點觸控", [["mtJoy", "左手搖桿可控制上下左右", "推動搖桿走一段"], ["mtDiag", "斜向移動"], ["mtButton", "右手可獨立執行技能"], ["mt2", "左右手同時操作（偵測到 2 指以上）"], ["mt_sprint", "移動＋衝刺"], ["mt_jump", "移動＋跳躍"], ["mt_grab", "移動＋抓取"], ["mt_release", "移動＋放下"], ["mt_celebrate", "移動＋其他技能（慶祝）"], ["mtRecover", "觸控中斷後恢復正常", "例如滑出畫面、切到別的 App 再回來，然後再推搖桿"]]],
+      ["多點觸控", [["mtJoy", "左手搖桿可控制上下左右", "推動搖桿走一段"], ["mtDiag", "斜向移動"], ["mtButton", "右手可獨立執行技能"], ["mt2", "左右手同時操作（偵測到 2 指以上）"], ["mt_sprint", "搖桿推到底自動跑步"], ["mt_jump", "移動＋跳躍"], ["mt_grab", "移動＋抓取"], ["mt_release", "移動＋放下"], ["mt_celebrate", "移動＋其他技能（慶祝）"], ["mtRecover", "觸控中斷後恢復正常", "例如滑出畫面、切到別的 App 再回來，然後再推搖桿"]]],
       ["物品互動", [["grab", "抓取附近物品"], ["autoRelease", "抓取後按鈕自動變成「放下」"], ["autoGrab", "放下後按鈕自動恢復「抓取」"], ["follow", "物品跟著手部移動（拿著走 2 秒）"], ["lockBusy", "抓取／放下進行中，重複按會被鎖定"], ["placeOk", "放下時落在地面或平台上，不穿透"]]],
       ["角色狀態", [["airCtl", "跳躍中仍能控制方向"], ["noDouble", "空中不能再跳（不會無限連跳）"], ["carryState", "持有物品時使用抱持移動"], ["jumpBack", "跳躍結束回到移動或待機"], ["backNormal", "抓取／放下／慶祝結束後回到正常狀態"]]],
       ["效能", [["fps30", "30 FPS 下速度一致", "⚙️ 中選 30"], ["fps60", "60 FPS", "⚙️ 中選 60"]]]
@@ -448,6 +448,7 @@
     // 自動驗收偵測
     if (s.joystickActive && s.mag > 0.3) { CK.tick("mtJoy"); if (Math.abs(s.moveX) > 0.35 && Math.abs(s.moveY) > 0.35) CK.tick("mtDiag"); if (CK.flag.cancelled) CK.tick("mtRecover"); }
     if (s.pointers >= 2) CK.tick("mt2");
+    if (s.joystickActive && s.sprint) CK.tick("mt_sprint");
     if (wasAir && s.mag > 0.3 && C.speed() > 0.4) CK.tick("airCtl");
     var ui = inter.uiState().mode;
     if (prevUI === "busy" && ui === "release") CK.tick("autoRelease");
