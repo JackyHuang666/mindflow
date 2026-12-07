@@ -79,6 +79,42 @@
         pr.holdFn = function () { return rig === player.rig && /^(idle|walk|run|turn|jump)/.test(player.anim && player.anim.cur || "") && !(player.interaction && player.interaction.held); };
       }
     }
+    /* ---- 基本移動一律用 Mixamo（待機、走路、跑步、撿起、放下、歡呼）；跳躍、轉身沿用原本的動作 ---- */
+    var BASEL = (w.MFCHAR_ANIMS || []).filter(function (e) { return e.slot && e.file; });
+    function swapClip(name, clip, clipNoArms, stride) {
+      var lib = player.lib, anim = player.anim;
+      lib.__proc = lib.__proc || {};
+      if (!lib.__proc[name]) lib.__proc[name] = { c: lib.clips[name], n: lib.clips[name + "_noArms"], s: lib.stride[name] };
+      var pp = lib.__proc[name], c = clip || pp.c, n = clip ? clipNoArms : pp.n, st = clip ? (stride || pp.s) : pp.s;
+      if (lib.clips[name] === c) return;
+      lib.clips[name] = c;
+      if (n) lib.clips[name + "_noArms"] = n; else delete lib.clips[name + "_noArms"];
+      if (st) lib.stride[name] = st; else delete lib.stride[name];
+      var playing = anim.cur === name;
+      [name, name + "_noArms"].forEach(function (k) { var a = anim.actions[k]; if (!a) return; if (a !== anim.curAction) a.stop(); delete anim.actions[k]; });
+      if (player.sm) player.sm.locoClip = null;
+      if (playing && anim.curOpts && !anim.curOpts.once) anim.play(name, { fade: 0.15 });
+    }
+    function applyBase() {
+      var rig = player.rig; if (!rig || !rig.bones) return;
+      BASEL.forEach(function (e) {
+        if (!src[e.id]) src[e.id] = NS.MixamoClip.load(THREE, BASE + e.file);
+        src[e.id].then(function (s) {
+          if (player.rig !== rig) return;
+          try {
+            rig.__mfAnims = rig.__mfAnims || {};
+            if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror });
+            var r = rig.__mfAnims[e.id];
+            swapClip(e.slot, r.clip, r.clipNoArms, e.loop && e.inPlace ? r.stride : 0);
+            var op = player.sm.opt;                              // 撿起／放下：手碰到物品的時間點＝動作中手最低的時候
+            if (e.slot === "grab") op.grabContact = Math.min(0.85, Math.max(0.2, r.info.handLow));
+            if (e.slot === "release") op.releaseContact = Math.min(0.85, Math.max(0.2, r.info.handLow));
+          } catch (err) { console.error(err); }
+        }, function (err) { console.error(err); });
+      });
+    }
+    player.on("character", applyBase);
+    applyBase();
     refresh(null);
     w.__mfSkills = { player: player, cast: cast, slots: slots };   // 除錯用
     return { attach: attach, refresh: refresh };

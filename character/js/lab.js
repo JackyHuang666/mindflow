@@ -169,7 +169,7 @@
   player.controller.pos.z = 1.5; player.controller.yaw = player.controller.targetYaw = 0;
 
   /* ================= 動作庫（Mixamo）：預覽、基本動作改用 Mixamo（測試用） ================= */
-  var LIB = { list: w.MFCHAR_ANIMS || [], cats: w.MFCHAR_ANIM_CATS || [], cat: "basic", on: QS.walk === "mixamo" || QS.anim === "mixamo", src: {}, info: "" };
+  var LIB = { list: w.MFCHAR_ANIMS || [], cats: w.MFCHAR_ANIM_CATS || [], cat: "basic", on: true, src: {}, info: "" };
   function srcOf(e) { if (!LIB.src[e.id]) LIB.src[e.id] = NS.MixamoClip.load(THREE, e.file); return LIB.src[e.id]; }
   function baked(e, src) {
     var rig = player.rig; rig.__mfAnims = rig.__mfAnims || {};
@@ -247,7 +247,6 @@
     $("#anim-list").innerHTML = LIB.list.filter(function (e) { return e.cat === LIB.cat; }).map(function (e) {
       return '<button data-anim="' + e.id + '" class="' + (e.file ? "" : "miss") + '" title="Mixamo：' + e.search + '">' + (e.file ? "▶ " : "⬇ ") + e.label + (e.slot ? "<i>基本</i>" : "") + "</button>";
     }).join("");
-    $("#anim-base").checked = LIB.on;
     var EX = NS.FaceDecal ? NS.FaceDecal.EXPR : {};               // 表情按鈕
     $("#face-row").innerHTML = '<span>表情</span><button data-face="normal">平常</button>' + Object.keys(EX).map(function (k) { return '<button data-face="' + k + '">' + EX[k].label + "</button>"; }).join("");
   }
@@ -256,7 +255,6 @@
   player.on("state", function (e) { if (e && e.to !== "IDLE") setFace("normal"); });   // 開始移動就換回平常的臉
   player.anim.on("finished", onFinished);
   player.on("character", function () { player.anim.on("finished", onFinished); applyBase(); });   // 換角色後重新套用
-  $("#anim-base").addEventListener("change", function () { LIB.on = this.checked; applyBase(); toast(LIB.on ? "基本動作：Mixamo（已下載的）" : "基本動作：程式動作"); });
   renderAnims(); refreshSkillUI();
   if (LIB.on) applyBase();
   w.__mfLab = { LIB: LIB, player: player, srcOf: srcOf, baked: baked };   // 除錯用（動作庫檢查）
