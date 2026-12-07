@@ -80,7 +80,6 @@ window.MFCHAR_ANIMS = [
   { id: "climbRope", label: "爬繩", cat: "explore", search: "Climbing A Rope", loop: true, src: "Climbing A Rope", file: "anims/mixamo/climbRope.fbx" },
   { id: "climbDown", label: "爬下牆", cat: "explore", search: "Climbing Down Wall", src: "Climbing Down Wall", file: "anims/mixamo/climbDown.fbx", note: "結尾位置變低（正式使用要搭配角色位移）" },
   { id: "open", label: "開門", cat: "explore", search: "Opening", src: "Open Door Outwards", file: "anims/mixamo/open.fbx" },
-  { id: "drink", label: "喝水", cat: "explore", search: "Drinking" },
   /* ---- 水上活動 ---- */
   { id: "swim", label: "游泳", cat: "water", search: "Swimming", loop: true, src: "Swimming", file: "anims/mixamo/swim.fbx" },
   { id: "tread", label: "水中踩水", cat: "water", search: "Treading Water", loop: true, src: "Treading Water", file: "anims/mixamo/tread.fbx" },
