@@ -148,14 +148,23 @@
   }
 
   /** 骨頭指向角色座標的某方向（只轉最小角度，保留原本的扭轉）；active() 為真才作用 */
-  function aimHook(THREE, rig, bone, child, dirRoot, active) {
+  function aimHook(THREE, rig, bone, child, dirRoot, active, swing) {
     var c = child.position.clone().normalize(), pq = new THREE.Quaternion(), cq = new THREE.Quaternion(), rq = new THREE.Quaternion(), v = new THREE.Vector3(), t = new THREE.Vector3(), dq = new THREE.Quaternion();
     var dir = dirRoot.clone().normalize();
     hook(bone, function () {
       if (!active()) return;
       bone.parent.getWorldQuaternion(pq); rig.root.getWorldQuaternion(rq);
       cq.copy(pq).multiply(bone.quaternion);
-      v.copy(c).applyQuaternion(cq).normalize(); t.copy(dir).applyQuaternion(rq);
+      v.copy(c).applyQuaternion(cq).normalize(); t.copy(dir);
+      if (swing) {
+        if (swing.measure === bone) {             // 量動作裡這隻上臂前後擺的角度（走路、跑步的擺手），整隻拿道具的手臂跟著擺
+          var vr = v.clone().applyQuaternion(rq.clone().invert());
+          var pitch = Math.max(-0.9, Math.min(0.9, Math.atan2(vr.z, -vr.y)));
+          swing.q.setFromAxisAngle(swing.ax, -pitch * swing.k);
+        }
+        t.applyQuaternion(swing.q);
+      }
+      t.applyQuaternion(rq);
       dq.setFromUnitVectors(v, t); cq.premultiply(dq);
       bone.quaternion.copy(pq.invert().multiply(cq));
     });
@@ -287,21 +296,22 @@
     var fB = hasB ? makeFist(THREE, rig, BS, 0.75) : null;             // 抱書的手：手指彎起來包住書的下緣
     var holding = function () { return props.hold && (!props.holdFn || props.holdFn()); };
     var U = V(0, 1, 0);
+    var swS = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.75, measure: B[SS + "Arm"] }, swB = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.55, measure: B[BS + "Arm"] };
     if (hasS && B[SS + "Arm"]) {
       // 握杖（參考圖）：上臂微往外前、手肘微彎；前臂斜向前上；前臂扭轉讓掌心朝身體中線；
       // 手腕再往下折一點讓手指朝前 → 拳頭的「指圈」變成直立，直立的杖身剛好從掌心與五指之間穿過
       if (fS) palmHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], fS.palm, V(-ss, 0, -0.15), holding);
-      aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], V(ss * 0.2, -0.95, 0.22), holding);
-      aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], V(ss * 0.05, 0.55, 0.83), holding);
+      aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], V(ss * 0.2, -0.95, 0.22), holding, swS);
+      aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], V(ss * 0.05, 0.55, 0.83), holding, swS);
       var FSm = fingerBones(root, SS).Middle;
-      if (FSm && FSm[0]) aimHook(THREE, rig, B[SS + "Hand"], FSm[0], V(-ss * 0.15, 0.05, 1), holding);
+      if (FSm && FSm[0]) aimHook(THREE, rig, B[SS + "Hand"], FSm[0], V(-ss * 0.15, 0.05, 1), holding, swS);
     }
     if (hasB && B[BS + "Arm"]) {
       // 抱書（參考圖）：上臂貼著身體側邊下垂、手肘彎；前臂往前稍往內、略往下，手在右腰前；
       // 前臂扭轉讓掌心朝上偏內，書立在掌心、夾在前臂內側與腰側之間
       if (fB) palmHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], fB.palm, V(-bs, 0.5, 0), holding);
-      aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.3, -0.95, 0.06), holding);
-      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.08, -0.4, 0.91), holding);
+      aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.3, -0.95, 0.06), holding, swB);
+      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.08, -0.4, 0.91), holding, swB);
     }
     root.updateMatrixWorld(true);
     if (hasS) {
