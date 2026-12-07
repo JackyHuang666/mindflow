@@ -26,7 +26,7 @@
       <button data-cmd="char" title="切換角色">👦 男生</button>
       <button data-cmd="outfit" title="換裝">🎨 換裝</button>
       <button data-cmd="anims" title="動作庫（Mixamo）">🎬 動作庫</button>
-      <button data-cmd="skills" class="skill-only" title="技能設定（1～4 鍵施放）" hidden>✨ 技能</button>
+      <button data-cmd="skills" class="skill-only" title="技能設定（1～6 鍵施放）" hidden>✨ 技能</button>
       <button data-cmd="preview" class="preview-only" title="在電腦上預覽手機、平板畫面">📱 裝置預覽</button>
       <button data-cmd="views" title="四視角轉身">🔄 轉身</button>
       <button data-cmd="celebrate" class="desk-only" title="慶祝（C）">🎉 慶祝</button>
@@ -44,7 +44,7 @@
   </div>
 
   <div id="skills" class="pop anims" data-mfc-pass data-mfc-scroll hidden>
-    <div class="anim-hd"><b>✨ 技能設定</b><small>右下角 4 顆技能鈕（電腦按 1～4）</small></div>
+    <div class="anim-hd"><b>✨ 技能設定</b><small>右下角 6 顆技能鈕（電腦按 1～6）</small></div>
     <div id="skill-slots"></div>
     <small class="anim-tip">每一格選一個招式，馬上換到右手技能鈕上；設定會記在這台裝置。</small>
   </div>
@@ -81,7 +81,7 @@
 <script src="js/core.js"></script>
 <script src="js/MultiTouchManager.js"></script>
 <script src="js/VirtualJoystick.js?v=ctl1"></script>
-<script src="js/MobileActionController.js?v=ctl1"></script>
+<script src="js/MobileActionController.js?v=ctl2"></script>
 <script src="js/InputManager.js?v=ctl1"></script>
 <script src="js/CharacterController.js"></script>
 <script src="js/InteractionManager.js"></script>
@@ -98,6 +98,6 @@
 <script src="anims/library.js?v=27"></script>
 <script src="models/models.js?v=47"></script>
 <script src="gl-guard.js?v=1"></script>
-<script src="js/lab.js?v=30"></script>
+<script src="js/lab.js?v=31"></script>
 </body>
 </html>

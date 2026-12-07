@@ -46,7 +46,8 @@
   }
   MobileActionController.prototype = Object.create(NS.Emitter.prototype);
 
-  /** 新增技能按鈕。def = { id, label, icon, mode: 'tap'|'hold', slot } */
+  /** 新增技能按鈕。def = { id, label, icon, mode: 'tap'|'hold', slot, ring?: 'inner', order? }
+   *  ring: 'inner' 放在內圈（緊貼主按鈕）；order 決定內圈排列順序（小的在左），預設＝slot */
   MobileActionController.prototype.addButton = function (def) {
     var self = this, s = SLOTS[def.slot] || SLOTS[3];
     var b = w.document.createElement("button");
@@ -100,10 +101,13 @@
       }); } };
     }
     var one = ring(list, port ? ARC.port : ARC.land, R1), R = one.R;
-    var nIn = list.filter(function (bt) { return bt.def.slot <= 2; }).length;
-    if (n > 3 && nIn > 0 && nIn < n) {
-      var inner = ring(list.slice(0, nIn), [160, 110], R1);
-      var outer = ring(list.slice(nIn), port ? ARC.port : ARC.land, inner.R + (btn + GAP) * 0.92);
+    function isIn(bt) { return bt.def.slot <= 2 || bt.def.ring === "inner"; }
+    function ord(bt) { return bt.def.order != null ? bt.def.order : bt.def.slot; }
+    var inL = list.filter(isIn).sort(function (a, b) { return ord(a) - ord(b); }), outL = list.filter(function (bt) { return !isIn(bt); });
+    if (n > 3 && inL.length > 0 && outL.length > 0) {
+      var full = inL.length >= 3;                                 // 內圈 3 顆：左、左上、上，和外圈兩端同角度，外圈要多推出一整顆
+      var inner = ring(inL, full ? [182, 88] : [160, 110], R1);
+      var outer = ring(outL, port ? ARC.port : ARC.land, inner.R + (btn + GAP) * (full ? 1 : 0.92));
       inner.place(); outer.place(); R = outer.R;
     } else one.place();
     this.radiusPx = R;

@@ -1,21 +1,25 @@
 /*!
- * 3D 學院：造型角色（地元素導師…）的道具、表情與右手 4 顆技能鈕
+ * 3D 學院：造型角色（地元素導師…）的道具、表情與右手 6 顆技能鈕
  *   world.js 載入角色後呼叫 WS.attach(rig, model)；換角色時呼叫 WS.refresh(model)
  *   技能＝動作庫「技能姿態」的 Mixamo 招式（character/anims/library.js），只有拿道具的造型才有
- *   ✨ 技能 選單：4 格各選一招，記在這台裝置（和練習場共用同一份設定）
+ *   ✨ 技能 選單：6 格各選一招，記在這台裝置（和練習場共用同一份設定）
  */
 (function (w) {
   "use strict";
   var NS = w.MFChar;
-  var ICON = ["🔮", "🌀", "💚", "✨"], KEY = "mfc.skillSlots.v1", DEF = ["magicAttack1", "areaAttack1", "magicHeal", "castSpell2H"];
+  var N = 6, ICON = ["🔮", "🌀", "💚", "✨", "🔥", "⚡"], KEY = "mfc.skillSlots.v1", DEF = ["magicAttack1", "areaAttack1", "magicHeal", "castSpell2H", "magicAttack2H", "magicAttack3"];
+  var IDX = []; for (var _i = 0; _i < N; _i++) IDX.push(_i);
+  // 技能 1～4 在外圈弧線；技能 5 在跳躍鈕左邊、技能 6 在跳躍鈕上方（和抓取／進入同一圈）
+  function skillDef(i) { var d = { id: "skill" + (i + 1), label: "技能", icon: ICON[i], mode: "tap", slot: 3 + i }; if (i === 4) { d.ring = "inner"; d.order = 1; } if (i === 5) { d.ring = "inner"; d.order = 3; } return d; }
+  NS.skillDef = skillDef; NS.SKILL_N = N; NS.SKILL_ICON = ICON; NS.SKILL_DEF = DEF;
 
   function init(o) {
     var THREE = o.THREE, player = o.player, input = o.input, toast = o.toast, BASE = o.base;
     var LIST = (w.MFCHAR_ANIMS || []).filter(function (e) { return e.cat === "skill" && e.file; });
-    var slots = (function () { try { var v = JSON.parse(w.localStorage.getItem(KEY)); if (v && v.length === 4) return v; } catch (e) {} return DEF.slice(); })();
+    var slots = (function () { try { var v = JSON.parse(w.localStorage.getItem(KEY)); if (v && v.length >= 4) return v.slice(0, N).concat(DEF.slice(v.length)); } catch (e) {} return DEF.slice(); })();   // 舊的 4 格設定自動補上技能 5、6
     var cur = null, src = {};
 
-    [0, 1, 2, 3].forEach(function (i) { input.actions.addButton({ id: "skill" + (i + 1), label: "技能", icon: ICON[i], mode: "tap", slot: 3 + i }); });
+    IDX.forEach(function (i) { input.actions.addButton(skillDef(i)); });
 
     // HUD：✨ 技能 按鈕＋選單
     var hud = w.document.querySelector(".whud"), btn = w.document.createElement("button");
@@ -29,7 +33,7 @@
     w.document.head.appendChild(css);
     btn.onclick = function () { if (pop.hidden) render(); pop.hidden = !pop.hidden; };
     function render() {
-      pop.innerHTML = "<b>✨ 技能設定</b><small>右下角 4 顆技能鈕（電腦按 1～4）</small>" + [0, 1, 2, 3].map(function (i) {
+      pop.innerHTML = "<b>✨ 技能設定</b><small>右下角 6 顆技能鈕（電腦按 1～6）</small>" + IDX.map(function (i) {
         return '<label>' + ICON[i] + " " + (i + 1) + '<select data-sk="' + i + '">' + LIST.map(function (e) { return '<option value="' + e.id + '"' + (e.id === slots[i] ? " selected" : "") + ">" + e.label + "</option>"; }).join("") + "</select></label>";
       }).join("") + '<small>停下來時施放。設定會記在這台裝置。</small>';
     }
@@ -45,7 +49,7 @@
       cur = m || null; var v = on();
       btn.hidden = !v; if (!v) pop.hidden = true;
       var cb = input.actions.buttons.celebrate; if (cb) cb.el.style.display = v ? "none" : "";
-      [0, 1, 2, 3].forEach(function (i) {
+      IDX.forEach(function (i) {
         var b = input.actions.buttons["skill" + (i + 1)]; if (!b) return;
         b.el.style.display = v ? "" : "none"; b.handler.enabled = v;
         var e = entry(i); b.el.querySelector(".mfc-btn-lb").textContent = e ? e.label.replace(/\s+/g, "").replace(/^單手魔法攻擊/, "魔攻").replace(/^雙手/, "") : "未設定";
@@ -69,7 +73,7 @@
     }
     // 招式放完回到待機（不要停在最後一格）
     input.on("press", function (id) { var m = /^skill(\d)$/.exec(id); if (m) cast(+m[1] - 1); });
-    w.addEventListener("keydown", function (e) { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; var m = /^Digit([1-4])$/.exec(e.code); if (m && on()) { cast(+m[1] - 1); e.preventDefault(); } });
+    w.addEventListener("keydown", function (e) { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; var m = /^Digit([1-6])$/.exec(e.code); if (m && on()) { cast(+m[1] - 1); e.preventDefault(); } });
 
     /** 角色模型載入後：表情貼片、手持道具（待機／走跑跳時拿道具的手勢） */
     function attach(rig, m) {

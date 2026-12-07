@@ -36,6 +36,11 @@ html.mfc-touch .desk-only { display: none !important; }
   background: rgba(30,80,140,.45); border: 1px solid rgba(255,255,255,.45); box-shadow: 0 6px 18px rgba(0,0,0,.2); cursor: pointer; transition: width .2s, height .2s; }
 .wmap.big { width: min(320px, 72vmin); height: min(320px, 72vmin); }
 @media (max-height: 460px) { .wmap { width: 96px; height: 96px; top: calc(52px + var(--sa-t)); } html.mfc-touch .wprompt { top: calc(52px + var(--sa-t)); } }
+/* 手機橫式：右邊是技能鈕，小地圖改到左上（返回學院下方），進入提示改到上方中間 */
+@media (max-height: 460px) and (orientation: landscape) {
+  html.mfc-touch .wmap { right: auto; left: calc(12px + var(--sa-l)); }
+  html.mfc-touch .wprompt { left: 50%; transform: translateX(-50%); max-width: calc(100vw - 2 * (124px + var(--sa-l))); }
+}
 
 .whelp { position: absolute; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(5,16,30,.45); }
 .whelp .card { background: rgba(14,34,58,.95); border: 1px solid rgba(242,207,122,.6); border-radius: 18px; padding: 18px 22px; max-width: min(420px, 88vw); line-height: 1.6; font-size: 14px; }

@@ -31,9 +31,11 @@
   var input = new NS.InputManager({ root: stage, uiParent: stage, actionKeys: { KeyC: "celebrate" } });
   input.actions.addButton({ id: "celebrate", label: "慶祝", icon: "🎉", mode: "tap", slot: 3 });   // 示範：新增技能只要一行
   // 導師技能：右手 4 顆技能鈕（slot 3～6，換成導師時取代「慶祝」），內容可在「✨ 技能」選單換
-  var SKILL_ICON = ["🔮", "🌀", "💚", "✨"], SK_KEY = "mfc.skillSlots.v1";
-  var skillSlots = (function () { try { var v = JSON.parse(w.localStorage.getItem(SK_KEY)); if (v && v.length === 4) return v; } catch (e) {} return ["magicAttack1", "areaAttack1", "magicHeal", "castSpell2H"]; })();
-  [0, 1, 2, 3].forEach(function (i) { input.actions.addButton({ id: "skill" + (i + 1), label: "技能", icon: SKILL_ICON[i], mode: "tap", slot: 3 + i }); });
+  var SKILL_ICON = ["🔮", "🌀", "💚", "✨", "🔥", "⚡"], SK_KEY = "mfc.skillSlots.v1", SK_IDX = [0, 1, 2, 3, 4, 5];
+  var SK_DEF = ["magicAttack1", "areaAttack1", "magicHeal", "castSpell2H", "magicAttack2H", "magicAttack3"];
+  var skillSlots = (function () { try { var v = JSON.parse(w.localStorage.getItem(SK_KEY)); if (v && v.length >= 4) return v.slice(0, 6).concat(SK_DEF.slice(v.length)); } catch (e) {} return SK_DEF.slice(); })();
+  // 技能 1～4 在外圈弧線；技能 5 在跳躍鈕左邊、技能 6 在跳躍鈕上方（和抓取同一圈）
+  SK_IDX.forEach(function (i) { var d = { id: "skill" + (i + 1), label: "技能", icon: SKILL_ICON[i], mode: "tap", slot: 3 + i }; if (i === 4) { d.ring = "inner"; d.order = 1; } if (i === 5) { d.ring = "inner"; d.order = 3; } input.actions.addButton(d); });
 
   /* ================= 場景 ================= */
   var device = input.device;
@@ -341,7 +343,7 @@
     var on = hasSkills(), btn = $('[data-cmd="skills"]'); if (btn) btn.hidden = !on;
     if (!on && !$("#skills").hidden) $("#skills").hidden = true;
     var cb = input.actions.buttons.celebrate; if (cb) cb.el.style.display = on ? "none" : "";
-    [0, 1, 2, 3].forEach(function (i) {
+    SK_IDX.forEach(function (i) {
       var b = input.actions.buttons["skill" + (i + 1)]; if (!b) return;
       b.el.style.display = on ? "" : "none"; b.handler.enabled = on;
       var e = skillEntry(i); b.el.querySelector(".mfc-btn-lb").textContent = e ? e.label.replace(/\s+/g, "") : "未設定";
@@ -349,7 +351,7 @@
   }
   function renderSkills() {
     var opts = LIB.list.filter(function (x) { return x.cat === "skill" && x.file; });
-    $("#skill-slots").innerHTML = [0, 1, 2, 3].map(function (i) {
+    $("#skill-slots").innerHTML = SK_IDX.map(function (i) {
       return '<label class="row"><span>' + SKILL_ICON[i] + " " + (i + 1) + '</span><select data-skslot="' + i + '">' +
         opts.map(function (x) { return '<option value="' + x.id + '"' + (x.id === skillSlots[i] ? " selected" : "") + ">" + x.label + "</option>"; }).join("") + "</select></label>";
     }).join("");
@@ -360,7 +362,7 @@
     refreshSkillUI(); var en = skillEntry(+sel.dataset.skslot); toast("技能 " + (+sel.dataset.skslot + 1) + " 換成「" + (en ? en.label : sel.value) + "」");
   });
   input.on("press", function (id) { var m = /^skill(\d)$/.exec(id); if (m) castSkill(+m[1] - 1); });
-  w.addEventListener("keydown", function (e) { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; var m = /^Digit([1-4])$/.exec(e.code); if (m && hasSkills()) { castSkill(+m[1] - 1); e.preventDefault(); } });
+  w.addEventListener("keydown", function (e) { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; var m = /^Digit([1-6])$/.exec(e.code); if (m && hasSkills()) { castSkill(+m[1] - 1); e.preventDefault(); } });
   function toggle(id) { var el = $("#" + id), on = el.hidden; ["views", "debug", "check", "anims", "skills"].forEach(function (k) { $("#" + k).hidden = true; }); el.hidden = !on; openPop = on ? id : null; if (id === "check" && on) CK.render(); }
   stage.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
