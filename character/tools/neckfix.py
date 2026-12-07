@@ -441,3 +441,39 @@ def pack_fix(m, img, UV, iters=12, ratio=0.86, fmax=0.0):
         cc2=(L0[:,None]*cv[0]+L1[:,None]*cv[1]+L2[:,None]*cv[2])/s[:,None]
         out[yy[g],xx[g]]=cc2[g]; cnt+=int(g.sum())
     return np.clip(out,0,255).astype(np.uint8), int(bad.sum()), cnt
+
+def limb_names(m):
+    return [j for j in m.jn if any(k in j for k in ['Arm','Shoulder','UpLeg','Leg','Hand','Foot','Toe'])]
+
+def pack_weights(m, f0=-0.04, f1=-0.08, arm_r=0.08):
+    """背包權重（從模型根本修）：Tripo 自動綁骨把整個背包分給肩膀、手臂、大腿（男生背包約 2/3 權重在四肢），
+    舉手、抬腿時背包被拉長、露出內側顏色。
+    背後（身體背面再往後）的頂點一律改成只跟脊椎動（上半 Spine2、往下漸變到 Spine1），
+    手臂袖子圓管、頭髮（跟頭動的頂點）不動。回傳 (新權重, 混合比例)"""
+    W=m.Wf.copy(); P=m.P; sp=m.jp['Spine2']; frel=(P-sp)@m.fwd
+    b=sstep((f0-frel)/(f0-f1))
+    for sd in ['Left','Right']:
+        S=m.jp[sd+'Arm']; E=m.jp[sd+'ForeArm']; ax=(E-S)/np.linalg.norm(E-S)
+        rel=P-S; t=rel@ax; perp=rel-np.outer(t,ax); r=np.linalg.norm(perp,axis=1); pf=perp@m.fwd
+        tube=sstep((arm_r-r)/0.015)*sstep((pf+0.07)/0.02)*sstep((t+0.03)/0.03)
+        b*=1-tube
+    hn=W[:,m.jn.index('Head')]+W[:,m.jn.index('Neck')]
+    # 頭髮只在肩膀以上；肩膀以下還跟著頭動的是背包（綁骨錯誤），一樣改成跟脊椎
+    yr=(P-sp)@m.up; hair_zone=sstep((yr-0.04)/0.04)
+    b*=1-hair_zone*sstep((hn-0.15)/0.1)
+    y=P[:,1]; ys=m.jp['Spine'][1]; y2=m.jp['Spine2'][1]
+    a=sstep((y-ys)/(y2-ys))
+    T=np.zeros_like(W); T[:,m.jn.index('Spine2')]=a; T[:,m.jn.index('Spine1')]=1-a
+    W=W*(1-b[:,None])+T*b[:,None]
+    return W, b
+
+def save_weights(m, W, path):
+    d=m.d; buf=m.buf; idx,w=top4(W)
+    o=np.argsort(-w,1); idx=np.take_along_axis(idx,o,1); w=np.take_along_axis(w,o,1); w[w<1e-4]=0; w/=w.sum(1,keepdims=True)
+    b=bytearray(buf)
+    for key,arr,dt in [('JOINTS_0',idx,np.uint16),('WEIGHTS_0',w,np.float32)]:
+        a=d['accessors'][m.A[key]]; bv=d['bufferViews'][a['bufferView']]; off=bv.get('byteOffset',0)+a.get('byteOffset',0)
+        ct=a['componentType']; dt2={5121:np.uint8,5123:np.uint16,5126:np.float32}[ct]
+        raw=np.ascontiguousarray(arr,dtype=dt2).tobytes(); b[off:off+len(raw)]=raw
+    d['buffers'][0]['uri']='data:application/octet-stream;base64,'+base64.b64encode(bytes(b)).decode()
+    json.dump(d,open(path,'w'),separators=(',',':'))
