@@ -29,7 +29,7 @@
     // 綁繩握把
     for (var k = 0; k < 9; k++) {
       var ring = new THREE.Mesh(new THREE.TorusGeometry(0.0128, 0.0032, 6, 14), wrap);
-      ring.rotation.x = Math.PI / 2; ring.position.y = -0.05 + k * 0.012; g.add(ring);
+      ring.rotation.x = Math.PI / 2; ring.position.y = -0.02 + k * 0.0105; g.add(ring);
     }
     // 金色雕紋帶
     [0.09, 0.15].forEach(function (y) {
@@ -176,8 +176,8 @@
     };
   }
 
-  /** 第一次握住時，把杖身移到彎好的手指圈正中間（杖穿過拳頭，不是貼在手指外側） */
-  function centerInFist(THREE, st, F, active) {
+  /** 第一次握住時，把杖身移到彎好的手指後面、掌心前面（手指包住杖身） */
+  function centerInFist(THREE, st, F, active, root, off) {
     var bones = [];
     ["Index", "Middle", "Ring", "Pinky"].forEach(function (k) { (F[k] || []).forEach(function (b) { if (b) bones.push(b); }); });
     if (!bones.length) return;
@@ -187,7 +187,8 @@
       if (!done && active() && ++n > 3 && st.parent) {
         c.set(0, 0, 0); bones.forEach(function (b) { c.add(b.getWorldPosition(t)); }); c.multiplyScalar(1 / bones.length);
         var sp = st.getWorldPosition(new THREE.Vector3()), ax = new THREE.Vector3(0, 1, 0).applyQuaternion(st.getWorldQuaternion(q));
-        var d = c.sub(sp); d.addScaledVector(ax, -d.dot(ax)).multiplyScalar(0.85);
+        c.add(off.clone().applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(root.getWorldScale(t).x));   // 手指圈中心往掌心、往身體偏一點
+        var d = c.sub(sp); d.addScaledVector(ax, -d.dot(ax));
         st.position.copy(st.parent.worldToLocal(sp.add(d)));
         done = true; r = orig.call(st, true);
       }
@@ -205,7 +206,7 @@
     // 拿道具的手臂姿勢（角色座標：+Z 前、+X 角色左手、+Y 上），只在待機／走跑跳時套用
     props.hold = true;
     var fR = list.indexOf("staff") >= 0 && B.RightHand ? makeFist(THREE, rig, "Right", 1, true) : null;    // 握拳要在站姿下算彎曲軸
-    var fL = list.indexOf("book") >= 0 && B.LeftHand ? makeFist(THREE, rig, "Left", 0.6) : null;     // 手指往上扣住書的下緣
+    var fL = list.indexOf("book") >= 0 && B.LeftHand ? makeFist(THREE, rig, "Left", 0.9) : null;     // 手指往上扣住書的下緣
     var holding = function () { return props.hold && (!props.holdFn || props.holdFn()); };
     if (list.indexOf("staff") >= 0 && B.RightArm) {      // 右手：上臂自然下垂、前臂往前上抬，拳頭在胸前右側
       aimHook(THREE, rig, B.RightArm, B.RightForeArm, V(-0.22, -0.96, 0.08), holding);
@@ -224,7 +225,7 @@
       var st = makeStaff(THREE);
       mount(THREE, B.RightHand, st, c, rq.clone(), rs.x);
       stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.6);
-      centerInFist(THREE, st, FR, holding);
+      centerInFist(THREE, st, FR, holding, root, V(0.008, 0, -0.014));
       props.staff = st; props.fistR = fR && fR.state;
     }
     if (list.indexOf("book") >= 0 && B.LeftHand) {
@@ -235,7 +236,7 @@
       var q = rq.clone().multiply(yaw);
       var p = wp(FL.Middle[0]).lerp(wp(B.LeftHand), 0.4);
       if (fL) p.addScaledVector(fL.palm, 0.012 * rs.x);
-      p.add(V(0, 0.045, -0.012).applyQuaternion(rq).multiplyScalar(rs.x)).add(V(-0.05, 0, 0).applyQuaternion(q).multiplyScalar(rs.x));
+      p.add(V(0, 0.025, 0.018).applyQuaternion(rq).multiplyScalar(rs.x)).add(V(-0.05, 0, 0).applyQuaternion(q).multiplyScalar(rs.x));
       mount(THREE, B.LeftHand, bk, p, q, rs.x);
       stabilize(THREE, bk, root, 0.6, yaw);
       props.book = bk; props.fistL = fL && fL.state;
