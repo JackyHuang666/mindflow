@@ -269,6 +269,55 @@
    * 把來源動作換算到 rig（ClayCharacterFactory 或 GLBCharacterLoader 產生的角色）。
    * opts = { name: "walk", fps: 30, armBones: [...]（持物時要拿掉的骨頭，預設＝雙肩以下全部） }
    */
+  /** 取樣角色網格的頂點（不含腿、腳；腳本來就該踩地），快取在 mesh 上 */
+  function groundSamples(THREE, troot) {
+    var mesh = null; troot.traverse(function (o) { if (o.isSkinnedMesh && (!mesh || o.geometry.attributes.position.count > mesh.geometry.attributes.position.count)) mesh = o; });
+    if (!mesh) return null;
+    if (mesh.userData.__mfGround) return mesh.userData.__mfGround;
+    var g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = g.attributes.position.count;
+    var nrm = sw.normalized ? (sw.array instanceof Uint8Array ? 1 / 255 : sw.array instanceof Uint16Array ? 1 / 65535 : 1) : 1;
+    var legSet = {}; mesh.skeleton.bones.forEach(function (b, i) { if (/(upleg|leg|foot|toe)/i.test(b.name)) legSet[i] = 1; });
+    var idx = [], step = Math.max(1, Math.floor(n / 2500));
+    for (var i = 0; i < n; i += step) {
+      var wl = 0; for (var k = 0; k < 4; k++) if (legSet[si.array[i * 4 + k]]) wl += sw.array[i * 4 + k] * nrm;
+      if (wl < 0.2) idx.push(i);
+    }
+    return (mesh.userData.__mfGround = { mesh: mesh, idx: idx });
+  }
+  function lowestY(THREE, troot, gs, tmp, invRoot) {
+    troot.updateMatrixWorld(true); invRoot.copy(troot.matrixWorld).invert();
+    var y = Infinity, m = gs.mesh;
+    for (var j = 0; j < gs.idx.length; j++) {
+      tmp.fromBufferAttribute(m.geometry.attributes.position, gs.idx[j]); m.boneTransform(gs.idx[j], tmp);
+      tmp.applyMatrix4(m.matrixWorld).applyMatrix4(invRoot); if (tmp.y < y) y = tmp.y;
+    }
+    return y;
+  }
+  function liftAboveGround(THREE, troot, tb, vals, tHips, hv, frames, hipsParentInv) {
+    var gs = groundSamples(THREE, troot); if (!gs || !gs.idx.length) return 0;
+    var tmp = new THREE.Vector3(), invRoot = new THREE.Matrix4(), hi = tb.indexOf(tHips);
+    var ground = 0, margin = 0.005;                                  // 角色站在 y=0；地面
+    var lift = new Float32Array(frames), any = false;
+    for (var f = 0; f < frames; f++) {
+      for (var i = 0; i < tb.length; i++) if (vals[i]) tb[i].quaternion.fromArray(vals[i], f * 4);
+      tHips.position.fromArray(hv, f * 3);
+      var y = lowestY(THREE, troot, gs, tmp, invRoot);
+      lift[f] = Math.max(0, ground + margin - y); if (lift[f] > 0.01) any = true;
+    }
+    if (!any) return 0;
+    // 平滑：先取鄰近幾幀最大值（不會漏掉），再平均（不會抖）
+    var R = 4, mx = new Float32Array(frames), sm = new Float32Array(frames), maxLift = 0;
+    for (var a = 0; a < frames; a++) { var m = 0; for (var b = Math.max(0, a - R); b <= Math.min(frames - 1, a + R); b++) m = Math.max(m, lift[b]); mx[a] = m; }
+    for (var c = 0; c < frames; c++) { var s = 0, n = 0; for (var e = Math.max(0, c - R); e <= Math.min(frames - 1, c + R); e++) { s += mx[e]; n++; } sm[c] = Math.max(lift[c], s / n); if (sm[c] > maxLift) maxLift = sm[c]; }
+    var d = new THREE.Vector3();
+    for (var f2 = 0; f2 < frames; f2++) {
+      if (sm[f2] <= 0) continue;
+      d.set(0, sm[f2], 0).applyMatrix3(hipsParentInv);
+      hv[f2 * 3] += d.x; hv[f2 * 3 + 1] += d.y; hv[f2 * 3 + 2] += d.z;
+    }
+    return maxLift;
+  }
+
   function bake(rig, src, opts) {
     opts = opts || {};
     var THREE = rig.THREE, name = opts.name || src.clip.name, FPS = opts.fps || 30;
@@ -394,6 +443,10 @@
       d.set(hc[f4 * 3] - move.x * u * strip.x, hc[f4 * 3 + 1] - move.y * u * strip.y, hc[f4 * 3 + 2] - move.z * u * strip.z).applyMatrix3(hipsParentInv);
       hv[f4 * 3] = hipsRestP.x + d.x; hv[f4 * 3 + 1] = hipsRestP.y + d.y; hv[f4 * 3 + 2] = hipsRestP.z + d.z;
     }
+    // 不穿地：Q 版頭（和背包）比 Mixamo 角色大，倒立、地板動作時頭會埋進地面。
+    // 逐幀算角色網格（不含腿、腳）最低點，低於站姿地面就把整個人往上抬，頭剛好貼地。
+    var groundLift = 0;
+    if (opts.ground !== false) groundLift = liftAboveGround(THREE, troot, tb, vals, tHips, hv, frames, hipsParentInv);
     // 頭尾姿勢差（度）：小＝可以無縫循環
     var loopErr = 0, nErr = 0, qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
     vals.forEach(function (v) { if (!v) return; qa.fromArray(v, 0); qb.fromArray(v, (frames - 1) * 4); loopErr += qa.angleTo(qb); nErr++; });
@@ -428,7 +481,7 @@
       clip: new THREE.AnimationClip(name, dur, tracks),
       clipNoArms: new THREE.AnimationClip(name + "_noArms", dur, noArms),
       stride: stride,
-      info: { headFix: !!shape, headDbg: dbgFrames, duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale, move: move, loopErr: loopErr, handLow: handLow.t / speed / Math.max(1e-6, dur), speed: speed }
+      info: { groundLift: groundLift, headFix: !!shape, headDbg: dbgFrames, duration: dur, frames: frames, bones: mapped, total: tb.length, scale: scale, move: move, loopErr: loopErr, handLow: handLow.t / speed / Math.max(1e-6, dur), speed: speed }
     };
   }
 
