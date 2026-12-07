@@ -218,7 +218,7 @@
     }
     if (hasB && B[BS + "Arm"]) {        // 抱書：上臂貼身下垂、前臂橫在身前往內
       aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.16, -0.97, 0.12), holding);
-      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.5, 0.08, 0.86), holding);
+      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.28, 0.06, 0.96), holding);
     }
     root.updateMatrixWorld(true);
     if (hasS) {
