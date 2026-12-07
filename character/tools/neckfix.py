@@ -477,3 +477,60 @@ def save_weights(m, W, path):
         raw=np.ascontiguousarray(arr,dtype=dt2).tobytes(); b[off:off+len(raw)]=raw
     d['buffers'][0]['uri']='data:application/octet-stream;base64,'+base64.b64encode(bytes(b)).decode()
     json.dump(d,open(path,'w'),separators=(',',':'))
+
+def forehead_fix(m, img, UV, N, skin=(199,144,113.5), up0=0.13, fw0=0.03, tol=45, iters=1, pix_tol=16, brow_top=0.185):
+    """額頭（瀏海之間露出的皮膚）：Tripo 貼圖在額頭畫了網狀的咖啡色細線、髮色斑點。
+    1. 額頭範圍內依顏色分皮膚／頭髮，網格多數決平滑（整綹頭髮保留，零星斑點、細線歸皮膚）
+    2. 皮膚頂點顏色＝周圍乾淨皮膚平滑內插
+    3. 皮膚三角形裡面偏離的像素（細線）改成三個頂點顏色漸變。回傳 (新貼圖, 頂點數, 像素數)"""
+    H,W=img.shape[:2]; inv=m.inv; wid=m.wid; n=len(wid); Pu=m.P[wid]
+    def samp(uv): return img[np.clip((uv[:,1]*H).astype(int),0,H-1),np.clip((uv[:,0]*W).astype(int),0,W-1)].astype(float)
+    SK=np.array(skin,float); col=samp(UV[wid])
+    ph=m.jp['Head']; rel=Pu-ph
+    wH=m.Wf[wid,m.jn.index('Head')]
+    region=(wH>0.7)&((rel@m.up)>up0)&((rel@m.fwd)>fw0)
+    isk=((col-SK)**2).sum(1)<tol**2
+    IW=inv[m.I]; E=np.unique(np.sort(np.concatenate([IW[:,[0,1]],IW[:,[1,2]],IW[:,[2,0]]]),1),axis=0)
+    # 眉毛（眉毛高度以下、不是皮膚色的頂點）固定不動，不會被當成細線抹掉
+    brow=region&~isk&((rel@m.up)<brow_top)
+    bw=np.zeros(n); bw[brow]=1
+    for _ in range(2):
+        acc=bw.copy(); np.add.at(acc,E[:,0],bw[E[:,1]]); np.add.at(acc,E[:,1],bw[E[:,0]]); bw=np.minimum(acc,1)
+    region&=~(bw>0)
+    L=np.stack([isk,~isk],1).astype(float)
+    for _ in range(iters):
+        acc=L.copy(); np.add.at(acc,E[:,0],L[E[:,1]]); np.add.at(acc,E[:,1],L[E[:,0]])
+        hard=np.eye(2)[acc.argmax(1)]; L=np.where(region[:,None],hard,L)
+    skv=region&(L[:,0]>0.5)
+    # 皮膚頂點：已知＝本來就是乾淨皮膚、而且不在細線上；其餘內插
+    known=skv&isk
+    # 和鄰居差很多的頂點（細線經過）也重算
+    nb_mean=np.zeros_like(col); deg=np.zeros(n); np.add.at(nb_mean,E[:,0],col[E[:,1]]); np.add.at(nb_mean,E[:,1],col[E[:,0]]); np.add.at(deg,E[:,0],1); np.add.at(deg,E[:,1],1)
+    nb_mean/=np.maximum(deg,1)[:,None]
+    known&=np.abs(col-nb_mean).sum(1)<40
+    bad=skv&~known
+    node=skv|(isk&~region); E2=E[node[E[:,0]]&node[E[:,1]]]
+    c=col.copy(); c[bad]=SK
+    d2=np.zeros(n); np.add.at(d2,E2[:,0],1); np.add.at(d2,E2[:,1],1)
+    for _ in range(300):
+        acc=np.zeros_like(c); np.add.at(acc,E2[:,0],c[E2[:,1]]); np.add.at(acc,E2[:,1],c[E2[:,0]])
+        avg=np.where(d2[:,None]>0,acc/np.maximum(d2,1)[:,None],c); c=np.where(bad[:,None],avg,c)
+    vc=c[inv]
+    out,_=paint_vc(img,UV,m.I,bad[inv].astype(float),vc,grow=1.0); out=out.astype(np.float32)
+    tri=np.where(skv[IW].all(1))[0]; cnt=0
+    for t in tri:
+        v=m.I[t]; p=UV[v]*[W,H]; cv=vc[v].astype(np.float32)
+        x0,y0=np.floor(p.min(0)).astype(int)-1; x1,y1=np.ceil(p.max(0)).astype(int)+1
+        x0=max(x0,0); y0=max(y0,0); x1=min(x1,W-1); y1=min(y1,H-1)
+        if x1<x0 or y1<y0: continue
+        ys,xs=np.mgrid[y0:y1+1,x0:x1+1]; P=np.stack([xs+0.5,ys+0.5],-1).reshape(-1,2)
+        a,b,cc=p; v0=b-a; v1=cc-a; v2=P-a; den=v0[0]*v1[1]-v1[0]*v0[1]
+        if abs(den)<1e-9: continue
+        l1=(v2[:,0]*v1[1]-v1[0]*v2[:,1])/den; l2=(v0[0]*v2[:,1]-v2[:,0]*v0[1])/den; l0=1-l1-l2
+        ins=(l0>=-0.05)&(l1>=-0.05)&(l2>=-0.05)
+        yy=ys.reshape(-1)[ins]; xx=xs.reshape(-1)[ins]
+        L0=np.clip(l0[ins],0,1); L1=np.clip(l1[ins],0,1); L2=np.clip(l2[ins],0,1); s=np.maximum(L0+L1+L2,1e-6)
+        ci=(L0[:,None]*cv[0]+L1[:,None]*cv[1]+L2[:,None]*cv[2])/s[:,None]
+        dv=np.abs(out[yy,xx]-ci).sum(1)>pix_tol
+        out[yy[dv],xx[dv]]=ci[dv]; cnt+=int(dv.sum())
+    return np.clip(out,0,255).astype(np.uint8), int(bad.sum()), cnt
