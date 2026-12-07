@@ -330,7 +330,9 @@
   var openPop = null;
   function skillEntry(i) { return LIB.list.filter(function (x) { return x.id === skillSlots[i] && x.cat === "skill" && x.file; })[0]; }
   function hasSkills() { var c = CHARS[charIdx]; return !!(c && c.glb && c.glb.props); }
-  function castSkill(i) { if (!hasSkills()) return; var e = skillEntry(i); if (e) preview(e); }
+  var skillPlaying = {};
+  function castSkill(i) { if (!hasSkills()) return; var e = skillEntry(i); if (e) { skillPlaying["mx_" + e.id] = 1; preview(e); } }
+  if (player.anim.on) player.anim.on("finished", function (n) { if (skillPlaying[n] && player.anim.cur === n && player.sm.state === "IDLE") { delete skillPlaying[n]; player.anim.play("idle", { fade: 0.35 }); } });   // 技能鈕放完回到待機
   function refreshSkillUI() {
     var on = hasSkills(), btn = $('[data-cmd="skills"]'); if (btn) btn.hidden = !on;
     if (!on && !$("#skills").hidden) $("#skills").hidden = true;

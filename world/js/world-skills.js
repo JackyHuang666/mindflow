@@ -65,6 +65,8 @@
         if (rig.props && rig.props.glow) { rig.props.glow(2); setTimeout(function () { if (rig.props) rig.props.glow(1); }, 1600); }
       }, function (err) { console.error(err); toast("「" + e.label + "」載入失敗"); });
     }
+    // 招式放完回到待機（不要停在最後一格）
+    if (player.anim.on) player.anim.on("finished", function (n) { if (/^mx_/.test(n) && player.anim.cur === n && player.sm.state === "IDLE") player.anim.play("idle", { fade: 0.35 }); });
     input.on("press", function (id) { var m = /^skill(\d)$/.exec(id); if (m) cast(+m[1] - 1); });
     w.addEventListener("keydown", function (e) { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; var m = /^Digit([1-4])$/.exec(e.code); if (m && on()) { cast(+m[1] - 1); e.preventDefault(); } });
 
