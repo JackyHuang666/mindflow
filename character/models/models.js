@@ -5,6 +5,6 @@ window.MFCHAR_MODELS = [
 ];
 /* 測試場專用的造型（確認後才放進上面的正式清單）。props：手持道具（js/Props.js） */
 window.MFCHAR_LAB_MODELS = [
-  { id: "earth-boy", label: "🧙 土元素導師（男）", url: "models/earth_boy.gltf.json?v=6", face: "models/earth_boy?v=2", props: ["staff", "book"], height: 1, armAngle: 0.34, headScale: 1.1, legScale: 0.9 },
-  { id: "earth-girl", label: "🧙‍♀️ 土元素導師（女）", url: "models/earth_girl.gltf.json?v=6", face: "models/earth_girl?v=2", props: ["staff", "book"], height: 1, armAngle: 0.34, headScale: 1.1, legScale: 0.9 }
+  { id: "earth-boy", label: "🧙 土元素導師（男）", url: "models/earth_boy.gltf.json?v=7", face: "models/earth_boy?v=2", props: ["staff", "book"], height: 1, armAngle: 0.34, headScale: 1.1, legScale: 0.9 },
+  { id: "earth-girl", label: "🧙‍♀️ 土元素導師（女）", url: "models/earth_girl.gltf.json?v=7", face: "models/earth_girl?v=2", props: ["staff", "book"], height: 1, armAngle: 0.34, headScale: 1.1, legScale: 0.9 }
 ];
