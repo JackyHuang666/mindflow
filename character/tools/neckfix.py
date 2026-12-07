@@ -255,3 +255,32 @@ def harmonic_skin(m, img, UV, mk, skin, tol=48, iters=400):
         avg=np.where(deg[:,None]>0,acc/np.maximum(deg,1)[:,None],c)
         c=np.where(free[:,None],avg,c)
     return c[inv], skinlike[inv]
+
+def arm_cloth_fix(m, img, UV, ratio=0.9, wrist=0.88):
+    """外套袖子（上臂＋前臂，到袖口為止）：混到背包咖啡色或皮膚色的地方，
+    用周圍真的綠色布料顏色平滑內插補上（保留原本綠色的明暗），回傳 (每頂點顏色, 遮罩)"""
+    H,W=img.shape[:2]; inv=m.inv; wid=m.wid; n=len(wid)
+    def samp(uv): return img[np.clip((uv[:,1]*H).astype(int),0,H-1),np.clip((uv[:,0]*W).astype(int),0,W-1)].astype(float)
+    arm=np.zeros(len(m.P))
+    for sd in ['Left','Right']:
+        E=m.jp[sd+'ForeArm']; Hd=m.jp[sd+'Hand']; ax=Hd-E; L=np.linalg.norm(ax); ax=ax/L; t2=((m.P-E)@ax)/L
+        w=m.Wf[:,m.jn.index(sd+'Arm')]+m.Wf[:,m.jn.index(sd+'ForeArm')]
+        arm=np.maximum(arm, sstep((w-0.4)/0.2)*sstep((wrist-t2)/0.06))
+    au=np.zeros(n); np.maximum.at(au,inv,arm)
+    col=samp(UV[wid])
+    def brownish(c): return c[:,1]/np.maximum(c[:,0],1)<ratio
+    bad=(au>0.5)&brownish(col)
+    # 三角形中間也取樣（頂點是綠的、中間是咖啡色的情況）
+    IW=inv[m.I]; cc=samp(UV[m.I].mean(1)); tb=brownish(cc)&(au[IW].min(1)>0.5)
+    bad[IW[tb].ravel()]=True
+    E_=np.unique(np.sort(np.concatenate([IW[:,[0,1]],IW[:,[1,2]],IW[:,[2,0]]]),1),axis=0)
+    # 往外擴一圈，避免邊緣殘留
+    b2=bad.copy(); b2[E_[bad[E_[:,1]],0]]=True; b2[E_[bad[E_[:,0]],1]]=True; bad=b2&(au>0.3)
+    known=(au>0.3)&~bad&~brownish(col)
+    node=bad|known; E2=E_[node[E_[:,0]]&node[E_[:,1]]]
+    c=col.copy(); c[bad]=np.median(col[known],0)
+    deg=np.zeros(n); np.add.at(deg,E2[:,0],1); np.add.at(deg,E2[:,1],1)
+    for _ in range(400):
+        acc=np.zeros_like(c); np.add.at(acc,E2[:,0],c[E2[:,1]]); np.add.at(acc,E2[:,1],c[E2[:,0]])
+        avg=np.where(deg[:,None]>0,acc/np.maximum(deg,1)[:,None],c); c=np.where(bad[:,None],avg,c)
+    return c[inv], bad[inv].astype(float), bad.sum()
