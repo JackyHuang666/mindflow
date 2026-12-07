@@ -184,6 +184,8 @@
     var wp = function (o) { return o.getWorldPosition(new THREE.Vector3()); };
     // 拿道具的手臂姿勢（角色座標：+Z 前、+X 角色左手、+Y 上），只在待機／走跑跳時套用
     props.hold = true;
+    var fR = list.indexOf("staff") >= 0 && B.RightHand ? makeFist(THREE, rig, "Right", 1) : null;    // 握拳要在站姿下算彎曲軸
+    var fL = list.indexOf("book") >= 0 && B.LeftHand ? makeFist(THREE, rig, "Left", 0.3) : null;
     var holding = function () { return props.hold && (!props.holdFn || props.holdFn()); };
     if (list.indexOf("staff") >= 0 && B.RightArm) {      // 右手：上臂自然下垂、前臂往前上抬，拳頭在胸前右側
       aimHook(THREE, rig, B.RightArm, B.RightForeArm, V(-0.22, -0.96, 0.08), holding);
@@ -195,7 +197,6 @@
     }
     root.updateMatrixWorld(true);
     if (list.indexOf("staff") >= 0 && B.RightHand) {
-      var fR = makeFist(THREE, rig, "Right", 1);
       var FR = fingerBones(root, "Right");
       // 握拳中心：中指第一節附近、往掌心內一點（在站姿下算，之後跟著手）
       var c = wp(FR.Middle[0]).lerp(wp(FR.Middle[1]), 0.3);
@@ -206,7 +207,6 @@
       props.staff = st; props.fistR = fR && fR.state;
     }
     if (list.indexOf("book") >= 0 && B.LeftHand) {
-      var fL = makeFist(THREE, rig, "Left", 0.3);
       var FL = fingerBones(root, "Left");
       var bk = makeBook(THREE, opts.base);
       // 書立著夾在左手掌心、封面朝外（左側）並稍微朝前
