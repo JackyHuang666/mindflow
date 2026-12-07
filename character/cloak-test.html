@@ -68,7 +68,8 @@ $('#ang').oninput=function(){window.__cloakAng=+this.value;$('#av').textContent=
 $('#wave').onchange=function(){window.__cloakWave=this.checked?1:0;};
 window.__pause=false;
 (function loop(){ requestAnimationFrame(loop); var dt=clock.getDelta()*($('#slow').checked?0.25:1); if(mixer&&!window.__pause) mixer.update(dt);
-  var v=VIEWS[view], zf=/feet/.test(location.search)?0.35:1; cam.position.set(v[0]*zf,v[1]*zf*0.5,v[2]*zf); cam.lookAt(0,zf<1?0.12:0.42,0); R.render(S,cam); })();
+  var v=VIEWS[view], zf=/feet/.test(location.search)?0.35:1; cam.position.set(v[0]*zf,v[1]*zf*0.5,v[2]*zf); cam.lookAt(0,zf<1?0.12:0.42,0);
+  if(window.__cam){ var c=window.__cam; cam.position.set(c[0],c[1],c[2]); cam.lookAt(c[3],c[4],c[5]); } R.render(S,cam); })();
 setChar('earth-boy');
 })();
 </script></body></html>
