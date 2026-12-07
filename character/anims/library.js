@@ -88,10 +88,10 @@ window.MFCHAR_ANIMS = [
   { id: "fishCast", label: "甩竿釣魚", cat: "water", search: "Fishing Cast", src: "Fishing Cast", file: "anims/mixamo/fishCast.fbx" },
   /* ---- 休閒與靜心 ---- */
   { id: "sit", label: "坐下", cat: "relax", search: "Sitting Idle", src: "Sitting", file: "anims/mixamo/sit.fbx", note: "從站姿坐下，結尾是坐姿（正式使用要搭配椅子位置）" },
-  { id: "meditate", label: "打坐冥想", cat: "relax", search: "Meditation／Praying", loop: true },
+  { id: "meditate", label: "打坐冥想", cat: "relax", search: "Cross Legged（結果：Sitting／Sitting Cross Legged）", loop: true },
   { id: "stretch", label: "手臂伸展", cat: "relax", search: "Arm Stretching", src: "Arm Stretching", file: "anims/mixamo/stretch.fbx" },
   { id: "neckStretch", label: "頸部伸展", cat: "relax", search: "Neck Stretching", src: "Neck Stretching", file: "anims/mixamo/neckStretch.fbx" },
-  { id: "yoga", label: "瑜伽", cat: "relax", search: "Yoga" },
+  { id: "yoga", label: "瑜伽", cat: "relax", search: "Pike Walk（Mixamo 沒有瑜伽，用下犬式般的動作代替；或 Plank 平板撐）", loop: true },
   { id: "lie", label: "躺著休息", cat: "relax", search: "Laying Idle", src: "Laying Idle", file: "anims/mixamo/lie.fbx", loop: true },
   { id: "dance", label: "跳舞", cat: "relax", search: "Dancing", loop: true },
   /* ---- 技能姿態 ---- */
