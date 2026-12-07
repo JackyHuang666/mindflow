@@ -29,7 +29,7 @@
     // 綁繩握把
     for (var k = 0; k < 9; k++) {
       var ring = new THREE.Mesh(new THREE.TorusGeometry(0.0128, 0.0032, 6, 14), wrap);
-      ring.rotation.x = Math.PI / 2; ring.position.y = -0.11 + k * 0.012; g.add(ring);
+      ring.rotation.x = Math.PI / 2; ring.position.y = -0.05 + k * 0.012; g.add(ring);
     }
     // 金色雕紋帶
     [0.18, 0.3, 0.42].forEach(function (y) {
@@ -176,7 +176,7 @@
       if (fR) c.addScaledVector(fR.palm, 0.017 * rs.x);
       var st = makeStaff(THREE);
       mount(THREE, B.RightHand, st, c, rq.clone(), rs.x);
-      stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.75);
+      stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.6);
       props.staff = st; props.fistR = fR && fR.state;
     }
     if (list.indexOf("book") >= 0 && B.LeftHand) {
