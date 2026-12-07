@@ -19,9 +19,10 @@
             sh.vertexShader = "attribute float flut;\nuniform float uFl;\nuniform float uT;\n" + sh.vertexShader.replace("#include <skinning_vertex>",
               "#include <skinning_vertex>\n" +
               "{ float f = flut * uFl; float ph = uT * 13.0 + position.y * 20.0 + position.x * 9.0;\n" +
-              "  transformed.z -= f * (0.10 + 0.04 * sin(ph));\n" +
-              "  transformed.y += f * 0.025 * (1.0 + sin(ph * 0.8));\n" +
-              "  transformed.x += f * 0.015 * sin(ph * 1.3 + 1.0); }");
+              "  float d = max(0.5 - position.y, 0.0);\n" +                       // 離腰越遠飄得越多：整片往後掀起，約與身體成 45 度
+              "  transformed.z -= f * d * (0.9 + 0.22 * sin(ph));\n" +
+              "  transformed.y += f * d * (0.32 + 0.08 * sin(ph * 0.8));\n" +
+              "  transformed.x += f * d * 0.12 * sin(ph * 1.3 + 1.0); }");
           };
           m.customProgramCacheKey = function () { return "cloakflut"; };
           m.needsUpdate = true;
