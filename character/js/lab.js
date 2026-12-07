@@ -153,7 +153,7 @@
     if (glbCache[c.id]) { player.setCharacter({ rig: glbCache[c.id] }); if (done) done(); return; }
     toast("載入 3D 模型中…");
     NS.GLBCharacterLoader.load(THREE, c.glb.url, Object.assign({ height: 1 }, c.glb, { name: c.label })).then(function (rig) {
-      rig.keep = true; glbCache[c.id] = rig;
+      rig.keep = true; glbCache[c.id] = rig; rig.__locoLimit = c.glb.locoLimit;
       if (c.glb.face && NS.FaceDecal) NS.FaceDecal.load(THREE, rig, c.glb.face).catch(function (e) { console.error(e); });   // 表情貼片
       if (c.glb.props && NS.Props) {                                                                                   // 手持道具＋拿道具的手勢
         var pr = NS.Props.attach(THREE, rig, c.glb.props, { base: "models/" });
@@ -171,9 +171,11 @@
   /* ================= 動作庫（Mixamo）：預覽、基本動作改用 Mixamo（測試用） ================= */
   var LIB = { list: w.MFCHAR_ANIMS || [], cats: w.MFCHAR_ANIM_CATS || [], cat: "basic", on: true, src: {}, info: "" };
   function srcOf(e) { if (!LIB.src[e.id]) LIB.src[e.id] = NS.MixamoClip.load(THREE, e.file); return LIB.src[e.id]; }
+  // 長斗篷造型（地元素導師）走路／跑步時限制膝蓋彎曲角度，腳跟踢到後面時不會穿過披風
+  function locoLimit(rig, e) { return rig.__locoLimit && (e.slot === "walk" || e.slot === "run") ? Object.assign({}, e.limit || {}, rig.__locoLimit) : e.limit; }
   function baked(e, src) {
     var rig = player.rig; rig.__mfAnims = rig.__mfAnims || {};
-    if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, src, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror });
+    if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, src, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: locoLimit(rig, e), mirror: e.mirror });
     return rig.__mfAnims[e.id];
   }
   /** 把基本動作 name 換成 Mixamo 版本（clip 為 null＝換回程式動作） */

@@ -73,6 +73,7 @@
 
     /** 角色模型載入後：表情貼片、手持道具（待機／走跑跳時拿道具的手勢） */
     function attach(rig, m) {
+      rig.__locoLimit = m.locoLimit;
       if (m.face && NS.FaceDecal) NS.FaceDecal.load(THREE, rig, BASE + m.face).catch(function (e) { console.error(e); });
       if (m.props && NS.Props) {
         var pr = NS.Props.attach(THREE, rig, m.props, { base: BASE + "models/" });
@@ -103,7 +104,8 @@
           if (player.rig !== rig) return;
           try {
             rig.__mfAnims = rig.__mfAnims || {};
-            if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror });
+            if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, mirror: e.mirror,
+              limit: rig.__locoLimit && (e.slot === "walk" || e.slot === "run") ? Object.assign({}, e.limit || {}, rig.__locoLimit) : e.limit });   // 長斗篷造型：限制膝蓋彎曲，腳跟不穿過披風
             var r = rig.__mfAnims[e.id];
             swapClip(e.slot, r.clip, r.clipNoArms, e.loop && e.inPlace ? r.stride : 0);
             var op = player.sm.opt;                              // 撿起／放下：手碰到物品的時間點＝動作中手最低的時候
