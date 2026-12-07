@@ -125,6 +125,14 @@
       g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r * 0.6, 0, 0, TAU); g.fill();
     });
   }
+  function flush(g, meta, a) {             // 生氣：整張臉脹紅（中間、臉頰最紅，往外漸淡到貼片邊緣）
+    var L = meta.eyes[0], R = meta.eyes[1], cx = (L.cx + R.cx) / 2, d = R.cx - L.cx, cy = (L.cy + meta.mouth.cy) / 2;
+    var rx = d * 0.92, ry = d * 0.8;
+    g.save(); g.translate(cx, cy); g.scale(1, ry / rx);
+    var gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+    gr.addColorStop(0, "rgba(226,62,52," + a + ")"); gr.addColorStop(0.55, "rgba(226,62,52," + (a * 0.8) + ")"); gr.addColorStop(1, "rgba(226,62,52,0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore();
+  }
   function drop(g, x, y, r, color) {       // 水滴（汗、淚）
     g.save(); g.shadowColor = "rgba(30,60,90,0.25)"; g.shadowBlur = 2; g.shadowOffsetY = 1;
     g.fillStyle = color || "#9fd6f2"; g.beginPath(); g.moveTo(x, y - r * 1.8); g.quadraticCurveTo(x + r * 1.1, y - r * 0.2, x, y + r); g.quadraticCurveTo(x - r * 1.1, y - r * 0.2, x, y - r * 1.8); g.fill(); g.restore();
@@ -148,7 +156,7 @@
   /* ---------- 表情設定（之後新增表情就在這裡加一筆） ---------- */
   var EXPR = {
     happy: { label: "開心", brow: { lift: -5, tilt: 0.08, arch: 6 }, eye: { type: "arc" }, mouth: { type: "open", w: 0.8, h: 20, dy: -4 }, blush: 0.45 },
-    angry: { label: "生氣", brow: { lift: 9, tilt: -0.5, arch: -2, thick: 13 }, eye: { lid: -7, cut: 0.25, sy: 0.9 }, mouth: { w: 0.5, dy: 8, bend: -7 }, anger: true },
+    angry: { label: "生氣", brow: { lift: 9, tilt: -0.5, arch: -2, thick: 13 }, eye: { lid: -7, cut: 0.25, sy: 0.9 }, mouth: { w: 0.5, dy: 8, bend: -7 }, anger: true, flush: 0.42, blush: 0.7 },
     sad: { label: "難過", brow: { tilt: 0.4, lift: -3, arch: -1, thick: 11 }, eye: { sy: 0.95, drop: 2, lid: 6, cut: 0.5 }, mouth: { w: 0.5, dy: 6, bend: -9 } },
     excited: { label: "興奮", brow: { lift: -9, tilt: 0.05, arch: 7 }, eye: { type: "star", sx: 1.15, sy: 1.1 }, mouth: { type: "open", w: 0.95, h: 27, dy: -6 }, blush: 0.6 },
     defeated: { label: "失落", brow: { tilt: 0.32, lift: 3, arch: -2 }, eye: { cut: 0.05, drop: 5, sy: 0.85, lid: 3 }, mouth: { type: "wavy", w: 0.42, dy: 8, amp: 2.2, waves: 3, thick: 6 }, tear: true, gloom: true },
@@ -165,6 +173,7 @@
     if (!e) return;
     g.setTransform(s, 0, 0, s, 0, 0);
     var col = meta.color.feature;
+    if (e.flush) flush(g, meta, e.flush);
     if (e.blush) blush(g, meta, e.blush);
     if (e.gloom) gloom(g, meta);
     meta.brows.forEach(function (b, i) { drawBrow(g, col, b, i === 0 ? -1 : 1, e.brow || {}); });
