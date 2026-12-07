@@ -5,6 +5,6 @@ window.MFCHAR_MODELS = [
 ];
 /* 測試場專用的造型（確認後才放進上面的正式清單）。props：手持道具（js/Props.js） */
 window.MFCHAR_LAB_MODELS = [
-  { id: "earth-boy", label: "🧙 地元素導師（男）", url: "models/earth_boy.gltf.json?v=11", face: "models/earth_boy?v=2", cloak: "models/earth_boy_cloak.json?v=6", props: ["staff", "book"], locoLimit: { leftleg: 55, rightleg: 55 }, gloss: { roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.32 }, height: 1, armAngle: 0.34, headScale: 1.1, legScale: 0.9 },
-  { id: "earth-girl", label: "🧙‍♀️ 地元素導師（女）", url: "models/earth_girl.gltf.json?v=11", face: "models/earth_girl?v=2", cloak: "models/earth_girl_cloak.json?v=6", props: ["staff", "book"], locoLimit: { leftleg: 55, rightleg: 55 }, gloss: { roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.32 }, height: 1, armAngle: 0.34, headScale: 1.1, legScale: 0.9 }
+  { id: "earth-boy", label: "🧙 地元素導師（男）", url: "models/earth_boy.gltf.json?v=11", face: "models/earth_boy?v=2", cloak: "models/earth_boy_cloak.json?v=7", props: ["staff", "book"], locoLimit: { leftleg: 55, rightleg: 55, leftfoot: 30, rightfoot: 30, lefttoebase: 5, righttoebase: 5 }, gloss: { roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.32 }, height: 1, armAngle: 0.34, headScale: 1.1, legScale: 0.9 },
+  { id: "earth-girl", label: "🧙‍♀️ 地元素導師（女）", url: "models/earth_girl.gltf.json?v=11", face: "models/earth_girl?v=2", cloak: "models/earth_girl_cloak.json?v=7", props: ["staff", "book"], locoLimit: { leftleg: 55, rightleg: 55, leftfoot: 30, rightfoot: 30, lefttoebase: 5, righttoebase: 5 }, gloss: { roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.32 }, height: 1, armAngle: 0.34, headScale: 1.1, legScale: 0.9 }
 ];

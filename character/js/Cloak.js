@@ -8,31 +8,33 @@
     return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       var bin = atob(j.w), arr = new Float32Array(j.n);
       for (var i = 0; i < j.n; i++) arr[i] = bin.charCodeAt(i) / 255;
+      var tb = j.t ? atob(j.t) : "", tint = new Float32Array(j.n);
+      for (i = 0; i < tb.length; i++) tint[i] = tb.charCodeAt(i) / 255;
       var us = [];
       (rig.meshes || []).forEach(function (mesh) {
         var g = mesh.geometry; if (!g || !g.attributes.position || g.attributes.position.count !== j.n) return;
-        g.setAttribute("flut", new THREE.BufferAttribute(arr, 1));
+        g.setAttribute("flut", new THREE.BufferAttribute(arr, 1)); g.setAttribute("ctint", new THREE.BufferAttribute(tint, 1));
         var u = { uFl: { value: 0 }, uT: { value: 0 }, uAng: { value: 0.785 }, uWave: { value: 1 }, uGreen: { value: new THREE.Color().fromArray(j.green || [0.12, 0.25, 0.12]).convertSRGBToLinear() }, uPiv: { value: new THREE.Vector2(j.pivot ? j.pivot[0] : 0, j.pivot ? j.pivot[1] : 0.56) } }; us.push(u);
         (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(function (m) {
           m.onBeforeCompile = function (sh) {
             sh.uniforms.uFl = u.uFl; sh.uniforms.uT = u.uT; sh.uniforms.uPiv = u.uPiv; sh.uniforms.uAng = u.uAng; sh.uniforms.uWave = u.uWave; sh.uniforms.uGreen = u.uGreen;
-            sh.vertexShader = "attribute float flut;\nvarying float vFlut;\nuniform float uFl;\nuniform float uT;\nuniform vec2 uPiv;\nuniform float uAng;\nuniform float uWave;\n" + sh.vertexShader.replace("#include <skinning_vertex>",
-              "#include <skinning_vertex>\nvFlut = flut;\n" +
+            sh.vertexShader = "attribute float flut;\nattribute float ctint;\nvarying float vFlut;\nvarying float vTint;\nuniform float uFl;\nuniform float uT;\nuniform vec2 uPiv;\nuniform float uAng;\nuniform float uWave;\n" + sh.vertexShader.replace("#include <skinning_vertex>",
+              "#include <skinning_vertex>\nvFlut = flut; vTint = ctint;\n" +
               "{ float f = flut * uFl; if (f > 0.0) {\n" +
               // 以肩膀高度、背後為軸，把背面斗篷整片往後轉（剛體旋轉，不拉伸，形狀不變），最多約 45 度，帶一點起伏
               "  float th = f * (uAng + uWave * 0.06 * sin(uT * 11.0 + position.y * 6.0));\n" +
               "  vec2 r = transformed.xy - uPiv; float c = cos(th), s = sin(th);\n" +
               "  transformed.xy = uPiv + vec2(r.x * c + r.y * s, -r.x * s + r.y * c); } }");
             // 斗篷內側（貼圖是米白色）改成和外側一樣的綠色；外側的綠色、金色刺繡不受影響
-            sh.fragmentShader = "varying float vFlut;\nuniform vec3 uGreen;\n" + sh.fragmentShader.replace("#include <map_fragment>",
+            sh.fragmentShader = "varying float vFlut;\nvarying float vTint;\nuniform vec3 uGreen;\n" + sh.fragmentShader.replace("#include <map_fragment>",
               "#include <map_fragment>\n" +
               "{ vec3 dc = diffuseColor.rgb; float mx = max(max(dc.r, dc.g), dc.b), mn = min(min(dc.r, dc.g), dc.b);\n" +
-              "  float cream = smoothstep(0.18, 0.32, mn) * (1.0 - smoothstep(0.35, 0.55, (mx - mn) / max(mx, 1e-3)));\n" +
-              "  float k = smoothstep(0.02, 0.12, vFlut); if (!gl_FrontFacing) cream = 1.0;\n" +
+              "  float cream = smoothstep(0.06, 0.12, mn);\n" +
+              "  float k = max(smoothstep(0.02, 0.12, vFlut), smoothstep(0.3, 0.7, vTint)); if (!gl_FrontFacing) cream = 1.0;\n" +
               "  diffuseColor.rgb = mix(dc, uGreen * (0.75 + 0.5 * dc.g / max(mx, 1e-3) * 0.5), cream * k); }");
           };
           m.side = THREE.DoubleSide;                              // 掀起來時看得到背面，背面也要畫
-          m.customProgramCacheKey = function () { return "cloakrot2"; };
+          m.customProgramCacheKey = function () { return "cloakrot3"; };
           m.needsUpdate = true;
         });
         var last = performance.now(), cur = 0, t = 0, qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
