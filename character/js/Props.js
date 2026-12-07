@@ -205,41 +205,44 @@
     var wp = function (o) { return o.getWorldPosition(new THREE.Vector3()); };
     // 拿道具的手臂姿勢（角色座標：+Z 前、+X 角色左手、+Y 上），只在待機／走跑跳時套用
     props.hold = true;
-    var fR = list.indexOf("staff") >= 0 && B.RightHand ? makeFist(THREE, rig, "Right", 1, true) : null;    // 握拳要在站姿下算彎曲軸
-    var fL = list.indexOf("book") >= 0 && B.LeftHand ? makeFist(THREE, rig, "Left", 0.9) : null;     // 手指往上扣住書的下緣
+    // 參考圖：左手直握法杖（手在胸口高度），右手前臂橫在身前、把書抱在右側腰胸前。opts.staffHand 可改成 "Right"
+    var SS = opts.staffHand === "Right" ? "Right" : "Left", BS = SS === "Left" ? "Right" : "Left";
+    var ss = SS === "Left" ? 1 : -1, bs = -ss;                       // +1＝角色左側（+X）
+    var hasS = list.indexOf("staff") >= 0 && B[SS + "Hand"], hasB = list.indexOf("book") >= 0 && B[BS + "Hand"];
+    var fS = hasS ? makeFist(THREE, rig, SS, 1, true) : null;          // 握拳要在站姿下算彎曲軸；握杖的手拇指扣住
+    var fB = hasB ? makeFist(THREE, rig, BS, 0.9) : null;              // 抱書的手：手指往上扣住封面
     var holding = function () { return props.hold && (!props.holdFn || props.holdFn()); };
-    if (list.indexOf("staff") >= 0 && B.RightArm) {      // 右手：上臂自然下垂、前臂往前上抬，拳頭在胸前右側
-      aimHook(THREE, rig, B.RightArm, B.RightForeArm, V(-0.22, -0.96, 0.08), holding);
-      aimHook(THREE, rig, B.RightForeArm, B.RightHand, V(-0.08, 0.5, 0.86), holding);
+    if (hasS && B[SS + "Arm"]) {        // 握杖：手肘稍往前外、前臂幾乎直立，拳頭在胸口側邊
+      aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], V(ss * 0.26, -0.9, 0.28), holding);
+      aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], V(ss * 0.04, 0.8, 0.6), holding);
     }
-    if (list.indexOf("book") >= 0 && B.LeftArm) {        // 左手：上臂下垂、前臂往前往內，把書抱在左胸前
-      aimHook(THREE, rig, B.LeftArm, B.LeftForeArm, V(0.18, -0.96, 0.12), holding);
-      aimHook(THREE, rig, B.LeftForeArm, B.LeftHand, V(-0.4, 0.18, 0.9), holding);
+    if (hasB && B[BS + "Arm"]) {        // 抱書：上臂貼身下垂、前臂橫在身前往內
+      aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.16, -0.97, 0.12), holding);
+      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.5, 0.08, 0.86), holding);
     }
     root.updateMatrixWorld(true);
-    if (list.indexOf("staff") >= 0 && B.RightHand) {
-      var FR = fingerBones(root, "Right");
-      // 握拳中心：中指第一節附近、往掌心內一點（在站姿下算，之後跟著手）
-      var c = wp(FR.Middle[0]).lerp(wp(FR.Middle[1]), 0.3);
-      if (fR) c.addScaledVector(fR.palm, 0.017 * rs.x);
+    if (hasS) {
+      var FS = fingerBones(root, SS);
+      var c = wp(FS.Middle[0]).lerp(wp(FS.Middle[1]), 0.3);
+      if (fS) c.addScaledVector(fS.palm, 0.017 * rs.x);
       var st = makeStaff(THREE);
-      mount(THREE, B.RightHand, st, c, rq.clone(), rs.x);
-      stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.6);
-      centerInFist(THREE, st, FR, holding, root, V(0.008, 0, -0.014));
-      props.staff = st; props.fistR = fR && fR.state;
+      mount(THREE, B[SS + "Hand"], st, c, rq.clone(), rs.x);
+      stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.75);
+      centerInFist(THREE, st, FS, holding, root, V(-ss * 0.008, 0, -0.014));
+      props.staff = st; props.fistStaff = fS && fS.state;
     }
-    if (list.indexOf("book") >= 0 && B.LeftHand) {
-      var FL = fingerBones(root, "Left");
+    if (hasB) {
+      var FB = fingerBones(root, BS);
       var bk = makeBook(THREE, opts.base);
-      // 書立著夾在左手掌心、封面朝外（左側）並稍微朝前
-      var yaw = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.35);   // 封面朝前、稍微朝左外側
+      // 書立著、封面朝前並稍微朝抱書那一側；書背在手的外側，書往身體中線延伸
+      var yaw = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bs * 0.3);
       var q = rq.clone().multiply(yaw);
-      var p = wp(FL.Middle[0]).lerp(wp(B.LeftHand), 0.4);
-      if (fL) p.addScaledVector(fL.palm, 0.012 * rs.x);
-      p.add(V(0, 0.025, 0.018).applyQuaternion(rq).multiplyScalar(rs.x)).add(V(-0.05, 0, 0).applyQuaternion(q).multiplyScalar(rs.x));
-      mount(THREE, B.LeftHand, bk, p, q, rs.x);
+      var p = wp(FB.Middle[0]).lerp(wp(B[BS + "Hand"]), 0.4);
+      if (fB) p.addScaledVector(fB.palm, 0.012 * rs.x);
+      p.add(V(0, 0.025, 0.018).applyQuaternion(rq).multiplyScalar(rs.x)).add(V(bs > 0 ? -0.07 : -0.03, 0, 0).applyQuaternion(q).multiplyScalar(rs.x));
+      mount(THREE, B[BS + "Hand"], bk, p, q, rs.x);
       stabilize(THREE, bk, root, 0.6, yaw);
-      props.book = bk; props.fistL = fL && fL.state;
+      props.book = bk; props.fistBook = fB && fB.state;
     }
     props.glow = function (k) { if (props.staff) props.staff.userData.crystal.emissiveIntensity = 0.55 * (k == null ? 1 : k); };
     rig.props = props;
