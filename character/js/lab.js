@@ -148,8 +148,7 @@
       rig.keep = true; glbCache[c.id] = rig;
       if (c.glb.face && NS.FaceDecal) NS.FaceDecal.load(THREE, rig, c.glb.face).catch(function (e) { console.error(e); });   // 表情貼片
       if (c.glb.props && NS.Props) {                                                                                   // 手持道具＋拿道具的手勢
-        var pr = NS.Props.attach(THREE, rig, c.glb.props, { base: "models/" });
-        pr.holdFn = function () { return /^(idle|walk|run|turn|jump)/.test(player.anim && player.anim.cur || "") && !(player.interaction && player.interaction.held); };
+        NS.Props.attach(THREE, rig, c.glb.props, { base: "models/" });
       }
       if (CHARS[charIdx] === c) player.setCharacter({ rig: rig });
       toast(c.label + " 已載入"); if (done) done();
