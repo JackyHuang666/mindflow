@@ -77,6 +77,7 @@
       }
     }
     refresh(null);
+    w.__mfSkills = { player: player, cast: cast, slots: slots };   // 除錯用
     return { attach: attach, refresh: refresh };
   }
   w.MFWorldSkills = { init: init };
