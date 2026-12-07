@@ -26,7 +26,7 @@ window.MFCHAR_ANIM_CATS = [
   { id: "emotion", label: "情緒" },
   { id: "explore", label: "探索與功能" },
   { id: "water", label: "水上活動" },
-  { id: "relax", label: "休閒與靜心" },
+  { id: "relax", label: "休閒與跳舞" },
   { id: "skill", label: "技能姿態" }
 ];
 
@@ -86,14 +86,22 @@ window.MFCHAR_ANIMS = [
   { id: "tread", label: "水中踩水", cat: "water", search: "Treading Water", loop: true, src: "Treading Water", file: "anims/mixamo/tread.fbx" },
   { id: "paddle", label: "划船", cat: "water", search: "Paddling", loop: true, src: "Paddling", file: "anims/mixamo/paddle.fbx" },
   { id: "fishCast", label: "甩竿釣魚", cat: "water", search: "Fishing Cast", src: "Fishing Cast", file: "anims/mixamo/fishCast.fbx" },
-  /* ---- 休閒與靜心 ---- */
+  /* ---- 休閒與跳舞 ---- */
   { id: "sit", label: "坐下", cat: "relax", search: "Sitting Idle", src: "Sitting", file: "anims/mixamo/sit.fbx", note: "從站姿坐下，結尾是坐姿（正式使用要搭配椅子位置）" },
-  { id: "meditate", label: "打坐冥想", cat: "relax", search: "Cross Legged（結果：Sitting／Sitting Cross Legged）", loop: true },
   { id: "stretch", label: "手臂伸展", cat: "relax", search: "Arm Stretching", src: "Arm Stretching", file: "anims/mixamo/stretch.fbx" },
   { id: "neckStretch", label: "頸部伸展", cat: "relax", search: "Neck Stretching", src: "Neck Stretching", file: "anims/mixamo/neckStretch.fbx" },
-  { id: "yoga", label: "瑜伽", cat: "relax", search: "Pike Walk（Mixamo 沒有瑜伽，用下犬式般的動作代替；或 Plank 平板撐）", loop: true },
   { id: "lie", label: "躺著休息", cat: "relax", search: "Laying Idle", src: "Laying Idle", file: "anims/mixamo/lie.fbx", loop: true },
-  { id: "dance", label: "跳舞", cat: "relax", search: "Dancing", loop: true },
+  { id: "dance", label: "跳舞", cat: "relax", search: "Dancing", src: "Dancing", file: "anims/mixamo/dance.fbx", loop: true },
+  { id: "hipHop", label: "嘻哈舞", cat: "relax", search: "Hip Hop Dancing", src: "Hip Hop Dancing", file: "anims/mixamo/hipHop.fbx", loop: true },
+  { id: "hipHop1", label: "嘻哈舞 1", cat: "relax", search: "Hip Hop Dancing", src: "Hip Hop Dancing (1)", file: "anims/mixamo/hipHop1.fbx", loop: true },
+  { id: "hipHop2", label: "嘻哈舞 2", cat: "relax", search: "Hip Hop Dancing", src: "Hip Hop Dancing (2)", file: "anims/mixamo/hipHop2.fbx", loop: true },
+  { id: "hipHop3", label: "嘻哈舞 3", cat: "relax", search: "Hip Hop Dancing", src: "Hip Hop Dancing (3)", file: "anims/mixamo/hipHop3.fbx", loop: true },
+  { id: "hipHop4", label: "嘻哈舞 4", cat: "relax", search: "Hip Hop Dancing", src: "Hip Hop Dancing (4)", file: "anims/mixamo/hipHop4.fbx", loop: true },
+  { id: "bellyDance", label: "肚皮舞", cat: "relax", search: "Belly Dance", src: "Belly Dance", file: "anims/mixamo/bellyDance.fbx", loop: true },
+  { id: "uprock", label: "霹靂舞 站姿步", cat: "relax", search: "Breakdance Uprock", src: "Breakdance Uprock", file: "anims/mixamo/uprock.fbx", loop: true },
+  { id: "swipes", label: "霹靂舞 旋轉", cat: "relax", search: "Breakdance Swipes", src: "Breakdance Swipes", file: "anims/mixamo/swipes.fbx", loop: true },
+  { id: "footworkFreeze", label: "霹靂舞 地板步定格", cat: "relax", search: "Breakdance Footwork To Freeze", src: "Breakdance Footwork To Freeze", file: "anims/mixamo/footworkFreeze.fbx" },
+  { id: "freeze", label: "霹靂舞 定格", cat: "relax", search: "Breakdance Freeze Var 4", src: "Breakdance Freeze Var 4", file: "anims/mixamo/freeze.fbx" },
   /* ---- 技能姿態 ---- */
   { id: "roll", label: "翻滾閃避", cat: "skill", search: "Sprinting Forward Roll", src: "Sprinting Forward Roll", file: "anims/mixamo/roll.fbx" },
   { id: "fallRoll", label: "落地翻滾", cat: "skill", search: "Falling To Roll", src: "Falling To Roll", file: "anims/mixamo/fallRoll.fbx" },
