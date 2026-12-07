@@ -66,8 +66,9 @@ document.querySelectorAll('#ui button').forEach(function(b){ b.onclick=function(
   if(k==='g') setChar(b.dataset.g); if(k==='a'){act=b.dataset.a;play();} if(k==='c') view=b.dataset.c; };});
 $('#ang').oninput=function(){window.__cloakAng=+this.value;$('#av').textContent=this.value;};
 $('#wave').onchange=function(){window.__cloakWave=this.checked?1:0;};
-(function loop(){ requestAnimationFrame(loop); var dt=clock.getDelta()*($('#slow').checked?0.25:1); if(mixer) mixer.update(dt);
-  var v=VIEWS[view]; cam.position.set(v[0],v[1],v[2]); cam.lookAt(0,0.42,0); R.render(S,cam); })();
+window.__pause=false;
+(function loop(){ requestAnimationFrame(loop); var dt=clock.getDelta()*($('#slow').checked?0.25:1); if(mixer&&!window.__pause) mixer.update(dt);
+  var v=VIEWS[view], zf=/feet/.test(location.search)?0.35:1; cam.position.set(v[0]*zf,v[1]*zf*0.5,v[2]*zf); cam.lookAt(0,zf<1?0.12:0.42,0); R.render(S,cam); })();
 setChar('earth-boy');
 })();
 </script></body></html>
