@@ -296,7 +296,7 @@
     var fB = hasB ? makeFist(THREE, rig, BS, 0.75) : null;             // 抱書的手：手指彎起來包住書的下緣
     var holding = function () { return props.hold && (!props.holdFn || props.holdFn()); };
     var U = V(0, 1, 0);
-    var swS = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.75, measure: B[SS + "Arm"] }, swB = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.55, measure: B[BS + "Arm"] };
+    var swS = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 1.0, measure: B[SS + "Arm"] }, swB = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.8, measure: B[BS + "Arm"] };
     if (hasS && B[SS + "Arm"]) {
       // 握杖（參考圖）：上臂微往外前、手肘微彎；前臂斜向前上；前臂扭轉讓掌心朝身體中線；
       // 手腕再往下折一點讓手指朝前 → 拳頭的「指圈」變成直立，直立的杖身剛好從掌心與五指之間穿過
