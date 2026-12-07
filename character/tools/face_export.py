@@ -45,13 +45,13 @@ def features(face):
     a = face.astype(float); lum = a.mean(2)
     yy, xx = np.mgrid[:RES, :RES]
     region = ((xx - 200) / 150) ** 2 + ((yy - 225) / 120) ** 2 < 1
-    lab, k = ndimage.label((lum < 120) & (lum > 5) & region)
+    lab, k = ndimage.label((lum < 135) & (lum > 5) & region)
     comps = []
     for i in range(1, k + 1):
         s = lab == i
         if s.sum() < 300: continue
         ys, xs = np.nonzero(s); comps.append(dict(x0=int(xs.min()), x1=int(xs.max()), y0=int(ys.min()), y1=int(ys.max()), n=int(s.sum()), mask=s))
-    eyes = [c for c in comps if 0.8 < (c['y1'] - c['y0']) / max(1, c['x1'] - c['x0']) < 2.5 and 160 < (c['y0'] + c['y1']) / 2 < 230 and c['x1'] - c['x0'] < 40]
+    eyes = [c for c in comps if 0.8 < (c['y1'] - c['y0']) / max(1, c['x1'] - c['x0']) < 2.5 and 150 < (c["y0"] + c["y1"]) / 2 < 270 and c['x1'] - c['x0'] < 40]
     eyes = sorted(eyes, key=lambda c: c['x0'])[:2]
     ey = np.mean([(e['y0'] + e['y1']) / 2 for e in eyes])
     brows = [c for c in comps if (c['x1'] - c['x0']) > 35 and ey - 70 < (c['y0'] + c['y1']) / 2 < ey - 15]
