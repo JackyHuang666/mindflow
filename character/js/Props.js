@@ -19,7 +19,7 @@
     var g = new THREE.Group(); g.name = "Prop_staff";
     var wood = std(THREE, 0x7a4b2a, { roughness: 0.8 }), wrap = std(THREE, 0xa86a3c, { roughness: 0.85 });
     var gold = std(THREE, 0xd9a93f, { roughness: 0.35, metalness: 0.55 });
-    var bottom = -0.3, top = 0.5;                                   // 握把在下方約三分之一
+    var bottom = -0.12, top = 0.2;                                  // 短杖：全長約為原本一半，握把在下段
     // 杖身：下細上粗、微微不規則的木頭
     var pts = [], n = 14;
     for (var i = 0; i <= n; i++) { var t = i / n, y = bottom + (top - bottom) * t; pts.push(new THREE.Vector2(0.0105 + 0.006 * t + 0.0012 * Math.sin(t * 19), y)); }
@@ -32,7 +32,7 @@
       ring.rotation.x = Math.PI / 2; ring.position.y = -0.05 + k * 0.012; g.add(ring);
     }
     // 金色雕紋帶
-    [0.18, 0.3, 0.42].forEach(function (y) {
+    [0.09, 0.15].forEach(function (y) {
       var band = new THREE.Mesh(new THREE.TorusGeometry(0.0158, 0.0022, 6, 16), gold); band.rotation.x = Math.PI / 2; band.position.y = y; g.add(band);
     });
     // 金球
@@ -98,7 +98,7 @@
    * 握拳：站姿時對每節手指試轉 local X/Y/Z 軸，挑「指尖最往掌心移動」的那一軸當彎曲軸，
    * 之後每幀（動作算完後）設成「動作的旋轉 × 彎曲」。st.amount：0 張開～1 握緊
    */
-  function makeFist(THREE, rig, side, amount) {
+  function makeFist(THREE, rig, side, amount, thumb) {
     var B = rig.bones, hand = B[side + "Hand"], F = fingerBones(rig.root, side), root = rig.root;
     if (!hand || !F.Middle || !F.Index || !F.Pinky) return null;
     root.updateMatrixWorld(true);
@@ -110,10 +110,10 @@
     if (n.dot(down) < 0) n.negate();                                     // A 字站姿時掌心朝下
     var palmC = wp(F.Middle[0]).addScaledVector(n, 0.02);
     var AX = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
-    var ANG = { Thumb: [0.12, 0.15, 0.1], Index: [1.0, 1.3, 0.9], Middle: [1.05, 1.35, 0.95], Ring: [1.1, 1.35, 0.95], Pinky: [1.15, 1.35, 0.95] };
+    var ANG = { Thumb: thumb ? [0.3, 0.45, 0.35] : [0, 0, 0], Index: [1.0, 1.3, 0.9], Middle: [1.05, 1.35, 0.95], Ring: [1.1, 1.35, 0.95], Pinky: [1.15, 1.35, 0.95] };
     var list = [], q0 = new THREE.Quaternion();
     Object.keys(F).forEach(function (k) {
-      if (k === "Thumb") return;                                  // 拇指不彎（Tripo 拇指權重不穩，彎了會拉出尖角）
+      if (k === "Thumb" && !thumb) return;                        // 拇指預設不彎；拿法杖時讓拇指扣住杖身
       var chain = F[k];
       chain.forEach(function (b, i) {
         if (!b || !chain[i + 1]) return;
@@ -176,6 +176,25 @@
     };
   }
 
+  /** 第一次握住時，把杖身移到彎好的手指圈正中間（杖穿過拳頭，不是貼在手指外側） */
+  function centerInFist(THREE, st, F, active) {
+    var bones = [];
+    ["Index", "Middle", "Ring", "Pinky"].forEach(function (k) { (F[k] || []).forEach(function (b) { if (b) bones.push(b); }); });
+    if (!bones.length) return;
+    var orig = st.updateMatrixWorld, n = 0, done = false, c = new THREE.Vector3(), t = new THREE.Vector3(), q = new THREE.Quaternion();
+    st.updateMatrixWorld = function (force) {
+      var r = orig.call(st, force);
+      if (!done && active() && ++n > 3 && st.parent) {
+        c.set(0, 0, 0); bones.forEach(function (b) { c.add(b.getWorldPosition(t)); }); c.multiplyScalar(1 / bones.length);
+        var sp = st.getWorldPosition(new THREE.Vector3()), ax = new THREE.Vector3(0, 1, 0).applyQuaternion(st.getWorldQuaternion(q));
+        var d = c.sub(sp); d.addScaledVector(ax, -d.dot(ax)).multiplyScalar(0.85);
+        st.position.copy(st.parent.worldToLocal(sp.add(d)));
+        done = true; r = orig.call(st, true);
+      }
+      return r;
+    };
+  }
+
   function attach(THREE, rig, list, opts) {
     opts = opts || {};
     var B = rig.bones, root = rig.root, props = rig.props || {};
@@ -185,8 +204,8 @@
     var wp = function (o) { return o.getWorldPosition(new THREE.Vector3()); };
     // 拿道具的手臂姿勢（角色座標：+Z 前、+X 角色左手、+Y 上），只在待機／走跑跳時套用
     props.hold = true;
-    var fR = list.indexOf("staff") >= 0 && B.RightHand ? makeFist(THREE, rig, "Right", 1) : null;    // 握拳要在站姿下算彎曲軸
-    var fL = list.indexOf("book") >= 0 && B.LeftHand ? makeFist(THREE, rig, "Left", 0.3) : null;
+    var fR = list.indexOf("staff") >= 0 && B.RightHand ? makeFist(THREE, rig, "Right", 1, true) : null;    // 握拳要在站姿下算彎曲軸
+    var fL = list.indexOf("book") >= 0 && B.LeftHand ? makeFist(THREE, rig, "Left", 0.6) : null;     // 手指往上扣住書的下緣
     var holding = function () { return props.hold && (!props.holdFn || props.holdFn()); };
     if (list.indexOf("staff") >= 0 && B.RightArm) {      // 右手：上臂自然下垂、前臂往前上抬，拳頭在胸前右側
       aimHook(THREE, rig, B.RightArm, B.RightForeArm, V(-0.22, -0.96, 0.08), holding);
@@ -205,6 +224,7 @@
       var st = makeStaff(THREE);
       mount(THREE, B.RightHand, st, c, rq.clone(), rs.x);
       stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.6);
+      centerInFist(THREE, st, FR, holding);
       props.staff = st; props.fistR = fR && fR.state;
     }
     if (list.indexOf("book") >= 0 && B.LeftHand) {
@@ -215,7 +235,7 @@
       var q = rq.clone().multiply(yaw);
       var p = wp(FL.Middle[0]).lerp(wp(B.LeftHand), 0.4);
       if (fL) p.addScaledVector(fL.palm, 0.012 * rs.x);
-      p.add(V(0, 0.06, -0.02).applyQuaternion(rq).multiplyScalar(rs.x)).add(V(-0.05, 0, 0).applyQuaternion(q).multiplyScalar(rs.x));
+      p.add(V(0, 0.045, -0.012).applyQuaternion(rq).multiplyScalar(rs.x)).add(V(-0.05, 0, 0).applyQuaternion(q).multiplyScalar(rs.x));
       mount(THREE, B.LeftHand, bk, p, q, rs.x);
       stabilize(THREE, bk, root, 0.6, yaw);
       props.book = bk; props.fistL = fL && fL.state;
