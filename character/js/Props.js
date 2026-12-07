@@ -106,8 +106,8 @@
     var d = wp(F.Middle[1]).sub(wp(F.Middle[0])).normalize();
     var across = wp(F.Index[0]).sub(wp(F.Pinky[0])).normalize();
     var n = new THREE.Vector3().crossVectors(d, across).normalize();
-    var toBody = wp(B.Hips).sub(wp(hand)); toBody.y = 0;
-    if (n.dot(toBody) < 0) n.negate();                                   // 站姿時掌心朝身體
+    var down = new THREE.Vector3(0, -1, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));
+    if (n.dot(down) < 0) n.negate();                                     // A 字站姿時掌心朝下
     var palmC = wp(F.Middle[0]).addScaledVector(n, 0.02);
     var AX = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
     var ANG = { Thumb: [0.5, 0.5, 0.45], Index: [1.0, 1.3, 0.9], Middle: [1.05, 1.35, 0.95], Ring: [1.1, 1.35, 0.95], Pinky: [1.15, 1.35, 0.95] };
