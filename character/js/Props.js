@@ -296,8 +296,8 @@
       // 抱書（參考圖）：上臂貼著身體側邊下垂、手肘彎；前臂往前稍往內、略往下，手在右腰前；
       // 前臂扭轉讓掌心朝上偏內，書立在掌心、夾在前臂內側與腰側之間
       if (fB) palmHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], fB.palm, V(-bs, 0.5, 0), holding);
-      aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.1, -0.98, -0.05), holding);
-      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.3, -0.45, 0.85), holding);
+      aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.3, -0.95, 0.06), holding);
+      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.08, -0.4, 0.91), holding);
     }
     root.updateMatrixWorld(true);
     if (hasS) {
