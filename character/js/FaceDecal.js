@@ -229,7 +229,9 @@
       var tex = new THREE.CanvasTexture(cv);
       var src = b.skinned.material && b.skinned.material.map; if (src) tex.encoding = src.encoding;
       tex.anisotropy = 4;
-      var mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.78, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      var sm = b.skinned.material, phys = sm && sm.isMeshPhysicalMaterial;     // 角色有黏土光澤時，臉部貼片用同樣的光澤，臉才不會比身體霧
+      var mat = new THREE[phys ? "MeshPhysicalMaterial" : "MeshStandardMaterial"](Object.assign({ map: tex, transparent: true, depthWrite: false, roughness: phys ? sm.roughness : 0.78, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 },
+        phys ? { clearcoat: sm.clearcoat, clearcoatRoughness: sm.clearcoatRoughness } : {}));
       var mesh = new THREE.Mesh(b.geo, mat); mesh.name = "FaceDecal"; mesh.renderOrder = 2; mesh.visible = false; mesh.frustumCulled = false;
       b.head.add(mesh);
       var face = {
