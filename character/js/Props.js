@@ -235,7 +235,7 @@
         }
       });
       var dz = front > -1e8 ? front + 0.004 - lo.z : 0;
-      var w = bk.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(dx, dy, dz).multiplyScalar(1 / sc).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())));
+      var w = bk.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(dx, dy, dz).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())));
       bk.position.copy(bk.parent.worldToLocal(w));
       bk.userData.fit = { dx: dx, dy: dy, dz: dz, bodyFront: front };
       return orig.call(bk, true);
@@ -264,7 +264,7 @@
     }
     if (hasB && B[BS + "Arm"]) {        // 抱書：上臂貼身、手肘往前彎，前臂斜橫在胸腹前往身體中線
       aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.12, -0.95, 0.28), holding);
-      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.6, 0.12, 0.79), holding);
+      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.86, 0.1, 0.5), holding);
     }
     root.updateMatrixWorld(true);
     if (hasS) {
@@ -281,7 +281,7 @@
       var FB = fingerBones(root, BS);
       var bk = makeBook(THREE, opts.base);
       // 書立著、封面朝前並稍微朝抱書那一側；書背在手的外側，書往身體中線延伸
-      var yaw = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bs * 0.3);
+      var yaw = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bs * 0.12);
       var q = rq.clone().multiply(yaw);
       var p = wp(FB.Middle[0]).lerp(wp(B[BS + "Hand"]), 0.4);
       if (fB) p.addScaledVector(fB.palm, 0.012 * rs.x);
