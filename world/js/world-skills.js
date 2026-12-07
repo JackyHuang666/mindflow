@@ -62,11 +62,12 @@
         var nm = "mx_" + e.id; player.lib.clips[nm] = rig.__mfAnims[e.id].clip;
         if (player.rig !== rig || player.sm.state !== "IDLE") return;
         player.anim.play(nm, { fade: 0.2, once: true, restart: true });
+        var dur = player.lib.clips[nm].duration;   // 招式放完回到待機（不要停在最後一格；換角色時 anim 會換新，所以用計時而不是事件）
+        setTimeout(function () { if (player.rig === rig && player.anim.cur === nm && player.sm.state === "IDLE") player.anim.play("idle", { fade: 0.35 }); }, dur * 1000 + 150);
         if (rig.props && rig.props.glow) { rig.props.glow(2); setTimeout(function () { if (rig.props) rig.props.glow(1); }, 1600); }
       }, function (err) { console.error(err); toast("「" + e.label + "」載入失敗"); });
     }
     // 招式放完回到待機（不要停在最後一格）
-    if (player.anim.on) player.anim.on("finished", function (n) { if (/^mx_/.test(n) && player.anim.cur === n && player.sm.state === "IDLE") player.anim.play("idle", { fade: 0.35 }); });
     input.on("press", function (id) { var m = /^skill(\d)$/.exec(id); if (m) cast(+m[1] - 1); });
     w.addEventListener("keydown", function (e) { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; var m = /^Digit([1-4])$/.exec(e.code); if (m && on()) { cast(+m[1] - 1); e.preventDefault(); } });
 

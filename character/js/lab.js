@@ -332,7 +332,10 @@
   function hasSkills() { var c = CHARS[charIdx]; return !!(c && c.glb && c.glb.props); }
   var skillPlaying = {};
   function castSkill(i) { if (!hasSkills()) return; var e = skillEntry(i); if (e) { skillPlaying["mx_" + e.id] = 1; preview(e); } }
-  if (player.anim.on) player.anim.on("finished", function (n) { if (skillPlaying[n] && player.anim.cur === n && player.sm.state === "IDLE") { delete skillPlaying[n]; player.anim.play("idle", { fade: 0.35 }); } });   // 技能鈕放完回到待機
+  setInterval(function () {   // 技能鈕放完回到待機（不要停在最後一格）
+    var n = player.anim.cur, a = player.anim.curAction;
+    if (skillPlaying[n] && a && a.paused && player.sm.state === "IDLE") { delete skillPlaying[n]; player.anim.play("idle", { fade: 0.35 }); }
+  }, 250);
   function refreshSkillUI() {
     var on = hasSkills(), btn = $('[data-cmd="skills"]'); if (btn) btn.hidden = !on;
     if (!on && !$("#skills").hidden) $("#skills").hidden = true;
