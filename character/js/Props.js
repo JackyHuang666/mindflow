@@ -236,7 +236,8 @@
     var V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
     var hq = hand.getWorldQuaternion(new THREE.Quaternion());
     var palm = fist ? fist.palmL.clone().applyQuaternion(hq) : V(0, 1, 0).applyQuaternion(rq);
-    var P = F.Middle[0].getWorldPosition(new THREE.Vector3()).lerp(hand.getWorldPosition(new THREE.Vector3()), 0.35).addScaledVector(palm, 0.012 * sc);
+    var P = F.Middle[0].getWorldPosition(new THREE.Vector3()).lerp(hand.getWorldPosition(new THREE.Vector3()), 0.35)
+      .addScaledVector(palm, (0.012 + 0.015) * sc);                                               // 書在掌心內側（書厚的一半）
     var q = rq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), s * 0.3))     // 上緣往身體中線靠
       .multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), s * 1.15));                    // 封面朝外前方、書口朝前
     var box = bk.children[0], Wd = box.geometry.parameters.width, Hd = box.geometry.parameters.height;
@@ -294,9 +295,9 @@
     if (hasB && B[BS + "Arm"]) {
       // 抱書（參考圖）：上臂貼著身體側邊下垂、手肘彎；前臂往前稍往內、略往下，手在右腰前；
       // 前臂扭轉讓掌心朝上偏內，書立在掌心、夾在前臂內側與腰側之間
-      if (fB) palmHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], fB.palm, V(-bs * 0.45, 1, 0), holding);
+      if (fB) palmHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], fB.palm, V(-bs, 0.5, 0), holding);
       aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.1, -0.98, -0.05), holding);
-      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.3, -0.12, 0.95), holding);
+      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.3, -0.45, 0.85), holding);
     }
     root.updateMatrixWorld(true);
     if (hasS) {
