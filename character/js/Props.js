@@ -193,6 +193,12 @@
           var vr = v.clone().applyQuaternion(rq.clone().invert());
           var pitch = Math.max(-0.9, Math.min(swing.fmax != null ? swing.fmax : 0.9, Math.atan2(vr.z, -vr.y)));   // fmax：往前擺的上限（握杖的手不要把杖甩到臉上）
           swing.q.setFromAxisAngle(swing.ax, -pitch * swing.k);
+          if (swing.out) {                        // 走跑時整隻抱書的手往身體外側張開一點，擺動時書在身側、不撞進身體
+            swing.amp2 = (swing.amp2 || 0) * 0.94 + Math.abs(pitch) * 0.06;
+            swing.oq = swing.oq || new THREE.Quaternion();
+            swing.oq.setFromAxisAngle(swing.oax || (swing.oax = new THREE.Vector3(0, 0, 1)), swing.out * Math.min(1, swing.amp2 * 2.2));
+            swing.q.premultiply(swing.oq);
+          }
           if (swing.lean) {                       // 走跑時（手臂有在擺）法杖頂端往外、往後傾，不擋到臉；待機時回到直立
             swing.amp = (swing.amp || 0) * 0.94 + Math.abs(pitch) * 0.06;
             var am = Math.min(1, swing.amp * 2.2);
@@ -333,7 +339,7 @@
     var fB = hasB ? makeFist(THREE, rig, BS, 0.75) : null;             // 抱書的手：手指彎起來包住書的下緣
     var holding = function () { return props.hold && (!props.holdFn || props.holdFn()); };
     var U = V(0, 1, 0);
-    var swS = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.7, fmax: 0.15, measure: B[SS + "Arm"], lean: new THREE.Quaternion(), eu: new THREE.Euler(), ss: ss }, swB = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.8, measure: B[BS + "Arm"] };
+    var swS = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.7, fmax: 0.15, measure: B[SS + "Arm"], lean: new THREE.Quaternion(), eu: new THREE.Euler(), ss: ss }, swB = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.6, fmax: 0.5, out: bs * 0.32, measure: B[BS + "Arm"] };
     if (hasS && B[SS + "Arm"]) {
       // 握杖（參考圖）：上臂微往外前、手肘微彎；前臂斜向前上；前臂扭轉讓掌心朝身體中線；
       // 手腕再往下折一點讓手指朝前 → 拳頭的「指圈」變成直立，直立的杖身剛好從掌心與五指之間穿過
