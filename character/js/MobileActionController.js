@@ -154,11 +154,13 @@
 
   /** 在按鈕上方顯示一下文字（技能名稱、不能施放的原因）。kind: 'ok' | 'no' */
   MobileActionController.prototype.bubble = function (id, text, kind) {
-    var b = this.buttons[id]; if (!b) return;
+    var b = this.buttons[id], r = b && b.el.getBoundingClientRect(), W = w.innerWidth, H = w.innerHeight;
+    if (!r || !r.width) {                                   // 沒有這顆按鈕或沒顯示（電腦版、自訂按鍵）：顯示在畫面下方中間
+      b = this._gb || (this._gb = {}); r = { left: W / 2, width: 0, top: H - 96, bottom: H - 96 };
+    }
     var e = b.bubble;
     if (!e) { e = b.bubble = w.document.createElement("div"); e.className = "mfc-bubble"; w.document.body.appendChild(e); }
     e.textContent = text; e.className = "mfc-bubble " + (kind || "ok");
-    var r = b.el.getBoundingClientRect(), W = w.innerWidth;
     e.style.left = "0px"; e.style.top = "0px"; e.style.display = "block";
     var bw = e.offsetWidth, bh = e.offsetHeight;
     var x = Math.max(8, Math.min(W - bw - 8, r.left + r.width / 2 - bw / 2)), y = r.top - bh - 8;

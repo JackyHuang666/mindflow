@@ -111,8 +111,10 @@
     });
     w.addEventListener("keydown", function (e) {
       if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
-      var m = /^Digit(\d)$/.exec(e.code); if (!m) return;
-      var i = +m[1] - 1; if (i < 0 || i >= N || !o.enabled()) return;
+      var i;
+      if (o.keyIndex) i = o.keyIndex(e.code);               // 自訂按鍵（電腦版鍵盤設定）
+      else { var m = /^Digit(\d)$/.exec(e.code); i = m ? +m[1] - 1 : -1; if (i >= N) i = -1; }
+      if (i == null || i < 0 || !o.enabled()) return;
       e.preventDefault(); request(i, null);
     });
 

@@ -29,9 +29,12 @@
     w.document.body.appendChild(pop);
     var css = w.document.createElement("style");
     css.textContent = ".wskpop{position:fixed;z-index:60;right:calc(12px + env(safe-area-inset-right));top:calc(60px + env(safe-area-inset-top));background:rgba(20,32,36,.88);color:#fff;border-radius:16px;padding:12px 14px;font:13px/1.4 inherit;font-family:inherit;max-width:min(330px,calc(100vw - 24px));box-shadow:0 10px 30px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}" +
-      ".wskpop b{display:block;margin-bottom:6px}.wskpop label{display:flex;align-items:center;gap:8px;margin:7px 0}.wskpop select{flex:1;font:inherit;font-family:inherit;padding:6px 8px;border-radius:10px;border:0}.wskpop small{opacity:.75}";
+      ".wskpop b{display:block;margin-bottom:6px}.wskpop label{display:flex;align-items:center;gap:8px;margin:7px 0}.wskpop select{flex:1;font:inherit;font-family:inherit;padding:6px 8px;border-radius:10px;border:0;color:#1d2a33;background:#fff}.wskpop small{opacity:.75}";
     w.document.head.appendChild(css);
-    btn.onclick = function () { if (pop.hidden) render(); pop.hidden = !pop.hidden; };
+    btn.onclick = function () {
+      if (!input.touchUI) { kb.open(); return; }               // 電腦版：鍵盤視窗
+      if (pop.hidden) render(); pop.hidden = !pop.hidden;
+    };
     w.document.addEventListener("pointerdown", function (e) { if (!pop.hidden && !e.target.closest(".wskpop") && e.target !== btn) pop.hidden = true; }, true);   // 點其他地方收起
     function render() {
       pop.innerHTML = "<b>✨ 技能設定</b><small>右下角 6 顆技能鈕（電腦按 1～6）</small>" + IDX.map(function (i) {
@@ -40,11 +43,24 @@
     }
     pop.addEventListener("change", function (e) {
       var s = e.target.closest("select[data-sk]"); if (!s) return;
-      slots[+s.dataset.sk] = s.value; try { w.localStorage.setItem(KEY, JSON.stringify(slots)); } catch (er) {}
-      refresh(cur); var en = entry(+s.dataset.sk); toast("技能 " + (+s.dataset.sk + 1) + " 換成「" + (en ? en.label : s.value) + "」");
+      slots[+s.dataset.sk] = s.value; saveSlots();
+      var en = entry(+s.dataset.sk); toast("技能 " + (+s.dataset.sk + 1) + " 換成「" + (en ? en.label : s.value) + "」");
     });
 
-    function entry(i) { return LIST.filter(function (e) { return e.id === slots[i]; })[0]; }
+    function saveSlots() { try { w.localStorage.setItem(KEY, JSON.stringify(slots)); } catch (er) {} refresh(cur); }
+    function byId(id) { return LIST.filter(function (e) { return e.id === id; })[0]; }
+    // 電腦版自訂按鍵：1～6 和手機的 6 顆技能鈕共用；其他鍵（Q、R、F…）只在電腦上用
+    var KEYS2 = "mfc.skillKeys.v1", EXTRA = ["Digit7", "Digit8", "Digit9", "Digit0", "KeyQ", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL", "KeyZ", "KeyX", "KeyV", "KeyB", "KeyN", "KeyM"];
+    var extra = (function () { try { return JSON.parse(w.localStorage.getItem(KEYS2)) || {}; } catch (e) { return {}; } })();
+    function saveExtra() { try { w.localStorage.setItem(KEYS2, JSON.stringify(extra)); } catch (e) {} }
+    function entry(i) { return i < N ? byId(slots[i]) : byId(extra[EXTRA[i - N]]); }
+    function keyIndex(code) { var m = /^Digit([1-6])$/.exec(code); if (m) return +m[1] - 1; var k = EXTRA.indexOf(code); return k >= 0 && extra[code] ? N + k : -1; }
+    function skillOfKey(code) { var m = /^Digit([1-6])$/.exec(code); return m ? slots[+m[1] - 1] : extra[code]; }
+    function setKey(code, id) {
+      var m = /^Digit([1-6])$/.exec(code);
+      if (m) { slots[+m[1] - 1] = id || null; saveSlots(); }
+      else if (EXTRA.indexOf(code) >= 0) { if (id) extra[code] = id; else delete extra[code]; saveExtra(); }
+    }
     function on() { return !!(cur && cur.props); }
     function refresh(m) {
       cur = m || null; var v = on();
@@ -72,7 +88,9 @@
         return dur;
       });
     }
-    var caster = NS.SkillCaster({ input: input, player: player, n: N, camYaw: o.camYaw, entry: entry, enabled: on, play: play });
+    var caster = NS.SkillCaster({ input: input, player: player, n: N, camYaw: o.camYaw, entry: entry, enabled: on, play: play, keyIndex: keyIndex });
+    var kb = NS.SkillKeyboard({ list: LIST, input: input, toast: toast, get: skillOfKey, set: setKey, assignable: function (code) { return /^Digit[1-6]$/.test(code) || EXTRA.indexOf(code) >= 0; },
+      reset: function () { for (var i = 0; i < N; i++) slots[i] = DEF[i]; extra = {}; saveSlots(); saveExtra(); } });
     function cast(i) { caster.request(i, null); }
 
     /** 角色模型載入後：表情貼片、手持道具（待機／走跑跳時拿道具的手勢） */
