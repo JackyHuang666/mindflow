@@ -1,0 +1,90 @@
+# ARCHITECTURE — 系統架構
+
+角色、動畫、場景、資料庫如何連接。檔案位置見 `PROJECT_MAP.md`。
+
+```
+                         ┌──────────────── index.html（學院主程式）────────────────┐
+ intro/intro.js ──序章──▶│ 登入（Email／Google／訪客）→ 主畫面 2.5D/3D 全景 + HUD   │
+ update.js ←version.json │ 商店・角色檔案(wardrobe/)・學習地圖(q11/)・授權中心(GM) │
+ diag.js / drvguide.js   │ 村莊 → launchGame() ──▶ <iframe> 全螢幕遊戲頁            │
+ cloud.js ◀──▶ Supabase  └──────────────────────────┬──────────────────────────────┘
+                                                    │ iframe（?embed=1&char=…）
+        ┌───────────────┬──────────────┬────────────┼───────────────┐
+   world/index.html  maze/play.html weather/play.html memory/index.html character/lab.html
+   (3D 學院全景)     (迷宮尋寶)     (情緒氣象站)      (記憶星球)       (角色練習場)
+        └───────────────┴──────────────┴──── 共用 character/（MFChar）＋ gl-guard.js
+```
+
+## 1. 主程式（index.html）
+
+- 單一 HTML，內含 CSS、主畫面 WebGL、HUD、所有面板。外部模組：`cloud.js`、`diag.js`、`drvguide.js`、`intro/`、`q11/`、`wardrobe/`、`update.js`。
+- **主畫面**：自寫 WebGL 著色器把 `scenes/` 底圖貼在 3D 網格上（鏡頭旋轉縮放、霧、光暈、後製、時段色調）。
+  - 輕量 3D（`window.MF_LITE`，舊 AMD 驅動或省電保護第 3 級）只編譯 `LITE_F`。
+  - 安全模式（第 4 級／無 WebGL）：靜態底圖＋「村莊與關卡」清單。
+- **時段底圖**（`loadTod`/`todSync`）：手機或省電保護時，同時最多 2 張大貼圖（見 BUG_LOG B-01）。
+- **全域旗標**：`MF_TIER`（phone/tablet/desktop）、`MF_Q`（畫質）、`MF_GPU`、`MF_LITE`、`MF_SAFE`、`MF_TEST`、`MF_X`（`?x=` 測試開關）、`MF_AU`（背景音樂）。
+- **遊戲開啟**：`launchGame()` 建立全螢幕 iframe，網址帶 `embed=1`、角色、畫質、玩家進度與網站版本號（避免快取舊版）；關閉時換成 `about:blank`。
+
+## 2. 角色系統（character/ → `window.MFChar`）
+
+所有遊戲以一般 `<script>` 載入 `character/mindflow-character.js`（合併版），**不需打包**。
+
+| 層 | 模組 | 職責 |
+|---|---|---|
+| 輸入 | `InputManager` | 鍵盤滑鼠＋觸控整合為同一份輸入狀態 |
+|  | `MultiTouchManager` | 每根手指認領一個控制元件，左右手互不干擾 |
+|  | `VirtualJoystick` | 左手搖桿（跟隨手指、推到底自動跑） |
+|  | `MobileActionController` | 右手按鈕：跳躍、抓取／放下、技能 1～6 |
+|  | `ControlSettings` | 按鈕大小、透明度、左右手對調、自訂位置（存本機） |
+|  | `SkillCaster` / `SkillKeyboard` | 技能施放手感（拖曳瞄準、緩衝、冷卻）／電腦版技能鍵設定 |
+| 物理 | `CharacterController` | 位置、速度、重力、跳躍、碰撞（以 dt 計算） |
+| 狀態 | `CharacterStateMachine` | 移動狀態＋持有狀態＋動畫狀態 |
+| 互動 | `InteractionManager` | 抓取／放下自動切換 |
+| 動畫 | `CharacterAnimationManager` | AnimationMixer：主層 crossFade、上半身持物層、眨眼層 |
+|  | `MixamoClip` | Mixamo `.fbx` → 本系統 rig 的 AnimationClip（含 `clipNoArms`、步幅） |
+|  | `AnimationLibrary` / `anims/library.js` | 程式關鍵影格動作／Mixamo 動作庫清單（基本移動一律用 Mixamo） |
+| 外觀 | `GLBCharacterLoader` | 讀 Tripo `.gltf.json` 轉成統一 rig（Mixamo 52 骨命名 `mixamorig*`） |
+|  | `ClayCharacterFactory` | 程式建模黏土角色（備援） |
+|  | `FaceDecal` | 表情貼片（程式畫五官） |
+|  | `Props` / `Cloak` | 法杖、魔法書／斗篷飄動（頂點著色器） |
+| 組裝 | `CharacterSystem` | `MFChar.createPlayer({...})`，每幀 `player.update(dt, cameraYaw)` |
+
+- **造型**：`character/models/models.js` 一行一造型。背包客 `boy`/`girl`；元素導師（地／水／火／風／光）共用 `earth_boy`/`earth_girl` 模型，以參考圖投影貼圖區分；道具與技能只給導師造型。
+- **模型修補**：權重與貼圖問題在模型源頭用 `character/tools/neckfix.py` 修（先 `pack_weights` 再補色），不以限制動作角度代替。
+- **3D 防護**：`character/gl-guard.js` — `MFGLGuard.watch(renderer)`：WebGL 被回收時提示、`pagehide` 立即 dispose＋forceContextLoss，錯誤轉傳主程式 diag。
+
+## 3. 場景
+
+| 場景 | 檔案 | 說明 |
+|---|---|---|
+| 主畫面 | `index.html` + `scenes/` | 2.5D 底圖＋WebGL 特效，三時段＋音樂 |
+| 3D 學院全景 | `world/` | `world.js` 載地圖 `maps/academy-hub.js`，用 `world-kit.js`（地形、建築、碰撞、靜態合併 Batcher＋索引幾何）、`world-props.js`、`world-real.js`（CC0 貼圖）、`world-fx.js`（6 種效果，與主畫面設定同步）、`world-skills.js`（導師 6 技能） |
+| 迷宮尋寶 | `maze/` | `game.js` 規則（伺服器／瀏覽器共用）、`adventure*.js` 2.5D 美術、`maze-levels.js` 36 關 |
+| 情緒氣象站 | `weather/` | `wx-island.js` 空中島、`wx-play.js` 關卡、`wx-spots.js` 互動點、`wx-data.js` 27 關資料、`wx-records.js` 紀錄 |
+| 記憶星球 | `memory/index.html` | 單檔遊戲 |
+
+- 畫質：`low｜mid｜high｜ultra`，預設依裝置（全部預設「中」）；手機自動減量（陰影隔幀、植被減量）。
+
+## 4. 資料與資料庫
+
+### 裝置端（localStorage）
+- `mf-*`：學院進度（等級、經驗、能量、智慧幣、智慧星星、穿搭、各遊戲進度如 `mf-wx-v1`）→ **會同步雲端**。
+- `swt-*`（如 `swt-diag-log`、`swt-drv-hide`）：只存本機，不同步。
+
+### 雲端 Supabase（REST，`cloud.js`／`index.html`／`diag.js`）
+| 資料表／RPC | 用途 |
+|---|---|
+| `saves(user_id, data, updated_at)` | 雲端存檔，RLS 每人只讀寫自己；登入時雲端有存檔以雲端為準，沒有則上傳本機 |
+| `members`、`rpc/ensure_player`、`rpc/claim_member` | 學員資料、8 位數遊戲 ID |
+| `grants`、`org`、`game_status`、`rpc/set_status` | 遊戲授權中心（GM）：授權、組織、遊戲開放狀態 |
+| `logs`、`comments` | 紀錄、留言 |
+| `crash_logs` | 閃退紀錄（diag.js 上傳；授權中心「🩺 閃退紀錄」查看） |
+
+- 帳號：訪客（不連雲端）／學員（Email 或 Google 登入，Email 免驗證）。權限 L1 = GM。
+- 外部遊戲成績：`mindflow-sdk.js` 回報 → 經驗值、智慧幣。
+
+## 5. 部署與版本
+
+1. 修改 → `git push` 到 `main`（GitHub Pages 自動上線）。
+2. 需要玩家強制更新時：`python3 tools/stamp-version.py`（同時改 `index.html` 的 `app-version` 與 `version.json`），另外 commit「更新版本號」。
+3. 被引用的 JS／CSS 以 `?v=N` 控制快取，改檔時同步加號。
