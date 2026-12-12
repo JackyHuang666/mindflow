@@ -31,7 +31,7 @@
   var input = new NS.InputManager({ root: stage, uiParent: stage, actionKeys: { KeyC: "celebrate" } });
   input.actions.addButton({ id: "celebrate", label: "慶祝", icon: "🎉", mode: "tap", slot: 3 });   // 示範：新增技能只要一行
   // 導師技能：右手技能鈕（位置編號 1～8、空白格、電腦鍵盤設定）和 3D 學院共用同一份程式與設定：character/js/SkillSlots.js
-  var SS = NS.SkillSlots({ input: input, list: (w.MFCHAR_ANIMS || []).filter(function (x) { return x.cat === "skill" && x.file; }), toast: function (t) { toast(t); }, fixed: { KeyF: "能量球" } });
+  var SS = NS.SkillSlots({ input: input, list: (w.MFCHAR_ANIMS || []).filter(function (x) { return x.cat === "skill" && x.file; }), toast: function (t) { toast(t); }, fixed: { KeyF: "能量球", KeyG: "範圍魔法" } });
 
   /* ================= 場景 ================= */
   var device = input.device;
@@ -343,7 +343,7 @@
     var on = hasSkills(), btn = $('[data-cmd="skills"]'); if (btn) btn.hidden = !on;
     if (!on && !$("#skills").hidden) $("#skills").hidden = true;
     SS.refresh(on);
-    if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1); }   // 能量球技能鈕（CharacterSkillSystem）跟著顯示／隱藏，放在 1 號
+    if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1, "能量球"); SS.place("sk_aoe_area_magic", 3, "範圍魔法"); }   // 技能 1 能量球、技能 3 範圍魔法（CharacterSkillSystem）跟著顯示／隱藏
   }
   function renderSkills() { $("#skill-slots").innerHTML = SS.panelHTML(!!sks); }
   SS.bindPanel($("#skill-slots"));
@@ -505,12 +505,12 @@
     return srcOf(e).then(function (src) { var r = baked(e, src), nm = "mx_" + e.id; player.lib.clips[nm] = r.clip; return { name: nm, duration: r.info.duration }; });
   }
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
-    THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: ["fire_charge_ball"],
+    THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: ["fire_charge_ball", "aoe_area_magic"],
     loadClip: loadClip, enabled: hasSkills, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
     targets: function () { return DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: 13.5
   }) : null;
   if (sks) {
-    sks.refresh(); SS.place("sk_fire_charge_ball", 1);
+    sks.refresh(); SS.place("sk_fire_charge_ball", 1, "能量球"); SS.place("sk_aoe_area_magic", 3, "範圍魔法");
   }
 
   /* ================= 主迴圈 ================= */
@@ -571,6 +571,7 @@
     updateCamera(dt);
     if (vfx) vfx.update(dt, camera, renderer);                 // 特效（同一個主迴圈，不另開迴圈）
     updateFx(dt);
+    if (sks) sks.preRender(camera);                            // 範圍魔法的鏡頭震動（鏡頭位置算好之後才加）
     renderer.render(scene, camera);
   }
   CK.tick("idle");
@@ -579,4 +580,16 @@
 
   // 給自動化測試使用
   w.__lab = { player: player, input: input, inter: inter, CK: CK, cam: cam, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES };
+  // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
+  if (QS.aoetest && sks && sks.aoe) {
+    var AOE_EL = ["earth", "water", "fire", "wind", "light"];
+    w.addEventListener("keydown", function (e) {
+      var m = /^Digit([1-5])$/.exec(e.code); if (!m || e.repeat) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      var C = player.controller, c = new THREE.Vector3(C.pos.x + Math.sin(C.yaw) * 3.2, C.pos.y, C.pos.z + Math.cos(C.yaw) * 3.2), el = AOE_EL[+m[1] - 1];
+      sks.aoe.trigger(el, c, 2.2, { cast: 0.6, onImpact: function () { sks.aoeHit(sks.list.filter(function (k) { return k.type === "aoe"; })[0], c, 2.2); } });
+      toast("預覽範圍魔法：" + (w.MFCHAR_SKILLS.skills.filter(function (k) { return k.type === "aoe"; })[0].names[el]));
+    }, true);
+    toast("範圍魔法預覽：數字鍵 1 地、2 水、3 火、4 風、5 光");
+  }
 })(window);

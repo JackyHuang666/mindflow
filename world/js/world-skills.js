@@ -15,7 +15,7 @@
     // 技能 1「能量球」（和練習場相同的 CharacterSkillSystem＋VFXManager；火元素導師＝火球，其他元素＝法杖水晶色的能量球）
     var vfx = NS.VFXManager && o.scene ? new NS.VFXManager({ THREE: THREE, scene: o.scene, low: !!o.low }) : null;
     var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
-      THREE: THREE, scene: o.scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: ["fire_charge_ball"],
+      THREE: THREE, scene: o.scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: ["fire_charge_ball", "aoe_area_magic"],
       loadClip: function (id) {
         var e = (w.MFCHAR_ANIMS || []).filter(function (x) { return x.id === id && x.file; })[0], rig = player.rig;
         if (!e || !rig) return Promise.reject(new Error("動作庫沒有 " + id));
@@ -29,8 +29,8 @@
       enabled: function () { return on(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
       targets: function () { return []; }, obstacles: [], bounds: 1e6
     }) : null;
-    var SS = NS.SkillSlots({ input: input, list: LIST, toast: toast, fixed: sks ? { KeyF: "能量球" } : {} }), N = SS.N, entry = SS.entry;
-    if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1); }
+    var SS = NS.SkillSlots({ input: input, list: LIST, toast: toast, fixed: sks ? { KeyF: "能量球", KeyG: "範圍魔法" } : {} }), N = SS.N, entry = SS.entry;
+    if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1, "能量球"); SS.place("sk_aoe_area_magic", 3, "範圍魔法"); }
     SS.onChange(function () { if (!pop.hidden) render(); });
 
     // HUD：✨ 技能 按鈕＋選單
@@ -55,7 +55,7 @@
       cur = m || null; var v = on();
       btn.hidden = !v; if (!v) pop.hidden = true;
       SS.refresh(v);
-      if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1); }   // 能量球鈕跟著造型顯示／隱藏
+      if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1, "能量球"); SS.place("sk_aoe_area_magic", 3, "範圍魔法"); }   // 技能 1、3 跟著造型顯示／隱藏
     }
     // 播放技能動作，回傳 Promise<動作秒數>（手感：緩衝、冷卻、瞄準、提示由 SkillCaster 處理）
     function play(e) {
@@ -126,7 +126,8 @@
     refresh(null);
     w.__mfSkills = { player: player, cast: cast, slots: SS.slots };   // 除錯用
     function update(dt, camera, renderer) { if (sks) sks.update(dt); if (vfx) vfx.update(dt, camera, renderer); }
-    return { attach: attach, refresh: refresh, update: update };
+    function preRender(camera) { if (sks) sks.preRender(camera); }   // 範圍魔法的鏡頭震動：鏡頭位置算好之後、繪製之前
+    return { attach: attach, refresh: refresh, update: update, preRender: preRender };
   }
   w.MFWorldSkills = { init: init };
 })(window);

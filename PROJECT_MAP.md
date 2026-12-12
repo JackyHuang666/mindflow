@@ -27,7 +27,7 @@
 | 目錄 | 內容 | 入口 |
 |---|---|---|
 | `character/` | **共用 3D 角色系統 MFChar**（所有遊戲共用）：角色模型、Mixamo 動作庫、左手搖桿／右手技能、表情貼片、道具、斗篷 | `lab.html`（角色練習場）、`studio.html`、`test.html`、`cloak-test.html` |
-| `character/js/` | 各模組原始碼（core、InputManager、MultiTouchManager、VirtualJoystick、MobileActionController、ControlSettings、SkillCaster、SkillKeyboard、SkillSlots（右手技能鈕設定，練習場與 3D 學院共用）、CharacterSkillSystem（技能狀態＋火球，目前只在練習場）、VFXManager（技能特效）、CharacterController、CharacterStateMachine、CharacterAnimationManager、AnimationLibrary、MixamoClip、ClayCharacterFactory、GLBCharacterLoader、FaceDecal、Props、Cloak、CharacterSystem、lab） | — |
+| `character/js/` | 各模組原始碼（core、InputManager、MultiTouchManager、VirtualJoystick、MobileActionController、ControlSettings、SkillCaster、SkillKeyboard、SkillSlots（右手技能鈕設定，練習場與 3D 學院共用）、CharacterSkillSystem（技能 1 能量球、技能 3 範圍魔法；練習場與 3D 學院）、VFXManager（技能特效）、ElementalAoEManager（五元素範圍魔法特效）、CharacterController、CharacterStateMachine、CharacterAnimationManager、AnimationLibrary、MixamoClip、ClayCharacterFactory、GLBCharacterLoader、FaceDecal、Props、Cloak、CharacterSystem、lab） | — |
 | `character/mindflow-character.js` | 上述模組的**合併版**（遊戲頁實際載入的檔案） | — |
 | `character/models/` | Tripo 生成角色（`boy`／`girl`／`earth_boy`／`earth_girl` 的 `.gltf.json`＋臉部／斗篷資料）；`models.js` 為造型清單 | — |
 | `character/skills/` | `skills.js` 技能設定檔（五元素、技能名稱、動作、特效、冷卻、威力） | — |

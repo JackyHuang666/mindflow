@@ -395,6 +395,7 @@
     drawMap(now);
     if (toastT > 0 && (toastT -= dt) <= 0) $("wToast").classList.remove("on");
     if (SHE > 1 && renderer.shadowMap.enabled) { if (shN++ % SHE === 0) renderer.shadowMap.needsUpdate = true; }   // 隔幀更新陰影圖
+    if (WSK && WSK.preRender) WSK.preRender(camera);                          // 範圍魔法的鏡頭震動
     if (POST) POST.comp.render(dt); else renderer.render(scene, camera);
     FX.renderOverlay();
   }

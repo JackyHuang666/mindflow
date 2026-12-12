@@ -51,6 +51,12 @@
     this.lock = null; this.dragYaw = null;                    // 自動鎖定的目標、拖曳指定的方向
     var mk = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff7a1a).convertSRGBToLinear(), transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
     mk.rotation.x = -Math.PI / 2; mk.visible = false; mk.renderOrder = 16; o.scene.add(mk); this.mark = mk;
+    // 範圍技（type: "aoe"）：按住時地上顯示範圍圈；特效由 ElementalAoEManager 播放
+    var ar = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    var af = new THREE.Mesh(new THREE.CircleGeometry(0.93, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    ar.add(af); ar.rotation.x = -Math.PI / 2; ar.visible = false; ar.renderOrder = 16; o.scene.add(ar); this.area = ar;
+    this.aoe = NS.ElementalAoEManager && this.list.some(function (s) { return s.type === "aoe"; }) ? new NS.ElementalAoEManager({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
+    this.aoeC = new THREE.Vector3();
     this.log = [];                                            // 最近的事件（測試、除錯用）
     var self = this;
     if (!w.document.getElementById("mfc-sk-css")) { var st = w.document.createElement("style"); st.id = "mfc-sk-css"; st.textContent = CSS; w.document.head.appendChild(st); }
@@ -136,6 +142,14 @@
     this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
+    if (sk.type === "aoe") {                                   // 範圍技：不蓄力，按住＝瞄準（地上顯示範圍圈），放開＝施放
+      var ec = this.aoe ? this.aoe.colorOf(this.elem || sk.element) : (el.crystalGlow != null ? el.crystalGlow : 0xffffff);   // 範圍圈＝該元素範圍魔法的主色
+      this.area.material.color.set(ec).convertSRGBToLinear(); this.area.children[0].material.color.set(ec).convertSRGBToLinear();
+      this.orb = null; this.note("AIMING");
+      this.o.loadClip(sk.anim.cast).then(function (c) { self.castClip = c; }, function () {});
+      this.bar.style.display = "none";
+      return true;
+    }
     this.orb = this.vfx.orb({ color: this.vx.core, glow: this.vx.glow, hot: this.vx.hot, r: 0.02 });
     this.note("CHARGING");
     this.anim(sk.anim.charge, false).then(function (c) { if (self.state === S.CHARGING && self.sk === sk) self.clipName = c && c.name; });
@@ -144,18 +158,19 @@
     this.bar.style.display = "block"; this.bar.querySelector("b").textContent = (el.zh || "") + "・蓄力中";
     return true;
   };
-  P.anim = function (id, once) {
+  P.anim = function (id, once, speed) {
     var pl = this.player, rig = pl.rig;
     return this.o.loadClip(id).then(function (c) {
       if (pl.rig !== rig || !c) return null;
       if (pl.sm.state !== "IDLE") return null;
-      pl.anim.play(c.name, { fade: 0.2, once: !!once, restart: true });
+      pl.anim.play(c.name, { fade: 0.2, once: !!once, restart: true, timeScale: speed || 1 });   // speed：播放速度（範圍魔法 1 原本 3 秒，加速到約 2 秒）
       return c;
     }, function (e) { console.error(e); return null; });
   };
   P.release = function () {
     if (this.state !== S.CHARGING) return;
     var sk = this.sk, self = this;
+    if (sk.type === "aoe") return this.castAoe();
     if (this.t < sk.charge.min) this.chg = 0;                   // 點一下＝最小火球
     this.state = S.CASTING; this.t = 0; this.launched = false; this.note("CASTING chg=" + this.chg.toFixed(2));
     var b = this.btn(sk); if (b) b.el.classList.remove("sk-chg", "sk-full"), b.el.style.removeProperty("--chg");
@@ -177,7 +192,7 @@
     this.bar.style.display = "none";
     var pl = this.player;
     if (this.clipName && pl.anim.cur === this.clipName && pl.sm.state === "IDLE") { pl.anim.play("idle", { fade: 0.3 }); pl.sm.locoClip = null; }
-    this.lock = null; this.aimPt = null; this.mark.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
+    this.lock = null; this.aimPt = null; this.mark.visible = false; this.area.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
     this.note("CANCEL " + (msg || ""));
     this.state = S.IDLE; this.sk = null; this.clipName = null;
   };
@@ -324,8 +339,10 @@
   P.update = function (dt) {
     var pl = this.player, sk = this.sk, i;
     if (this.state !== S.IDLE) this.holdYaw(dt);
+    if (this.aoe) this.aoe.update(dt);
+    if (sk && sk.type === "aoe") this.updateAoe(dt);
     // 蓄力
-    if (this.state === S.CHARGING) {
+    else if (this.state === S.CHARGING) {
       this.t += dt;
       if (pl.sm.state !== "IDLE" || (pl.interaction && (pl.interaction.held || pl.interaction.pending))) { this.cancel("移動中斷了蓄力"); }
       else if (this.clipName && pl.anim.cur !== this.clipName) { this.cancel("被其他動作打斷"); }
@@ -358,7 +375,7 @@
     }
     // 鎖定標記：目標腳下的橘色光圈（蓄力、施展中顯示）
     var aiming = this.state === S.CHARGING || this.state === S.CASTING;
-    var lk = aiming && this.lock && !this.lock.down ? this.lock : null, ap = aiming && !lk ? this.aimPt : null;
+    var lk = aiming && this.lock && !this.lock.down ? this.lock : null, ap = aiming && !lk && !(this.sk && this.sk.type === "aoe") ? this.aimPt : null;   // 範圍技用範圍圈代替地點小圈
     this.mark.visible = !!(lk || ap);
     if (lk || ap) {
       var ps = 1 + Math.sin(now() * 8) * 0.08;
@@ -381,6 +398,63 @@
       self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state !== "IDLE")));
     });
   };
+  /* ---------- 範圍技（技能 3「範圍魔法」）---------- */
+  /** 範圍中心：鎖定的目標 → 滑鼠指的地點（超過施放距離就拉回）→ 角色正前方 */
+  P.aoeCenter = function (out) {
+    var sk = this.sk, A = sk.area, C = this.player.controller, lk = this.lock && !this.lock.down ? this.lock : null;
+    if (lk) return out.set(lk.x, C.pos.y, lk.z);
+    if (this.aimPt) {
+      var dx = this.aimPt.x - C.pos.x, dz = this.aimPt.z - C.pos.z, d = Math.hypot(dx, dz), m = d > A.range ? A.range / d : 1;
+      return out.set(C.pos.x + dx * m, C.pos.y, C.pos.z + dz * m);
+    }
+    return out.set(C.pos.x + Math.sin(C.yaw) * A.dist, C.pos.y, C.pos.z + Math.cos(C.yaw) * A.dist);
+  };
+  P.updateAoe = function (dt) {
+    var pl = this.player, sk = this.sk, A = sk.area;
+    if (this.state === S.CHARGING) {                           // 瞄準中：範圍圈跟著目標／游標
+      this.t += dt;
+      if (pl.sm.state !== "IDLE" || (pl.interaction && (pl.interaction.held || pl.interaction.pending))) { this.cancel("移動中斷了施法"); return; }
+      if (this.mouseMode()) this.mouseAim(); else if (!this.lock || this.lock.down) this.retarget();
+      var c = this.aoeCenter(this.aoeC), ps = 1 + Math.sin(now() * 6) * 0.03;
+      this.area.visible = true; this.area.position.set(c.x, c.y + 0.035, c.z); this.area.scale.setScalar(A.radius * ps);
+      if (this.t > sk.charge.autoRelease) this.release();
+    } else if (this.state === S.CASTING) {                     // 施展：動作播放到出手瞬間＝特效爆發（傷害結算）
+      this.t += dt;
+      if (pl.sm.state !== "IDLE") { this.finish(); return; }   // 法術已經放出，角色移動只中斷動作，特效照常完成
+      if (this.t >= this.impactAt) { this.state = S.RECOVERY; this.note("RECOVERY"); }
+    } else if (this.state === S.RECOVERY) {
+      this.t += dt;
+      if (pl.sm.state !== "IDLE" || this.t >= this.castDur || (this.clipName && pl.anim.cur !== this.clipName)) this.finish();
+    }
+  };
+  P.castAoe = function () {
+    var sk = this.sk, A = sk.area, self = this, el = this.elem || sk.element, c = this.aoeCenter(this.aoeC).clone(), C = this.player.controller;
+    if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.4) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);
+    this.area.visible = false; this.mark.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
+    var spd = sk.anim.speed || 1;
+    this.castDur = (this.castClip ? this.castClip.duration : (sk.anim.dur || 3)) / spd;
+    this.impactAt = this.castDur * sk.anim.releaseAt;
+    this.state = S.CASTING; this.t = 0; this.lock = null; this.aimPt = null;
+    this.anim(sk.anim.cast, true, spd).then(function (cl) { if (self.sk === sk && cl && self.state !== S.IDLE) self.clipName = cl.name; });
+    this.cdEnd[sk.id] = now() + sk.cooldown;
+    var nm = (sk.names && sk.names[el]) || sk.label;
+    this.say(sk, nm, "ok");
+    if (this.aoe) this.aoe.trigger(el, c, A.radius, { cast: this.impactAt, onImpact: function () { self.aoeHit(sk, c, A.radius); } });
+    this.note("CASTING aoe " + el + " @" + c.x.toFixed(1) + "," + c.z.toFixed(1));
+  };
+  /** 範圍傷害：圓內的目標都受到傷害（同一次只算一次），方向由中心往外 */
+  P.aoeHit = function (sk, c, R) {
+    var THREE = this.THREE, hits = 0, tg = this.o.targets ? this.o.targets() : [], pw = sk.power.max;
+    tg.forEach(function (t) {
+      if (t.down) return;
+      var dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz);
+      if (d < R + t.r) { if (t.hit) t.hit(pw, c, d > 0.001 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1)); hits++; }
+    });
+    this.note("AOE IMPACT hits=" + hits);
+  };
+  /** 畫面繪製前呼叫（鏡頭位置算好之後）：範圍技的鏡頭震動 */
+  P.preRender = function (camera) { if (this.aoe) this.aoe.applyShake(camera || this.o.camera); };
+
   P.stepProjectile = function (p, dt) {
     var sk = p.sk, pr = sk.projectile, step = p.speed * dt, sub = Math.max(1, Math.ceil(step / Math.max(0.08, p.r)));   // 分段檢查，快速移動也不會穿過目標
     var tg = this.o.targets ? this.o.targets() : [], obs = this.o.obstacles || [], bounds = this.o.bounds || 13.5;
@@ -424,6 +498,8 @@
     w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);
     this.o.scene.remove(this.mark); this.mark.geometry.dispose(); this.mark.material.dispose();
+    this.o.scene.remove(this.area); this.area.geometry.dispose(); this.area.material.dispose(); this.area.children[0].geometry.dispose(); this.area.children[0].material.dispose();
+    if (this.aoe) this.aoe.dispose();
   };
 
   NS.CharacterSkillSystem = CharacterSkillSystem;
