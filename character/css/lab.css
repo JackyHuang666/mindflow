@@ -14,12 +14,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 .chip { font: 700 12px/1 ui-monospace, Menlo, monospace; padding: 5px 8px; border-radius: 999px; background: #24343a; color: #bff3e2; }
 .chip.held { background: #8b5a3a; color: #fff3d8; font-family: inherit; }
 .chip.goal { background: #fff3c4; color: #7a5200; font-family: inherit; }
-.hud-tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.hud-tools button, .pop button {
+.hud-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hud-back, .pop button {
   font: 600 13px/1 inherit; font-family: inherit; color: #24343a; border: 0; border-radius: 12px; padding: 9px 11px; min-height: 38px;
   background: rgba(255,255,255,.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 3px 10px rgba(0,0,0,.08); cursor: pointer;
 }
-.hud-tools button:active, .pop button:active { transform: scale(.96); }
+.hud-back:active, .pop button:active { transform: scale(.96); }
 .pop button.on { background: #24343a; color: #bff3e2; }
 
 .pop { position: absolute; z-index: 31; right: calc(12px + var(--sa-r)); top: calc(62px + var(--sa-t)); background: rgba(255,255,255,.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.14); font-size: 13px; max-width: min(360px, calc(100vw - 24px)); }
@@ -52,19 +52,18 @@ html.mfc-touch .desk-only { display: none !important; }
 @media (max-width: 560px) {
   .hud-title b { display: none; }
   .toast { top: calc(118px + var(--sa-t)); }
-  .hud-tools button { padding: 8px 9px; font-size: 12px; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
   .hud-top { padding-top: calc(6px + var(--sa-t)); }
   .hud-title { padding: 5px 10px; }
-  .hud-tools button { min-height: 32px; padding: 6px 9px; }
+  .hud-back, .hud-mbtn { min-height: 32px; padding: 6px 10px; }
   .pop { top: calc(48px + var(--sa-t)); }
   .check { bottom: calc(110px + var(--sa-b)); }
 }
 
 .embed-only { display: none; }
 html.embed .embed-only { display: inline-block; }
-html.embed .hud-tools button[data-cmd="close"] { background: #24343a; color: #fff; }
+html.embed .hud-back { background: #24343a; color: #fff; }
 
 /* 電腦上才顯示「裝置預覽」 */
 html.mfc-touch .preview-only { display: none !important; }
@@ -79,3 +78,21 @@ html.in-preview .preview-only { display: none !important; }
 .anim-grid button { padding: 8px 4px; font-size: 13px; position: relative; }
 .anim-grid button.miss { opacity: .5; }
 .anim-grid button i { position: absolute; top: -5px; right: 2px; font-style: normal; font-size: 9px; background: #7ee0c3; color: #173; border-radius: 6px; padding: 0 4px; }
+
+/* 右上「⚙️ 設定」下拉選單（和 3D 學院同一套樣式） */
+.hud-menu { position: relative; margin-left: auto; }
+.hud-mbtn { font-weight: 600; font-size: 14px; line-height: 1; font-family: inherit; color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 12px; padding: 9px 13px; min-height: 38px; cursor: pointer;
+  background: rgba(20,36,52,.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 3px 10px rgba(0,0,0,.12); }
+.hud-mbtn[aria-expanded="true"] { background: rgba(60,140,120,.7); border-color: #c9fff0; }
+.hud-dd { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: max-content; max-width: calc(100vw - 24px); max-height: calc(100vh - 70px); overflow: auto;
+  padding: 6px; border-radius: 16px; background: rgba(14,30,52,.92); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 12px 30px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.hud-dd[hidden], .hud-list[hidden], .hud-list button[hidden] { display: none !important; }
+.hud-list { display: flex; flex-direction: column; gap: 2px; }
+.hud-list button { display: flex; justify-content: flex-end; text-align: right; width: 100%; font-weight: 600; font-size: 15px; line-height: 1.2; font-family: inherit; color: #fff; background: transparent; border: 0; border-radius: 10px; padding: 11px 12px; cursor: pointer; white-space: nowrap; }
+.hud-list button:hover, .hud-list button:active { background: rgba(255,255,255,.1); }
+.hud-list .sub-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 6px 2px; border-bottom: 1px solid rgba(255,255,255,.15); margin-bottom: 4px; }
+.hud-list .sub-hd b { font-size: 15px; color: #fff2cf; padding-right: 8px; }
+.hud-list .sub-hd button { width: auto; justify-content: flex-start; padding: 8px 10px; font-size: 14px; color: #cfe2f6; }
+.hud-list button.on { color: #7ee0c3; }
+.hud-list button.on::after { content: "✓"; margin-left: 8px; font-weight: 800; }
+html.embed .hud-list .embed-only { display: flex; }

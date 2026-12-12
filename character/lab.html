@@ -8,32 +8,42 @@
 <meta name="theme-color" content="#cfe6d6">
 <title>角色控制測試場｜SWT MindFlow</title>
 <link rel="stylesheet" href="css/controls.css?v=ctl4">
-<link rel="stylesheet" href="css/lab.css?v=3">
+<link rel="stylesheet" href="css/lab.css?v=4">
 </head>
 <body>
 <div id="stage" class="mfc-ui">
   <canvas id="cv"></canvas>
 
   <header class="hud-top">
-    <div class="hud-title">
-      <b>角色控制測試場</b>
-      <span id="st-state" class="chip">IDLE</span>
-      <span id="st-held" class="chip held" hidden></span>
-      <span id="st-goal" class="chip goal">目標 0/3</span>
+    <div class="hud-left">
+      <button data-cmd="close" class="embed-only hud-back" title="返回角色檔案">✕ 返回</button>
+      <div class="hud-title">
+        <b>角色控制測試場</b>
+        <span id="st-state" class="chip">IDLE</span>
+        <span id="st-held" class="chip held" hidden></span>
+        <span id="st-goal" class="chip goal">目標 0/3</span>
+      </div>
     </div>
-    <nav class="hud-tools">
-      <button data-cmd="close" class="embed-only" title="返回角色檔案">✕ 返回</button>
-      <button data-cmd="char" title="切換角色">👦 男生</button>
-      <button data-cmd="outfit" title="換裝">🎨 換裝</button>
-      <button data-cmd="anims" title="動作庫（Mixamo）">🎬 動作庫</button>
-      <button data-cmd="skills" class="skill-only" title="技能設定（1～6 鍵施放）" hidden>✨ 技能</button>
-      <button data-cmd="preview" class="preview-only" title="在電腦上預覽手機、平板畫面">📱 裝置預覽</button>
-      <button data-mfc-settings title="操作設定：按鈕大小、位置、左右手">🎮 操作</button>
-      <button data-cmd="views" title="四視角轉身">🔄 轉身</button>
-      <button data-cmd="celebrate" class="desk-only" title="慶祝（C）">🎉 慶祝</button>
-      <button data-cmd="check" title="驗收清單">✅ 驗收</button>
-      <button data-cmd="debug" title="除錯資訊">⚙️</button>
-    </nav>
+    <!-- 右上「⚙️ 設定」下拉選單（和 3D 學院相同）：第一層只有項目名稱，點進去才是細部設定 -->
+    <div class="hud-menu" data-mfc-pass>
+      <button id="hud-menu-btn" class="hud-mbtn" aria-haspopup="true" aria-expanded="false">⚙️ 設定</button>
+      <div id="hud-menu" class="hud-dd" data-mfc-pass hidden>
+        <div id="hud-list" class="hud-list">
+          <button data-sub="char">角色選擇</button>
+          <button data-cmd="outfit" data-close>換裝</button>
+          <button data-cmd="anims" data-close>動作庫</button>
+          <button data-cmd="skills" class="skill-only" data-close hidden>技能設定</button>
+          <button data-mfc-settings data-close>操作設定</button>
+          <button data-cmd="views" data-close>轉身</button>
+          <button data-cmd="celebrate" class="desk-only" data-close>慶祝（C）</button>
+          <button data-cmd="preview" class="preview-only" data-close>裝置預覽</button>
+          <button data-cmd="check" data-close>驗收清單</button>
+          <button data-cmd="debug" data-close>除錯資訊</button>
+        </div>
+        <div id="hud-sub" class="hud-list" hidden></div>
+      </div>
+      <button data-cmd="char" hidden></button>
+    </div>
   </header>
 
   <div id="views" class="pop views" data-mfc-pass hidden>
@@ -104,6 +114,6 @@
 <script src="js/VFXManager.js?v=1"></script>
 <script src="js/CharacterSkillSystem.js?v=3"></script>
 <script src="skills/skills.js?v=2"></script>
-<script src="js/lab.js?v=33"></script>
+<script src="js/lab.js?v=34"></script>
 </body>
 </html>

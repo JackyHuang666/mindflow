@@ -394,6 +394,31 @@
     if (b.dataset.fps != null) { fpsCap = +b.dataset.fps; d.querySelectorAll("[data-fps]").forEach(function (x) { x.classList.toggle("on", x === b); }); if (fpsCap) CK.tick("fps" + fpsCap); }
     if (b.dataset.ui) { input.setTouchUI(b.dataset.ui === "touch"); }
   });
+  // 右上「⚙️ 設定」下拉選單：角色選擇點進去選；其他項目打開各自的面板並收起選單
+  (function () {
+    var mb = $("#hud-menu-btn"), mn = $("#hud-menu"), list = $("#hud-list"), sub = $("#hud-sub");
+    function show(on) { mn.hidden = !on; mb.setAttribute("aria-expanded", on ? "true" : "false"); if (on) back(); }
+    function back() { sub.hidden = true; list.hidden = false; }
+    function openChar() {
+      sub.innerHTML = '<div class="sub-hd"><button data-back>‹ 返回</button><b>角色選擇</b></div>' +
+        CHARS.map(function (c, i) { return '<button data-ci="' + i + '"' + (i === charIdx ? ' class="on"' : "") + ">" + c.label + "</button>"; }).join("");
+      list.hidden = true; sub.hidden = false;
+    }
+    mb.addEventListener("click", function () { show(mn.hidden); });
+    list.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.sub === "char") openChar();
+      else if (b.hasAttribute("data-close")) setTimeout(function () { show(false); }, 0);
+    });
+    sub.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-back")) return back();
+      var i = +b.dataset.ci; if (isNaN(i)) return;
+      if (i !== charIdx) { charIdx = i; applyChar(); CK.tick("swapChar"); }
+      openChar();
+    });
+    d.addEventListener("pointerdown", function (e) { if (!mn.hidden && !e.target.closest(".hud-menu")) show(false); }, true);
+  })();
   var spin = $("#spin");
   d.querySelector('[data-cmd="char"]').textContent = CHARS[charIdx].label;
 
