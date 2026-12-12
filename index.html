@@ -489,6 +489,7 @@
   @media (prefers-reduced-motion: reduce){.lv-rays,.lv-cf,.lv-star,.lv-ring,.lv-badge,.lv-box h2{animation:none!important}.lv-cf,.lv-ring{display:none}}
   .pd-tabs{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:-14px;z-index:2;padding:6px 0;background:linear-gradient(180deg,rgba(28,46,102,1) 70%,rgba(28,46,102,0))}
   .pd-tabs button{flex:1;appearance:none;-webkit-appearance:none;font:400 15px/1 var(--round);color:#dbe7ff;padding:10px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer}
+  .pd-skilltree{text-align:center}.pd-skilltree img{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;border-radius:14px;background:#fff}
   .pd-tabs button.on{background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2300;border-color:#ffe7a6}
   .pd-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
   .pd-stats div{text-align:center;padding:8px 4px;border-radius:12px;background:rgba(4,10,32,.35)}
@@ -3824,14 +3825,20 @@
     if (!a) return "示範角色・到「設定 → 遊戲授權中心」登入，就能切換成學員或講師的角色";
     return roleLabel(a).replace(/^L\d｜/, "") + (p.cls ? "・" + esc(p.cls) : "");
   }
+  // ---- 技能樹（第一步：只顯示參考圖，技能規劃之後再加）----
+  function renderSkillTree(p) {
+    return '<div class="pd-card"><h3>技能樹<small>規劃中</small></h3>' +
+      '<div class="pd-skilltree"><img src="scenes/skilltree.jpg" alt="技能樹" loading="lazy" decoding="async"></div></div>';
+  }
   function renderDrawer() {
     if (miniPet) setTimeout(renderMiniPet, 0);
     setTimeout(renderBuffs, 0);
     var p = curP(), h = "";
-    var tabs = [["me", "角色"], ["pet", "寵物"], ["rank", "排行榜"], ["mates", "夥伴"]];
+    var tabs = [["me", "角色"], ["pet", "寵物"], ["skill", "技能樹"], ["rank", "排行榜"], ["mates", "夥伴"]];
     h += '<div class="pd-tabs">' + tabs.map(function (t) { return '<button data-pt="' + t[0] + '"' + (pdTab === t[0] ? ' class="on"' : "") + ">" + t[1] + "</button>"; }).join("") + "</div>";
     if (pdTab === "me") h += pdEdit === "avatar" ? renderAvatar(p) : pdEdit ? renderEdit(p) : renderMe(p);
     else if (pdTab === "pet") h += renderPet(p);
+    else if (pdTab === "skill") h += renderSkillTree(p);
     else if (pdTab === "rank") h += renderRank(p);
     else h += renderMates(p);
     if (testMode()) h += '<div class="pd-card pd-test"><h3>🧪 測試工具<small>只有GM看得到</small></h3><div class="pd-row">' +

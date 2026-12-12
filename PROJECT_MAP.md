@@ -41,7 +41,7 @@
 | `q11/` | 學習地圖 11Q 雷達圖與計分引擎（`node q11/test.js` 自動測試） | 由 `index.html` 載入 |
 | `wardrobe/` | 我的穿搭（360° 試衣間、調色盤）；`img/` 時裝四視圖 | 由 `index.html` 載入 |
 | `intro/` | 15 秒開場序章（`intro.js/.css`）；`src/` 為製作原始檔（不上線） | 由 `index.html` 載入 |
-| `scenes/` | 主畫面與村莊底圖（白天／黃昏／夜晚） | — |
+| `scenes/` | 主畫面與村莊底圖（白天／黃昏／夜晚）；`skilltree.jpg` 角色檔案「技能樹」圖 | — |
 | `audio/` | 背景音樂（心晨曦／心孕育／心劃空） | — |
 | `plants/`、`figs/` | 植物圖鑑、套裝公仔圖 | — |
 | `tools/` | `stamp-version.py`（同時更新 `index.html` 版本號與 `version.json`）、`coin-source.html`（智慧幣圖示原檔） | — |
