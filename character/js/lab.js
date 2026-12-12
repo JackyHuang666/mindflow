@@ -30,15 +30,8 @@
   /* ================= 輸入 ================= */
   var input = new NS.InputManager({ root: stage, uiParent: stage, actionKeys: { KeyC: "celebrate" } });
   input.actions.addButton({ id: "celebrate", label: "慶祝", icon: "🎉", mode: "tap", slot: 3 });   // 示範：新增技能只要一行
-  // 導師技能：右手 4 顆技能鈕（slot 3～6，換成導師時取代「慶祝」），內容可在「✨ 技能」選單換
-  // 2026-12-12：按鈕不用圖示，改用位置編號 1～8（1＝火球、2＝抓取）；尚未指定的格子保持空白（v2 設定，預設全空）
-  var SKILL_ICON = ["", "", "", "", "", ""], SK_KEY = "mfc.skillSlots.v2", SK_IDX = [0, 1, 2, 3, 4, 5];
-  var SK_DEF = [null, null, null, null, null, null];
-  var SK_POS = [4, 5, 6, 7, 8, 3];   // skill1～6 在畫面上的位置編號（技能 1～4＝外圈、5＝外圈最後、6＝跳躍上方）
-  var skillSlots = (function () { try { var v = JSON.parse(w.localStorage.getItem(SK_KEY)); if (v && v.length >= 4) return v.slice(0, 6).concat(SK_DEF.slice(v.length)); } catch (e) {} return SK_DEF.slice(); })();
-  // 技能 1～4 在外圈弧線；技能 5 在跳躍鈕左邊、技能 6 在跳躍鈕上方（和抓取同一圈）
-  SK_IDX.forEach(function (i) { var d = { id: "skill" + (i + 1), label: "技能", icon: SKILL_ICON[i], mode: "aim", slot: 3 + i }; if (i === 5) { d.ring = "inner"; d.order = 3; } input.actions.addButton(d); input.actions.setNumber(d.id, SK_POS[i]); });
-  input.actions.setNumber("action", 2);
+  // 導師技能：右手技能鈕（位置編號 1～8、空白格、電腦鍵盤設定）和 3D 學院共用同一份程式與設定：character/js/SkillSlots.js
+  var SS = NS.SkillSlots({ input: input, list: (w.MFCHAR_ANIMS || []).filter(function (x) { return x.cat === "skill" && x.file; }), toast: function (t) { toast(t); }, fixed: { KeyF: "火球" } });
 
   /* ================= 場景 ================= */
   var device = input.device;
@@ -336,28 +329,11 @@
 
   // 工具列
   var openPop = null;
-  function skById(id) { return LIB.list.filter(function (x) { return x.id === id && x.cat === "skill" && x.file; })[0]; }
-  // 電腦版自訂按鍵（和 3D 學院同一份設定）：1～6＝6 顆技能鈕；其他鍵只在電腦上用（F 留給火球）
-  var SK_KEYS2 = "mfc.skillKeys.v1", SK_EXTRA = ["Digit7", "Digit8", "Digit9", "Digit0", "KeyQ", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL", "KeyZ", "KeyX", "KeyV", "KeyB", "KeyN", "KeyM"];
-  var skExtra = (function () { try { return JSON.parse(w.localStorage.getItem(SK_KEYS2)) || {}; } catch (e) { return {}; } })();
-  function skillEntry(i) { return i < SK_IDX.length ? skById(skillSlots[i]) : skById(skExtra[SK_EXTRA[i - SK_IDX.length]]); }
-  function skKeyIndex(code) { var m = /^Digit([1-6])$/.exec(code); if (m) return +m[1] - 1; var k = SK_EXTRA.indexOf(code); return k >= 0 && skExtra[code] ? SK_IDX.length + k : -1; }
-  function skSaveSlots() { try { w.localStorage.setItem(SK_KEY, JSON.stringify(skillSlots)); } catch (er) {} refreshSkillUI(); }
   function hasSkills() { var c = CHARS[charIdx]; return !!(c && c.glb && c.glb.props); }
   var skillPlaying = {};
   // 技能施放手感（點一下／拖曳瞄準／輸入緩衝／冷卻／名稱提示）：共用 SkillCaster
-  var caster = NS.SkillCaster({ input: input, player: player, n: SK_IDX.length, camYaw: function () { return cam.yaw; }, entry: skillEntry, enabled: hasSkills, keyIndex: skKeyIndex,
+  var caster = NS.SkillCaster({ input: input, player: player, n: SS.N, camYaw: function () { return cam.yaw; }, entry: SS.entry, enabled: hasSkills, keyIndex: SS.keyIndex,
     play: function (e) { skillPlaying["mx_" + e.id] = 1; return preview(e, true); } });
-  // 電腦版技能設定：鍵盤視窗＋技能庫（和 3D 學院相同）；手機／平板仍是 6 格下拉選單
-  var skKb = NS.SkillKeyboard ? NS.SkillKeyboard({ list: LIB.list.filter(function (x) { return x.cat === "skill" && x.file; }), input: input, toast: toast, fixed: { KeyF: "火球" },
-    get: function (code) { var m = /^Digit([1-6])$/.exec(code); return m ? skillSlots[+m[1] - 1] : skExtra[code]; },
-    set: function (code, id) {
-      var m = /^Digit([1-6])$/.exec(code);
-      if (m) { skillSlots[+m[1] - 1] = id || null; skSaveSlots(); }
-      else if (SK_EXTRA.indexOf(code) >= 0) { if (id) skExtra[code] = id; else delete skExtra[code]; try { w.localStorage.setItem(SK_KEYS2, JSON.stringify(skExtra)); } catch (e) {} }
-    },
-    assignable: function (code) { return /^Digit[1-6]$/.test(code) || SK_EXTRA.indexOf(code) >= 0; },
-    reset: function () { SK_IDX.forEach(function (i) { skillSlots[i] = SK_DEF[i]; }); skExtra = {}; skSaveSlots(); try { w.localStorage.setItem(SK_KEYS2, "{}"); } catch (e) {} } }) : null;
   function castSkill(i) { caster.request(i, null); }
   setInterval(function () {   // 技能鈕放完回到待機（不要停在最後一格）
     var n = player.anim.cur, a = player.anim.curAction;
@@ -366,31 +342,12 @@
   function refreshSkillUI() {
     var on = hasSkills(), btn = $('[data-cmd="skills"]'); if (btn) btn.hidden = !on;
     if (!on && !$("#skills").hidden) $("#skills").hidden = true;
-    var cb = input.actions.buttons.celebrate; if (cb) cb.el.style.display = on ? "none" : "";
-    SK_IDX.forEach(function (i) {
-      var b = input.actions.buttons["skill" + (i + 1)]; if (!b) return;
-      b.el.style.display = on ? "" : "none"; b.handler.enabled = on;
-      var e = skillEntry(i); b.el.querySelector(".mfc-btn-lb").textContent = e ? e.label.replace(/\s+/g, "") : "";   // 空白格只顯示編號
-    });
-    if (sks) {
-    sks.refresh();
-    var fb = input.actions.buttons.sk_fire_charge_ball;   // 火球放在位置 1（跳躍左邊，內圈）
-    if (fb) { fb.def.ring = "inner"; fb.def.order = 1; input.actions.setNumber("sk_fire_charge_ball", 1); input.actions._layKey = ""; input.actions.relayout(); }
-  }                                   // 火球技能鈕（CharacterSkillSystem）跟著顯示／隱藏
+    SS.refresh(on);
+    if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1); }   // 火球技能鈕（CharacterSkillSystem）跟著顯示／隱藏，放在 1 號
   }
-  function renderSkills() {   // 依畫面上的位置編號列出（1＝火球固定、2＝抓取不列），沒有圖示
-    var opts = LIB.list.filter(function (x) { return x.cat === "skill" && x.file; });
-    var order = SK_IDX.slice().sort(function (a, b) { return SK_POS[a] - SK_POS[b]; });
-    $("#skill-slots").innerHTML = (sks ? '<label class="row"><span>1</span><b style="font-weight:600">火球（固定）</b></label>' : "") + order.map(function (i) {
-      return '<label class="row"><span>' + SK_POS[i] + '</span><select data-skslot="' + i + '"><option value=""' + (skillSlots[i] ? "" : " selected") + ">（空白）</option>" +
-        opts.map(function (x) { return '<option value="' + x.id + '"' + (x.id === skillSlots[i] ? " selected" : "") + ">" + x.label + "</option>"; }).join("") + "</select></label>";
-    }).join("");
-  }
-  $("#skill-slots").addEventListener("change", function (e) {
-    var sel = e.target.closest("select[data-skslot]"); if (!sel) return;
-    skillSlots[+sel.dataset.skslot] = sel.value || null; skSaveSlots();
-    var en = skillEntry(+sel.dataset.skslot); toast(SK_POS[+sel.dataset.skslot] + " 號鈕" + (en ? "換成「" + en.label + "」" : "改成空白"));
-  });
+  function renderSkills() { $("#skill-slots").innerHTML = SS.panelHTML(!!sks); }
+  SS.bindPanel($("#skill-slots"));
+  SS.onChange(function () { if (!$("#skills").hidden) renderSkills(); });
   function toggle(id) { var el = $("#" + id), on = el.hidden; ["views", "debug", "check", "anims", "skills"].forEach(function (k) { $("#" + k).hidden = true; }); el.hidden = !on; openPop = on ? id : null; if (id === "check" && on) CK.render(); }
   stage.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
@@ -398,7 +355,7 @@
     if (cmd === "preview") { w.location.href = "../device-preview.html?page=lab&from=lab&char=" + encodeURIComponent(CHARS[charIdx].id) + (EMBED ? "&embed=1" : ""); return; }
     if (cmd === "char") { charIdx = (charIdx + 1) % CHARS.length; applyChar(); CK.tick("swapChar"); }
     else if (cmd === "anims") { renderAnims(); toggle("anims"); }
-    else if (cmd === "skills") { if (!input.touchUI && skKb) skKb.open(); else { renderSkills(); toggle("skills"); } }   // 電腦：鍵盤視窗；觸控：6 格選單
+    else if (cmd === "skills") { if (!input.touchUI && SS.keyboard) SS.keyboard.open(); else { renderSkills(); toggle("skills"); } }   // 電腦：鍵盤視窗；觸控：6 格選單
     else if (cmd === "outfit") {
       if (CHARS[charIdx].glb) { toast("AI 模型的換裝＝換成另一套模型"); return; }
       outfitIdx = (outfitIdx + 1) % OUTFIT_KEYS.length; player.setCharacter(charSpec()); toast("換裝：" + ["森林綠", "天空藍", "夕陽橘"][outfitIdx]); CK.tick("swapChar");
@@ -553,9 +510,7 @@
     targets: function () { return DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: 13.5
   }) : null;
   if (sks) {
-    sks.refresh();
-    var fb = input.actions.buttons.sk_fire_charge_ball;   // 火球放在位置 1（跳躍左邊，內圈）
-    if (fb) { fb.def.ring = "inner"; fb.def.order = 1; input.actions.setNumber("sk_fire_charge_ball", 1); input.actions._layKey = ""; input.actions.relayout(); }
+    sks.refresh(); SS.place("sk_fire_charge_ball", 1);
   }
 
   /* ================= 主迴圈 ================= */

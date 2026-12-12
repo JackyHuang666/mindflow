@@ -6,6 +6,12 @@
 ---
 
 ## 2026-12-12
+### 練習場與 3D 學院的技能設定改成同一份程式（SkillSlots）
+- **修改內容**：新增 `character/js/SkillSlots.js`，集中管理右手技能鈕：位置編號 1～8（不用圖示）、空白格、6 格設定（`mfc.skillSlots.v2`）、電腦版額外按鍵（`mfc.skillKeys.v1`）、觸控版技能設定選單、電腦版鍵盤視窗、恢復預設。練習場（`lab.js`）和 3D 學院（`world-skills.js`）都改用它，之後調整只要改這一個檔案、兩邊同時生效；另一頁改了設定會透過 `storage` 事件同步。練習場額外把火球放在 1 號、F 鍵保留給火球。
+- **影響功能**：練習場、3D 學院的技能鈕與技能設定；行為和上一版相同。
+- **修改檔案**：新增 `character/js/SkillSlots.js`；`character/js/lab.js`、`character/css/lab.css`、`character/lab.html`、`world/js/world-skills.js`、`world/index.html`（`?v=` 更新）；`PROJECT_MAP.md`、`ARCHITECTURE.md`。
+- **測試結果**：`node --check` 通過；模擬測試 SkillSlots：選單選技能後按鈕顯示「4 翻滾閃避」、存檔正確、3 號鈕顯示編號、F 鍵不能放技能、火球列在 1 號、無 JS 錯誤。3D 場景無法在此環境載入，需實機確認。
+
 ### 取消九宮格排列，維持原本的傘狀
 - 使用者決定不採用九宮格（兩排方格、扁平傘狀）兩個版本，這兩版都未上架、已捨棄；右手按鈕維持原本的傘狀排列。保留下一筆「位置編號 1～8、火球在 1 號、其他技能空白」。
 

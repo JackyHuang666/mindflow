@@ -100,3 +100,8 @@ html.embed .hud-list .embed-only { display: flex; }
 /* 面板右上角「‹ 返回」：回到「⚙️ 設定」選單 */
 .pop-bar { display: flex; justify-content: flex-end; margin: -4px -4px 4px 0; }
 .pop .pop-back { min-height: 32px; padding: 6px 12px; font-size: 13px; background: #24343a; color: #fff; }
+
+/* 技能設定（SkillSlots 共用）：依位置編號列出 */
+.pop .ssrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.pop .ssrow span { min-width: 22px; font-weight: 700; color: #24343a; text-align: center; }
+.pop .ssrow select { flex: 1; font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid #c9d6d2; background: #fff; color: #1d2a33; }

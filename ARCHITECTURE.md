@@ -37,6 +37,7 @@
 |  | `MobileActionController` | 右手按鈕：跳躍、抓取／放下、技能 1～6 |
 |  | `ControlSettings` | 按鈕大小、透明度、左右手對調、自訂位置（存本機） |
 |  | `SkillCaster` / `SkillKeyboard` | 技能施放手感（拖曳瞄準、緩衝、冷卻）／電腦版技能鍵設定 |
+|  | `SkillSlots` | 右手技能鈕設定（位置編號 1～8、空白格、技能設定選單、鍵盤視窗、儲存），練習場與 3D 學院共用同一份程式與設定 |
 | 物理 | `CharacterController` | 位置、速度、重力、跳躍、碰撞（以 dt 計算） |
 | 狀態 | `CharacterStateMachine` | 移動狀態＋持有狀態＋動畫狀態 |
 | 互動 | `InteractionManager` | 抓取／放下自動切換 |
