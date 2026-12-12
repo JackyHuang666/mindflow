@@ -84,7 +84,7 @@ html.in-preview .preview-only { display: none !important; }
 .hud-mbtn { font-weight: 600; font-size: 14px; line-height: 1; font-family: inherit; color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 12px; padding: 9px 13px; min-height: 38px; cursor: pointer;
   background: rgba(20,36,52,.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 3px 10px rgba(0,0,0,.12); }
 .hud-mbtn[aria-expanded="true"] { background: rgba(60,140,120,.7); border-color: #c9fff0; }
-.hud-dd { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: max-content; max-width: calc(100vw - 24px); max-height: calc(100vh - 70px); overflow: auto;
+.hud-dd { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: max-content; max-width: calc(100vw - 24px); max-height: calc(100vh - 70px); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
   padding: 6px; border-radius: 16px; background: rgba(14,30,52,.92); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 12px 30px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .hud-dd[hidden], .hud-list[hidden], .hud-list button[hidden] { display: none !important; }
 .hud-list { display: flex; flex-direction: column; gap: 2px; }
