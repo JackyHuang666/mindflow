@@ -497,7 +497,7 @@
   .pd-tabs{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:-14px;z-index:2;padding:6px 0;background:linear-gradient(180deg,rgba(28,46,102,1) 70%,rgba(28,46,102,0))}
   .pd-tabs button{flex:1;appearance:none;-webkit-appearance:none;font:400 15px/1 var(--round);color:#dbe7ff;padding:10px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer}
   .pd-skilltree{text-align:center}.pd-skilltree img{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;border-radius:14px;background:#fff}
-  .pd-sk-wrap{position:relative;max-width:520px;margin:0 auto}
+  .pd-sk-wrap{position:relative;max-width:520px;margin:0 auto;isolation:isolate}   /* isolate：升高的書不會蓋到上方分頁列 */
   .pd-sk-bk{position:absolute;z-index:2;padding:0;margin:0;appearance:none;-webkit-appearance:none;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .28s cubic-bezier(.3,1.5,.5,1),filter .28s}
   .pd-skilltree .pd-sk-bk img{display:block;width:100%;height:100%;pointer-events:none;border-radius:0;background:none;max-width:none}
   .pd-sk-bk:hover:not(.on),.pd-sk-bk:focus-visible:not(.on){transform:translateY(-3%);outline:0}
@@ -508,7 +508,11 @@
   @keyframes pdSkIn{from{opacity:0}to{opacity:1}}
   .pd-sk-hint{margin:8px 0 0;font-size:13px}
   .pd-sk-base{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,231,166,.45);text-align:left}
-  .pd-sk-base h4{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font:600 15px var(--round);color:#ffe7a6}.pd-sk-base h4 small{font:400 12px var(--body);color:#c9d6f5}
+  .pd-sk-btog{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:2px 0;margin:0;appearance:none;-webkit-appearance:none;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .pd-sk-bh{display:flex;align-items:baseline;gap:8px;font:600 15px var(--round);color:#ffe7a6}.pd-sk-bh small{font:400 12px var(--body);color:#c9d6f5}
+  .pd-sk-bm{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:13px;color:#fff;background:rgba(255,231,166,.16);border:1px solid rgba(255,231,166,.5)}
+  .pd-sk-bm i{font-style:normal;display:inline-block;transition:transform .2s}.pd-sk-base.open .pd-sk-bm i{transform:rotate(180deg)}
+  .pd-sk-bbody{display:none;margin-top:8px}.pd-sk-base.open .pd-sk-bbody{display:block}
   .pd-sk-brow{padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}.pd-sk-brow+.pd-sk-brow{margin-top:8px}
   .pd-sk-bt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pd-sk-bt b{flex:none;width:24px;height:24px;border-radius:50%;text-align:center;font:700 13px/24px var(--fun);color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d)}
   .pd-sk-bt span{font:600 15px var(--round);color:#fff}.pd-sk-bt em{font-style:normal;font-size:12px;color:#c9d6f5}
@@ -3916,7 +3920,8 @@
     var L = (window.MFCHAR_SKILLS && window.MFCHAR_SKILLS.skills) || [];
     var orb = L.filter(function (k) { return k.id === "fire_charge_ball"; })[0], aoe = L.filter(function (k) { return k.id === "aoe_area_magic"; })[0];
     function n(v) { return String(Math.round(v * 10) / 10); }
-    var h = '<div class="pd-sk-base"><h4>基礎技能<small>所有元素導師共用</small></h4>';
+    var open = !!renderSkillTree.baseOpen;                     // 預設收起，點「說明」才展開
+    var h = '<div class="pd-sk-base' + (open ? " open" : "") + '"><button class="pd-sk-btog" data-sbase aria-expanded="' + open + '"><span class="pd-sk-bh">基礎技能<small>所有元素導師共用</small></span><span class="pd-sk-bm">說明<i>▾</i></span></button><div class="pd-sk-bbody">';
     if (orb) {
       var pr = orb.projectile;
       h += '<div class="pd-sk-brow"><div class="pd-sk-bt"><b>1</b><span>能量球</span><em>按住蓄力、放開發射</em></div><dl>' +
@@ -3936,7 +3941,7 @@
           return '<span class="' + (k === el ? "on" : "") + '" style="--c:' + o.c + '"><i>' + o.zh + "</i>" + (nm[k] || "") + "</span>";
         }).join("") + "</div></div>";
     }
-    return h + "</div>";
+    return h + "</div></div>";
   }
   function specialHTML() {
     var oid = renderSkillTree.orb || "", sel = renderSkillTree.sp | 0, h = "", W = 864, H = 930, o = null;
@@ -4279,6 +4284,10 @@
     var t = e.target.closest("button,[data-pa]"); if (!t) return;
     var p = curP();
     if (t.id === "pd-close") return closeDrawer();
+    if (t.dataset.sbase != null) {                               // 基礎技能說明：展開／收起（不重畫整個抽屜）
+      renderSkillTree.baseOpen = !renderSkillTree.baseOpen;
+      var bx = t.closest(".pd-sk-base"); if (bx) bx.classList.toggle("open", renderSkillTree.baseOpen); t.setAttribute("aria-expanded", String(renderSkillTree.baseOpen)); return;
+    }
     if (t.dataset.sbook) { var sb = +t.dataset.sbook; if (sb !== (renderSkillTree.book || 1)) { renderSkillTree.book = sb; renderSkillTree.slot = 0; renderSkillTree.orb = ""; renderSkillTree.sp = 0; } var st0 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st0; return; }   // 同一畫面切換書本
     if (t.dataset.sorb) { var so = t.dataset.sorb; renderSkillTree.orb = renderSkillTree.orb === so ? "" : so; renderSkillTree.sp = 0; var st2 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st2; return; }
     if (t.dataset.ssp) { var sp = +t.dataset.ssp; renderSkillTree.sp = renderSkillTree.sp === sp ? 0 : sp; var st3 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st3; return; }
