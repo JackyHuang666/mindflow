@@ -19,7 +19,8 @@
  * 和移動動畫不衝突的規則：只有角色停著（狀態機 IDLE、沒拿東西）才能開始；蓄力／施展中一移動、跳躍或被別的動作取代，
  *   就立刻取消（光球消散），動作交回原本的移動系統。動畫一律走角色既有的 AnimationMixer（player.anim.play 的 crossFade）。
  *
- * 操作：手機＝獨立的技能鈕（點一下＝小火球；長按蓄力、放開發射；拖曳瞄準方向；拖回按鈕上＝取消）。
+ * 操作：手機＝獨立的技能鈕（點一下＝小火球；長按蓄力、放開發射；拖回按鈕上＝取消）。
+ *       輔助瞄準：自動鎖定鏡頭前方最接近的目標（腳下橘色光圈），角色自動轉向、火球會追蹤；蓄力中往某個方向拖＝改鎖定那個方向的目標。
  *       電腦＝按住設定檔的 key（預設 F）蓄力，放開發射。
  */
 (function (w) {
@@ -27,7 +28,7 @@
   var NS = w.MFChar;
   var S = { IDLE: "IDLE", CHARGING: "CHARGING", CASTING: "CASTING", RECOVERY: "RECOVERY" };
 
-  var CSS = ".mfc-btn.sk-chg{box-shadow:0 0 0 3px rgba(255,150,60,.95),0 0 calc(6px + 22px*var(--chg,0)) rgba(255,110,30,.95)!important;transform:scale(calc(1 + .08*var(--chg,0)))}" +
+  var CSS = ".mfc-btn.sk-chg{box-shadow:0 0 0 3px rgba(255,150,60,.95),0 0 calc(6px + 22px*var(--chg,0)) rgba(255,110,30,.95)!important}" +
     ".mfc-btn.sk-full{animation:skFull .5s ease-in-out infinite alternate}" +
     "@keyframes skFull{from{filter:brightness(1)}to{filter:brightness(1.35)}}" +
     ".mfc-skbar{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(220px,50vw);height:10px;border-radius:6px;background:rgba(20,20,30,.45);" +
@@ -46,6 +47,9 @@
     this.state = S.IDLE; this.sk = null; this.t = 0; this.chg = 0;
     this.cdEnd = {}; this.projectiles = [];
     this.tip = new THREE.Vector3(); this.tmp = new THREE.Vector3(); this.tmp2 = new THREE.Vector3();
+    this.lock = null; this.dragYaw = null;                    // 自動鎖定的目標、拖曳指定的方向
+    var mk = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff7a1a).convertSRGBToLinear(), transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    mk.rotation.x = -Math.PI / 2; mk.visible = false; mk.renderOrder = 16; o.scene.add(mk); this.mark = mk;
     this.log = [];                                            // 最近的事件（測試、除錯用）
     var self = this;
     if (!w.document.getElementById("mfc-sk-css")) { var st = w.document.createElement("style"); st.id = "mfc-sk-css"; st.textContent = CSS; w.document.head.appendChild(st); }
@@ -57,14 +61,14 @@
     this.act.on("press", function (id) { var sk = self.byBtn(id); if (sk) self.begin(sk); });
     this.act.on("aim", function (r) {
       if (!self.byBtn(r.id)) return;
-      if (r.aim && self.state === S.CHARGING) self.aimTo = self.aimYaw(r.aim);
+      if (r.aim && self.state === S.CHARGING) { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
       // 共用的 SkillCaster 也會收到這顆鈕的瞄準事件並直接轉身（會觸發原地轉身動作、打斷蓄力）：方向改由技能系統平滑控制
       if (self.state !== S.IDLE) { var C = self.player.controller; C.faceOverride = C.yaw; C.targetYaw = C.yaw; }
     });
     this.act.on("release", function (r) {
       var sk = self.byBtn(r.id); if (!sk || self.sk !== sk) return;
       if (r.cancelled || r.aimCancel) { self.cancel("已取消"); return; }
-      if (r.aim) self.aimTo = self.aimYaw(r.aim);
+      if (r.aim) { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
       self.release();
     });
     this.keyDown = function (e) {
@@ -112,6 +116,7 @@
     if (why) { this.say(sk, why, "no"); return false; }
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
+    this.dragYaw = null; this.lock = null; this.retarget();
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     this.player.sm.locoClip = "idle";
     this.orb = this.vfx.orb({ color: sk.vfx.core, glow: sk.vfx.glow, r: 0.02 });
@@ -154,6 +159,7 @@
     this.bar.style.display = "none";
     var pl = this.player;
     if (this.clipName && pl.anim.cur === this.clipName && pl.sm.state === "IDLE") { pl.anim.play("idle", { fade: 0.3 }); pl.sm.locoClip = null; }
+    this.lock = null; this.mark.visible = false;
     this.note("CANCEL " + (msg || ""));
     this.state = S.IDLE; this.sk = null; this.clipName = null;
   };
@@ -164,6 +170,28 @@
     this.state = S.IDLE; this.sk = null; this.clipName = null;
   };
 
+  /** 輔助瞄準：沒拖曳時以「鏡頭正前方」為準（畫面上看得到的前方），拖曳時以拖曳方向為準，選角度最接近、距離最近的目標 */
+  P.findTarget = function () {
+    var aa = (this.sk && this.sk.aimAssist) || {}, C = this.player.controller, tg = this.o.targets ? this.o.targets() : [];
+    var ref, cone;
+    if (this.dragYaw != null) { ref = this.dragYaw; cone = (aa.dragCone || 45) * Math.PI / 180; }
+    else { var cy = this.o.camYaw ? this.o.camYaw() : C.yaw + Math.PI; ref = Math.atan2(-Math.sin(cy), -Math.cos(cy)); cone = (aa.cone || 70) * Math.PI / 180; }
+    var best = null, bs = 1e9, range = aa.range || (this.sk && this.sk.projectile.range) || 12;
+    tg.forEach(function (t) {
+      if (t.down) return;
+      var dx = t.x - C.pos.x, dz = t.z - C.pos.z, d = Math.hypot(dx, dz); if (d > range || d < 0.3) return;
+      var da = Math.abs(NS.math.angleDiff(ref, Math.atan2(dx, dz))); if (da > cone) return;
+      var sc = da / cone * 1.4 + d / range;                    // 越靠正前方、越近越優先
+      if (sc < bs) { bs = sc; best = t; }
+    });
+    return best;
+  };
+  P.retarget = function () {
+    var t = this.findTarget(), C = this.player.controller;
+    this.lock = t;
+    if (t) this.aimTo = Math.atan2(t.x - C.pos.x, t.z - C.pos.z);
+    else if (this.dragYaw != null) this.aimTo = this.dragYaw;
+  };
   /** 技能進行中由技能系統自己轉向（平滑轉到瞄準方向），並讓控制器的目標方向＝目前方向，狀態機就不會插入轉身動作 */
   P.holdYaw = function (dt) {
     var C = this.player.controller;
@@ -189,12 +217,14 @@
   P.launch = function () {
     var sk = this.sk, pr = sk.projectile, k = this.chg, C = this.player.controller, THREE = this.THREE;
     var start = this.tipPos(new THREE.Vector3()), yaw = C.yaw;
-    var fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    // 法杖在身體右側：朝「角色正前方 6 公尺」那一點發射，火球會回到瞄準線上，不會一直偏右
-    var dir = new THREE.Vector3(C.pos.x + fwd.x * 6 - start.x, 0, C.pos.z + fwd.z * 6 - start.z).normalize();
+    var fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), lk = this.lock && !this.lock.down ? this.lock : null;
+    // 有鎖定：直接朝目標；沒鎖定：朝「角色正前方 6 公尺」那一點（法杖在右側，這樣火球才會回到瞄準線上）
+    var dir = lk ? new THREE.Vector3(lk.x - start.x, 0, lk.z - start.z).normalize()
+      : new THREE.Vector3(C.pos.x + fwd.x * 6 - start.x, 0, C.pos.z + fwd.z * 6 - start.z).normalize();
     start.addScaledVector(dir, 0.25);
     var p = { sk: sk, pos: start, dir: dir, speed: lerp(pr.speed[0], pr.speed[1], k), r: lerp(pr.radius[0], pr.radius[1], k),
-      power: Math.round(lerp(sk.power.min, sk.power.max, k)), splash: lerp(pr.splash[0], pr.splash[1], k), dist: 0, k: k, t: 0, trailAcc: 0 };
+      power: Math.round(lerp(sk.power.min, sk.power.max, k)), splash: lerp(pr.splash[0], pr.splash[1], k), dist: 0, k: k, t: 0, trailAcc: 0, target: lk };
+    this.lock = null; this.mark.visible = false;
     p.orb = this.orb || this.vfx.orb({ color: sk.vfx.core, glow: sk.vfx.glow });
     this.orb = null;
     this.projectiles.push(p);
@@ -243,9 +273,10 @@
         this.orb.set(tp, lerp(0.05, sk.projectile.radius[1], k) * pulse, 0.6 + 0.4 * k);
         this._acc = (this._acc || 0) + dt * sk.vfx.charge.rate * (0.5 + k);
         while (this._acc >= 1) { this._acc -= 1; this.vfx.converge({ to: tp, count: 1, radius: 0.5 + 0.3 * k, life: [0.3, 0.5], size: [0.09, 0.02], color: sk.vfx.charge.color }); }
+        if (!this.lock || this.lock.down) this.retarget();          // 目標倒下或剛走進範圍：重新鎖定
         var b = this.btn(sk); if (b) { b.el.style.setProperty("--chg", k.toFixed(2)); b.el.classList.toggle("sk-full", k >= 1); }
         this.bar.querySelector("i").style.width = Math.round(k * 100) + "%";
-        this.bar.querySelector("b").textContent = k >= 1 ? "🔥 蓄滿！放開發射" : "🔥 蓄力 " + Math.round(k * 100) + "%";
+        this.bar.querySelector("b").textContent = (k >= 1 ? "🔥 蓄滿！放開發射" : "🔥 蓄力 " + Math.round(k * 100) + "%") + (this.lock ? "・🎯 已鎖定" : "");
         if (this.t > sk.charge.autoRelease) this.release();
       }
     } else if (this.state === S.CASTING) {
@@ -261,6 +292,10 @@
       this.t += dt;
       if (pl.sm.state !== "IDLE" || this.t >= this.castDur || (this.clipName && pl.anim.cur !== this.clipName)) this.finish();
     }
+    // 鎖定標記：目標腳下的橘色光圈（蓄力、施展中顯示）
+    var lk = (this.state === S.CHARGING || this.state === S.CASTING) && this.lock && !this.lock.down ? this.lock : null;
+    this.mark.visible = !!lk;
+    if (lk) { var ps = 1 + Math.sin(now() * 8) * 0.08; this.mark.position.set(lk.x, 0.03, lk.z); this.mark.scale.setScalar((lk.r + 0.2) / 0.4 * ps); this.mark.rotation.z += dt * 1.5; }
     // 火球飛行（ACTIVE）：和角色動作分開，角色可以先動
     for (i = this.projectiles.length - 1; i >= 0; i--) {
       var p = this.projectiles[i]; if (p.dead) { this.projectiles.splice(i, 1); continue; }
@@ -279,10 +314,16 @@
   P.stepProjectile = function (p, dt) {
     var sk = p.sk, pr = sk.projectile, step = p.speed * dt, sub = Math.max(1, Math.ceil(step / Math.max(0.08, p.r)));   // 分段檢查，快速移動也不會穿過目標
     var tg = this.o.targets ? this.o.targets() : [], obs = this.o.obstacles || [], bounds = this.o.bounds || 13.5;
+    var tgt = p.target && !p.target.down ? p.target : null, hom = (sk.aimAssist && sk.aimAssist.homing) || 0;
+    if (tgt && hom) {                                          // 追蹤：每秒最多轉 homing 弧度，往目標修正
+      var want = Math.atan2(tgt.x - p.pos.x, tgt.z - p.pos.z), cur = Math.atan2(p.dir.x, p.dir.z), df = NS.math.angleDiff(cur, want);
+      if (Math.abs(df) < 2.2) { var na = cur + Math.max(-hom * dt, Math.min(hom * dt, df)); p.dir.set(Math.sin(na), 0, Math.cos(na)); }
+    }
     for (var s = 0; s < sub; s++) {
       var d = step / sub;
       p.pos.addScaledVector(p.dir, d); p.dist += d;
-      p.pos.y += (pr.height - p.pos.y) * Math.min(1, dt / sub * 3);   // 慢慢對準目標的高度
+      var hy = tgt ? Math.min(pr.height, (tgt.h || 1.6) * 0.65) : pr.height;
+      p.pos.y += (hy - p.pos.y) * Math.min(1, dt / sub * 3);   // 慢慢對準目標的高度
       for (var j = 0; j < tg.length; j++) {
         var t = tg[j]; if (t.down) continue;
         if (Math.hypot(t.x - p.pos.x, t.z - p.pos.z) < t.r + p.r && p.pos.y < (t.h || 2) + p.r) { this.explode(p, "target", t); return; }
@@ -312,6 +353,7 @@
     this.cancel(); this.projectiles.forEach(function (p) { p.orb.release(); }); this.projectiles = [];
     w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);
+    this.o.scene.remove(this.mark); this.mark.geometry.dispose(); this.mark.material.dispose();
   };
 
   NS.CharacterSkillSystem = CharacterSkillSystem;

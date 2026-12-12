@@ -28,6 +28,7 @@
         anim: { charge: "castSpell2H", cast: "magicAttack1", releaseAt: 0.42, speed: 1 },
         charge: { min: 0.2, full: 1.4, autoRelease: 4 },          // 秒：短於 min＝點擊施展（最小火球）；full＝蓄滿；按住超過 autoRelease 自動發射
         cooldown: 3,                                              // 秒（發射後開始計算）
+        aimAssist: { cone: 70, dragCone: 45, range: 14, homing: 4 },   // 輔助瞄準：鏡頭前方 ±70°、拖曳方向 ±45°、14 公尺內自動鎖定；火球每秒最多轉 4 弧度追蹤
         power: { min: 10, max: 30 },                              // 依蓄力比例
         projectile: { speed: [7, 11], radius: [0.09, 0.2], range: 14, height: 1.05, splash: [0.6, 1.3] },
         vfx: {
