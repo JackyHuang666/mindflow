@@ -72,13 +72,16 @@
     });
     this.act.on("press", function (id) {
       var sk = self.byBtn(id); if (!sk) return;
-      if (sk.type === "terrain" && self.sk === sk && self.state === S.CHARGING) { self.cancel("已收起大地藍圖"); return; }   // 大地藍圖＝切換開關：再按一次收起
+      if (sk.type === "terrain" && self.sk === sk && self.state === S.CHARGING) {
+        if (!self.mouseMode() && self.tLock) { self.tZtouch = { z0: self.tz }; return; }   // 手機第二次按住 4 號鈕：上下拖＝高低（Z），放開施放
+        self.cancel("已收起大地藍圖"); return;                   // 電腦：大地藍圖＝切換開關，再按一次收起
+      }
       self.begin(sk);
     });
     this.act.on("aim", function (r) {
       if (!self.byBtn(r.id)) return;
       if (r.aim && self.state === S.CHARGING && !self.mouseMode()) {
-        if (self.sk && self.sk.type === "terrain") self.tDragTo(r.aim);   // 地形技：從按鈕拖曳＝指向 XY 平面上的位置
+        if (self.sk && self.sk.type === "terrain") { if (self.tZtouch) self.tZtouchTo(r.aim); else self.tDragTo(r.aim); }   // 地形技：第一次拖曳＝指向 XY 位置；第二次上下拖＝Z
         else if (self.sk && self.sk.type === "aoe") self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
         else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
       }
@@ -88,7 +91,12 @@
     });
     this.act.on("release", function (r) {
       var sk = self.byBtn(r.id); if (!sk || self.sk !== sk) return;
-      if (sk.type === "terrain") { if (self.state === S.CHARGING && r.aim && !self.mouseMode()) { self.tDragTo(r.aim); self.tLock = true; } return; }   // 大地藍圖：放開按鈕＝鎖定位置，接著調 Z、按 ✔ 施放
+      if (sk.type === "terrain") {
+        if (self.state !== S.CHARGING || self.mouseMode()) return;
+        if (self.tZtouch) { self.tZtouchTo(r.aim); self.tZtouch = null; if (r.cancelled) self.cancel("已取消"); else self.release(); return; }   // 第二次放開＝施放
+        if (r.aim) self.tDragTo(r.aim);
+        self.tCell = self.terrainCell(); self.tLock = true; return;   // 第一次放開＝鎖定位置（直接點一下＝正前方）
+      }
       if (r.cancelled || (r.aimCancel && !self.mouseMode())) { self.cancel("已取消"); return; }   // 滑鼠移回按鈕上不算取消（滑鼠是指向目標）
       if (r.aim && !self.mouseMode()) { if (sk.type === "aoe") self.aoeDragTo(r.aim); else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
       self.release();
@@ -173,7 +181,8 @@
       this.orb = null; this.note("AIMING terrain");
       this.o.loadClip(sk.anim.cast).then(function (c) { self.castClip = c; }, function () {});
       this.bar.style.display = "block"; this.bar.classList.add("terra"); this.bar.querySelector("i").style.width = "0%";
-      this.tPanel.style.display = this.mouseMode() ? "none" : "flex";   // 手機、平板：▲▼ 調 Z、✔ 施放、✖ 取消
+      this.tZtouch = null;
+      if (!this.mouseMode()) { this.bar.classList.add("side"); this.tPanel.style.display = "block"; this.layoutTerrainUI(); }   // 手機、平板：提示和 ✖ 都放在 4 號鈕旁
       this.updateTerrain(0);
       return true;
     }
@@ -230,8 +239,8 @@
     this.bar.style.display = "none";
     var pl = this.player;
     this.endClip(0.3);
-    if (this.terrain) { this.terrain.preview(null); this.tPanel.style.display = "none"; this.tZdrag = null; }
-    this.bar.classList.remove("terra");
+    if (this.terrain) { this.terrain.preview(null); this.tPanel.style.display = "none"; this.tZdrag = null; this.tZtouch = null; }
+    this.bar.classList.remove("terra", "side"); this.bar.style.left = this.bar.style.right = this.bar.style.bottom = this.bar.style.top = "";
     this.lock = null; this.aimPt = null; this.aoeDrag = null; this.mark.visible = false; this.area.visible = false; this.showHitMarks(null); if (this.o.dom) this.o.dom.style.cursor = "";
     this.note("CANCEL " + (msg || ""));
     this.state = S.IDLE; this.sk = null; this.clipName = null;
@@ -495,33 +504,43 @@
   /* ---------- 地形技（地元素特殊技能 1「大地藍圖」）----------
    *   XY＝地面上的方格位置，Z＝高度（往上增加、往下減少）：
    *     電腦：滑鼠移動選 XY；按住左鍵上下拖曳調 Z，放開左鍵施放；滾輪也能調 Z；右鍵取消
-   *     手機、平板：按住 4 號鈕往外拖曳指向 XY（放開＝鎖定），▲▼ 調 Z，✔ 施放，✖ 取消；直接點一下＝正前方
+   *     手機、平板：① 按住 4 號鈕往外拖曳指向 XY，放開＝鎖定（直接點一下＝正前方）
+   *                 ② 再按住 4 號鈕往上／下拖調 Z，放開＝施放（直接點一下＝整平）；旁邊的 ✖＝取消
    *   Z 每格 0.25 m，相對於這格目前的高度，沒有上下限（可以一直往上疊、往下挖，蓋樓梯）；角色、怪獸站著的方格不能施放
    *   Z＝0 施放＝整平（平地變成 8 cm 石板平台，已隆起／凹陷的格子維持高度、表面變成平台網格） */
+  /** 手機：✖ 放在 4 號鈕外側、提示文字放在 4 號鈕上方（右手拇指附近，不擋畫面中央） */
+  P.layoutTerrainUI = function () {
+    var b = this.sk && this.btn(this.sk); if (!b || !b.el) return;
+    var r = b.el.getBoundingClientRect(), W = w.innerWidth, H = w.innerHeight, lefty = !!this.act.lefty;
+    var pn = this.tPanel.style, bar = this.bar.style;
+    pn.right = bar.right = bar.left = pn.left = "auto"; bar.top = "auto";
+    if (H > W) {                                                 // 直式：技能鈕群的上方、靠右手那一側
+      var top = H, btns = this.act.buttons;
+      Object.keys(btns).forEach(function (k) { var e = btns[k].el; if (e && e.offsetParent !== null && e.style.display !== "none") top = Math.min(top, e.getBoundingClientRect().top); });
+      pn.top = Math.round(top - 48) + "px";
+      bar.bottom = Math.round(H - top + 6) + "px";
+      if (lefty) { pn.left = "12px"; bar.left = "58px"; } else { pn.left = Math.round(W - 50) + "px"; bar.right = "58px"; }
+    } else {                                                     // 橫式：4 號鈕外側
+      pn.top = Math.round(r.top + r.height / 2 - 19) + "px";
+      pn.left = Math.round(lefty ? r.right + 6 : r.left - 44) + "px";
+      bar.bottom = Math.round(H - r.top + 6) + "px";
+      if (lefty) bar.left = Math.round(r.left) + "px"; else bar.right = Math.round(W - r.right) + "px";
+    }
+  };
   P.tMode = function () { return !!(this.sk && this.sk.type === "terrain" && this.state === S.CHARGING); };
   P.initTerrainUI = function () {
     var self = this, d = w.document;
     if (!d.getElementById("mfc-tz-css")) {
       var st = d.createElement("style"); st.id = "mfc-tz-css";
-      st.textContent = ".mfc-skbar.terra{bottom:calc(262px + env(safe-area-inset-bottom))}.mfc-tz{position:fixed;left:50%;bottom:calc(292px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;gap:8px;z-index:31;align-items:center}" +
-        ".mfc-tz button{width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(16,70,48,.72);color:#fff;font:700 20px/1 system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}" +
-        ".mfc-tz button[data-tz=ok]{background:rgba(20,168,104,.92)}.mfc-tz button[data-tz=no]{background:rgba(90,40,30,.75)}.mfc-tz button:active{transform:scale(.92)}";
+      st.textContent = ".mfc-skbar.terra.side{left:auto;right:auto;transform:none;width:auto;height:auto;background:none;box-shadow:none}.mfc-skbar.terra.side i{display:none}" +
+        ".mfc-skbar.terra.side b{position:static;transform:none;display:block;max-width:190px;white-space:normal;text-align:left;font:700 12px/1.35 system-ui,sans-serif;background:rgba(16,40,30,.62);padding:5px 8px;border-radius:9px}" +
+        ".mfc-tz{position:fixed;display:none;z-index:31}.mfc-tz button{width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(90,40,30,.78);color:#fff;font:700 16px/1 system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}.mfc-tz button:active{transform:scale(.92)}";
       d.head.appendChild(st);
     }
-    var pn = d.createElement("div"); pn.className = "mfc-tz";
-    pn.innerHTML = '<button data-tz="no" aria-label="取消">✖</button><button data-tz="dn" aria-label="Z 往下">▼</button><button data-tz="up" aria-label="Z 往上">▲</button><button data-tz="ok" aria-label="施放">✔</button>';
+    var pn = d.createElement("div"); pn.className = "mfc-tz";                 // 手機、平板：只有一顆 ✖（取消），放在 4 號鈕旁邊
+    pn.innerHTML = '<button data-tz="no" aria-label="取消大地藍圖">✖</button>';
     d.body.appendChild(pn); this.tPanel = pn;
-    var rep = null;
-    function stop() { if (rep) { clearInterval(rep); rep = null; } }
-    pn.addEventListener("pointerdown", function (e) {
-      var b = e.target.closest("button"); if (!b) return; e.preventDefault(); e.stopPropagation();
-      var k = b.dataset.tz;
-      if (k === "ok") { if (self.tMode()) self.release(); return; }
-      if (k === "no") { if (self.tMode()) self.cancel("已取消"); return; }
-      var step = k === "up" ? 0.25 : -0.25; self.tz += step;
-      stop(); var t0 = Date.now(); rep = setInterval(function () { if (Date.now() - t0 > 350) self.tz += step; }, 120);   // 按住連續調整
-    });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { pn.addEventListener(ev, stop); });
+    pn.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); if (self.tMode()) self.cancel("已取消"); });
     // 電腦：藍圖模式中，畫面上的左鍵＝調 Z（不轉動鏡頭）、右鍵＝取消
     this.onTPDown = function (e) {
       if (!self.tMode() || e.pointerType !== "mouse" || !self.o.dom || e.target !== self.o.dom) return;
@@ -536,6 +555,12 @@
     w.addEventListener("pointermove", this.onTPMove, { passive: true });
     w.addEventListener("pointerup", this.onTPUp, true);
     w.addEventListener("contextmenu", this.onCtx, true);
+  };
+  /** 手機第二次按住 4 號鈕：往上拖＝隆起、往下拖＝凹陷（按鈕外每 28 px＝0.25 m；拖回按鈕上＝0） */
+  P.tZtouchTo = function (aim) {
+    if (!this.tZtouch) return;
+    var d = aim ? -aim.dy * Math.max(0, aim.dist - 26) : 0;
+    this.tz = this.tZtouch.z0 + Math.round(d / 28) * 0.25;
   };
   /** 手機：從 4 號鈕拖曳 → 方向（依鏡頭換算）＋距離（拖越遠越遠，最遠＝施放距離） */
   P.tDragTo = function (aim) {
@@ -575,7 +600,8 @@
       this.terrain.preview(c, Math.abs(this.tz) < 0.01 && Math.abs(base) < 0.01 ? 0.08 : target, base, this.tOk);
       if (dist > 0.6) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);
       var zt = Math.abs(this.tz) < 0.01 ? "整平" : (this.tz > 0 ? "Z +" : "Z −") + Math.abs(this.tz).toFixed(2) + " m";
-      var hint = this.mouseMode() ? "｜左鍵上下拖＝Z・放開施放・右鍵取消" : this.tLock ? "｜▲▼ 調 Z・✔ 施放" : "｜拖曳 4 號鈕指向位置";
+      var hint = this.mouseMode() ? "｜左鍵上下拖＝Z・放開施放・右鍵取消" : this.tZtouch ? "｜放開＝施放" : this.tLock ? "｜再按住 4 往上／下拖＝高低，放開施放（點一下＝整平）" : "｜拖曳 4 號鈕指向位置，放開鎖定";
+      if (!this.mouseMode() && (this._layT = (this._layT || 0) + dt) > 0.5) { this._layT = 0; this.layoutTerrainUI(); }
       this.bar.querySelector("b").textContent = (this.tOk ? "🟩 " : "⛔ " + this.tWhy + "｜") + zt + "（高度 " + target.toFixed(2) + " m）" + hint;
       this.bar.querySelector("i").style.width = Math.round(Math.min(1, Math.abs(this.tz) / 1.5) * 100) + "%";
     } else if (this.state === S.CASTING) {
@@ -598,7 +624,7 @@
     this.updateTerrain(0);
     if (!this.tOk) { this.say(sk, this.tWhy || "不能施放", "no"); return; }
     var c = this.tCell;
-    this.terrain.preview(null); this.tPanel.style.display = "none"; this.bar.style.display = "none"; this.bar.classList.remove("terra"); if (this.o.dom) this.o.dom.style.cursor = "";
+    this.terrain.preview(null); this.tPanel.style.display = "none"; this.bar.style.display = "none"; this.bar.classList.remove("terra", "side"); this.bar.style.left = this.bar.style.right = this.bar.style.bottom = this.bar.style.top = ""; if (this.o.dom) this.o.dom.style.cursor = "";
     if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.4) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);
     var plate = Math.abs(this.tz) < 0.01;
     this.tCast = { i: c.i, j: c.j, x: c.x, z: c.z, h: this.tH, base: this.tBase, plate: plate };
