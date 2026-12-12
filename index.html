@@ -320,6 +320,12 @@
   #pscrim{position:fixed;inset:0;z-index:24;background:rgba(4,10,30,.45);opacity:0;transition:opacity .3s}
   #pscrim.show{opacity:1}
   #pscrim[hidden],#pdraw[hidden]{display:none}
+  #acad-menu{position:fixed;z-index:40;min-width:200px;padding:8px;border-radius:16px;background:linear-gradient(180deg,rgba(32,52,112,.97),rgba(20,34,80,.97));border:1px solid rgba(255,231,166,.6);box-shadow:0 10px 28px rgba(4,14,44,.55);color:#fff;font-family:var(--body);animation:amIn .16s ease-out}
+  #acad-menu .am-h{padding:4px 8px 8px;font:600 14px var(--round);color:#ffe7a6;letter-spacing:.1em}
+  #acad-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;padding:10px 12px;appearance:none;-webkit-appearance:none;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;text-align:left;cursor:pointer}
+  #acad-menu button b{font:600 16px var(--round)}#acad-menu button small{font-size:12px;color:#c9d6f5}
+  #acad-menu button:hover,#acad-menu button:focus-visible{background:rgba(255,224,138,.16);border-color:#ffe08a;outline:0}
+  @keyframes amIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
   #pdraw{position:fixed;left:0;top:0;bottom:0;z-index:25;width:min(460px,94vw);display:flex;flex-direction:column;color:#fff;font-family:var(--body);
     background:linear-gradient(180deg,rgba(32,52,112,.97),rgba(14,24,62,.98));border-right:1px solid rgba(255,214,120,.55);
     box-shadow:6px 0 30px rgba(0,0,0,.45);transform:translateX(-104%);transition:transform .38s cubic-bezier(.2,.8,.2,1);
@@ -1340,7 +1346,7 @@
     '<path fill="none" stroke="#7a4708" stroke-width="1.6" opacity=".55" d="M22 9l-2.5 14M32 9v14M42 9l2.5 14"/></svg>';
   var NAV = [["shop", "商店"], ["trophy", "成就"], ["book", "學習地圖"], ["team", "學院"], ["gear", "設定"]];
   document.getElementById("h-nav").innerHTML = NAV.map(function (x) {
-    return '<button ' + (x[0] === "gear" ? 'id="nav-settings" aria-haspopup="dialog" aria-expanded="false"' : x[0] === "shop" ? 'id="nav-shop"' : x[0] === "trophy" ? 'id="nav-album"' : x[0] === "book" ? 'id="nav-map"' : (x[0] === "team" ? 'id="nav-team" ' : "") + 'data-demo="' + x[1] + '"') + ' aria-label="' + x[1] + '">' + GOLD_ICONS[x[0]] + '<span>' + x[1] + "</span></button>"; }).join("");
+    return '<button ' + (x[0] === "gear" ? 'id="nav-settings" aria-haspopup="dialog" aria-expanded="false"' : x[0] === "shop" ? 'id="nav-shop"' : x[0] === "trophy" ? 'id="nav-album"' : x[0] === "book" ? 'id="nav-map"' : (x[0] === "team" ? 'id="nav-team" aria-haspopup="menu" aria-expanded="false"' : 'data-demo="' + x[1] + '"')) + ' aria-label="' + x[1] + '">' + GOLD_ICONS[x[0]] + '<span>' + x[1] + "</span></button>"; }).join("");
   // 下方操作列 7 顆：遊戲挑戰、課程學習、冥想練習、團隊活動、成長紀錄、任務（原今日任務）、禮物（GM發放的獎勵）
   GOLD_ICONS.task = '<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><rect fill="url(#mfGold)" stroke="#6e3f06" stroke-width="1.6" x="12" y="10" width="40" height="49" rx="6"/><rect fill="url(#mfGold)" stroke="#6e3f06" stroke-width="1.6" x="22" y="4" width="20" height="12" rx="4"/><path fill="none" stroke="#5a3205" stroke-opacity=".7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M21 36l8 8 15-17"/></svg>';
   GOLD_ICONS.gift = '<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><path fill="url(#mfGold)" stroke="#6e3f06" stroke-width="1.6" stroke-linejoin="round" d="M32 23c-5-10-16-13-17-6-1 5 8 6 17 6zM32 23c5-10 16-13 17-6 1 5-8 6-17 6z"/><rect fill="url(#mfGold)" stroke="#6e3f06" stroke-width="1.6" x="8" y="23" width="48" height="12" rx="3"/><rect fill="url(#mfGold)" stroke="#6e3f06" stroke-width="1.6" x="12" y="35" width="40" height="23" rx="3"/><path fill="#d8432f" stroke="#7a1e10" stroke-width="1.2" d="M28 23h8v35h-8z"/></svg>';
@@ -3919,7 +3925,6 @@
         if (cs.length) return '<div class="pd-row">' + cs.map(function (c) { return '<button class="pd-btn gold" data-pa="lab-' + c.id + '">' + (c.g === "f" ? "🧙‍♀️ " : "🧙 ") + esc(c.name) + (c.g === "f" ? "（女）" : "（男）") + "</button>"; }).join("") + "</div>";
         return '<div class="pd-row"><button class="pd-btn" data-pa="lab-locked">🔒 🧙 地元素導師（商店・時裝 ⭐300）</button></div>';
       })() +
-      '<div class="pd-row"><button class="pd-btn gold" data-pa="world3d">🏛️ 3D 學院全景（自由探索）</button></div>' +
       '<p class="pd-muted">背包客：測試待機、走路、衝刺、跳躍、轉身、抓取／放下、慶祝。元素導師造型：另外可測試右手技能鈕的 3D 技能動作（技能可在練習場的「技能」選單重新指定）。手機與平板：左手推搖桿，右手按技能鈕。電腦：WASD／方向鍵移動、Shift 衝刺、Space 跳躍、E 抓取／放下，技能鍵可在練習場設定。</p></div>';
   }
   function renderSkillTree(p) {
@@ -3971,6 +3976,39 @@
     if (window.__mfSceneRelease) window.__mfSceneRelease();   // 遊戲開著時放掉主畫面的場景貼圖（v112 防閃退）
     var f = box.firstChild; f.addEventListener("load", function () { try { f.contentWindow.focus(); } catch (e) {} });
   }
+  // ---- 3D 學院全景（自由探索）：入口在主畫面右上角「學院」選單（2026-12-12 從練習場移過來）----
+  function openWorld3d() {
+    var p = curP();
+    if (((window.MF_SAFE || 0) >= 3 || window.MF_LITE) &&
+        !confirm(window.MF_TIER === "desktop" ? "這台電腦的顯示卡之前開啟 3D 時曾經停止回應，3D 學院全景可能會讓電腦當機。\n\n如果已經更新過顯示卡驅動，可以試試看。要開啟嗎？" : (window.MF_TIER === "phone" ? "這支手機" : "這台平板") + "之前開啟 3D 畫面時曾被系統關閉，3D 學院全景比較耗資源，可能會讓遊戲中斷（進度會保留）。\n\n要開啟嗎？")) return;
+    // 身上穿的是已購買的 3D 造型（例如地元素導師）就用那個角色進學院
+    var c3 = window.MFWardrobe ? MFWardrobe.chars3d(p).filter(function (c) { return p.wd && c.outfit === p.wd.cur && c.g === p.wd.g; })[0] : null;
+    return openCharLab(null, "world/index.html?embed=1&char=" + (c3 ? c3.id : p.wd && p.wd.g === "f" ? "girl-ai" : "boy-ai") + ownQS());
+  }
+  (function () {   // 右上角「學院」選單（Lv.31 解鎖的檢查在 #h-nav 的 capture 監聽，未解鎖時不會走到這裡）
+    var btn = document.getElementById("nav-team"), menu = null;
+    if (!btn) return;
+    function close() { if (!menu) return; menu.remove(); menu = null; btn.setAttribute("aria-expanded", "false"); }
+    function open() {
+      menu = document.createElement("div"); menu.id = "acad-menu"; menu.setAttribute("role", "menu");
+      menu.innerHTML = '<div class="am-h">學院</div><button type="button" role="menuitem" data-am="world3d"><b>🏛️ 3D 學院全景</b><small>自由探索</small></button>';
+      document.body.appendChild(menu);
+      var r = btn.getBoundingClientRect(), w = menu.offsetWidth;
+      menu.style.top = Math.round(r.bottom + 8) + "px";
+      menu.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + "px";
+      btn.setAttribute("aria-expanded", "true");
+      menu.addEventListener("click", function (e) {
+        var it = e.target.closest("[data-am]"); if (!it) return;
+        e.stopPropagation(); close();
+        if (it.dataset.am === "world3d") openWorld3d();
+      });
+      setTimeout(function () { var f = menu && menu.querySelector("button"); if (f) f.focus(); }, 30);
+    }
+    btn.addEventListener("click", function (e) { e.stopPropagation(); if (menu) close(); else open(); });
+    document.addEventListener("click", function (e) { if (menu && !menu.contains(e.target)) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    window.addEventListener("resize", close);
+  })();
   function closeCharLab() {
     var box = document.getElementById("mfc-lab"); if (!box) return;
     // 先讓 iframe 換成空白頁：遊戲頁收到 pagehide 會立刻釋放 3D 繪圖，不用等瀏覽器回收
@@ -4228,12 +4266,7 @@
     if (/^lab-[a-z-]+$/.test(act) && window.MFWardrobe && MFWardrobe.chars3d(p).some(function (c) { return "lab-" + c.id === act; })) return openCharLab(act.slice(4));
     if (act === "devpreview") return openCharLab(null, "device-preview.html?embed=1&page=main");
     // v133：輕量 3D 或安全模式的電腦，開 3D 學院全景前先提醒，由玩家決定（更新顯示卡驅動後可能就能玩）
-    if (act === "world3d" && ((window.MF_SAFE || 0) >= 3 || window.MF_LITE) &&
-        !confirm(window.MF_TIER === "desktop" ? "這台電腦的顯示卡之前開啟 3D 時曾經停止回應，3D 學院全景可能會讓電腦當機。\n\n如果已經更新過顯示卡驅動，可以試試看。要開啟嗎？" : (window.MF_TIER === "phone" ? "這支手機" : "這台平板") + "之前開啟 3D 畫面時曾被系統關閉，3D 學院全景比較耗資源，可能會讓遊戲中斷（進度會保留）。\n\n要開啟嗎？")) return;
-    if (act === "world3d") {   // 身上穿的是已購買的 3D 造型（例如地元素導師）就用那個角色進學院
-      var c3 = window.MFWardrobe ? MFWardrobe.chars3d(p).filter(function (c) { return p.wd && c.outfit === p.wd.cur && c.g === p.wd.g; })[0] : null;
-      return openCharLab(null, "world/index.html?embed=1&char=" + (c3 ? c3.id : p.wd && p.wd.g === "f" ? "girl-ai" : "boy-ai") + ownQS());
-    }
+    if (act === "world3d") return openWorld3d();
     if (act === "checkin") return checkIn(t);
     if (act === "reapply") { var nt = (document.getElementById("cert-note") || {}).value || ""; if (requestCert(p, pid(), nt.trim(), true)) renderDrawer(); return; }
     if (act === "avatar") { pdTab = "me"; pdEdit = "avatar"; return renderDrawer(); }
