@@ -491,7 +491,7 @@
   .pd-tabs button{flex:1;appearance:none;-webkit-appearance:none;font:400 15px/1 var(--round);color:#dbe7ff;padding:10px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer}
   .pd-skilltree{text-align:center}.pd-skilltree img{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;border-radius:14px;background:#fff}
   .pd-sk-wrap{position:relative;max-width:520px;margin:0 auto}
-  .pd-sk-book{position:absolute;top:80.5%;height:16%;padding:0;appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .15s}
+  .pd-sk-book{position:absolute;top:80.7%;height:15.4%;padding:0;appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .15s}
   .pd-sk-book:hover,.pd-sk-book:focus-visible{background:rgba(255,236,160,.22);box-shadow:0 0 0 2px rgba(255,214,102,.85),0 0 14px rgba(255,214,102,.6);outline:0}
   .pd-sk-book:active{background:rgba(255,236,160,.38)}
   .pd-sk-back{margin-bottom:10px}
@@ -3831,16 +3831,17 @@
     return roleLabel(a).replace(/^L\d｜/, "") + (p.cls ? "・" + esc(p.cls) : "");
   }
   // ---- 技能樹：主圖下方 7 本書可點，點進去是該本書的技能頁（技能內容之後再規劃）----
-  var SKILL_BOOKS = [85, 193, 288, 380, 475, 570, 664, 775];   // 7 本書在主圖（863 寬）上的左右邊界
+  var SKILL_BOOKS = [125, 287, 425, 562, 705, 845, 985, 1150];   // 7 本書在主圖（1280 寬原圖）上的左右邊界
+  var SKILL_BOOK_NAMES = ["身體根基", "情緒平衡", "認知成長", "心靈覺悟", "關係連結", "生活實踐", "使命傳承"];
   function renderSkillTree(p) {
     var b = renderSkillTree.book;
-    if (b) return '<div class="pd-card"><h3>技能書 ' + b + '<small>規劃中</small></h3>' +
+    if (b) return '<div class="pd-card"><h3>' + b + '．' + SKILL_BOOK_NAMES[b - 1] + '<small>規劃中</small></h3>' +
       '<button class="pd-btn pd-sk-back" data-sbook="0">← 返回技能樹</button>' +
-      '<div class="pd-skilltree"><img src="scenes/skillbook.jpg" alt="技能書 ' + b + '" decoding="async"></div></div>';
+      '<div class="pd-skilltree"><img src="scenes/skillbook.jpg" alt="' + SKILL_BOOK_NAMES[b - 1] + '" decoding="async"></div></div>';
     var h = "";
     for (var i = 0; i < 7; i++) {
-      var l = SKILL_BOOKS[i] / 863 * 100, w = (SKILL_BOOKS[i + 1] - SKILL_BOOKS[i]) / 863 * 100;
-      h += '<button class="pd-sk-book" data-sbook="' + (i + 1) + '" aria-label="技能書 ' + (i + 1) + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></button>';
+      var l = SKILL_BOOKS[i] / 1280 * 100, w = (SKILL_BOOKS[i + 1] - SKILL_BOOKS[i]) / 1280 * 100;
+      h += '<button class="pd-sk-book" data-sbook="' + (i + 1) + '" aria-label="' + (i + 1) + '．' + SKILL_BOOK_NAMES[i] + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></button>';
     }
     return '<div class="pd-card"><h3>技能樹<small>點下方的書</small></h3>' +
       '<div class="pd-skilltree"><div class="pd-sk-wrap"><img src="scenes/skilltree.jpg" alt="技能樹" decoding="async">' + h + '</div></div></div>';
