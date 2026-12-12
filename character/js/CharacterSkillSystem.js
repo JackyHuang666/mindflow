@@ -21,7 +21,7 @@
  *
  * 操作：手機＝獨立的技能鈕（點一下＝小火球；長按蓄力、放開發射；拖回按鈕上＝取消）。
  *       輔助瞄準：自動鎖定鏡頭前方最接近的目標（腳下橘色光圈），角色自動轉向、火球會追蹤；蓄力中往某個方向拖＝改鎖定那個方向的目標。
- *       電腦＝按住設定檔的 key（預設 F）蓄力，放開發射。
+ *       電腦＝按住設定檔的 key（預設 F）蓄力，放開發射；蓄力時滑鼠指向哪個目標就鎖定哪個，指著地面就打向游標下的地點。
  */
 (function (w) {
   "use strict";
@@ -78,6 +78,14 @@
     };
     this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code; })[0]; if (sk && self.sk === sk) self.release(); };
     w.addEventListener("keydown", this.keyDown); w.addEventListener("keyup", this.keyUp);
+    // 電腦：蓄力時用滑鼠指向目標（游標靠近哪個目標就鎖定哪個；指著地面就打向游標下的地點）
+    this.mouse = null; this.aimPt = null; this.ray = new THREE.Raycaster(); this.ndc = new THREE.Vector2();
+    this.onMouse = function (e) {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      var el = self.o.dom; if (!el) return;
+      var r = el.getBoundingClientRect(); self.mouse = { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
+    };
+    w.addEventListener("pointermove", this.onMouse, { passive: true });
     this.refresh();
   }
   var P = CharacterSkillSystem.prototype;
@@ -116,7 +124,9 @@
     if (why) { this.say(sk, why, "no"); return false; }
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
-    this.dragYaw = null; this.lock = null; this.retarget();
+    this.dragYaw = null; this.lock = null; this.aimPt = null;
+    if (this.mouseMode()) this.mouseAim(); else this.retarget();
+    if (this.o.dom && this.mouseMode()) this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     this.player.sm.locoClip = "idle";
     this.orb = this.vfx.orb({ color: sk.vfx.core, glow: sk.vfx.glow, r: 0.02 });
@@ -159,7 +169,7 @@
     this.bar.style.display = "none";
     var pl = this.player;
     if (this.clipName && pl.anim.cur === this.clipName && pl.sm.state === "IDLE") { pl.anim.play("idle", { fade: 0.3 }); pl.sm.locoClip = null; }
-    this.lock = null; this.mark.visible = false;
+    this.lock = null; this.aimPt = null; this.mark.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
     this.note("CANCEL " + (msg || ""));
     this.state = S.IDLE; this.sk = null; this.clipName = null;
   };
@@ -185,6 +195,27 @@
       if (sc < bs) { bs = sc; best = t; }
     });
     return best;
+  };
+  /** 電腦版滑鼠瞄準：沒有觸控介面、有攝影機與畫布、滑鼠在畫面上 */
+  P.mouseMode = function () { return !!(this.o.camera && this.o.dom && this.mouse && !(this.o.input && this.o.input.touchUI)); };
+  P.mouseAim = function () {
+    var cam = this.o.camera, m = this.mouse, C = this.player.controller, tg = this.o.targets ? this.o.targets() : [];
+    var best = null, bd = Math.max(60, m.h * 0.12), v = this.tmp2, range = (this.sk.aimAssist && this.sk.aimAssist.range) || this.sk.projectile.range;
+    tg.forEach(function (t) {                                  // 游標附近（螢幕距離）最近的目標
+      if (t.down || Math.hypot(t.x - C.pos.x, t.z - C.pos.z) > range) return;
+      v.set(t.x, (t.h || 1.6) * 0.6, t.z).project(cam); if (v.z > 1) return;
+      var d = Math.hypot((v.x * 0.5 + 0.5) * m.w - m.x, (-v.y * 0.5 + 0.5) * m.h - m.y);
+      if (d < bd) { bd = d; best = t; }
+    });
+    this.lock = best; this.aimPt = null;
+    if (best) { this.aimTo = Math.atan2(best.x - C.pos.x, best.z - C.pos.z); return; }
+    this.ndc.set(m.x / m.w * 2 - 1, -(m.y / m.h) * 2 + 1);   // 沒有目標：打向游標下的地面
+    this.ray.setFromCamera(this.ndc, cam);
+    var rd = this.ray.ray, k = rd.direction.y < -0.001 ? -rd.origin.y / rd.direction.y : -1;
+    if (k > 0) {
+      var p = rd.origin.clone().addScaledVector(rd.direction, k);
+      if (Math.hypot(p.x - C.pos.x, p.z - C.pos.z) > 0.6) { this.aimPt = p; this.aimTo = Math.atan2(p.x - C.pos.x, p.z - C.pos.z); }
+    }
   };
   P.retarget = function () {
     var t = this.findTarget(), C = this.player.controller;
@@ -219,12 +250,14 @@
     var start = this.tipPos(new THREE.Vector3()), yaw = C.yaw;
     var fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), lk = this.lock && !this.lock.down ? this.lock : null;
     // 有鎖定：直接朝目標；沒鎖定：朝「角色正前方 6 公尺」那一點（法杖在右側，這樣火球才會回到瞄準線上）
+    var ap = !lk && this.aimPt ? this.aimPt : null;
     var dir = lk ? new THREE.Vector3(lk.x - start.x, 0, lk.z - start.z).normalize()
+      : ap ? new THREE.Vector3(ap.x - start.x, 0, ap.z - start.z).normalize()
       : new THREE.Vector3(C.pos.x + fwd.x * 6 - start.x, 0, C.pos.z + fwd.z * 6 - start.z).normalize();
     start.addScaledVector(dir, 0.25);
     var p = { sk: sk, pos: start, dir: dir, speed: lerp(pr.speed[0], pr.speed[1], k), r: lerp(pr.radius[0], pr.radius[1], k),
       power: Math.round(lerp(sk.power.min, sk.power.max, k)), splash: lerp(pr.splash[0], pr.splash[1], k), dist: 0, k: k, t: 0, trailAcc: 0, target: lk };
-    this.lock = null; this.mark.visible = false;
+    this.lock = null; this.aimPt = null; this.mark.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
     p.orb = this.orb || this.vfx.orb({ color: sk.vfx.core, glow: sk.vfx.glow });
     this.orb = null;
     this.projectiles.push(p);
@@ -273,10 +306,11 @@
         this.orb.set(tp, lerp(0.05, sk.projectile.radius[1], k) * pulse, 0.6 + 0.4 * k);
         this._acc = (this._acc || 0) + dt * sk.vfx.charge.rate * (0.5 + k);
         while (this._acc >= 1) { this._acc -= 1; this.vfx.converge({ to: tp, count: 1, radius: 0.5 + 0.3 * k, life: [0.3, 0.5], size: [0.09, 0.02], color: sk.vfx.charge.color }); }
-        if (!this.lock || this.lock.down) this.retarget();          // 目標倒下或剛走進範圍：重新鎖定
+        if (this.mouseMode()) this.mouseAim();                       // 電腦：跟著滑鼠游標
+        else if (!this.lock || this.lock.down) this.retarget();      // 目標倒下或剛走進範圍：重新鎖定
         var b = this.btn(sk); if (b) { b.el.style.setProperty("--chg", k.toFixed(2)); b.el.classList.toggle("sk-full", k >= 1); }
         this.bar.querySelector("i").style.width = Math.round(k * 100) + "%";
-        this.bar.querySelector("b").textContent = (k >= 1 ? "🔥 蓄滿！放開發射" : "🔥 蓄力 " + Math.round(k * 100) + "%") + (this.lock ? "・🎯 已鎖定" : "");
+        this.bar.querySelector("b").textContent = (k >= 1 ? "🔥 蓄滿！放開發射" : "🔥 蓄力 " + Math.round(k * 100) + "%") + (this.lock ? "・🎯 已鎖定" : this.aimPt ? "・📍 指向地點" : "");
         if (this.t > sk.charge.autoRelease) this.release();
       }
     } else if (this.state === S.CASTING) {
@@ -293,9 +327,15 @@
       if (pl.sm.state !== "IDLE" || this.t >= this.castDur || (this.clipName && pl.anim.cur !== this.clipName)) this.finish();
     }
     // 鎖定標記：目標腳下的橘色光圈（蓄力、施展中顯示）
-    var lk = (this.state === S.CHARGING || this.state === S.CASTING) && this.lock && !this.lock.down ? this.lock : null;
-    this.mark.visible = !!lk;
-    if (lk) { var ps = 1 + Math.sin(now() * 8) * 0.08; this.mark.position.set(lk.x, 0.03, lk.z); this.mark.scale.setScalar((lk.r + 0.2) / 0.4 * ps); this.mark.rotation.z += dt * 1.5; }
+    var aiming = this.state === S.CHARGING || this.state === S.CASTING;
+    var lk = aiming && this.lock && !this.lock.down ? this.lock : null, ap = aiming && !lk ? this.aimPt : null;
+    this.mark.visible = !!(lk || ap);
+    if (lk || ap) {
+      var ps = 1 + Math.sin(now() * 8) * 0.08;
+      this.mark.position.set(lk ? lk.x : ap.x, 0.03, lk ? lk.z : ap.z);
+      this.mark.scale.setScalar((lk ? (lk.r + 0.2) / 0.4 : 0.55) * ps);
+      this.mark.material.opacity = lk ? 0.9 : 0.6; this.mark.rotation.z += dt * 1.5;
+    }
     // 火球飛行（ACTIVE）：和角色動作分開，角色可以先動
     for (i = this.projectiles.length - 1; i >= 0; i--) {
       var p = this.projectiles[i]; if (p.dead) { this.projectiles.splice(i, 1); continue; }
@@ -351,7 +391,7 @@
   };
   P.dispose = function () {
     this.cancel(); this.projectiles.forEach(function (p) { p.orb.release(); }); this.projectiles = [];
-    w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp);
+    w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);
     this.o.scene.remove(this.mark); this.mark.geometry.dispose(); this.mark.material.dispose();
   };
