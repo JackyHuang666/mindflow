@@ -535,6 +535,7 @@
     if (!NS.ClimbSystem) return;
     climbSys = NS.ClimbSystem({ THREE: THREE, player: player, heightAt: function (x, z) { return tg.groundAt(x, z); },
       loadFBX: function (e) { return srcOf(e); },
+      hint: function (t) { toast(t); },
       climbables: [
         { type: "ladder", x: 5, z: -3.62, yaw: Math.PI, bottom: 0, top: 2.4, exit: { x: 5, z: -4.45 } },
         { type: "rope", x: 3.62, z: -6, yaw: Math.PI / 2, bottom: 0, top: 2.4, exit: { x: 4.5, z: -6 } }
@@ -549,7 +550,7 @@
     sks.refresh(); SS.place("sk_fire_charge_ball", 1, "能量球"); SS.place("sk_aoe_area_magic", 3, "範圍魔法"); placeSpecial();
     if (sks.terrain) {                                         // 大地藍圖改變的地形：角色站得上去、被岩塊擋住、掉進坑裡
       player.controller.groundAt = function (x, z) { return sks.terrain.groundAt(x, z); };
-      player.controller.collider = function (P, v, r) { sks.terrain.collide(P, v, r); };
+      player.controller.collider = function (P, v, r, c) { sks.terrain.collide(P, v, r, c); };
       buildClimbCourse(sks.terrain);
     }
   }

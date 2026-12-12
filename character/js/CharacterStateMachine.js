@@ -106,7 +106,9 @@
   };
 
   /* 攀爬（爬牆、爬下牆、爬梯子、爬繩）：由外部（ClimbSystem）給一串分段，每段一個動作＋一條位置路徑
-   *   plan = { segs: [{ clip, loop, speed, dur, yaw, path: function (u, out) }] }，路徑 u 從 0 到 1，out 是要寫入的位置 */
+   *   plan = { segs: [{ clip, loop, speed, start, dur, yaw, path: function (u, out) } 或 { ..., tick: function (dt, out, sm) → true＝這段結束 }],
+   *            onJump: function () → "drop"（攀附中按跳躍＝放手落下）}
+   *   path：u 從 0 到 1；tick：由玩家操作控制（攀附中按上下才移動），可以在結束前往 plan.segs 追加下一段 */
   defs.CLIMB = {
     enter: function (sm, plan) {
       var c = sm.ctrl; sm.plan = plan; sm.seg = -1;
@@ -117,22 +119,26 @@
     update: function (sm) {
       var c = sm.ctrl, g = sm.plan.segs[sm.seg]; if (!g) return sm.locomotion();
       sm.segT += sm.dtLast;
-      var u = Math.min(1, sm.segT / g.dur);
-      g.path(u, c.pos);
+      var done;
+      if (g.tick) done = g.tick(sm.dtLast, c.pos, sm);
+      else { var u = Math.min(1, sm.segT / g.dur); g.path(u, c.pos); done = u >= 1; }
       if (g.yaw != null) { c.yaw = M.dampAngle(c.yaw, g.yaw, 12, sm.dtLast); c.targetYaw = c.yaw; c.faceOverride = c.yaw; }
-      if (u >= 1 && !sm.nextSeg()) { sm.endClimb(); return sm.locomotion(); }
+      if (done && !sm.nextSeg()) { sm.endClimb(); return sm.locomotion(); }
     },
     exit: function (sm) { sm.endClimb(); }
   };
   CharacterStateMachine.prototype.nextSeg = function () {
     var g = this.plan.segs[++this.seg]; if (!g) return false;
     this.segT = 0;
-    if (g.clip) this.anim.play(g.clip, { fade: g.fade == null ? 0.18 : g.fade, once: !g.loop, restart: true, timeScale: g.speed || 1 });
+    if (g.clip) {
+      var a = this.anim.play(g.clip, { fade: g.fade == null ? 0.18 : g.fade, once: !g.loop, restart: true, timeScale: g.speed || 1 });
+      if (a && g.start) a.time = a.getClip().duration * g.start;   // 從動作中段開始（例如從攀附姿勢直接接翻上去）
+    }
     return true;
   };
   CharacterStateMachine.prototype.endClimb = function () {
     var c = this.ctrl; if (!c.kinematic) return;
-    c.kinematic = false; c.grounded = true; c.jumpPhase = "none"; c.vel.x = c.vel.y = c.vel.z = 0; c.faceOverride = null; c.targetYaw = c.yaw;
+    c.kinematic = false; c.grounded = true; this.anim.setTimeScale(1); c.jumpPhase = "none"; c.vel.x = c.vel.y = c.vel.z = 0; c.faceOverride = null; c.targetYaw = c.yaw;
     var plan = this.plan; this.plan = null;
     if (plan && plan.onEnd) plan.onEnd();
   };
@@ -182,8 +188,19 @@
     var free = LOCO.indexOf(st) >= 0, grounded = c.grounded && c.jumpPhase === "none";
     var r;
     if (action === "jump") {
-      if (free && grounded && !it.held && c.climbCheck) {                         // 面前有牆／高台邊緣／梯子／繩子：改成攀爬
+      if (st === S.CLIMB) {                                                       // 攀附中按跳躍：放手（離地不高時才可以）
+        var pj = this.plan && this.plan.onJump ? this.plan.onJump() : null;
+        if (pj && pj.drop) {
+          this.plan.dropped = true; this.endClimb();
+          c.grounded = false; c.jumpPhase = "air"; c.phaseT = 0; c.vel.x = pj.vx || 0; c.vel.z = pj.vz || 0; c.vel.y = 0;
+          this.go(S.JUMP); this.sub = "air"; this.anim.play("jumpAir", { fade: 0.15 });
+          return { ok: true, drop: true };
+        }
+        return { ok: false, reason: "climbing", message: pj && pj.message || null };
+      }
+      if (free && grounded && !it.held && c.climbCheck) {                         // 面前有牆／高台邊緣／梯子／繩子：改成攀附
         var plan = c.climbCheck(c);
+        if (plan && plan.blocked) return { ok: false, reason: "blocked", message: plan.blocked };   // 例如邊緣太高（超過 1.5 m）不能往下跳
         if (plan) { this.go(S.CLIMB, plan); return { ok: true, climb: true }; }
       }
       if (st === S.JUMP) { if (c.jumpPhase === "land") { this.buffer = { a: "jump", t: this.opt.jumpBuffer }; return { ok: false, reason: "buffered" }; } return { ok: false, reason: "airborne", message: null }; }

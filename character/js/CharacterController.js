@@ -148,7 +148,7 @@
         if (vn < 0) { v.x -= vn * nx; v.z -= vn * nz; }
       }
     }
-    if (this.collider) this.collider(P, v, r);                       // 外部碰撞（例如迷宮的格狀牆壁）
+    if (this.collider) this.collider(P, v, r, this);                       // 外部碰撞（例如迷宮的格狀牆壁）
     var b = this.p.bounds, dd = M.len2(P.x, P.z);
     if (dd > b) { P.x *= b / dd; P.z *= b / dd; }
   };

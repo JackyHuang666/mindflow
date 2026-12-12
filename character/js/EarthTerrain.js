@@ -22,7 +22,7 @@
   "use strict";
   var NS = w.MFChar = w.MFChar || {};
   var EMERALD = 0x2fe39a, EMERALD_D = 0x14a868, ROCK = 0x7a5536, ROCK_TOP = 0x8f7458, PIT = 0x5a3e26;
-  var STEP = 0.45, MORPH = 0.45, PLATE = 0.08;
+  var STEP = 0.45, MORPH = 0.45, PLATE = 0.08, DROP = 1.5;
 
   var GRID_VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }";
   var GRID_FS = [
@@ -64,7 +64,7 @@
 
   function EarthTerrain(o) {
     var THREE = this.THREE = o.THREE;
-    this.o = o; this.scene = o.scene; this.vfx = o.vfx; this.max = o.max || 16;
+    this.o = o; this.scene = o.scene; this.vfx = o.vfx; this.max = o.max || 32;
     this.cells = {}; this.order = []; this.t = 0; this.fx = [];
     var lin = function (c) { return new THREE.Color(c).convertSRGBToLinear(); };
     this.cEm = lin(EMERALD);
@@ -118,12 +118,13 @@
   P.heightAt = function (x, z) { return this.heightIJ(Math.floor(x), Math.floor(z)); };
   P.groundAt = function (x, z) { return this.heightAt(x, z); };
 
-  /** 角色碰撞：周圍 3×3 格中，比腳下高出一個台階以上的格子當成方塊推開 */
-  P.collide = function (P2, v, r) {
+  /** 角色碰撞：周圍 3×3 格中，比腳下高出一個台階以上的格子當成方塊推開；
+   *  站在地上時，比腳下低超過 1.5 m 的格子也擋住（不會從高台走下去摔落） */
+  P.collide = function (P2, v, r, ctrl) {
     if (!this.order.length) return;
-    var ci = Math.floor(P2.x), cj = Math.floor(P2.z), lim = P2.y + STEP;
+    var ci = Math.floor(P2.x), cj = Math.floor(P2.z), lim = P2.y + STEP, low = ctrl && ctrl.grounded ? P2.y - DROP - 0.01 : -1e9;
     for (var di = -1; di <= 1; di++) for (var dj = -1; dj <= 1; dj++) {
-      var i = ci + di, j = cj + dj; if (this.heightIJ(i, j) <= lim) continue;
+      var i = ci + di, j = cj + dj, hh = this.heightIJ(i, j); if (hh <= lim && hh >= low) continue;
       var qx = Math.max(i, Math.min(i + 1, P2.x)), qz = Math.max(j, Math.min(j + 1, P2.z)), ex = P2.x - qx, ez = P2.z - qz, d = Math.hypot(ex, ez);
       if (d >= r) continue;
       if (d < 1e-6) {                                          // 中心進到格子裡：從最近的邊推出去
@@ -157,7 +158,7 @@
     var c = this.cell(i, j);
     if (fixed) { c.fixed = true; c.h = c.from = c.to = plate ? PLATE : h; c.t = 1; c.plate = !!plate; c.glow = 0; this.apply(c); return c; }   // 場景地形：直接成形
     c.fixed = false;
-    if (plate) h = PLATE;
+    if (plate && Math.abs(h || 0) < 0.01) h = PLATE;               // 整平：原本是平地＝8 cm 石板；已經隆起／凹陷＝維持高度、表面變成平台網格
     c.from = c.h; c.to = h; c.t = 0; c.plate = !!plate; c.glow = 1; c.quiet = !!quiet; c.dying = !plate && h === 0;
     var idx = this.order.indexOf(c); if (idx >= 0 && !c.dying) { this.order.splice(idx, 1); this.order.push(c); }   // 最近改的放最後
     if (!quiet && this.vfx) {
@@ -174,17 +175,25 @@
     c.grid.position.y = h + (dn ? 0.004 : 0.006);
     c.edge.material = this.mEdge;
   };
-  /** 瞄準預覽：cell＝null 隱藏；mode：plate／raise／lower */
-  P.preview = function (cell, h, mode) {
+  /** 瞄準預覽：cell＝null 隱藏；target＝施放後的高度（Z），base＝目前高度；ok＝false 顯示紅色（太遠） */
+  P.preview = function (cell, target, base, ok) {
     if (!cell) { this.pv.visible = false; return; }
-    var base = this.heightIJ(cell.i, cell.j), y = mode === "plate" ? PLATE : h;
+    if (base == null) base = this.heightIJ(cell.i, cell.j);
     this.pv.visible = true; this.pv.position.set(cell.x, 0, cell.z);
-    this.pvGrid.position.y = Math.max(base, 0) + 0.02;
-    var top = Math.max(y, 0.02), bot = Math.min(y, 0);
-    this.pvBox.position.y = bot; this.pvBox.scale.set(1.02, Math.max(0.02, top - bot), 1.02);
-    this.pvArrow.visible = mode !== "plate";
-    this.pvArrow.position.y = mode === "lower" ? 0.35 : top + 0.35;   // 往上＝隆起、往下＝凹陷
-    this.pvArrow.rotation.z = mode === "lower" ? Math.PI : 0;
+    var col = ok === false ? this.cBad || (this.cBad = new this.THREE.Color(0xff5a3a).convertSRGBToLinear()) : this.cEm;
+    this.pvGrid.material.uniforms.uColor.value.copy(col); this.pvBox.material.color.copy(col); this.pvArrow.material.color.copy(col);
+    this.pvGrid.position.y = target + 0.02;                        // 網格＝施放後的表面（XY 平面）
+    var top = Math.max(target, base), bot = Math.min(target, base);
+    this.pvBox.position.y = bot; this.pvBox.scale.set(1.02, Math.max(0.02, top - bot), 1.02);   // 框＝增加／減少的空間（Z）
+    var d = target - base;
+    this.pvArrow.visible = Math.abs(d) > 0.01;
+    this.pvArrow.position.y = d < 0 ? top + 0.35 : top + 0.35;
+    this.pvArrow.rotation.z = d < 0 ? Math.PI : 0;
+  };
+  /** 這格施放後的高度範圍：只要旁邊有一格連著，就可以再往上 1.5 m／往下 1 m（可以一階一階蓋樓梯） */
+  P.limits = function (i, j) {
+    var hs = [this.heightIJ(i, j), this.heightIJ(i + 1, j), this.heightIJ(i - 1, j), this.heightIJ(i, j + 1), this.heightIJ(i, j - 1)];
+    return { min: Math.max(-4, Math.min.apply(null, hs) - 1.0), max: Math.min(6, Math.max.apply(null, hs) + 1.5) };
   };
   P.crack = function (x, z) {
     var THREE = this.THREE, m = this.cracks.filter(function (q) { return q.t <= 0; })[0];

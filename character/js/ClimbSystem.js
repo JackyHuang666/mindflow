@@ -1,23 +1,24 @@
 /*!
- * ClimbSystem — 預設技能：攀爬（不需要技能欄位，依場景自動觸發）
+ * ClimbSystem — 預設技能：攀爬（不需要技能欄位，依場景按「跳躍」觸發）
  *
- *   爬牆   ：面前 0.9～1.7 m 高的牆，按「跳躍」→ 攀爬上去（動作庫「攀爬」）
- *   爬下牆 ：站在 0.6～1.7 m 的高台／凹陷邊緣、面向下方，按「跳躍」→ 轉身爬下去（動作庫「爬下牆」）
- *   爬梯子 ：走向梯子（或在梯子前按跳躍）自動爬上去；在梯子頂端按跳躍＝爬下來（動作庫「爬梯子」→ 爬升循環 → 「攀爬」上平台）
- *   爬繩   ：走向繩子（或在繩子前按跳躍）自動爬上去；在繩子頂端按跳躍＝爬下來（動作庫「爬繩」）
- *   拿著東西時不會攀爬（照常跳躍）。
+ *   按「跳躍」先攀附，之後由玩家操作上下才移動（搖桿／方向鍵：上＝往上爬、下＝往下爬、不動＝停在原地）：
+ *     牆（岩石）：面前 0.9～1.5 m 高的牆 → 攀附在牆上；爬到頂端自動翻上去，往下爬到底＝回到地面
+ *     高台／坑的邊緣：前方低 0.6～1.5 m → 轉身攀附在邊緣；往下爬到底＝下到低處，往上＝翻回上面
+ *     梯子、繩子：站在前面（或在頂端）按跳躍 → 攀附；爬到頂端翻上平台、爬到底回到地面
+ *   攀附中按跳躍：離地 1.5 m 以內＝放手落下；更高的地方不能放手。
+ *   前方低超過 1.5 m 的邊緣：不能往下跳（避免高處墜落）。拿著東西時不攀爬（照常跳躍）。
  *
  * 用法：
  *   var cs = MFChar.ClimbSystem({ THREE, player, heightAt: function (x, z) { return 地面高度; },
- *                                 climbables: [{ type: "ladder"|"rope", x, z, yaw, bottom, top, exit: { x, z } }], loadFBX });
- *   每幀：cs.update(dt)（自動觸發梯子、繩子）
- *   x, z＝站在梯子／繩子前的位置；yaw＝爬的時候面向（朝梯子／牆）；exit＝爬上去後站的位置（平台上）
+ *                                 climbables: [{ type: "ladder"|"rope", x, z, yaw, bottom, top, exit: { x, z } }], loadFBX, hint });
+ *   每幀：cs.update(dt)（靠近可攀爬的地方時提示「按跳躍」）
+ *   x, z＝攀附位置；yaw＝攀爬時的面向（朝梯子／牆）；exit＝爬上去後站的位置（平台上）
  */
 (function (w) {
   "use strict";
   var NS = w.MFChar, M = NS.math;
   var CLIPS = { climb: "climb", climbDown: "climbDown", ladder: "ladder", rope: "climbRope" };   // 動作庫 id
-  var UP = [0.9, 1.7], DOWN = [0.6, 1.7], STEP = 0.45;
+  var UP = [0.9, 1.55], DOWN = [0.6, 1.5], STEP = 0.45, SAFE = 1.5, REACH = 0.9;   // REACH：攀附時手到腳的高度（爬到「頂端－REACH」就翻上去）
 
   function sm(a, b, u) { var k = M.clamp((u - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }
   function lerp(a, b, k) { return a + (b - a) * k; }
@@ -25,7 +26,7 @@
   function ClimbSystem(o) {
     this.o = o; this.THREE = o.THREE; this.player = o.player;
     this.climbables = o.climbables || [];
-    this.cool = 0;
+    this.hintKey = "";
     var self = this, pl = this.player;
     pl.controller.climbCheck = function (c) { return self.check(c); };
     pl.on("character", function () { self.bake(); });
@@ -50,23 +51,23 @@
     });
   };
   P.clip = function (k) { var rig = this.player.rig, c = rig && rig.__climbInfo; return c && c[k]; };
-  P.ready = function () { return !!(this.clip("climb") && this.clip("climbDown") && this.clip("ladder") && this.clip("rope")); };
+  P.ready = function () { return !!(this.clip("climb") && this.clip("climbDown") && this.clip("rope")); };
   P.h = function (x, z) { var v = this.o.heightAt(x, z); return v == null ? 0 : v; };
 
-  /** 按跳躍時：面前有可以爬的東西就回傳攀爬計畫 */
+  /** 按跳躍時：面前有可以攀附的東西就回傳攀爬計畫；太高的邊緣回傳 { blocked } */
   P.check = function (c) {
-    if (!this.ready() || this.cool > 0) return null;
-    var cb = this.nearClimbable(c, false); if (cb) return this.planClimbable(cb, c);
+    if (!this.ready()) return null;
+    var cb = this.nearClimbable(c); if (cb) return this.planClimbable(cb, c);
     var top = this.nearTop(c); if (top) return this.planDownClimbable(top, c);
     return this.planWall(c) || this.planEdge(c);
   };
-  /** 正前方的牆：往前取樣，第一個比腳下高出一個台階的點＝牆面 */
-  P.probe = function (c, test) {
+  /** 正前方取樣：第一個符合 test(高低差) 的點 */
+  P.probe = function (c, test, maxD) {
     var fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), y0 = c.pos.y, prev = 0;
-    for (var d = 0.1; d <= 0.85; d += 0.05) {
+    for (var d = 0.1; d <= (maxD || 0.85); d += 0.05) {
       var h = this.h(c.pos.x + fx * d, c.pos.z + fz * d);
       if (test(h - y0)) {
-        var a = prev, b = d;                                     // 二分法找出牆面確切位置
+        var a = prev, b = d;                                     // 二分法找出牆面／邊緣確切位置
         for (var i = 0; i < 6; i++) { var m = (a + b) / 2; if (test(this.h(c.pos.x + fx * m, c.pos.z + fz * m) - y0)) b = m; else a = m; }
         return { d: b, h: h, fx: fx, fz: fz };
       }
@@ -81,106 +82,129 @@
     if (H < UP[0] || H > UP[1]) return null;
     var ex = c.pos.x + w0.fx * (w0.d + 0.45), ez = c.pos.z + w0.fz * (w0.d + 0.45);
     if (Math.abs(this.h(ex, ez) - top) > 0.12) return null;     // 牆頂要站得上去
-    var sx = c.pos.x + w0.fx * (w0.d - r - 0.04), sz = c.pos.z + w0.fz * (w0.d - r - 0.04), yaw = c.yaw;
-    return { kind: "wall", segs: [this.climbSeg(sx, sz, y0, ex, ez, top, yaw, 0)] };
+    var hx = c.pos.x + w0.fx * (w0.d - r - 0.04), hz = c.pos.z + w0.fz * (w0.d - r - 0.04);
+    return this.hangPlan({ kind: "wall", x: hx, z: hz, yaw: c.yaw, bottom: y0, top: top, exit: { x: ex, z: ez }, down: { x: hx - w0.fx * 0.25, z: hz - w0.fz * 0.25 },
+      upClip: "rope", downClip: "climbDown", from: y0, to: y0 + 0.2 });
   };
-  /** 「攀爬」動作：先往上（手搭牆頂），最後往前站上去 */
-  P.climbSeg = function (sx, sz, y0, ex, ez, top, yaw, pre) {
-    var cl = this.clip("climb"), spd = 1.6, x0 = null, z0 = null;
-    return { clip: cl.name, speed: spd, dur: cl.dur / spd, yaw: yaw, path: function (u, out) {
-      if (x0 == null) { x0 = out.x; z0 = out.z; }
-      var a = sm(0, 0.12, u), k = sm(0.55, 0.95, u);             // 前 12%：貼到牆前；55%～95%：往前站上牆頂
-      out.x = lerp(lerp(x0, sx, a), ex, k); out.z = lerp(lerp(z0, sz, a), ez, k);
-      out.y = lerp(y0, top, sm(pre ? 0 : 0.1, 0.7, u));
-    } };
-  };
-  /** 高台／凹陷邊緣：正前方地面低 0.6～1.7 m → 轉身爬下去 */
+  /** 高台／坑的邊緣：正前方地面低 0.6～1.5 m → 轉身攀附；超過 1.5 m＝不能往下跳 */
   P.planEdge = function (c) {
-    var r = c.p.radius, e = this.probe(c, function (dh) { return dh < -STEP; });
+    var r = c.p.radius, sp = Math.hypot(c.vel.x, c.vel.z);
+    var e = this.probe(c, function (dh) { return dh < -STEP; }, 0.85 + Math.min(0.6, sp * 0.35));   // 跑步時看遠一點（跳出去會落到更遠）
     if (!e) return null;
     var y0 = c.pos.y, D = y0 - e.h;
-    if (D < DOWN[0] || D > DOWN[1]) return null;
+    if (D > DOWN[1] + 0.01) return { blocked: "太高了，不能往下跳" };
+    if (D < DOWN[0] || e.d > 0.85) return null;
     var bx = c.pos.x + e.fx * (e.d + 0.6), bz = c.pos.z + e.fz * (e.d + 0.6);
     if (Math.abs(this.h(bx, bz) - e.h) > 0.12) return null;     // 下面要是平地
     var ex = c.pos.x + e.fx * e.d, ez = c.pos.z + e.fz * e.d;   // 邊緣
-    return { kind: "edge", segs: this.downSegs(ex, ez, e.fx, e.fz, y0, e.h, c.yaw + Math.PI, r) };
-  };
-  /** 爬下：轉身面向牆，從邊緣慢慢往下，最後離牆一小步 */
-  P.downSegs = function (ex, ez, fx, fz, y0, y1, yaw, r) {
-    var cd = this.clip("climbDown"), spd = 1.6, D = y0 - y1, hx = ex + fx * (r + 0.04), hz = ez + fz * (r + 0.04), x0, z0;
-    return [
-      { clip: cd.name, loop: true, speed: spd, dur: 0.35, yaw: yaw, path: function (u, out) {   // 轉身、移到邊緣外，身體掛在牆上
-        if (x0 == null) { x0 = out.x; z0 = out.z; }
-        out.x = lerp(x0, hx, sm(0, 1, u)); out.z = lerp(z0, hz, sm(0, 1, u)); out.y = y0 - 0.25 * sm(0.3, 1, u);
-      } },
-      { loop: true, dur: Math.max(0.8, (D - 0.25) / 0.5), yaw: yaw, path: function (u, out) { out.x = hx; out.z = hz; out.y = lerp(y0 - 0.25, y1, u); } }
-    ];
+    var hx = ex + e.fx * (r + 0.04), hz = ez + e.fz * (r + 0.04);
+    return this.hangPlan({ kind: "edge", x: hx, z: hz, yaw: c.yaw + Math.PI, bottom: e.h, top: y0,
+      exit: { x: ex - e.fx * 0.45, z: ez - e.fz * 0.45 }, down: { x: hx + e.fx * 0.25, z: hz + e.fz * 0.25 },
+      upClip: "rope", downClip: "climbDown", from: y0, to: y0 - REACH, fromTop: true });
   };
 
   /* ---------- 梯子、繩子 ---------- */
-  /** 站在梯子／繩子前（水平 0.6 m 內、高度在底部附近）；move＝true 時還要正在往梯子走 */
-  P.nearClimbable = function (c, move) {
+  P.nearClimbable = function (c) {
     for (var i = 0; i < this.climbables.length; i++) {
       var cb = this.climbables[i], dx = cb.x - c.pos.x, dz = cb.z - c.pos.z;
-      if (Math.hypot(dx, dz) > 0.6 || Math.abs(c.pos.y - (cb.bottom || 0)) > 0.3) continue;
-      if (move) {
-        if (c.inputDir.mag < 0.3) continue;
-        var want = cb.yaw, mv = Math.atan2(c.inputDir.x, c.inputDir.z);
-        if (Math.abs(M.angleDiff(mv, want)) > 0.9) continue;   // 搖桿往梯子的方向推
-      }
+      if (Math.hypot(dx, dz) > 0.7 || Math.abs(c.pos.y - (cb.bottom || 0)) > 0.3) continue;
+      if (Math.abs(M.angleDiff(c.yaw, cb.yaw)) > 1.8) continue;   // 大致面向梯子／繩子
       return cb;
     }
     return null;
   };
-  /** 站在梯子／繩子頂端（平台上的出口附近） */
   P.nearTop = function (c) {
     for (var i = 0; i < this.climbables.length; i++) {
       var cb = this.climbables[i];
-      if (Math.hypot(cb.exit.x - c.pos.x, cb.exit.z - c.pos.z) < 0.55 && Math.abs(c.pos.y - cb.top) < 0.3) return cb;
+      if (Math.hypot(cb.exit.x - c.pos.x, cb.exit.z - c.pos.z) < 0.6 && Math.abs(c.pos.y - cb.top) < 0.3) return cb;
     }
     return null;
   };
   P.planClimbable = function (cb, c) {
-    var y0 = c.pos.y, top = cb.top, H = top - y0, yaw = cb.yaw, segs = [], x0, z0, lift = Math.max(y0, top - 0.9);
-    if (cb.type === "ladder") {
-      var ld = this.clip("ladder");
-      segs.push({ clip: ld.name, speed: 1.2, dur: ld.dur / 1.2 * 0.55, yaw: yaw, path: function (u, out) {   // 踏上梯子
-        if (x0 == null) { x0 = out.x; z0 = out.z; }
-        out.x = lerp(x0, cb.x, sm(0, 0.4, u)); out.z = lerp(z0, cb.z, sm(0, 0.4, u)); out.y = lerp(y0, y0 + 0.3, sm(0.3, 1, u));
-      } });
-      y0 += 0.3;
-    } else {
-      segs.push({ clip: this.clip("rope").name, loop: true, speed: 1.3, dur: 0.3, yaw: yaw, path: function (u, out) {   // 抓住繩子
-        if (x0 == null) { x0 = out.x; z0 = out.z; }
-        out.x = lerp(x0, cb.x, sm(0, 1, u)); out.z = lerp(z0, cb.z, sm(0, 1, u)); out.y = y0 + 0.1 * u;
-      } });
-      y0 += 0.1;
-    }
-    var ya = y0;
-    if (lift > ya + 0.05) segs.push({ clip: this.clip("rope").name, loop: true, speed: cb.type === "ladder" ? 1.5 : 1.3, fade: 0.25, dur: (lift - ya) / (cb.type === "ladder" ? 0.75 : 0.6), yaw: yaw,
-      path: function (u, out) { out.x = cb.x; out.z = cb.z; out.y = lerp(ya, lift, u); } });                         // 一路往上爬
-    segs.push(this.climbSeg(cb.x, cb.z, Math.max(lift, ya), cb.exit.x, cb.exit.z, top, yaw, 1));                      // 最後翻上平台
-    return { kind: cb.type, segs: segs };
+    var fx = Math.sin(cb.yaw), fz = Math.cos(cb.yaw);
+    return this.hangPlan({ kind: cb.type, x: cb.x, z: cb.z, yaw: cb.yaw, bottom: cb.bottom || 0, top: cb.top, exit: cb.exit,
+      down: { x: cb.x - fx * 0.3, z: cb.z - fz * 0.3 }, upClip: "rope", downClip: cb.type === "rope" ? "ropeDown" : "climbDown",
+      from: c.pos.y, to: c.pos.y + (cb.type === "rope" ? 0.25 : 0.3), startClip: cb.type === "ladder" && this.clip("ladder") ? "ladder" : null });
   };
   P.planDownClimbable = function (cb, c) {
-    var y0 = c.pos.y, x0, z0, segs = [{ clip: this.clip("climbDown").name, loop: true, speed: 1.6, dur: 0.45, yaw: cb.yaw, path: function (u, out) {   // 轉身、移到梯子／繩子上
-      if (x0 == null) { x0 = out.x; z0 = out.z; }
-      out.x = lerp(x0, cb.x, sm(0, 1, u)); out.z = lerp(z0, cb.z, sm(0, 1, u)); out.y = y0 - 0.3 * sm(0.4, 1, u);
-    } }];
-    var ya = y0 - 0.3, yb = cb.bottom || 0;
-    segs.push({ clip: cb.type === "rope" ? this.clip("rope").name : null, loop: true, speed: 1.3, dur: Math.max(0.6, (ya - yb) / 0.8), yaw: cb.yaw,
-      path: function (u, out) { out.x = cb.x; out.z = cb.z; out.y = lerp(ya, yb, u); } });
-    return { kind: cb.type + "Down", segs: segs };
+    var fx = Math.sin(cb.yaw), fz = Math.cos(cb.yaw);
+    return this.hangPlan({ kind: cb.type + "Top", x: cb.x, z: cb.z, yaw: cb.yaw, bottom: cb.bottom || 0, top: cb.top, exit: cb.exit,
+      down: { x: cb.x - fx * 0.3, z: cb.z - fz * 0.3 }, upClip: "rope", downClip: cb.type === "rope" ? "ropeDown" : "climbDown",
+      from: c.pos.y, to: cb.top - REACH, fromTop: true });
   };
 
-  /** 每幀：走向梯子、繩子時自動開始攀爬 */
-  P.update = function (dt) {
-    if (this.cool > 0) this.cool -= dt;
-    var pl = this.player, c = pl.controller;
-    if (pl.sm.state === "CLIMB") { this.cool = 0.4; return; }
-    if (!this.ready() || this.cool > 0) return;
-    var cb = this.nearClimbable(c, true);
-    if (cb && pl.sm.climb(this.planClimbable(cb, c))) this.cool = 0.4;
+  /**
+   * 攀附計畫：攀附（移到攀附點）→ 停在牆／梯子／繩子上，玩家操作上下 →
+   *   爬到「頂端－REACH」再往上＝翻上去（「攀爬」動作的後半段）；爬到底再往下＝回到地面
+   * s = { x, z, yaw, bottom, top, exit, down, upClip, downClip, from, to, fromTop, startClip }
+   */
+  P.hangPlan = function (s) {
+    var self = this, pl = this.player, yMin = s.bottom, yMax = Math.max(s.bottom + 0.05, s.top - REACH), x0, z0;
+    var plan = { kind: s.kind, segs: [] };
+    var attachClip = s.fromTop ? this.clip("climbDown") : this.clip(s.startClip || "rope");
+    plan.segs.push({ clip: attachClip.name, loop: !s.startClip, speed: s.fromTop ? 1.6 : 1.2, dur: s.fromTop ? 0.55 : 0.4, yaw: s.yaw, fade: 0.2,
+      path: function (u, out) {                                   // 攀附：轉身、貼到牆／梯子／繩子上
+        if (x0 == null) { x0 = out.x; z0 = out.z; }
+        var k = sm(0, 0.8, u); out.x = lerp(x0, s.x, k); out.z = lerp(z0, s.z, k); out.y = lerp(s.from, s.to, sm(s.fromTop ? 0.3 : 0.2, 1, u));
+      } });
+    var y = s.to, mode = "";
+    plan.segs.push({ yaw: s.yaw, tick: function (dt, out, smc) {   // 攀附中：玩家按上下才移動
+      var c = pl.controller, v = c.rawMove ? c.rawMove.y : 0, a = smc.anim;
+      out.x = s.x; out.z = s.z;
+      var want = v > 0.3 ? "up" : v < -0.3 ? "down" : "hold";
+      if (want === "up") {
+        if (y >= yMax - 1e-3) { plan.segs.push(self.mantleSeg(s, y)); return true; }   // 到頂：翻上去
+        y = Math.min(yMax, y + 0.75 * Math.min(1, Math.abs(v)) * dt);
+      } else if (want === "down") {
+        if (y <= yMin + 1e-3) {                                 // 到底：放開，退一小步站好
+          plan.segs.push({ clip: "idle", loop: true, dur: 0.3, yaw: s.yaw, fade: 0.25, path: function (u, o2) { o2.x = lerp(s.x, s.down.x, sm(0, 1, u)); o2.z = lerp(s.z, s.down.z, sm(0, 1, u)); o2.y = yMin; } });
+          return true;
+        }
+        y = Math.max(yMin, y - 0.75 * Math.min(1, Math.abs(v)) * dt);
+      }
+      // 動作：往上＝攀爬循環、往下＝爬下循環（繩子用倒播），停著＝定格在攀附姿勢
+      var clip = want === "down" ? s.downClip : s.upClip;
+      if (want !== "hold" && mode !== clip) {
+        var info = self.clip(clip === "ropeDown" ? "rope" : clip);
+        var act = a.play(info.name, { fade: 0.2, restart: mode === "", timeScale: 1 });
+        mode = clip;
+        if (act) act.paused = false;
+      }
+      if (a.curAction) a.curAction.timeScale = want === "hold" ? 0 : (mode === "ropeDown" ? -1.25 : mode === "climbDown" ? 1.6 : 1.25);
+      out.y = y;
+      return false;
+    } });
+    plan.onJump = function () {                                   // 放手：離地 1.5 m 以內才可以
+      if (y - yMin > SAFE) return { message: "太高了，不能放手" };
+      var fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+      return { drop: true, vx: -fx * 1.2, vz: -fz * 1.2 };
+    };
+    return plan;
+  };
+  /** 翻上去：接「攀爬」動作的後半段（手搭頂端 → 撐上去 → 站起來） */
+  P.mantleSeg = function (s, y0) {
+    var cl = this.clip("climb"), spd = 1.5, start = 0.42;
+    return { clip: cl.name, speed: spd, start: start, dur: cl.dur * (1 - start) / spd, yaw: s.yaw, fade: 0.2, path: function (u, out) {
+      out.x = lerp(s.x, s.exit.x, sm(0.35, 0.9, u)); out.z = lerp(s.z, s.exit.z, sm(0.35, 0.9, u));
+      out.y = lerp(y0, s.top, sm(0, 0.6, u));
+    } };
+  };
+
+  /** 每幀：靠近可攀爬的地方時提示「按跳躍」 */
+  P.update = function () {
+    var pl = this.player, c = pl.controller, key = "";
+    if (this.ready() && pl.sm.state !== "CLIMB" && c.grounded && !(pl.interaction && pl.interaction.held)) {
+      var cb = this.nearClimbable(c), tp = !cb && this.nearTop(c);
+      if (cb) key = cb.type === "ladder" ? "按跳躍：攀上梯子" : "按跳躍：抓住繩子";
+      else if (tp) key = tp.type === "ladder" ? "按跳躍：從梯子爬下" : "按跳躍：從繩子爬下";
+      else { var pw = this.planWall(c); if (pw) key = "按跳躍：攀上岩壁"; else { var pe = this.planEdge(c); if (pe && !pe.blocked) key = "按跳躍：攀著邊緣爬下"; } }
+    }
+    if (pl.sm.state === "CLIMB") key = "climbing";
+    if (key !== this.hintKey) {
+      this.hintKey = key;
+      if (key && key !== "climbing" && this.o.hint) this.o.hint(key);
+      if (key === "climbing" && this.o.hint) this.o.hint("上／下：攀爬　跳躍：放手");
+    }
   };
 
   NS.ClimbSystem = function (o) { return new ClimbSystem(o); };

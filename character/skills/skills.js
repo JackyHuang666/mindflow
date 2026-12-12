@@ -86,10 +86,8 @@
         charge: { autoRelease: 6 },                               // 按住瞄準超過 6 秒自動施放
         cooldown: 5,
         aimAssist: { range: 5 },                                  // 電腦：游標指向的地面（最遠 5 公尺）
-        terrain: { range: 5, dist: 2.5, raise: [0.3, 1.5], lower: [0.3, 1.0], dead: 24, dragFull: 120 },
-        // range：最遠施放距離（公尺）；dist：手機沒有游標時放在鏡頭正前方幾公尺；raise／lower：隆起、凹陷的高度範圍；
-        // dead：拖曳小於幾 px 算「按一下」（整平）；dragFull：再拖多少 px 到最高／最深
-        desc: "射出碧綠測量光束，地面展開 1m×1m 網格：按一下＝整平為可建造平台；長按往上拖＝隆起（0.3～1.5 m，實體岩塊，可擋路、擋能量球）；長按往下拖＝凹陷（0.3～1 m）。最遠 5 公尺。"
+        terrain: { range: 5, dist: 2.5 },                         // range：最遠施放距離（公尺）；dist：手機直接點一下時放在鏡頭正前方幾公尺
+        desc: "切換開關：按一下進入藍圖模式。XY＝選地面方格（電腦：滑鼠；手機：從 4 號鈕往外拖曳），Z＝高度（電腦：按住左鍵上下拖、滾輪；手機：▲▼），每格 0.25 m。Z＝0 施放＝整平為可建造平台；往上＝隆起、往下＝凹陷，只要旁邊有一格連著就能一直往上／往下蓋（樓梯）。電腦右鍵、手機 ✖＝取消。最遠 5 公尺。"
       },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },

@@ -101,6 +101,7 @@
     if (s) {
       var cy = cameraYaw || 0, fx = -Math.sin(cy), fz = -Math.cos(cy), rx = -fz, rz = fx;
       c.setMoveInput(rx * s.moveX + fx * s.moveY, rz * s.moveX + fz * s.moveY, s.mag, s.sprint);
+      c.rawMove = { x: s.moveX, y: s.moveY };                // 搖桿／方向鍵原始值（攀爬時「上／下」用）
       var heavy = this.interaction.held ? this.interaction.held.weight : 0;
       c.speedScale = heavy ? c.p.carrySpeedScale * (1 - Math.min(0.3, (heavy - 1) * 0.1)) : 1;
       for (var i = 0; i < s.actions.length; i++) this.act(s.actions[i].type, s.actions[i]);
