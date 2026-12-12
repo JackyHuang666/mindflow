@@ -495,6 +495,14 @@
   .pd-sk-book:hover,.pd-sk-book:focus-visible{background:rgba(255,236,160,.22);box-shadow:0 0 0 2px rgba(255,214,102,.85),0 0 14px rgba(255,214,102,.6);outline:0}
   .pd-sk-book:active{background:rgba(255,236,160,.38)}
   .pd-sk-back{margin-bottom:10px}
+  .pd-sk-slot{position:absolute;padding:0;appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .15s}
+  .pd-sk-slot b{position:absolute;left:-6%;top:-6%;min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;border-radius:11px;font:700 13px/22px var(--fun);color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d);border:1px solid #fff3c4;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .pd-sk-slot:hover,.pd-sk-slot:focus-visible,.pd-sk-slot.on{background:rgba(255,236,160,.25);box-shadow:0 0 0 2px rgba(255,214,102,.9),0 0 14px rgba(255,214,102,.65);outline:0}
+  .pd-sk-info{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,231,166,.35);text-align:left}
+  .pd-sk-info>b{flex:none;width:28px;height:28px;border-radius:50%;font:700 15px/28px var(--fun);text-align:center;color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d)}
+  .pd-sk-info span{flex:1;color:#fff}.pd-sk-info small{color:#c9d6f5;font-size:12px}
+  .pd-sk-tip{margin:10px 0 0}
+  @media (max-width:560px){.pd-sk-slot b{left:-30%;top:-30%;min-width:18px;height:18px;border-radius:9px;font-size:11px;line-height:18px;padding:0 3px}}
   .pd-tabs button.on{background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2300;border-color:#ffe7a6}
   .pd-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
   .pd-stats div{text-align:center;padding:8px 4px;border-radius:12px;background:rgba(4,10,32,.35)}
@@ -3833,8 +3841,27 @@
   // ---- 技能樹：主圖下方 7 本書可點，點進去是該本書的技能頁（技能內容之後再規劃）----
   var SKILL_BOOKS = [125, 287, 425, 562, 705, 845, 985, 1150];   // 7 本書在主圖（1280 寬原圖）上的左右邊界
   var SKILL_BOOK_NAMES = ["身體根基", "情緒平衡", "認知成長", "心靈覺悟", "關係連結", "生活實踐", "使命傳承"];
+  // 技能空格：8 格在 skillslots.jpg（1280×1160 原圖座標）上的圓心與半徑；編號 1–4 上排、5–8 下排（左到右）
+  var SKILL_SLOTS = [[311, 500], [511, 489], [765, 493], [965, 503], [291, 761], [431, 704], [839, 701], [988, 761]], SKILL_SLOT_R = 60;
+  // 各書技能空格的名稱：SKILL_SLOT_NAMES[書號][格號]，沒填的顯示「新增技能」（之後依規劃填入）
+  var SKILL_SLOT_NAMES = {};
+  function slotName(b, n) { return (SKILL_SLOT_NAMES[b] && SKILL_SLOT_NAMES[b][n]) || "新增技能"; }
+  function renderSkillSlots(b) {
+    var sel = renderSkillTree.slot | 0, h = "";
+    SKILL_SLOTS.forEach(function (c, i) {
+      var n = i + 1, r = SKILL_SLOT_R;
+      h += '<button class="pd-sk-slot' + (sel === n ? " on" : "") + '" data-sslot="' + n + '" aria-label="技能空格 ' + n + '：' + slotName(b, n) + '" style="left:' +
+        ((c[0] - r) / 1280 * 100).toFixed(2) + "%;top:" + ((c[1] - r) / 1160 * 100).toFixed(2) + "%;width:" + (2 * r / 1280 * 100).toFixed(2) + "%;height:" + (2 * r / 1160 * 100).toFixed(2) + '%"><b>' + n + "</b></button>";
+    });
+    var info = sel ? '<div class="pd-sk-info"><b>' + sel + '</b><span>技能空格 ' + sel + '｜' + slotName(b, sel) + '</span><small>保留中，之後新增技能</small></div>'
+      : '<p class="pd-muted pd-sk-tip">點樹上的編號空格查看技能（目前 1–8 號都保留為「新增技能」）。</p>';
+    return '<div class="pd-card"><h3>' + b + '．' + SKILL_BOOK_NAMES[b - 1] + '<small>8 個技能空格</small></h3>' +
+      '<button class="pd-btn pd-sk-back" data-sbook="0">← 返回技能樹</button>' +
+      '<div class="pd-skilltree"><div class="pd-sk-wrap"><img src="scenes/skillslots.jpg" alt="' + SKILL_BOOK_NAMES[b - 1] + '技能樹" decoding="async">' + h + "</div></div>" + info + "</div>";
+  }
   function renderSkillTree(p) {
     var b = renderSkillTree.book;
+    if (b && b <= 6) return renderSkillSlots(b);   // 第 1–6 本：技能樹＋8 個技能空格
     if (b) return '<div class="pd-card"><h3>' + b + '．' + SKILL_BOOK_NAMES[b - 1] + '<small>規劃中</small></h3>' +
       '<button class="pd-btn pd-sk-back" data-sbook="0">← 返回技能樹</button>' +
       '<div class="pd-skilltree"><img src="scenes/skillbook.jpg" alt="' + SKILL_BOOK_NAMES[b - 1] + '" decoding="async"></div></div>';
@@ -4123,7 +4150,8 @@
     var t = e.target.closest("button,[data-pa]"); if (!t) return;
     var p = curP();
     if (t.id === "pd-close") return closeDrawer();
-    if (t.dataset.sbook) { renderSkillTree.book = +t.dataset.sbook; renderDrawer(); pdBody.scrollTop = 0; return; }
+    if (t.dataset.sbook) { renderSkillTree.book = +t.dataset.sbook; renderSkillTree.slot = 0; renderDrawer(); pdBody.scrollTop = 0; return; }
+    if (t.dataset.sslot) { var sn = +t.dataset.sslot; renderSkillTree.slot = renderSkillTree.slot === sn ? 0 : sn; var st = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st; return; }
     if (t.dataset.pt) { pdTab = t.dataset.pt; pdEdit = false; renderSkillTree.book = 0; renderDrawer(); pdBody.scrollTop = 0; return; }
     if (t.dataset.rs) { renderRank.scope = t.dataset.rs; return renderDrawer(); }
     if (t.dataset.rm) { renderRank.metric = t.dataset.rm; return renderDrawer(); }
