@@ -352,6 +352,7 @@
       b.el.style.display = on ? "" : "none"; b.handler.enabled = on;
       var e = skillEntry(i); b.el.querySelector(".mfc-btn-lb").textContent = e ? e.label.replace(/\s+/g, "") : "未設定";
     });
+    if (sks) sks.refresh();                                   // 火球技能鈕（CharacterSkillSystem）跟著顯示／隱藏
   }
   function renderSkills() {
     var opts = LIB.list.filter(function (x) { return x.cat === "skill" && x.file; });
@@ -434,6 +435,67 @@
   };
   CK.load();
 
+  /* ================= 技能＋特效（CharacterSkillSystem／VFXManager）＋練習靶 ================= */
+  var LOWFX = device.kind === "phone" || QS.fx === "low";       // 手機：低效能特效模式（粒子減半）
+  var vfx = NS.VFXManager ? new NS.VFXManager({ THREE: THREE, scene: scene, low: LOWFX }) : null;
+  var DUMMIES = [];
+  (function () {   // 練習靶：被火球打到會搖晃、閃光、跳出傷害數字；HP 歸零倒下，2.5 秒後站起來
+    var red = clay(0xd9534f), white = clay(0xfff4e6), wood = clay(0xa8774f);
+    [[-1.7, -4.2], [1.9, -4.7], [-3.8, -7.2]].forEach(function (p, i) {
+      var g = new THREE.Group(), body = new THREE.Group(); g.position.set(p[0], 0, p[1]); g.add(body); scene.add(g);
+      var post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.0, 12), wood); post.position.y = 0.5; body.add(post);
+      var mats = [];
+      [[0.95, 0.26, red], [1.15, 0.2, white], [1.32, 0.13, red]].forEach(function (r) { var m = r[2].clone(); mats.push(m); var t = new THREE.Mesh(new THREE.CylinderGeometry(r[1], r[1], 0.12, 20), m); t.position.y = r[0]; body.add(t); });
+      var hm = white.clone(); mats.push(hm); var head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), hm); head.position.y = 1.52; body.add(head);
+      var base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.08, 18), wood); base.position.y = 0.04; g.add(base);
+      g.traverse(function (o) { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+      var t = { id: "dummy" + i, x: p[0], z: p[1], r: 0.27, h: 1.65, hp: 100, g: g, body: body, mats: mats, wob: 0, wv: 0, ax: new THREE.Vector3(1, 0, 0), flash: 0, down: false, downT: 0, fall: 0 };
+      t.hit = function (dmg, pos, dir) {
+        if (t.down) return;
+        t.hp -= dmg; t.flash = 1; t.wv += 5 + dmg * 0.25; t.ax.set(dir.z, 0, -dir.x).normalize();
+        popNum(new THREE.Vector3(t.x, 1.9, t.z), "-" + dmg, t.hp <= 0);
+        if (t.hp <= 0) { t.down = true; t.downT = 2.5; t.hp = 0; }
+      };
+      inter.obstacles.push({ x: p[0], z: p[1], r: 0.3 });
+      DUMMIES.push(t);
+    });
+  })();
+  var nums = [];
+  function popNum(pos, text, big) {
+    var e = d.createElement("div"); e.className = "fx-num" + (big ? " big" : ""); e.textContent = big ? text + "  擊倒！" : text; stage.appendChild(e);
+    nums.push({ el: e, pos: pos.clone(), t: 0 });
+  }
+  (function () { var st = d.createElement("style"); st.textContent = ".fx-num{position:absolute;left:0;top:0;z-index:20;pointer-events:none;font:800 22px/1 system-ui,sans-serif;color:#fff3c4;-webkit-text-stroke:1px #a33a00;text-shadow:0 2px 6px rgba(120,30,0,.6);white-space:nowrap;will-change:transform,opacity}.fx-num.big{font-size:26px;color:#ffd36b}"; d.head.appendChild(st); })();
+  function updateFx(dt) {
+    DUMMIES.forEach(function (t) {
+      t.wv += (-t.wob * 60 - t.wv * 6) * dt; t.wob += t.wv * dt;          // 彈簧搖晃
+      if (t.down) { t.fall = Math.min(1, t.fall + dt * 3); t.downT -= dt; if (t.downT <= 0) { t.down = false; t.hp = 100; } }
+      else t.fall = Math.max(0, t.fall - dt * 2.5);
+      t.body.quaternion.setFromAxisAngle(t.ax, Math.max(-0.6, Math.min(0.6, t.wob * 0.08)) + t.fall * 1.45);
+      if (t.flash > 0) { t.flash = Math.max(0, t.flash - dt * 4); t.mats.forEach(function (m) { m.emissive.setRGB(t.flash * 1.2, t.flash * 0.45, 0); }); }
+    });
+    if (!nums.length) return;
+    var v = new THREE.Vector3(), W = canvas.clientWidth, H = canvas.clientHeight;
+    for (var i = nums.length - 1; i >= 0; i--) {
+      var n = nums[i]; n.t += dt;
+      v.copy(n.pos); v.y += n.t * 0.9; v.project(camera);
+      n.el.style.transform = "translate(" + ((v.x * 0.5 + 0.5) * W).toFixed(1) + "px," + ((-v.y * 0.5 + 0.5) * H).toFixed(1) + "px) translate(-50%,-50%) scale(" + (1 + Math.max(0, 0.3 - n.t) * 1.5).toFixed(2) + ")";
+      n.el.style.opacity = String(Math.max(0, 1 - Math.max(0, n.t - 0.6) / 0.5));
+      if (n.t > 1.1) { n.el.remove(); nums.splice(i, 1); }
+    }
+  }
+  function loadClip(id) {   // 技能動作：動作庫的 Mixamo 動作 → 這個角色的骨架（和動作預覽共用快取）
+    var e = LIB.list.filter(function (x) { return x.id === id && x.file; })[0];
+    if (!e) return Promise.reject(new Error("動作庫沒有 " + id));
+    return srcOf(e).then(function (src) { var r = baked(e, src), nm = "mx_" + e.id; player.lib.clips[nm] = r.clip; return { name: nm, duration: r.info.duration }; });
+  }
+  var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
+    THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: ["fire_charge_ball"],
+    loadClip: loadClip, enabled: hasSkills, camYaw: function () { return cam.yaw; }, slot: 9,
+    targets: function () { return DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: 13.5
+  }) : null;
+  if (sks) sks.refresh();
+
   /* ================= 主迴圈 ================= */
   var fpsCap = 0, last = performance.now(), acc = 0, frames = 0, fpsShown = 0, fpsT = 0, prevUI = null, dbgT = 0;
   function frame(now) {
@@ -448,6 +510,7 @@
     cam.yaw -= s.cameraDelta * 0.006;
     var C = player.controller, wasAir = !C.grounded;
     player.update(dt, cam.yaw, s);
+    if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、火球飛行、冷卻）
 
     // 自動驗收偵測
     if (s.joystickActive && s.mag > 0.3) { CK.tick("mtJoy"); if (Math.abs(s.moveX) > 0.35 && Math.abs(s.moveY) > 0.35) CK.tick("mtDiag"); if (CK.flag.cancelled) CK.tick("mtRecover"); }
@@ -483,9 +546,14 @@
         "\n目標     " + (inter.target ? inter.target.name : "—") +
         "\n觸控點   " + input.mt.owners.size + "  " + input.mt.snapshot().map(function (o) { return o.name + "#" + o.id; }).join(" ") +
         "\n最多同時 " + input.mt.stats.maxSimultaneous + " 指；中斷 " + input.mt.stats.cancels + " 次" +
-        "\n裝置     " + device.kind + (input.touchUI ? "・觸控介面" : "・鍵盤滑鼠") + "  " + w.innerWidth + "×" + w.innerHeight;
+        "\n裝置     " + device.kind + (input.touchUI ? "・觸控介面" : "・鍵盤滑鼠") + "  " + w.innerWidth + "×" + w.innerHeight +
+        (sks ? "\n技能     " + sks.status() : "") +
+        (vfx ? (function (v) { return "\n特效     粒子 " + v.particles + "/" + v.max + "  光球 " + v.orbs + "  圓環 " + v.rings + (v.low ? "（低效能）" : ""); })(vfx.stats()) : "") +
+        "\n繪製     " + renderer.info.render.calls + " 次  幾何 " + renderer.info.memory.geometries + "  貼圖 " + renderer.info.memory.textures;
     }
     updateCamera(dt);
+    if (vfx) vfx.update(dt, camera, renderer);                 // 特效（同一個主迴圈，不另開迴圈）
+    updateFx(dt);
     renderer.render(scene, camera);
   }
   CK.tick("idle");
@@ -493,5 +561,5 @@
   w.requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  w.__lab = { player: player, input: input, inter: inter, CK: CK, cam: cam, THREE: THREE, renderer: renderer };
+  w.__lab = { player: player, input: input, inter: inter, CK: CK, cam: cam, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES };
 })(window);

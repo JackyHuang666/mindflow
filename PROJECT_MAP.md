@@ -27,9 +27,10 @@
 | 目錄 | 內容 | 入口 |
 |---|---|---|
 | `character/` | **共用 3D 角色系統 MFChar**（所有遊戲共用）：角色模型、Mixamo 動作庫、左手搖桿／右手技能、表情貼片、道具、斗篷 | `lab.html`（角色練習場）、`studio.html`、`test.html`、`cloak-test.html` |
-| `character/js/` | 各模組原始碼（core、InputManager、MultiTouchManager、VirtualJoystick、MobileActionController、ControlSettings、SkillCaster、SkillKeyboard、CharacterController、CharacterStateMachine、CharacterAnimationManager、AnimationLibrary、MixamoClip、ClayCharacterFactory、GLBCharacterLoader、FaceDecal、Props、Cloak、CharacterSystem、lab） | — |
+| `character/js/` | 各模組原始碼（core、InputManager、MultiTouchManager、VirtualJoystick、MobileActionController、ControlSettings、SkillCaster、SkillKeyboard、CharacterSkillSystem（技能狀態＋火球，目前只在練習場）、VFXManager（技能特效）、CharacterController、CharacterStateMachine、CharacterAnimationManager、AnimationLibrary、MixamoClip、ClayCharacterFactory、GLBCharacterLoader、FaceDecal、Props、Cloak、CharacterSystem、lab） | — |
 | `character/mindflow-character.js` | 上述模組的**合併版**（遊戲頁實際載入的檔案） | — |
 | `character/models/` | Tripo 生成角色（`boy`／`girl`／`earth_boy`／`earth_girl` 的 `.gltf.json`＋臉部／斗篷資料）；`models.js` 為造型清單 | — |
+| `character/skills/` | `skills.js` 技能設定檔（五元素、技能名稱、動作、特效、冷卻、威力） | — |
 | `character/anims/` | `library.js` 動作庫清單；`mixamo/` 82 個 Mixamo 動作 | — |
 | `character/tools/` | Python 模型修補工具（`neckfix.py` 權重／貼圖補色、`face_export.py`、`fix_neck.py`、`gltfmesh.py`） | 離線使用 |
 | `world/` | **3D 學院全景**（MFWorld，free-roam） | `world/index.html?map=academy-hub&char=…&embed=1&q=…`（`?perf=1` 效能面板） |

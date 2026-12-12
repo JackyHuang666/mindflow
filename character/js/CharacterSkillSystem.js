@@ -1,0 +1,318 @@
+/*!
+ * CharacterSkillSystem — 角色技能動作＋特效（第一階段：火焰蓄力 → 火球發射 → 碰撞爆炸 → 特效消失）
+ *
+ *   var sks = new MFChar.CharacterSkillSystem({
+ *     THREE, scene, player, input, vfx,                    // vfx = new MFChar.VFXManager(...)
+ *     config: window.MFCHAR_SKILLS, skills: ["fire_charge_ball"],
+ *     loadClip: function (animId) { return Promise<{ name, duration }> },   // 由遊戲提供（動作庫 Mixamo → 本角色 rig）
+ *     enabled: function () { return 這個造型可以用技能; },
+ *     camYaw: function () { return 鏡頭 yaw; },
+ *     targets: function () { return [{ x, z, r, h, hit(dmg, pos, dir) }] },  // 可被擊中的目標
+ *     obstacles: [...],                                     // 和角色共用的障礙物（{x,z,r,h?}），火球撞到會爆炸
+ *     bounds: 13.5, slot: 7
+ *   });
+ *   每幀（遊戲原本的主迴圈）：sks.update(dt)   ← 不另外開 requestAnimationFrame
+ *
+ * 角色動作狀態：IDLE 待機 → CHARGING 蓄力 → CASTING 施展 → RECOVERY 動作恢復 → IDLE
+ * 技能效果狀態：ACTIVE 生效（火球飛行中）→ COOLDOWN 冷卻 → 可再施放
+ *
+ * 和移動動畫不衝突的規則：只有角色停著（狀態機 IDLE、沒拿東西）才能開始；蓄力／施展中一移動、跳躍或被別的動作取代，
+ *   就立刻取消（光球消散），動作交回原本的移動系統。動畫一律走角色既有的 AnimationMixer（player.anim.play 的 crossFade）。
+ *
+ * 操作：手機＝獨立的技能鈕（點一下＝小火球；長按蓄力、放開發射；拖曳瞄準方向；拖回按鈕上＝取消）。
+ *       電腦＝按住設定檔的 key（預設 F）蓄力，放開發射。
+ */
+(function (w) {
+  "use strict";
+  var NS = w.MFChar;
+  var S = { IDLE: "IDLE", CHARGING: "CHARGING", CASTING: "CASTING", RECOVERY: "RECOVERY" };
+
+  var CSS = ".mfc-btn.sk-chg{box-shadow:0 0 0 3px rgba(255,150,60,.95),0 0 calc(6px + 22px*var(--chg,0)) rgba(255,110,30,.95)!important;transform:scale(calc(1 + .08*var(--chg,0)))}" +
+    ".mfc-btn.sk-full{animation:skFull .5s ease-in-out infinite alternate}" +
+    "@keyframes skFull{from{filter:brightness(1)}to{filter:brightness(1.35)}}" +
+    ".mfc-skbar{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(220px,50vw);height:10px;border-radius:6px;background:rgba(20,20,30,.45);" +
+    "box-shadow:0 0 0 2px rgba(255,255,255,.6);overflow:hidden;pointer-events:none;z-index:30;display:none}.mfc-skbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd36b,#ff5a1a)}" +
+    ".mfc-skbar b{position:absolute;left:0;right:0;top:-22px;text-align:center;font:700 13px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}";
+
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function now() { return w.performance.now() / 1000; }
+
+  function CharacterSkillSystem(o) {
+    var THREE = this.THREE = o.THREE;
+    this.o = o; this.player = o.player; this.vfx = o.vfx; this.act = o.input.actions;
+    this.cfg = o.config || w.MFCHAR_SKILLS || { skills: [], elements: {} };
+    var ids = o.skills || [];
+    this.list = this.cfg.skills.filter(function (s) { return s.ready && ids.indexOf(s.id) >= 0; });
+    this.state = S.IDLE; this.sk = null; this.t = 0; this.chg = 0;
+    this.cdEnd = {}; this.projectiles = [];
+    this.tip = new THREE.Vector3(); this.tmp = new THREE.Vector3(); this.tmp2 = new THREE.Vector3();
+    this.log = [];                                            // 最近的事件（測試、除錯用）
+    var self = this;
+    if (!w.document.getElementById("mfc-sk-css")) { var st = w.document.createElement("style"); st.id = "mfc-sk-css"; st.textContent = CSS; w.document.head.appendChild(st); }
+    this.bar = w.document.createElement("div"); this.bar.className = "mfc-skbar"; this.bar.innerHTML = "<b></b><i></i>"; w.document.body.appendChild(this.bar);
+    // 獨立技能鈕（不取代原本的搖桿、跳躍、抓取與技能 1～6）
+    this.list.forEach(function (sk, k) {
+      self.act.addButton({ id: "sk_" + sk.id, label: sk.short || sk.label, icon: sk.icon || "✨", mode: "aim", slot: (o.slot || 7) + k });
+    });
+    this.act.on("press", function (id) { var sk = self.byBtn(id); if (sk) self.begin(sk); });
+    this.act.on("aim", function (r) {
+      if (!self.byBtn(r.id)) return;
+      if (r.aim && self.state === S.CHARGING) self.aimTo = self.aimYaw(r.aim);
+      // 共用的 SkillCaster 也會收到這顆鈕的瞄準事件並直接轉身（會觸發原地轉身動作、打斷蓄力）：方向改由技能系統平滑控制
+      if (self.state !== S.IDLE) { var C = self.player.controller; C.faceOverride = C.yaw; C.targetYaw = C.yaw; }
+    });
+    this.act.on("release", function (r) {
+      var sk = self.byBtn(r.id); if (!sk || self.sk !== sk) return;
+      if (r.cancelled || r.aimCancel) { self.cancel("已取消"); return; }
+      if (r.aim) self.aimTo = self.aimYaw(r.aim);
+      self.release();
+    });
+    this.keyDown = function (e) {
+      if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
+      var sk = self.list.filter(function (s) { return s.key === e.code; })[0]; if (!sk) return;
+      e.preventDefault(); self.begin(sk);
+    };
+    this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code; })[0]; if (sk && self.sk === sk) self.release(); };
+    w.addEventListener("keydown", this.keyDown); w.addEventListener("keyup", this.keyUp);
+    this.refresh();
+  }
+  var P = CharacterSkillSystem.prototype;
+  P.S = S;
+  P.byBtn = function (id) { var m = /^sk_(.+)$/.exec(id || ""); return m ? this.list.filter(function (s) { return s.id === m[1]; })[0] : null; };
+  P.btn = function (sk) { return this.act.buttons["sk_" + sk.id]; };
+  P.note = function (t) { this.log.push({ t: +now().toFixed(2), e: t }); if (this.log.length > 40) this.log.shift(); };
+  P.aimYaw = function (aim) {   // 和 SkillCaster 同一套換算：螢幕拖曳方向 → 世界方向
+    var cy = this.o.camYaw ? this.o.camYaw() : 0, fx = -Math.sin(cy), fz = -Math.cos(cy), rx = -fz, rz = fx, mx = aim.dx, my = -aim.dy;
+    return Math.atan2(rx * mx + fx * my, rz * mx + fz * my);
+  };
+  /** 換角色時呼叫：沒有技能的造型隱藏按鈕 */
+  P.refresh = function () {
+    var on = !this.o.enabled || this.o.enabled(), self = this;
+    if (!on && this.state !== S.IDLE) this.cancel();
+    this.list.forEach(function (sk) { var b = self.btn(sk); if (b) { b.el.style.display = on ? "" : "none"; b.handler.enabled = on; } });
+    this.tipObj = null;
+  };
+  P.say = function (sk, text, kind) {
+    this.act.bubble("sk_" + sk.id, text, kind);
+    if (kind === "no") { this.act.shake("sk_" + sk.id); this.act.vibrate([12, 40, 12]); }
+  };
+
+  /* ---------- 施放流程 ---------- */
+  P.reason = function (sk) {
+    var pl = this.player, it = pl.interaction;
+    if (this.o.enabled && !this.o.enabled()) return "這個造型沒有技能";
+    if (this.state !== S.IDLE) return "上一招還沒結束";
+    var left = (this.cdEnd[sk.id] || 0) - now(); if (left > 0) return "冷卻中，還要 " + Math.ceil(left) + " 秒";
+    if (it && (it.held || it.pending)) return "先放下手上的物品";
+    var st = pl.sm && pl.sm.state; if (st && st !== "IDLE") return st === "JUMP" ? "落地後才能施放" : "先停下來再施放技能";
+    return null;
+  };
+  P.begin = function (sk) {
+    var why = this.reason(sk);
+    if (why) { this.say(sk, why, "no"); return false; }
+    var self = this, el = this.cfg.elements[sk.element] || {};
+    this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
+    this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
+    this.player.sm.locoClip = "idle";
+    this.orb = this.vfx.orb({ color: sk.vfx.core, glow: sk.vfx.glow, r: 0.02 });
+    this.note("CHARGING");
+    this.anim(sk.anim.charge, false).then(function (c) { if (self.state === S.CHARGING && self.sk === sk) self.clipName = c && c.name; });
+    this.o.loadClip(sk.anim.cast).then(function (c) { self.castClip = c; }, function () {});   // 預先載入施展動作
+    var b = this.btn(sk); if (b) b.el.classList.add("sk-chg");
+    this.bar.style.display = "block"; this.bar.querySelector("b").textContent = (el.zh || "") + "・蓄力中";
+    return true;
+  };
+  P.anim = function (id, once) {
+    var pl = this.player, rig = pl.rig;
+    return this.o.loadClip(id).then(function (c) {
+      if (pl.rig !== rig || !c) return null;
+      if (pl.sm.state !== "IDLE") return null;
+      pl.anim.play(c.name, { fade: 0.2, once: !!once, restart: true });
+      return c;
+    }, function (e) { console.error(e); return null; });
+  };
+  P.release = function () {
+    if (this.state !== S.CHARGING) return;
+    var sk = this.sk, self = this;
+    if (this.t < sk.charge.min) this.chg = 0;                   // 點一下＝最小火球
+    this.state = S.CASTING; this.t = 0; this.launched = false; this.note("CASTING chg=" + this.chg.toFixed(2));
+    var b = this.btn(sk); if (b) b.el.classList.remove("sk-chg", "sk-full"), b.el.style.removeProperty("--chg");
+    this.bar.style.display = "none";
+    this.anim(sk.anim.cast, true).then(function (c) {
+      if (self.state !== S.CASTING || self.sk !== sk) return;
+      self.clipName = c && c.name; self.castDur = c ? c.duration : 0.9;
+    });
+    this.castDur = this.castClip ? this.castClip.duration : 0.9;
+  };
+  P.cancel = function (msg) {
+    var sk = this.sk;
+    if (this.orb) {
+      if (sk) this.vfx.burst({ pos: this.orb.obj.position, count: sk.vfx.fizzle.count, speed: [0.4, 1.4], life: [0.25, 0.5], size: [0.1, 0.02], color: sk.vfx.fizzle.color, up: 0.6, drag: 2 });
+      this.orb.release(); this.orb = null;
+    }
+    if (sk) { var b = this.btn(sk); if (b) { b.el.classList.remove("sk-chg", "sk-full"); b.el.style.removeProperty("--chg"); } if (msg) this.say(sk, msg, "no"); }
+    this.bar.style.display = "none";
+    var pl = this.player;
+    if (this.clipName && pl.anim.cur === this.clipName && pl.sm.state === "IDLE") { pl.anim.play("idle", { fade: 0.3 }); pl.sm.locoClip = null; }
+    this.note("CANCEL " + (msg || ""));
+    this.state = S.IDLE; this.sk = null; this.clipName = null;
+  };
+  P.finish = function () {
+    var pl = this.player;
+    if (this.clipName && pl.anim.cur === this.clipName && pl.sm.state === "IDLE") { pl.anim.play("idle", { fade: 0.35 }); pl.sm.locoClip = null; }
+    this.note("IDLE");
+    this.state = S.IDLE; this.sk = null; this.clipName = null;
+  };
+
+  /** 技能進行中由技能系統自己轉向（平滑轉到瞄準方向），並讓控制器的目標方向＝目前方向，狀態機就不會插入轉身動作 */
+  P.holdYaw = function (dt) {
+    var C = this.player.controller;
+    if (dt && this.aimTo != null) C.yaw = NS.math.dampAngle(C.yaw, this.aimTo, 14, dt);
+    C.targetYaw = C.yaw; C.faceOverride = C.yaw;
+  };
+  /** 發射點：法杖頂端（導師造型），沒有法杖就用右手 */
+  P.tipPos = function (out) {
+    var rig = this.player.rig, staff = rig && rig.props && rig.props.staff;
+    if (staff && staff.visible !== false) {
+      if (this.tipObj !== staff) {                               // 第一次：算出法杖最高點（法杖本地座標）
+        var top = 0;
+        staff.traverse(function (m) { if (!m.isMesh || !m.geometry) return; m.geometry.computeBoundingBox(); top = Math.max(top, m.position.y + m.geometry.boundingBox.max.y * m.scale.y); });
+        this.tipObj = staff; this.tipY = top + 0.06;
+      }
+      return staff.localToWorld(out.set(0, this.tipY, 0));
+    }
+    var hand = rig && rig.bones && rig.bones.RightHand;
+    if (hand) return hand.getWorldPosition(out);
+    var c = this.player.controller.pos; return out.set(c.x, c.y + 1.2, c.z);
+  };
+
+  P.launch = function () {
+    var sk = this.sk, pr = sk.projectile, k = this.chg, C = this.player.controller, THREE = this.THREE;
+    var start = this.tipPos(new THREE.Vector3()), yaw = C.yaw;
+    var fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    // 法杖在身體右側：朝「角色正前方 6 公尺」那一點發射，火球會回到瞄準線上，不會一直偏右
+    var dir = new THREE.Vector3(C.pos.x + fwd.x * 6 - start.x, 0, C.pos.z + fwd.z * 6 - start.z).normalize();
+    start.addScaledVector(dir, 0.25);
+    var p = { sk: sk, pos: start, dir: dir, speed: lerp(pr.speed[0], pr.speed[1], k), r: lerp(pr.radius[0], pr.radius[1], k),
+      power: Math.round(lerp(sk.power.min, sk.power.max, k)), splash: lerp(pr.splash[0], pr.splash[1], k), dist: 0, k: k, t: 0, trailAcc: 0 };
+    p.orb = this.orb || this.vfx.orb({ color: sk.vfx.core, glow: sk.vfx.glow });
+    this.orb = null;
+    this.projectiles.push(p);
+    this.cdEnd[sk.id] = now() + sk.cooldown; this.cdLen = sk.cooldown;
+    this.say(sk, sk.short + (k >= 0.99 ? "（滿蓄力）" : k > 0.05 ? "（蓄力 " + Math.round(k * 100) + "%）" : ""), "ok");
+    this.vfx.burst({ pos: start, count: 10, speed: [1, 2.5], life: [0.15, 0.3], size: [0.12, 0.02], color: sk.vfx.trail.color, dir: dir, spread: 0.6 });
+    this.note("ACTIVE power=" + p.power);
+  };
+  P.explode = function (p, why, hitT) {
+    var sk = p.sk, v = sk.vfx.explode, pos = p.pos, self = this, THREE = this.THREE;
+    var scale = 0.7 + p.k * 0.6;
+    this.vfx.flash({ pos: pos, color: v.flash, r0: p.r, r1: p.r * 4.2 * scale, dur: 0.3 });
+    this.vfx.burst({ pos: pos, count: Math.round(v.count * scale), speed: [1.2, 4.2 * scale], life: [0.35, 0.8], size: [0.22 * scale, 0.03], color: v.color, up: 1, drag: 2.4, gravity: 2.5, jitter: 0.05 });
+    this.vfx.burst({ pos: pos, count: 12, speed: [0.3, 1], life: [0.6, 1.1], size: [0.3 * scale, 0.5 * scale], color: [0xff8a3a, 0x6a5a54], up: 0.8, drag: 1.5, alpha: 0.45 });   // 熱氣＋煙
+    var g = pos.clone(); g.y = 0.03;
+    this.vfx.shockwave({ pos: g, color: v.ring, r0: 0.15, r1: p.splash * 1.6, dur: 0.45, opacity: 0.85 });
+    if (pos.y > 0.4) this.vfx.shockwave({ pos: pos.clone(), color: v.flash, r0: 0.1, r1: p.splash, dur: 0.3, opacity: 0.6, flat: false, faceCam: true });
+    // 範圍傷害：爆炸半徑內的目標都會被擊中（同一目標只算一次）
+    var hits = 0, tg = this.o.targets ? this.o.targets() : [];
+    tg.forEach(function (t) {
+      var dx = t.x - pos.x, dz = t.z - pos.z, d = Math.hypot(dx, dz);
+      if (t === hitT || (d < t.r + p.splash && pos.y < (t.h || 2) + p.splash)) {
+        var fall = t === hitT ? 1 : Math.max(0.4, 1 - d / (t.r + p.splash));
+        var dir = d > 0.001 ? new THREE.Vector3(dx / d, 0, dz / d) : p.dir.clone();
+        if (t.hit) t.hit(Math.max(1, Math.round(p.power * fall)), pos, dir);
+        hits++;
+      }
+    });
+    this.note("EXPLODE " + why + " hits=" + hits);
+    p.orb.release(); p.dead = true;
+    if (self.o.onExplode) self.o.onExplode(p, why, hits);
+  };
+
+  /* ---------- 每幀 ---------- */
+  P.update = function (dt) {
+    var pl = this.player, sk = this.sk, i;
+    if (this.state !== S.IDLE) this.holdYaw(dt);
+    // 蓄力
+    if (this.state === S.CHARGING) {
+      this.t += dt;
+      if (pl.sm.state !== "IDLE" || (pl.interaction && (pl.interaction.held || pl.interaction.pending))) { this.cancel("移動中斷了蓄力"); }
+      else if (this.clipName && pl.anim.cur !== this.clipName) { this.cancel("被其他動作打斷"); }
+      else {
+        this.chg = Math.min(1, Math.max(0, (this.t - sk.charge.min * 0.5) / (sk.charge.full - sk.charge.min * 0.5)));
+        var tp = this.tipPos(this.tip), k = this.chg, pulse = 1 + Math.sin(this.t * (k >= 1 ? 18 : 9)) * (k >= 1 ? 0.12 : 0.05);
+        this.orb.set(tp, lerp(0.05, sk.projectile.radius[1], k) * pulse, 0.6 + 0.4 * k);
+        this._acc = (this._acc || 0) + dt * sk.vfx.charge.rate * (0.5 + k);
+        while (this._acc >= 1) { this._acc -= 1; this.vfx.converge({ to: tp, count: 1, radius: 0.5 + 0.3 * k, life: [0.3, 0.5], size: [0.09, 0.02], color: sk.vfx.charge.color }); }
+        var b = this.btn(sk); if (b) { b.el.style.setProperty("--chg", k.toFixed(2)); b.el.classList.toggle("sk-full", k >= 1); }
+        this.bar.querySelector("i").style.width = Math.round(k * 100) + "%";
+        this.bar.querySelector("b").textContent = k >= 1 ? "🔥 蓄滿！放開發射" : "🔥 蓄力 " + Math.round(k * 100) + "%";
+        if (this.t > sk.charge.autoRelease) this.release();
+      }
+    } else if (this.state === S.CASTING) {
+      this.t += dt;
+      if (!this.launched) {
+        if (pl.sm.state !== "IDLE") { this.cancel("移動中斷了施展"); }
+        else {
+          this.orb.set(this.tipPos(this.tip), lerp(0.05, sk.projectile.radius[1], this.chg), 1);
+          if (this.t >= this.castDur * sk.anim.releaseAt) { this.launch(); this.launched = true; this.state = S.RECOVERY; this.note("RECOVERY"); }
+        }
+      }
+    } else if (this.state === S.RECOVERY) {
+      this.t += dt;
+      if (pl.sm.state !== "IDLE" || this.t >= this.castDur || (this.clipName && pl.anim.cur !== this.clipName)) this.finish();
+    }
+    // 火球飛行（ACTIVE）：和角色動作分開，角色可以先動
+    for (i = this.projectiles.length - 1; i >= 0; i--) {
+      var p = this.projectiles[i]; if (p.dead) { this.projectiles.splice(i, 1); continue; }
+      this.stepProjectile(p, dt);
+      if (p.dead) this.projectiles.splice(i, 1);
+    }
+    // 冷卻遮罩
+    var self = this, t = now();
+    this.list.forEach(function (s) {
+      var left = (self.cdEnd[s.id] || 0) - t;
+      self.act.setCooldown("sk_" + s.id, left > 0 ? left / s.cooldown : 0, left > 0 ? Math.ceil(left) : 0);
+      var held = pl.interaction && (pl.interaction.held || pl.interaction.pending);
+      self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state !== "IDLE")));
+    });
+  };
+  P.stepProjectile = function (p, dt) {
+    var sk = p.sk, pr = sk.projectile, step = p.speed * dt, sub = Math.max(1, Math.ceil(step / Math.max(0.08, p.r)));   // 分段檢查，快速移動也不會穿過目標
+    var tg = this.o.targets ? this.o.targets() : [], obs = this.o.obstacles || [], bounds = this.o.bounds || 13.5;
+    for (var s = 0; s < sub; s++) {
+      var d = step / sub;
+      p.pos.addScaledVector(p.dir, d); p.dist += d;
+      p.pos.y += (pr.height - p.pos.y) * Math.min(1, dt / sub * 3);   // 慢慢對準目標的高度
+      for (var j = 0; j < tg.length; j++) {
+        var t = tg[j]; if (t.down) continue;
+        if (Math.hypot(t.x - p.pos.x, t.z - p.pos.z) < t.r + p.r && p.pos.y < (t.h || 2) + p.r) { this.explode(p, "target", t); return; }
+      }
+      for (var k = 0; k < obs.length; k++) {
+        var ob = obs[k]; if (ob.skill === false) continue;
+        if (Math.hypot(ob.x - p.pos.x, ob.z - p.pos.z) < ob.r + p.r * 0.7 && (ob.h == null || p.pos.y < ob.h + p.r)) { this.explode(p, "obstacle"); return; }
+      }
+      if (p.pos.y < p.r * 0.5) { this.explode(p, "ground"); return; }
+      if (p.dist > pr.range || Math.hypot(p.pos.x, p.pos.z) > bounds) { this.explode(p, "range"); return; }
+    }
+    p.t += dt;
+    var wob = 1 + Math.sin(p.t * 30) * 0.08;
+    p.orb.set(p.pos, p.r * wob, 1);
+    p.trailAcc += dt * sk.vfx.trail.rate * (0.6 + p.k * 0.8);
+    var n = Math.floor(p.trailAcc); p.trailAcc -= n;
+    if (n) this.vfx.burst({ pos: p.pos, count: n, speed: [0.2, 0.8], life: [0.25, 0.5], size: [sk.vfx.trail.size[0] * (0.8 + p.k), sk.vfx.trail.size[1]], color: sk.vfx.trail.color, up: 0.5, drag: 3, jitter: p.r * 0.6 });
+  };
+  /** 狀態文字（除錯面板） */
+  P.status = function () {
+    var t = now(), self = this, s = this.state + (this.state === S.CHARGING ? " " + Math.round(this.chg * 100) + "%" : "");
+    if (this.projectiles.length) s += "｜ACTIVE ×" + this.projectiles.length;
+    this.list.forEach(function (k) { var l = (self.cdEnd[k.id] || 0) - t; if (l > 0) s += "｜COOLDOWN " + l.toFixed(1) + "s"; });
+    return s;
+  };
+  P.dispose = function () {
+    this.cancel(); this.projectiles.forEach(function (p) { p.orb.release(); }); this.projectiles = [];
+    w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp);
+    if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);
+  };
+
+  NS.CharacterSkillSystem = CharacterSkillSystem;
+})(window);
