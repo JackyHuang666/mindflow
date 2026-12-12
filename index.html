@@ -498,9 +498,15 @@
   .pd-tabs button{flex:1;appearance:none;-webkit-appearance:none;font:400 15px/1 var(--round);color:#dbe7ff;padding:10px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer}
   .pd-skilltree{text-align:center}.pd-skilltree img{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;border-radius:14px;background:#fff}
   .pd-sk-wrap{position:relative;max-width:520px;margin:0 auto}
-  .pd-sk-book{position:absolute;top:80.7%;height:15.4%;padding:0;appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .15s}
-  .pd-sk-book:hover,.pd-sk-book:focus-visible{background:rgba(255,236,160,.22);box-shadow:0 0 0 2px rgba(255,214,102,.85),0 0 14px rgba(255,214,102,.6);outline:0}
-  .pd-sk-book:active{background:rgba(255,236,160,.38)}
+  .pd-sk-bk{position:absolute;z-index:2;padding:0;margin:0;appearance:none;-webkit-appearance:none;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .28s cubic-bezier(.3,1.5,.5,1),filter .28s}
+  .pd-skilltree .pd-sk-bk img{display:block;width:100%;height:100%;pointer-events:none;border-radius:0;background:none;max-width:none}
+  .pd-sk-bk:hover:not(.on),.pd-sk-bk:focus-visible:not(.on){transform:translateY(-3%);outline:0}
+  .pd-sk-bk.on{z-index:3;transform:translateY(-9%);filter:drop-shadow(0 7px 5px rgba(20,30,60,.38)) drop-shadow(0 0 5px rgba(255,214,102,.95))}
+  .pd-sk-sp{position:absolute;left:0;top:0;width:100%;z-index:1;background:#fff;border-radius:14px 14px 0 0;overflow:hidden;animation:pdSkIn .25s ease-out}
+  .pd-skilltree .pd-sk-sp>img{display:block;width:100%;height:100%;max-width:none;border-radius:0;object-fit:cover}
+  .pd-sk-slot{animation:pdSkIn .25s ease-out both}
+  @keyframes pdSkIn{from{opacity:0}to{opacity:1}}
+  .pd-sk-hint{margin:8px 0 0;font-size:13px}
   .pd-sk-back{margin-bottom:10px}
   .pd-sk-slot{position:absolute;padding:0;appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .15s}
   .pd-sk-slot b{position:absolute;left:-6%;top:-6%;min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;border-radius:11px;font:700 13px/22px var(--fun);color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d);border:1px solid #fff3c4;box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -3859,28 +3865,30 @@
     if (!a) return "示範角色・到「設定 → 遊戲授權中心」登入，就能切換成學員或講師的角色";
     return roleLabel(a).replace(/^L\d｜/, "") + (p.cls ? "・" + esc(p.cls) : "");
   }
-  // ---- 技能樹：主圖下方 7 本書可點，點進去是該本書的技能頁（技能內容之後再規劃）----
-  var SKILL_BOOKS = [125, 287, 425, 562, 705, 845, 985, 1150];   // 7 本書在主圖（1280 寬原圖）上的左右邊界
+  // ---- 技能樹（單一畫面）：點下方的書，那本書會稍微升高，上方的樹直接換成這本書的技能（不換頁）----
+  //   第 1–6 本：樹上 8 個編號技能空格；第 7 本「使命傳承」：樹的區域換成人物＋五屬性圓球（玩家特殊技能）
+  //   座標都是主圖 skilltree 原圖（1280×1707）的像素；書本圖片 scenes/books/bookN.png 由主圖切出（透明背景）
+  var SKILL_BOOK_RECTS = [[98, 1364, 201, 288], [295, 1364, 129, 290], [420, 1368, 140, 270], [556, 1366, 146, 266], [698, 1368, 149, 262], [843, 1366, 144, 276], [983, 1372, 137, 282]];
   var SKILL_BOOK_NAMES = ["身體根基", "情緒平衡", "認知成長", "心靈覺悟", "關係連結", "生活實踐", "使命傳承"];
-  // 技能空格：8 格在 skillslots.jpg（1280×1160 原圖座標）上的圓心與半徑；編號 1–4 上排、5–8 下排（左到右）
+  var SK_W = 1280, SK_H = 1707, SK_TREE = 0.807;   // 樹的區域＝畫面上方 80.7%（書本以上）
+  // 技能空格：8 格圓心與半徑（主圖座標）；編號 1–4 上排、5–8 下排（左到右）
   var SKILL_SLOTS = [[311, 500], [511, 489], [765, 493], [965, 503], [291, 761], [431, 704], [839, 701], [988, 761]], SKILL_SLOT_R = 60;
   // 各書技能空格的名稱：SKILL_SLOT_NAMES[書號][格號]，沒填的顯示「新增技能」（之後依規劃填入）
   var SKILL_SLOT_NAMES = {};
   function slotName(b, n) { return (SKILL_SLOT_NAMES[b] && SKILL_SLOT_NAMES[b][n]) || "新增技能"; }
-  function renderSkillSlots(b) {
+  function pct(v, t) { return (v / t * 100).toFixed(2) + "%"; }
+  function skillSlotsHTML(b) {
     var sel = renderSkillTree.slot | 0, h = "";
     SKILL_SLOTS.forEach(function (c, i) {
       var n = i + 1, r = SKILL_SLOT_R;
-      h += '<button class="pd-sk-slot' + (sel === n ? " on" : "") + '" data-sslot="' + n + '" aria-label="技能空格 ' + n + '：' + slotName(b, n) + '" style="left:' +
-        ((c[0] - r) / 1280 * 100).toFixed(2) + "%;top:" + ((c[1] - r) / 1160 * 100).toFixed(2) + "%;width:" + (2 * r / 1280 * 100).toFixed(2) + "%;height:" + (2 * r / 1160 * 100).toFixed(2) + '%"><b>' + n + "</b></button>";
+      h += '<button class="pd-sk-slot' + (sel === n ? " on" : "") + '" data-sslot="' + n + '" aria-label="技能空格 ' + n + "：" + slotName(b, n) + '" style="left:' + pct(c[0] - r, SK_W) +
+        ";top:" + pct(c[1] - r, SK_H) + ";width:" + pct(2 * r, SK_W) + ";height:" + pct(2 * r, SK_H) + '"><b>' + n + "</b></button>";
     });
-    var info = sel ? '<div class="pd-sk-info"><b>' + sel + '</b><span>技能空格 ' + sel + '｜' + slotName(b, sel) + '</span><small>保留中，之後新增技能</small></div>'
+    var info = sel ? '<div class="pd-sk-info"><b>' + sel + "</b><span>技能空格 " + sel + "｜" + slotName(b, sel) + "</span><small>保留中，之後新增技能</small></div>"
       : '<p class="pd-muted pd-sk-tip">點樹上的編號空格查看技能（目前 1–8 號都保留為「新增技能」）。</p>';
-    return '<div class="pd-card"><h3>' + b + '．' + SKILL_BOOK_NAMES[b - 1] + '<small>8 個技能空格</small></h3>' +
-      '<button class="pd-btn pd-sk-back" data-sbook="0">← 返回技能樹</button>' +
-      '<div class="pd-skilltree"><div class="pd-sk-wrap"><img src="scenes/skillslots.jpg" alt="' + SKILL_BOOK_NAMES[b - 1] + '技能樹" decoding="async">' + h + "</div></div>" + info + "</div>";
+    return { layer: h, info: info };
   }
-  // ---- 使命傳承：五屬性特殊技能。圓球位置為 skillbook.jpg（864×1152）上的圓心與半徑；點圓球在旁邊展開 5 個技能圖示 ----
+  // ---- 使命傳承：五屬性特殊技能。圓球位置為 skillspecial.jpg（864×930，由 skillbook.jpg 上半部裁成和樹的區域同比例）上的圓心與半徑 ----
   var SP_ORBS = [
     { id: "light", zh: "光", x: 453, y: 140, r: 140, c: "#ffd76a" },
     { id: "earth", zh: "地", x: 155, y: 370, r: 112, c: "#6fc98a" },
@@ -3891,31 +3899,29 @@
   // 各屬性 5 個特殊技能的名稱：SP_SKILL_NAMES.earth[0..4]，沒填的顯示「技能 N（待設定）」
   var SP_SKILL_NAMES = {};
   function spName(id, n) { return (SP_SKILL_NAMES[id] && SP_SKILL_NAMES[id][n - 1]) || "技能 " + n + "（待設定）"; }
-  function renderSpecial(b) {
-    var oid = renderSkillTree.orb || "", sel = renderSkillTree.sp | 0, h = "", W = 864, H = 1152, o = null;
+  function specialHTML() {
+    var oid = renderSkillTree.orb || "", sel = renderSkillTree.sp | 0, h = "", W = 864, H = 930, o = null;
     SP_ORBS.forEach(function (q) {
       if (q.id === oid) o = q;
       h += '<button class="pd-sp-orb' + (q.id === oid ? " on" : "") + '" data-sorb="' + q.id + '" aria-label="' + q.zh + '屬性特殊技能" style="--c:' + q.c + ";left:" +
-        ((q.x - q.r) / W * 100).toFixed(2) + "%;top:" + ((q.y - q.r) / H * 100).toFixed(2) + "%;width:" + (2 * q.r / W * 100).toFixed(2) + "%;height:" + (2 * q.r / H * 100).toFixed(2) + '%"><i>' + q.zh + "</i></button>";
+        pct(q.x - q.r, W) + ";top:" + pct(q.y - q.r, H) + ";width:" + pct(2 * q.r, W) + ";height:" + pct(2 * q.r, H) + '"><i>' + q.zh + "</i></button>";
     });
     if (o) {
-      // 5 個圖示排成弧形，朝向人物（畫面中央）那一側
-      var dx = W / 2 - o.x, dy = H / 2 - o.y, base = Math.atan2(dy, dx), R = o.r + (o.id === "light" ? 80 : 62), S = 70, rev = o.x > W / 2 || o.id === "light";   // 編號一律由上到下（光：由左到右）
+      // 5 個圖示排成弧形，朝向人物（畫面中央）那一側；編號一律由上到下（光：由左到右）
+      var dx = W / 2 - o.x, dy = 1152 / 2 - o.y, base = Math.atan2(dy, dx), R = o.r + (o.id === "light" ? 80 : 62), S = 70, rev = o.x > W / 2 || o.id === "light";
       for (var k = 0; k < 5; k++) {
         var ang = base + ((rev ? 4 - k : k) - 2) * 0.5, cx = o.x + R * Math.cos(ang), cy = o.y + R * Math.sin(ang), n = k + 1;
         h += '<button class="pd-sp-ic' + (sel === n ? " on" : "") + '" data-ssp="' + n + '" aria-label="' + o.zh + "・" + spName(o.id, n) + '" style="--c:' + o.c + ";left:" +
-          ((cx - S / 2) / W * 100).toFixed(2) + "%;top:" + ((cy - S / 2) / H * 100).toFixed(2) + "%;width:" + (S / W * 100).toFixed(2) + "%;height:" + (S / H * 100).toFixed(2) + '%"><b>' + n + "</b></button>";
+          pct(cx - S / 2, W) + ";top:" + pct(cy - S / 2, H) + ";width:" + pct(S, W) + ";height:" + pct(S, H) + '"><b>' + n + "</b></button>";
       }
     }
     var info;
     if (o) {
-      info = '<div class="pd-sp-list" style="--c:' + o.c + '"><h4><i>' + o.zh + "</i>" + o.zh + '屬性特殊技能</h4>';
+      info = '<div class="pd-sp-list" style="--c:' + o.c + '"><h4><i>' + o.zh + "</i>" + o.zh + "屬性特殊技能</h4>";
       for (var j = 1; j <= 5; j++) info += '<button class="pd-sp-row' + (sel === j ? " on" : "") + '" data-ssp="' + j + '"><b>' + j + "</b><span>" + spName(o.id, j) + "</span></button>";
       info += "</div>";
     } else info = '<p class="pd-muted pd-sk-tip">玩家的特殊技能：點人物旁邊的圓球（地、水、火、風、光），查看該屬性的 5 個技能。</p>';
-    return '<div class="pd-card"><h3>' + b + "．" + SKILL_BOOK_NAMES[b - 1] + "<small>五屬性特殊技能</small></h3>" +
-      '<button class="pd-btn pd-sk-back" data-sbook="0">← 返回技能樹</button>' +
-      '<div class="pd-skilltree"><div class="pd-sk-wrap"><img src="scenes/skillbook.jpg" alt="' + SKILL_BOOK_NAMES[b - 1] + '" decoding="async">' + h + "</div></div>" + info + "</div>";
+    return { layer: '<div class="pd-sk-sp" style="height:' + (SK_TREE * 100).toFixed(1) + '%"><img src="scenes/skillspecial.jpg" alt="使命傳承" decoding="async">' + h + "</div>", info: info };
   }
   // ---- 練習場（原在「角色」分頁，2026-12-12 移到「技能樹」分頁下方）----
   function renderLab(p) {   // 2026-12-12：不在這裡選角色，按「進入練習場」直接進入；換角色在練習場右上「⚙️ 設定 → 角色選擇」
@@ -3923,16 +3929,15 @@
       '<p class="pd-muted">實際操作角色，測試 3D 技能動作。要換角色，在練習場右上「⚙️ 設定 → 角色選擇」挑選（元素導師造型要先在商店購買）。手機與平板：左手推搖桿，右手按技能鈕。電腦：WASD／方向鍵移動、Shift 跑步、Space 跳躍、E 抓取／放下，技能鍵可在練習場設定。</p></div>';
   }
   function renderSkillTree(p) {
-    var b = renderSkillTree.book;
-    if (b && b <= 6) return renderSkillSlots(b);   // 第 1–6 本：技能樹＋8 個技能空格
-    if (b) return renderSpecial(b);   // 第 7 本「使命傳承」：玩家的五屬性特殊技能
-    var h = "";
-    for (var i = 0; i < 7; i++) {
-      var l = SKILL_BOOKS[i] / 1280 * 100, w = (SKILL_BOOKS[i + 1] - SKILL_BOOKS[i]) / 1280 * 100;
-      h += '<button class="pd-sk-book" data-sbook="' + (i + 1) + '" aria-label="' + (i + 1) + '．' + SKILL_BOOK_NAMES[i] + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></button>';
-    }
-    return '<div class="pd-card"><h3>技能樹<small>點下方的書</small></h3>' +
-      '<div class="pd-skilltree"><div class="pd-sk-wrap"><img src="scenes/skilltree.jpg" alt="技能樹" decoding="async">' + h + '</div></div></div>';
+    var b = renderSkillTree.book || 1, books = "";
+    SKILL_BOOK_RECTS.forEach(function (r, i) {
+      books += '<button class="pd-sk-bk' + (b === i + 1 ? " on" : "") + '" data-sbook="' + (i + 1) + '" aria-label="' + (i + 1) + "．" + SKILL_BOOK_NAMES[i] + '" aria-pressed="' + (b === i + 1) + '" style="left:' + pct(r[0], SK_W) +
+        ";top:" + pct(r[1], SK_H) + ";width:" + pct(r[2], SK_W) + ";height:" + pct(r[3], SK_H) + '"><img src="scenes/books/book' + (i + 1) + '.png" alt="" decoding="async"></button>';
+    });
+    var v = b === 7 ? specialHTML() : skillSlotsHTML(b);
+    return '<div class="pd-card"><h3>技能樹<small>' + b + "．" + SKILL_BOOK_NAMES[b - 1] + (b === 7 ? "・五屬性特殊技能" : "・8 個技能空格") + "</small></h3>" +
+      '<div class="pd-skilltree"><div class="pd-sk-wrap"><img src="scenes/skilltree.jpg" alt="技能樹" decoding="async">' + v.layer + books + "</div></div>" +
+      '<p class="pd-muted pd-sk-hint">點下方的書切換技能（目前：' + b + "．" + SKILL_BOOK_NAMES[b - 1] + "）</p>" + v.info + "</div>";
   }
   function renderDrawer() {
     if (miniPet) setTimeout(renderMiniPet, 0);
@@ -4235,7 +4240,7 @@
     var t = e.target.closest("button,[data-pa]"); if (!t) return;
     var p = curP();
     if (t.id === "pd-close") return closeDrawer();
-    if (t.dataset.sbook) { renderSkillTree.book = +t.dataset.sbook; renderSkillTree.slot = 0; renderSkillTree.orb = ""; renderSkillTree.sp = 0; renderDrawer(); pdBody.scrollTop = 0; return; }
+    if (t.dataset.sbook) { var sb = +t.dataset.sbook; if (sb !== (renderSkillTree.book || 1)) { renderSkillTree.book = sb; renderSkillTree.slot = 0; renderSkillTree.orb = ""; renderSkillTree.sp = 0; } var st0 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st0; return; }   // 同一畫面切換書本
     if (t.dataset.sorb) { var so = t.dataset.sorb; renderSkillTree.orb = renderSkillTree.orb === so ? "" : so; renderSkillTree.sp = 0; var st2 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st2; return; }
     if (t.dataset.ssp) { var sp = +t.dataset.ssp; renderSkillTree.sp = renderSkillTree.sp === sp ? 0 : sp; var st3 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st3; return; }
     if (t.dataset.sslot) { var sn = +t.dataset.sslot; renderSkillTree.slot = renderSkillTree.slot === sn ? 0 : sn; var st = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st; return; }
