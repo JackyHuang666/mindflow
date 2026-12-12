@@ -115,7 +115,8 @@
     var o = Object.assign({ fade: 0.2 }, opts || {});
     // 全身技能動作播放中被移動動作取代（開始走、跑、跳）：技能改由上半身接著播完，不會被打斷
     var po = this.curOpts, pa = this.curAction, pn = this.cur;
-    if (po && po.upperOnMove && pn && pn !== name && pa && pa.isRunning() && !this.upperOn)
+    //   只有「移動類動作」接手時才轉（下一個技能動作、回到待機都不轉，否則上一招會一直留在上半身循環扭動）
+    if (po && po.upperOnMove && !o.upperOnMove && name !== "idle" && pn && pn !== name && pa && pa.isRunning() && !this.upperOn)
       this.playUpper(pn, { fade: o.fade, once: po.once, timeScale: pa.timeScale, time: pa.time });
     var a = this.action(this.variant(name, this.armsOn));
     if (a === this.curAction && !o.restart && !o.once) { this.cur = name; return a; }

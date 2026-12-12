@@ -200,7 +200,7 @@
       if (self.sk !== sk0 || self.state !== st0) return null;   // 動作載入完時技能已經進到下一階段（或結束）：不要補播，避免收招後又卡在蓄力／施法姿勢
       var op = { fade: 0.2, once: !!once, restart: true, timeScale: speed || 1, upperOnMove: true };   // speed：播放速度（範圍魔法 1 原本 3 秒，加速到約 2 秒）
       if (moving(pl) && pl.anim.playUpper) pl.anim.playUpper(c.name, op);   // 移動中：上半身施法，下半身繼續走／跑
-      else pl.anim.play(c.name, op);                                        // 站著：全身動作；途中開始移動會自動改由上半身接著播
+      else { if (pl.anim.upperOn && pl.anim.stopUpper) pl.anim.stopUpper(0.15); pl.anim.play(c.name, op); }   // 站著：先收掉上一段留在上半身的動作（例如蓄力循環）                                        // 站著：全身動作；途中開始移動會自動改由上半身接著播
       return c;
     }, function (e) { console.error(e); return null; });
   };
@@ -243,8 +243,9 @@
   };
   /** 結束技能動作：上半身層淡出；全身動作且站著時回到待機 */
   P.endClip = function (fade) {
-    var pl = this.player, n = this.clipName; if (!n) return;
-    if (pl.anim.upperName === n && pl.anim.stopUpper) pl.anim.stopUpper(fade);
+    var pl = this.player, n = this.clipName;
+    if (pl.anim.upperOn && pl.anim.stopUpper && !(pl.sm && pl.sm.state === "CLIMB")) pl.anim.stopUpper(fade);   // 上半身層只給技能用：收招時一律收掉（含蓄力循環）
+    if (!n) return;
     if (pl.anim.cur === n && pl.sm.state === "IDLE") { pl.anim.play("idle", { fade: fade }); pl.sm.locoClip = null; }
   };
   P.playing = function () { var a = this.player.anim; return a.isPlaying ? a.isPlaying(this.clipName) : a.cur === this.clipName; };

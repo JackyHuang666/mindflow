@@ -6,6 +6,12 @@
 ---
 
 ## 2026-12-12（深夜）
+### 修正施放技能後上半身持續扭動（BUG_LOG B-06）
+- **修改內容**：蓄力循環動作在放開發射時被誤轉到上半身層，之後一直循環。現在只有移動類動作接手時才轉；站著施法前、收招時都會收掉上半身層。
+- **影響功能**：所有 CharacterSkillSystem 技能的收招（練習場、3D 學院）。移動中施法照常。
+- **修改檔案**：`character/js/CharacterAnimationManager.js`（v=3，合併版 `mindflow-character.js` 同步）、`CharacterSkillSystem.js`（v=14）；引用處 `character/lab.html`、`world/index.html`、`maze/play.html`、`weather/play.html`。
+- **測試結果**：練習場逐格列出動作權重，收招後只剩待機（修正前會殘留 `mx_castSpell2H_upper`）；走路中蓄力、蓄力途中開始走、範圍魔法、大地藍圖收招後都沒有殘留，沒有 JS 錯誤。
+
 ### 技能收招、攀爬操作、深坑防墜、大地藍圖 XYZ 施放
 - **修改內容**：
   1. **施放技能後不再有延續的扭動**：
