@@ -7,10 +7,11 @@
 (function (w) {
   "use strict";
   var NS = w.MFChar;
-  var N = 6, ICON = ["🔮", "🌀", "💚", "✨", "🔥", "⚡"], KEY = "mfc.skillSlots.v1", DEF = ["magicAttack1", "areaAttack1", "magicHeal", "castSpell2H", "magicAttack2H", "magicAttack3"];
+  // 2026-12-12：按鈕不用圖示，改用位置編號（2＝進入／抓取、3～8＝技能；1 是練習場的火球位置）；尚未指定的格子保持空白（v2 設定，預設全空，和練習場共用）
+  var N = 6, ICON = ["", "", "", "", "", ""], KEY = "mfc.skillSlots.v2", DEF = [null, null, null, null, null, null], POS = [4, 5, 6, 7, 8, 3];
   var IDX = []; for (var _i = 0; _i < N; _i++) IDX.push(_i);
   // 技能 1～4 在外圈弧線；技能 5 在跳躍鈕左邊、技能 6 在跳躍鈕上方（和抓取／進入同一圈）
-  function skillDef(i) { var d = { id: "skill" + (i + 1), label: "技能", icon: ICON[i], mode: "aim", slot: 3 + i }; if (i === 4) { d.ring = "inner"; d.order = 1; } if (i === 5) { d.ring = "inner"; d.order = 3; } return d; }
+  function skillDef(i) { var d = { id: "skill" + (i + 1), label: "技能", icon: ICON[i], mode: "aim", slot: 3 + i }; if (i === 5) { d.ring = "inner"; d.order = 3; } return d; }
   NS.skillDef = skillDef; NS.SKILL_N = N; NS.SKILL_ICON = ICON; NS.SKILL_DEF = DEF;
 
   function init(o) {
@@ -19,7 +20,8 @@
     var slots = (function () { try { var v = JSON.parse(w.localStorage.getItem(KEY)); if (v && v.length >= 4) return v.slice(0, N).concat(DEF.slice(v.length)); } catch (e) {} return DEF.slice(); })();   // 舊的 4 格設定自動補上技能 5、6
     var cur = null, src = {};
 
-    IDX.forEach(function (i) { input.actions.addButton(skillDef(i)); });
+    IDX.forEach(function (i) { input.actions.addButton(skillDef(i)); input.actions.setNumber("skill" + (i + 1), POS[i]); });
+    input.actions.setNumber("action", 2);
 
     // HUD：✨ 技能 按鈕＋選單
     var hud = w.document.querySelector(".whud"), btn = w.document.createElement("button");
@@ -37,14 +39,14 @@
     };
     w.document.addEventListener("pointerdown", function (e) { if (!pop.hidden && !e.target.closest(".wskpop") && e.target !== btn) pop.hidden = true; }, true);   // 點其他地方收起
     function render() {
-      pop.innerHTML = "<b>✨ 技能設定</b><small>右下角 6 顆技能鈕（電腦按 1～6）</small>" + IDX.map(function (i) {
-        return '<label>' + ICON[i] + " " + (i + 1) + '<select data-sk="' + i + '">' + LIST.map(function (e) { return '<option value="' + e.id + '"' + (e.id === slots[i] ? " selected" : "") + ">" + e.label + "</option>"; }).join("") + "</select></label>";
-      }).join("") + '<small>停下來時施放。設定會記在這台裝置。</small>';
+      pop.innerHTML = "<b>技能設定</b>" + IDX.slice().sort(function (a, b) { return POS[a] - POS[b]; }).map(function (i) {   // 依位置編號列出，沒有圖示
+        return '<label>' + POS[i] + '<select data-sk="' + i + '"><option value=""' + (slots[i] ? "" : " selected") + ">（空白）</option>" + LIST.map(function (e) { return '<option value="' + e.id + '"' + (e.id === slots[i] ? " selected" : "") + ">" + e.label + "</option>"; }).join("") + "</select></label>";
+      }).join("");
     }
     pop.addEventListener("change", function (e) {
       var s = e.target.closest("select[data-sk]"); if (!s) return;
-      slots[+s.dataset.sk] = s.value; saveSlots();
-      var en = entry(+s.dataset.sk); toast("技能 " + (+s.dataset.sk + 1) + " 換成「" + (en ? en.label : s.value) + "」");
+      slots[+s.dataset.sk] = s.value || null; saveSlots();
+      var en = entry(+s.dataset.sk); toast(POS[+s.dataset.sk] + " 號鈕" + (en ? "換成「" + en.label + "」" : "改成空白"));
     });
 
     function saveSlots() { try { w.localStorage.setItem(KEY, JSON.stringify(slots)); } catch (er) {} refresh(cur); }
@@ -69,7 +71,7 @@
       IDX.forEach(function (i) {
         var b = input.actions.buttons["skill" + (i + 1)]; if (!b) return;
         b.el.style.display = v ? "" : "none"; b.handler.enabled = v;
-        var e = entry(i); b.el.querySelector(".mfc-btn-lb").textContent = e ? e.label.replace(/\s+/g, "").replace(/^單手魔法攻擊/, "魔攻").replace(/^雙手/, "") : "未設定";
+        var e = entry(i); b.el.querySelector(".mfc-btn-lb").textContent = e ? e.label.replace(/\s+/g, "").replace(/^單手魔法攻擊/, "魔攻").replace(/^雙手/, "") : "";   // 空白格只顯示編號
       });
     }
     // 播放技能動作，回傳 Promise<動作秒數>（手感：緩衝、冷卻、瞄準、提示由 SkillCaster 處理）

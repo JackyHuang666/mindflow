@@ -190,6 +190,15 @@
     if (st.mode === "release") { ic.textContent = st.itemIcon || "📦"; lb.textContent = "放下"; el.setAttribute("aria-label", "放下" + (st.itemName || "")); }
     else if (st.mode === "grab") { ic.textContent = "✋"; lb.textContent = "抓取"; el.setAttribute("aria-label", "抓取"); }
     else { lb.textContent = st.label || "…"; }
+    if (b.num != null) ic.textContent = b.num;              // 用位置編號取代圖示（setNumber）
+  };
+
+  /** 按鈕不用圖示，改顯示位置編號（1～8）。n＝null 恢復圖示 */
+  MobileActionController.prototype.setNumber = function (id, n) {
+    var b = this.buttons[id]; if (!b) return;
+    b.num = n == null ? null : String(n);
+    var ic = b.el.querySelector(".mfc-btn-ic"); if (ic && b.num != null) ic.textContent = b.num;
+    b.el.classList.toggle("num", b.num != null);
   };
 
   MobileActionController.prototype.setLocked = function (id, on) { var b = this.buttons[id]; if (b) b.el.classList.toggle("locked", !!on); };
