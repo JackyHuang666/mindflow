@@ -114,7 +114,9 @@
       var k = items.length, step = k > 1 ? Math.min(STEP_MAX, (arc[0] - arc[1]) / (k - 1)) : 0;
       var a0 = k > 1 ? (arc[0] + arc[1]) / 2 + step * (k - 1) / 2 : 135;
       var R = Math.max(rMin, k > 1 ? (btn + GAP) / (2 * Math.sin(step * Math.PI / 360)) : 0);
-      return { R: R, place: function () { items.forEach(function (bt, i) {
+      return { R: R, ang: function (i) { return (a0 - step * i) * Math.PI / 180; }, k: k,
+        setR: function (r) { R = Math.max(R, r); this.R = R; },
+        place: function () { items.forEach(function (bt, i) {
         var rad = (a0 - step * i) * Math.PI / 180;
         var o = off[bt.def.id] || [0, 0];
         bt.el.style.setProperty("--px", (sx * (Math.cos(rad) * R + o[0])).toFixed(1) + "px");
@@ -128,7 +130,35 @@
     if (n > 3 && inL.length > 0 && outL.length > 0) {
       var full = inL.length >= 3;                                 // 內圈 3 顆：左、左上、上，和外圈兩端同角度，外圈要多推出一整顆
       var inner = ring(inL, full ? [182, 88] : [160, 110], R1);
-      var outer = ring(outL, port ? ARC.port : ARC.land, inner.R + (btn + GAP) * (full ? 1 : 0.92));
+      // 外圈：在不碰到內圈按鈕（至少留 8px）的前提下盡量靠近內圈（2026-12-12：使用者要 4～8 和 1～3 的距離拉近）
+      //   試不同的起訖角度，挑「半徑最小、又不出畫面」的排法；直式若碰到搖桿，操作設定會自動把搖桿往上移
+      var need = btn + 8, cs = w.getComputedStyle(this.el);
+      var roomR = (parseFloat(this.lefty ? cs.left : cs.right) || 16) + main / 2 - btn / 2 - 4;   // 往右最多可超出跳躍中心多少
+      var roomB = (parseFloat(cs.bottom) || 16) + main / 2 - btn / 2 - 4;                          // 往下
+      function clearOf(angs, r) {
+        for (var p = 0; p < angs.length; p++) for (var q = 0; q < inner.k; q++) {
+          var t2 = inner.ang(q);
+          if (Math.hypot(Math.cos(angs[p]) * r - Math.cos(t2) * inner.R, Math.sin(angs[p]) * r - Math.sin(t2) * inner.R) < need) return false;
+        }
+        return true;
+      }
+      var best = null, k2 = outL.length, A0 = port ? [150, 180] : [176, 196], A1 = [66, 92];
+      for (var s0 = A0[0]; s0 <= A0[1]; s0 += 2) for (var s1 = A1[0]; s1 <= A1[1]; s1 += 2) {
+        var st = k2 > 1 ? (s0 - s1) / (k2 - 1) : 0, angs = [];
+        for (var q2 = 0; q2 < k2; q2++) angs.push((s0 - st * q2) * Math.PI / 180);
+        var r = Math.max(inner.R + btn * 0.55, k2 > 1 ? (btn + 8) / (2 * Math.sin(st * Math.PI / 360)) : 0);
+        while (!clearOf(angs, r) && r < inner.R + (btn + GAP) * 1.6) r += 1;
+        var okB = -Math.sin(angs[0]) * r <= roomB, okR = Math.cos(angs[k2 - 1]) * r <= roomR;
+        if (okB && okR && (!best || r < best.r - 0.5)) best = { r: r, angs: angs };
+      }
+      var outer;
+      if (best) {
+        outer = { R: best.r, place: function () { outL.forEach(function (bt, i) {
+          var t = best.angs[i], o = off[bt.def.id] || [0, 0];
+          bt.el.style.setProperty("--px", (sx * (Math.cos(t) * best.r + o[0])).toFixed(1) + "px");
+          bt.el.style.setProperty("--py", (-Math.sin(t) * best.r + o[1]).toFixed(1) + "px");
+        }); } };
+      } else outer = ring(outL, port ? ARC.port : ARC.land, inner.R + (btn + GAP) * (full ? 1 : 0.92));
       inner.place(); outer.place(); R = outer.R;
     } else one.place();
     this.radiusPx = R;
