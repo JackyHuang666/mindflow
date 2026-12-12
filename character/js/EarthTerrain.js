@@ -190,10 +190,16 @@
     this.pvArrow.position.y = d < 0 ? top + 0.35 : top + 0.35;
     this.pvArrow.rotation.z = d < 0 ? Math.PI : 0;
   };
-  /** 這格施放後的高度範圍：只要旁邊有一格連著，就可以再往上 1.5 m／往下 1 m（可以一階一階蓋樓梯） */
-  P.limits = function (i, j) {
-    var hs = [this.heightIJ(i, j), this.heightIJ(i + 1, j), this.heightIJ(i - 1, j), this.heightIJ(i, j + 1), this.heightIJ(i, j - 1)];
-    return { min: Math.max(-4, Math.min.apply(null, hs) - 1.0), max: Math.min(6, Math.max.apply(null, hs) + 1.5) };
+  /** 這格施放後的高度範圍：沒有上下限（每一格都是從地面連上來的柱體，一定和地面或旁邊的格子連著，可以一直往上疊、往下挖） */
+  P.limits = function () { return { min: -Infinity, max: Infinity }; };
+  /** 方格 (i, j) 有沒有被站著的角色／怪獸佔用：actors＝[{ x, z, r }] */
+  P.occupied = function (i, j, actors) {
+    for (var k = 0; k < actors.length; k++) {
+      var a = actors[k]; if (!a) continue;
+      var qx = Math.max(i, Math.min(i + 1, a.x)), qz = Math.max(j, Math.min(j + 1, a.z));
+      if (Math.hypot(a.x - qx, a.z - qz) < (a.r || 0.3)) return a;
+    }
+    return null;
   };
   P.crack = function (x, z) {
     var THREE = this.THREE, m = this.cracks.filter(function (q) { return q.t <= 0; })[0];

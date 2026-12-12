@@ -496,7 +496,7 @@
    *   XY＝地面上的方格位置，Z＝高度（往上增加、往下減少）：
    *     電腦：滑鼠移動選 XY；按住左鍵上下拖曳調 Z，放開左鍵施放；滾輪也能調 Z；右鍵取消
    *     手機、平板：按住 4 號鈕往外拖曳指向 XY（放開＝鎖定），▲▼ 調 Z，✔ 施放，✖ 取消；直接點一下＝正前方
-   *   Z 每格 0.25 m，相對於這格目前的高度；只要旁邊有一格連著就能再往上／往下（可以一階一階蓋樓梯）
+   *   Z 每格 0.25 m，相對於這格目前的高度，沒有上下限（可以一直往上疊、往下挖，蓋樓梯）；角色、怪獸站著的方格不能施放
    *   Z＝0 施放＝整平（平地變成 8 cm 石板平台，已隆起／凹陷的格子維持高度、表面變成平台網格） */
   P.tMode = function () { return !!(this.sk && this.sk.type === "terrain" && this.state === S.CHARGING); };
   P.initTerrainUI = function () {
@@ -566,20 +566,26 @@
       var c = this.tCell, base = this.terrain.heightIJ(c.i, c.j), L = this.terrain.limits(c.i, c.j);
       this.tz = Math.max(L.min - base, Math.min(L.max - base, Math.round(this.tz * 4) / 4));
       var target = base + this.tz, dist = Math.hypot(c.x - C.pos.x, c.z - C.pos.z);
-      this.tOk = dist <= T.range + 0.3;
+      // 只能改變環境：角色、怪獸（目標）腳踩著的方格不能施放
+      var actors = [{ x: C.pos.x, z: C.pos.z, r: C.p.radius }].concat((this.o.targets ? this.o.targets() : []).filter(function (t) { return !t.down; }), this.o.occupants ? this.o.occupants() : []);
+      var occ = this.terrain.occupied(c.i, c.j, actors);
+      this.tWhy = dist > T.range + 0.3 ? "太遠了，靠近一點再施放" : occ ? (occ === actors[0] ? "腳下的地面不能施放" : "有角色站在這裡，不能施放") : "";
+      this.tOk = !this.tWhy;
       this.tH = target; this.tBase = base;
       this.terrain.preview(c, Math.abs(this.tz) < 0.01 && Math.abs(base) < 0.01 ? 0.08 : target, base, this.tOk);
       if (dist > 0.6) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);
       var zt = Math.abs(this.tz) < 0.01 ? "整平" : (this.tz > 0 ? "Z +" : "Z −") + Math.abs(this.tz).toFixed(2) + " m";
       var hint = this.mouseMode() ? "｜左鍵上下拖＝Z・放開施放・右鍵取消" : this.tLock ? "｜▲▼ 調 Z・✔ 施放" : "｜拖曳 4 號鈕指向位置";
-      this.bar.querySelector("b").textContent = (this.tOk ? "🟩 " : "⛔ 太遠了 ") + zt + "（高度 " + target.toFixed(2) + " m）" + hint;
+      this.bar.querySelector("b").textContent = (this.tOk ? "🟩 " : "⛔ " + this.tWhy + "｜") + zt + "（高度 " + target.toFixed(2) + " m）" + hint;
       this.bar.querySelector("i").style.width = Math.round(Math.min(1, Math.abs(this.tz) / 1.5) * 100) + "%";
     } else if (this.state === S.CASTING) {
       this.t += dt;
       if (this.t >= this.impactAt) {                           // 出手瞬間：測量光束射到方格，地形改變
         var tc = this.tCast, from = this.tipPos(this.tip).clone(), to = new this.THREE.Vector3(tc.x, Math.max(0, this.terrain.heightIJ(tc.i, tc.j)) + 0.02, tc.z);
         this.terrain.beam(from, to);
-        this.terrain.shape(tc.i, tc.j, tc.h, tc.plate);
+        var C2 = this.player.controller, act2 = [{ x: C2.pos.x, z: C2.pos.z, r: C2.p.radius }].concat((this.o.targets ? this.o.targets() : []).filter(function (t) { return !t.down; }), this.o.occupants ? this.o.occupants() : []);
+        if (this.terrain.occupied(tc.i, tc.j, act2)) this.say(this.sk, "有角色走進這一格，地形沒有改變", "no");   // 出手前有人走進來：不改變地形
+        else this.terrain.shape(tc.i, tc.j, tc.h, tc.plate);
         this.state = S.RECOVERY; this.note("RECOVERY terrain " + (tc.plate ? "plate" : tc.h > tc.base ? "raise" : "lower") + " " + tc.h.toFixed(2));
       }
     } else if (this.state === S.RECOVERY) {
@@ -590,7 +596,7 @@
   P.castTerrain = function () {
     var sk = this.sk, self = this, C = this.player.controller;
     this.updateTerrain(0);
-    if (!this.tOk) { this.say(sk, "太遠了，靠近一點再施放", "no"); return; }
+    if (!this.tOk) { this.say(sk, this.tWhy || "不能施放", "no"); return; }
     var c = this.tCell;
     this.terrain.preview(null); this.tPanel.style.display = "none"; this.bar.style.display = "none"; this.bar.classList.remove("terra"); if (this.o.dom) this.o.dom.style.cursor = "";
     if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.4) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);
