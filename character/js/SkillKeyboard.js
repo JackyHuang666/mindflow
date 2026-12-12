@@ -9,14 +9,14 @@
  *     3. 先點按鍵，再點技能
  *   移除：按鍵右上角的 ✕，或在按鍵上按滑鼠右鍵
  *
- * 用法：var kb = MFChar.SkillKeyboard({ list, input, toast, get(code)→技能 id, set(code, id|null), assignable(code)→bool, reset() }); kb.open();
+ * 用法：var kb = MFChar.SkillKeyboard({ list, input, toast, get(code)→技能 id, set(code, id|null), assignable(code)→bool, reset(), fixed?: { KeyF: "火球" } }); kb.open();
  */
 (function (w) {
   "use strict";
   var NS = w.MFChar, d = w.document;
 
   // 固定按鍵（不能放技能）
-  var FIXED = { KeyW: "前進", KeyA: "左移", KeyS: "後退", KeyD: "右移", ShiftLeft: "跑步", Space: "跳躍", KeyE: "進入", KeyC: "慶祝",
+  var BASE_FIXED = { KeyW: "前進", KeyA: "左移", KeyS: "後退", KeyD: "右移", ShiftLeft: "跑步", Space: "跳躍", KeyE: "進入", KeyC: "慶祝",
     ArrowUp: "前進", ArrowDown: "後退", ArrowLeft: "左移", ArrowRight: "右移" };
   var ROWS = [
     ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0"],
@@ -71,6 +71,7 @@
     ".mfkb-ft{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12px;color:#a9c3da;gap:10px;flex-wrap:wrap}";
 
   function SkillKeyboard(o) {
+    var FIXED = Object.assign({}, BASE_FIXED, o.fixed || {});   // o.fixed：這個頁面另外佔用的鍵（例如練習場的 F＝火球）
     var self = { open: open, close: close }, el = null, selKey = null, selSkill = null;
     function byId(id) { return o.list.filter(function (e) { return e.id === id; })[0]; }
     function keysOf(id) { var r = []; ROWS.concat([["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]]).forEach(function (row) { row.forEach(function (c) { if (c && o.assignable(c) && o.get(c) === id) r.push(cap(c)); }); }); return r; }
@@ -78,7 +79,7 @@
     function keyHtml(code) {
       if (!code) return "<span></span>";
       var cls = "mfk" + (code === "ShiftLeft" ? " wide" : "") + (code === "Space" ? " space" : ""), inner = '<span class="c">' + cap(code) + "</span>";
-      if (FIXED[code]) { cls += " fixed"; inner += '<span class="i">' + (code === "Space" ? "⤒" : code === "ShiftLeft" ? "»" : code === "KeyE" ? "🚪" : code === "KeyC" ? "🎉" : "🕹️") + '</span><span class="n">' + FIXED[code] + "</span>"; }
+      if (FIXED[code]) { cls += " fixed"; inner += '<span class="i">' + (code === "Space" ? "⤒" : code === "ShiftLeft" ? "»" : code === "KeyE" ? "🚪" : code === "KeyC" ? "🎉" : BASE_FIXED[code] ? "🕹️" : "🔥") + '</span><span class="n">' + FIXED[code] + "</span>"; }
       else if (!o.assignable(code)) cls += " na";
       else {
         var e = byId(o.get(code));

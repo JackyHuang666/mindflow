@@ -333,12 +333,28 @@
 
   // 工具列
   var openPop = null;
-  function skillEntry(i) { return LIB.list.filter(function (x) { return x.id === skillSlots[i] && x.cat === "skill" && x.file; })[0]; }
+  function skById(id) { return LIB.list.filter(function (x) { return x.id === id && x.cat === "skill" && x.file; })[0]; }
+  // 電腦版自訂按鍵（和 3D 學院同一份設定）：1～6＝6 顆技能鈕；其他鍵只在電腦上用（F 留給火球）
+  var SK_KEYS2 = "mfc.skillKeys.v1", SK_EXTRA = ["Digit7", "Digit8", "Digit9", "Digit0", "KeyQ", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL", "KeyZ", "KeyX", "KeyV", "KeyB", "KeyN", "KeyM"];
+  var skExtra = (function () { try { return JSON.parse(w.localStorage.getItem(SK_KEYS2)) || {}; } catch (e) { return {}; } })();
+  function skillEntry(i) { return i < SK_IDX.length ? skById(skillSlots[i]) : skById(skExtra[SK_EXTRA[i - SK_IDX.length]]); }
+  function skKeyIndex(code) { var m = /^Digit([1-6])$/.exec(code); if (m) return +m[1] - 1; var k = SK_EXTRA.indexOf(code); return k >= 0 && skExtra[code] ? SK_IDX.length + k : -1; }
+  function skSaveSlots() { try { w.localStorage.setItem(SK_KEY, JSON.stringify(skillSlots)); } catch (er) {} refreshSkillUI(); }
   function hasSkills() { var c = CHARS[charIdx]; return !!(c && c.glb && c.glb.props); }
   var skillPlaying = {};
   // 技能施放手感（點一下／拖曳瞄準／輸入緩衝／冷卻／名稱提示）：共用 SkillCaster
-  var caster = NS.SkillCaster({ input: input, player: player, n: SK_IDX.length, camYaw: function () { return cam.yaw; }, entry: skillEntry, enabled: hasSkills,
+  var caster = NS.SkillCaster({ input: input, player: player, n: SK_IDX.length, camYaw: function () { return cam.yaw; }, entry: skillEntry, enabled: hasSkills, keyIndex: skKeyIndex,
     play: function (e) { skillPlaying["mx_" + e.id] = 1; return preview(e, true); } });
+  // 電腦版技能設定：鍵盤視窗＋技能庫（和 3D 學院相同）；手機／平板仍是 6 格下拉選單
+  var skKb = NS.SkillKeyboard ? NS.SkillKeyboard({ list: LIB.list.filter(function (x) { return x.cat === "skill" && x.file; }), input: input, toast: toast, fixed: { KeyF: "火球" },
+    get: function (code) { var m = /^Digit([1-6])$/.exec(code); return m ? skillSlots[+m[1] - 1] : skExtra[code]; },
+    set: function (code, id) {
+      var m = /^Digit([1-6])$/.exec(code);
+      if (m) { skillSlots[+m[1] - 1] = id || null; skSaveSlots(); }
+      else if (SK_EXTRA.indexOf(code) >= 0) { if (id) skExtra[code] = id; else delete skExtra[code]; try { w.localStorage.setItem(SK_KEYS2, JSON.stringify(skExtra)); } catch (e) {} }
+    },
+    assignable: function (code) { return /^Digit[1-6]$/.test(code) || SK_EXTRA.indexOf(code) >= 0; },
+    reset: function () { SK_IDX.forEach(function (i) { skillSlots[i] = SK_DEF[i]; }); skExtra = {}; skSaveSlots(); try { w.localStorage.setItem(SK_KEYS2, "{}"); } catch (e) {} } }) : null;
   function castSkill(i) { caster.request(i, null); }
   setInterval(function () {   // 技能鈕放完回到待機（不要停在最後一格）
     var n = player.anim.cur, a = player.anim.curAction;
@@ -364,8 +380,8 @@
   }
   $("#skill-slots").addEventListener("change", function (e) {
     var sel = e.target.closest("select[data-skslot]"); if (!sel) return;
-    skillSlots[+sel.dataset.skslot] = sel.value; try { w.localStorage.setItem(SK_KEY, JSON.stringify(skillSlots)); } catch (er) {}
-    refreshSkillUI(); var en = skillEntry(+sel.dataset.skslot); toast("技能 " + (+sel.dataset.skslot + 1) + " 換成「" + (en ? en.label : sel.value) + "」");
+    skillSlots[+sel.dataset.skslot] = sel.value; skSaveSlots();
+    var en = skillEntry(+sel.dataset.skslot); toast("技能 " + (+sel.dataset.skslot + 1) + " 換成「" + (en ? en.label : sel.value) + "」");
   });
   function toggle(id) { var el = $("#" + id), on = el.hidden; ["views", "debug", "check", "anims", "skills"].forEach(function (k) { $("#" + k).hidden = true; }); el.hidden = !on; openPop = on ? id : null; if (id === "check" && on) CK.render(); }
   stage.addEventListener("click", function (e) {
@@ -374,7 +390,7 @@
     if (cmd === "preview") { w.location.href = "../device-preview.html?page=lab&from=lab&char=" + encodeURIComponent(CHARS[charIdx].id) + (EMBED ? "&embed=1" : ""); return; }
     if (cmd === "char") { charIdx = (charIdx + 1) % CHARS.length; applyChar(); CK.tick("swapChar"); }
     else if (cmd === "anims") { renderAnims(); toggle("anims"); }
-    else if (cmd === "skills") { renderSkills(); toggle("skills"); }
+    else if (cmd === "skills") { if (!input.touchUI && skKb) skKb.open(); else { renderSkills(); toggle("skills"); } }   // 電腦：鍵盤視窗；觸控：6 格選單
     else if (cmd === "outfit") {
       if (CHARS[charIdx].glb) { toast("AI 模型的換裝＝換成另一套模型"); return; }
       outfitIdx = (outfitIdx + 1) % OUTFIT_KEYS.length; player.setCharacter(charSpec()); toast("換裝：" + ["森林綠", "天空藍", "夕陽橘"][outfitIdx]); CK.tick("swapChar");
