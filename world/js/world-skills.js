@@ -12,7 +12,25 @@
     var THREE = o.THREE, player = o.player, input = o.input, toast = o.toast, BASE = o.base;
     var LIST = (w.MFCHAR_ANIMS || []).filter(function (e) { return e.cat === "skill" && e.file; });
     var cur = null, src = {};
-    var SS = NS.SkillSlots({ input: input, list: LIST, toast: toast }), N = SS.N, entry = SS.entry;
+    // 火球（1 號，和練習場相同的 CharacterSkillSystem＋VFXManager）
+    var vfx = NS.VFXManager && o.scene ? new NS.VFXManager({ THREE: THREE, scene: o.scene, low: !!o.low }) : null;
+    var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
+      THREE: THREE, scene: o.scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: ["fire_charge_ball"],
+      loadClip: function (id) {
+        var e = (w.MFCHAR_ANIMS || []).filter(function (x) { return x.id === id && x.file; })[0], rig = player.rig;
+        if (!e || !rig) return Promise.reject(new Error("動作庫沒有 " + id));
+        if (!src[e.id]) src[e.id] = NS.MixamoClip.load(THREE, BASE + e.file);
+        return src[e.id].then(function (s) {
+          rig.__mfAnims = rig.__mfAnims || {};
+          if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror });
+          var nm = "mx_" + e.id; player.lib.clips[nm] = rig.__mfAnims[e.id].clip; return { name: nm, duration: rig.__mfAnims[e.id].clip.duration };
+        });
+      },
+      enabled: function () { return on(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
+      targets: function () { return []; }, obstacles: [], bounds: 1e6
+    }) : null;
+    var SS = NS.SkillSlots({ input: input, list: LIST, toast: toast, fixed: sks ? { KeyF: "火球" } : {} }), N = SS.N, entry = SS.entry;
+    if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1); }
     SS.onChange(function () { if (!pop.hidden) render(); });
 
     // HUD：✨ 技能 按鈕＋選單
@@ -30,13 +48,14 @@
       if (pop.hidden) render(); pop.hidden = !pop.hidden;
     };
     w.document.addEventListener("pointerdown", function (e) { if (!pop.hidden && !e.target.closest(".wskpop") && e.target !== btn) pop.hidden = true; }, true);   // 點其他地方收起
-    function render() { pop.innerHTML = "<b>技能設定</b>" + SS.panelHTML(false); }   // 3D 學院沒有火球，1 號先空著
+    function render() { pop.innerHTML = "<b>技能設定</b>" + SS.panelHTML(!!sks); }
     SS.bindPanel(pop);
     function on() { return !!(cur && cur.props); }
     function refresh(m) {
       cur = m || null; var v = on();
       btn.hidden = !v; if (!v) pop.hidden = true;
       SS.refresh(v);
+      if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1); }   // 火球鈕跟著造型顯示／隱藏
     }
     // 播放技能動作，回傳 Promise<動作秒數>（手感：緩衝、冷卻、瞄準、提示由 SkillCaster 處理）
     function play(e) {
@@ -106,7 +125,8 @@
     applyBase();
     refresh(null);
     w.__mfSkills = { player: player, cast: cast, slots: SS.slots };   // 除錯用
-    return { attach: attach, refresh: refresh };
+    function update(dt, camera, renderer) { if (sks) sks.update(dt); if (vfx) vfx.update(dt, camera, renderer); }
+    return { attach: attach, refresh: refresh, update: update };
   }
   w.MFWorldSkills = { init: init };
 })(window);

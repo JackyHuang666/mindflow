@@ -187,7 +187,8 @@
   var OWN = EMBED ? String(QS.get("own") || "").split(",").filter(Boolean) : null;
   var AI = (window.MFCHAR_MODELS || []).concat((window.MFCHAR_LAB_MODELS || []).filter(function (m) { return !OWN || OWN.indexOf(m.id) >= 0; }))
     .map(function (m) { return Object.assign({}, m, { url: BASE + m.url, face: m.face, tex: m.tex && BASE + m.tex }); });
-  var WSK = window.MFWorldSkills ? MFWorldSkills.init({ THREE: THREE, player: player, input: input, toast: function (t) { toast(t); }, base: BASE, camYaw: function () { return cam.yaw; } }) : null;
+  var WSK = window.MFWorldSkills ? MFWorldSkills.init({ THREE: THREE, player: player, input: input, toast: function (t) { toast(t); }, base: BASE, camYaw: function () { return cam.yaw; },
+    scene: scene, camera: camera, dom: renderer.domElement, low: QS.get("fx") === "low" || /iPhone|Android.+Mobile/i.test(navigator.userAgent) }) : null;   // scene／camera：火球技能與特效
   var charIdx = Math.max(0, AI.findIndex(function (m) { return m.id === QS.get("char"); }));
   var rigCache = {};
   function applyChar(done) {
@@ -265,7 +266,7 @@
   var near = null, actBtn = input.actions.buttons.action && input.actions.buttons.action.el;
   function setActBtn() {
     if (!actBtn) return;
-    actBtn.querySelector(".mfc-btn-ic").textContent = "🚪"; actBtn.querySelector(".mfc-btn-lb").textContent = "進入";
+    actBtn.querySelector(".mfc-btn-ic").textContent = "2";   // 位置編號（不用圖示） actBtn.querySelector(".mfc-btn-lb").textContent = "進入";
     actBtn.classList.toggle("locked", !near || !near.id); actBtn.classList.remove("mode-grab");
   }
   function checkPortal() {
@@ -381,7 +382,7 @@
     if (!readyFlag) { s.moveX = s.moveY = s.mag = 0; s.actions.length = 0; }
     phys.prev.x = C.pos.x; phys.prev.z = C.pos.z;
     player.update(dt, cam.yaw, s);
-    if (C.pos.y < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點
+    if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 火球技能（蓄力、飛行、冷卻）與特效 < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點
     setActBtn();
     checkPortal();
     if (todK < 1) { todK = Math.min(1, todK + dt / 1.6); var e = todK * todK * (3 - 2 * todK); todCur = mixT(todFrom, todTo, e); applyTod(todCur); if (todK >= 1) envDirty = true; }
