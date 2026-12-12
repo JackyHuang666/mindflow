@@ -184,7 +184,13 @@
     if (t != null && (y == null || t <= y + 0.45) && (g == null || t >= g - 0.01)) return t;
     return g;
   };
-  C.collider = function (P, v, r, c) { phys.collide(P, v, r); if (TG) TG.collide(P, v, r, c); };   // 建築碰撞＋不會走出欄杆＋土塊
+  C.collider = function (P, v, r, c) {                                     // 建築碰撞＋不會走出欄杆＋土塊
+    phys.collide(P, v, r); if (TG) TG.collide(P, v, r, c);
+    if (c && c.grounded && !c.kinematic) {                                  // 站在地上時，前方低超過 1.5 m 就擋住（不會從高處走下去摔落；和練習場同一規則）
+      var g = C.groundAt(P.x, P.z, P.y);
+      if (g == null || g < P.y - 1.5) { P.x = phys.prev.x; P.z = phys.prev.z; v.x = 0; v.z = 0; }
+    }
+  };
   player.object.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
   function toSpawn() { var s = MAP.spawn; C.pos.x = s.x; C.pos.z = s.z; C.pos.y = phys.groundAt(s.x, s.z) || 0; C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = s.yaw; cam.yaw = s.yaw + Math.PI; }
 
@@ -194,7 +200,11 @@
     .map(function (m) { return Object.assign({}, m, { url: BASE + m.url, face: m.face, tex: m.tex && BASE + m.tex }); });
   var WSK = window.MFWorldSkills ? MFWorldSkills.init({ THREE: THREE, player: player, input: input, toast: function (t) { toast(t); }, base: BASE, camYaw: function () { return cam.yaw; },
     scene: scene, camera: camera, dom: renderer.domElement, groundAt: function (x, z) { return phys.groundAt(x, z, C.pos.y + 0.5); }, low: QS.get("fx") === "low" || /iPhone|Android.+Mobile/i.test(navigator.userAgent) }) : null;
-  TG = WSK && WSK.terrain || null;   // scene／camera：能量球技能與特效
+  TG = WSK && WSK.terrain || null;
+  // 攀爬（預設技能，和練習場同一套）：按跳躍攀附岩壁／邊緣（之後地圖加上梯子、繩子也一樣），上下操作移動；超過 1.5 m 的邊緣不能往下跳
+  var CLIMB = NS.ClimbSystem ? NS.ClimbSystem({ THREE: THREE, player: player, heightAt: function (x, z) { return C.groundAt(x, z, C.pos.y + 2); }, nullAs: -1e4,
+    climbables: MAP.climbables || [], hint: function (t) { toast(t); },
+    loadFBX: function (e) { var cc = window.__mfClimbSrc = window.__mfClimbSrc || {}; return cc[e.id] || (cc[e.id] = NS.MixamoClip.load(THREE, BASE + e.file)); } }) : null;   // scene／camera：能量球技能與特效
   var charIdx = Math.max(0, AI.findIndex(function (m) { return m.id === QS.get("char"); }));
   var rigCache = {};
   function applyChar(done) {
@@ -390,7 +400,9 @@
     if (!readyFlag) { s.moveX = s.moveY = s.mag = 0; s.actions.length = 0; }
     phys.prev.x = C.pos.x; phys.prev.z = C.pos.z;
     player.update(dt, cam.yaw, s);
-    if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效 < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點
+    if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效
+    if (CLIMB) CLIMB.update(dt);                                              // 攀爬提示（按跳躍攀附）
+    if (C.pos.y < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點
     setActBtn();
     checkPortal();
     if (todK < 1) { todK = Math.min(1, todK + dt / 1.6); var e = todK * todK * (3 - 2 * todK); todCur = mixT(todFrom, todTo, e); applyTod(todCur); if (todK >= 1) envDirty = true; }

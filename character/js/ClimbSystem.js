@@ -52,7 +52,7 @@
   };
   P.clip = function (k) { var rig = this.player.rig, c = rig && rig.__climbInfo; return c && c[k]; };
   P.ready = function () { return !!(this.clip("climb") && this.clip("climbDown") && this.clip("rope")); };
-  P.h = function (x, z) { var v = this.o.heightAt(x, z); return v == null ? 0 : v; };
+  P.h = function (x, z) { var v = this.o.heightAt(x, z); return v == null ? (this.o.nullAs != null ? this.o.nullAs : 0) : v; };   // nullAs：沒有地面（例如浮島外）當成很深
 
   /** 按跳躍時：面前有可以攀附的東西就回傳攀爬計畫；太高的邊緣回傳 { blocked } */
   P.check = function (c) {
