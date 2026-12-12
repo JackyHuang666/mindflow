@@ -265,14 +265,16 @@
 
   /* ================= 鏡頭 ================= */
   /* 鏡頭：第三人稱斜後方，跟著角色的高度（Z）；上下拖曳＝仰角／俯視
-   *   pitch：鏡頭仰角（弧度，0.4＝平常；負＝從低處往上看、大＝往下俯視）。電腦放開滑鼠左鍵就回到平常的角度；手機、平板維持拖曳後的角度 */
-  var cam = { yaw: 0, dist: 4.4, height: 2.35, pitch: 0.4, pitch0: 0.4, look: new THREE.Vector3(), pos: new THREE.Vector3(), target: new THREE.Vector3() };
+   *   pitch：鏡頭仰角（弧度，0.4＝正常視角；負＝從低處往上看、大＝往下俯視），放開後維持拖曳後的角度
+   *   zoom：縮放（1＝正常；電腦滾輪、手機／平板雙指開合） */
+  var cam = { yaw: 0, dist: 4.4, height: 2.35, pitch: 0.4, pitch0: 0.4, zoom: 1, look: new THREE.Vector3(), pos: new THREE.Vector3(), target: new THREE.Vector3() };
+  var ZOOM = [0.45, 2.4];
   var PITCH = [-0.55, 1.35];
   if (w.__mfLab) w.__mfLab.cam = cam;
   function camGround(x, z) { return sks && sks.terrain ? Math.max(0, sks.terrain.groundAt(x, z)) : 0; }
   function updateCamera(dt, snap) {
     var P = player.controller.pos, portrait = w.innerHeight > w.innerWidth;
-    var R = Math.hypot(cam.dist, cam.height - 0.5) * (portrait ? 1.3 : 1);   // 鏡頭到角色的距離（和原本的位置一樣遠）
+    var R = Math.hypot(cam.dist, cam.height - 0.5) * (portrait ? 1.3 : 1) * cam.zoom;   // 鏡頭到角色的距離（zoom＝1 時和正常視角一樣遠）
     var k = snap ? 1 : 1 - Math.exp(-8 * dt), ky = snap ? 1 : 1 - Math.exp(-6 * dt);
     cam.target.x += (P.x - cam.target.x) * k; cam.target.z += (P.z - cam.target.z) * k; cam.target.y += (P.y + 0.55 - cam.target.y) * ky;   // 角色高度（爬上高台、掉進坑裡都跟著）
     var cp = Math.cos(cam.pitch), T = cam.target;
@@ -292,6 +294,25 @@
   // 手機轉向時尺寸回報常延遲：持續檢查，一變就重算，避免畫面被壓扁
   (function(){var lw=-1,lh=-1;function chk(){var cw=canvas.clientWidth,ch=canvas.clientHeight;if(cw!==lw||ch!==lh){lw=cw;lh=ch;resize();}}chk();addEventListener('orientationchange',function(){[80,250,500,900,1500].forEach(function(t){setTimeout(chk,t)})});if(window.visualViewport)visualViewport.addEventListener('resize',chk);setInterval(chk,300)})();
   updateCamera(0, true);
+  // 縮放：電腦滾輪、手機／平板雙指開合（兩根手指都放在鏡頭區）
+  (function camZoom() {
+    function setZoom(z) { cam.zoom = Math.max(ZOOM[0], Math.min(ZOOM[1], z)); }
+    canvas.addEventListener("wheel", function (e) { e.preventDefault(); setZoom(cam.zoom * (1 + Math.sign(e.deltaY) * Math.min(0.2, Math.abs(e.deltaY) * 0.0012))); }, { passive: false });
+    var ch = input.camHandler; if (!ch) return;
+    var pts = new Map(), d0 = ch.onDown, m0 = ch.onMove, u0 = ch.onUp;
+    ch.multi = true;                                             // 讓第二根手指也能落在鏡頭區
+    function spread() { var a = Array.from(pts.values()); return a.length < 2 ? 0 : Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); }
+    ch.onDown = function (p) { pts.set(p.id, { x: p.x, y: p.y }); if (pts.size === 1) d0.call(ch, p); };
+    ch.onMove = function (p) {
+      var o = pts.get(p.id); if (!o) return;
+      if (pts.size >= 2) { var b = spread(); o.x = p.x; o.y = p.y; var a2 = spread(); if (a2 > 0 && b > 0) setZoom(cam.zoom * b / a2); return; }   // 雙指：開合縮放（不轉鏡頭）
+      o.x = p.x; o.y = p.y; m0.call(ch, p);
+    };
+    ch.onUp = function (p, c) {
+      pts.delete(p.id); u0.call(ch, p, c);
+      if (pts.size === 1) { var r = Array.from(pts.values())[0]; ch._lx = r.x; ch._ly = r.y; }   // 剩一根手指：從目前位置繼續拖，不會跳
+    };
+  })();
 
   /* ================= HUD ================= */
   var toastT = 0;
@@ -575,10 +596,6 @@
     var s = input.sample(dt);
     cam.yaw -= s.cameraDelta * 0.006;
     cam.pitch = Math.max(PITCH[0], Math.min(PITCH[1], cam.pitch + (s.cameraDeltaY || 0) * 0.005));   // 上下拖曳：往下拉＝俯視、往上拉＝仰角
-    if (s.cameraMouse) cam.mouseHeld = true;
-    else if (cam.mouseHeld) { cam.mouseHeld = false; cam.spring = true; }
-    if (cam.spring) { cam.pitch += (cam.pitch0 - cam.pitch) * (1 - Math.exp(-6 * dt)); if (Math.abs(cam.pitch - cam.pitch0) < 0.003) { cam.pitch = cam.pitch0; cam.spring = false; } }   // 電腦放開左鍵：回到平常的角度
-    if (s.cameraDeltaY && !s.cameraMouse) cam.spring = false;    // 手機、平板拖曳：停在拖曳後的角度
     var C = player.controller, wasAir = !C.grounded;
     player.update(dt, cam.yaw, s);
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
