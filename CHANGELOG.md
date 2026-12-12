@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-12
+### 新增 CLAUDE.md
+- **修改內容**：新增 `CLAUDE.md`（AI 開發工作規範＋本專案建置發布要點），Claude 開工時自動載入；`PROJECT_MAP.md` 第六節改為指向 `CLAUDE.md`，規範只保留一份。
+- **影響功能**：無（只改文件）。
+- **測試結果**：不需測試。
+
 ## 2026-12-08
 ### 新增專案文件
 - **修改內容**：新增 `PROJECT_MAP.md`、`ARCHITECTURE.md`、`BUG_LOG.md`、`CHANGELOG.md`；`PROJECT_MAP.md` 收錄 AI 開發工作規範。
