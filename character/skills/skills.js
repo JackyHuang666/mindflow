@@ -66,15 +66,15 @@
       },
       {
         // 技能 3「範圍魔法」：五元素導師各自的範圍攻擊（特效在 character/js/ElementalAoEManager.js）
-        // 按住＝瞄準（地上出現範圍圈，手機自動鎖定、電腦滑鼠指向），放開＝施放；動作播放到 releaseAt 那一刻爆發並結算傷害
+        // 按住＝瞄準（地上出現範圍圈；手機拖曳移動範圍、電腦跟著滑鼠，不鎖定目標；範圍內的目標腳下出現紅圈），放開＝施放；動作播到 releaseAt 那一刻爆發並結算傷害
         id: "aoe_area_magic", type: "aoe", ready: true,
         label: "範圍魔法", short: "範圍魔法", icon: "💥", key: "KeyG",
         anim: { cast: "areaAttack1", releaseAt: 0.5, speed: 1.4, dur: 3 },   // 動作庫「範圍魔法 1」（原長約 3 秒，1.4 倍速 → 出手約 1.06 秒，整段特效約 2.5 秒）
         charge: { autoRelease: 5 },                              // 按住瞄準超過 5 秒自動施放
         cooldown: 6,
         power: { min: 25, max: 25 },
-        area: { radius: 2.2, range: 8, dist: 3.2 },               // 半徑、最遠施放距離、沒有目標時施放在正前方幾公尺
-        aimAssist: { cone: 70, dragCone: 45, range: 8 },
+        area: { radius: 4.4, range: 10, dist: 4.5 },              // 半徑（原 2.2 的 2 倍）、最遠施放距離、沒拖曳時施放在正前方幾公尺
+        aimAssist: { cone: 70, dragCone: 45, range: 10 },
         names: { earth: "大地脈動", water: "潮汐漩渦", fire: "烈焰新星", wind: "疾風領域", light: "聖光審判" }
       },
       // ---- 以下為預留架構 ----

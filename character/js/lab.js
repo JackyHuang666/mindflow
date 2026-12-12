@@ -586,8 +586,9 @@
     w.addEventListener("keydown", function (e) {
       var m = /^Digit([1-5])$/.exec(e.code); if (!m || e.repeat) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      var C = player.controller, c = new THREE.Vector3(C.pos.x + Math.sin(C.yaw) * 3.2, C.pos.y, C.pos.z + Math.cos(C.yaw) * 3.2), el = AOE_EL[+m[1] - 1];
-      sks.aoe.trigger(el, c, 2.2, { cast: 0.6, onImpact: function () { sks.aoeHit(sks.list.filter(function (k) { return k.type === "aoe"; })[0], c, 2.2); } });
+      var ak = sks.list.filter(function (k) { return k.type === "aoe"; })[0], A = ak.area;   // 半徑、距離跟設定檔一致
+      var C = player.controller, c = new THREE.Vector3(C.pos.x + Math.sin(C.yaw) * A.dist, C.pos.y, C.pos.z + Math.cos(C.yaw) * A.dist), el = AOE_EL[+m[1] - 1];
+      sks.aoe.trigger(el, c, A.radius, { cast: 0.6, onImpact: function () { sks.aoeHit(ak, c, A.radius); } });
       toast("預覽範圍魔法：" + (w.MFCHAR_SKILLS.skills.filter(function (k) { return k.type === "aoe"; })[0].names[el]));
     }, true);
     toast("範圍魔法預覽：數字鍵 1 地、2 水、3 火、4 風、5 光");

@@ -56,7 +56,7 @@
     var af = new THREE.Mesh(new THREE.CircleGeometry(0.93, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
     ar.add(af); ar.rotation.x = -Math.PI / 2; ar.visible = false; ar.renderOrder = 16; o.scene.add(ar); this.area = ar;
     this.aoe = NS.ElementalAoEManager && this.list.some(function (s) { return s.type === "aoe"; }) ? new NS.ElementalAoEManager({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
-    this.aoeC = new THREE.Vector3();
+    this.aoeC = new THREE.Vector3(); this.aoeDrag = null; this.hitMarks = [];   // aoeDrag：手機拖曳決定的方向與距離；hitMarks：會被打到的目標腳下標記
     this.log = [];                                            // 最近的事件（測試、除錯用）
     var self = this;
     if (!w.document.getElementById("mfc-sk-css")) { var st = w.document.createElement("style"); st.id = "mfc-sk-css"; st.textContent = CSS; w.document.head.appendChild(st); }
@@ -68,7 +68,10 @@
     this.act.on("press", function (id) { var sk = self.byBtn(id); if (sk) self.begin(sk); });
     this.act.on("aim", function (r) {
       if (!self.byBtn(r.id)) return;
-      if (r.aim && self.state === S.CHARGING && !self.mouseMode()) { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
+      if (r.aim && self.state === S.CHARGING && !self.mouseMode()) {
+        if (self.sk && self.sk.type === "aoe") self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
+        else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
+      }
       if (self.mouseMode()) { var ae = self.act.el.querySelector(".mfc-aim"); if (ae) ae.style.display = "none"; }   // 滑鼠是指向目標，不顯示拖曳箭頭
       // 共用的 SkillCaster 也會收到這顆鈕的瞄準事件並直接轉身（會觸發原地轉身動作、打斷蓄力）：方向改由技能系統平滑控制
       if (self.state !== S.IDLE) { var C = self.player.controller; C.faceOverride = C.yaw; C.targetYaw = C.yaw; }
@@ -76,7 +79,7 @@
     this.act.on("release", function (r) {
       var sk = self.byBtn(r.id); if (!sk || self.sk !== sk) return;
       if (r.cancelled || (r.aimCancel && !self.mouseMode())) { self.cancel("已取消"); return; }   // 滑鼠移回按鈕上不算取消（滑鼠是指向目標）
-      if (r.aim && !self.mouseMode()) { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
+      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe") self.aoeDragTo(r.aim); else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
       self.release();
     });
     this.keyDown = function (e) {
@@ -135,8 +138,9 @@
     if (why) { this.say(sk, why, "no"); return false; }
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
-    this.dragYaw = null; this.lock = null; this.aimPt = null;
-    if (this.mouseMode()) this.mouseAim(); else this.retarget();
+    this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
+    if (sk.type === "aoe") { if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
+    else if (this.mouseMode()) this.mouseAim(); else this.retarget();
     if (this.o.dom && this.mouseMode()) this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     this.player.sm.locoClip = "idle";
@@ -192,7 +196,7 @@
     this.bar.style.display = "none";
     var pl = this.player;
     if (this.clipName && pl.anim.cur === this.clipName && pl.sm.state === "IDLE") { pl.anim.play("idle", { fade: 0.3 }); pl.sm.locoClip = null; }
-    this.lock = null; this.aimPt = null; this.mark.visible = false; this.area.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
+    this.lock = null; this.aimPt = null; this.aoeDrag = null; this.mark.visible = false; this.area.visible = false; this.showHitMarks(null); if (this.o.dom) this.o.dom.style.cursor = "";
     this.note("CANCEL " + (msg || ""));
     this.state = S.IDLE; this.sk = null; this.clipName = null;
   };
@@ -221,8 +225,8 @@
   };
   /** 滑鼠瞄準：最後一次操作是滑鼠（不論是按 F，或用滑鼠按住畫面上的技能鈕），且有攝影機與畫布 */
   P.mouseMode = function () { return !!(this.o.camera && this.o.dom && this.mouse && this.ptrType === "mouse"); };
-  P.mouseAim = function () {
-    var cam = this.o.camera, m = this.mouse, C = this.player.controller, tg = this.o.targets ? this.o.targets() : [];
+  P.mouseAim = function (groundOnly) {
+    var cam = this.o.camera, m = this.mouse, C = this.player.controller, tg = groundOnly ? [] : (this.o.targets ? this.o.targets() : []);
     var best = null, bd = Math.max(60, m.h * 0.12), v = this.tmp2, range = (this.sk.aimAssist && this.sk.aimAssist.range) || this.sk.projectile.range;
     tg.forEach(function (t) {                                  // 游標附近（螢幕距離）最近的目標
       if (t.down || Math.hypot(t.x - C.pos.x, t.z - C.pos.z) > range) return;
@@ -401,27 +405,32 @@
   /* ---------- 範圍技（技能 3「範圍魔法」）---------- */
   /** 範圍中心：鎖定的目標 → 滑鼠指的地點（超過施放距離就拉回）→ 角色正前方 */
   P.aoeCenter = function (out) {
-    var sk = this.sk, A = sk.area, C = this.player.controller, lk = this.lock && !this.lock.down ? this.lock : null;
-    if (lk) return out.set(lk.x, C.pos.y, lk.z);
+    var sk = this.sk, A = sk.area, C = this.player.controller;
+    if (this.aoeDrag) return out.set(C.pos.x + Math.sin(this.aoeDrag.yaw) * this.aoeDrag.dist, C.pos.y, C.pos.z + Math.cos(this.aoeDrag.yaw) * this.aoeDrag.dist);
     if (this.aimPt) {
       var dx = this.aimPt.x - C.pos.x, dz = this.aimPt.z - C.pos.z, d = Math.hypot(dx, dz), m = d > A.range ? A.range / d : 1;
       return out.set(C.pos.x + dx * m, C.pos.y, C.pos.z + dz * m);
     }
-    return out.set(C.pos.x + Math.sin(C.yaw) * A.dist, C.pos.y, C.pos.z + Math.cos(C.yaw) * A.dist);
+    // 沒拖曳、沒滑鼠：放在「鏡頭看出去的正前方」（一定在畫面上），角色會轉過去
+    var fy = this.o.camYaw ? Math.atan2(-Math.sin(this.o.camYaw()), -Math.cos(this.o.camYaw())) : C.yaw;
+    return out.set(C.pos.x + Math.sin(fy) * A.dist, C.pos.y, C.pos.z + Math.cos(fy) * A.dist);
   };
   P.updateAoe = function (dt) {
     var pl = this.player, sk = this.sk, A = sk.area;
     if (this.state === S.CHARGING) {                           // 瞄準中：範圍圈跟著目標／游標
       this.t += dt;
       if (pl.sm.state !== "IDLE" || (pl.interaction && (pl.interaction.held || pl.interaction.pending))) { this.cancel("移動中斷了施法"); return; }
-      if (this.mouseMode()) this.mouseAim(); else if (!this.lock || this.lock.down) this.retarget();
-      var c = this.aoeCenter(this.aoeC), ps = 1 + Math.sin(now() * 6) * 0.03;
+      if (this.mouseMode()) this.mouseAim(true);              // 電腦：範圍跟著游標下的地面（不鎖定目標）
+      this.lock = null;
+      var c = this.aoeCenter(this.aoeC), ps = 1 + Math.sin(now() * 6) * 0.03, C = this.player.controller;
       this.area.visible = true; this.area.position.set(c.x, c.y + 0.035, c.z); this.area.scale.setScalar(A.radius * ps);
+      if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.6) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);   // 角色面向範圍
+      this.showHitMarks(c, A.radius);
       if (this.t > sk.charge.autoRelease) this.release();
     } else if (this.state === S.CASTING) {                     // 施展：動作播放到出手瞬間＝特效爆發（傷害結算）
       this.t += dt;
-      if (pl.sm.state !== "IDLE") { this.finish(); return; }   // 法術已經放出，角色移動只中斷動作，特效照常完成
-      if (this.t >= this.impactAt) { this.state = S.RECOVERY; this.note("RECOVERY"); }
+      if (pl.sm.state !== "IDLE") { this.showHitMarks(null); this.finish(); return; }   // 法術已經放出，角色移動只中斷動作，特效照常完成
+      if (this.t >= this.impactAt) { this.showHitMarks(null); this.state = S.RECOVERY; this.note("RECOVERY"); }
     } else if (this.state === S.RECOVERY) {
       this.t += dt;
       if (pl.sm.state !== "IDLE" || this.t >= this.castDur || (this.clipName && pl.anim.cur !== this.clipName)) this.finish();
@@ -431,16 +440,39 @@
     var sk = this.sk, A = sk.area, self = this, el = this.elem || sk.element, c = this.aoeCenter(this.aoeC).clone(), C = this.player.controller;
     if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.4) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);
     this.area.visible = false; this.mark.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
+    this.showHitMarks(c, A.radius);                            // 命中標記留到爆發那一刻
     var spd = sk.anim.speed || 1;
     this.castDur = (this.castClip ? this.castClip.duration : (sk.anim.dur || 3)) / spd;
     this.impactAt = this.castDur * sk.anim.releaseAt;
-    this.state = S.CASTING; this.t = 0; this.lock = null; this.aimPt = null;
+    this.state = S.CASTING; this.t = 0; this.lock = null; this.aimPt = null; this.aoeDrag = null;
     this.anim(sk.anim.cast, true, spd).then(function (cl) { if (self.sk === sk && cl && self.state !== S.IDLE) self.clipName = cl.name; });
     this.cdEnd[sk.id] = now() + sk.cooldown;
     var nm = (sk.names && sk.names[el]) || sk.label;
     this.say(sk, nm, "ok");
     if (this.aoe) this.aoe.trigger(el, c, A.radius, { cast: this.impactAt, onImpact: function () { self.aoeHit(sk, c, A.radius); } });
     this.note("CASTING aoe " + el + " @" + c.x.toFixed(1) + "," + c.z.toFixed(1));
+  };
+  /** 手機拖曳 → 範圍位置：方向＝拖曳方向（依鏡頭換算），距離＝拖多遠（拖到按鈕約 3.5 倍半徑外＝最遠施放距離） */
+  P.aoeDragTo = function (aim) {
+    var A = this.sk.area, rad = 30, k = Math.max(0, Math.min(1, (aim.dist - rad) / (rad * 3.5)));
+    this.aoeDrag = { yaw: this.aimYaw(aim), dist: 1 + k * (A.range - 1) };
+  };
+  /** 會被範圍打到的目標：腳下顯示紅橘色圈（c＝null 全部隱藏） */
+  P.showHitMarks = function (c, R) {
+    var THREE = this.THREE, tg = c && this.o.targets ? this.o.targets() : [], n = 0, self = this, t0 = now();
+    tg.forEach(function (t) {
+      if (t.down || Math.hypot(t.x - c.x, t.z - c.z) >= R + t.r) return;
+      var m = self.hitMarks[n];
+      if (!m) {
+        m = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff4a2a).convertSRGBToLinear(), transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+        var dot = new THREE.Mesh(new THREE.CircleGeometry(0.72, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff6a3a).convertSRGBToLinear(), transparent: true, opacity: 0.28, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+        m.add(dot); m.rotation.x = -Math.PI / 2; m.renderOrder = 17; self.o.scene.add(m); self.hitMarks.push(m);
+      }
+      m.visible = true; m.position.set(t.x, (t.y || c.y) + 0.045, t.z); m.scale.setScalar((t.r + 0.2) * (1 + Math.sin(t0 * 10) * 0.07));
+      n++;
+    });
+    for (var i = n; i < this.hitMarks.length; i++) this.hitMarks[i].visible = false;
+    this.hitCount = n;
   };
   /** 範圍傷害：圓內的目標都受到傷害（同一次只算一次），方向由中心往外 */
   P.aoeHit = function (sk, c, R) {
@@ -500,6 +532,7 @@
     this.o.scene.remove(this.mark); this.mark.geometry.dispose(); this.mark.material.dispose();
     this.o.scene.remove(this.area); this.area.geometry.dispose(); this.area.material.dispose(); this.area.children[0].geometry.dispose(); this.area.children[0].material.dispose();
     if (this.aoe) this.aoe.dispose();
+    this.hitMarks.forEach(function (m) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); m.children[0].geometry.dispose(); m.children[0].material.dispose(); });
   };
 
   NS.CharacterSkillSystem = CharacterSkillSystem;

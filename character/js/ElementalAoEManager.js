@@ -148,11 +148,11 @@
     create: function (m) {
       var THREE = m.THREE, grp = new THREE.Group(); grp.visible = false; grp.name = "AoE_earth";
       var circle = new THREE.Mesh(m.planeGeo(), m.circleMat(AMBER, AMBER_HOT)); circle.rotation.x = -Math.PI / 2; circle.renderOrder = 15; grp.add(circle);
-      // 岩晶柱：低面數五角錐（半透明琥珀色、平面著色），中心 1 根＋內圈 5 根＋外圈 8 根（手機 1＋4＋5）
+      // 岩晶柱：低面數五角錐（半透明琥珀色、平面著色）
       var geo = m.shared.rock || (m.shared.rock = (function () { var g = new THREE.ConeGeometry(0.2, 1, 5, 1); g.translate(0, 0.5, 0); return g; })());
       var mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0xc9801e).convertSRGBToLinear(), emissive: new THREE.Color(0x9a520a).convertSRGBToLinear(), emissiveIntensity: 0.6,
         roughness: 0.3, metalness: 0.08, flatShading: true, transparent: true, opacity: 0.84, depthWrite: true });
-      var rings = m.low ? [[0, 1], [0.48, 4], [0.82, 5]] : [[0, 1], [0.45, 5], [0.8, 8]], rocks = [];
+      var rings = m.low ? [[0, 1], [0.45, 5], [0.8, 8]] : [[0, 1], [0.42, 7], [0.78, 12]], rocks = [];   // 半徑 4.4：中心 1＋內圈 7＋外圈 12（手機 1＋5＋8）
       rings.forEach(function (rg) {
         for (var i = 0; i < rg[1]; i++) {
           var mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; grp.add(mesh);
