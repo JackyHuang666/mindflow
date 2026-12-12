@@ -96,3 +96,7 @@ html.in-preview .preview-only { display: none !important; }
 .hud-list button.on { color: #7ee0c3; }
 .hud-list button.on::after { content: "✓"; margin-left: 8px; font-weight: 800; }
 html.embed .hud-list .embed-only { display: flex; }
+
+/* 面板右上角「‹ 返回」：回到「⚙️ 設定」選單 */
+.pop-bar { display: flex; justify-content: flex-end; margin: -4px -4px 4px 0; }
+.pop .pop-back { min-height: 32px; padding: 6px 12px; font-size: 13px; background: #24343a; color: #fff; }

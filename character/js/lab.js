@@ -398,6 +398,14 @@
   (function () {
     var mb = $("#hud-menu-btn"), mn = $("#hud-menu"), list = $("#hud-list"), sub = $("#hud-sub");
     function show(on) { mn.hidden = !on; mb.setAttribute("aria-expanded", on ? "true" : "false"); if (on) back(); }
+    // 從選單打開的面板（動作庫、技能設定、轉身、驗收清單、除錯資訊）右上角都有「‹ 返回」：關掉面板、回到設定選單
+    ["views", "skills", "anims", "debug", "check"].forEach(function (id) {
+      var p = $("#" + id); if (!p) return;
+      var bar = d.createElement("div"); bar.className = "pop-bar";
+      bar.innerHTML = '<button type="button" class="pop-back">‹ 返回</button>';
+      p.insertBefore(bar, p.firstChild);
+      bar.firstChild.addEventListener("click", function (e) { e.stopPropagation(); p.hidden = true; openPop = null; setTimeout(function () { show(true); }, 0); });
+    });
     function back() { sub.hidden = true; list.hidden = false; }
     function openChar() {
       sub.innerHTML = '<div class="sub-hd"><button data-back>‹ 返回</button><b>角色選擇</b></div>' +
