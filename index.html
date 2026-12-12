@@ -3910,6 +3910,18 @@
       '<button class="pd-btn pd-sk-back" data-sbook="0">← 返回技能樹</button>' +
       '<div class="pd-skilltree"><div class="pd-sk-wrap"><img src="scenes/skillbook.jpg" alt="' + SKILL_BOOK_NAMES[b - 1] + '" decoding="async">' + h + "</div></div>" + info + "</div>";
   }
+  // ---- 練習場（原在「角色」分頁，2026-12-12 移到「技能樹」分頁下方）----
+  function renderLab(p) {
+    return '<div class="pd-card pd-lab"><h3>練習場<small>實際操作角色，測試 3D 技能動作</small></h3>' +
+      '<div class="pd-row"><button class="pd-btn gold" data-pa="lab-boy-ai">🧑 男生背包客</button><button class="pd-btn gold" data-pa="lab-girl-ai">👩 女生背包客</button></div>' +
+      (function () {   // 造型角色（商店時裝買了才能用，例如地元素導師）
+        var cs = window.MFWardrobe && MFWardrobe.chars3d ? MFWardrobe.chars3d(p) : [];
+        if (cs.length) return '<div class="pd-row">' + cs.map(function (c) { return '<button class="pd-btn gold" data-pa="lab-' + c.id + '">' + (c.g === "f" ? "🧙‍♀️ " : "🧙 ") + esc(c.name) + (c.g === "f" ? "（女）" : "（男）") + "</button>"; }).join("") + "</div>";
+        return '<div class="pd-row"><button class="pd-btn" data-pa="lab-locked">🔒 🧙 地元素導師（商店・時裝 ⭐300）</button></div>';
+      })() +
+      '<div class="pd-row"><button class="pd-btn gold" data-pa="world3d">🏛️ 3D 學院全景（自由探索）</button></div>' +
+      '<p class="pd-muted">背包客：測試待機、走路、衝刺、跳躍、轉身、抓取／放下、慶祝。元素導師造型：另外可測試右手技能鈕的 3D 技能動作（技能可在練習場的「技能」選單重新指定）。手機與平板：左手推搖桿，右手按技能鈕。電腦：WASD／方向鍵移動、Shift 衝刺、Space 跳躍、E 抓取／放下，技能鍵可在練習場設定。</p></div>';
+  }
   function renderSkillTree(p) {
     var b = renderSkillTree.book;
     if (b && b <= 6) return renderSkillSlots(b);   // 第 1–6 本：技能樹＋8 個技能空格
@@ -3930,7 +3942,7 @@
     h += '<div class="pd-tabs">' + tabs.map(function (t) { return '<button data-pt="' + t[0] + '"' + (pdTab === t[0] ? ' class="on"' : "") + ">" + t[1] + "</button>"; }).join("") + "</div>";
     if (pdTab === "me") h += pdEdit === "avatar" ? renderAvatar(p) : pdEdit ? renderEdit(p) : renderMe(p);
     else if (pdTab === "pet") h += renderPet(p);
-    else if (pdTab === "skill") h += renderSkillTree(p);
+    else if (pdTab === "skill") h += renderSkillTree(p) + renderLab(p);
     else if (pdTab === "rank") h += renderRank(p);
     else h += renderMates(p);
     if (testMode()) h += '<div class="pd-card pd-test"><h3>🧪 測試工具<small>只有GM看得到</small></h3><div class="pd-row">' +
@@ -3988,15 +4000,6 @@
       '<div class="pd-stats"><div><b>' + fmt(p.coins) + '</b><small>🪙 智慧幣</small></div><div><b>' + fmt(mazeProg(p) && p.stars) + '</b><small>⭐ 智慧星星</small></div><div><b>' + myStreak(p) + '</b><small>🔥 連續天數</small></div><div><b>' + fmt(myWeek(p)) + '</b><small>✨ 本週經驗值</small></div></div>' +
       '<div class="pd-row"><button class="pd-btn" data-pa="edit">✎ 編輯資料</button><button class="pd-btn" data-pa="avatar">📷 更換頭像</button></div></div>';
     if (window.MFWardrobe) h += MFWardrobe.html();   // 我的穿搭（360° 試衣間，wardrobe/wardrobe.js）
-    h += '<div class="pd-card pd-lab"><h3>練習場<small>左手移動、右手技能，實際操作角色</small></h3>' +
-      '<div class="pd-row"><button class="pd-btn gold" data-pa="lab-boy-ai">🧑 男生背包客</button><button class="pd-btn gold" data-pa="lab-girl-ai">👩 女生背包客</button></div>' +
-      (function () {   // 造型角色（商店時裝買了才能用，例如地元素導師）
-        var cs = window.MFWardrobe && MFWardrobe.chars3d ? MFWardrobe.chars3d(p) : [];
-        if (cs.length) return '<div class="pd-row">' + cs.map(function (c) { return '<button class="pd-btn gold" data-pa="lab-' + c.id + '">' + (c.g === "f" ? "🧙‍♀️ " : "🧙 ") + esc(c.name) + (c.g === "f" ? "（女）" : "（男）") + "</button>"; }).join("") + "</div>";
-        return '<div class="pd-row"><button class="pd-btn" data-pa="lab-locked">🔒 🧙 地元素導師（商店・時裝 ⭐300）</button></div>';
-      })() +
-      '<div class="pd-row"><button class="pd-btn gold" data-pa="world3d">🏛️ 3D 學院全景（自由探索）</button></div>' +
-      '<p class="pd-muted">可以測試待機、走路、衝刺、跳躍、轉身、抓取／放下、慶祝。手機與平板：左手推搖桿，右手按技能鈕。電腦：WASD／方向鍵移動、Shift 衝刺、Space 跳躍、E 抓取／放下。</p></div>';
     if (p.cert || p.level >= CERT_FROM - 5) h += renderCertCard(p);
     var days = "";
     for (var i = 6; i >= 0; i--) { var d = daysAgo(i), on = p.checkin.days.indexOf(d) >= 0, wd = "日一二三四五六".charAt(new Date(Date.now() - i * 864e5).getDay());
