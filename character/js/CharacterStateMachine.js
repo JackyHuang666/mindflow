@@ -13,11 +13,11 @@
   "use strict";
   var NS = w.MFChar, M = NS.math;
 
-  var S = { IDLE: "IDLE", WALK: "WALK", RUN: "RUN", JUMP: "JUMP", GRAB: "GRAB", CARRY: "CARRY", RELEASE: "RELEASE", CELEBRATE: "CELEBRATE" };
+  var S = { IDLE: "IDLE", WALK: "WALK", RUN: "RUN", JUMP: "JUMP", GRAB: "GRAB", CARRY: "CARRY", RELEASE: "RELEASE", CELEBRATE: "CELEBRATE", CLIMB: "CLIMB" };
   var LOCO = [S.IDLE, S.WALK, S.RUN, S.CARRY];
 
   // 動作優先權（數字大者可以中斷小者；同時只會有一個主要狀態，所以不會有互相衝突的動畫）
-  var PRIORITY = { IDLE: 0, WALK: 0, RUN: 0, CARRY: 0, JUMP: 2, CELEBRATE: 3, GRAB: 4, RELEASE: 4 };
+  var PRIORITY = { IDLE: 0, WALK: 0, RUN: 0, CARRY: 0, JUMP: 2, CELEBRATE: 3, GRAB: 4, RELEASE: 4, CLIMB: 4 };
 
   function CharacterStateMachine(ctx, opts) {
     NS.Emitter.call(this);
@@ -105,6 +105,38 @@
     update: function (sm) { if (sm.t >= sm.dur) return sm.locomotion(); }
   };
 
+  /* 攀爬（爬牆、爬下牆、爬梯子、爬繩）：由外部（ClimbSystem）給一串分段，每段一個動作＋一條位置路徑
+   *   plan = { segs: [{ clip, loop, speed, dur, yaw, path: function (u, out) }] }，路徑 u 從 0 到 1，out 是要寫入的位置 */
+  defs.CLIMB = {
+    enter: function (sm, plan) {
+      var c = sm.ctrl; sm.plan = plan; sm.seg = -1;
+      c.moveScale = 0; c.kinematic = true; c.vel.x = c.vel.y = c.vel.z = 0;
+      if (sm.anim.stopUpper) sm.anim.stopUpper(0.1);
+      sm.nextSeg();
+    },
+    update: function (sm) {
+      var c = sm.ctrl, g = sm.plan.segs[sm.seg]; if (!g) return sm.locomotion();
+      sm.segT += sm.dtLast;
+      var u = Math.min(1, sm.segT / g.dur);
+      g.path(u, c.pos);
+      if (g.yaw != null) { c.yaw = M.dampAngle(c.yaw, g.yaw, 12, sm.dtLast); c.targetYaw = c.yaw; c.faceOverride = c.yaw; }
+      if (u >= 1 && !sm.nextSeg()) { sm.endClimb(); return sm.locomotion(); }
+    },
+    exit: function (sm) { sm.endClimb(); }
+  };
+  CharacterStateMachine.prototype.nextSeg = function () {
+    var g = this.plan.segs[++this.seg]; if (!g) return false;
+    this.segT = 0;
+    if (g.clip) this.anim.play(g.clip, { fade: g.fade == null ? 0.18 : g.fade, once: !g.loop, restart: true, timeScale: g.speed || 1 });
+    return true;
+  };
+  CharacterStateMachine.prototype.endClimb = function () {
+    var c = this.ctrl; if (!c.kinematic) return;
+    c.kinematic = false; c.grounded = true; c.jumpPhase = "none"; c.vel.x = c.vel.y = c.vel.z = 0; c.faceOverride = null; c.targetYaw = c.yaw;
+    var plan = this.plan; this.plan = null;
+    if (plan && plan.onEnd) plan.onEnd();
+  };
+
   /* ---------- 核心流程 ---------- */
   CharacterStateMachine.prototype.go = function (next, data) {
     if (!defs[next]) throw new Error("Unknown state " + next);
@@ -150,6 +182,10 @@
     var free = LOCO.indexOf(st) >= 0, grounded = c.grounded && c.jumpPhase === "none";
     var r;
     if (action === "jump") {
+      if (free && grounded && !it.held && c.climbCheck) {                         // 面前有牆／高台邊緣／梯子／繩子：改成攀爬
+        var plan = c.climbCheck(c);
+        if (plan) { this.go(S.CLIMB, plan); return { ok: true, climb: true }; }
+      }
       if (st === S.JUMP) { if (c.jumpPhase === "land") { this.buffer = { a: "jump", t: this.opt.jumpBuffer }; return { ok: false, reason: "buffered" }; } return { ok: false, reason: "airborne", message: null }; }
       if (!free) return { ok: false, reason: "locked", message: null };
       if (!c.requestJump()) return { ok: false, reason: "cannot" };
@@ -182,7 +218,7 @@
   };
 
   CharacterStateMachine.prototype.update = function (dt) {
-    this.t += dt;
+    this.t += dt; this.dtLast = dt;
     var next = defs[this.state].update(this, dt);
     if (next && next !== this.state) this.go(next);
     if (this.buffer) {
@@ -193,6 +229,13 @@
     // 持有物品時（抓取／放下動畫以外）雙手維持抱持姿勢，與走路、跳躍上下半身分層
     var arms = !!this.inter.held && this.state !== S.GRAB && this.state !== S.RELEASE;
     this.anim.setArms(arms, 0.2);
+  };
+
+  /** 外部直接開始攀爬（例如走向梯子、繩子自動觸發）；只有站在地上、沒拿東西時才會開始 */
+  CharacterStateMachine.prototype.climb = function (plan) {
+    var c = this.ctrl;
+    if (!plan || LOCO.indexOf(this.state) < 0 || !c.grounded || c.jumpPhase !== "none" || this.inter.held) return false;
+    this.go(S.CLIMB, plan); return true;
   };
 
   CharacterStateMachine.prototype.isLocked = function () { return PRIORITY[this.state] >= 3; };

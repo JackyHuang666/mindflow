@@ -148,12 +148,15 @@
     c.grid = new THREE.Mesh(this.gPlane, this.gridMat(1)); c.grid.position.set(x, 0.01, z); c.grid.renderOrder = 15;
     [c.rock, c.pit, c.mask, c.grid].forEach(function (m) { this.scene.add(m); }, this);
     this.cells[k] = c; this.order.push(c);
-    if (this.order.length > this.max) { var old = this.order[0]; if (old.to !== 0 || old.plate) this.shape(old.i, old.j, 0, false, true); }
+    var free = this.order.filter(function (q) { return !q.fixed && !q.dying; });   // 場景固定的地形（fixed）不算在上限內
+    if (free.length > this.max) { var old = free[0]; this.shape(old.i, old.j, 0, false, true); }
     return c;
   };
   /** 改變一格：h 公尺（正＝隆起、負＝凹陷）；plate＝整平平台 */
-  P.shape = function (i, j, h, plate, quiet) {
+  P.shape = function (i, j, h, plate, quiet, fixed) {
     var c = this.cell(i, j);
+    if (fixed) { c.fixed = true; c.h = c.from = c.to = plate ? PLATE : h; c.t = 1; c.plate = !!plate; c.glow = 0; this.apply(c); return c; }   // 場景地形：直接成形
+    c.fixed = false;
     if (plate) h = PLATE;
     c.from = c.h; c.to = h; c.t = 0; c.plate = !!plate; c.glow = 1; c.quiet = !!quiet; c.dying = !plate && h === 0;
     var idx = this.order.indexOf(c); if (idx >= 0 && !c.dying) { this.order.splice(idx, 1); this.order.push(c); }   // 最近改的放最後

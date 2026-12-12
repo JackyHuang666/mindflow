@@ -65,7 +65,7 @@
         rig.__mfAnims = rig.__mfAnims || {};
         if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror });
         var nm = "mx_" + e.id; player.lib.clips[nm] = rig.__mfAnims[e.id].clip;
-        if (player.rig !== rig || player.sm.state === "JUMP") return 0;
+        if (player.rig !== rig || (player.sm.state === "JUMP" || player.sm.state === "CLIMB")) return 0;
         if (player.sm.state !== "IDLE" && player.anim.playUpper) player.anim.playUpper(nm, { fade: 0.2, once: true });   // 移動中：上半身施法，下半身繼續走／跑
         else if (player.sm.state !== "IDLE") return 0;
         else player.anim.play(nm, { fade: 0.2, once: true, restart: true, upperOnMove: true });   // 站著：全身動作；途中開始移動改由上半身接著播

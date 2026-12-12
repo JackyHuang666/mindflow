@@ -143,7 +143,7 @@
     if (this.state !== S.IDLE) return "上一招還沒結束";
     var left = (this.cdEnd[sk.id] || 0) - now(); if (left > 0) return "冷卻中，還要 " + Math.ceil(left) + " 秒";
     if (it && (it.held || it.pending)) return "先放下手上的物品";
-    var st = pl.sm && pl.sm.state; if (st === "JUMP") return "落地後才能施放";   // 走、跑都可以施放（上半身施法、下半身繼續移動）
+    var st = pl.sm && pl.sm.state; if (st === "JUMP") return "落地後才能施放"; if (st === "CLIMB") return "攀爬中不能施放";   // 走、跑都可以施放（上半身施法、下半身繼續移動）
     return null;
   };
   function moving(pl) { var st = pl.sm && pl.sm.state; return !!st && st !== "IDLE"; }
@@ -390,7 +390,7 @@
     else if (this.state === S.CHARGING) {
       this.t += dt;
       if (pl.interaction && (pl.interaction.held || pl.interaction.pending)) { this.cancel("拿取物品中斷了蓄力"); }
-      else if (pl.sm.state === "JUMP") { this.cancel("跳躍中斷了蓄力"); }
+      else if ((pl.sm.state === "JUMP" || pl.sm.state === "CLIMB")) { this.cancel("跳躍中斷了蓄力"); }
       else if (this.clipName && !this.playing()) { this.cancel("被其他動作打斷"); }
       else {
         this.chg = Math.min(1, Math.max(0, (this.t - sk.charge.min * 0.5) / (sk.charge.full - sk.charge.min * 0.5)));
@@ -440,7 +440,7 @@
       var left = (self.cdEnd[s.id] || 0) - t;
       self.act.setCooldown("sk_" + s.id, left > 0 ? left / s.cooldown : 0, left > 0 ? Math.ceil(left) : 0);
       var held = pl.interaction && (pl.interaction.held || pl.interaction.pending);
-      self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || pl.sm.state === "JUMP"));
+      self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state === "JUMP" || pl.sm.state === "CLIMB")));
     });
   };
   /* ---------- 範圍技（技能 3「範圍魔法」）---------- */
@@ -461,7 +461,7 @@
     if (this.state === S.CHARGING) {                           // 瞄準中：範圍圈跟著目標／游標
       this.t += dt;
       if (pl.interaction && (pl.interaction.held || pl.interaction.pending)) { this.cancel("拿取物品中斷了施法"); return; }
-      if (pl.sm.state === "JUMP") { this.cancel("跳躍中斷了施法"); return; }
+      if ((pl.sm.state === "JUMP" || pl.sm.state === "CLIMB")) { this.cancel("跳躍中斷了施法"); return; }
       if (this.mouseMode()) this.mouseAim(true);              // 電腦：範圍跟著游標下的地面（不鎖定目標）
       this.lock = null;
       var c = this.aoeCenter(this.aoeC), ps = 1 + Math.sin(now() * 6) * 0.03, C = this.player.controller;
@@ -492,7 +492,7 @@
     if (this.state === S.CHARGING) {
       this.t += dt;
       if (pl.interaction && (pl.interaction.held || pl.interaction.pending)) { this.cancel("拿取物品中斷了施法"); return; }
-      if (pl.sm.state === "JUMP") { this.cancel("跳躍中斷了施法"); return; }
+      if ((pl.sm.state === "JUMP" || pl.sm.state === "CLIMB")) { this.cancel("跳躍中斷了施法"); return; }
       if (!this.tCell || this.tM0 == null) this.tCell = this.terrainCell();   // 手機：方格跟著角色前方；電腦：按下時鎖定
       var c = this.tCell;
       var d = (this.tM0 != null && this.mouse ? this.mouse.y - this.tM0 : this.tDy) + this.tWheel, dead = T.dead || 24;

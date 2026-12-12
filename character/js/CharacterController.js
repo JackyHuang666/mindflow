@@ -40,6 +40,8 @@
     this.sprinting = false;
     this.inputDir = { x: 0, z: 0, mag: 0 };
     this.faceOverride = null;  // 轉身測試用：指定面向
+    this.kinematic = false;    // true＝位置由外部直接控制（攀爬），不做速度、重力、碰撞
+    this.climbCheck = null;    // 選用：function (controller) → 攀爬計畫或 null（按跳躍時先問，例如面前有牆就改成爬牆）
     this.obstacles = [];       // [{x, z, r}]
     this.groundAt = null;      // 選用：function (x, z, y) → 該點地面高度（null＝不能走）。沒設定時地面固定在 y = 0（舊遊戲不受影響）
   }
@@ -76,6 +78,7 @@
 
   CharacterController.prototype.update = function (dt) {
     var p = this.p, v = this.vel;
+    if (this.kinematic) { v.x = v.y = v.z = 0; return; }        // 攀爬中：位置交給狀態機
     this.phaseT += dt;
 
     /* --- 水平速度：加速／減速 --- */

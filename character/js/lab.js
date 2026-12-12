@@ -229,7 +229,7 @@
     return srcOf(e).then(function (src) {
       var r = baked(e, src), nm = "mx_" + e.id;
       player.lib.clips[nm] = r.clip;
-      if (quiet && player.sm.state !== "IDLE") { if (player.sm.state === "JUMP" || !player.anim.playUpper) return 0; player.anim.playUpper(nm, { fade: 0.2, once: true }); return r.info.duration; }   // 移動中：上半身施法
+      if (quiet && player.sm.state !== "IDLE") { if ((player.sm.state === "JUMP" || player.sm.state === "CLIMB") || !player.anim.playUpper) return 0; player.anim.playUpper(nm, { fade: 0.2, once: true }); return r.info.duration; }   // 移動中：上半身施法
       if (player.sm.state !== "IDLE") return 0;
       player.anim.play(nm, { fade: 0.25, once: !e.loop, restart: true, upperOnMove: !!quiet });
       setFace(e.face);
@@ -511,6 +511,35 @@
     loadClip: loadClip, enabled: hasSkills, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
     targets: function () { return DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: 13.5
   }) : null;
+  /* ---- 攀爬練習區（預設技能：爬牆、爬下牆、爬梯子、爬繩）----
+   *   左後方：1.5 m 石台（按跳躍爬上去；站在邊緣面向外按跳躍爬下來）
+   *   左前方：1 m 深的坑（邊緣按跳躍爬下去；坑裡面向坑壁按跳躍爬上來）
+   *   右後方：2.4 m 高台，正面有梯子、左側有繩子（走過去自動爬；在頂端按跳躍爬下來） */
+  var climbSys = null;
+  function buildClimbCourse(tg) {
+    var i, j;
+    for (i = -7; i <= -6; i++) for (j = -6; j <= -5; j++) tg.shape(i, j, 1.5, false, true, true);     // 1.5 m 石台
+    for (i = -7; i <= -6; i++) for (j = 3; j <= 4; j++) tg.shape(i, j, -1, false, true, true);       // 1 m 深坑
+    for (i = 4; i <= 5; i++) for (j = -7; j <= -5; j++) tg.shape(i, j, 2.4, false, true, true);      // 2.4 m 高台
+    var wood = clay(0x9a6a3a), rope = clay(0xd8c49a);
+    // 梯子：高台正面（z＝-4）中間
+    var lad = new THREE.Group();
+    [-0.22, 0.22].forEach(function (x) { var r = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.75, 0.06), wood); r.position.set(x, 1.37, 0); r.castShadow = true; lad.add(r); });
+    for (var k = 0; k < 9; k++) { var g = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.44, 6), wood); g.rotation.z = Math.PI / 2; g.position.set(0, 0.25 + k * 0.29, 0); lad.add(g); }
+    lad.position.set(5, 0, -3.93); scene.add(lad);
+    // 繩子：從高台左側（x＝4）上方的木架垂下
+    var post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.1, 0.1), wood); post.position.set(4.15, 2.4 + 0.55, -6.45); post.castShadow = true; scene.add(post);
+    var arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.08), wood); arm.position.set(3.93, 2.4 + 1.06, -6.45); scene.add(arm);
+    var arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.53), wood); arm2.position.set(3.72, 2.4 + 1.06, -6.21); scene.add(arm2);
+    var rp = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.3, 6), rope); rp.position.set(3.72, 2.4 + 1.06 - 1.65, -6); rp.castShadow = true; scene.add(rp);
+    if (!NS.ClimbSystem) return;
+    climbSys = NS.ClimbSystem({ THREE: THREE, player: player, heightAt: function (x, z) { return tg.groundAt(x, z); },
+      loadFBX: function (e) { return srcOf(e); },
+      climbables: [
+        { type: "ladder", x: 5, z: -3.62, yaw: Math.PI, bottom: 0, top: 2.4, exit: { x: 5, z: -4.45 } },
+        { type: "rope", x: 3.62, z: -6, yaw: Math.PI / 2, bottom: 0, top: 2.4, exit: { x: 4.5, z: -6 } }
+      ] });
+  }
   // 元素導師特殊技能 1～5 ＝ 技能欄位 4～8（只有該元素的導師看得到）
   function placeSpecial() {
     if (!sks) return;
@@ -521,6 +550,7 @@
     if (sks.terrain) {                                         // 大地藍圖改變的地形：角色站得上去、被岩塊擋住、掉進坑裡
       player.controller.groundAt = function (x, z) { return sks.terrain.groundAt(x, z); };
       player.controller.collider = function (P, v, r) { sks.terrain.collide(P, v, r); };
+      buildClimbCourse(sks.terrain);
     }
   }
 
@@ -538,6 +568,7 @@
     cam.yaw -= s.cameraDelta * 0.006;
     var C = player.controller, wasAir = !C.grounded;
     player.update(dt, cam.yaw, s);
+    if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
 
     // 自動驗收偵測
@@ -590,7 +621,7 @@
   w.requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  w.__lab = { player: player, input: input, inter: inter, CK: CK, cam: cam, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES };
+  w.__lab = { player: player, input: input, inter: inter, CK: CK, cam: cam, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, climb: function () { return climbSys; } };
   // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
   if (QS.aoetest && sks && sks.aoe) {
     var AOE_EL = ["earth", "water", "fire", "wind", "light"];

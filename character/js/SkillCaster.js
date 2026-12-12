@@ -67,7 +67,8 @@
     function softReason() {
       if (now() < busyEnd) return "上一招還沒結束";
       var st = player.sm && player.sm.state;
-      if (st === "JUMP") return "落地後才能施放";          // 走、跑中都可以施放（上半身施法）
+      if (st === "JUMP") return "落地後才能施放";
+      if (st === "CLIMB") return "攀爬中不能施放";          // 走、跑中都可以施放（上半身施法）
       return null;
     }
     function aimYaw(aim) {   // 螢幕上的拖曳方向 → 世界方向（和搖桿同一套換算）
