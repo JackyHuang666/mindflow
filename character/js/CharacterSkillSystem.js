@@ -61,14 +61,15 @@
     this.act.on("press", function (id) { var sk = self.byBtn(id); if (sk) self.begin(sk); });
     this.act.on("aim", function (r) {
       if (!self.byBtn(r.id)) return;
-      if (r.aim && self.state === S.CHARGING) { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
+      if (r.aim && self.state === S.CHARGING && !self.mouseMode()) { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
+      if (self.mouseMode()) { var ae = self.act.el.querySelector(".mfc-aim"); if (ae) ae.style.display = "none"; }   // 滑鼠是指向目標，不顯示拖曳箭頭
       // 共用的 SkillCaster 也會收到這顆鈕的瞄準事件並直接轉身（會觸發原地轉身動作、打斷蓄力）：方向改由技能系統平滑控制
       if (self.state !== S.IDLE) { var C = self.player.controller; C.faceOverride = C.yaw; C.targetYaw = C.yaw; }
     });
     this.act.on("release", function (r) {
       var sk = self.byBtn(r.id); if (!sk || self.sk !== sk) return;
-      if (r.cancelled || r.aimCancel) { self.cancel("已取消"); return; }
-      if (r.aim) { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
+      if (r.cancelled || (r.aimCancel && !self.mouseMode())) { self.cancel("已取消"); return; }   // 滑鼠移回按鈕上不算取消（滑鼠是指向目標）
+      if (r.aim && !self.mouseMode()) { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
       self.release();
     });
     this.keyDown = function (e) {
@@ -80,12 +81,15 @@
     w.addEventListener("keydown", this.keyDown); w.addEventListener("keyup", this.keyUp);
     // 電腦：蓄力時用滑鼠指向目標（游標靠近哪個目標就鎖定哪個；指著地面就打向游標下的地點）
     this.mouse = null; this.aimPt = null; this.ray = new THREE.Raycaster(); this.ndc = new THREE.Vector2();
+    this.ptrType = "";
     this.onMouse = function (e) {
-      if (e.pointerType && e.pointerType !== "mouse") return;
+      self.ptrType = e.pointerType || "mouse";                 // 最後一次操作是滑鼠還是手指
+      if (self.ptrType !== "mouse") return;
       var el = self.o.dom; if (!el) return;
       var r = el.getBoundingClientRect(); self.mouse = { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
     };
     w.addEventListener("pointermove", this.onMouse, { passive: true });
+    w.addEventListener("pointerdown", this.onMouse, { passive: true, capture: true });
     this.refresh();
   }
   var P = CharacterSkillSystem.prototype;
@@ -196,8 +200,8 @@
     });
     return best;
   };
-  /** 電腦版滑鼠瞄準：沒有觸控介面、有攝影機與畫布、滑鼠在畫面上 */
-  P.mouseMode = function () { return !!(this.o.camera && this.o.dom && this.mouse && !(this.o.input && this.o.input.touchUI)); };
+  /** 滑鼠瞄準：最後一次操作是滑鼠（不論是按 F，或用滑鼠按住畫面上的技能鈕），且有攝影機與畫布 */
+  P.mouseMode = function () { return !!(this.o.camera && this.o.dom && this.mouse && this.ptrType === "mouse"); };
   P.mouseAim = function () {
     var cam = this.o.camera, m = this.mouse, C = this.player.controller, tg = this.o.targets ? this.o.targets() : [];
     var best = null, bd = Math.max(60, m.h * 0.12), v = this.tmp2, range = (this.sk.aimAssist && this.sk.aimAssist.range) || this.sk.projectile.range;
@@ -391,7 +395,7 @@
   };
   P.dispose = function () {
     this.cancel(); this.projectiles.forEach(function (p) { p.orb.release(); }); this.projectiles = [];
-    w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse);
+    w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);
     this.o.scene.remove(this.mark); this.mark.geometry.dispose(); this.mark.material.dispose();
   };
