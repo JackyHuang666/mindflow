@@ -149,6 +149,7 @@
   function applyChar(done) {
     var c = CHARS[charIdx], btn = d.querySelector('[data-cmd="char"]');
     if (btn) btn.textContent = c.label;
+    if (EMBED) try { w.localStorage.setItem("mf-lab-char", c.id); } catch (e) {}   // 下次「進入練習場」沿用這個角色
     if (LIB && $("#anim-cats")) renderAnims();               // 換角色：技能姿態分類跟著顯示／隱藏
     if (LIB) refreshSkillUI();                                // 換角色：導師才有右手技能鈕
     if (!c.glb) { player.setCharacter(charSpec()); if (done) done(); return; }
