@@ -1,5 +1,6 @@
 /*!
- * CharacterSkillSystem — 角色技能動作＋特效（第一階段：火焰蓄力 → 火球發射 → 碰撞爆炸 → 特效消失）
+ * CharacterSkillSystem — 角色技能動作＋特效（技能 1「能量球」：蓄力 → 發射 → 碰撞爆炸 → 特效消失；
+ *   火元素導師＝火球，地／水／風／光元素導師＝能量球換成法杖水晶的顏色）
  *
  *   var sks = new MFChar.CharacterSkillSystem({
  *     THREE, scene, player, input, vfx,                    // vfx = new MFChar.VFXManager(...)
@@ -133,7 +134,9 @@
     if (this.o.dom && this.mouseMode()) this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     this.player.sm.locoClip = "idle";
-    this.orb = this.vfx.orb({ color: sk.vfx.core, glow: sk.vfx.glow, r: 0.02 });
+    this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
+    el = this.cfg.elements[this.elem] || el;
+    this.orb = this.vfx.orb({ color: this.vx.core, glow: this.vx.glow, hot: this.vx.hot, r: 0.02 });
     this.note("CHARGING");
     this.anim(sk.anim.charge, false).then(function (c) { if (self.state === S.CHARGING && self.sk === sk) self.clipName = c && c.name; });
     this.o.loadClip(sk.anim.cast).then(function (c) { self.castClip = c; }, function () {});   // 預先載入施展動作
@@ -166,7 +169,8 @@
   P.cancel = function (msg) {
     var sk = this.sk;
     if (this.orb) {
-      if (sk) this.vfx.burst({ pos: this.orb.obj.position, count: sk.vfx.fizzle.count, speed: [0.4, 1.4], life: [0.25, 0.5], size: [0.1, 0.02], color: sk.vfx.fizzle.color, up: 0.6, drag: 2 });
+      var fz = (this.vx || (sk && sk.vfx) || {}).fizzle;
+      if (sk && fz) this.vfx.burst({ pos: this.orb.obj.position, count: fz.count, speed: [0.4, 1.4], life: [0.25, 0.5], size: [0.1, 0.02], color: fz.color, up: 0.6, drag: 2 });
       this.orb.release(); this.orb = null;
     }
     if (sk) { var b = this.btn(sk); if (b) { b.el.classList.remove("sk-chg", "sk-full"); b.el.style.removeProperty("--chg"); } if (msg) this.say(sk, msg, "no"); }
@@ -227,6 +231,26 @@
     if (t) this.aimTo = Math.atan2(t.x - C.pos.x, t.z - C.pos.z);
     else if (this.dragYaw != null) this.aimTo = this.dragYaw;
   };
+  /** 施放者的元素：目前法杖水晶的顏色最接近設定檔哪個元素的 crystal（快取到換法杖為止）。沒有法杖＝null */
+  P.elementNow = function () {
+    var rig = this.player.rig, staff = rig && rig.props && rig.props.staff, cm = staff && staff.userData && staff.userData.crystal;
+    if (!cm) return null;
+    if (this._elStaff === staff) return this._elId;
+    var THREE = this.THREE, c = cm.color.clone(); if (c.convertLinearToSRGB) c.convertLinearToSRGB();
+    var best = null, bd = 1e9, els = this.cfg.elements;
+    Object.keys(els).forEach(function (k) {
+      if (els[k].crystal == null) return;
+      var e = new THREE.Color(els[k].crystal), d = Math.pow(e.r - c.r, 2) + Math.pow(e.g - c.g, 2) + Math.pow(e.b - c.b, 2);
+      if (d < bd) { bd = d; best = k; }
+    });
+    this._elStaff = staff; this._elId = best;
+    return best;
+  };
+  /** 這個技能在目前元素的特效：有 variants[元素] 就用它，否則用技能本身的 vfx（能量球的火元素＝火球） */
+  P.vfxOf = function (sk) {
+    var el = this.elementNow(), v = el && sk.variants && sk.variants[el];
+    return v || sk.vfx;
+  };
   /** 技能進行中由技能系統自己轉向（平滑轉到瞄準方向），並讓控制器的目標方向＝目前方向，狀態機就不會插入轉身動作 */
   P.holdYaw = function (dt) {
     var C = this.player.controller;
@@ -262,20 +286,21 @@
     var p = { sk: sk, pos: start, dir: dir, speed: lerp(pr.speed[0], pr.speed[1], k), r: lerp(pr.radius[0], pr.radius[1], k),
       power: Math.round(lerp(sk.power.min, sk.power.max, k)), splash: lerp(pr.splash[0], pr.splash[1], k), dist: 0, k: k, t: 0, trailAcc: 0, target: lk };
     this.lock = null; this.aimPt = null; this.mark.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
-    p.orb = this.orb || this.vfx.orb({ color: sk.vfx.core, glow: sk.vfx.glow });
+    p.vx = this.vx || sk.vfx;
+    p.orb = this.orb || this.vfx.orb({ color: p.vx.core, glow: p.vx.glow, hot: p.vx.hot });
     this.orb = null;
     this.projectiles.push(p);
     this.cdEnd[sk.id] = now() + sk.cooldown; this.cdLen = sk.cooldown;
     this.say(sk, sk.short + (k >= 0.99 ? "（滿蓄力）" : k > 0.05 ? "（蓄力 " + Math.round(k * 100) + "%）" : ""), "ok");
-    this.vfx.burst({ pos: start, count: 10, speed: [1, 2.5], life: [0.15, 0.3], size: [0.12, 0.02], color: sk.vfx.trail.color, dir: dir, spread: 0.6 });
+    this.vfx.burst({ pos: start, count: 10, speed: [1, 2.5], life: [0.15, 0.3], size: [0.12, 0.02], color: p.vx.trail.color, dir: dir, spread: 0.6 });
     this.note("ACTIVE power=" + p.power);
   };
   P.explode = function (p, why, hitT) {
-    var sk = p.sk, v = sk.vfx.explode, pos = p.pos, self = this, THREE = this.THREE;
+    var sk = p.sk, v = p.vx.explode, pos = p.pos, self = this, THREE = this.THREE;
     var scale = 0.7 + p.k * 0.6;
     this.vfx.flash({ pos: pos, color: v.flash, r0: p.r, r1: p.r * 4.2 * scale, dur: 0.3 });
     this.vfx.burst({ pos: pos, count: Math.round(v.count * scale), speed: [1.2, 4.2 * scale], life: [0.35, 0.8], size: [0.22 * scale, 0.03], color: v.color, up: 1, drag: 2.4, gravity: 2.5, jitter: 0.05 });
-    this.vfx.burst({ pos: pos, count: 12, speed: [0.3, 1], life: [0.6, 1.1], size: [0.3 * scale, 0.5 * scale], color: [0xff8a3a, 0x6a5a54], up: 0.8, drag: 1.5, alpha: 0.45 });   // 熱氣＋煙
+    this.vfx.burst({ pos: pos, count: 12, speed: [0.3, 1], life: [0.6, 1.1], size: [0.3 * scale, 0.5 * scale], color: p.vx.smoke || [0xff8a3a, 0x6a5a54], up: 0.8, drag: 1.5, alpha: 0.45 });   // 熱氣＋煙（各元素不同）
     var g = pos.clone(); g.y = 0.03;
     this.vfx.shockwave({ pos: g, color: v.ring, r0: 0.15, r1: p.splash * 1.6, dur: 0.45, opacity: 0.85 });
     if (pos.y > 0.4) this.vfx.shockwave({ pos: pos.clone(), color: v.flash, r0: 0.1, r1: p.splash, dur: 0.3, opacity: 0.6, flat: false, faceCam: true });
@@ -308,13 +333,14 @@
         this.chg = Math.min(1, Math.max(0, (this.t - sk.charge.min * 0.5) / (sk.charge.full - sk.charge.min * 0.5)));
         var tp = this.tipPos(this.tip), k = this.chg, pulse = 1 + Math.sin(this.t * (k >= 1 ? 18 : 9)) * (k >= 1 ? 0.12 : 0.05);
         this.orb.set(tp, lerp(0.05, sk.projectile.radius[1], k) * pulse, 0.6 + 0.4 * k);
-        this._acc = (this._acc || 0) + dt * sk.vfx.charge.rate * (0.5 + k);
-        while (this._acc >= 1) { this._acc -= 1; this.vfx.converge({ to: tp, count: 1, radius: 0.5 + 0.3 * k, life: [0.3, 0.5], size: [0.09, 0.02], color: sk.vfx.charge.color }); }
+        this._acc = (this._acc || 0) + dt * this.vx.charge.rate * (0.5 + k);
+        while (this._acc >= 1) { this._acc -= 1; this.vfx.converge({ to: tp, count: 1, radius: 0.5 + 0.3 * k, life: [0.3, 0.5], size: [0.09, 0.02], color: this.vx.charge.color }); }
         if (this.mouseMode()) this.mouseAim();                       // 電腦：跟著滑鼠游標
         else if (!this.lock || this.lock.down) this.retarget();      // 目標倒下或剛走進範圍：重新鎖定
         var b = this.btn(sk); if (b) { b.el.style.setProperty("--chg", k.toFixed(2)); b.el.classList.toggle("sk-full", k >= 1); }
         this.bar.querySelector("i").style.width = Math.round(k * 100) + "%";
-        this.bar.querySelector("b").textContent = (k >= 1 ? "🔥 蓄滿！放開發射" : "🔥 蓄力 " + Math.round(k * 100) + "%") + (this.lock ? "・🎯 已鎖定" : this.aimPt ? "・📍 指向地點" : "");
+        var ic = { earth: "🌿", water: "💧", fire: "🔥", wind: "🌪️", light: "✨" }[this.elem] || "🔮";
+        this.bar.querySelector("b").textContent = (k >= 1 ? ic + " 蓄滿！放開發射" : ic + " 蓄力 " + Math.round(k * 100) + "%") + (this.lock ? "・🎯 已鎖定" : this.aimPt ? "・📍 指向地點" : "");
         if (this.t > sk.charge.autoRelease) this.release();
       }
     } else if (this.state === S.CASTING) {
@@ -382,9 +408,9 @@
     p.t += dt;
     var wob = 1 + Math.sin(p.t * 30) * 0.08;
     p.orb.set(p.pos, p.r * wob, 1);
-    p.trailAcc += dt * sk.vfx.trail.rate * (0.6 + p.k * 0.8);
+    p.trailAcc += dt * p.vx.trail.rate * (0.6 + p.k * 0.8);
     var n = Math.floor(p.trailAcc); p.trailAcc -= n;
-    if (n) this.vfx.burst({ pos: p.pos, count: n, speed: [0.2, 0.8], life: [0.25, 0.5], size: [sk.vfx.trail.size[0] * (0.8 + p.k), sk.vfx.trail.size[1]], color: sk.vfx.trail.color, up: 0.5, drag: 3, jitter: p.r * 0.6 });
+    if (n) this.vfx.burst({ pos: p.pos, count: n, speed: [0.2, 0.8], life: [0.25, 0.5], size: [p.vx.trail.size[0] * (0.8 + p.k), p.vx.trail.size[1]], color: p.vx.trail.color, up: 0.5, drag: 3, jitter: p.r * 0.6 });
   };
   /** 狀態文字（除錯面板） */
   P.status = function () {

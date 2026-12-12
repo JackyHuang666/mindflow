@@ -31,7 +31,7 @@
   var input = new NS.InputManager({ root: stage, uiParent: stage, actionKeys: { KeyC: "celebrate" } });
   input.actions.addButton({ id: "celebrate", label: "慶祝", icon: "🎉", mode: "tap", slot: 3 });   // 示範：新增技能只要一行
   // 導師技能：右手技能鈕（位置編號 1～8、空白格、電腦鍵盤設定）和 3D 學院共用同一份程式與設定：character/js/SkillSlots.js
-  var SS = NS.SkillSlots({ input: input, list: (w.MFCHAR_ANIMS || []).filter(function (x) { return x.cat === "skill" && x.file; }), toast: function (t) { toast(t); }, fixed: { KeyF: "火球" } });
+  var SS = NS.SkillSlots({ input: input, list: (w.MFCHAR_ANIMS || []).filter(function (x) { return x.cat === "skill" && x.file; }), toast: function (t) { toast(t); }, fixed: { KeyF: "能量球" } });
 
   /* ================= 場景 ================= */
   var device = input.device;
@@ -343,7 +343,7 @@
     var on = hasSkills(), btn = $('[data-cmd="skills"]'); if (btn) btn.hidden = !on;
     if (!on && !$("#skills").hidden) $("#skills").hidden = true;
     SS.refresh(on);
-    if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1); }   // 火球技能鈕（CharacterSkillSystem）跟著顯示／隱藏，放在 1 號
+    if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1); }   // 能量球技能鈕（CharacterSkillSystem）跟著顯示／隱藏，放在 1 號
   }
   function renderSkills() { $("#skill-slots").innerHTML = SS.panelHTML(!!sks); }
   SS.bindPanel($("#skill-slots"));
@@ -454,7 +454,7 @@
   var LOWFX = device.kind === "phone" || QS.fx === "low";       // 手機：低效能特效模式（粒子減半）
   var vfx = NS.VFXManager ? new NS.VFXManager({ THREE: THREE, scene: scene, low: LOWFX }) : null;
   var DUMMIES = [];
-  (function () {   // 練習靶：被火球打到會搖晃、閃光、跳出傷害數字；HP 歸零倒下，2.5 秒後站起來
+  (function () {   // 練習靶：被能量球打到會搖晃、閃光、跳出傷害數字；HP 歸零倒下，2.5 秒後站起來
     var red = clay(0xd9534f), white = clay(0xfff4e6), wood = clay(0xa8774f);
     [[-1.7, -4.2], [1.9, -4.7], [-3.8, -7.2]].forEach(function (p, i) {
       var g = new THREE.Group(), body = new THREE.Group(); g.position.set(p[0], 0, p[1]); g.add(body); scene.add(g);
@@ -527,7 +527,7 @@
     cam.yaw -= s.cameraDelta * 0.006;
     var C = player.controller, wasAir = !C.grounded;
     player.update(dt, cam.yaw, s);
-    if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、火球飛行、冷卻）
+    if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
 
     // 自動驗收偵測
     if (s.joystickActive && s.mag > 0.3) { CK.tick("mtJoy"); if (Math.abs(s.moveX) > 0.35 && Math.abs(s.moveY) > 0.35) CK.tick("mtDiag"); if (CK.flag.cancelled) CK.tick("mtRecover"); }

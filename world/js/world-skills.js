@@ -12,7 +12,7 @@
     var THREE = o.THREE, player = o.player, input = o.input, toast = o.toast, BASE = o.base;
     var LIST = (w.MFCHAR_ANIMS || []).filter(function (e) { return e.cat === "skill" && e.file; });
     var cur = null, src = {};
-    // 火球（1 號，和練習場相同的 CharacterSkillSystem＋VFXManager）
+    // 技能 1「能量球」（和練習場相同的 CharacterSkillSystem＋VFXManager；火元素導師＝火球，其他元素＝法杖水晶色的能量球）
     var vfx = NS.VFXManager && o.scene ? new NS.VFXManager({ THREE: THREE, scene: o.scene, low: !!o.low }) : null;
     var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
       THREE: THREE, scene: o.scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: ["fire_charge_ball"],
@@ -29,7 +29,7 @@
       enabled: function () { return on(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
       targets: function () { return []; }, obstacles: [], bounds: 1e6
     }) : null;
-    var SS = NS.SkillSlots({ input: input, list: LIST, toast: toast, fixed: sks ? { KeyF: "火球" } : {} }), N = SS.N, entry = SS.entry;
+    var SS = NS.SkillSlots({ input: input, list: LIST, toast: toast, fixed: sks ? { KeyF: "能量球" } : {} }), N = SS.N, entry = SS.entry;
     if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1); }
     SS.onChange(function () { if (!pop.hidden) render(); });
 
@@ -55,7 +55,7 @@
       cur = m || null; var v = on();
       btn.hidden = !v; if (!v) pop.hidden = true;
       SS.refresh(v);
-      if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1); }   // 火球鈕跟著造型顯示／隱藏
+      if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1); }   // 能量球鈕跟著造型顯示／隱藏
     }
     // 播放技能動作，回傳 Promise<動作秒數>（手感：緩衝、冷卻、瞄準、提示由 SkillCaster 處理）
     function play(e) {

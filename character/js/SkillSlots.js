@@ -1,18 +1,18 @@
 /*!
  * SkillSlots — 右手技能鈕的共用設定（練習場、3D 學院同一份程式、同一份設定）
  *   位置編號（按鈕上顯示數字，不用圖示）：
- *     1＝跳躍左邊（練習場放火球）、2＝抓取／進入、3＝跳躍上方、4～8＝外圈由左下到右上
+ *     1＝跳躍左邊（技能 1「能量球」）、2＝抓取／進入、3＝跳躍上方、4～8＝外圈由左下到右上
  *   6 個技能格 skill1～6 對應的位置：skill1～4＝4～7、skill5＝8、skill6＝3
  *   尚未指定的格子保持空白（只顯示編號）
  *   設定存在這台裝置：mfc.skillSlots.v2（6 格）、mfc.skillKeys.v1（電腦版額外按鍵）
  *
  * 用法：
- *   var ss = MFChar.SkillSlots({ input, list: 技能清單, toast, fixed: { KeyF: "火球" } });
+ *   var ss = MFChar.SkillSlots({ input, list: 技能清單, toast, fixed: { KeyF: "能量球" } });
  *   ss.entry(i)、ss.keyIndex(code) → 給 SkillCaster
  *   ss.refresh(on)          顯示／隱藏技能鈕、更新按鈕上的技能名稱
  *   ss.panelHTML(fireball)  技能設定選單（觸控版）的內容；ss.bindPanel(el) 綁定選擇
  *   ss.keyboard.open()      電腦版鍵盤視窗
- *   ss.place(btnId, 1)      把另一顆技能鈕（例如火球）放到某個位置編號
+ *   ss.place(btnId, 1)      把另一顆技能鈕（例如能量球）放到某個位置編號
  */
 (function (w) {
   "use strict";
@@ -27,7 +27,7 @@
 
   function SkillSlots(o) {
     var input = o.input, list = o.list || [], fixed = o.fixed || {}, subs = [], lastOn = false;
-    var extraKeys = EXTRA.filter(function (c) { return !fixed[c]; });   // 頁面佔用的鍵（例如練習場 F＝火球）不能放技能
+    var extraKeys = EXTRA.filter(function (c) { return !fixed[c]; });   // 頁面佔用的鍵（例如 F＝能量球）不能放技能
     var slots = readSlots(), extra = load(KEYS2, {}) || {};
     function readSlots() { var v = load(KEY, null); return v && v.length ? v.slice(0, N).concat(DEF.slice(v.length)).slice(0, N) : DEF.slice(); }
     function byId(id) { return list.filter(function (e) { return e.id === id; })[0]; }
@@ -59,9 +59,9 @@
       if (pos === 1) { b.def.ring = "inner"; b.def.order = 1; }
       input.actions.setNumber(id, pos); input.actions._layKey = ""; input.actions.relayout();
     }
-    function panelHTML(fireball) {   // 依位置編號列出，沒有圖示；1 號是火球時顯示「固定」
+    function panelHTML(fireball) {   // 依位置編號列出，沒有圖示；1 號是能量球時顯示「固定」
       var order = [0, 1, 2, 3, 4, 5].sort(function (a, b) { return POS[a] - POS[b]; });
-      return (fireball ? '<label class="ssrow"><span>1</span><b>火球（固定）</b></label>' : "") + order.map(function (i) {
+      return (fireball ? '<label class="ssrow"><span>1</span><b>能量球（固定）</b></label>' : "") + order.map(function (i) {
         return '<label class="ssrow"><span>' + POS[i] + '</span><select data-ss="' + i + '"><option value=""' + (slots[i] ? "" : " selected") + ">（空白）</option>" +
           list.map(function (e) { return '<option value="' + e.id + '"' + (e.id === slots[i] ? " selected" : "") + ">" + e.label + "</option>"; }).join("") + "</select></label>";
       }).join("");

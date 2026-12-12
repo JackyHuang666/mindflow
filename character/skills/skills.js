@@ -14,32 +14,57 @@
   "use strict";
   w.MFCHAR_SKILLS = {
     version: 1,
+    // crystal／glow＝各元素導師法杖水晶的顏色（和 character/models/models.js 的 style 一致）。
+    // 技能系統用「目前法杖水晶的顏色最接近哪個元素」判斷施放者的元素，新造型不用另外接線。
     elements: {
-      earth: { zh: "地", color: 0x6fc98a, glow: 0xb8f5a0 },
-      water: { zh: "水", color: 0x5fb2ff, glow: 0xbfe6ff },
-      fire:  { zh: "火", color: 0xff7a2a, glow: 0xffd36b },
-      wind:  { zh: "風", color: 0xb49bff, glow: 0xe6dcff },
-      light: { zh: "光", color: 0xffe08a, glow: 0xfffbe6 }
+      earth: { zh: "地", color: 0x6fc98a, glow: 0xb8f5a0, crystal: 0x1f9e55, crystalGlow: 0x23d06a },
+      water: { zh: "水", color: 0x5fb2ff, glow: 0xbfe6ff, crystal: 0x2f6fe0, crystalGlow: 0x4aa8ff },
+      fire:  { zh: "火", color: 0xff7a2a, glow: 0xffd36b, crystal: 0xd8202a, crystalGlow: 0xff4a2a },
+      wind:  { zh: "風", color: 0xb49bff, glow: 0xe6dcff, crystal: 0xbff0ff, crystalGlow: 0x9fe8ff },
+      light: { zh: "光", color: 0xffe08a, glow: 0xfffbe6, crystal: 0xfff4c8, crystalGlow: 0xffe9a0 }
     },
     skills: [
       {
+        // 技能 1「能量球」（id 沿用 fire_charge_ball，已儲存的按鍵與位置設定不受影響）
+        // 特效依施放者元素：火元素導師＝火球（下面 vfx）；地、水、風、光＝同樣的能量球換成法杖水晶的顏色（variants）
         id: "fire_charge_ball", element: "fire", type: "charge", ready: true,
-        label: "火焰蓄力・火球", short: "火球", icon: "🔥", key: "KeyF",
+        label: "能量球", short: "能量球", icon: "🔮", key: "KeyF",
         anim: { charge: "castSpell2H", cast: "magicAttack1", releaseAt: 0.42, speed: 1 },
         charge: { min: 0.2, full: 1.4, autoRelease: 4 },          // 秒：短於 min＝點擊施展（最小火球）；full＝蓄滿；按住超過 autoRelease 自動發射
         cooldown: 3,                                              // 秒（發射後開始計算）
         aimAssist: { cone: 70, dragCone: 45, range: 14, homing: 4 },   // 輔助瞄準：鏡頭前方 ±70°、拖曳方向 ±45°、14 公尺內自動鎖定；火球每秒最多轉 4 弧度追蹤
         power: { min: 10, max: 30 },                              // 依蓄力比例
         projectile: { speed: [7, 11], radius: [0.09, 0.2], range: 14, height: 1.05, splash: [0.6, 1.3] },
-        vfx: {
+        vfx: {                                                    // 火元素：火球
           core: 0xffa21a, glow: 0xe8340a,                         // 火球：橘色核心＋紅色光暈（中心會自動加上亮黃熱點）
           charge: { color: [0xffa020, 0xe83008], rate: 26 },      // 蓄力：每秒聚集的粒子數
           trail: { color: [0xff9a18, 0xb82206], rate: 70, size: [0.17, 0.03] },
           explode: { color: [0xffb01a, 0xd02408], count: 80, ring: 0xff6a14, flash: 0xff8a14 },
-          fizzle: { color: [0xffb060, 0x401005], count: 14 }
+          fizzle: { color: [0xffb060, 0x401005], count: 14 },
+          smoke: [0xff8a3a, 0x6a5a54]                             // 爆炸後的熱氣＋煙
+        },
+        // 其他元素：能量球換成法杖水晶的顏色（core＝水晶發光色、glow＝水晶色、hot＝中心亮點）。
+        // 風、光的水晶很淡，外圈光暈稍微加深一點，白天場景才看得清楚。
+        variants: {
+          earth: { core: 0x23d06a, glow: 0x1f9e55, hot: 0xdcffe4,
+            charge: { color: [0x7be89a, 0x1f9e55], rate: 26 }, trail: { color: [0x5fe08a, 0x14703c], rate: 70, size: [0.17, 0.03] },
+            explode: { color: [0x9af0b0, 0x1f9e55], count: 80, ring: 0x23d06a, flash: 0x6fe89a },
+            fizzle: { color: [0x9af0b0, 0x0e3a20], count: 14 }, smoke: [0x8fd8a0, 0x7a8a72] },
+          water: { core: 0x4aa8ff, glow: 0x2f6fe0, hot: 0xe4f4ff,
+            charge: { color: [0x8fd0ff, 0x2f6fe0], rate: 26 }, trail: { color: [0x6abaff, 0x1d4aa8], rate: 70, size: [0.17, 0.03] },
+            explode: { color: [0xb0e0ff, 0x2f6fe0], count: 80, ring: 0x4aa8ff, flash: 0x8fd0ff },
+            fizzle: { color: [0xb0e0ff, 0x10284a], count: 14 }, smoke: [0xa8d8ff, 0x8aa8c8] },
+          wind: { core: 0x9fe8ff, glow: 0x6fcfea, hot: 0xffffff,
+            charge: { color: [0xd8f8ff, 0x6fcfea], rate: 26 }, trail: { color: [0xc8f4ff, 0x5ab8d8], rate: 70, size: [0.17, 0.03] },
+            explode: { color: [0xe8fbff, 0x6fcfea], count: 80, ring: 0x9fe8ff, flash: 0xc8f4ff },
+            fizzle: { color: [0xe8fbff, 0x4a8aa0], count: 14 }, smoke: [0xe8fbff, 0xa8c8d0] },
+          light: { core: 0xffe9a0, glow: 0xf0c64a, hot: 0xffffff,
+            charge: { color: [0xfff8dc, 0xf0c040], rate: 26 }, trail: { color: [0xfff0b0, 0xd8a830], rate: 70, size: [0.17, 0.03] },
+            explode: { color: [0xfffbe6, 0xf0c040], count: 80, ring: 0xffe08a, flash: 0xfff0b0 },
+            fizzle: { color: [0xfffbe6, 0x8a6a20], count: 14 }, smoke: [0xfff4c8, 0xd8c8a0] }
         }
       },
-      // ---- 以下為預留架構（第一階段只完成火球）----
+      // ---- 以下為預留架構（第一階段只完成能量球）----
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },
