@@ -518,9 +518,9 @@
   var climbSys = null;
   function buildClimbCourse(tg) {
     var i, j;
-    for (i = -7; i <= -6; i++) for (j = -6; j <= -5; j++) tg.shape(i, j, 1.5, false, true, true);     // 1.5 m 石台
-    for (i = -7; i <= -6; i++) for (j = 3; j <= 4; j++) tg.shape(i, j, -1, false, true, true);       // 1 m 深坑
-    for (i = 4; i <= 5; i++) for (j = -7; j <= -5; j++) tg.shape(i, j, 2.4, false, true, true);      // 2.4 m 高台
+    for (i = -7; i <= -6; i++) for (j = -6; j <= -5; j++) tg.shape(i * 4, j * 4, 1.5, false, true, true);     // 1.5 m 石台
+    for (i = -7; i <= -6; i++) for (j = 3; j <= 4; j++) tg.shape(i * 4, j * 4, -1, false, true, true);       // 1 m 深坑
+    for (i = 4; i <= 5; i++) for (j = -7; j <= -5; j++) tg.shape(i * 4, j * 4, 2.4, false, true, true);      // 2.4 m 高台
     var wood = clay(0x9a6a3a), rope = clay(0xd8c49a);
     // 梯子：高台正面（z＝-4）中間
     var lad = new THREE.Group();
