@@ -12,7 +12,8 @@
  *   ss.refresh(on)          顯示／隱藏技能鈕、更新按鈕上的技能名稱
  *   ss.panelHTML(fireball)  技能設定選單（觸控版）的內容；ss.bindPanel(el) 綁定選擇
  *   ss.keyboard.open()      電腦版鍵盤視窗
- *   ss.place(btnId, 1, 名稱) 把另一顆技能鈕放到某個位置編號（1＝能量球、3＝範圍魔法）；被佔用的位置原本的技能格會隱藏
+ *   ss.place(btnId, 1, 名稱) 把另一顆技能鈕放到某個位置編號（1＝能量球、3＝範圍魔法、4～8＝元素導師特殊技能 1～5）；被佔用的位置原本的技能格會隱藏
+ *   ss.unplace(4)           位置還給原本的技能格
  */
 (function (w) {
   "use strict";
@@ -55,11 +56,16 @@
         b.el.querySelector(".mfc-btn-lb").textContent = short(entry(i));   // 空白格只顯示編號
       }
     }
-    function place(id, pos, label) {   // 1 號（跳躍左邊）、3 號（跳躍上方）都在內圈
+    function place(id, pos, label) {   // 1 號（跳躍左邊）、3 號（跳躍上方）在內圈；4～8 號在外圈（佔用該位置的技能格）
       var b = input.actions.buttons[id]; if (!b) return;
       if (pos === 1 || pos === 3) { b.def.ring = "inner"; b.def.order = pos; }
-      if (!taken[pos]) { taken[pos] = label || id; refresh(lastOn); }
+      else { var pi = POS.indexOf(pos); if (pi >= 0) { b.def.slot = 3 + pi; delete b.def.ring; delete b.def.order; } }
+      if (taken[pos] !== (label || id)) { taken[pos] = label || id; refresh(lastOn); }
       input.actions.setNumber(id, pos); input.actions._layKey = ""; input.actions.relayout();
+    }
+    function unplace(pos) {            // 位置還給原本的技能格（例如換成別的元素導師，地元素特殊技能不顯示）
+      if (!taken[pos]) return;
+      delete taken[pos]; refresh(lastOn); input.actions._layKey = ""; input.actions.relayout();
     }
     function panelHTML(fireball) {   // 依位置編號列出，沒有圖示；被固定技能佔用的位置（1 能量球、3 範圍魔法）顯示「固定」
       var fx = Object.assign({}, taken); if (fireball && !fx[1]) fx[1] = "能量球";
@@ -94,7 +100,7 @@
     // 另一個頁面（或分頁）改了設定時同步
     w.addEventListener("storage", function (e) { if (e.key === KEY || e.key === KEYS2) { slots = readSlots(); extra = load(KEYS2, {}) || {}; changed(); } });
 
-    return { N: N, POS: POS, entry: entry, keyIndex: keyIndex, refresh: refresh, place: place, panelHTML: panelHTML, bindPanel: bindPanel, keyboard: keyboard,
+    return { N: N, POS: POS, entry: entry, keyIndex: keyIndex, refresh: refresh, place: place, unplace: unplace, panelHTML: panelHTML, bindPanel: bindPanel, keyboard: keyboard,
       onChange: function (f) { subs.push(f); }, slots: function () { return slots; } };
   }
 

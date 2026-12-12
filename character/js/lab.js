@@ -344,7 +344,7 @@
     var on = hasSkills(), btn = $('[data-cmd="skills"]'); if (btn) btn.hidden = !on;
     if (!on && !$("#skills").hidden) $("#skills").hidden = true;
     SS.refresh(on);
-    if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1, "能量球"); SS.place("sk_aoe_area_magic", 3, "範圍魔法"); }   // 技能 1 能量球、技能 3 範圍魔法（CharacterSkillSystem）跟著顯示／隱藏
+    if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1, "能量球"); SS.place("sk_aoe_area_magic", 3, "範圍魔法"); placeSpecial(); }   // 技能 1 能量球、技能 3 範圍魔法（CharacterSkillSystem）跟著顯示／隱藏
   }
   function renderSkills() { $("#skill-slots").innerHTML = SS.panelHTML(!!sks); }
   SS.bindPanel($("#skill-slots"));
@@ -506,12 +506,22 @@
     return srcOf(e).then(function (src) { var r = baked(e, src), nm = "mx_" + e.id; player.lib.clips[nm] = r.clip; return { name: nm, duration: r.info.duration }; });
   }
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
-    THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: ["fire_charge_ball", "aoe_area_magic"],
+    THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: ["fire_charge_ball", "aoe_area_magic", "earth_terra_blueprint"],
+    ground: ground, onAvail: function () { placeSpecial(); },   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: hasSkills, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
     targets: function () { return DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: 13.5
   }) : null;
+  // 元素導師特殊技能 1～5 ＝ 技能欄位 4～8（只有該元素的導師看得到）
+  function placeSpecial() {
+    if (!sks) return;
+    sks.list.forEach(function (k) { if (!k.pos) return; if (sks.avail(k) && hasSkills()) SS.place("sk_" + k.id, k.pos, k.label); else SS.unplace(k.pos); });
+  }
   if (sks) {
-    sks.refresh(); SS.place("sk_fire_charge_ball", 1, "能量球"); SS.place("sk_aoe_area_magic", 3, "範圍魔法");
+    sks.refresh(); SS.place("sk_fire_charge_ball", 1, "能量球"); SS.place("sk_aoe_area_magic", 3, "範圍魔法"); placeSpecial();
+    if (sks.terrain) {                                         // 大地藍圖改變的地形：角色站得上去、被岩塊擋住、掉進坑裡
+      player.controller.groundAt = function (x, z) { return sks.terrain.groundAt(x, z); };
+      player.controller.collider = function (P, v, r) { sks.terrain.collide(P, v, r); };
+    }
   }
 
   /* ================= 主迴圈 ================= */

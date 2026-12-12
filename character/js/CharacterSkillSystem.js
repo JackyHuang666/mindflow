@@ -34,8 +34,9 @@
     ".mfc-btn.sk-full{animation:skFull .5s ease-in-out infinite alternate}" +
     "@keyframes skFull{from{filter:brightness(1)}to{filter:brightness(1.35)}}" +
     ".mfc-skbar{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(220px,50vw);height:10px;border-radius:6px;background:rgba(20,20,30,.45);" +
-    "box-shadow:0 0 0 2px rgba(255,255,255,.6);overflow:hidden;pointer-events:none;z-index:30;display:none}.mfc-skbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd36b,#ff5a1a)}" +
-    ".mfc-skbar b{position:absolute;left:0;right:0;top:-22px;text-align:center;font:700 13px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}";
+    "box-shadow:0 0 0 2px rgba(255,255,255,.6);pointer-events:none;z-index:30;display:none}.mfc-skbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#ffd36b,#ff5a1a)}" +
+    ".mfc-skbar.terra i{background:linear-gradient(90deg,#8fffc8,#14a868)}" +
+    ".mfc-skbar b{position:absolute;left:50%;transform:translateX(-50%);top:-22px;white-space:nowrap;text-align:center;font:700 13px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}";
 
   function lerp(a, b, k) { return a + (b - a) * k; }
   function now() { return w.performance.now() / 1000; }
@@ -57,6 +58,9 @@
     var af = new THREE.Mesh(new THREE.CircleGeometry(0.93, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
     ar.add(af); ar.rotation.x = -Math.PI / 2; ar.visible = false; ar.renderOrder = 16; o.scene.add(ar); this.area = ar;
     this.aoe = NS.ElementalAoEManager && this.list.some(function (s) { return s.type === "aoe"; }) ? new NS.ElementalAoEManager({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
+    // 地形技（type: "terrain"，地元素特殊技能 1「大地藍圖」）：1 公尺方格高度圖，由 EarthTerrain 處理（外部可用 o.terrain 共用同一份）
+    this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, ground: o.ground }) : null);
+    this.tDy = 0; this.tWheel = 0; this.availKey = "";
     this.aoeC = new THREE.Vector3(); this.aoeDrag = null; this.hitMarks = [];   // aoeDrag：手機拖曳決定的方向與距離；hitMarks：會被打到的目標腳下標記
     this.log = [];                                            // 最近的事件（測試、除錯用）
     var self = this;
@@ -70,7 +74,8 @@
     this.act.on("aim", function (r) {
       if (!self.byBtn(r.id)) return;
       if (r.aim && self.state === S.CHARGING && !self.mouseMode()) {
-        if (self.sk && self.sk.type === "aoe") self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
+        if (self.sk && self.sk.type === "terrain") self.tDy = r.aim.dy * r.aim.dist;   // aim.dy 是方向（單位向量），乘上距離＝拖了幾 px   // 地形技：往上拖＝隆起、往下拖＝凹陷
+        else if (self.sk && self.sk.type === "aoe") self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
         else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
       }
       if (self.mouseMode()) { var ae = self.act.el.querySelector(".mfc-aim"); if (ae) ae.style.display = "none"; }   // 滑鼠是指向目標，不顯示拖曳箭頭
@@ -80,12 +85,12 @@
     this.act.on("release", function (r) {
       var sk = self.byBtn(r.id); if (!sk || self.sk !== sk) return;
       if (r.cancelled || (r.aimCancel && !self.mouseMode())) { self.cancel("已取消"); return; }   // 滑鼠移回按鈕上不算取消（滑鼠是指向目標）
-      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe") self.aoeDragTo(r.aim); else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
+      if (r.aim && !self.mouseMode()) { if (sk.type === "terrain") self.tDy = r.aim.dy * r.aim.dist; else if (sk.type === "aoe") self.aoeDragTo(r.aim); else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
       self.release();
     });
     this.keyDown = function (e) {
       if (e.repeat || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
-      var sk = self.list.filter(function (s) { return s.key === e.code; })[0]; if (!sk) return;
+      var sk = self.list.filter(function (s) { return s.key === e.code && self.avail(s); })[0]; if (!sk) return;   // 別的元素的專屬技能：這個鍵交回技能格
       e.preventDefault(); self.begin(sk);
     };
     this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code; })[0]; if (sk && self.sk === sk) self.release(); };
@@ -99,6 +104,8 @@
       var el = self.o.dom; if (!el) return;
       var r = el.getBoundingClientRect(); self.mouse = { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
     };
+    this.onWheel = function (e) { if (self.sk && self.sk.type === "terrain" && self.state === S.CHARGING) self.tWheel += e.deltaY * 0.4; };   // 電腦：地形技瞄準中滾輪也能調高低
+    w.addEventListener("wheel", this.onWheel, { passive: true });
     w.addEventListener("pointermove", this.onMouse, { passive: true });
     w.addEventListener("pointerdown", this.onMouse, { passive: true, capture: true });
     this.refresh();
@@ -116,9 +123,13 @@
   P.refresh = function () {
     var on = !this.o.enabled || this.o.enabled(), self = this;
     if (!on && this.state !== S.IDLE) this.cancel();
-    this.list.forEach(function (sk) { var b = self.btn(sk); if (b) { b.el.style.display = on ? "" : "none"; b.handler.enabled = on; } });
-    this.tipObj = null;
+    this.tipObj = null; this._elStaff = undefined;
+    this.list.forEach(function (sk) { var b = self.btn(sk), v = on && self.avail(sk); if (b) { b.el.style.display = v ? "" : "none"; b.handler.enabled = v; } });
+    this.availKey = this.availList().join();
   };
+  /** 只限某元素的技能（sk.only，例如地元素特殊技能）：目前法杖水晶是那個元素才顯示 */
+  P.avail = function (sk) { return !sk.only || this.elementNow() === sk.only; };
+  P.availList = function () { var self = this, on = !this.o.enabled || this.o.enabled(); return this.list.filter(function (sk) { return on && self.avail(sk); }).map(function (sk) { return sk.id; }); };
   P.say = function (sk, text, kind) {
     this.act.bubble("sk_" + sk.id, text, kind);
     if (kind === "no") { this.act.shake("sk_" + sk.id); this.act.vibrate([12, 40, 12]); }
@@ -128,6 +139,7 @@
   P.reason = function (sk) {
     var pl = this.player, it = pl.interaction;
     if (this.o.enabled && !this.o.enabled()) return "這個造型沒有技能";
+    if (!this.avail(sk)) return "這是" + ((this.cfg.elements[sk.only] || {}).zh || "") + "元素導師的技能";
     if (this.state !== S.IDLE) return "上一招還沒結束";
     var left = (this.cdEnd[sk.id] || 0) - now(); if (left > 0) return "冷卻中，還要 " + Math.ceil(left) + " 秒";
     if (it && (it.held || it.pending)) return "先放下手上的物品";
@@ -148,6 +160,16 @@
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
+    if (sk.type === "terrain") {                               // 地形技：按住＝瞄準方格（往上／下拖調高低），放開＝施放
+      this.tDy = 0; this.tWheel = 0; this.tMode = "plate"; this.tH = 0; this.tCell = null;
+      this.tM0 = this.mouseMode() && this.mouse ? this.mouse.y : null;
+      if (this.mouseMode()) this.mouseAim(true);
+      this.orb = null; this.note("AIMING terrain");
+      this.o.loadClip(sk.anim.cast).then(function (c) { self.castClip = c; }, function () {});
+      this.bar.style.display = "block"; this.bar.classList.add("terra"); this.bar.querySelector("i").style.width = "0%";
+      this.updateTerrain(0);
+      return true;
+    }
     if (sk.type === "aoe") {                                   // 範圍技：不蓄力，按住＝瞄準（地上顯示範圍圈），放開＝施放
       var ec = this.aoe ? this.aoe.colorOf(this.elem || sk.element) : (el.crystalGlow != null ? el.crystalGlow : 0xffffff);   // 範圍圈＝該元素範圍魔法的主色
       this.area.material.color.set(ec).convertSRGBToLinear(); this.area.children[0].material.color.set(ec).convertSRGBToLinear();
@@ -178,6 +200,7 @@
     if (this.state !== S.CHARGING) return;
     var sk = this.sk, self = this;
     if (sk.type === "aoe") return this.castAoe();
+    if (sk.type === "terrain") return this.castTerrain();
     if (this.t < sk.charge.min) this.chg = 0;                   // 點一下＝最小火球
     this.state = S.CASTING; this.t = 0; this.launched = false; this.note("CASTING chg=" + this.chg.toFixed(2));
     var b = this.btn(sk); if (b) b.el.classList.remove("sk-chg", "sk-full"), b.el.style.removeProperty("--chg");
@@ -199,6 +222,8 @@
     this.bar.style.display = "none";
     var pl = this.player;
     this.endClip(0.3);
+    if (this.terrain) this.terrain.preview(null);
+    this.bar.classList.remove("terra");
     this.lock = null; this.aimPt = null; this.aoeDrag = null; this.mark.visible = false; this.area.visible = false; this.showHitMarks(null); if (this.o.dom) this.o.dom.style.cursor = "";
     this.note("CANCEL " + (msg || ""));
     this.state = S.IDLE; this.sk = null; this.clipName = null;
@@ -354,7 +379,13 @@
     var pl = this.player, sk = this.sk, i;
     if (this.state !== S.IDLE && !moving(pl)) this.holdYaw(dt);   // 移動中：面向交給移動方向（法術照樣飛向目標）
     if (this.aoe) this.aoe.update(dt);
-    if (sk && sk.type === "aoe") this.updateAoe(dt);
+    if (this.terrain) this.terrain.update(dt);
+    if ((this._avT = (this._avT || 0) + dt) > 0.5) {           // 換法杖（元素）後：只限某元素的技能顯示／隱藏
+      this._avT = 0; var ak = this.availList().join();
+      if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
+    }
+    if (sk && sk.type === "terrain") this.updateTerrain(dt);
+    else if (sk && sk.type === "aoe") this.updateAoe(dt);
     // 蓄力
     else if (this.state === S.CHARGING) {
       this.t += dt;
@@ -389,7 +420,7 @@
     }
     // 鎖定標記：目標腳下的橘色光圈（蓄力、施展中顯示）
     var aiming = this.state === S.CHARGING || this.state === S.CASTING;
-    var lk = aiming && this.lock && !this.lock.down ? this.lock : null, ap = aiming && !lk && !(this.sk && this.sk.type === "aoe") ? this.aimPt : null;   // 範圍技用範圍圈代替地點小圈
+    var lk = aiming && this.lock && !this.lock.down ? this.lock : null, ap = aiming && !lk && !(this.sk && (this.sk.type === "aoe" || this.sk.type === "terrain")) ? this.aimPt : null;   // 範圍技用範圍圈代替地點小圈
     this.mark.visible = !!(lk || ap);
     if (lk || ap) {
       var ps = 1 + Math.sin(now() * 8) * 0.08;
@@ -445,6 +476,61 @@
       this.t += dt;
       if (this.t >= this.castDur || (this.clipName && !this.playing())) this.finish();
     }
+  };
+  /* ---------- 地形技（地元素特殊技能 1「大地藍圖」）---------- */
+  /** 目標方格：電腦＝游標下的地面（按下時決定）；手機＝鏡頭正前方 dist 公尺。超過最遠距離就拉回 */
+  P.terrainCell = function () {
+    var sk = this.sk, T = sk.terrain, C = this.player.controller, x, z;
+    if (this.tM0 != null && this.aimPt) { x = this.aimPt.x; z = this.aimPt.z; }
+    else { var fy = this.o.camYaw ? Math.atan2(-Math.sin(this.o.camYaw()), -Math.cos(this.o.camYaw())) : C.yaw; x = C.pos.x + Math.sin(fy) * T.dist; z = C.pos.z + Math.cos(fy) * T.dist; }
+    var dx = x - C.pos.x, dz = z - C.pos.z, d = Math.hypot(dx, dz), lim = T.range - 0.5;
+    if (d > lim) { x = C.pos.x + dx / d * lim; z = C.pos.z + dz / d * lim; }
+    return this.terrain.cellAt(x, z);
+  };
+  P.updateTerrain = function (dt) {
+    var pl = this.player, sk = this.sk, T = sk.terrain, C = pl.controller;
+    if (this.state === S.CHARGING) {
+      this.t += dt;
+      if (pl.interaction && (pl.interaction.held || pl.interaction.pending)) { this.cancel("拿取物品中斷了施法"); return; }
+      if (pl.sm.state === "JUMP") { this.cancel("跳躍中斷了施法"); return; }
+      if (!this.tCell || this.tM0 == null) this.tCell = this.terrainCell();   // 手機：方格跟著角色前方；電腦：按下時鎖定
+      var c = this.tCell;
+      var d = (this.tM0 != null && this.mouse ? this.mouse.y - this.tM0 : this.tDy) + this.tWheel, dead = T.dead || 24;
+      var k = Math.max(0, Math.min(1, (Math.abs(d) - dead) / (T.dragFull || 120)));
+      this.tMode = d < -dead ? "raise" : d > dead ? "lower" : "plate";
+      this.tH = this.tMode === "raise" ? T.raise[0] + k * (T.raise[1] - T.raise[0]) : this.tMode === "lower" ? -(T.lower[0] + k * (T.lower[1] - T.lower[0])) : 0;
+      this.terrain.preview(c, this.tH, this.tMode);
+      if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.6) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);
+      var lb = { plate: "整平為平台", raise: "隆起 " + this.tH.toFixed(1) + " m", lower: "凹陷 " + (-this.tH).toFixed(1) + " m" }[this.tMode];
+      this.bar.querySelector("b").textContent = "🟩 " + lb + (this.tMode === "plate" ? "｜往上拖＝隆起・往下拖＝凹陷" : "");
+      this.bar.querySelector("i").style.width = Math.round((this.tMode === "plate" ? 0 : k) * 100) + "%";
+      if (this.t > sk.charge.autoRelease) this.release();
+    } else if (this.state === S.CASTING) {
+      this.t += dt;
+      if (this.t >= this.impactAt) {                           // 出手瞬間：測量光束射到方格，地形改變
+        var tc = this.tCast, from = this.tipPos(this.tip).clone(), to = new this.THREE.Vector3(tc.x, Math.max(0, this.terrain.heightIJ(tc.i, tc.j)) + 0.02, tc.z);
+        this.terrain.beam(from, to);
+        this.terrain.shape(tc.i, tc.j, tc.h, tc.mode === "plate");
+        this.state = S.RECOVERY; this.note("RECOVERY terrain " + tc.mode + " " + tc.h.toFixed(2));
+      }
+    } else if (this.state === S.RECOVERY) {
+      this.t += dt;
+      if (this.t >= this.castDur || (this.clipName && !this.playing())) this.finish();
+    }
+  };
+  P.castTerrain = function () {
+    var sk = this.sk, self = this, c = this.tCell || this.terrainCell(), C = this.player.controller;
+    this.terrain.preview(null); this.bar.style.display = "none"; this.bar.classList.remove("terra"); if (this.o.dom) this.o.dom.style.cursor = "";
+    if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.4) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);
+    this.tCast = { i: c.i, j: c.j, x: c.x, z: c.z, h: this.tH, mode: this.tMode };
+    var spd = sk.anim.speed || 1;
+    this.castDur = (this.castClip ? this.castClip.duration : (sk.anim.dur || 1.6)) / spd;
+    this.impactAt = this.castDur * sk.anim.releaseAt;
+    this.state = S.CASTING; this.t = 0; this.aimPt = null;
+    this.anim(sk.anim.cast, true, spd).then(function (cl) { if (self.sk === sk && cl && self.state !== S.IDLE) self.clipName = cl.name; });
+    this.cdEnd[sk.id] = now() + sk.cooldown;
+    this.say(sk, sk.label, "ok");
+    this.note("CASTING terrain " + this.tMode + " @" + c.i + "," + c.j);
   };
   P.castAoe = function () {
     var sk = this.sk, A = sk.area, self = this, el = this.elem || sk.element, c = this.aoeCenter(this.aoeC).clone(), C = this.player.controller;
@@ -518,6 +604,7 @@
         var ob = obs[k]; if (ob.skill === false) continue;
         if (Math.hypot(ob.x - p.pos.x, ob.z - p.pos.z) < ob.r + p.r * 0.7 && (ob.h == null || p.pos.y < ob.h + p.r)) { this.explode(p, "obstacle"); return; }
       }
+      if (this.terrain && this.terrain.solidAt(p.pos.x, p.pos.y, p.pos.z)) { this.explode(p, "obstacle"); return; }   // 撞上隆起的岩塊
       if (p.pos.y < p.r * 0.5) { this.explode(p, "ground"); return; }
       if (p.dist > pr.range || Math.hypot(p.pos.x, p.pos.z) > bounds) { this.explode(p, "range"); return; }
     }
@@ -537,11 +624,12 @@
   };
   P.dispose = function () {
     this.cancel(); this.projectiles.forEach(function (p) { p.orb.release(); }); this.projectiles = [];
-    w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("pointerdown", this.onMouse, true);
+    w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("wheel", this.onWheel); w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);
     this.o.scene.remove(this.mark); this.mark.geometry.dispose(); this.mark.material.dispose();
     this.o.scene.remove(this.area); this.area.geometry.dispose(); this.area.material.dispose(); this.area.children[0].geometry.dispose(); this.area.children[0].material.dispose();
     if (this.aoe) this.aoe.dispose();
+    if (this.terrain && !this.o.terrain) this.terrain.clear();
     this.hitMarks.forEach(function (m) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); m.children[0].geometry.dispose(); m.children[0].material.dispose(); });
   };
 

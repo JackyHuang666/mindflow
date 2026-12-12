@@ -78,6 +78,19 @@
         names: { earth: "大地脈動", water: "潮汐漩渦", fire: "烈焰新星", wind: "疾風領域", light: "聖光審判" }
       },
       // ---- 以下為預留架構 ----
+      {
+        // 地元素特殊技能 1（技能欄位 4）：技能欄位 4～8＝元素導師特殊技能 1～5
+        id: "earth_terra_blueprint", element: "earth", only: "earth", type: "terrain", special: 1, ready: true,
+        label: "大地藍圖", short: "大地藍圖", icon: "🟩", key: "Digit1", pos: 4,
+        anim: { cast: "magicAttack2", releaseAt: 0.42, speed: 1.2, dur: 1.6 },   // 動作庫「單手魔法攻擊 2」
+        charge: { autoRelease: 6 },                               // 按住瞄準超過 6 秒自動施放
+        cooldown: 5,
+        aimAssist: { range: 5 },                                  // 電腦：游標指向的地面（最遠 5 公尺）
+        terrain: { range: 5, dist: 2.5, raise: [0.3, 1.5], lower: [0.3, 1.0], dead: 24, dragFull: 120 },
+        // range：最遠施放距離（公尺）；dist：手機沒有游標時放在鏡頭正前方幾公尺；raise／lower：隆起、凹陷的高度範圍；
+        // dead：拖曳小於幾 px 算「按一下」（整平）；dragFull：再拖多少 px 到最高／最深
+        desc: "射出碧綠測量光束，地面展開 1m×1m 網格：按一下＝整平為可建造平台；長按往上拖＝隆起（0.3～1.5 m，實體岩塊，可擋路、擋能量球）；長按往下拖＝凹陷（0.3～1 m）。最遠 5 公尺。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

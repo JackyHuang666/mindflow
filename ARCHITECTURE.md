@@ -50,6 +50,7 @@
 |  | `Props` / `Cloak` | 法杖、魔法書／斗篷飄動（頂點著色器） |
 | 技能 | `CharacterSkillSystem` / `skills/skills.js` | 技能狀態（IDLE→CHARGING→CASTING→RECOVERY；ACTIVE→COOLDOWN）、按鈕（點擊／長按蓄力／拖曳瞄準）、投射物碰撞；設定檔管理名稱、動作、冷卻、威力（目前只在練習場） |
 | 範圍魔法 | `ElementalAoEManager` | 五元素範圍魔法特效：`trigger(元素, 位置, 半徑, {cast, onImpact})`；前搖 → 爆發 → 淡出，物件池；`applyShake(camera)` 在繪製前呼叫 |
+| 地形改造 | `EarthTerrain` | 地元素特殊技能用的 1 m 方格高度圖：`shape(i,j,h,plate)` 隆起／凹陷／整平，`groundAt`、`collide`（給角色控制器）、`solidAt`（給投射物）；凹陷用 stencil 挖空地面。目前只接在練習場 |
 | 特效 | `VFXManager` | 1 個粒子 Points＋光球／圓環物件池（有上限）；每幀 `update(dt, camera, renderer)` 由遊戲主迴圈呼叫 |
 | 組裝 | `CharacterSystem` | `MFChar.createPlayer({...})`，每幀 `player.update(dt, cameraYaw)` |
 
