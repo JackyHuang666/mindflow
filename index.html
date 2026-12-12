@@ -490,6 +490,11 @@
   .pd-tabs{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:-14px;z-index:2;padding:6px 0;background:linear-gradient(180deg,rgba(28,46,102,1) 70%,rgba(28,46,102,0))}
   .pd-tabs button{flex:1;appearance:none;-webkit-appearance:none;font:400 15px/1 var(--round);color:#dbe7ff;padding:10px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer}
   .pd-skilltree{text-align:center}.pd-skilltree img{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;border-radius:14px;background:#fff}
+  .pd-sk-wrap{position:relative;max-width:520px;margin:0 auto}
+  .pd-sk-book{position:absolute;top:80.5%;height:16%;padding:0;appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .15s}
+  .pd-sk-book:hover,.pd-sk-book:focus-visible{background:rgba(255,236,160,.22);box-shadow:0 0 0 2px rgba(255,214,102,.85),0 0 14px rgba(255,214,102,.6);outline:0}
+  .pd-sk-book:active{background:rgba(255,236,160,.38)}
+  .pd-sk-back{margin-bottom:10px}
   .pd-tabs button.on{background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2300;border-color:#ffe7a6}
   .pd-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
   .pd-stats div{text-align:center;padding:8px 4px;border-radius:12px;background:rgba(4,10,32,.35)}
@@ -3777,7 +3782,7 @@
   // ---- 角色抽屜 ----
   var pdEl = document.getElementById("pdraw"), pdScrim = document.getElementById("pscrim"), pdBody = document.getElementById("pd-body"), pdTab = "me", pdEdit = false;
   function openDrawer(tab) {
-    if (tab) pdTab = tab; pdEdit = false; renderDrawer();
+    if (tab) pdTab = tab; pdEdit = false; renderSkillTree.book = 0; renderDrawer();
     pdEl.hidden = false; pdScrim.hidden = false;
     requestAnimationFrame(function () { pdEl.classList.add("show"); pdScrim.classList.add("show"); });
     setTimeout(function () { document.getElementById("pd-close").focus(); }, 60);
@@ -3825,10 +3830,20 @@
     if (!a) return "示範角色・到「設定 → 遊戲授權中心」登入，就能切換成學員或講師的角色";
     return roleLabel(a).replace(/^L\d｜/, "") + (p.cls ? "・" + esc(p.cls) : "");
   }
-  // ---- 技能樹（第一步：只顯示參考圖，技能規劃之後再加）----
+  // ---- 技能樹：主圖下方 7 本書可點，點進去是該本書的技能頁（技能內容之後再規劃）----
+  var SKILL_BOOKS = [85, 193, 288, 380, 475, 570, 664, 775];   // 7 本書在主圖（863 寬）上的左右邊界
   function renderSkillTree(p) {
-    return '<div class="pd-card"><h3>技能樹<small>規劃中</small></h3>' +
-      '<div class="pd-skilltree"><img src="scenes/skilltree.jpg" alt="技能樹" loading="lazy" decoding="async"></div></div>';
+    var b = renderSkillTree.book;
+    if (b) return '<div class="pd-card"><h3>技能書 ' + b + '<small>規劃中</small></h3>' +
+      '<button class="pd-btn pd-sk-back" data-sbook="0">← 返回技能樹</button>' +
+      '<div class="pd-skilltree"><img src="scenes/skillbook.jpg" alt="技能書 ' + b + '" decoding="async"></div></div>';
+    var h = "";
+    for (var i = 0; i < 7; i++) {
+      var l = SKILL_BOOKS[i] / 863 * 100, w = (SKILL_BOOKS[i + 1] - SKILL_BOOKS[i]) / 863 * 100;
+      h += '<button class="pd-sk-book" data-sbook="' + (i + 1) + '" aria-label="技能書 ' + (i + 1) + '" style="left:' + l.toFixed(2) + '%;width:' + w.toFixed(2) + '%"></button>';
+    }
+    return '<div class="pd-card"><h3>技能樹<small>點下方的書</small></h3>' +
+      '<div class="pd-skilltree"><div class="pd-sk-wrap"><img src="scenes/skilltree.jpg" alt="技能樹" decoding="async">' + h + '</div></div></div>';
   }
   function renderDrawer() {
     if (miniPet) setTimeout(renderMiniPet, 0);
@@ -4107,7 +4122,8 @@
     var t = e.target.closest("button,[data-pa]"); if (!t) return;
     var p = curP();
     if (t.id === "pd-close") return closeDrawer();
-    if (t.dataset.pt) { pdTab = t.dataset.pt; pdEdit = false; renderDrawer(); pdBody.scrollTop = 0; return; }
+    if (t.dataset.sbook) { renderSkillTree.book = +t.dataset.sbook; renderDrawer(); pdBody.scrollTop = 0; return; }
+    if (t.dataset.pt) { pdTab = t.dataset.pt; pdEdit = false; renderSkillTree.book = 0; renderDrawer(); pdBody.scrollTop = 0; return; }
     if (t.dataset.rs) { renderRank.scope = t.dataset.rs; return renderDrawer(); }
     if (t.dataset.rm) { renderRank.metric = t.dataset.rm; return renderDrawer(); }
     if (t.dataset.mate) { var id = t.dataset.mate, i = p.partners.indexOf(id); if (i >= 0) p.partners.splice(i, 1); else { p.partners.push(id); toast("已加入夥伴！"); } saveP(); return renderDrawer(); }
