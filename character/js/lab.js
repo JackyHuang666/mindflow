@@ -264,15 +264,22 @@
   w.__mfLab = { LIB: LIB, player: player, srcOf: srcOf, baked: baked };   // 除錯用（動作庫檢查）
 
   /* ================= 鏡頭 ================= */
-  var cam = { yaw: 0, dist: 4.4, height: 2.35, look: new THREE.Vector3(), pos: new THREE.Vector3() };
+  /* 鏡頭：第三人稱斜後方，跟著角色的高度（Z）；上下拖曳＝仰角／俯視
+   *   pitch：鏡頭仰角（弧度，0.4＝平常；負＝從低處往上看、大＝往下俯視）。電腦放開滑鼠左鍵就回到平常的角度；手機、平板維持拖曳後的角度 */
+  var cam = { yaw: 0, dist: 4.4, height: 2.35, pitch: 0.4, pitch0: 0.4, look: new THREE.Vector3(), pos: new THREE.Vector3(), target: new THREE.Vector3() };
+  var PITCH = [-0.55, 1.35];
   if (w.__mfLab) w.__mfLab.cam = cam;
+  function camGround(x, z) { return sks && sks.terrain ? Math.max(0, sks.terrain.groundAt(x, z)) : 0; }
   function updateCamera(dt, snap) {
     var P = player.controller.pos, portrait = w.innerHeight > w.innerWidth;
-    var dist = cam.dist * (portrait ? 1.3 : 1), h = cam.height * (portrait ? 1.22 : 1);
-    var tx = P.x + Math.sin(cam.yaw) * dist, tz = P.z + Math.cos(cam.yaw) * dist, ty = h + P.y * 0.35;
-    var k = snap ? 1 : 1 - Math.exp(-6 * dt);
-    cam.pos.x += (tx - cam.pos.x) * k; cam.pos.y += (ty - cam.pos.y) * k; cam.pos.z += (tz - cam.pos.z) * k;
-    cam.look.x += (P.x - cam.look.x) * k; cam.look.y += (0.5 + P.y * 0.4 - cam.look.y) * k; cam.look.z += (P.z - cam.look.z) * k;
+    var R = Math.hypot(cam.dist, cam.height - 0.5) * (portrait ? 1.3 : 1);   // 鏡頭到角色的距離（和原本的位置一樣遠）
+    var k = snap ? 1 : 1 - Math.exp(-8 * dt), ky = snap ? 1 : 1 - Math.exp(-6 * dt);
+    cam.target.x += (P.x - cam.target.x) * k; cam.target.z += (P.z - cam.target.z) * k; cam.target.y += (P.y + 0.55 - cam.target.y) * ky;   // 角色高度（爬上高台、掉進坑裡都跟著）
+    var cp = Math.cos(cam.pitch), T = cam.target;
+    cam.pos.set(T.x + Math.sin(cam.yaw) * cp * R, T.y + Math.sin(cam.pitch) * R, T.z + Math.cos(cam.yaw) * cp * R);
+    var g = camGround(cam.pos.x, cam.pos.z) + 0.3;               // 不鑽到地面、土塊裡
+    if (cam.pos.y < g) cam.pos.y = g;
+    cam.look.set(T.x, T.y + (cam.pitch < 0 ? -cam.pitch * R * 0.4 : 0), T.z);   // 仰角：鏡頭貼近地面、視線往上抬
     camera.position.copy(cam.pos); camera.lookAt(cam.look);
     sun.position.set(P.x + 3, 6, P.z + 4); sun.target.position.set(P.x, 0, P.z);
   }
@@ -567,6 +574,11 @@
     if (spin.checked && player.sm.state === "IDLE") player.controller.faceTo(player.controller.yaw + 0.9);
     var s = input.sample(dt);
     cam.yaw -= s.cameraDelta * 0.006;
+    cam.pitch = Math.max(PITCH[0], Math.min(PITCH[1], cam.pitch + (s.cameraDeltaY || 0) * 0.005));   // 上下拖曳：往下拉＝俯視、往上拉＝仰角
+    if (s.cameraMouse) cam.mouseHeld = true;
+    else if (cam.mouseHeld) { cam.mouseHeld = false; cam.spring = true; }
+    if (cam.spring) { cam.pitch += (cam.pitch0 - cam.pitch) * (1 - Math.exp(-6 * dt)); if (Math.abs(cam.pitch - cam.pitch0) < 0.003) { cam.pitch = cam.pitch0; cam.spring = false; } }   // 電腦放開左鍵：回到平常的角度
+    if (s.cameraDeltaY && !s.cameraMouse) cam.spring = false;    // 手機、平板拖曳：停在拖曳後的角度
     var C = player.controller, wasAir = !C.grounded;
     player.update(dt, cam.yaw, s);
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬

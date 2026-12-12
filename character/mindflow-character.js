@@ -469,7 +469,7 @@
     this.device = NS.DeviceProfile.detect();
     this.keys = {};
     this.queue = [];
-    this.camDelta = 0;
+    this.camDelta = 0; this.camDeltaY = 0; this.camMouse = false;
     this.lastSource = this.device.touch ? "touch" : "keyboard";
     this.actionKeys = Object.assign({}, ACTION_KEYS, opts.actionKeys || {});
     this.enabled = true;
@@ -490,9 +490,9 @@
     this.camHandler = {
       name: "camera", priority: 0,
       zone: function (x, y, e) { return (e.target === self.root || e.target.tagName === "CANVAS") && (self.touchUI ? x >= w.innerWidth * 0.5 : true); },
-      onDown: function (p) { this._lx = p.x; },
-      onMove: function (p) { self.camDelta += (p.x - this._lx); this._lx = p.x; },
-      onUp: function () {}
+      onDown: function (p) { this._lx = p.x; this._ly = p.y; if (p.type === "mouse") self.camMouse = true; },
+      onMove: function (p) { self.camDelta += (p.x - this._lx); self.camDeltaY += (p.y - this._ly); this._lx = p.x; this._ly = p.y; },
+      onUp: function (p) { if (!p || p.type === "mouse") self.camMouse = false; }
     };
     this.mt.register(this.camHandler);
 
@@ -556,10 +556,12 @@
       joystickActive: j.active,
       actions: this.queue.splice(0),
       cameraDelta: this.camDelta,
+      cameraDeltaY: this.camDeltaY,
+      cameraMouse: this.camMouse,
       pointers: this.mt.owners.size,
       source: src
     };
-    this.camDelta = 0;
+    this.camDelta = 0; this.camDeltaY = 0;
     if (!this.enabled) { out.moveX = out.moveY = out.mag = 0; out.sprint = false; out.actions = []; }
     return out;
   };

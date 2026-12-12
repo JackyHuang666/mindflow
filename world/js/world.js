@@ -215,28 +215,29 @@
   $("wChar").onclick = function () { if (AI.length < 2) return; charIdx = (charIdx + 1) % AI.length; applyChar(); var q = new URLSearchParams(location.search); q.set("char", AI[charIdx].id); history.replaceState(null, "", "?" + q); };
 
   /* ===== 鏡頭：第三人稱斜後方跟隨；拖曳旋轉（左右＋上下）、滾輪／雙指縮放、避開建築與地形 ===== */
-  var cam = { yaw: 0, pitch: 0.32, dist: 6.5, cur: 6.5, min: 2.2, max: WS > 1 ? 70 : 16, target: new THREE.Vector3(), manualT: 9, pitchD: 0 };
+  var cam = { yaw: 0, pitch: 0.32, pitch0: 0.32, dist: 6.5, cur: 6.5, min: 2.2, max: WS > 1 ? 70 : 16, target: new THREE.Vector3(), manualT: 9, pitchD: 0, mouse: false, spring: false };   // pitch0：平常的角度（電腦放開左鍵回到這裡）
   var PRESETS = [[3.6, 0.22, "近"], [6.5, 0.32, "中"], [11, 0.5, "遠"]].concat(WS > 1 ? [[42, 0.42, "全景"]] : []), preset = 1;
   (function camInput() {
     var ch = input.camHandler, pts = new Map();
     ch.multi = true;                                                     // 讓第二根手指也能落在鏡頭區（雙指縮放）
     function spread() { var a = Array.from(pts.values()); return a.length < 2 ? 0 : Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); }
-    ch.onDown = function (p) { pts.set(p.id, { x: p.x, y: p.y }); };
+    ch.onDown = function (p) { pts.set(p.id, { x: p.x, y: p.y }); if (p.type === "mouse") { cam.mouse = true; cam.spring = false; } };
     ch.onMove = function (p) {
       var o = pts.get(p.id); if (!o) return;
       if (pts.size >= 2) { var b = spread(); o.x = p.x; o.y = p.y; var a = spread(); if (a > 0 && b > 0) cam.dist = THREE.MathUtils.clamp(cam.dist * b / a, cam.min, cam.max); }
-      else { input.camDelta += p.x - o.x; cam.pitchD += p.y - o.y; o.x = p.x; o.y = p.y; }
+      else { input.camDelta += p.x - o.x; cam.pitchD += p.y - o.y; o.x = p.x; o.y = p.y; if (p.type !== "mouse") cam.spring = false; }   // 往下拉＝俯視、往上拉＝仰角
       cam.manualT = 0;
     };
-    ch.onUp = function (p) { pts.delete(p.id); };
+    ch.onUp = function (p) { pts.delete(p.id); if (p && p.type === "mouse" && cam.mouse) { cam.mouse = false; cam.spring = true; } };   // 電腦放開左鍵：回到平常的角度
     stage.addEventListener("wheel", function (e) { e.preventDefault(); cam.dist = THREE.MathUtils.clamp(cam.dist * (1 + Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.0015)), cam.min, cam.max); cam.manualT = 0; }, { passive: false });
   })();
-  $("wCam").onclick = function () { preset = (preset + 1) % PRESETS.length; cam.dist = PRESETS[preset][0]; cam.pitch = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; };
+  $("wCam").onclick = function () { preset = (preset + 1) % PRESETS.length; cam.dist = PRESETS[preset][0]; cam.pitch = cam.pitch0 = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; };
   var _dir = new THREE.Vector3(), _p = new THREE.Vector3();
   function updateCamera(dt, snap, moving, s) {
     var P = C.pos;
     cam.yaw -= (s ? s.cameraDelta : 0) * 0.0065;
-    cam.pitch = THREE.MathUtils.clamp(cam.pitch + cam.pitchD * 0.0045, -0.08, 1.25); cam.pitchD = 0;
+    cam.pitch = THREE.MathUtils.clamp(cam.pitch + cam.pitchD * 0.0045, -0.55, 1.35); cam.pitchD = 0;   // 負＝從低處往上看（仰角）、大＝往下俯視
+    if (cam.spring) { cam.pitch += (cam.pitch0 - cam.pitch) * (1 - Math.exp(-6 * dt)); if (Math.abs(cam.pitch - cam.pitch0) < 0.003) { cam.pitch = cam.pitch0; cam.spring = false; } }
     cam.manualT += dt;
     // 移動時鏡頭慢慢回到角色斜後方（玩家手動轉鏡頭後 1.5 秒內不干擾；橫移時不跟，避免繞圈）
     if (moving && cam.manualT > 1.5 && s && s.moveY > -0.2 && Math.abs(s.moveX) < 0.7) cam.yaw = NS.math.dampAngle(cam.yaw, C.yaw + Math.PI, 1.3, dt);
@@ -250,11 +251,13 @@
       var t = 0.5 + (cam.dist - 0.5) * i / steps;
       _p.copy(cam.target).addScaledVector(_dir, t);
       var g = phys.groundAt(_p.x, _p.z);
-      if (phys.solidAt(_p.x, _p.y, _p.z) || (g != null && _p.y < g + 0.35)) { allow = Math.max(0.6, t - 0.4); break; }
+      if (phys.solidAt(_p.x, _p.y, _p.z) || (cam.pitch > 0.05 && g != null && _p.y < g + 0.35)) { allow = Math.max(0.6, t - 0.4); break; }   // 仰角時碰到地面不拉近（下面改成貼著地面）
     }
     cam.cur = snap || allow < cam.cur ? allow : cam.cur + (allow - cam.cur) * (1 - Math.exp(-2.5 * dt));
     camera.position.copy(cam.target).addScaledVector(_dir, cam.cur);
-    camera.lookAt(cam.target.x, cam.target.y + 0.12, cam.target.z);
+    var cg = phys.groundAt(camera.position.x, camera.position.z, camera.position.y + 2);
+    if (cg != null && camera.position.y < cg + 0.35) camera.position.y = cg + 0.35;   // 不鑽到地面下
+    camera.lookAt(cam.target.x, cam.target.y + 0.12 + (cam.pitch < 0 ? -cam.pitch * cam.cur * 0.4 : 0), cam.target.z);   // 仰角：鏡頭貼近地面、視線往上抬
     player.object.visible = cam.cur > 0.9;                                   // 鏡頭被擠到角色身上時暫時隱藏角色
     sun.position.set(P.x + SUN.x * SUND, P.y + SUN.y * SUND, P.z + SUN.z * SUND); sun.target.position.set(P.x, P.y, P.z);
   }
@@ -312,7 +315,7 @@
       time: { title: "時段選擇", items: function () { return TIME_ORDER.map(function (k) { return [k, TIME_LABEL[k], k === timeMode]; }); },
         pick: function (k) { setTime(k); } },
       cam: { title: "鏡頭遠近", items: function () { return PRESETS.map(function (p, i) { return [i, p[2], i === preset]; }); },
-        pick: function (i) { preset = +i; cam.dist = PRESETS[preset][0]; cam.pitch = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; } }
+        pick: function (i) { preset = +i; cam.dist = PRESETS[preset][0]; cam.pitch = cam.pitch0 = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; } }
     };
     function open(k) {
       cur = k; var S = SUB[k];
