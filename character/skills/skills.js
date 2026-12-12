@@ -9,6 +9,8 @@
  *   目前動作庫沒有專用的「蓄力」「防禦」動作：蓄力暫用「雙手施咒」循環；防禦尚無對應動作（待補 Mixamo 動作）。
  *
  * 狀態：ready＝已完成可施放；planned＝架構已預留，尚未實作。
+ * 同步：ready 的技能會自動出現在技能樹（角色檔案 → 技能樹）、練習場、3D 學院（三處都讀這個檔案）。
+ *   pos＝技能欄位位置編號（1 能量球、3 範圍魔法、4～8＝元素導師特殊技能 1～5）；special＋element＝技能樹「使命傳承」該屬性的第幾個特殊技能。
  */
 (function (w) {
   "use strict";
@@ -28,7 +30,7 @@
         // 技能 1「能量球」（id 沿用 fire_charge_ball，已儲存的按鍵與位置設定不受影響）
         // 特效依施放者元素：火元素導師＝火球（下面 vfx）；地、水、風、光＝同樣的能量球換成法杖水晶的顏色（variants）
         id: "fire_charge_ball", element: "fire", type: "charge", ready: true,
-        label: "能量球", short: "能量球", icon: "🔮", key: "KeyF",
+        label: "能量球", short: "能量球", icon: "🔮", key: "KeyF", pos: 1,   // pos：技能欄位位置編號
         anim: { charge: "castSpell2H", cast: "magicAttack1", releaseAt: 0.42, speed: 1 },
         charge: { min: 0.2, full: 1.4, autoRelease: 4 },          // 秒：短於 min＝點擊施展（最小火球）；full＝蓄滿；按住超過 autoRelease 自動發射
         cooldown: 3,                                              // 秒（發射後開始計算）
@@ -68,7 +70,7 @@
         // 技能 3「範圍魔法」：五元素導師各自的範圍攻擊（特效在 character/js/ElementalAoEManager.js）
         // 按住＝瞄準（地上出現範圍圈；手機拖曳移動範圍、電腦跟著滑鼠，不鎖定目標；範圍內的目標腳下出現紅圈），放開＝施放；動作播到 releaseAt 那一刻爆發並結算傷害
         id: "aoe_area_magic", type: "aoe", ready: true,
-        label: "範圍魔法", short: "範圍魔法", icon: "💥", key: "KeyG",
+        label: "範圍魔法", short: "範圍魔法", icon: "💥", key: "KeyG", pos: 3,
         anim: { cast: "areaAttack1", releaseAt: 0.5, speed: 1.4, dur: 3 },   // 動作庫「範圍魔法 1」（原長約 3 秒，1.4 倍速 → 出手約 1.06 秒，整段特效約 2.5 秒）
         charge: { autoRelease: 5 },                              // 按住瞄準超過 5 秒自動施放
         cooldown: 6,

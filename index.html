@@ -534,6 +534,7 @@
   .pd-sp-orb:hover,.pd-sp-orb:focus-visible{box-shadow:0 0 0 2px var(--c),0 0 16px var(--c);outline:0}
   .pd-sp-orb.on{background:rgba(255,255,255,.18);box-shadow:0 0 0 3px var(--c),0 0 22px var(--c)}
   .pd-sp-ic{position:absolute;padding:0;appearance:none;-webkit-appearance:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#fff 0,var(--c) 75%);box-shadow:0 2px 6px rgba(0,0,0,.35);animation:pdSpIn .22s ease-out both}
+  .pd-sp-ic.has{box-shadow:0 0 0 2px #ffe08a,0 0 12px rgba(255,224,138,.7)}.pd-sp-ic.has b{color:#fff}
   .pd-sp-ic b{font:700 14px/1 var(--fun);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
   .pd-sp-ic.on{box-shadow:0 0 0 3px #ffe08a,0 0 14px #ffe08a}
   @keyframes pdSpIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
@@ -543,6 +544,8 @@
   .pd-sp-row{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 0;padding:8px 10px;appearance:none;-webkit-appearance:none;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#dbe7ff;font:inherit;font-size:14px;text-align:left;cursor:pointer}
   .pd-sp-row b{flex:none;width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font:700 13px/24px var(--fun);color:#fff;background:var(--c)}
   .pd-sp-row.on{border-color:#ffe08a;background:rgba(255,224,138,.14);color:#fff}
+  .pd-sp-row small{display:block;font-size:11px;opacity:.7;font-weight:400}.pd-sp-row.has span{font-weight:700}
+  .pd-sp-desc{margin:4px 0 2px 34px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.88)}.pd-sp-desc em{display:block;margin-top:4px;font-style:normal;opacity:.75}
   @media (max-width:560px){.pd-sk-slot b{left:-30%;top:-30%;min-width:18px;height:18px;border-radius:9px;font-size:11px;line-height:18px;padding:0 3px}.pd-sp-ic b{font-size:11px}.pd-sp-orb i{font-size:11px;line-height:16px;padding:0 5px}}
   .pd-tabs button.on{background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2300;border-color:#ffe7a6}
   .pd-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
@@ -1342,7 +1345,7 @@
 
 <link rel="stylesheet" href="q11/q11.css?v=2">
 <script src="cloud.js?v=10"></script>
-<script src="character/skills/skills.js?v=11"></script>
+<script src="character/skills/skills.js?v=12"></script>
 <link rel="stylesheet" href="intro/intro.css?v=3">
 <script src="intro/intro.js?v=8"></script>
 <script src="q11/q11-data.js?v=1"></script>
@@ -3913,7 +3916,9 @@
   ];
   // 各屬性 5 個特殊技能的名稱：SP_SKILL_NAMES.earth[0..4]，沒填的顯示「技能 N（待設定）」
   var SP_SKILL_NAMES = {};
-  function spName(id, n) { return (SP_SKILL_NAMES[id] && SP_SKILL_NAMES[id][n - 1]) || "技能 " + n + "（待設定）"; }
+  // 已完成的特殊技能讀技能設定檔（character/skills/skills.js：element＋special＝第幾個），和練習場、3D 學院同一份
+  function spSkill(id, n) { return ((window.MFCHAR_SKILLS && window.MFCHAR_SKILLS.skills) || []).filter(function (k) { return k.ready && k.element === id && k.special === n; })[0] || null; }
+  function spName(id, n) { var k = spSkill(id, n); return (k && k.label) || (SP_SKILL_NAMES[id] && SP_SKILL_NAMES[id][n - 1]) || "技能 " + n + "（待設定）"; }
   // 基礎技能（所有元素導師共用）：技能 1 能量球、技能 3 範圍魔法（技能樹上顯示編號 2）。數字讀技能設定檔 character/skills/skills.js（和練習場、3D 學院同一份）
   var SP_ORDER = ["earth", "water", "fire", "wind", "light"];
   function baseSkillsHTML(el) {
@@ -3955,14 +3960,18 @@
       var dx = W / 2 - o.x, dy = 1152 / 2 - o.y, base = Math.atan2(dy, dx), R = o.r + (o.id === "light" ? 80 : 62), S = 70, rev = o.x > W / 2 || o.id === "light";
       for (var k = 0; k < 5; k++) {
         var ang = base + ((rev ? 4 - k : k) - 2) * 0.5, cx = o.x + R * Math.cos(ang), cy = o.y + R * Math.sin(ang), n = k + 1;
-        h += '<button class="pd-sp-ic' + (sel === n ? " on" : "") + '" data-ssp="' + n + '" aria-label="' + o.zh + "・" + spName(o.id, n) + '" style="--c:' + o.c + ";left:" +
+        h += '<button class="pd-sp-ic' + (sel === n ? " on" : "") + (spSkill(o.id, n) ? " has" : "") + '" data-ssp="' + n + '" aria-label="' + o.zh + "・" + spName(o.id, n) + '" style="--c:' + o.c + ";left:" +
           pct(cx - S / 2, W) + ";top:" + pct(cy - S / 2, H) + ";width:" + pct(S, W) + ";height:" + pct(S, H) + '"><b>' + n + "</b></button>";
       }
     }
     var info;
     if (o) {
       info = baseSkillsHTML(o.id) + '<div class="pd-sp-list" style="--c:' + o.c + '"><h4><i>' + o.zh + "</i>" + o.zh + "屬性特殊技能</h4>";
-      for (var j = 1; j <= 5; j++) info += '<button class="pd-sp-row' + (sel === j ? " on" : "") + '" data-ssp="' + j + '"><b>' + j + "</b><span>" + spName(o.id, j) + "</span></button>";
+      for (var j = 1; j <= 5; j++) {
+        var sk = spSkill(o.id, j);
+        info += '<button class="pd-sp-row' + (sel === j ? " on" : "") + (sk ? " has" : "") + '" data-ssp="' + j + '"><b>' + j + "</b><span>" + spName(o.id, j) + (sk && sk.pos ? "<small>技能欄位 " + sk.pos + "</small>" : "") + "</span></button>";
+        if (sk && sel === j) info += '<div class="pd-sp-desc">' + (sk.desc || "") + (sk.cooldown ? "<em>冷卻時間 " + sk.cooldown + " 秒</em>" : "") + "</div>";   // 點選後顯示說明
+      }
       info += "</div>";
     } else info = baseSkillsHTML(null) + '<p class="pd-muted pd-sk-tip">玩家的特殊技能：點人物旁邊的圓球（地、水、火、風、光），查看該屬性的 5 個技能。</p>';
     return { layer: '<div class="pd-sk-sp" style="height:' + (SK_TREE * 100).toFixed(1) + '%"><img src="scenes/skillspecial.jpg" alt="使命傳承" decoding="async">' + h + "</div>", info: info };

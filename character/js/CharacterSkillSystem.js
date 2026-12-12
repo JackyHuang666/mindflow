@@ -45,8 +45,8 @@
     var THREE = this.THREE = o.THREE;
     this.o = o; this.player = o.player; this.vfx = o.vfx; this.act = o.input.actions;
     this.cfg = o.config || w.MFCHAR_SKILLS || { skills: [], elements: {} };
-    var ids = o.skills || [];
-    this.list = this.cfg.skills.filter(function (s) { return s.ready && ids.indexOf(s.id) >= 0; });
+    var ids = o.skills || [];                                   // "ready"＝技能設定檔裡所有已完成的技能（技能樹上的技能練習場、3D 學院自動同步）
+    this.list = this.cfg.skills.filter(function (s) { return s.ready && (ids === "ready" || ids.indexOf(s.id) >= 0); });
     this.state = S.IDLE; this.sk = null; this.t = 0; this.chg = 0;
     this.cdEnd = {}; this.projectiles = [];
     this.tip = new THREE.Vector3(); this.tmp = new THREE.Vector3(); this.tmp2 = new THREE.Vector3();
@@ -59,7 +59,7 @@
     ar.add(af); ar.rotation.x = -Math.PI / 2; ar.visible = false; ar.renderOrder = 16; o.scene.add(ar); this.area = ar;
     this.aoe = NS.ElementalAoEManager && this.list.some(function (s) { return s.type === "aoe"; }) ? new NS.ElementalAoEManager({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     // 地形技（type: "terrain"，地元素特殊技能 1「大地藍圖」）：1 公尺方格高度圖，由 EarthTerrain 處理（外部可用 o.terrain 共用同一份）
-    this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, ground: o.ground }) : null);
+    this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
     this.tz = 0; this.availKey = ""; if (this.terrain) this.initTerrainUI();
     this.aoeC = new THREE.Vector3(); this.aoeDrag = null; this.hitMarks = [];   // aoeDrag：手機拖曳決定的方向與距離；hitMarks：會被打到的目標腳下標記
     this.log = [];                                            // 最近的事件（測試、除錯用）
@@ -126,6 +126,8 @@
     this.refresh();
   }
   var P = CharacterSkillSystem.prototype;
+  /** 設定檔裡已完成技能佔用的鍵盤按鍵（KeyF 能量球、KeyG 範圍魔法…；數字鍵是技能欄位，不算） */
+  CharacterSkillSystem.fixedKeys = function (cfg) { var f = {}; ((cfg && cfg.skills) || []).forEach(function (k) { if (k.ready && k.key && !/^Digit/.test(k.key)) f[k.key] = k.label; }); return f; };
   P.S = S;
   P.byBtn = function (id) { var m = /^sk_(.+)$/.exec(id || ""); return m ? this.list.filter(function (s) { return s.id === m[1]; })[0] : null; };
   P.btn = function (sk) { return this.act.buttons["sk_" + sk.id]; };
@@ -142,6 +144,13 @@
     this.list.forEach(function (sk) { var b = self.btn(sk), v = on && self.avail(sk); if (b) { b.el.style.display = v ? "" : "none"; b.handler.enabled = v; } });
     this.availKey = this.availList().join();
   };
+  /** 把有固定位置（sk.pos：1＝能量球、3＝範圍魔法、4～8＝元素導師特殊技能 1～5）的技能鈕放到技能欄位；目前不能用的（別的元素）位置還給技能格 */
+  P.placeSlots = function (SS) {
+    var self = this, on = !this.o.enabled || this.o.enabled();
+    this.list.forEach(function (k) { if (!k.pos) return; if (on && self.avail(k)) SS.place("sk_" + k.id, k.pos, k.label); else if (SS.unplace) SS.unplace(k.pos); });
+  };
+  /** 技能鈕佔用的鍵盤按鍵（給 SkillSlots 的 fixed：這些鍵不能再指定給技能格） */
+  P.fixedKeys = function () { var f = {}; this.list.forEach(function (k) { if (k.key && !/^Digit/.test(k.key)) f[k.key] = k.label; }); return f; };
   /** 只限某元素的技能（sk.only，例如地元素特殊技能）：目前法杖水晶是那個元素才顯示 */
   P.avail = function (sk) { return !sk.only || this.elementNow() === sk.only; };
   P.availList = function () { var self = this, on = !this.o.enabled || this.o.enabled(); return this.list.filter(function (sk) { return on && self.avail(sk); }).map(function (sk) { return sk.id; }); };
@@ -297,7 +306,7 @@
     if (best) { this.aimTo = Math.atan2(best.x - C.pos.x, best.z - C.pos.z); return; }
     this.ndc.set(m.x / m.w * 2 - 1, -(m.y / m.h) * 2 + 1);   // 沒有目標：打向游標下的地面
     this.ray.setFromCamera(this.ndc, cam);
-    var rd = this.ray.ray, k = rd.direction.y < -0.001 ? -rd.origin.y / rd.direction.y : -1;
+    var rd = this.ray.ray, k = rd.direction.y < -0.001 ? (C.pos.y - rd.origin.y) / rd.direction.y : -1;   // 打向游標下、和角色同高的地面
     if (k > 0) {
       var p = rd.origin.clone().addScaledVector(rd.direction, k);
       if (Math.hypot(p.x - C.pos.x, p.z - C.pos.z) > 0.6) { this.aimPt = p; this.aimTo = Math.atan2(p.x - C.pos.x, p.z - C.pos.z); }
@@ -597,7 +606,8 @@
       this.tWhy = dist > T.range + 0.3 ? "太遠了，靠近一點再施放" : occ ? (occ === actors[0] ? "腳下的地面不能施放" : "有角色站在這裡，不能施放") : "";
       this.tOk = !this.tWhy;
       this.tH = target; this.tBase = base;
-      this.terrain.preview(c, Math.abs(this.tz) < 0.01 && Math.abs(base) < 0.01 ? 0.08 : target, base, this.tOk);
+      var gb = this.terrain.groundBase(c.i, c.j);
+      this.terrain.preview(c, Math.abs(this.tz) < 0.01 && Math.abs(base - gb) < 0.01 ? gb + 0.08 : target, base, this.tOk);
       if (dist > 0.6) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);
       var zt = Math.abs(this.tz) < 0.01 ? "整平" : (this.tz > 0 ? "Z +" : "Z −") + Math.abs(this.tz).toFixed(2) + " m";
       var hint = this.mouseMode() ? "｜左鍵上下拖＝Z・放開施放・右鍵取消" : this.tZtouch ? "｜放開＝施放" : this.tLock ? "｜再按住 4 往上／下拖＝高低，放開施放（點一下＝整平）" : "｜拖曳 4 號鈕指向位置，放開鎖定";
@@ -607,7 +617,7 @@
     } else if (this.state === S.CASTING) {
       this.t += dt;
       if (this.t >= this.impactAt) {                           // 出手瞬間：測量光束射到方格，地形改變
-        var tc = this.tCast, from = this.tipPos(this.tip).clone(), to = new this.THREE.Vector3(tc.x, Math.max(0, this.terrain.heightIJ(tc.i, tc.j)) + 0.02, tc.z);
+        var tc = this.tCast, from = this.tipPos(this.tip).clone(), to = new this.THREE.Vector3(tc.x, Math.max(this.terrain.groundBase(tc.i, tc.j), this.terrain.heightIJ(tc.i, tc.j)) + 0.02, tc.z);
         this.terrain.beam(from, to);
         var C2 = this.player.controller, act2 = [{ x: C2.pos.x, z: C2.pos.z, r: C2.p.radius }].concat((this.o.targets ? this.o.targets() : []).filter(function (t) { return !t.down; }), this.o.occupants ? this.o.occupants() : []);
         if (this.terrain.occupied(tc.i, tc.j, act2)) this.say(this.sk, "有角色走進這一格，地形沒有改變", "no");   // 出手前有人走進來：不改變地形

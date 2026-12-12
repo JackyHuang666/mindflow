@@ -178,8 +178,13 @@
   var player = NS.createPlayer({ THREE: THREE, scene: scene, input: input, interaction: inter, character: "boy",
     controller: { bounds: 1e6, walkSpeed: 1.5, runSpeed: 8.4, jumpHeight: 0.85, radius: 0.26 } });
   var C = player.controller;
-  C.groundAt = function (x, z, y) { return phys.groundAt(x, z, y); };      // 地面高度偵測（樓梯、坡道、浮島高低差）
-  C.collider = function (P, v, r) { phys.collide(P, v, r); };             // 建築碰撞＋不會走出欄杆
+  var TG = null;                                                           // 大地藍圖改變的地形（地元素導師特殊技能 1）
+  C.groundAt = function (x, z, y) {                                        // 地面高度偵測（樓梯、坡道、浮島高低差）＋大地藍圖的土塊
+    var g = phys.groundAt(x, z, y), t = TG ? TG.cellH(x, z) : null;
+    if (t != null && (y == null || t <= y + 0.45) && (g == null || t >= g - 0.01)) return t;
+    return g;
+  };
+  C.collider = function (P, v, r, c) { phys.collide(P, v, r); if (TG) TG.collide(P, v, r, c); };   // 建築碰撞＋不會走出欄杆＋土塊
   player.object.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
   function toSpawn() { var s = MAP.spawn; C.pos.x = s.x; C.pos.z = s.z; C.pos.y = phys.groundAt(s.x, s.z) || 0; C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = s.yaw; cam.yaw = s.yaw + Math.PI; }
 
@@ -188,7 +193,8 @@
   var AI = (window.MFCHAR_MODELS || []).concat((window.MFCHAR_LAB_MODELS || []).filter(function (m) { return !OWN || OWN.indexOf(m.id) >= 0; }))
     .map(function (m) { return Object.assign({}, m, { url: BASE + m.url, face: m.face, tex: m.tex && BASE + m.tex }); });
   var WSK = window.MFWorldSkills ? MFWorldSkills.init({ THREE: THREE, player: player, input: input, toast: function (t) { toast(t); }, base: BASE, camYaw: function () { return cam.yaw; },
-    scene: scene, camera: camera, dom: renderer.domElement, low: QS.get("fx") === "low" || /iPhone|Android.+Mobile/i.test(navigator.userAgent) }) : null;   // scene／camera：能量球技能與特效
+    scene: scene, camera: camera, dom: renderer.domElement, groundAt: function (x, z) { return phys.groundAt(x, z, C.pos.y + 0.5); }, low: QS.get("fx") === "low" || /iPhone|Android.+Mobile/i.test(navigator.userAgent) }) : null;
+  TG = WSK && WSK.terrain || null;   // scene／camera：能量球技能與特效
   var charIdx = Math.max(0, AI.findIndex(function (m) { return m.id === QS.get("char"); }));
   var rigCache = {};
   function applyChar(done) {

@@ -31,7 +31,7 @@
   var input = new NS.InputManager({ root: stage, uiParent: stage, actionKeys: { KeyC: "celebrate" } });
   input.actions.addButton({ id: "celebrate", label: "慶祝", icon: "🎉", mode: "tap", slot: 3 });   // 示範：新增技能只要一行
   // 導師技能：右手技能鈕（位置編號 1～8、空白格、電腦鍵盤設定）和 3D 學院共用同一份程式與設定：character/js/SkillSlots.js
-  var SS = NS.SkillSlots({ input: input, list: (w.MFCHAR_ANIMS || []).filter(function (x) { return x.cat === "skill" && x.file; }), toast: function (t) { toast(t); }, fixed: { KeyF: "能量球", KeyG: "範圍魔法" } });
+  var SS = NS.SkillSlots({ input: input, list: (w.MFCHAR_ANIMS || []).filter(function (x) { return x.cat === "skill" && x.file; }), toast: function (t) { toast(t); }, fixed: NS.CharacterSkillSystem && w.MFCHAR_SKILLS ? NS.CharacterSkillSystem.fixedKeys(w.MFCHAR_SKILLS) : {} });
 
   /* ================= 場景 ================= */
   var device = input.device;
@@ -372,7 +372,7 @@
     var on = hasSkills(), btn = $('[data-cmd="skills"]'); if (btn) btn.hidden = !on;
     if (!on && !$("#skills").hidden) $("#skills").hidden = true;
     SS.refresh(on);
-    if (sks) { sks.refresh(); SS.place("sk_fire_charge_ball", 1, "能量球"); SS.place("sk_aoe_area_magic", 3, "範圍魔法"); placeSpecial(); }   // 技能 1 能量球、技能 3 範圍魔法（CharacterSkillSystem）跟著顯示／隱藏
+    if (sks) { sks.refresh(); placeSpecial(); }   // 有位置編號的技能（能量球 1、範圍魔法 3、元素導師特殊技能 4～8）   // 技能 1 能量球、技能 3 範圍魔法（CharacterSkillSystem）跟著顯示／隱藏
   }
   function renderSkills() { $("#skill-slots").innerHTML = SS.panelHTML(!!sks); }
   SS.bindPanel($("#skill-slots"));
@@ -534,7 +534,7 @@
     return srcOf(e).then(function (src) { var r = baked(e, src), nm = "mx_" + e.id; player.lib.clips[nm] = r.clip; return { name: nm, duration: r.info.duration }; });
   }
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
-    THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: ["fire_charge_ball", "aoe_area_magic", "earth_terra_blueprint"],
+    THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
     ground: ground, onAvail: function () { placeSpecial(); },   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: hasSkills, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
     targets: function () { return DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: 13.5
@@ -572,10 +572,10 @@
   // 元素導師特殊技能 1～5 ＝ 技能欄位 4～8（只有該元素的導師看得到）
   function placeSpecial() {
     if (!sks) return;
-    sks.list.forEach(function (k) { if (!k.pos) return; if (sks.avail(k) && hasSkills()) SS.place("sk_" + k.id, k.pos, k.label); else SS.unplace(k.pos); });
+    sks.placeSlots(SS);
   }
   if (sks) {
-    sks.refresh(); SS.place("sk_fire_charge_ball", 1, "能量球"); SS.place("sk_aoe_area_magic", 3, "範圍魔法"); placeSpecial();
+    sks.refresh(); placeSpecial();
     if (sks.terrain) {                                         // 大地藍圖改變的地形：角色站得上去、被岩塊擋住、掉進坑裡
       player.controller.groundAt = function (x, z) { return sks.terrain.groundAt(x, z); };
       player.controller.collider = function (P, v, r, c) { sks.terrain.collide(P, v, r, c); };
