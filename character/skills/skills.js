@@ -73,7 +73,7 @@
         charge: { autoRelease: 5 },                              // 按住瞄準超過 5 秒自動施放
         cooldown: 6,
         power: { min: 25, max: 25 },
-        area: { radius: 4.4, range: 10, dist: 4.5 },              // 半徑（原 2.2 的 2 倍）、最遠施放距離、沒拖曳時施放在正前方幾公尺
+        area: { radius: 5, range: 10, dist: 5 },                  // 半徑 5 公尺、最遠施放距離、沒拖曳時施放在鏡頭正前方幾公尺
         aimAssist: { cone: 70, dragCone: 45, range: 10 },
         names: { earth: "大地脈動", water: "潮汐漩渦", fire: "烈焰新星", wind: "疾風領域", light: "聖光審判" }
       },
