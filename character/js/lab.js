@@ -224,13 +224,14 @@
   }
   function preview(e, quiet) {
     if (!e.file) { toast("「" + e.label + "」還沒下載｜Mixamo 搜尋：" + e.search + (e.inPlace ? "（勾 In Place）" : "")); return; }
-    if (player.sm.state !== "IDLE") { toast("先停下來，再預覽動作"); return; }
+    if (player.sm.state !== "IDLE" && !quiet) { toast("先停下來，再預覽動作"); return; }   // 技能鈕施放（quiet）：移動中也可以
     if (!quiet) toast("載入「" + e.label + "」…");
     return srcOf(e).then(function (src) {
       var r = baked(e, src), nm = "mx_" + e.id;
       player.lib.clips[nm] = r.clip;
+      if (quiet && player.sm.state !== "IDLE") { if (player.sm.state === "JUMP" || !player.anim.playUpper) return 0; player.anim.playUpper(nm, { fade: 0.2, once: true }); return r.info.duration; }   // 移動中：上半身施法
       if (player.sm.state !== "IDLE") return 0;
-      player.anim.play(nm, { fade: 0.25, once: !e.loop, restart: true });
+      player.anim.play(nm, { fade: 0.25, once: !e.loop, restart: true, upperOnMove: !!quiet });
       setFace(e.face);
       if (!quiet) toast("▶ " + e.label + "（" + r.info.duration.toFixed(1) + " 秒）" + (e.loop ? "｜移動就會停止" : "") + (e.note ? "｜" + e.note : ""));
       return r.info.duration;

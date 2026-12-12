@@ -41,7 +41,7 @@
 | 物理 | `CharacterController` | 位置、速度、重力、跳躍、碰撞（以 dt 計算） |
 | 狀態 | `CharacterStateMachine` | 移動狀態＋持有狀態＋動畫狀態 |
 | 互動 | `InteractionManager` | 抓取／放下自動切換 |
-| 動畫 | `CharacterAnimationManager` | AnimationMixer：主層 crossFade、上半身持物層、眨眼層 |
+| 動畫 | `CharacterAnimationManager` | AnimationMixer：主層 crossFade、上半身持物層、技能上半身層（移動中施法）、眨眼層 |
 |  | `MixamoClip` | Mixamo `.fbx` → 本系統 rig 的 AnimationClip（含 `clipNoArms`、步幅） |
 |  | `AnimationLibrary` / `anims/library.js` | 程式關鍵影格動作／Mixamo 動作庫清單（基本移動一律用 Mixamo） |
 | 外觀 | `GLBCharacterLoader` | 讀 Tripo `.gltf.json` 轉成統一 rig（Mixamo 52 骨命名 `mixamorig*`） |

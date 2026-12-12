@@ -17,8 +17,9 @@
  * 角色動作狀態：IDLE 待機 → CHARGING 蓄力 → CASTING 施展 → RECOVERY 動作恢復 → IDLE
  * 技能效果狀態：ACTIVE 生效（火球飛行中）→ COOLDOWN 冷卻 → 可再施放
  *
- * 和移動動畫不衝突的規則：只有角色停著（狀態機 IDLE、沒拿東西）才能開始；蓄力／施展中一移動、跳躍或被別的動作取代，
- *   就立刻取消（光球消散），動作交回原本的移動系統。動畫一律走角色既有的 AnimationMixer（player.anim.play 的 crossFade）。
+ * 和移動動畫不衝突的規則：站著、走路、跑步都能施放（跳躍中、拿著東西不行）。站著＝全身施法動作；移動中＝上半身施法、
+ *   下半身繼續走／跑（player.anim.playUpper）；施法途中開始移動，動作自動改由上半身接著播完，不會中斷。
+ *   蓄力中跳躍、拿東西或被別的動作取代才會取消（光球消散）。動畫一律走角色既有的 AnimationMixer。
  *
  * 操作：手機＝獨立的技能鈕（點一下＝小火球；長按蓄力、放開發射；拖回按鈕上＝取消）。
  *       輔助瞄準：自動鎖定鏡頭前方最接近的目標（腳下橘色光圈），角色自動轉向、火球會追蹤；蓄力中往某個方向拖＝改鎖定那個方向的目標。
@@ -130,9 +131,10 @@
     if (this.state !== S.IDLE) return "上一招還沒結束";
     var left = (this.cdEnd[sk.id] || 0) - now(); if (left > 0) return "冷卻中，還要 " + Math.ceil(left) + " 秒";
     if (it && (it.held || it.pending)) return "先放下手上的物品";
-    var st = pl.sm && pl.sm.state; if (st && st !== "IDLE") return st === "JUMP" ? "落地後才能施放" : "先停下來再施放技能";
+    var st = pl.sm && pl.sm.state; if (st === "JUMP") return "落地後才能施放";   // 走、跑都可以施放（上半身施法、下半身繼續移動）
     return null;
   };
+  function moving(pl) { var st = pl.sm && pl.sm.state; return !!st && st !== "IDLE"; }
   P.begin = function (sk) {
     var why = this.reason(sk);
     if (why) { this.say(sk, why, "no"); return false; }
@@ -143,7 +145,7 @@
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
     if (this.o.dom && this.mouseMode()) this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
-    this.player.sm.locoClip = "idle";
+    if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
     if (sk.type === "aoe") {                                   // 範圍技：不蓄力，按住＝瞄準（地上顯示範圍圈），放開＝施放
@@ -166,8 +168,9 @@
     var pl = this.player, rig = pl.rig;
     return this.o.loadClip(id).then(function (c) {
       if (pl.rig !== rig || !c) return null;
-      if (pl.sm.state !== "IDLE") return null;
-      pl.anim.play(c.name, { fade: 0.2, once: !!once, restart: true, timeScale: speed || 1 });   // speed：播放速度（範圍魔法 1 原本 3 秒，加速到約 2 秒）
+      var op = { fade: 0.2, once: !!once, restart: true, timeScale: speed || 1, upperOnMove: true };   // speed：播放速度（範圍魔法 1 原本 3 秒，加速到約 2 秒）
+      if (moving(pl) && pl.anim.playUpper) pl.anim.playUpper(c.name, op);   // 移動中：上半身施法，下半身繼續走／跑
+      else pl.anim.play(c.name, op);                                        // 站著：全身動作；途中開始移動會自動改由上半身接著播
       return c;
     }, function (e) { console.error(e); return null; });
   };
@@ -195,14 +198,21 @@
     if (sk) { var b = this.btn(sk); if (b) { b.el.classList.remove("sk-chg", "sk-full"); b.el.style.removeProperty("--chg"); } if (msg) this.say(sk, msg, "no"); }
     this.bar.style.display = "none";
     var pl = this.player;
-    if (this.clipName && pl.anim.cur === this.clipName && pl.sm.state === "IDLE") { pl.anim.play("idle", { fade: 0.3 }); pl.sm.locoClip = null; }
+    this.endClip(0.3);
     this.lock = null; this.aimPt = null; this.aoeDrag = null; this.mark.visible = false; this.area.visible = false; this.showHitMarks(null); if (this.o.dom) this.o.dom.style.cursor = "";
     this.note("CANCEL " + (msg || ""));
     this.state = S.IDLE; this.sk = null; this.clipName = null;
   };
+  /** 結束技能動作：上半身層淡出；全身動作且站著時回到待機 */
+  P.endClip = function (fade) {
+    var pl = this.player, n = this.clipName; if (!n) return;
+    if (pl.anim.upperName === n && pl.anim.stopUpper) pl.anim.stopUpper(fade);
+    if (pl.anim.cur === n && pl.sm.state === "IDLE") { pl.anim.play("idle", { fade: fade }); pl.sm.locoClip = null; }
+  };
+  P.playing = function () { var a = this.player.anim; return a.isPlaying ? a.isPlaying(this.clipName) : a.cur === this.clipName; };
   P.finish = function () {
     var pl = this.player;
-    if (this.clipName && pl.anim.cur === this.clipName && pl.sm.state === "IDLE") { pl.anim.play("idle", { fade: 0.35 }); pl.sm.locoClip = null; }
+    this.endClip(0.35);
     this.note("IDLE");
     this.state = S.IDLE; this.sk = null; this.clipName = null;
   };
@@ -342,14 +352,15 @@
   /* ---------- 每幀 ---------- */
   P.update = function (dt) {
     var pl = this.player, sk = this.sk, i;
-    if (this.state !== S.IDLE) this.holdYaw(dt);
+    if (this.state !== S.IDLE && !moving(pl)) this.holdYaw(dt);   // 移動中：面向交給移動方向（法術照樣飛向目標）
     if (this.aoe) this.aoe.update(dt);
     if (sk && sk.type === "aoe") this.updateAoe(dt);
     // 蓄力
     else if (this.state === S.CHARGING) {
       this.t += dt;
-      if (pl.sm.state !== "IDLE" || (pl.interaction && (pl.interaction.held || pl.interaction.pending))) { this.cancel("移動中斷了蓄力"); }
-      else if (this.clipName && pl.anim.cur !== this.clipName) { this.cancel("被其他動作打斷"); }
+      if (pl.interaction && (pl.interaction.held || pl.interaction.pending)) { this.cancel("拿取物品中斷了蓄力"); }
+      else if (pl.sm.state === "JUMP") { this.cancel("跳躍中斷了蓄力"); }
+      else if (this.clipName && !this.playing()) { this.cancel("被其他動作打斷"); }
       else {
         this.chg = Math.min(1, Math.max(0, (this.t - sk.charge.min * 0.5) / (sk.charge.full - sk.charge.min * 0.5)));
         var tp = this.tipPos(this.tip), k = this.chg, pulse = 1 + Math.sin(this.t * (k >= 1 ? 18 : 9)) * (k >= 1 ? 0.12 : 0.05);
@@ -367,15 +378,14 @@
     } else if (this.state === S.CASTING) {
       this.t += dt;
       if (!this.launched) {
-        if (pl.sm.state !== "IDLE") { this.cancel("移動中斷了施展"); }
-        else {
+        {
           this.orb.set(this.tipPos(this.tip), lerp(0.05, sk.projectile.radius[1], this.chg), 1);
           if (this.t >= this.castDur * sk.anim.releaseAt) { this.launch(); this.launched = true; this.state = S.RECOVERY; this.note("RECOVERY"); }
         }
       }
     } else if (this.state === S.RECOVERY) {
       this.t += dt;
-      if (pl.sm.state !== "IDLE" || this.t >= this.castDur || (this.clipName && pl.anim.cur !== this.clipName)) this.finish();
+      if (this.t >= this.castDur || (this.clipName && !this.playing())) this.finish();
     }
     // 鎖定標記：目標腳下的橘色光圈（蓄力、施展中顯示）
     var aiming = this.state === S.CHARGING || this.state === S.CASTING;
@@ -399,7 +409,7 @@
       var left = (self.cdEnd[s.id] || 0) - t;
       self.act.setCooldown("sk_" + s.id, left > 0 ? left / s.cooldown : 0, left > 0 ? Math.ceil(left) : 0);
       var held = pl.interaction && (pl.interaction.held || pl.interaction.pending);
-      self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state !== "IDLE")));
+      self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || pl.sm.state === "JUMP"));
     });
   };
   /* ---------- 範圍技（技能 3「範圍魔法」）---------- */
@@ -419,7 +429,8 @@
     var pl = this.player, sk = this.sk, A = sk.area;
     if (this.state === S.CHARGING) {                           // 瞄準中：範圍圈跟著目標／游標
       this.t += dt;
-      if (pl.sm.state !== "IDLE" || (pl.interaction && (pl.interaction.held || pl.interaction.pending))) { this.cancel("移動中斷了施法"); return; }
+      if (pl.interaction && (pl.interaction.held || pl.interaction.pending)) { this.cancel("拿取物品中斷了施法"); return; }
+      if (pl.sm.state === "JUMP") { this.cancel("跳躍中斷了施法"); return; }
       if (this.mouseMode()) this.mouseAim(true);              // 電腦：範圍跟著游標下的地面（不鎖定目標）
       this.lock = null;
       var c = this.aoeCenter(this.aoeC), ps = 1 + Math.sin(now() * 6) * 0.03, C = this.player.controller;
@@ -429,11 +440,10 @@
       if (this.t > sk.charge.autoRelease) this.release();
     } else if (this.state === S.CASTING) {                     // 施展：動作播放到出手瞬間＝特效爆發（傷害結算）
       this.t += dt;
-      if (pl.sm.state !== "IDLE") { this.showHitMarks(null); this.finish(); return; }   // 法術已經放出，角色移動只中斷動作，特效照常完成
       if (this.t >= this.impactAt) { this.showHitMarks(null); this.state = S.RECOVERY; this.note("RECOVERY"); }
     } else if (this.state === S.RECOVERY) {
       this.t += dt;
-      if (pl.sm.state !== "IDLE" || this.t >= this.castDur || (this.clipName && pl.anim.cur !== this.clipName)) this.finish();
+      if (this.t >= this.castDur || (this.clipName && !this.playing())) this.finish();
     }
   };
   P.castAoe = function () {
