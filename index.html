@@ -502,7 +502,21 @@
   .pd-sk-info>b{flex:none;width:28px;height:28px;border-radius:50%;font:700 15px/28px var(--fun);text-align:center;color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d)}
   .pd-sk-info span{flex:1;color:#fff}.pd-sk-info small{color:#c9d6f5;font-size:12px}
   .pd-sk-tip{margin:10px 0 0}
-  @media (max-width:560px){.pd-sk-slot b{left:-30%;top:-30%;min-width:18px;height:18px;border-radius:9px;font-size:11px;line-height:18px;padding:0 3px}}
+  .pd-sp-orb{position:absolute;padding:0;appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .15s}
+  .pd-sp-orb i{position:absolute;left:50%;bottom:-2%;transform:translateX(-50%);font:700 13px/20px var(--round);font-style:normal;padding:0 7px;border-radius:10px;color:#fff;background:var(--c);box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap}
+  .pd-sp-orb:hover,.pd-sp-orb:focus-visible{box-shadow:0 0 0 2px var(--c),0 0 16px var(--c);outline:0}
+  .pd-sp-orb.on{background:rgba(255,255,255,.18);box-shadow:0 0 0 3px var(--c),0 0 22px var(--c)}
+  .pd-sp-ic{position:absolute;padding:0;appearance:none;-webkit-appearance:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#fff 0,var(--c) 75%);box-shadow:0 2px 6px rgba(0,0,0,.35);animation:pdSpIn .22s ease-out both}
+  .pd-sp-ic b{font:700 14px/1 var(--fun);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+  .pd-sp-ic.on{box-shadow:0 0 0 3px #ffe08a,0 0 14px #ffe08a}
+  @keyframes pdSpIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+  .pd-sp-list{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--c);text-align:left}
+  .pd-sp-list h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:600 15px var(--round);color:#fff}
+  .pd-sp-list h4 i{font-style:normal;width:26px;height:26px;border-radius:50%;text-align:center;line-height:26px;background:var(--c);color:#fff}
+  .pd-sp-row{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 0;padding:8px 10px;appearance:none;-webkit-appearance:none;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#dbe7ff;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+  .pd-sp-row b{flex:none;width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font:700 13px/24px var(--fun);color:#fff;background:var(--c)}
+  .pd-sp-row.on{border-color:#ffe08a;background:rgba(255,224,138,.14);color:#fff}
+  @media (max-width:560px){.pd-sk-slot b{left:-30%;top:-30%;min-width:18px;height:18px;border-radius:9px;font-size:11px;line-height:18px;padding:0 3px}.pd-sp-ic b{font-size:11px}.pd-sp-orb i{font-size:11px;line-height:16px;padding:0 5px}}
   .pd-tabs button.on{background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2300;border-color:#ffe7a6}
   .pd-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
   .pd-stats div{text-align:center;padding:8px 4px;border-radius:12px;background:rgba(4,10,32,.35)}
@@ -3859,12 +3873,47 @@
       '<button class="pd-btn pd-sk-back" data-sbook="0">← 返回技能樹</button>' +
       '<div class="pd-skilltree"><div class="pd-sk-wrap"><img src="scenes/skillslots.jpg" alt="' + SKILL_BOOK_NAMES[b - 1] + '技能樹" decoding="async">' + h + "</div></div>" + info + "</div>";
   }
+  // ---- 使命傳承：五屬性特殊技能。圓球位置為 skillbook.jpg（864×1152）上的圓心與半徑；點圓球在旁邊展開 5 個技能圖示 ----
+  var SP_ORBS = [
+    { id: "light", zh: "光", x: 453, y: 140, r: 140, c: "#ffd76a" },
+    { id: "earth", zh: "地", x: 155, y: 370, r: 112, c: "#6fc98a" },
+    { id: "water", zh: "水", x: 742, y: 370, r: 110, c: "#5fb2ff" },
+    { id: "fire",  zh: "火", x: 158, y: 740, r: 115, c: "#ff7a5c" },
+    { id: "wind",  zh: "風", x: 740, y: 740, r: 115, c: "#b49bff" }
+  ];
+  // 各屬性 5 個特殊技能的名稱：SP_SKILL_NAMES.earth[0..4]，沒填的顯示「技能 N（待設定）」
+  var SP_SKILL_NAMES = {};
+  function spName(id, n) { return (SP_SKILL_NAMES[id] && SP_SKILL_NAMES[id][n - 1]) || "技能 " + n + "（待設定）"; }
+  function renderSpecial(b) {
+    var oid = renderSkillTree.orb || "", sel = renderSkillTree.sp | 0, h = "", W = 864, H = 1152, o = null;
+    SP_ORBS.forEach(function (q) {
+      if (q.id === oid) o = q;
+      h += '<button class="pd-sp-orb' + (q.id === oid ? " on" : "") + '" data-sorb="' + q.id + '" aria-label="' + q.zh + '屬性特殊技能" style="--c:' + q.c + ";left:" +
+        ((q.x - q.r) / W * 100).toFixed(2) + "%;top:" + ((q.y - q.r) / H * 100).toFixed(2) + "%;width:" + (2 * q.r / W * 100).toFixed(2) + "%;height:" + (2 * q.r / H * 100).toFixed(2) + '%"><i>' + q.zh + "</i></button>";
+    });
+    if (o) {
+      // 5 個圖示排成弧形，朝向人物（畫面中央）那一側
+      var dx = W / 2 - o.x, dy = H / 2 - o.y, base = Math.atan2(dy, dx), R = o.r + (o.id === "light" ? 80 : 62), S = 70, rev = o.x > W / 2 || o.id === "light";   // 編號一律由上到下（光：由左到右）
+      for (var k = 0; k < 5; k++) {
+        var ang = base + ((rev ? 4 - k : k) - 2) * 0.5, cx = o.x + R * Math.cos(ang), cy = o.y + R * Math.sin(ang), n = k + 1;
+        h += '<button class="pd-sp-ic' + (sel === n ? " on" : "") + '" data-ssp="' + n + '" aria-label="' + o.zh + "・" + spName(o.id, n) + '" style="--c:' + o.c + ";left:" +
+          ((cx - S / 2) / W * 100).toFixed(2) + "%;top:" + ((cy - S / 2) / H * 100).toFixed(2) + "%;width:" + (S / W * 100).toFixed(2) + "%;height:" + (S / H * 100).toFixed(2) + '%"><b>' + n + "</b></button>";
+      }
+    }
+    var info;
+    if (o) {
+      info = '<div class="pd-sp-list" style="--c:' + o.c + '"><h4><i>' + o.zh + "</i>" + o.zh + '屬性特殊技能</h4>';
+      for (var j = 1; j <= 5; j++) info += '<button class="pd-sp-row' + (sel === j ? " on" : "") + '" data-ssp="' + j + '"><b>' + j + "</b><span>" + spName(o.id, j) + "</span></button>";
+      info += "</div>";
+    } else info = '<p class="pd-muted pd-sk-tip">玩家的特殊技能：點人物旁邊的圓球（地、水、火、風、光），查看該屬性的 5 個技能。</p>';
+    return '<div class="pd-card"><h3>' + b + "．" + SKILL_BOOK_NAMES[b - 1] + "<small>五屬性特殊技能</small></h3>" +
+      '<button class="pd-btn pd-sk-back" data-sbook="0">← 返回技能樹</button>' +
+      '<div class="pd-skilltree"><div class="pd-sk-wrap"><img src="scenes/skillbook.jpg" alt="' + SKILL_BOOK_NAMES[b - 1] + '" decoding="async">' + h + "</div></div>" + info + "</div>";
+  }
   function renderSkillTree(p) {
     var b = renderSkillTree.book;
     if (b && b <= 6) return renderSkillSlots(b);   // 第 1–6 本：技能樹＋8 個技能空格
-    if (b) return '<div class="pd-card"><h3>' + b + '．' + SKILL_BOOK_NAMES[b - 1] + '<small>規劃中</small></h3>' +
-      '<button class="pd-btn pd-sk-back" data-sbook="0">← 返回技能樹</button>' +
-      '<div class="pd-skilltree"><img src="scenes/skillbook.jpg" alt="' + SKILL_BOOK_NAMES[b - 1] + '" decoding="async"></div></div>';
+    if (b) return renderSpecial(b);   // 第 7 本「使命傳承」：玩家的五屬性特殊技能
     var h = "";
     for (var i = 0; i < 7; i++) {
       var l = SKILL_BOOKS[i] / 1280 * 100, w = (SKILL_BOOKS[i + 1] - SKILL_BOOKS[i]) / 1280 * 100;
@@ -4150,7 +4199,9 @@
     var t = e.target.closest("button,[data-pa]"); if (!t) return;
     var p = curP();
     if (t.id === "pd-close") return closeDrawer();
-    if (t.dataset.sbook) { renderSkillTree.book = +t.dataset.sbook; renderSkillTree.slot = 0; renderDrawer(); pdBody.scrollTop = 0; return; }
+    if (t.dataset.sbook) { renderSkillTree.book = +t.dataset.sbook; renderSkillTree.slot = 0; renderSkillTree.orb = ""; renderSkillTree.sp = 0; renderDrawer(); pdBody.scrollTop = 0; return; }
+    if (t.dataset.sorb) { var so = t.dataset.sorb; renderSkillTree.orb = renderSkillTree.orb === so ? "" : so; renderSkillTree.sp = 0; var st2 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st2; return; }
+    if (t.dataset.ssp) { var sp = +t.dataset.ssp; renderSkillTree.sp = renderSkillTree.sp === sp ? 0 : sp; var st3 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st3; return; }
     if (t.dataset.sslot) { var sn = +t.dataset.sslot; renderSkillTree.slot = renderSkillTree.slot === sn ? 0 : sn; var st = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st; return; }
     if (t.dataset.pt) { pdTab = t.dataset.pt; pdEdit = false; renderSkillTree.book = 0; renderDrawer(); pdBody.scrollTop = 0; return; }
     if (t.dataset.rs) { renderRank.scope = t.dataset.rs; return renderDrawer(); }
