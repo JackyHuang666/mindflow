@@ -42,6 +42,7 @@
   function now() { return w.performance.now() / 1000; }
 
   function CharacterSkillSystem(o) {
+    var self0 = this;
     var THREE = this.THREE = o.THREE;
     this.o = o; this.player = o.player; this.vfx = o.vfx; this.act = o.input.actions;
     this.cfg = o.config || w.MFCHAR_SKILLS || { skills: [], elements: {} };
@@ -60,7 +61,11 @@
     this.aoe = NS.ElementalAoEManager && this.list.some(function (s) { return s.type === "aoe"; }) ? new NS.ElementalAoEManager({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     // 地形技（type: "terrain"，地元素特殊技能 1「大地藍圖」）：1 公尺方格高度圖，由 EarthTerrain 處理（外部可用 o.terrain 共用同一份）
     this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
-    this.tz = 0; this.availKey = ""; if (this.terrain) this.initTerrainUI();
+    this.tz = 0; this.availKey = "";
+    // 搬運技（type: "lift"，地元素特殊技能 2「巨岩搬運」）：場景裡可以舉起的物體與機關壓板由外部提供（o.liftObjects、o.plates）
+    this.lift = NS.GravityLift && this.list.some(function (s) { return s.type === "lift"; }) ? new NS.GravityLift({ THREE: THREE, scene: o.scene, vfx: o.vfx, objects: o.liftObjects || [], plates: o.plates || [],
+      groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null), onPlate: o.onPlate, onLand: o.onLand, low: o.vfx && o.vfx.low }) : null;
+    if (this.terrain || this.lift) this.initTerrainUI();         // ✖ 按鈕、電腦左右鍵（大地藍圖、巨岩搬運共用）
     this.aoeC = new THREE.Vector3(); this.aoeDrag = null; this.hitMarks = [];   // aoeDrag：手機拖曳決定的方向與距離；hitMarks：會被打到的目標腳下標記
     this.log = [];                                            // 最近的事件（測試、除錯用）
     var self = this;
@@ -72,6 +77,7 @@
     });
     this.act.on("press", function (id) {
       var sk = self.byBtn(id); if (!sk) return;
+      if (sk.type === "lift" && self.lMode()) { if (self.mouseMode()) self.throwLift(self.mousePt()); else self.lThrow = { drag: null }; return; }   // 舉著物體再按 5 號鈕＝投擲（手機：拖曳指向落點，放開投擲）
       if (sk.type === "terrain" && self.sk === sk && self.state === S.CHARGING) {
         if (!self.mouseMode() && self.tLock) { self.tZtouch = { z0: self.tz }; return; }   // 手機第二次按住 4 號鈕：上下拖＝高低（Z），放開施放
         self.cancel("已收起大地藍圖"); return;                   // 電腦：大地藍圖＝切換開關，再按一次收起
@@ -81,7 +87,8 @@
     this.act.on("aim", function (r) {
       if (!self.byBtn(r.id)) return;
       if (r.aim && self.state === S.CHARGING && !self.mouseMode()) {
-        if (self.sk && self.sk.type === "terrain") { if (self.tZtouch) self.tZtouchTo(r.aim); else self.tDragTo(r.aim); }   // 地形技：第一次拖曳＝指向 XY 位置；第二次上下拖＝Z
+        if (self.sk && self.sk.type === "lift") { if (self.lThrow) self.lThrow.drag = self.lDragPt(r.aim); }
+        else if (self.sk && self.sk.type === "terrain") { if (self.tZtouch) self.tZtouchTo(r.aim); else self.tDragTo(r.aim); }   // 地形技：第一次拖曳＝指向 XY 位置；第二次上下拖＝Z
         else if (self.sk && self.sk.type === "aoe") self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
         else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
       }
@@ -91,6 +98,12 @@
     });
     this.act.on("release", function (r) {
       var sk = self.byBtn(r.id); if (!sk || self.sk !== sk) return;
+      if (sk.type === "lift") {                                  // 舉起時的放開：不做事；投擲時的放開：投到拖曳指向的地方（直接點一下＝自動選落點）
+        if (!self.lThrow || self.mouseMode()) return;
+        var lt = self.lThrow; self.lThrow = null;
+        if (r.cancelled) return;
+        self.throwLift(r.aim ? self.lDragPt(r.aim) : lt.drag || self.lDefaultPt()); return;
+      }
       if (sk.type === "terrain") {
         if (self.state !== S.CHARGING || self.mouseMode()) return;
         if (self.tZtouch) { self.tZtouchTo(r.aim); self.tZtouch = null; if (r.cancelled) self.cancel("已取消"); else self.release(); return; }   // 第二次放開＝施放
@@ -106,9 +119,10 @@
       var sk = self.list.filter(function (s) { return s.key === e.code && self.avail(s); })[0]; if (!sk) return;   // 別的元素的專屬技能：這個鍵交回技能格
       e.preventDefault();
       if (sk.type === "terrain" && self.sk === sk && self.state === S.CHARGING) { self.cancel("已收起大地藍圖"); return; }
+      if (sk.type === "lift" && self.lMode()) { self.throwLift(self.mouseMode() ? self.mousePt() : self.lDefaultPt()); return; }   // 再按一次＝投擲到游標位置
       self.begin(sk);
     };
-    this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code; })[0]; if (sk && self.sk === sk && sk.type !== "terrain") self.release(); };
+    this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code; })[0]; if (sk && self.sk === sk && sk.type !== "terrain" && sk.type !== "lift") self.release(); };
     w.addEventListener("keydown", this.keyDown); w.addEventListener("keyup", this.keyUp);
     // 電腦：蓄力時用滑鼠指向目標（游標靠近哪個目標就鎖定哪個；指著地面就打向游標下的地點）
     this.mouse = null; this.aimPt = null; this.ray = new THREE.Raycaster(); this.ndc = new THREE.Vector2();
@@ -184,6 +198,17 @@
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
+    if (sk.type === "lift") {                                  // 巨岩搬運：指向目標，瞬間舉起（帶著移動），再按一次投擲
+      var C0 = this.player.controller, cy = this.o.camYaw ? this.o.camYaw() : C0.yaw + Math.PI, fwd = Math.atan2(-Math.sin(cy), -Math.cos(cy));
+      var pt = this.mouseMode() ? this.mousePt() : null, ob = this.lift && this.lift.find(C0.pos, fwd, sk.lift.range, pt);
+      if (!ob) { this.say(sk, sk.lift.range + " 公尺內沒有可以搬運的物體", "no"); this.state = S.IDLE; this.sk = null; return false; }
+      this.lift.lift(ob); this.lThrow = null; this.note("LIFT " + (ob.id || ob.kind));
+      this.anim(sk.anim.hold, false).then(function (c) { if (self.state === S.CHARGING && self.sk === sk) self.clipName = c && c.name; });
+      this.bar.style.display = "block"; this.bar.classList.add("terra"); this.bar.querySelector("i").style.width = "0%";
+      this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + (this.mouseMode() ? "｜左鍵或再按 2＝投擲・右鍵放下" : "｜再按住 5 拖曳指向落點，放開投擲");
+      this.say(sk, "舉起" + (ob.name || "巨石"), "ok");
+      return true;
+    }
     if (sk.type === "terrain") {                               // 大地藍圖：切換開關，進入藍圖模式（選 XY 位置 → 調 Z → 施放）
       this.tz = 0; this.tCell = null; this.tLock = false; this.tDrag = null; this.tZdrag = null; this.tHoldCell = false; this.tOk = true;
       if (this.mouseMode()) this.mouseAim(true);
@@ -249,6 +274,7 @@
     var pl = this.player;
     this.endClip(0.3);
     if (this.terrain) { this.terrain.preview(null); this.tPanel.style.display = "none"; this.tZdrag = null; this.tZtouch = null; }
+    if (this.lift && this.lift.holding) { var Cd = this.player.controller; this.lift.drop({ x: Cd.pos.x + Math.sin(Cd.yaw) * 1.6, z: Cd.pos.z + Math.cos(Cd.yaw) * 1.6 }); this.lThrow = null; }   // 取消＝輕輕放在面前
     this.bar.classList.remove("terra", "side"); this.bar.style.left = this.bar.style.right = this.bar.style.bottom = this.bar.style.top = "";
     this.lock = null; this.aimPt = null; this.aoeDrag = null; this.mark.visible = false; this.area.visible = false; this.showHitMarks(null); if (this.o.dom) this.o.dom.style.cursor = "";
     this.note("CANCEL " + (msg || ""));
@@ -417,7 +443,9 @@
       this._avT = 0; var ak = this.availList().join();
       if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
     }
-    if (sk && sk.type === "terrain") this.updateTerrain(dt);
+    if (this.lift) this.updateLift(dt);
+    if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
+    else if (sk && sk.type === "terrain") this.updateTerrain(dt);
     else if (sk && sk.type === "aoe") this.updateAoe(dt);
     // 蓄力
     else if (this.state === S.CHARGING) {
@@ -510,6 +538,59 @@
       if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish();
     }
   };
+  /* ---------- 搬運技（地元素特殊技能 2「巨岩搬運」）----------
+   *   電腦：按 2（或 5 號鈕）＝舉起游標指向的物體（沒指向就選面前最近的），舉著時游標＝落點，左鍵或再按一次＝投擲，右鍵＝放下
+   *   手機、平板：點 5 號鈕＝舉起面前最近的物體；再按住 5 號鈕拖曳指向落點，放開投擲（直接點一下＝投到面前最近的機關壓板，沒有就投到前方 4 m）
+   *   最遠 10 m；落點靠近機關壓板會自動對準壓板中心（落點圈變金色）；投擲後才開始冷卻 */
+  P.lMode = function () { return !!(this.sk && this.sk.type === "lift" && this.state === S.CHARGING && this.lift && this.lift.holding); };
+  P.mousePt = function () { this.mouseAim(true); return this.aimPt ? { x: this.aimPt.x, z: this.aimPt.z } : this.lDefaultPt(); };
+  P.lClamp = function (pt) {                                  // 最遠距離＋壓板輔助對準
+    var C = this.player.controller, R = this.sk.lift.range, dx = pt.x - C.pos.x, dz = pt.z - C.pos.z, d = Math.hypot(dx, dz);
+    if (d > R) { pt = { x: C.pos.x + dx / d * R, z: C.pos.z + dz / d * R }; }
+    var best = null, bd = this.sk.lift.snap || 1.3;
+    (this.lift.plates || []).forEach(function (p) { var e = Math.hypot(p.x - pt.x, p.z - pt.z); if (e < bd && Math.hypot(p.x - C.pos.x, p.z - C.pos.z) <= R + 0.5) { bd = e; best = p; } });
+    return best ? { x: best.x, z: best.z, plate: best } : pt;
+  };
+  P.lDragPt = function (aim) {                                // 手機拖曳：方向（依鏡頭）＋距離（拖越遠落點越遠）
+    var C = this.player.controller, rad = 30, k = Math.max(0, Math.min(1, (aim.dist - rad) / (rad * 4))), yaw = this.aimYaw(aim), d = 1.5 + k * (this.sk.lift.range - 1.5);
+    return this.lClamp({ x: C.pos.x + Math.sin(yaw) * d, z: C.pos.z + Math.cos(yaw) * d });
+  };
+  P.lDefaultPt = function () {                                // 點一下：面前最近的壓板，沒有就前方 4 m
+    var C = this.player.controller, cy = this.o.camYaw ? this.o.camYaw() : C.yaw + Math.PI, fwd = Math.atan2(-Math.sin(cy), -Math.cos(cy)), R = this.sk.lift.range, best = null, bs = 1e9;
+    (this.lift.plates || []).forEach(function (p) {
+      var dx = p.x - C.pos.x, dz = p.z - C.pos.z, d = Math.hypot(dx, dz); if (d > R) return;
+      var da = Math.abs(NS.math.angleDiff(fwd, Math.atan2(dx, dz))); if (da > 1.0) return;
+      if (da + d * 0.05 < bs) { bs = da + d * 0.05; best = p; }
+    });
+    return best ? { x: best.x, z: best.z, plate: best } : { x: C.pos.x + Math.sin(fwd) * 4, z: C.pos.z + Math.cos(fwd) * 4 };
+  };
+  P.throwLift = function (pt) {
+    if (!this.lMode()) return;
+    var sk = this.sk, ob = this.lift.holding; pt = this.lClamp(pt || this.lDefaultPt());
+    this.lift.throwTo(pt); this.lThrow = null;
+    this.cdEnd[sk.id] = now() + sk.cooldown;
+    this.say(sk, pt.plate ? "投向機關壓板！" : "投擲", "ok");
+    this.note("THROW " + (ob.id || ob.kind) + " → " + pt.x.toFixed(1) + "," + pt.z.toFixed(1));
+    this.bar.style.display = "none"; this.bar.classList.remove("terra");
+    var C = this.player.controller; this.aimTo = Math.atan2(pt.x - C.pos.x, pt.z - C.pos.z);
+    this.finish();
+  };
+  P.updateLift = function (dt) {
+    var pl = this.player, C = pl.controller, L = this.lift, tip = this.tipPos(this.tip).clone();
+    if (L.holding) {
+      if (!this.lMode()) { L.drop({ x: C.pos.x + Math.sin(C.yaw) * 1.6, z: C.pos.z + Math.cos(C.yaw) * 1.6 }); }   // 技能被別的動作中斷：放下
+      else if (pl.sm.state === "JUMP" || pl.sm.state === "CLIMB" || (pl.interaction && (pl.interaction.held || pl.interaction.pending))) { this.cancel("放下了"); }
+    }
+    var ob = L.holding, carry = null;
+    if (ob) {
+      var fy = C.yaw, d = 1.3 + ob.r;
+      carry = { x: C.pos.x + Math.sin(fy) * d, y: C.pos.y + 1.15 + ob.h * 0.15, z: C.pos.z + Math.cos(fy) * d };
+      var pt = this.mouseMode() ? this.mousePt() : this.lThrow && this.lThrow.drag ? this.lThrow.drag : this.lDefaultPt();
+      pt = this.lClamp(pt); L.aim(pt);
+      if (!moving(pl)) this.aimTo = Math.atan2(pt.x - C.pos.x, pt.z - C.pos.z);
+    } else L.aim(null);
+    L.update(dt, tip, carry || C.pos);
+  };
   /* ---------- 地形技（地元素特殊技能 1「大地藍圖」）----------
    *   XY＝地面上的方格位置，Z＝高度（往上增加、往下減少）：
    *     電腦：滑鼠移動選 XY；按住左鍵上下拖曳調 Z，放開左鍵施放；滾輪也能調 Z；右鍵取消
@@ -552,6 +633,11 @@
     pn.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); if (self.tMode()) self.cancel("已取消"); });
     // 電腦：藍圖模式中，畫面上的左鍵＝調 Z（不轉動鏡頭）、右鍵＝取消
     this.onTPDown = function (e) {
+      if (self.lMode() && e.pointerType === "mouse" && self.o.dom && e.target === self.o.dom) {   // 巨岩搬運：左鍵投擲、右鍵放下（不轉動鏡頭）
+        e.stopPropagation(); e.preventDefault();
+        if (e.button === 2) self.cancel("放下了"); else if (e.button === 0) self.throwLift(self.mousePt());
+        return;
+      }
       if (!self.tMode() || e.pointerType !== "mouse" || !self.o.dom || e.target !== self.o.dom) return;
       e.stopPropagation(); e.preventDefault();
       if (e.button === 2) { self.cancel("已取消"); return; }
@@ -559,7 +645,7 @@
     };
     this.onTPMove = function (e) { if (self.tZdrag && e.pointerType === "mouse") self.tz = self.tZdrag.z0 + Math.round((self.tZdrag.y0 - e.clientY) / 28) * 0.25; };
     this.onTPUp = function (e) { if (self.tZdrag && e.pointerType === "mouse" && e.button === 0) { self.tZdrag = null; self.tHoldCell = true; if (self.tMode()) self.release(); } };
-    this.onCtx = function (e) { if (self.tMode() || self._ctxT > now()) { e.preventDefault(); self._ctxT = now() + 0.3; } };
+    this.onCtx = function (e) { if (self.tMode() || self.lMode() || self._ctxT > now()) { e.preventDefault(); self._ctxT = now() + 0.3; } };
     w.addEventListener("pointerdown", this.onTPDown, true);
     w.addEventListener("pointermove", this.onTPMove, { passive: true });
     w.addEventListener("pointerup", this.onTPUp, true);

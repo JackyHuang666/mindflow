@@ -91,6 +91,16 @@
         terrain: { range: 5, dist: 2.5 },                         // range：最遠施放距離（公尺）；dist：手機直接點一下時放在鏡頭正前方幾公尺
         desc: "切換開關：按一下進入藍圖模式。XY＝選地面方格（電腦：滑鼠；手機：按住 4 號鈕往外拖曳，放開鎖定），Z＝高度（電腦：按住左鍵上下拖、滾輪；手機：再按住 4 號鈕往上／下拖，放開施放），每格 0.25 m，沒有上下限；土塊 1m×1m、位置對齊 0.25 m 網格，和其他土塊有 0.25×0.25 的面重疊就能往上疊、往下挖（可錯開做樓梯）。Z＝0 施放＝整平為可建造平台。只能改變環境：角色、怪獸站著的方格不能施放。電腦右鍵、手機 4 號鈕旁的 ✖＝取消。最遠 5 公尺。"
       },
+      {
+        // 地元素特殊技能 2（技能欄位 5）
+        id: "earth_boulder_carry", element: "earth", only: "earth", type: "lift", special: 2, ready: true,
+        label: "巨岩搬運", short: "巨岩搬運", icon: "🪨", key: "Digit2", pos: 5,
+        anim: { hold: "castSpell2H" },                             // 動作庫「雙手施咒」：舉著物體時持續播放（移動中＝上半身）
+        cooldown: 8,                                              // 投擲後開始冷卻
+        aimAssist: { range: 10 },
+        lift: { range: 10, snap: 1.3 },                           // range：最遠施放／投擲距離；snap：落點離機關壓板多近就自動對準壓板
+        desc: "指向目標、瞬發：隔空舉起 10 公尺內的巨石、機關方塊或重型資源箱，可以帶著移動，再投擲到指定位置（例如機關壓板）。電腦：按 2 舉起游標指向的物體，左鍵或再按 2 投擲到游標位置，右鍵放下。手機：點 5 號鈕舉起面前的物體，再按住 5 號鈕拖曳指向落點、放開投擲（直接點一下＝投到面前的壓板）。投擲後冷卻 8 秒。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

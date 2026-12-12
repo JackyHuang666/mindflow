@@ -51,6 +51,7 @@
 | 技能 | `CharacterSkillSystem` / `skills/skills.js` | 技能狀態（IDLE→CHARGING→CASTING→RECOVERY；ACTIVE→COOLDOWN）、按鈕（點擊／長按蓄力／拖曳瞄準）、投射物碰撞；設定檔管理名稱、動作、冷卻、威力（目前只在練習場） |
 | 範圍魔法 | `ElementalAoEManager` | 五元素範圍魔法特效：`trigger(元素, 位置, 半徑, {cast, onImpact})`；前搖 → 爆發 → 淡出，物件池；`applyShake(camera)` 在繪製前呼叫 |
 | 地形改造 | `EarthTerrain` | 地元素特殊技能用的高度圖：0.25 m 細格，`shape(i,j,h,plate)` 一次改變 1m×1m 土塊（位置對齊 0.25 m，可錯開疊高、下挖），依高度圖重建頂面／側牆／網格／輪廓；`groundAt`、`collide`（給角色控制器）、`solidAt`（給投射物）、`occupied`；凹陷用 stencil 挖空地面。練習場與 3D 學院都有：3D 學院給 `base`（原本地面高度）、`noDig`（原本地面不能下挖）、`lifetime: 60`（改變的地形 1 分鐘後自動恢復，多人共用地圖不會被改壞） |
+| 隔空搬運 | `GravityLift` | 地元素特殊技能 2「巨岩搬運」：可舉起的物體（巨石、機關方塊、重型資源箱，靜止時是 `inter.obstacles` 圓柱碰撞）與機關壓板（`onPlate`）；重力光環、能量絲線、投擲拋物線與落點圈；由 `CharacterSkillSystem`（type `lift`）控制。練習場有搬運練習區；3D 學院由 `MAP.liftables`／`MAP.plates` 提供（目前地圖還沒有） |
 | 技能同步 | `skills.js`＋`CharacterSkillSystem({ skills: "ready" })` | 技能設定檔裡 ready 的技能自動出現在技能樹（`index.html` 的 `spSkill`：element＋special）、練習場、3D 學院；`pos` 決定技能欄位，`placeSlots(SS)` 擺放，`fixedKeys` 決定佔用的按鍵 |
 | 攀爬（預設技能） | `ClimbSystem` | 不佔技能欄位：按跳躍時先問 `controller.climbCheck`，面前有梯子、繩子、0.9～1.5 m 的岩壁、0.6～1.5 m 的邊緣就攀附（狀態機 `CLIMB`，`controller.kinematic`），之後依 `controller.rawMove.y` 上下移動，到頂翻上去、到底站好；超過 1.5 m 的邊緣回傳 `blocked`（不能往下跳）。目前只接在練習場 |
 | 特效 | `VFXManager` | 1 個粒子 Points＋光球／圓環物件池（有上限）；每幀 `update(dt, camera, renderer)` 由遊戲主迴圈呼叫 |

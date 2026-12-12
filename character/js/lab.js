@@ -533,9 +533,41 @@
     if (!e) return Promise.reject(new Error("動作庫沒有 " + id));
     return srcOf(e).then(function (src) { var r = baked(e, src), nm = "mx_" + e.id; player.lib.clips[nm] = r.clip; return { name: nm, duration: r.info.duration }; });
   }
+  /* ---- 搬運練習區（地元素特殊技能 2「巨岩搬運」）：右前方三個可以隔空舉起的重物＋兩塊機關壓板 ---- */
+  var LIFT = [], PLATES = [];
+  (function buildLiftCourse() {
+    function obj(id, name, kind, x, z, r, h, build) {
+      var g = new THREE.Group(); build(g); g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      g.position.set(x, 0, z); scene.add(g);
+      var ob = { id: id, name: name, kind: kind, mesh: g, x: x, z: z, r: r, h: h };
+      ob.obstacle = { id: "lift_" + id, x: x, z: z, r: r, h: h }; inter.obstacles.push(ob.obstacle);   // 放在地上時是實體（擋路、可以跳上去）
+      LIFT.push(ob);
+    }
+    obj("boulder", "巨石", "boulder", 7.0, 5.0, 0.55, 0.95, function (g) {
+      var m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 1), clay(0x8f8577)); m.scale.set(1.05, 0.86, 0.95); m.position.y = 0.47; g.add(m);
+    });
+    obj("cube", "機關方塊", "cube", 8.8, 6.6, 0.5, 0.8, function (g) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), clay(0x9a8a72)); m.position.y = 0.4; g.add(m);
+      var rune = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.12, 0.82), new THREE.MeshBasicMaterial({ color: lin(0x2fe39a) })); rune.position.y = 0.4; g.add(rune);   // 碧綠符文帶
+    });
+    obj("crate", "重型資源箱", "crate", 6.2, 7.6, 0.5, 0.75, function (g) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.7), clay(0x9a6a3a)); m.position.y = 0.36; g.add(m);
+      [-0.3, 0.3].forEach(function (x) { var b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.72), clay(0x5c5a58)); b.position.set(x, 0.36, 0); g.add(b); });   // 鐵箍
+    });
+    [[3.0, 8.2], [10.2, 3.4]].forEach(function (p, k) {
+      var g = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.8, 0.08, 32), clay(0x7a6a58)), top = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.06, 32), new THREE.MeshStandardMaterial({ color: lin(0x9a8a72), emissive: lin(0x0e5a34), emissiveIntensity: 0.2 }));
+      base.position.y = 0.04; top.position.y = 0.1; g.add(base); g.add(top); g.position.set(p[0], 0, p[1]); scene.add(g);
+      PLATES.push({ id: "plate" + (k + 1), x: p[0], z: p[1], r: 0.8, mesh: g, top: top });
+    });
+  })();
+  function onPlate(pl, on) {                                    // 機關壓板：有重物壓著＝下沉、發光
+    pl.top.position.y = on ? 0.06 : 0.1; pl.top.material.emissiveIntensity = on ? 1.4 : 0.2; pl.top.material.emissive.set(on ? 0x2fe39a : 0x0e5a34).convertSRGBToLinear();
+    if (on) { toast("機關啟動！（" + pl.id.replace("plate", "壓板 ") + "）"); if (vfx) vfx.shockwave({ pos: new THREE.Vector3(pl.x, 0.12, pl.z), color: 0x2fe39a, r0: 0.4, r1: 1.6, dur: 0.6, opacity: 0.9 }); }
+  }
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
     THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
-    ground: ground, onAvail: function () { placeSpecial(); },   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
+    ground: ground, onAvail: function () { placeSpecial(); },
+    liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: hasSkills, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
     targets: function () { return DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: 13.5
   }) : null;
