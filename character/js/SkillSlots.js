@@ -14,6 +14,7 @@
  *   ss.keyboard.open()      電腦版鍵盤視窗
  *   ss.place(btnId, 1, 名稱) 把另一顆技能鈕放到某個位置編號（1＝能量球、3＝範圍魔法、4～8＝元素導師特殊技能 1～5）；被佔用的位置原本的技能格會隱藏
  *   ss.unplace(4)           位置還給原本的技能格
+ *   電腦版技能列（畫面下方）：自動列出位置 1～8 的鍵盤按鍵、技能名稱、冷卻秒數，直接讀右手技能鈕的狀態（練習場、3D 學院共用）
  */
 (function (w) {
   "use strict";
@@ -100,8 +101,67 @@
     // 另一個頁面（或分頁）改了設定時同步
     w.addEventListener("storage", function (e) { if (e.key === KEY || e.key === KEYS2) { slots = readSlots(); extra = load(KEYS2, {}) || {}; changed(); } });
 
-    return { N: N, POS: POS, entry: entry, keyIndex: keyIndex, refresh: refresh, place: place, unplace: unplace, panelHTML: panelHTML, bindPanel: bindPanel, keyboard: keyboard,
+    // 電腦版技能列：位置 1～8，顯示按鍵、技能名稱、冷卻（觸控裝置不顯示）
+    var hotbar = buildHotbar(input, function (id) {
+      if (id === "action") return "KeyE";
+      var m = /^skill(\d)$/.exec(id); if (m) return "Digit" + m[1];
+      if (/^sk_/.test(id)) { var k = ((w.MFCHAR_SKILLS && w.MFCHAR_SKILLS.skills) || []).filter(function (x) { return "sk_" + x.id === id; })[0]; return k && k.key; }
+      return null;
+    }, function (p) { var i = POS.indexOf(p); return i >= 0 ? "Digit" + (i + 1) : null; },
+    function (id) { var k = /^sk_/.test(id) && ((w.MFCHAR_SKILLS && w.MFCHAR_SKILLS.skills) || []).filter(function (x) { return "sk_" + x.id === id; })[0]; return k ? k.cooldown : 0; });
+
+    return { N: N, POS: POS, hotbar: hotbar, entry: entry, keyIndex: keyIndex, refresh: refresh, place: place, unplace: unplace, panelHTML: panelHTML, bindPanel: bindPanel, keyboard: keyboard,
       onChange: function (f) { subs.push(f); }, slots: function () { return slots; } };
+  }
+
+  function keyCap(code) { return !code ? "" : code.replace(/^Key/, "").replace(/^Digit/, ""); }
+  function buildHotbar(input, keyOf, emptyKey, cdOf) {
+    var doc = w.document; if (!doc || !doc.body) return null;
+    if (!doc.getElementById("mfhb-css")) {
+      var st = doc.createElement("style"); st.id = "mfhb-css";
+      st.textContent =
+        ".mfhb{position:absolute;z-index:26;left:50%;bottom:calc(42px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:6px;pointer-events:none;font-family:inherit}" +
+        "html.mfc-touch .mfhb,html.intro .mfhb{display:none!important}" +
+        ".mfhb-s{position:relative;width:74px;height:56px;border-radius:10px;background:rgba(255,255,255,.78);box-shadow:0 2px 6px rgba(0,0,0,.12);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#2c4148}" +
+        ".mfhb-s.empty{background:rgba(255,255,255,.4);color:#8a9aa0}" +
+        ".mfhb-k{position:absolute;left:4px;top:4px;min-width:16px;height:16px;padding:0 3px;border-radius:4px;background:#2c4148;color:#fff;font:700 11px/16px system-ui,sans-serif;text-align:center}" +
+        ".mfhb-s.empty .mfhb-k{background:#a9b6ba}" +
+        ".mfhb-n{position:absolute;right:5px;top:3px;font-size:10px;opacity:.55}" +
+        ".mfhb-t{font-size:10px;opacity:.6;margin-top:1px}.mfhb-s.empty .mfhb-t{display:none}" +
+        ".mfhb-l{margin-top:10px;font-size:12px;font-weight:700;max-width:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        ".mfhb-cd{position:absolute;inset:0;background:conic-gradient(rgba(30,45,50,.55) var(--cd,0deg),transparent 0);display:none;align-items:center;justify-content:center;color:#fff;font:800 18px system-ui,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.5)}" +
+        ".mfhb-s.cd .mfhb-cd{display:flex}" +
+        ".mfhb-s.off{opacity:.45}";
+      doc.head.appendChild(st);
+    }
+    var el = doc.createElement("div"); el.className = "mfhb desk-only"; doc.body.appendChild(el);
+    var cells = [];
+    for (var p = 1; p <= 8; p++) {
+      var c = doc.createElement("div"); c.className = "mfhb-s empty";
+      c.innerHTML = '<span class="mfhb-k"></span><span class="mfhb-n">' + p + '</span><span class="mfhb-l"></span><span class="mfhb-t"></span><span class="mfhb-cd"></span>';
+      el.appendChild(c); cells.push({ el: c, k: c.querySelector(".mfhb-k"), l: c.querySelector(".mfhb-l"), cd: c.querySelector(".mfhb-cd"), t: c.querySelector(".mfhb-t"), last: "" });
+    }
+    function find(p) {   // 這個位置編號上目前顯示的按鈕
+      var B = input.actions.buttons, ids = Object.keys(B);
+      for (var i = 0; i < ids.length; i++) { var b = B[ids[i]]; if (b.num === String(p) && b.el.style.display !== "none") return { id: ids[i], b: b }; }
+      return null;
+    }
+    function tick() {
+      for (var p = 1; p <= 8; p++) {
+        var c = cells[p - 1], f = find(p), lb = f && f.b.el.querySelector(".mfc-btn-lb"), name = lb ? lb.textContent : "";
+        var key = keyCap(f ? keyOf(f.id) : emptyKey(p)), cdOn = !!(f && f.b.el.classList.contains("cd")), cdt = "", deg = "0deg";
+        if (cdOn) { var t = f.b.el.querySelector(".mfc-btn-cd"); cdt = t ? t.textContent : ""; deg = f.b.el.style.getPropertyValue("--cd") || "0deg"; }
+        var off = !!(f && f.b.el.classList.contains("unavail"));
+        var sig = key + "|" + name + "|" + cdOn + "|" + cdt + "|" + deg + "|" + off;
+        if (sig === c.last) continue; c.last = sig;
+        var base = f && cdOf ? cdOf(f.id) : 0;
+        c.k.textContent = key; c.l.textContent = name || "—"; c.t.textContent = base ? "冷卻 " + base + "s" : "";
+        c.el.classList.toggle("empty", !name); c.el.classList.toggle("cd", cdOn); c.el.classList.toggle("off", off);
+        c.cd.textContent = cdt; c.el.style.setProperty("--cd", deg);
+      }
+    }
+    setInterval(tick, 100); tick();
+    return { el: el, tick: tick };
   }
 
   NS.SkillSlots = SkillSlots;

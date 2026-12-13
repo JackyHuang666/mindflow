@@ -29,7 +29,7 @@ html.mfc-touch .wprompt { bottom: auto; top: calc(62px + var(--sa-t)); left: cal
 html.mfc-touch .wtoast { top: calc(128px + var(--sa-t)); }
 .wkeys { position: absolute; z-index: 25; left: 50%; bottom: calc(10px + var(--sa-b)); transform: translateX(-50%); font-size: 12px; color: #eef6ff;
   background: rgba(14,34,58,.55); padding: 6px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
-html:not(.mfc-touch) .wprompt { bottom: calc(46px + var(--sa-b)); }
+html:not(.mfc-touch) .wprompt { bottom: calc(108px + var(--sa-b)); }   /* 讓出電腦版技能列 */
 html.mfc-touch .desk-only { display: none !important; }
 
 .wmap { position: absolute; z-index: 29; left: calc(12px + var(--sa-l)); top: calc(56px + var(--sa-t)); width: 92px; height: 92px; border-radius: 14px;
