@@ -6,6 +6,7 @@
  *   ms.targets()          → 給 CharacterSkillSystem 的目標（{ x, z, y, r, h, hp, down, hit(dmg, pos, dir) }）
  *   ms.update(dt)         → 每幀（AI、動畫、頭上血條）
  *
+ * 攻擊：DEFS.seq 依序播放（例如吸血鬼：跳躍重擊 → 抓擊），每段各自判定一次傷害；fx: "claw" 會沿手部軌跡畫出三道爪痕，打中時在玩家身上留下抓傷。
  * 行為：平時在出生點附近閒晃；玩家進入偵測範圍（3 m）→ 吼叫 → 追向玩家 → 進入攻擊距離就攻擊（傷害 10／20）；
  *       被技能打到也會追過來；玩家跑遠（8 m）就回出生點並回滿血；血量歸零播死亡動作，5 秒後在出生點重生。
  * 玩家：生命 300（左上方生命條）；有護盾時先扣護盾。每次被打播「正面受擊」；10 秒內被打 3 次播「被擊飛倒地」（有護盾或霸體時不會被擊飛）；
@@ -20,11 +21,14 @@
     { id: "tree", name: "樹妖", hp: 100, damage: 10, detect: 3, lose: 8, reach: 1.1, height: 1.5, radius: 0.42,
       home: [-3.6, 8.6], speed: 1.0, wander: 0.55,
       model: "tree_model.fbx", clips: { move: "tree_walk.fbx", attack: "tree_attack.fbx", death: "tree_death.fbx" },
-      moveScale: 1, wanderScale: 0.7, hitAt: 0.5, attackSpeed: 1.1, tex: { map: "tree_color.jpg" } },
+      moveScale: 1, wanderScale: 0.7, seq: [{ act: "attack", speed: 1.1, hitAt: 0.5 }], tex: { map: "tree_color.jpg" } },
     { id: "vampire", name: "吸血鬼", hp: 200, damage: 20, detect: 3, lose: 8, reach: 1.35, height: 1.7, radius: 0.38,
       home: [2.6, 10.4], speed: 2.2, wander: 0.6,
-      model: "vampire_model.fbx", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx" },
-      moveScale: 1, wanderScale: 0.45, hitAt: 0.55, attackSpeed: 1.2,
+      model: "vampire_model.fbx", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx", combo: "vampire_punch.fbx" },
+      moveScale: 1, wanderScale: 0.45,
+      // 攻擊連段：跳躍重擊（落地瞬間判定）→ 落地蹲伏時接上右手抓擊（Mutant Punch），抓擊帶爪痕特效
+      seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.56 },
+            { act: "combo", speed: 1.0, hitAt: 0.29, fade: 0.22, fx: "claw", hand: "RightHand", fx0: 0.15, fx1: 0.45 }],
       tex: { map: "vampire_color.jpg", alpha: "vampire_alpha.jpg", emissive: "vampire_emit.jpg" } }
   ];
 
@@ -92,7 +96,7 @@
     var ML = NS.MixamoClip, tl = new THREE.TextureLoader();
     function tex(f, srgb) { if (!f) return null; var t = tl.load(base + f); if (srgb) t.encoding = THREE.sRGBEncoding; return t; }
     function clip(f) { return ML.load(THREE, base + f).then(function (r) { return self.cleanClip(r.clip); }); }
-    Promise.all([ML.load(THREE, base + def.model), clip(def.clips.move), clip(def.clips.attack), clip(def.clips.death)]).then(function (r) {
+    Promise.all([ML.load(THREE, base + def.model), clip(def.clips.move), clip(def.clips.attack), clip(def.clips.death), def.clips.combo ? clip(def.clips.combo) : null]).then(function (r) {
       var g = r[0].root, map = tex(def.tex.map, true), alpha = tex(def.tex.alpha), emi = tex(def.tex.emissive, true);
       g.traverse(function (c) {
         if (!c.isMesh) return;
@@ -111,6 +115,7 @@
         idle: m.mixer.clipAction(self.cleanClip(r[0].clip)), move: m.mixer.clipAction(r[1]),
         attack: m.mixer.clipAction(r[2]), death: m.mixer.clipAction(r[3])
       };
+      if (r[4]) m.act.combo = m.mixer.clipAction(r[4]);
       // 依「站立姿勢實際蒙皮後的頂點」量身高與腳底（綁定姿勢的外框不可靠），縮放到設定的身高
       m.act.idle.play(); m.mixer.update(0); g.updateMatrixWorld(true);
       var box = new THREE.Box3(), vv = new THREE.Vector3();
@@ -126,7 +131,9 @@
       wrap.add(g); self.o.scene.add(wrap);
       m.obj = wrap; m.mats = [];
       g.traverse(function (c) { if (c.isMesh) m.mats = m.mats.concat(c.material); });
-      ["idle", "attack", "death"].forEach(function (k) { var a = m.act[k]; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; });
+      ["idle", "attack", "death", "combo"].forEach(function (k) { var a = m.act[k]; if (!a) return; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; });
+      def.seq.forEach(function (ph) { if (ph.hand) g.traverse(function (b) { if (!ph.bone && b.isBone && new RegExp(ph.hand + "$").test(b.name)) ph.bone = b; }); });
+      if (def.seq.some(function (ph) { return ph.fx === "claw"; })) m.claw = self.makeClaw();
       m.ready = true; self.reset(m);
     }).catch(function (e) { console.error(e); if (self.o.toast) self.o.toast(def.name + " 載入失敗：" + (e && e.message || e)); });
   };
@@ -144,7 +151,7 @@
 
   P.play = function (m, k, speed, fade) {
     var a = m.act[k]; if (!a) return;
-    if (m.cur === k && k !== "attack" && k !== "idle") { a.timeScale = speed; return; }
+    if (m.cur === k && !/^(attack|combo|idle)$/.test(k)) { a.timeScale = speed; return; }
     var prev = m.cur && m.act[m.cur];
     a.reset(); a.timeScale = speed; a.enabled = true; a.setEffectiveWeight(1); a.play();
     if (prev && prev !== a) prev.crossFadeTo(a, fade == null ? 0.2 : fade, false);
@@ -227,6 +234,7 @@
         if (C.vel) { C.vel.x = C.vel.y = C.vel.z = 0; } this.hp = this.hpMax; this.hits = [];
         var pl = this.o.player; if (pl.sm && pl.sm.state === "HURT") pl.sm.go(pl.sm.locomotion()); this.drawHp(); if (this.o.toast) this.o.toast("已復活"); }
     }
+    this.updateMarks(dt);
     if (this.hurtT > 0) { this.hurtT = Math.max(0, this.hurtT - dt * 2.2); this.hurt.style.opacity = this.hurtT.toFixed(2); }
     var cam = this.o.camera, cv = this.o.dom, W = cv ? cv.clientWidth : 0, H = cv ? cv.clientHeight : 0, v = new THREE.Vector3();
     this.list.forEach(function (m) {
@@ -251,19 +259,23 @@
         case "CHASE":
           if (!alive || dp > def.lose) { m.aggro = false; m.state = "RETURN"; break; }
           self.faceTo(m, C.pos, 7, dt);
-          if (dp <= def.reach) { if (m.cd <= 0) { m.state = "ATTACK"; m.t = 0; m.hitDone = false; self.play(m, "attack", def.attackSpeed, 0.12); } else self.pose(m); break; }
+          if (dp <= def.reach) { if (m.cd <= 0) { m.state = "ATTACK"; m.t = 0; m.ph = 0; m.hitDone = false; self.play(m, def.seq[0].act, def.seq[0].speed, 0.12); } else self.pose(m); break; }
           self.play(m, "move", def.moveScale);
           self.stepTo(m, C.pos.x, C.pos.z, def.speed, dt, def.reach * 0.85);
           break;
         case "ATTACK":
           self.faceTo(m, C.pos, 5, dt);
-          var dur = m.act.attack.getClip().duration / def.attackSpeed;
-          if (!m.hitDone && m.t >= dur * def.hitAt) {
+          var ph = def.seq[m.ph], dur = m.act[ph.act].getClip().duration / ph.speed, u = m.t / dur;
+          if (ph.fx === "claw" && m.claw) self.clawTrail(m, ph, u >= ph.fx0 && u <= ph.fx1);   // 沿手部軌跡畫爪痕
+          if (!m.hitDone && u >= ph.hitAt) {
             m.hitDone = true;
             var ang = Math.abs(Math.atan2(Math.sin(Math.atan2(C.pos.x - m.x, C.pos.z - m.z) - m.yaw), Math.cos(Math.atan2(C.pos.x - m.x, C.pos.z - m.z) - m.yaw)));
-            if (alive && dp <= def.reach + 0.45 && ang < 1.2 && Math.abs(C.pos.y - m.y) < 1.2) self.hurtPlayer(m);
+            if (alive && dp <= def.reach + 0.45 && ang < 1.2 && Math.abs(C.pos.y - m.y) < 1.2) { self.hurtPlayer(m); if (ph.fx === "claw") self.clawMark(); }
           }
-          if (m.t >= dur) { m.cd = 0.7; m.state = alive ? "CHASE" : "RETURN"; self.pose(m); }
+          if (u >= (ph.end || 1)) {
+            if (def.seq[m.ph + 1] && alive) { m.ph++; m.t = 0; m.hitDone = false; var nx = def.seq[m.ph]; self.play(m, nx.act, nx.speed, nx.fade); }   // 接下一段（例如落地後接抓擊）
+            else { m.cd = 0.7; m.state = alive ? "CHASE" : "RETURN"; self.pose(m); }
+          }
           break;
         case "RETURN":                                       // 回出生點，回滿血
           self.play(m, "move", def.wanderScale);
@@ -295,6 +307,7 @@
         m._op = op;
       }
       m.mixer.update(dt);
+      if (m.claw && (m.state !== "ATTACK" || def.seq[m.ph].fx !== "claw")) self.clawTrail(m, null, false);
       // 頭上名稱＋血條
       if (cam && cv && !m.down) {
         v.set(m.x, m.y + m.h + 0.15, m.z); v.project(cam);
@@ -307,6 +320,72 @@
         }
       } else m.bar.style.display = "none";
     });
+  };
+
+  /* ---------- 爪痕特效 ---------- */
+  var TRAIL_N = 16;                                          // 軌跡最多 16 個點（約 0.25 秒）
+  P.makeClaw = function () {
+    var THREE = this.THREE, n = TRAIL_N * 3 * 2, geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    var idx = [];
+    for (var k = 0; k < 3; k++) for (var i = 0; i < TRAIL_N - 1; i++) { var a = (k * TRAIL_N + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    geo.setIndex(idx);
+    var mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    var mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 5; this.o.scene.add(mesh);
+    return { mesh: mesh, pts: [], fade: 0 };
+  };
+  /** 每幀：on＝揮爪中（記錄手的位置），否則淡出 */
+  P.clawTrail = function (m, ph, on) {
+    var c = m.claw, THREE = this.THREE;
+    if (on && ph && ph.bone) {
+      var v = new THREE.Vector3(); ph.bone.getWorldPosition(v);
+      c.pts.push(v); if (c.pts.length > TRAIL_N) c.pts.shift(); c.fade = 1;
+    } else if (c.fade > 0) { c.fade = Math.max(0, c.fade - this._dt * 4); if (c.fade <= 0) c.pts.length = 0; }
+    var n = c.pts.length; c.mesh.visible = n > 1 && c.fade > 0; if (!c.mesh.visible) return;
+    var pos = c.mesh.geometry.attributes.position.array, col = c.mesh.geometry.attributes.color.array, up = new THREE.Vector3(), dir = new THREE.Vector3(), side = new THREE.Vector3();
+    for (var k = 0; k < 3; k++) {                            // 三道爪痕：上下錯開、中間那道最長
+      for (var i = 0; i < TRAIL_N; i++) {
+        var j = Math.min(n - 1, Math.max(0, i - (TRAIL_N - n))), p = c.pts[j], q = c.pts[Math.max(0, j - 1)], q2 = c.pts[Math.min(n - 1, j + 1)];
+        dir.subVectors(q2, q); if (dir.lengthSq() < 1e-6) dir.set(1, 0, 0); dir.normalize();
+        side.set(0, 1, 0).sub(dir.clone().multiplyScalar(dir.y)).normalize();   // 垂直於揮動方向的「上」
+        var age = (n - 1 - j) / Math.max(1, n - 1), tail = k === 1 ? 1 : 0.75, live = Math.max(0, 1 - age / tail);
+        var w = 0.03 * live * (0.4 + 0.6 * Math.sin(Math.min(1, live) * Math.PI * 0.9 + 0.2)), off = (k - 1) * 0.085;
+        var b = ((k * TRAIL_N + i) * 2) * 3;
+        up.copy(side).multiplyScalar(off + w); pos[b] = p.x + up.x; pos[b + 1] = p.y + up.y; pos[b + 2] = p.z + up.z;
+        up.copy(side).multiplyScalar(off - w); pos[b + 3] = p.x + up.x; pos[b + 4] = p.y + up.y; pos[b + 5] = p.z + up.z;
+        var br = live * c.fade;                               // 前端白熱、尾端暗紅
+        col[b] = col[b + 3] = Math.min(1, 1.2 * br); col[b + 1] = col[b + 4] = 0.35 * br * br; col[b + 2] = col[b + 5] = 0.3 * br * br;
+      }
+    }
+    c.mesh.geometry.attributes.position.needsUpdate = true; c.mesh.geometry.attributes.color.needsUpdate = true;
+    c.mesh.geometry.computeBoundingSphere();
+  };
+  /** 打中時：玩家身上出現三道斜向抓傷（面向鏡頭、由上往下劃開後淡出）＋血紅火花 */
+  P.clawMark = function () {
+    var THREE = this.THREE, C = this.o.player.controller, g = new THREE.Group(), mats = [];
+    if (!this._markGeo) { this._markGeo = new THREE.PlaneGeometry(0.045, 0.46); this._markGeo.translate(0, -0.23, 0); }
+    for (var k = 0; k < 3; k++) {
+      var mt = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.22, 0.25), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false });
+      var s = new THREE.Mesh(this._markGeo, mt); s.position.set((k - 1) * 0.11, 0.23 - Math.abs(k - 1) * 0.04, 0); s.renderOrder = 9; g.add(s); mats.push(mt);
+    }
+    g.rotation.z = -0.55;
+    var pv = new THREE.Group(); pv.add(g); pv.position.set(C.pos.x, C.pos.y + 0.62, C.pos.z); this.o.scene.add(pv);
+    (this.marks = this.marks || []).push({ obj: pv, slash: g, mats: mats, t: 0 });
+    if (this.o.vfx) this.o.vfx.burst({ pos: new THREE.Vector3(C.pos.x, C.pos.y + 0.62, C.pos.z), count: 16, speed: [1, 2.6], life: [0.25, 0.5], size: [0.09, 0.02], color: [0xff3344, 0x7a0010], up: 0.5, drag: 2, alpha: 0.9 });
+  };
+  P.updateMarks = function (dt) {
+    this._dt = dt;
+    var cam = this.o.camera, list = this.marks; if (!list || !list.length) return;
+    for (var i = list.length - 1; i >= 0; i--) {
+      var k = list[i]; k.t += dt;
+      if (cam) k.obj.quaternion.copy(cam.quaternion);
+      var grow = Math.min(1, k.t / 0.09);                     // 0.09 秒劃開
+      k.slash.children.forEach(function (s, j) { s.scale.y = Math.max(0.01, Math.min(1, grow * 1.25 - j * 0.12)); });
+      var a = k.t < 0.15 ? 1 : Math.max(0, 1 - (k.t - 0.15) / 0.4);
+      k.mats.forEach(function (mt) { mt.opacity = a; mt.color.setRGB(1, 0.22 + 0.6 * Math.max(0, 1 - k.t / 0.12), 0.25 + 0.6 * Math.max(0, 1 - k.t / 0.12)); });
+      if (k.t > 0.6) { this.o.scene.remove(k.obj); k.mats.forEach(function (mt) { mt.dispose(); }); list.splice(i, 1); }
+    }
   };
 
   P.targets = function () { return this.list.filter(function (m) { return m.ready; }); };
