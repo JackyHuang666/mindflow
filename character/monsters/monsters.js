@@ -33,7 +33,20 @@
       gm: [{ k: "seq.0.area", label: "跳落重擊範圍（紅圈半徑）", unit: "m", min: 0.3, max: 5, step: 0.1 },
            { k: "seq.0.leap.max", label: "最遠跳躍距離", unit: "m", min: 0.5, max: 8, step: 0.1 },
            { k: "seq.1.range", label: "抓擊範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
-           { k: "seq.1.arc", label: "抓擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] }
+           { k: "seq.1.arc", label: "抓擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
+    { id: "giant", no: "003", name: "樹之巨人", hp: 250, damage: 30, detect: 4, lose: 9, reach: 1.4, height: 2.75, radius: 0.6,
+      home: [8, -9], speed: 1.3, wander: 0.5,
+      model: "giant_model.fbx", clips: { move: "giant_walk.fbx", attack: "giant_kick.fbx", death: "giant_death.fbx", combo: "giant_slash.fbx" },
+      moveScale: 1, wanderScale: 0.55, idleLoop: true, roar: false,          // 待機動作（Orc Idle）循環播放；沒有吼叫動作，發現玩家直接追擊
+      // 攻擊連段：① 踢擊（前方扇形）→ ② 手部橫掃（前方扇形）；被踢中時第二下必定命中（chain）
+      //   踢擊動作前段是 1.2 秒的預備，從 23% 開始播；腳踢到最前方約在 52%（2.7 s），收腳到 60% 時接手部橫掃（右手最前方約 0.8 s＝38%）
+      seq: [{ act: "attack", speed: 1.2, start: 0.23, hitAt: 0.52, end: 0.6, range: 1.6, arc: 50 },
+            { act: "combo", speed: 1.0, hitAt: 0.38, fade: 0.25, range: 1.9, arc: 75, chain: true }],
+      tex: { map: "giant_color.jpg" },
+      gm: [{ k: "seq.0.range", label: "踢擊範圍（前方距離）", unit: "m", min: 0.5, max: 6, step: 0.05 },
+           { k: "seq.0.arc", label: "踢擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
+           { k: "seq.1.range", label: "手部攻擊範圍（前方距離）", unit: "m", min: 0.5, max: 6, step: 0.05 },
+           { k: "seq.1.arc", label: "手部攻擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] }
   ];
 
   var COMMON = [
@@ -60,11 +73,16 @@
   }
   function n(x) { return String(+(+x).toFixed(2)); }
   function describe(d) {
-    var head = "玩家進入 " + n(d.detect) + " m 內：怪獸吼叫，接著以 " + n(d.speed) + " m/s 追擊（被技能打到也會追過來）；追到 " + n(d.reach) + " m 內發動攻擊。玩家離開 " + n(d.lose) + " m 外，怪獸回出生點並回滿血。";
+    var head = "玩家進入 " + n(d.detect) + " m 內：怪獸" + (d.roar === false ? "立刻" : "吼叫，接著") + "以 " + n(d.speed) + " m/s 追擊（被技能打到也會追過來）；追到 " + n(d.reach) + " m 內發動攻擊。玩家離開 " + n(d.lose) + " m 外，怪獸回出生點並回滿血。";
     if (d.id === "vampire") {
       var a = d.seq[0], b = d.seq[1];
       return { attack: head + "攻擊連段：① 跳落重擊（扣 " + n(d.damage) + "）→ ② 落地後右手抓擊（扣 " + n(d.damage) + "，帶爪痕特效）。每一下各算一次被擊中。",
                range: "① 跳落重擊：起跳時以玩家位置為中心，在地上顯示紅色圓圈（半徑 " + n(a.area) + " m），吸血鬼跳向圓心（最遠 " + n(a.leap.max) + " m），落地時玩家在圈內才被打中。② 抓擊：怪獸前方 " + n(b.range) + " m、左右各 " + n(b.arc) + "° 內才被打中。" };
+    }
+    if (d.id === "giant") {
+      var k = d.seq[0], h = d.seq[1];
+      return { attack: head + "攻擊連段：① 踢擊（扣 " + n(d.damage) + "）→ ② 手部橫掃（扣 " + n(d.damage) + "）。被踢中時，第二下手部攻擊必定命中。每一下各算一次被擊中。",
+               range: "① 踢擊：怪獸前方 " + n(k.range) + " m、左右各 " + n(k.arc) + "° 內才被踢中。② 手部攻擊：被踢中就必定命中；沒被踢中時，怪獸前方 " + n(h.range) + " m、左右各 " + n(h.arc) + "° 內才被打中。" };
     }
     var s = d.seq[0];
     return { attack: head + "攻擊：雙手錘擊，每一下扣 " + n(d.damage) + "，算一次被擊中。",

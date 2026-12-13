@@ -119,7 +119,7 @@
       wrap.add(g); self.o.scene.add(wrap);
       m.obj = wrap; m.mats = [];
       g.traverse(function (c) { if (c.isMesh) m.mats = m.mats.concat(c.material); });
-      ["idle", "attack", "death", "combo"].forEach(function (k) { var a = m.act[k]; if (!a) return; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; });
+      ["idle", "attack", "death", "combo"].forEach(function (k) { var a = m.act[k]; if (!a || (k === "idle" && def.idleLoop)) return; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; });
       def.seq.forEach(function (ph) { if (ph.hand) g.traverse(function (b) { if (!ph.bone && b.isBone && new RegExp(ph.hand + "$").test(b.name)) ph.bone = b; }); });
       if (def.seq.some(function (ph) { return ph.fx === "claw"; })) m.claw = self.makeClaw();
       m.ready = true; self.reset(m);
@@ -138,15 +138,18 @@
   };
 
   P.play = function (m, k, speed, fade) {
+    var sa = this._startAt; this._startAt = null;
     var a = m.act[k]; if (!a) return;
     if (m.cur === k && !/^(attack|combo|idle)$/.test(k)) { a.timeScale = speed; return; }
     var prev = m.cur && m.act[m.cur];
     a.reset(); a.timeScale = speed; a.enabled = true; a.setEffectiveWeight(1); a.play();
+    if (sa && sa.a === a) a.time = sa.t;                       // 從指定的時間點開始
     if (prev && prev !== a) prev.crossFadeTo(a, fade == null ? 0.2 : fade, false);
     m.cur = k;
   };
-  P.pose = function (m) {                                    // 站立待機：吼叫動作的第一格停住
+  P.pose = function (m) {                                    // 站立待機：吼叫動作的第一格停住（idleLoop：循環播放待機動作）
     var a = m.act.idle;
+    if (m.def.idleLoop) { if (m.cur !== "pose") { var pv = m.cur && m.act[m.cur]; a.reset(); a.play(); if (pv && pv !== a) pv.crossFadeTo(a, 0.3, false); m.cur = "pose"; } return; }
     if (m.cur !== "pose") { var prev = m.cur && m.act[m.cur]; a.reset(); a.play(); a.paused = true; a.time = 0; if (prev && prev !== a) prev.crossFadeTo(a, 0.25, false); m.cur = "pose"; }
   };
 
@@ -172,7 +175,7 @@
   P.startChase = function (m, roar) {
     m.aggro = true;
     var now = performance.now() / 1000;
-    if (roar && now - m.roared > 8) { m.roared = now; m.state = "ROAR"; m.t = 0; this.faceTo(m, this.o.player.controller.pos, 99); this.play(m, "idle", 1.6, 0.15); }
+    if (roar && m.def.roar !== false && now - m.roared > 8) { m.roared = now; m.state = "ROAR"; m.t = 0; this.faceTo(m, this.o.player.controller.pos, 99); this.play(m, "idle", 1.6, 0.15); }
     else { m.state = "CHASE"; }
   };
   P.faceTo = function (m, p, rate, dt) {
@@ -249,12 +252,12 @@
         case "CHASE":
           if (!alive || dp > def.lose) { m.aggro = false; m.state = "RETURN"; break; }
           self.faceTo(m, C.pos, 7, dt);
-          if (dp <= def.reach) { if (m.cd <= 0) { m.state = "ATTACK"; m.t = 0; m.ph = 0; m.hitDone = false; self.beginPhase(m, def.seq[0]); self.play(m, def.seq[0].act, def.seq[0].speed, 0.12); } else self.pose(m); break; }
+          if (dp <= def.reach) { if (m.cd <= 0) { m.state = "ATTACK"; m.t = 0; m.ph = 0; m.hitDone = false; m.phHit = false; self.beginPhase(m, def.seq[0]); self.play(m, def.seq[0].act, def.seq[0].speed, 0.12); } else self.pose(m); break; }
           self.play(m, "move", def.moveScale);
           self.stepTo(m, C.pos.x, C.pos.z, def.speed, dt, def.reach * 0.85);
           break;
         case "ATTACK":
-          var ph = def.seq[m.ph], dur = m.act[ph.act].getClip().duration / ph.speed, u = m.t / dur;
+          var ph = def.seq[m.ph], dur = m.act[ph.act].getClip().duration / ph.speed, u = (ph.start || 0) + m.t / dur;   // start：從動作的幾 % 開始播（跳過預備動作）
           if (ph.leap && m.aim) {                            // 跳躍重擊：面向落點，空中飛過去
             self.faceTo(m, m.aim, 8, dt);   // 面向範圍中心（玩家起跳時的位置）
             var lp = ph.leap, k = Math.max(0, Math.min(1, (u - lp.from) / (lp.to - lp.from))), e = k * k * (3 - 2 * k);
@@ -263,7 +266,9 @@
           if (ph.fx === "claw" && m.claw) self.clawTrail(m, ph, u >= ph.fx0 && u <= ph.fx1);   // 沿手部軌跡畫爪痕
           if (!m.hitDone && u >= ph.hitAt) {
             m.hitDone = true;
-            if (alive && self.inHit(m, ph)) { self.hurtPlayer(m); if (ph.fx === "claw") self.clawMark(); }
+            var chained = ph.chain && m.phHit;                    // 上一段命中 → 這一段必定命中（樹之巨人：被踢中必定吃到手部攻擊）
+            m.phHit = false;
+            if (alive && (chained || self.inHit(m, ph))) { m.phHit = true; self.hurtPlayer(m); if (ph.fx === "claw") self.clawMark(); }
             if (ph.area && m.aim) self.impact(m);
           }
           if (u >= (ph.end || 1)) {
@@ -322,6 +327,7 @@
   P.beginPhase = function (m, ph) {
     var C = this.o.player.controller;
     m.aim = null;
+    if (ph.start) { var ac = m.act[ph.act]; this._startAt = { a: ac, t: ph.start * ac.getClip().duration }; }
     if (!ph.area) return;
     var dx = C.pos.x - m.x, dz = C.pos.z - m.z, d = Math.hypot(dx, dz), mx = ph.leap ? ph.leap.max : 0, k = d > mx ? mx / d : 1;
     var ax = m.x + dx * k, az = m.z + dz * k;
