@@ -28,7 +28,7 @@
           var nm = "mx_" + e.id; player.lib.clips[nm] = rig.__mfAnims[e.id].clip; return { name: nm, duration: rig.__mfAnims[e.id].clip.duration };
         });
       },
-      enabled: function () { return on(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
+      enabled: function () { return on() && NS.SkillBook.isMain(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
       targets: function () { return []; }, obstacles: [], bounds: 1e6
     }) : null;
     var SS = NS.SkillSlots({ input: input, list: LIST, toast: toast, fixed: sks ? NS.CharacterSkillSystem.fixedKeys(w.MFCHAR_SKILLS) : {} }), N = SS.N, entry = SS.entry;
@@ -60,6 +60,7 @@
       SS.refresh(v);
       if (sks) { sks.refresh(); placeAll(); }                  // 技能鈕跟著造型（元素）顯示／隱藏
     }
+    NS.SkillBook.on(function () { refresh(cur); });   // 換技能書：特殊技能只在第 7 本顯示，技能欄換成那本書的範本
     // 播放技能動作，回傳 Promise<動作秒數>（手感：緩衝、冷卻、瞄準、提示由 SkillCaster 處理）
     function play(e) {
       var rig = player.rig; if (!rig) return Promise.reject(null);
