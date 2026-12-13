@@ -102,7 +102,7 @@
         if (self.lSel && self.state === S.CHARGING) {
           if (r.cancelled) { self.cancel("已取消"); return; }
           if (r.aim) self.lSelectTo(r.aim);
-          self.lift.showMark(null); self.startHold(self.lSel.ob); return;
+          self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return;
         }
         if (!self.lThrow || self.mouseMode()) return;
         var lt = self.lThrow; self.lThrow = null;
@@ -209,7 +209,7 @@
       if (!ob) { this.say(sk, sk.lift.range + " 公尺內沒有可以搬運的物體", "no"); this.state = S.IDLE; this.sk = null; return false; }
       this.lThrow = null; this.bar.style.display = "block"; this.bar.classList.add("terra"); this.bar.querySelector("i").style.width = "0%";
       if (!this.mouseMode()) {                                  // 手機、平板：按住時拖曳指向要舉起的物體，放開才舉起（直接點一下＝面前最近的）
-        this.lSel = { ob: ob }; this.lift.showMark(ob); this.note("SELECT " + (ob.id || ob.kind));
+        this.lSel = { ob: ob }; this.lift.showMark(ob); this.lift.showCandidates(this.lift.inRange(this.player.controller.pos, sk.lift.range)); this.note("SELECT " + (ob.id || ob.kind));
         this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + "｜拖曳指向要舉起的物體，放開舉起";
         return true;
       }
@@ -281,7 +281,7 @@
     var pl = this.player;
     this.endClip(0.3);
     if (this.terrain) { this.terrain.preview(null); this.tPanel.style.display = "none"; this.tZdrag = null; this.tZtouch = null; }
-    if (this.lift) { this.lift.showMark(null); this.lSel = null; }
+    if (this.lift) { this.lift.showMark(null); this.lift.showCandidates(null); this.lSel = null; }
     if (this.lift && this.lift.holding) { var Cd = this.player.controller; this.lift.drop({ x: Cd.pos.x + Math.sin(Cd.yaw) * 1.6, z: Cd.pos.z + Math.cos(Cd.yaw) * 1.6 }); this.lThrow = null; }   // 取消＝輕輕放在面前
     this.bar.classList.remove("terra", "side"); this.bar.style.left = this.bar.style.right = this.bar.style.bottom = this.bar.style.top = "";
     this.lock = null; this.aimPt = null; this.aoeDrag = null; this.mark.visible = false; this.area.visible = false; this.showHitMarks(null); if (this.o.dom) this.o.dom.style.cursor = "";
@@ -584,9 +584,14 @@
   /** 手機選擇目標：拖曳方向（依鏡頭）＋距離 → 地面上的點，選離這個點最近的物體；點附近沒有就選這個方向上最近的 */
   P.lSelectTo = function (aim) {
     if (!this.lSel) return;
-    var C = this.player.controller, R = this.sk.lift.range, rad = 30, k = Math.max(0, Math.min(1, (aim.dist - rad) / (rad * 4))), yaw = this.aimYaw(aim), d = 1.5 + k * (R - 1.5);
-    var pt = { x: C.pos.x + Math.sin(yaw) * d, z: C.pos.z + Math.cos(yaw) * d };
-    var ob = this.lift.find(C.pos, yaw, R, pt) || this.lift.find(C.pos, yaw, R, null);
+    // 範圍內每個物體都可以選：拖曳方向最接近物體所在的方向就選它（同方向有好幾個時，拖越遠選越遠的）
+    var C = this.player.controller, R = this.sk.lift.range, rad = 30, k = Math.max(0, Math.min(1, (aim.dist - rad) / (rad * 4))), yaw = this.aimYaw(aim), want = 1 + k * (R - 1);
+    var ob = null, bs = 1e9;
+    this.lift.inRange(C.pos, R).forEach(function (o) {
+      var dx = o.x - C.pos.x, dz = o.z - C.pos.z, d = Math.hypot(dx, dz);
+      var sc = Math.abs(NS.math.angleDiff(yaw, Math.atan2(dx, dz))) + Math.abs(d - want) / R * 0.5;
+      if (sc < bs) { bs = sc; ob = o; }
+    });
     if (ob && ob !== this.lSel.ob) { this.lSel.ob = ob; this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + "｜放開舉起"; }
     this.lift.showMark(this.lSel.ob);
   };
@@ -604,7 +609,7 @@
   P.updateLift = function (dt) {
     var pl = this.player, C = pl.controller, L = this.lift, tip = this.tipPos(this.tip).clone();
     if (this.lSel && this.sk && this.state === S.CHARGING) {     // 手機選擇中：面向候選物體
-      var so = this.lSel.ob; L.showMark(so);
+      var so = this.lSel.ob; L.showMark(so); L.showCandidates(L.inRange(C.pos, this.sk.lift.range));
       if ((pl.sm.state === "JUMP" || pl.sm.state === "CLIMB")) this.cancel("已取消");
       else if (!moving(pl)) this.aimTo = Math.atan2(so.x - C.pos.x, so.z - C.pos.z);
     }

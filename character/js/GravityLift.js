@@ -75,6 +75,20 @@
     }
     return best || (point ? null : near);
   };
+  /** 範圍內可以選的物體：from 周圍 range 公尺內（扣掉舉著、飛行中的） */
+  P.inRange = function (from, range) {
+    var self = this; return this.objects.filter(function (ob) { return ob !== self.holding && !ob.flying && Math.hypot(ob.x - from.x, ob.z - from.z) <= range + ob.r; });
+  };
+  /** 選擇時：範圍內每個物體腳下都有淡淡的圈（可以選的），選中的那個是亮圈 */
+  P.showCandidates = function (list) {
+    var THREE = this.THREE; this.cands = this.cands || [];
+    for (var i = 0; i < Math.max(this.cands.length, (list || []).length); i++) {
+      var m = this.cands[i];
+      if (!m) { m = new THREE.Mesh(new THREE.RingGeometry(0.85, 0.93, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.cEm, transparent: true, opacity: 0.35, toneMapped: false, depthWrite: false })); this.scene.add(m); this.cands.push(m); }
+      var ob = list && list[i];
+      m.visible = !!ob; if (ob) { var s = ob.r + 0.25; m.scale.set(s, 1, s); m.position.set(ob.x, ob.y + 0.025, ob.z); }
+    }
+  };
   P.showMark = function (ob) {
     if (!ob) { this.mark.visible = false; return; }
     this.mark.visible = true; var s = ob.r + 0.25; this.mark.scale.set(s, 1, s); this.mark.position.set(ob.x, ob.y + 0.03, ob.z);
