@@ -22,13 +22,15 @@
       home: [-3.6, 8.6], speed: 1.0, wander: 0.55,
       model: "tree_model.fbx", clips: { move: "tree_walk.fbx", attack: "tree_attack.fbx", death: "tree_death.fbx" },
       moveScale: 1, wanderScale: 0.7, seq: [{ act: "attack", speed: 1.1, hitAt: 0.5 }], tex: { map: "tree_color.jpg" } },
-    { id: "vampire", name: "吸血鬼", hp: 200, damage: 20, detect: 3, lose: 8, reach: 1.35, height: 1.7, radius: 0.38,
+    { id: "vampire", name: "吸血鬼", hp: 200, damage: 20, detect: 3, lose: 8, reach: 2.2, height: 1.7, radius: 0.38,
       home: [2.6, 10.4], speed: 2.2, wander: 0.6,
       model: "vampire_model.fbx", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx", combo: "vampire_punch.fbx" },
       moveScale: 1, wanderScale: 0.45,
-      // 攻擊連段：跳躍重擊（落地瞬間判定）→ 落地蹲伏時接上右手抓擊（Mutant Punch），抓擊帶爪痕特效
-      seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.56 },
-            { act: "combo", speed: 1.0, hitAt: 0.29, fade: 0.22, fx: "claw", hand: "RightHand", fx0: 0.15, fx1: 0.45 }],
+      // 攻擊連段：跳躍重擊 → 落地蹲伏時接上右手抓擊（Mutant Punch）
+      //   跳躍重擊：起跳時鎖定玩家位置（最遠 3 m）為紅色範圍中心（半徑 1 m），落在範圍中心前方 0.6 m；落地時玩家在範圍內才算擊中
+      //   抓擊：怪獸前方 1.5 m（左右各 60°）內才算擊中，帶爪痕特效
+      seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.56, area: 1, leap: { from: 0.13, to: 0.43, max: 3 } },
+            { act: "combo", speed: 1.0, hitAt: 0.29, fade: 0.22, range: 1.5, arc: 1.05, fx: "claw", hand: "RightHand", fx0: 0.15, fx1: 0.45 }],
       tex: { map: "vampire_color.jpg", alpha: "vampire_alpha.jpg", emissive: "vampire_emit.jpg" } }
   ];
 
@@ -259,21 +261,25 @@
         case "CHASE":
           if (!alive || dp > def.lose) { m.aggro = false; m.state = "RETURN"; break; }
           self.faceTo(m, C.pos, 7, dt);
-          if (dp <= def.reach) { if (m.cd <= 0) { m.state = "ATTACK"; m.t = 0; m.ph = 0; m.hitDone = false; self.play(m, def.seq[0].act, def.seq[0].speed, 0.12); } else self.pose(m); break; }
+          if (dp <= def.reach) { if (m.cd <= 0) { m.state = "ATTACK"; m.t = 0; m.ph = 0; m.hitDone = false; self.beginPhase(m, def.seq[0]); self.play(m, def.seq[0].act, def.seq[0].speed, 0.12); } else self.pose(m); break; }
           self.play(m, "move", def.moveScale);
           self.stepTo(m, C.pos.x, C.pos.z, def.speed, dt, def.reach * 0.85);
           break;
         case "ATTACK":
-          self.faceTo(m, C.pos, 5, dt);
           var ph = def.seq[m.ph], dur = m.act[ph.act].getClip().duration / ph.speed, u = m.t / dur;
+          if (ph.leap && m.aim) {                            // 跳躍重擊：面向落點，空中飛過去
+            self.faceTo(m, m.aim, 8, dt);   // 面向範圍中心（玩家起跳時的位置）
+            var lp = ph.leap, k = Math.max(0, Math.min(1, (u - lp.from) / (lp.to - lp.from))), e = k * k * (3 - 2 * k);
+            if (u >= lp.from) { m.x = m.aim.sx + (m.aim.lx - m.aim.sx) * e; m.z = m.aim.sz + (m.aim.lz - m.aim.sz) * e; }
+          } else self.faceTo(m, C.pos, 5, dt);
           if (ph.fx === "claw" && m.claw) self.clawTrail(m, ph, u >= ph.fx0 && u <= ph.fx1);   // 沿手部軌跡畫爪痕
           if (!m.hitDone && u >= ph.hitAt) {
             m.hitDone = true;
-            var ang = Math.abs(Math.atan2(Math.sin(Math.atan2(C.pos.x - m.x, C.pos.z - m.z) - m.yaw), Math.cos(Math.atan2(C.pos.x - m.x, C.pos.z - m.z) - m.yaw)));
-            if (alive && dp <= def.reach + 0.45 && ang < 1.2 && Math.abs(C.pos.y - m.y) < 1.2) { self.hurtPlayer(m); if (ph.fx === "claw") self.clawMark(); }
+            if (alive && self.inHit(m, ph)) { self.hurtPlayer(m); if (ph.fx === "claw") self.clawMark(); }
+            if (ph.area && m.aim) self.impact(m);
           }
           if (u >= (ph.end || 1)) {
-            if (def.seq[m.ph + 1] && alive) { m.ph++; m.t = 0; m.hitDone = false; var nx = def.seq[m.ph]; self.play(m, nx.act, nx.speed, nx.fade); }   // 接下一段（例如落地後接抓擊）
+            if (def.seq[m.ph + 1] && alive) { m.ph++; m.t = 0; m.hitDone = false; var nx = def.seq[m.ph]; self.beginPhase(m, nx); self.play(m, nx.act, nx.speed, nx.fade); }   // 接下一段（例如落地後接抓擊）
             else { m.cd = 0.7; m.state = alive ? "CHASE" : "RETURN"; self.pose(m); }
           }
           break;
@@ -308,6 +314,7 @@
       }
       m.mixer.update(dt);
       if (m.claw && (m.state !== "ATTACK" || def.seq[m.ph].fx !== "claw")) self.clawTrail(m, null, false);
+      if (m.zone) self.updateZone(m, dt);
       // 頭上名稱＋血條
       if (cam && cv && !m.down) {
         v.set(m.x, m.y + m.h + 0.15, m.z); v.project(cam);
@@ -320,6 +327,59 @@
         }
       } else m.bar.style.display = "none";
     });
+  };
+
+  /* ---------- 攻擊判定 ---------- */
+  /** 每段攻擊開始：有 leap＋area 的段落鎖定落點（玩家目前位置，最遠 leap.max），顯示紅色範圍 */
+  P.beginPhase = function (m, ph) {
+    var C = this.o.player.controller;
+    m.aim = null;
+    if (!ph.area) return;
+    var dx = C.pos.x - m.x, dz = C.pos.z - m.z, d = Math.hypot(dx, dz), mx = ph.leap ? ph.leap.max : 0, k = d > mx ? mx / d : 1;
+    var ax = m.x + dx * k, az = m.z + dz * k, stop = d > 0.01 ? Math.min(0.6, d * k) / d : 0;   // 落在範圍中心的前方 0.6 m（面對玩家，不會壓在玩家身上）
+    m.aim = { x: ax, z: az, lx: ax - dx * stop, lz: az - dz * stop, sx: m.x, sz: m.z, r: ph.area };
+    if (!m.zone) m.zone = this.makeZone();
+    m.zone.t = 0; m.zone.on = true; m.zone.x = m.aim.x; m.zone.z = m.aim.z; m.zone.r = ph.area;
+  };
+  /** 玩家是否在這一段的攻擊範圍內：area＝落點圓形範圍；range＋arc＝怪獸前方扇形 */
+  P.inHit = function (m, ph) {
+    var C = this.o.player.controller;
+    if (Math.abs(C.pos.y - m.y) > 1.2) return false;
+    if (ph.area) return !!m.aim && Math.hypot(C.pos.x - m.aim.x, C.pos.z - m.aim.z) <= ph.area;
+    var dx = C.pos.x - m.x, dz = C.pos.z - m.z, d = Math.hypot(dx, dz), R = ph.range || m.def.reach + 0.45;
+    if (d > R) return false;
+    if (d < 0.3) return true;                                 // 貼身
+    var ang = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - m.yaw), Math.cos(Math.atan2(dx, dz) - m.yaw)));
+    return ang <= (ph.arc || 1.2);
+  };
+  /** 紅色範圍：外圈＋由內往外填滿（填滿＝落地） */
+  P.makeZone = function () {
+    var THREE = this.THREE, g = new THREE.Group();
+    var mk = function (geo, op) { var mt = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.12, 0.1), transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false }); var me = new THREE.Mesh(geo, mt); me.rotation.x = -Math.PI / 2; me.renderOrder = 3; g.add(me); return me; };
+    var ring = mk(new THREE.RingGeometry(0.93, 1, 64), 0.95), base = mk(new THREE.CircleGeometry(1, 64), 0.16), fill = mk(new THREE.CircleGeometry(1, 64), 0.35);
+    g.visible = false; this.o.scene.add(g);
+    return { g: g, ring: ring, base: base, fill: fill, t: 0, on: false, fade: 0 };
+  };
+  P.updateZone = function (m, dt) {
+    var z = m.zone, ph = m.state === "ATTACK" && m.def.seq[m.ph];
+    if (z.on && (!ph || !ph.area)) z.on = false;              // 這一段結束、怪獸死亡或中斷
+    if (z.on) {
+      var dur = m.act[ph.act].getClip().duration / ph.speed, u = Math.min(1, m.t / (dur * ph.hitAt));
+      z.fade = 1; z.fill.scale.setScalar(Math.max(0.02, u)); z.fill.material.opacity = 0.2 + 0.3 * u;
+      z.ring.material.opacity = 0.65 + 0.35 * Math.sin(m.t * 18) * (1 - u);
+    } else z.fade = Math.max(0, z.fade - dt * 4);
+    z.g.visible = z.fade > 0;
+    if (!z.g.visible) return;
+    var y = (this.o.groundAt ? this.o.groundAt(z.x, z.z) : 0) + 0.035;
+    z.g.position.set(z.x, y, z.z); z.g.scale.setScalar(z.r);
+    z.base.material.opacity = 0.16 * z.fade; if (!z.on) { z.ring.material.opacity = 0.9 * z.fade; z.fill.material.opacity = 0.5 * z.fade; }
+  };
+  /** 落地衝擊：紅色震波＋塵土 */
+  P.impact = function (m) {
+    var THREE = this.THREE, v = this.o.vfx, a = m.aim; if (!v) return;
+    var y = (this.o.groundAt ? this.o.groundAt(a.x, a.z) : 0) + 0.05;
+    v.shockwave({ pos: new THREE.Vector3(a.x, y, a.z), color: 0xff3326, r0: 0.2, r1: a.r * 1.15, dur: 0.4, opacity: 0.9 });
+    v.burst({ pos: new THREE.Vector3(a.x, y + 0.05, a.z), count: 18, speed: [0.6, 1.8], life: [0.4, 0.8], size: [0.18, 0.32], color: [0x9a7a68, 0x5a4a44], up: 0.6, drag: 2, alpha: 0.55 });
   };
 
   /* ---------- 爪痕特效 ---------- */
