@@ -63,7 +63,10 @@
     }
     input.actions.setNumber("action", 2);
 
-    function cur(i) { return NS.SkillBook.isMain() ? slots[i] : (NS.SkillBook.template(NS.SkillBook.get())[POS[i]] || null); }   // 第 1～6 本用範本
+    // 第 1～6 本：玩家自己改過的（mfc.skillBooks.v1，"" ＝刻意留空）優先，沒改過用範本
+    var BKEY2 = "mfc.skillBooks.v1", bookOv = load(BKEY2, {}) || {};
+    function bookPos(p) { var b = NS.SkillBook.get(), ov = bookOv[b] || {}; return ov[p] !== undefined ? (ov[p] || null) : (NS.SkillBook.template(b)[p] || null); }
+    function cur(i) { return NS.SkillBook.isMain() ? slots[i] : bookPos(POS[i]); }
     function entry(i) { return i < N ? byId(cur(i)) : byId(extra[EXTRA[i - N]]); }
     function keyIndex(code) {
       var p = posOfKey(code); if (p) { var i = POS.indexOf(p); return i >= 0 && !(taken[p] && NS.SkillBook.isMain()) ? i : -1; }   // 技能欄的鍵（被特殊技能佔用時交給特殊技能）
@@ -162,17 +165,22 @@
       slots: Object.keys(SLOTKEY).map(function (p) { return { pos: +p, code: SLOTKEY[p] }; }),
       slotInfo: function (p) {
         if (p === 2) return { fixed: "抓取／進入" };
-        if (!NS.SkillBook.isMain()) { var e0 = byId(NS.SkillBook.template(NS.SkillBook.get())[p]); return { fixed: (e0 ? e0.label : "空白") + "・技能書" + NS.SkillBook.get() + "範本" }; }
+        if (!NS.SkillBook.isMain()) return POS.indexOf(p) >= 0 ? { id: bookPos(p), free: true } : { fixed: null };   // 第 1～6 本：每一欄都能自己選
         if (taken[p]) return { fixed: taken[p] };
         var i = POS.indexOf(p); return i >= 0 ? { id: slots[i], free: true } : { fixed: null };
       },
-      setSlot: function (p, id) { var i = POS.indexOf(p); if (i >= 0 && !taken[p]) { slots[i] = id || null; saveAll(); } },
+      setSlot: function (p, id) {
+        var i = POS.indexOf(p); if (i < 0) return;
+        if (!NS.SkillBook.isMain()) { var b = NS.SkillBook.get(); (bookOv[b] = bookOv[b] || {})[p] = id || ""; save(BKEY2, bookOv); changed(); return; }
+        if (!taken[p]) { slots[i] = id || null; saveAll(); }
+      },
+      books: { names: function () { return BD().names || []; }, get: function () { return NS.SkillBook.get(); }, set: function (n) { NS.SkillBook.set(n); } },
       extraKeys: extraKeys,
       getExtra: function (code) { return extra[code]; },
       setExtra: function (code, id) { if (extraKeys.indexOf(code) < 0) return; if (id) extra[code] = id; else delete extra[code]; saveAll(); },
-      reset: function () { slots = DEF.slice(); extra = {}; saveAll(); } }) : null;
+      reset: function () { slots = DEF.slice(); extra = {}; bookOv = {}; save(BKEY2, bookOv); saveAll(); } }) : null;
     // 另一個頁面（或分頁）改了設定時同步
-    w.addEventListener("storage", function (e) { if (e.key === KEY || e.key === KEYS2) { slots = readSlots(); extra = load(KEYS2, {}) || {}; changed(); } });
+    w.addEventListener("storage", function (e) { if (e.key === KEY || e.key === KEYS2 || e.key === BKEY2) { slots = readSlots(); extra = load(KEYS2, {}) || {}; bookOv = load(BKEY2, {}) || {}; changed(); } });
 
     // 電腦版技能列：位置 1～8，顯示按鍵、技能名稱、冷卻（觸控裝置不顯示）
     var hotbar = buildHotbar(input, function (id) {

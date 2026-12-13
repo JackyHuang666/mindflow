@@ -65,6 +65,10 @@
     ".mfk.slot.empty .s{color:#7f95a8}" +
     ".mfkb-set{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}" +
     ".mfkb-row2{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05)}" +
+    ".mfkb-lib h4{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.mfkb-books{display:flex;flex-wrap:wrap;gap:5px;font-weight:400}" +
+    ".mfkb-books button{font:600 12.5px/1 inherit;font-family:inherit;color:#d6e6f5;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 10px 6px 6px;background:rgba(255,255,255,.06);cursor:pointer;display:inline-flex;align-items:center;gap:5px}" +
+    ".mfkb-books button b{display:inline-block;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font:700 11px/18px system-ui;text-align:center}" +
+    ".mfkb-books button.on{background:linear-gradient(180deg,#f6d27a,#e0a940);color:#3a2600;border-color:#fff2c4}.mfkb-books button.on b{background:#3a2600;color:#ffe9a8}" +
     ".mfkb-row2.hl{border-color:#ffe08a;background:rgba(255,224,138,.12)}" +
     ".mfkb-row2 b{min-width:62px;font-size:13.5px}.mfkb-row2 kbd{font:700 11px/1 system-ui;padding:3px 6px;border-radius:5px;background:#9cc6ea;color:#0d2233}" +
     ".mfkb-row2 select{flex:1;min-width:0;font:inherit;font-size:13px;font-family:inherit;padding:6px 8px;border-radius:9px;border:0;color:#1d2a33;background:#fff}" +
@@ -114,15 +118,23 @@
       }
       return h;
     }
+    // 七本技能書分頁：點一本＝切換到那本書並編輯它的技能欄 1～8（第 7 本＝使命傳承：特殊技能固定）
+    function bookTabs() {
+      if (!o.books) return "<small>選擇技能欄 1～8 要放的技能</small>";
+      var n = o.books.get(), names = o.books.names();
+      return '<span class="mfkb-books">' + [1, 2, 3, 4, 5, 6, 7].map(function (i) {
+        return '<button type="button" data-book="' + i + '"' + (i === n ? ' class="on"' : "") + ' title="' + (names[i - 1] || "") + '"><b>' + i + "</b>" + (names[i - 1] || "第 " + i + " 本") + "</button>";
+      }).join("") + "</span>";
+    }
     function render() {
       var box = el.querySelector(".mfkb-box");
       box.innerHTML =
         '<div class="mfkb-hd"><h3>⌨️ 技能設定（鍵盤）</h3><button data-reset>↺ 恢復預設</button><button class="go" data-close>完成</button></div>' +
-        '<div class="mfkb-tip">技能欄 1～8 和手機右下角的 1～8 號鈕相同，按鍵固定：1＝F、2＝E、3＝G、4～7＝數字 1～4、8＝R。在下方「技能設定」選每一欄要放的技能。<br>' +
+        '<div class="mfkb-tip">技能欄 1～8 和手機右下角的 1～8 號鈕相同，按鍵固定：1＝F、2＝E、3＝G、4～7＝數字 1～4、8＝R。在下方「技能設定」先選技能書（手機用技能圈上方的 📖 切換），再選每一欄要放的技能。<br>' +
         '其他空白鍵（5～0、Q、T…）也能另外放技能，只在電腦上使用：點一下那個鍵（或直接按鍵盤），下方會出現選單。灰色是固定操作。</div>' +
         '<div class="mfkb-kbd"><div class="mfkb-main">' + ROWS.map(function (r) { return '<div class="mfkb-row">' + r.map(keyHtml).join("") + "</div>"; }).join("") + "</div>" +
         '<div class="mfkb-arr">' + ARROWS.map(function (r) { return r.map(keyHtml).join(""); }).join("") + "</div></div>" +
-        '<div class="mfkb-lib"><h4>技能設定<small>選擇技能欄 1～8 要放的技能</small></h4><div class="mfkb-set">' + setRows() + "</div></div>" +
+        '<div class="mfkb-lib"><h4>技能設定' + bookTabs() + '</h4><div class="mfkb-set">' + setRows() + "</div></div>" +
         '<div class="mfkb-ft"><span>設定記在這台裝置，練習場與 3D 學院共用。導師造型才能施放技能。</span></div>';
     }
     function build() {
@@ -133,6 +145,7 @@
       el.addEventListener("click", function (ev) {
         if (ev.target === el || ev.target.closest("[data-close]")) return close();
         if (ev.target.closest("[data-reset]")) { o.reset(); selKey = hlPos = null; render(); if (o.toast) o.toast("技能設定已恢復預設"); return; }
+        var bt = ev.target.closest("[data-book]"); if (bt && o.books) { o.books.set(+bt.dataset.book); hlPos = null; render(); if (o.toast) o.toast("技能書：" + bt.dataset.book + "．" + (o.books.names()[+bt.dataset.book - 1] || "")); return; }
         var xk = ev.target.closest("[data-xk]"); if (xk) { o.setExtra(xk.dataset.xk, null); if (o.toast) o.toast("已移除「" + cap(xk.dataset.xk) + "」鍵的技能"); render(); return; }
         var k = ev.target.closest(".mfk[data-code]"); if (!k) return;
         var code = k.dataset.code;
