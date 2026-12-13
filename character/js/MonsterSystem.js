@@ -185,12 +185,14 @@
     if (d <= (stop || 0.05)) return d;
     var s = Math.min(speed * dt, d - (stop || 0));
     m.x += dx / d * s; m.z += dz / d * s;
+    if (this.o.pushOut) this.o.pushOut(m);                    // 場上的實體屏障（例如厚土庇護壁）擋路
     var R = 13.2, rr = Math.hypot(m.x, m.z); if (rr > R) { m.x *= R / rr; m.z *= R / rr; }
     return d;
   };
 
   P.hurtPlayer = function (m) {
     if (this.dead) return;
+    if (this.o.blockHit && this.o.blockHit(m)) return;       // 攻擊被屏障擋下（例如厚土庇護壁）
     var dmg = m.def.damage, st = this.o.player.status, C = this.o.player.controller, THREE = this.THREE;
     var guarded = !!(st && (st.shield > 0.5 || st.armor));               // 護盾保護中（或霸體）：不會被擊飛
     if (st && st.shield > 0) {                               // 護盾先吸收：以畫面上顯示的整數計算（護盾結束時逐漸衰減成小數，不能拿小數去扣）

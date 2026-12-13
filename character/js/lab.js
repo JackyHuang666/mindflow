@@ -509,7 +509,7 @@
     var e = d.createElement("div"); e.className = "fx-num" + (big ? " big" : "") + (cls ? " " + cls : ""); e.textContent = big ? text + "  擊倒！" : text; stage.appendChild(e);
     nums.push({ el: e, pos: pos.clone(), t: 0 });
   }
-  (function () { var st = d.createElement("style"); st.textContent = ".fx-num{position:absolute;left:0;top:0;z-index:20;pointer-events:none;font:800 22px/1 system-ui,sans-serif;color:#fff3c4;-webkit-text-stroke:1px #a33a00;text-shadow:0 2px 6px rgba(120,30,0,.6);white-space:nowrap;will-change:transform,opacity}.fx-num.big{font-size:26px;color:#ffd36b}"; d.head.appendChild(st); })();
+  (function () { var st = d.createElement("style"); st.textContent = ".fx-num{position:absolute;left:0;top:0;z-index:20;pointer-events:none;font:800 22px/1 system-ui,sans-serif;color:#fff3c4;-webkit-text-stroke:1px #a33a00;text-shadow:0 2px 6px rgba(120,30,0,.6);white-space:nowrap;will-change:transform,opacity}.fx-num.big{font-size:26px;color:#ffd36b}.fx-num.heal{color:#d9ffb8;-webkit-text-stroke:1px #2f7a3a;text-shadow:0 2px 6px rgba(20,90,40,.55)}"; d.head.appendChild(st); })();
   function updateFx(dt) {
     DUMMIES.forEach(function (t) {
       t.wv += (-t.wob * 60 - t.wv * 6) * dt; t.wob += t.wv * dt;          // 彈簧搖晃
@@ -599,6 +599,12 @@
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
     THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
     ground: ground, onAvail: function () { placeSpecial(); },
+    heal: function (mb, frac) {                               // 厚土庇護壁：每秒回復最大生命的 frac（生命值在 MonsterSystem）
+      if (mb.id !== "me" || !mons || mons.dead) return;
+      var a = Math.min(mons.hpMax - mons.hp, Math.round(mons.hpMax * frac));
+      if (a > 0) { mons.hp += a; mons.drawHp(); }
+      popNum(new THREE.Vector3(mb.pos.x, mb.pos.y + 1.4, mb.pos.z), a > 0 ? "+" + a : "生命已滿", false, "heal");
+    },
     resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,   // 大地脈衝：採集點、散落資源、吸到時
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: hasSkills, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
@@ -606,6 +612,8 @@
   }) : null;
   /* ---- 測試怪獸（技能測試對象）：樹妖（血量 100、攻擊 10）、吸血鬼（血量 200、攻擊 20），3 m 內發現玩家會追過來攻擊 ---- */
   var mons = NS.MonsterSystem ? new NS.MonsterSystem({ THREE: THREE, scene: scene, player: player, base: "monsters/", root: stage,
+    pushOut: function (m) { if (sks && sks.bulwark) sks.bulwark.pushOut(m, 0.4); },   // 厚土庇護壁：怪獸走不過去、隔著岩壁打不到
+    blockHit: function (m) { var bw = sks && sks.bulwark, C0 = player.controller, hp = bw && bw.blocks({ x: m.x, z: m.z }, C0.pos); if (!hp) return false; bw.hit(hp); popNum(new THREE.Vector3(hp.x, hp.y + 0.5, hp.z), "岩壁擋下", false, "heal"); return true; },
     obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx,
     groundAt: function (x, z) { return sks && sks.terrain ? sks.terrain.groundAt(x, z) : 0; } }) : null;
   if (mons) player.on("character", function () { mons.preload(); });   // 換角色：受擊動作重新轉換到新骨架
@@ -631,7 +639,7 @@
     var arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.53), wood); arm2.position.set(3.72, 2.4 + 1.06, -6.21); scene.add(arm2);
     var rp = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.3, 6), rope); rp.position.set(3.72, 2.4 + 1.06 - 1.65, -6); rp.castShadow = true; scene.add(rp);
     if (!NS.ClimbSystem) return;
-    climbSys = NS.ClimbSystem({ THREE: THREE, player: player, heightAt: function (x, z) { return tg.groundAt(x, z); },
+    climbSys = NS.ClimbSystem({ THREE: THREE, player: player, heightAt: function (x, z) { return player.controller.groundAt(x, z, player.controller.pos.y + 2); },   // 含厚土庇護壁（可以攀上去）
       loadFBX: function (e) { return srcOf(e); },
       hint: function (t) { toast(t); },
       climbables: [

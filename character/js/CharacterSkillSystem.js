@@ -73,6 +73,8 @@
     this.ward = NS.EarthWard && wsk ? new NS.EarthWard({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, regen: wsk.ward.regen }) : null;
     this.status = this.player.status = this.player.status || { armor: false, shield: 0, shieldMax: 100 };   // armor＝霸體（免疫擊退、吹飛與打斷）
     // 震地脈衝（type: "pulse"，地元素特殊技能 4「大地脈衝」）：採集點與資源掉落物由外部提供（o.resourceNodes、o.resourceDrops），吸到的資源交給 o.onCollect
+    // 庇護岩壁（type: "bulwark"，地元素特殊技能 5「厚土庇護壁」）：回復生命交給 o.heal(member, 比例)（沒有生命值系統的頁面只有特效）
+    this.bulwark = NS.EarthBulwark && this.list.some(function (s) { return s.type === "bulwark"; }) ? new NS.EarthBulwark({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low,
       nodes: o.resourceNodes || [], drops: o.resourceDrops || [], onCollect: o.onCollect, groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null),
       target: function () { var P0 = self0.player.controller.pos; return { x: P0.x, y: P0.y + 0.6, z: P0.z }; } }) : null;
@@ -209,15 +211,24 @@
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
-    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse";     // 原地部署、搬運：不鎖定敵人目標
+    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark";     // 原地部署、搬運：不鎖定敵人目標
     if (sk.type === "aoe") { if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
     else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
-    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse") this.o.dom.style.cursor = "crosshair";
+    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark") this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
+    if (sk.type === "bulwark") {                               // 厚土庇護壁：瞬發，治癒魔法施放到一半時升起岩壁
+      var spb = sk.anim.speed || 1;
+      this.state = S.CASTING; this.t = 0; this.orb = null;
+      this.castDur = (sk.anim.dur || 2) / spb; this.impactAt = this.castDur * sk.anim.releaseAt; this.deployed = false;
+      this.anim(sk.anim.cast, true, spb).then(function (c) { if (self.sk === sk && c && self.state !== S.IDLE) { self.clipName = c.name; self.castDur = c.duration / spb; if (!self.deployed) self.impactAt = self.castDur * sk.anim.releaseAt; } });
+      this.cdEnd[sk.id] = now() + sk.cooldown;
+      this.bar.style.display = "none"; this.say(sk, sk.label, "ok"); this.note("CASTING bulwark");
+      return true;
+    }
     if (sk.type === "pulse") {                                 // 大地脈衝：瞬發，擊掌的瞬間向四周發出震地波
       var spp = sk.anim.speed || 1;
       this.state = S.CASTING; this.t = 0; this.orb = null;
@@ -484,9 +495,11 @@
     if (this.lift) this.updateLift(dt);
     if (this.ward) this.updateStatus(dt);
     if (this.pulse) this.pulse.update(dt);
+    if (this.bulwark) this.updateBulwark(dt);
     if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
     else if (sk && sk.type === "ward") this.updateWard(dt);
     else if (sk && sk.type === "pulse") this.updatePulse(dt);
+    else if (sk && sk.type === "bulwark") this.updateBulwarkCast(dt);
     else if (sk && sk.type === "terrain") this.updateTerrain(dt);
     else if (sk && sk.type === "aoe") this.updateAoe(dt);
     // 蓄力
@@ -579,6 +592,29 @@
       this.t += dt;
       if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish();
     }
+  };
+  /* ---------- 庇護岩壁（地元素特殊技能 5「厚土庇護壁」）---------- */
+  P.updateBulwarkCast = function (dt) {
+    var sk = this.sk, C = this.player.controller;
+    this.t += dt;
+    if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) {
+      this.deployed = true; this.wrapBulwark();
+      var b = sk.bulwark;
+      this.bulwark.deploy({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, C.yaw, { radius: b.radius, span: b.span, height: b.height, thick: b.thick, duration: b.duration, healRadius: b.healRadius });
+      this.state = S.RECOVERY; this.note("BULWARK deploy");
+    } else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
+  };
+  /** 岩壁是實體：把它加進角色的地面高度與碰撞（第一次升起時才包一層，之後頁面的地形照常運作） */
+  P.wrapBulwark = function () {
+    var C = this.player.controller, bw = this.bulwark; if (C._bwWrap) return; C._bwWrap = true;
+    var g0 = C.groundAt, c0 = C.collider;
+    C.groundAt = function (x, z, y) { var g = g0 ? g0.call(C, x, z, y) : 0; return bw.groundAt(x, z, y == null ? C.pos.y : y, g); };
+    C.collider = function (P2, v, r, c) { if (c0) c0.call(C, P2, v, r, c); bw.collide(P2, v, r); };
+  };
+  P.updateBulwark = function (dt) {
+    var C = this.player.controller, self = this, sk = this.list.filter(function (s) { return s.type === "bulwark"; })[0];
+    var members = [{ id: "me", pos: C.pos }].concat(this.o.allies ? this.o.allies() : []);
+    this.bulwark.update(dt, members, function (mb) { if (self.o.heal) self.o.heal(mb, (sk && sk.bulwark.healPct || 5) / 100); });
   };
   /* ---------- 震地脈衝（地元素特殊技能 4「大地脈衝」）---------- */
   P.updatePulse = function (dt) {
