@@ -92,7 +92,7 @@
           ".mfc-book{position:absolute;left:50%;top:50%;width:calc(var(--mfc-btn) * var(--mfc-kb,1) * .78);height:calc(var(--mfc-btn) * var(--mfc-kb,1) * .78);margin:0;padding:0;border-radius:50%;" +
           "transform:translate(-50%,-50%) translate(var(--bx,0px),var(--by,0px));border:1.5px solid rgba(255,255,255,.75);background:rgba(30,46,62,.55);color:#fff;font:700 12px/1 system-ui,sans-serif;" +
           "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 3px 10px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto;touch-action:manipulation;opacity:var(--mfc-op,1)}" +
-          ".mfc-book i{font-style:normal;font-size:16px;line-height:1}.mfc-book[hidden]{display:none}" +
+          ".mfc-book i{font-style:normal;font-size:16px;line-height:1}.mfc-book[hidden],.mfc-topbook[hidden]{display:none!important}" +
           ".mfc-bkmenu{position:fixed;z-index:75;min-width:150px;padding:6px;border-radius:14px;background:rgba(14,30,52,.94);border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 26px rgba(0,0,0,.35);font-family:'Noto Sans TC',system-ui,sans-serif}" +
           ".mfc-bkmenu[hidden]{display:none}.mfc-bkmenu b{display:block;color:#fff2cf;font-size:13px;padding:4px 8px 6px}" +
           ".mfc-bkmenu button{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:#fff;font:600 14px/1.2 inherit;font-family:inherit;text-align:left}" +
@@ -101,18 +101,33 @@
         bk = w.document.createElement("button"); bk.type = "button"; bk.className = "mfc-book"; bk.setAttribute("data-mfc-pass", ""); bk.setAttribute("aria-label", "切換技能書");
         input.actions.el.appendChild(bk);
         bkMenu = w.document.createElement("div"); bkMenu.className = "mfc-bkmenu"; bkMenu.hidden = true; bkMenu.setAttribute("data-mfc-pass", ""); w.document.body.appendChild(bkMenu);
-        bk.addEventListener("click", function (e) { e.stopPropagation(); bkMenu.hidden ? openMenu() : (bkMenu.hidden = true); });
+        bk.addEventListener("click", function (e) { e.stopPropagation(); bkMenu.hidden ? openMenu(bk, false) : (bkMenu.hidden = true); });
         bkMenu.addEventListener("click", function (e) {
           var b = e.target.closest("button[data-book]"); if (!b) return;
           bkMenu.hidden = true; NS.SkillBook.set(+b.dataset.book);
           if (o.toast) o.toast("技能書：" + b.dataset.book + "．" + NS.SkillBook.name(+b.dataset.book));
         });
-        w.document.addEventListener("pointerdown", function (e) { if (!bkMenu.hidden && !bkMenu.contains(e.target) && e.target !== bk && !bk.contains(e.target)) bkMenu.hidden = true; }, true);
+        w.document.addEventListener("pointerdown", function (e) { if (!bkMenu.hidden && !bkMenu.contains(e.target) && !bk.contains(e.target) && !(tb && tb.contains(e.target))) bkMenu.hidden = true; }, true);
         w.addEventListener("resize", function () { if (!bq) bq = w.requestAnimationFrame(function () { bq = 0; placeBook(); }); });
       }
       bk.hidden = !on; if (!on) bkMenu.hidden = true;
       var n = NS.SkillBook.get(); bk.innerHTML = "<i>📖</i>" + n;
       placeBook();
+      topBook(on, n);
+    }
+    // 電腦模式：右上「⚙️ 設定」左邊的技能書按鈕（遊戲中快速切換）
+    var tb = null;
+    function topBook(on, n) {
+      if (!tb) {
+        var anchor = w.document.getElementById("hud-menu-btn") || w.document.getElementById("wMenuBtn"); if (!anchor) return;
+        tb = w.document.createElement("button"); tb.type = "button"; tb.className = anchor.className + " mfc-topbook";
+        tb.setAttribute("data-mfc-pass", ""); tb.setAttribute("aria-label", "切換技能書"); tb.style.marginRight = "8px";
+        anchor.parentNode.insertBefore(tb, anchor);
+        tb.addEventListener("click", function (e) { e.stopPropagation(); bkMenu.hidden ? openMenu(tb, true) : (bkMenu.hidden = true); });
+      }
+      tb.hidden = !on || input.touchUI;
+      tb.textContent = "📖 " + n + "．" + NS.SkillBook.name(n);
+      tb.title = "技能書（點一下切換）";
     }
     function placeBook() {   // 放在技能圈最上方的再上面一點（跳躍鈕正上方）
       if (!bk || bk.hidden) return;
@@ -121,13 +136,13 @@
         bk.style.setProperty("--by", (-(R + s * 0.95)).toFixed(0) + "px"); bk.style.setProperty("--bx", "0px");
       }, 0);
     }
-    function openMenu() {
+    function openMenu(anchor, below) {   // below：電腦版上方按鈕，選單往下開
       var n = NS.SkillBook.get(), names = BD().names || [];
       bkMenu.innerHTML = "<b>切換技能書</b>" + [1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<button type="button" data-book="' + i + '"' + (i === n ? ' class="on"' : "") + "><span>" + i + "</span>" + (names[i - 1] || "第 " + i + " 本") + "</button>"; }).join("");
       bkMenu.hidden = false;
-      var r = bk.getBoundingClientRect(), mw = bkMenu.offsetWidth, mh = bkMenu.offsetHeight;
+      var r = (anchor || bk).getBoundingClientRect(), mw = bkMenu.offsetWidth, mh = bkMenu.offsetHeight;
       bkMenu.style.left = Math.max(8, Math.min(w.innerWidth - mw - 8, r.right - mw)) + "px";
-      bkMenu.style.top = Math.max(8, Math.min(w.innerHeight - mh - 8, r.top - mh - 8)) + "px";
+      bkMenu.style.top = Math.max(8, Math.min(w.innerHeight - mh - 8, below ? r.bottom + 8 : r.top - mh - 8)) + "px";
     }
     NS.SkillBook.on(function () { changed(); });
     function place(id, pos, label) {   // 1 號（跳躍左邊）、3 號（跳躍上方）在內圈；4～8 號在外圈（佔用該位置的技能格）
