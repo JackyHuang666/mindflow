@@ -30,6 +30,11 @@
         // 技能 1「能量球」（id 沿用 fire_charge_ball，已儲存的按鍵與位置設定不受影響）
         // 特效依施放者元素：火元素導師＝火球（下面 vfx）；地、水、風、光＝同樣的能量球換成法杖水晶的顏色（variants）
         id: "fire_charge_ball", element: "fire", type: "charge", ready: true,
+        tree: {                                                   // 技能樹說明（簡短）
+          brief: "發射會追蹤目標的能量球，蓄力越久越強。",
+          rows: [["傷害", "10～30"], ["距離", "14 m，爆炸半徑 0.6～1.3 m"]],
+          pc: "按住 F 蓄力，放開發射", mobile: "按住 1 蓄力，放開發射"
+        },
         label: "能量球", short: "能量球", icon: "🔮", key: "KeyF", pos: 1,   // pos：技能欄位位置編號
         anim: { charge: "castSpell2H", cast: "magicAttack1", releaseAt: 0.42, speed: 1 },
         charge: { min: 0.2, full: 1.4, autoRelease: 4 },          // 秒：短於 min＝點擊施展（最小火球）；full＝蓄滿；按住超過 autoRelease 自動發射
@@ -70,6 +75,12 @@
         // 技能 3「範圍魔法」：五元素導師各自的範圍攻擊（特效在 character/js/ElementalAoEManager.js）
         // 按住＝瞄準（地上出現範圍圈；手機拖曳移動範圍、電腦跟著滑鼠，不鎖定目標；範圍內的目標腳下出現紅圈），放開＝施放；動作播到 releaseAt 那一刻爆發並結算傷害
         id: "aoe_area_magic", type: "aoe", ready: true,
+        treeNo: 2,                                                // 技能樹「基礎技能」顯示的編號（技能鈕位置是 3）
+        tree: {
+          brief: "在選定範圍降下元素魔法，範圍內的目標都會受傷。",
+          rows: [["傷害", "25"], ["範圍", "半徑 5 m，最遠 10 m"]],
+          pc: "按住 G 用滑鼠選範圍，放開施放", mobile: "按住 3 拖曳選範圍，放開施放"
+        },
         label: "範圍魔法", short: "範圍魔法", icon: "💥", key: "KeyG", pos: 3,
         anim: { cast: "areaAttack1", releaseAt: 0.5, speed: 1.4, dur: 3 },   // 動作庫「範圍魔法 1」（原長約 3 秒，1.4 倍速 → 出手約 1.06 秒，整段特效約 2.5 秒）
         charge: { autoRelease: 5 },                              // 按住瞄準超過 5 秒自動施放
@@ -83,6 +94,12 @@
       {
         // 地元素特殊技能 1（技能欄位 4）：技能欄位 4～8＝元素導師特殊技能 1～5
         id: "earth_terra_blueprint", element: "earth", only: "earth", type: "terrain", special: 1, ready: true,
+        tree: {
+          brief: "改變 1m×1m 的地形：整平、隆起或凹陷，可以一路疊高做成樓梯。",
+          rows: [["距離", "5 m"], ["高度", "每格 0.25 m，不限高低"], ["限制", "角色腳下不能施放；3D 學院 1 分鐘後恢復"]],
+          pc: "按 1 進入，滑鼠選位置；按住左鍵上下拖調高度，放開施放；右鍵取消",
+          mobile: "按住 4 拖曳選位置，放開；再按住 4 上下拖調高度，放開施放"
+        },
         label: "大地藍圖", short: "大地藍圖", icon: "🟩", key: "Digit1", pos: 4,
         anim: { cast: "magicAttack2", releaseAt: 0.42, speed: 1.2, dur: 1.6 },   // 動作庫「單手魔法攻擊 2」
         charge: { autoRelease: 6 },                               // 按住瞄準超過 6 秒自動施放
@@ -94,6 +111,12 @@
       {
         // 地元素特殊技能 2（技能欄位 5）
         id: "earth_boulder_carry", element: "earth", only: "earth", type: "lift", special: 2, ready: true,
+        tree: {
+          brief: "隔空舉起巨石、機關方塊或資源箱，帶著移動，再投擲到機關壓板。",
+          rows: [["距離", "10 m"]],
+          pc: "按住 2 用滑鼠選物體，放開舉起；左鍵投擲，右鍵放下",
+          mobile: "按住 5 拖曳選物體，放開舉起；再按住 5 拖曳選落點，放開投擲"
+        },
         label: "巨岩搬運", short: "巨岩搬運", icon: "🪨", key: "Digit2", pos: 5,
         anim: { hold: "castSpell2H" },                             // 動作庫「雙手施咒」：舉起時做一次（移動中＝上半身），之後不再重複
         cooldown: 8,                                              // 投擲後開始冷卻
