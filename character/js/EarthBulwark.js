@@ -1,7 +1,7 @@
 /*!
  * EarthBulwark — 地元素特殊技能 5「厚土庇護壁」
  *
- *   實體屏障：角色面前 2 m 升起一道弧形六邊形晶體岩壁（弧長約 150°、厚 0.5 m、高 1.2 m），持續 duration 秒後沉回地面
+ *   實體屏障：角色周圍 2 m 升起一圈六邊形晶體岩壁（span 360＝整圈；也可設成弧形）、厚 0.5 m、高 1.2 m，持續 duration 秒後沉回地面
  *     ・角色撞得到、站得上去（臨時墊腳台；1.2 m 也能用攀爬上去），怪獸走不過去
  *     ・blocks(a, b)：線段 a→b 是否被岩壁擋住（敵方投射物、穿牆攻擊用）；solidAt(x, y, z)：這點是否在岩壁裡
  *     ・hit(pos)：岩壁受擊——六邊形網格泛起岩石褐色漣漪並釋放治癒光波
@@ -36,9 +36,17 @@
     // 平面 (sx, sy)＝(x, z)：角度 a 從正前方（+Z）量起
     function pt(r, a) { return [Math.sin(a) * r, Math.cos(a) * r]; }
     var n = 28, i, p;
+    if (span >= Math.PI * 2 - 1e-3) {                              // 整圈：外圓＋內圓挖洞
+      n = 64; p = pt(ro, 0); s.moveTo(p[0], p[1]);
+      for (i = 1; i < n; i++) { p = pt(ro, Math.PI * 2 * i / n); s.lineTo(p[0], p[1]); }
+      var hole = new THREE.Path(); p = pt(ri, 0); hole.moveTo(p[0], p[1]);
+      for (i = n - 1; i > 0; i--) { p = pt(ri, Math.PI * 2 * i / n); hole.lineTo(p[0], p[1]); }
+      s.holes.push(hole);
+    } else {
     p = pt(ro, a0); s.moveTo(p[0], p[1]);
     for (i = 1; i <= n; i++) { p = pt(ro, a0 + (a1 - a0) * i / n); s.lineTo(p[0], p[1]); }
     for (i = n; i >= 0; i--) { p = pt(ri, a0 + (a1 - a0) * i / n); s.lineTo(p[0], p[1]); }
+    }
     var g = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false, curveSegments: 1 });
     g.rotateX(Math.PI / 2);          // 擠出方向 +Z → −Y；shape 的 y → z
     g.translate(0, H, 0);            // 底部在 y=0
@@ -148,7 +156,7 @@
     if (!this.solid() || P2.y >= this.top() - STEP || !this.inWall(P2.x, P2.z, r)) return;
     var dx = P2.x - this.c.x, dz = P2.z - this.c.z, d = Math.hypot(dx, dz) || 1e-6, R = this.p.radius, half = this.p.thick / 2 + r;
     var a = Math.atan2(dx, dz) - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
-    var radial = half - Math.abs(d - R), side = (this.span / 2 - Math.abs(a)) * d + r;   // 往內外推的距離、往兩端推的距離
+    var radial = half - Math.abs(d - R), side = this.full() ? Infinity : (this.span / 2 - Math.abs(a)) * d + r;   // 整圈沒有兩端   // 往內外推的距離、往兩端推的距離
     var nx, nz;
     if (side < radial) {                                         // 在岩壁兩端：沿弧往外推
       var s = a > 0 ? 1 : -1, ta = this.yaw + a; nx = Math.cos(ta) * s; nz = -Math.sin(ta) * s;
@@ -159,7 +167,15 @@
     }
     var vn = v.x * nx + v.z * nz; if (vn < 0) { v.x -= vn * nx; v.z -= vn * nz; }
   };
+  P.full = function () { return this.span >= Math.PI * 2 - 1e-3; };
+  /** 怪獸：整圈時一律推到牆外（圈內不會有怪獸） */
   P.pushOut = function (m, r) {
+    if (this.full()) {
+      if (!this.solid()) return;
+      var dx = m.x - this.c.x, dz = m.z - this.c.z, d = Math.hypot(dx, dz), lim = this.p.radius + this.p.thick / 2 + (r || 0.35);
+      if (d < lim) { if (d < 1e-6) { dx = 1; dz = 0; d = 1; } m.x = this.c.x + dx / d * lim; m.z = this.c.z + dz / d * lim; }
+      return;
+    }
     var y = m.y != null ? m.y : this.c.y, v = { x: 0, z: 0 }, p = { x: m.x, y: y, z: m.z };
     this.collide(p, v, r || 0.35); m.x = p.x; m.z = p.z;
   };
@@ -171,6 +187,19 @@
       if (this.inWall(x, z, 0.05)) return { x: x, y: this.c.y + this.p.height * 0.55, z: z };
     }
     return null;
+  };
+  /** 怪獸 m 的攻擊是否被擋：整圈時，怪獸在圈外、玩家在圈內或站在牆上就一律擋下；弧形時看攻擊線有沒有穿過岩壁 */
+  P.blockAttack = function (m, target) {
+    if (!this.solid()) return null;
+    if (this.full()) {
+      var R = this.p.radius, dm = Math.hypot(m.x - this.c.x, m.z - this.c.z), dp = Math.hypot(target.x - this.c.x, target.z - this.c.z);
+      if (dm > R && dp <= R + this.p.thick / 2 + 0.05) {
+        var dx = m.x - this.c.x, dz = m.z - this.c.z;
+        return { x: this.c.x + dx / dm * R, y: this.c.y + this.p.height * 0.55, z: this.c.z + dz / dm * R };
+      }
+      return null;
+    }
+    return this.blocks({ x: m.x, z: m.z }, target);
   };
   /** 岩壁受擊：褐色漣漪＋治癒光波 */
   P.hit = function (pos) {

@@ -158,13 +158,13 @@
         label: "厚土庇護壁", short: "庇護壁", icon: "🛡️", key: "KeyR", pos: 8,
         anim: { cast: "magicHeal", releaseAt: 0.4, speed: 1.2, dur: 2.4, recover: 0.4 },   // 動作庫「治癒魔法」
         cooldown: 30,
-        bulwark: { radius: 2, span: 150, height: 1.2, thick: 0.5, duration: 7, healRadius: 3, healPct: 5 },
+        bulwark: { radius: 2, span: 360, height: 1.2, thick: 0.5, duration: 7, healRadius: 3, healPct: 5 },
         tree: {
-          brief: "在面前升起弧形晶體岩壁，擋住敵方攻擊、可當墊腳台；身邊形成庇護區持續補血。",
-          rows: [["岩壁", "面前 2 m，高 1.2 m"], ["持續", "7 秒"], ["補血", "半徑 3 m 內，每秒回復最大生命 5%"]],
+          brief: "在身邊升起一圈晶體岩壁，圈內不受怪獸攻擊、牆可當墊腳台；並形成庇護區持續補血。",
+          rows: [["岩壁", "周圍 2 m 一整圈，高 1.2 m"], ["持續", "7 秒"], ["補血", "半徑 3 m 內，每秒回復最大生命 5%"], ["限制", "2 m 內有怪獸時不能施放"]],
           pc: "按 R 施放", mobile: "點 8 施放"
         },
-        desc: "範圍釋放、持續 7 秒：角色面前 2 公尺升起晶體岩壁，阻擋敵方攻擊並可作為墊腳台；施放點半徑 3 公尺內為庇護區，每秒回復最大生命值 5%。"
+        desc: "範圍釋放、持續 7 秒：角色周圍 2 公尺升起一圈晶體岩壁，圈內不受怪獸攻擊，牆可作為墊腳台；2 公尺內有怪獸時不能施放；施放點半徑 3 公尺內為庇護區，每秒回復最大生命值 5%。"
       },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },

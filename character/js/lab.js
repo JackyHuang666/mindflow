@@ -599,6 +599,7 @@
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
     THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
     ground: ground, onAvail: function () { placeSpecial(); },
+    monsters: function () { return mons ? mons.targets() : []; },   // 厚土庇護壁：附近有怪獸不能施放
     heal: function (mb, frac) {                               // 厚土庇護壁：每秒回復最大生命的 frac（生命值在 MonsterSystem）
       if (mb.id !== "me" || !mons || mons.dead) return;
       var a = Math.min(mons.hpMax - mons.hp, Math.round(mons.hpMax * frac));
@@ -613,7 +614,7 @@
   /* ---- 測試怪獸（技能測試對象）：樹妖（血量 100、攻擊 10）、吸血鬼（血量 200、攻擊 20），3 m 內發現玩家會追過來攻擊 ---- */
   var mons = NS.MonsterSystem ? new NS.MonsterSystem({ THREE: THREE, scene: scene, player: player, base: "monsters/", root: stage,
     pushOut: function (m) { if (sks && sks.bulwark) sks.bulwark.pushOut(m, 0.4); },   // 厚土庇護壁：怪獸走不過去、隔著岩壁打不到
-    blockHit: function (m) { var bw = sks && sks.bulwark, C0 = player.controller, hp = bw && bw.blocks({ x: m.x, z: m.z }, C0.pos); if (!hp) return false; bw.hit(hp); popNum(new THREE.Vector3(hp.x, hp.y + 0.5, hp.z), "岩壁擋下", false, "heal"); return true; },
+    blockHit: function (m) { var bw = sks && sks.bulwark, C0 = player.controller, hp = bw && bw.blockAttack(m, C0.pos); if (!hp) return false; bw.hit(hp); popNum(new THREE.Vector3(hp.x, hp.y + 0.5, hp.z), "岩壁擋下", false, "heal"); return true; },
     obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx,
     groundAt: function (x, z) { return sks && sks.terrain ? sks.terrain.groundAt(x, z) : 0; } }) : null;
   if (mons) player.on("character", function () { mons.preload(); });   // 換角色：受擊動作重新轉換到新骨架

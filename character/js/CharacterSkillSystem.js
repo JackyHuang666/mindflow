@@ -201,6 +201,7 @@
     if (this.state !== S.IDLE) return "上一招還沒結束";
     var left = (this.cdEnd[sk.id] || 0) - now(); if (left > 0) return "冷卻中，還要 " + Math.ceil(left) + " 秒";
     if (it && (it.held || it.pending)) return "先放下手上的物品";
+    if (sk.type === "bulwark" && this.monsterNear(sk)) return sk.bulwark.radius + " 公尺內有怪獸，無法施放";   // 避免把自己和怪獸圍在一起
     var st = pl.sm && pl.sm.state; if (st === "JUMP") return "落地後才能施放"; if (st === "CLIMB") return "攀爬中不能施放"; if (st === "HURT") return "受擊中不能施放";   // 走、跑都可以施放（上半身施法、下半身繼續移動）
     return null;
   };
@@ -603,6 +604,12 @@
       this.bulwark.deploy({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, C.yaw, { radius: b.radius, span: b.span, height: b.height, thick: b.thick, duration: b.duration, healRadius: b.healRadius });
       this.state = S.RECOVERY; this.note("BULWARK deploy");
     } else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
+  };
+  /** 岩壁範圍內（含牆厚與怪獸身體）有沒有怪獸：o.monsters() 優先，沒有就用 o.targets()（排除稻草人） */
+  P.monsterNear = function (sk) {
+    var C = this.player.controller, b = sk.bulwark, lim = b.radius + b.thick / 2;
+    var ms = this.o.monsters ? this.o.monsters() : (this.o.targets ? this.o.targets() : []).filter(function (t) { return !/^dummy/.test(t.id || ""); });
+    return ms.some(function (m) { return !m.down && Math.hypot(m.x - C.pos.x, m.z - C.pos.z) < lim + (m.r || 0.4); });
   };
   /** 岩壁是實體：把它加進角色的地面高度與碰撞（第一次升起時才包一層，之後頁面的地形照常運作） */
   P.wrapBulwark = function () {
