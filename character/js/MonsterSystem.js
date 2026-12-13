@@ -198,7 +198,11 @@
     if (this.dead) return;
     var dmg = m.def.damage, st = this.o.player.status, C = this.o.player.controller, THREE = this.THREE;
     var guarded = !!(st && (st.shield > 0.5 || st.armor));               // 護盾保護中（或霸體）：不會被擊飛
-    if (st && st.shield > 0) { var a = Math.min(st.shield, dmg); st.shield -= a; dmg -= a; }   // 護盾先吸收
+    if (st && st.shield > 0) {                               // 護盾先吸收：以畫面上顯示的整數計算（護盾結束時逐漸衰減成小數，不能拿小數去扣）
+      var a = Math.min(Math.round(st.shield), dmg);
+      st.shield = Math.max(0, st.shield - a); if (st.shield < 0.5) st.shield = 0;
+      dmg -= a;
+    }
     var now = this.clock;                                    // 遊戲時間（和動作同一個時鐘）
     this.hits = this.hits.filter(function (t) { return now - t < 10; }); this.hits.push(now);   // 10 秒內被攻擊次數
     this.hp = Math.max(0, this.hp - dmg); this.drawHp(); this.hurtT = 1;
