@@ -1,0 +1,279 @@
+/*!
+ * MonsterSystem：練習場的測試怪獸（技能測試對象）
+ *
+ *   var ms = MFChar.MonsterSystem({ THREE, scene, player, base: "monsters/", defs: MFChar.MonsterSystem.DEFS,
+ *              groundAt(x,z), obstacles: inter.obstacles, popNum(pos, text, big, cls), toast(text), camera, dom });
+ *   ms.targets()          → 給 CharacterSkillSystem 的目標（{ x, z, y, r, h, hp, down, hit(dmg, pos, dir) }）
+ *   ms.update(dt)         → 每幀（AI、動畫、頭上血條）
+ *
+ * 行為：平時在出生點附近閒晃；玩家進入偵測範圍（3 m）→ 吼叫 → 追向玩家 → 進入攻擊距離就攻擊（傷害 10／20）；
+ *       被技能打到也會追過來；玩家跑遠（8 m）就回出生點並回滿血；血量歸零播死亡動作，5 秒後在出生點重生。
+ * 玩家：血量 100（畫面上方血條）；有護盾時先扣護盾；歸零時倒下，2 秒後在起點復活。
+ * 模型與動作：Mixamo .fbx（以 character/tools/monster_strip.py 去掉內嵌貼圖與動作檔裡的模型，貼圖另存 .jpg）。
+ */
+(function (w) {
+  "use strict";
+  var NS = w.MFChar = w.MFChar || {};
+
+  var DEFS = [
+    { id: "tree", name: "樹妖", hp: 100, damage: 10, detect: 3, lose: 8, reach: 1.1, height: 1.5, radius: 0.42,
+      home: [-3.6, 8.6], speed: 1.0, wander: 0.55,
+      model: "tree_model.fbx", clips: { move: "tree_walk.fbx", attack: "tree_attack.fbx", death: "tree_death.fbx" },
+      moveScale: 1, wanderScale: 0.7, hitAt: 0.5, attackSpeed: 1.1, tex: { map: "tree_color.jpg" } },
+    { id: "vampire", name: "吸血鬼", hp: 200, damage: 20, detect: 3, lose: 8, reach: 1.35, height: 1.7, radius: 0.38,
+      home: [2.6, 10.4], speed: 2.2, wander: 0.6,
+      model: "vampire_model.fbx", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx" },
+      moveScale: 1, wanderScale: 0.45, hitAt: 0.55, attackSpeed: 1.2,
+      tex: { map: "vampire_color.jpg", alpha: "vampire_alpha.jpg", emissive: "vampire_emit.jpg" } }
+  ];
+
+  var CSS = ".mfm-bar{position:absolute;left:0;top:0;z-index:19;pointer-events:none;transform-origin:50% 100%;text-align:center;font:700 12px/1.2 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);white-space:nowrap;will-change:transform}" +
+    ".mfm-bar i{display:block;width:64px;height:6px;margin:3px auto 0;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(255,255,255,.5)}.mfm-bar i b{display:block;height:100%;background:linear-gradient(90deg,#ff7a6b,#e8352b)}" +
+    ".mfm-bar.aggro span{color:#ffd36b}" +
+    ".mfm-php{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:rgba(40,16,16,.66);color:#fff;font:700 13px/1.2 system-ui,sans-serif;z-index:30;pointer-events:none}" +
+    ".mfm-php i{display:inline-block;width:110px;height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.mfm-php i b{display:block;height:100%;background:linear-gradient(90deg,#ffb0a0,#e8352b);transition:width .2s}" +
+    ".mfm-hurt{position:fixed;inset:0;pointer-events:none;z-index:18;opacity:0;box-shadow:inset 0 0 120px 30px rgba(220,30,20,.75)}" +
+    ".fx-num.hurt{color:#ffd0c8;-webkit-text-stroke:1px #8a0000}";
+
+  function MonsterSystem(o) {
+    if (!(this instanceof MonsterSystem)) return new MonsterSystem(o);
+    this.o = o; this.THREE = o.THREE; this.list = []; this.base = o.base || "monsters/";
+    var d = w.document;
+    if (!d.getElementById("mfm-css")) { var st = d.createElement("style"); st.id = "mfm-css"; st.textContent = CSS; d.head.appendChild(st); }
+    this.hp = this.hpMax = o.playerHp || 100; this.dead = 0;
+    this.php = d.createElement("div"); this.php.className = "mfm-php"; d.body.appendChild(this.php);
+    this.hurt = d.createElement("div"); this.hurt.className = "mfm-hurt"; d.body.appendChild(this.hurt); this.hurtT = 0;
+    this.drawHp();
+    var self = this;
+    (o.defs || DEFS).forEach(function (def) { self.spawn(def); });
+  }
+  var P = MonsterSystem.prototype;
+
+  P.drawHp = function () {
+    var k = Math.max(0, Math.round(this.hp));
+    this.php.innerHTML = "❤ 生命 " + k + " / " + this.hpMax + '<i><b style="width:' + Math.round(k / this.hpMax * 100) + '%"></b></i>';
+  };
+
+  P.spawn = function (def) {
+    var THREE = this.THREE, self = this, base = this.base;
+    var m = { def: def, id: "mon_" + def.id, name: def.name, x: def.home[0], z: def.home[1], y: 0, r: def.radius, h: def.height,
+      hp: def.hp, down: true, ready: false, state: "LOAD", yaw: Math.PI, t: 0, flash: 0, aggro: false, roared: 0, cd: 0, hitDone: false,
+      wx: def.home[0], wz: def.home[1], wait: 1 + Math.random() * 2, fade: 1 };
+    m.hit = function (dmg, pos, dir) { self.onHit(m, dmg, pos, dir); };
+    m.obstacle = { id: "mon_" + def.id, x: m.x, z: m.z, r: 0 };            // 玩家碰撞（死亡時 r=0）
+    if (this.o.obstacles) this.o.obstacles.push(m.obstacle);
+    m.bar = w.document.createElement("div"); m.bar.className = "mfm-bar"; m.bar.style.display = "none"; (this.o.root || w.document.body).appendChild(m.bar);
+    this.list.push(m);
+
+    var ML = NS.MixamoClip, tl = new THREE.TextureLoader();
+    function tex(f, srgb) { if (!f) return null; var t = tl.load(base + f); if (srgb) t.encoding = THREE.sRGBEncoding; return t; }
+    function clip(f) { return ML.load(THREE, base + f).then(function (r) { return self.cleanClip(r.clip); }); }
+    Promise.all([ML.load(THREE, base + def.model), clip(def.clips.move), clip(def.clips.attack), clip(def.clips.death)]).then(function (r) {
+      var g = r[0].root, map = tex(def.tex.map, true), alpha = tex(def.tex.alpha), emi = tex(def.tex.emissive, true);
+      g.traverse(function (c) {
+        if (!c.isMesh) return;
+        c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false;
+        var mats = (Array.isArray(c.material) ? c.material : [c.material]).map(function (old) {
+          var cut = alpha && /transparent/i.test(old.name || "");
+          var mt = new THREE.MeshStandardMaterial({ map: map, roughness: 0.85, metalness: 0, skinning: !!c.isSkinnedMesh,
+            alphaMap: cut ? alpha : null, alphaTest: cut ? 0.5 : 0, side: cut ? THREE.DoubleSide : THREE.FrontSide,
+            emissive: emi ? new THREE.Color(1, 1, 1) : new THREE.Color(0, 0, 0), emissiveMap: emi });
+          mt.name = old.name; old.dispose(); return mt;
+        });
+        c.material = Array.isArray(c.material) ? mats : mats[0];
+      });
+      m.mixer = new THREE.AnimationMixer(g);
+      m.act = {
+        idle: m.mixer.clipAction(self.cleanClip(r[0].clip)), move: m.mixer.clipAction(r[1]),
+        attack: m.mixer.clipAction(r[2]), death: m.mixer.clipAction(r[3])
+      };
+      // 依「站立姿勢實際蒙皮後的頂點」量身高與腳底（綁定姿勢的外框不可靠），縮放到設定的身高
+      m.act.idle.play(); m.mixer.update(0); g.updateMatrixWorld(true);
+      var box = new THREE.Box3(), vv = new THREE.Vector3();
+      g.traverse(function (c) {
+        if (!c.isSkinnedMesh) return;
+        var pa = c.geometry.attributes.position, step = Math.max(1, Math.floor(pa.count / 1500));
+        for (var i = 0; i < pa.count; i += step) { vv.fromBufferAttribute(pa, i); c.boneTransform(i, vv); vv.applyMatrix4(c.matrixWorld); box.expandByPoint(vv); }
+      });
+      if (box.isEmpty()) box.setFromObject(g);
+      m.act.idle.stop();
+      var k = def.height / Math.max(0.01, box.max.y - box.min.y);
+      var wrap = new THREE.Group(); g.scale.multiplyScalar(k); g.position.set(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
+      wrap.add(g); self.o.scene.add(wrap);
+      m.obj = wrap; m.mats = [];
+      g.traverse(function (c) { if (c.isMesh) m.mats = m.mats.concat(c.material); });
+      ["idle", "attack", "death"].forEach(function (k) { var a = m.act[k]; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; });
+      m.ready = true; self.reset(m);
+    }).catch(function (e) { console.error(e); if (self.o.toast) self.o.toast(def.name + " 載入失敗：" + (e && e.message || e)); });
+  };
+
+  /** 去掉根骨骼（Hips）的水平位移：怪獸的移動由程式控制 */
+  P.cleanClip = function (clip) {
+    if (clip.__mfm) return clip;
+    clip.tracks.forEach(function (t) {
+      if (!/hips\.position$/i.test(t.name)) return;
+      var v = t.values, x0 = v[0], z0 = v[2];
+      for (var i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; }
+    });
+    clip.__mfm = true; return clip;
+  };
+
+  P.play = function (m, k, speed, fade) {
+    var a = m.act[k]; if (!a) return;
+    if (m.cur === k && k !== "attack" && k !== "idle") { a.timeScale = speed; return; }
+    var prev = m.cur && m.act[m.cur];
+    a.reset(); a.timeScale = speed; a.enabled = true; a.setEffectiveWeight(1); a.play();
+    if (prev && prev !== a) prev.crossFadeTo(a, fade == null ? 0.2 : fade, false);
+    m.cur = k;
+  };
+  P.pose = function (m) {                                    // 站立待機：吼叫動作的第一格停住
+    var a = m.act.idle;
+    if (m.cur !== "pose") { var prev = m.cur && m.act[m.cur]; a.reset(); a.play(); a.paused = true; a.time = 0; if (prev && prev !== a) prev.crossFadeTo(a, 0.25, false); m.cur = "pose"; }
+  };
+
+  P.reset = function (m) {
+    m.x = m.wx = m.def.home[0]; m.z = m.wz = m.def.home[1]; m.hp = m.def.hp; m.down = false; m.aggro = false; m.state = "IDLE";
+    m.yaw = Math.PI; m.wait = 1 + Math.random() * 2; m.fade = 1; m.cd = 0;
+    m.obstacle.r = m.r * 0.85;
+    this.pose(m);
+  };
+
+  P.onHit = function (m, dmg, pos, dir) {
+    if (m.down || !m.ready) return;
+    m.hp = Math.max(0, m.hp - dmg); m.flash = 1;
+    var THREE = this.THREE;
+    if (this.o.popNum) this.o.popNum(new THREE.Vector3(m.x, m.y + m.h + 0.35, m.z), "-" + dmg, m.hp <= 0);
+    if (m.hp <= 0) { this.die(m); return; }
+    if (!m.aggro && !this.dead) this.startChase(m, true);  // 被打到：轉身追過來
+  };
+  P.die = function (m) {
+    m.down = true; m.state = "DEAD"; m.t = 0; m.aggro = false; m.obstacle.r = 0;
+    this.play(m, "death", 1, 0.15);
+  };
+  P.startChase = function (m, roar) {
+    m.aggro = true;
+    var now = performance.now() / 1000;
+    if (roar && now - m.roared > 8) { m.roared = now; m.state = "ROAR"; m.t = 0; this.faceTo(m, this.o.player.controller.pos, 99); this.play(m, "idle", 1.6, 0.15); }
+    else { m.state = "CHASE"; }
+  };
+  P.faceTo = function (m, p, rate, dt) {
+    var want = Math.atan2(p.x - m.x, p.z - m.z), df = Math.atan2(Math.sin(want - m.yaw), Math.cos(want - m.yaw));
+    var mx = rate * (dt || 1); m.yaw += Math.max(-mx, Math.min(mx, df));
+    return Math.abs(df);
+  };
+  P.stepTo = function (m, x, z, speed, dt, stop) {
+    var dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz);
+    if (d <= (stop || 0.05)) return d;
+    var s = Math.min(speed * dt, d - (stop || 0));
+    m.x += dx / d * s; m.z += dz / d * s;
+    var R = 13.2, rr = Math.hypot(m.x, m.z); if (rr > R) { m.x *= R / rr; m.z *= R / rr; }
+    return d;
+  };
+
+  P.hurtPlayer = function (m) {
+    if (this.dead) return;
+    var dmg = m.def.damage, st = this.o.player.status, C = this.o.player.controller, THREE = this.THREE;
+    if (st && st.shield > 0) { var a = Math.min(st.shield, dmg); st.shield -= a; dmg -= a; }   // 護盾先吸收
+    this.hp = Math.max(0, this.hp - dmg); this.drawHp(); this.hurtT = 1;
+    if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), dmg > 0 ? "-" + dmg : "護盾抵擋", false, "hurt");
+    if (this.hp <= 0) {
+      this.dead = 2;                                         // 2 秒後在起點復活
+      if (this.o.toast) this.o.toast("你被" + m.name + "擊倒了！2 秒後在起點復活");
+      this.list.forEach(function (k) { if (!k.down) { k.aggro = false; k.state = "RETURN"; } });
+    }
+  };
+
+  P.update = function (dt) {
+    var self = this, C = this.o.player.controller, THREE = this.THREE;
+    if (this.dead) {
+      this.dead = Math.max(0, this.dead - dt);
+      if (!this.dead) { C.pos.set(0, 0, 1.5); if (C.vel) { C.vel.x = C.vel.y = C.vel.z = 0; } this.hp = this.hpMax; this.drawHp(); if (this.o.toast) this.o.toast("已復活"); }
+    }
+    if (this.hurtT > 0) { this.hurtT = Math.max(0, this.hurtT - dt * 2.2); this.hurt.style.opacity = this.hurtT.toFixed(2); }
+    var cam = this.o.camera, cv = this.o.dom, W = cv ? cv.clientWidth : 0, H = cv ? cv.clientHeight : 0, v = new THREE.Vector3();
+    this.list.forEach(function (m) {
+      if (!m.ready) return;
+      var def = m.def, dp = Math.hypot(C.pos.x - m.x, C.pos.z - m.z), alive = !self.dead;
+      m.t += dt; m.cd = Math.max(0, m.cd - dt);
+      switch (m.state) {
+        case "IDLE":                                         // 出生點附近閒晃
+          if (alive && dp <= def.detect) { self.startChase(m, true); break; }
+          if (m.wait > 0) { m.wait -= dt; self.pose(m); break; }
+          self.play(m, "move", def.wanderScale);
+          self.faceTo(m, { x: m.wx, z: m.wz }, 4, dt);
+          if (self.stepTo(m, m.wx, m.wz, def.wander, dt) <= 0.1) {
+            var a = Math.random() * Math.PI * 2, rr = 0.6 + Math.random() * 1.4;
+            m.wx = def.home[0] + Math.cos(a) * rr; m.wz = def.home[1] + Math.sin(a) * rr; m.wait = 1.5 + Math.random() * 2.5;
+          }
+          break;
+        case "ROAR":                                         // 吼叫（發現玩家）
+          self.faceTo(m, C.pos, 8, dt);
+          if (m.t > m.act.idle.getClip().duration / 1.6 - 0.1) m.state = "CHASE";
+          break;
+        case "CHASE":
+          if (!alive || dp > def.lose) { m.aggro = false; m.state = "RETURN"; break; }
+          self.faceTo(m, C.pos, 7, dt);
+          if (dp <= def.reach) { if (m.cd <= 0) { m.state = "ATTACK"; m.t = 0; m.hitDone = false; self.play(m, "attack", def.attackSpeed, 0.12); } else self.pose(m); break; }
+          self.play(m, "move", def.moveScale);
+          self.stepTo(m, C.pos.x, C.pos.z, def.speed, dt, def.reach * 0.85);
+          break;
+        case "ATTACK":
+          self.faceTo(m, C.pos, 5, dt);
+          var dur = m.act.attack.getClip().duration / def.attackSpeed;
+          if (!m.hitDone && m.t >= dur * def.hitAt) {
+            m.hitDone = true;
+            var ang = Math.abs(Math.atan2(Math.sin(Math.atan2(C.pos.x - m.x, C.pos.z - m.z) - m.yaw), Math.cos(Math.atan2(C.pos.x - m.x, C.pos.z - m.z) - m.yaw)));
+            if (alive && dp <= def.reach + 0.45 && ang < 1.2 && Math.abs(C.pos.y - m.y) < 1.2) self.hurtPlayer(m);
+          }
+          if (m.t >= dur) { m.cd = 0.7; m.state = alive ? "CHASE" : "RETURN"; self.pose(m); }
+          break;
+        case "RETURN":                                       // 回出生點，回滿血
+          self.play(m, "move", def.wanderScale);
+          self.faceTo(m, { x: def.home[0], z: def.home[1] }, 4, dt);
+          if (alive && dp <= def.detect) { self.startChase(m, false); break; }
+          if (self.stepTo(m, def.home[0], def.home[1], def.wander * 1.6, dt) <= 0.15) { m.state = "IDLE"; m.wait = 1; m.hp = def.hp; }
+          break;
+        case "DEAD":
+          if (m.t > 4) m.fade = Math.min(1, (m.t - 4) / 1);
+          if (m.t > 5) self.reset(m);
+          break;
+      }
+      // 不和其他怪獸重疊
+      self.list.forEach(function (k) {
+        if (k === m || k.down || m.down) return;
+        var dx = m.x - k.x, dz = m.z - k.z, dd = Math.hypot(dx, dz), mn = m.r + k.r;
+        if (dd > 0.001 && dd < mn) { m.x += dx / dd * (mn - dd) * 0.5; m.z += dz / dd * (mn - dd) * 0.5; }
+      });
+      if (m.state !== "DEAD" && m.fade > 0) m.fade = Math.max(0, m.fade - dt * 2);   // 重生淡入
+      m.y = self.o.groundAt ? self.o.groundAt(m.x, m.z) : 0;
+      m.obj.position.set(m.x, m.y, m.z); m.obj.rotation.y = m.yaw;
+      m.obstacle.x = m.x; m.obstacle.z = m.z;
+      var op = 1 - m.fade;
+      m.obj.visible = op > 0.02;
+      if (m.flash > 0 || m._op !== op) {
+        m.flash = Math.max(0, m.flash - dt * 4);
+        var f = m.flash;
+        m.mats.forEach(function (mt) { mt.color.setRGB(1 + f * 1.6, 1 + f * 0.5, 1 + f * 0.3); mt.transparent = op < 1; mt.opacity = op; });
+        m._op = op;
+      }
+      m.mixer.update(dt);
+      // 頭上名稱＋血條
+      if (cam && cv && !m.down) {
+        v.set(m.x, m.y + m.h + 0.15, m.z); v.project(cam);
+        var on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && dp < 16;
+        m.bar.style.display = on ? "" : "none";
+        if (on) {
+          var key = m.hp + ":" + (m.aggro ? 1 : 0);
+          if (m._bk !== key) { m._bk = key; m.bar.className = "mfm-bar" + (m.aggro ? " aggro" : ""); m.bar.innerHTML = "<span>" + m.name + "</span><i><b style=\"width:" + (m.hp / def.hp * 100).toFixed(1) + "%\"></b></i>"; }
+          m.bar.style.transform = "translate(" + ((v.x * 0.5 + 0.5) * W).toFixed(1) + "px," + ((-v.y * 0.5 + 0.5) * H).toFixed(1) + "px) translate(-50%,-100%)";
+        }
+      } else m.bar.style.display = "none";
+    });
+  };
+
+  P.targets = function () { return this.list.filter(function (m) { return m.ready; }); };
+  P.status = function () { return this.list.map(function (m) { return m.name + " " + m.state + " " + m.hp + "/" + m.def.hp; }).join("  ") + "  玩家 " + this.hp; };
+
+  MonsterSystem.DEFS = DEFS;
+  NS.MonsterSystem = MonsterSystem;
+})(window);

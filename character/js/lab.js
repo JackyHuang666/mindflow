@@ -505,8 +505,8 @@
     });
   })();
   var nums = [];
-  function popNum(pos, text, big) {
-    var e = d.createElement("div"); e.className = "fx-num" + (big ? " big" : ""); e.textContent = big ? text + "  擊倒！" : text; stage.appendChild(e);
+  function popNum(pos, text, big, cls) {
+    var e = d.createElement("div"); e.className = "fx-num" + (big ? " big" : "") + (cls ? " " + cls : ""); e.textContent = big ? text + "  擊倒！" : text; stage.appendChild(e);
     nums.push({ el: e, pos: pos.clone(), t: 0 });
   }
   (function () { var st = d.createElement("style"); st.textContent = ".fx-num{position:absolute;left:0;top:0;z-index:20;pointer-events:none;font:800 22px/1 system-ui,sans-serif;color:#fff3c4;-webkit-text-stroke:1px #a33a00;text-shadow:0 2px 6px rgba(120,30,0,.6);white-space:nowrap;will-change:transform,opacity}.fx-num.big{font-size:26px;color:#ffd36b}"; d.head.appendChild(st); })();
@@ -569,8 +569,12 @@
     ground: ground, onAvail: function () { placeSpecial(); },
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: hasSkills, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
-    targets: function () { return DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: 13.5
+    targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: 13.5
   }) : null;
+  /* ---- 測試怪獸（技能測試對象）：樹妖（血量 100、攻擊 10）、吸血鬼（血量 200、攻擊 20），3 m 內發現玩家會追過來攻擊 ---- */
+  var mons = NS.MonsterSystem ? new NS.MonsterSystem({ THREE: THREE, scene: scene, player: player, base: "monsters/", root: stage,
+    obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); },
+    groundAt: function (x, z) { return sks && sks.terrain ? sks.terrain.groundAt(x, z) : 0; } }) : null;
   /* ---- 攀爬練習區（預設技能：爬牆、爬下牆、爬梯子、爬繩）----
    *   左後方：1.5 m 石台（按跳躍爬上去；站在邊緣面向外按跳躍爬下來）
    *   左前方：1 m 深的坑（邊緣按跳躍爬下去；坑裡面向坑壁按跳躍爬上來）
@@ -632,6 +636,7 @@
     player.update(dt, cam.yaw, s);
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
+    if (mons) mons.update(dt);                                 // 測試怪獸（偵測、追擊、攻擊、血條）
 
     // 自動驗收偵測
     if (s.joystickActive && s.mag > 0.3) { CK.tick("mtJoy"); if (Math.abs(s.moveX) > 0.35 && Math.abs(s.moveY) > 0.35) CK.tick("mtDiag"); if (CK.flag.cancelled) CK.tick("mtRecover"); }
@@ -669,6 +674,7 @@
         "\n最多同時 " + input.mt.stats.maxSimultaneous + " 指；中斷 " + input.mt.stats.cancels + " 次" +
         "\n裝置     " + device.kind + (input.touchUI ? "・觸控介面" : "・鍵盤滑鼠") + "  " + w.innerWidth + "×" + w.innerHeight +
         (sks ? "\n技能     " + sks.status() : "") +
+        (mons ? "\n怪獸     " + mons.status() : "") +
         (vfx ? (function (v) { return "\n特效     粒子 " + v.particles + "/" + v.max + "  光球 " + v.orbs + "  圓環 " + v.rings + (v.low ? "（低效能）" : ""); })(vfx.stats()) : "") +
         "\n繪製     " + renderer.info.render.calls + " 次  幾何 " + renderer.info.memory.geometries + "  貼圖 " + renderer.info.memory.textures;
     }
@@ -683,7 +689,7 @@
   w.requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  w.__lab = { player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, climb: function () { return climbSys; } };
+  w.__lab = { player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
   // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
   if (QS.aoetest && sks && sks.aoe) {
     var AOE_EL = ["earth", "water", "fire", "wind", "light"];
