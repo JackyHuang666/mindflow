@@ -857,6 +857,9 @@
   .sx-sl{display:grid;font-size:11px;gap:2px}.sx-sl input{width:90px}
   .sx-pic .muted{grid-column:1/-1;margin:0}
   .sx-sform{margin-top:10px}
+  .mon-card h4{display:flex;align-items:center;gap:8px}.mon-no{font:600 12px var(--round);padding:2px 9px;border-radius:999px;background:rgba(255,120,110,.2);color:#ffb3a8}
+  .mon-desc{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0 0 10px;font-size:13px;line-height:1.55}.mon-desc dt{color:#ffd36b;white-space:nowrap}.mon-desc dd{margin:0;color:var(--muted)}
+  .mon-note{display:block;font-size:11px;color:var(--muted);opacity:.85}.mon-unit{min-width:26px;font-size:12px;color:var(--muted)}
   .qf-ver{font:600 12px var(--round);margin-left:8px;padding:2px 9px;border-radius:999px;background:rgba(255,211,107,.18);color:#ffd36b;vertical-align:2px}
   .qf-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
   .qf-form{display:grid;gap:2px}.qf-form label{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
@@ -1356,6 +1359,7 @@
 <script src="intro/intro.js?v=8"></script>
 <script src="q11/q11-data.js?v=1"></script>
 <script src="q11/q11.js?v=3"></script>
+<script src="character/monsters/monsters.js?v=1"></script>
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=12">
 <script src="wardrobe/wardrobe.js?v=16"></script>
 <script src="drvguide.js?v=4"></script>
@@ -1858,7 +1862,7 @@
   (function () { var g = (DB.games || []).filter(function (x) { return x.num === 3; })[0]; if (g && (!g.url || !/weather\/index\.html$/.test(g.url))) { g.url = "weather/index.html"; try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} } })();
   function saveDB() { try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} if (window.MFOrg) MFOrg.changed(); }
   window.MFAppBridge = { setCloudName: function (n) { try { var cp = PDB.profiles.cloud; if (cp && cp.autoName && n) { cp.name = n; delete cp.autoName; saveP(); renderPlayerHud(false); } } catch (e) {} }, db: function () { return DB; }, saveRaw: function () { try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} }, toast: function (m) { toast(m); },
-    refresh: function () { [function () { rwApply(); }, function () { var g3 = gameByNum(3); if (g3 && g3.url !== "weather/index.html") g3.url = "weather/index.html"; }, function () { if (typeof qfApply === "function") qfApply(); }, function () { if (typeof shopExtApply === "function" && FIGS) shopExtApply(); }, function () { refreshGameWorld(); }, function () { renderPlayerHud(false); }, function () { if (!authEl.hidden) renderAuth(); }, function () { renderLoginPane(); updateLoginSub(); }].forEach(function (f) { try { f(); } catch (e) {} }); } };
+    refresh: function () { [function () { rwApply(); }, function () { var g3 = gameByNum(3); if (g3 && g3.url !== "weather/index.html") g3.url = "weather/index.html"; }, function () { if (typeof qfApply === "function") qfApply(); }, function () { if (typeof monApply === "function") monApply(); }, function () { if (typeof shopExtApply === "function" && FIGS) shopExtApply(); }, function () { refreshGameWorld(); }, function () { renderPlayerHud(false); }, function () { if (!authEl.hidden) renderAuth(); }, function () { renderLoginPane(); updateLoginSub(); }].forEach(function (f) { try { f(); } catch (e) {} }); } };
 
   function gameByNum(n) { for (var i = 0; i < DB.games.length; i++) if (DB.games[i].num === n) return DB.games[i]; return null; }
   function adminById(id) { for (var i = 0; i < DB.admins.length; i++) if (DB.admins[i].id === id) return DB.admins[i]; return null; }
@@ -2168,7 +2172,7 @@
     if (!a) { tabs.innerHTML = ""; who.innerHTML = ""; body.innerHTML = renderLogin(); return; }
     var sup = isSuper(a);
     var T = [["games", isUser(a) ? "我的遊戲" : "遊戲管理中心"], ["admins", sup ? "管理者授權" : a.role === "ACADEMY_ADMIN" ? "講師與學員授權" : "學員授權"], ["status", sup ? "五大學院開放狀態" : "開放狀態"], ["logs", "操作紀錄"]];
-    if (sup) { var nc = pendingCerts().length; T.splice(3, 0, ["cert", "導師認證" + (nc ? ' <b class="tab-n">' + nc + "</b>" : "")]); T.splice(4, 0, ["reward", "獎勵平衡" + (rwEvent() ? ' <b class="tab-n">🎉</b>' : "")]); T.splice(5, 0, ["gift", "🎁 禮物發放"]); T.splice(6, 0, ["act", "🎉 活動管理"]); T.splice(7, 0, ["shop", "🛍️ 商店上架"]); T.splice(8, 0, ["formula", "🧮 正念能力計分公式"]); T.splice(9, 0, ["diag", "🩺 閃退紀錄"]); }
+    if (sup) { var nc = pendingCerts().length; T.splice(3, 0, ["cert", "導師認證" + (nc ? ' <b class="tab-n">' + nc + "</b>" : "")]); T.splice(4, 0, ["reward", "獎勵平衡" + (rwEvent() ? ' <b class="tab-n">🎉</b>' : "")]); T.splice(5, 0, ["gift", "🎁 禮物發放"]); T.splice(6, 0, ["act", "🎉 活動管理"]); T.splice(7, 0, ["shop", "🛍️ 商店上架"]); T.splice(8, 0, ["formula", "🧮 正念能力計分公式"]); T.splice(9, 0, ["monster", "👾 怪獸資訊"]); T.splice(10, 0, ["diag", "🩺 閃退紀錄"]); }
     if (isUser(a)) T = T.filter(function (x) { return x[0] === "games" || x[0] === "logs"; });
     if (!T.some(function (x) { return x[0] === authTab; })) authTab = "games";
     tabs.innerHTML = T.map(function (x) { return '<button role="tab" data-tab="' + x[0] + '" aria-selected="' + (authTab === x[0]) + '">' + x[1] + "</button>"; }).join("");
@@ -2178,7 +2182,7 @@
       (sup ? '<label class="who-v"><input type="checkbox" id="a-test"' + (DB.testMode !== false ? " checked" : "") + '> 測試模式（全部開啟）</label>' : "") +
       (sup ? '<label class="who-v">玩家畫面預覽：<select id="a-viewer">' + ACADS.map(function (ac) { return '<option value="' + ac.id + '"' + (DB.viewerAcademy === ac.id ? " selected" : "") + ">" + ac.zh + "學生</option>"; }).join("") + "</select></label>" : "") +
       '<button class="a-btn sm" id="a-logout">登出</button>';
-    body.innerHTML = authTab === "games" ? renderGames() : authTab === "admins" ? renderAdmins() : authTab === "status" ? renderStatus() : authTab === "cert" ? renderCert() : authTab === "reward" ? renderReward() : authTab === "gift" ? renderGiftAdmin() : authTab === "act" ? renderActAdmin() : authTab === "shop" ? renderShopAdmin() : authTab === "formula" ? renderFormulaAdmin() : authTab === "diag" ? '<div id="diag-admin"></div>' : renderLogs();
+    body.innerHTML = authTab === "games" ? renderGames() : authTab === "admins" ? renderAdmins() : authTab === "status" ? renderStatus() : authTab === "cert" ? renderCert() : authTab === "reward" ? renderReward() : authTab === "gift" ? renderGiftAdmin() : authTab === "act" ? renderActAdmin() : authTab === "shop" ? renderShopAdmin() : authTab === "formula" ? renderFormulaAdmin() : authTab === "monster" ? renderMonAdmin() : authTab === "diag" ? '<div id="diag-admin"></div>' : renderLogs();
     if (authTab === "formula") { qfCalc(); qfFilter(); }
     if (authTab === "diag" && window.MFDiag) MFDiag.renderAdmin(document.getElementById("diag-admin"));
     syncGrantEditor();
@@ -3021,6 +3025,55 @@
       sxSetRaw(function (o) { o.items = o.items.filter(function (x) { return x.id !== d.sxDel; }); }); sxSave("刪除商店商品", it1.name); renderAuth(); return;
     }
   });
+  // ---- 👾 怪獸資訊（GM）：練習場測試怪獸的編號、說明與參數；調整值存在 DB.rw.mon（跟著雲端同步），
+  //      再寫進本機 swt-mon 給練習場讀取（下次開啟練習場生效）。預設資料在 character/monsters/monsters.js ----
+  function monOv() { var o = DB.rw && DB.rw.mon; return o && typeof o === "object" ? o : {}; }
+  function monApply() { if (window.MF_MONSTERS) MF_MONSTERS.save(monOv()); }
+  function monNum(x) { return String(+(+x).toFixed(2)); }
+  function renderMonAdmin() {
+    var M = window.MF_MONSTERS; if (!M) return '<p class="muted">怪獸資料尚未載入。</p>';
+    var ov = monOv(), cur = M.merged(ov), nCh = 0;
+    var h = '<div class="cert-head"><h3>👾 怪獸資訊</h3><p class="muted small">練習場的技能測試怪獸。修改數值後按「儲存設定」，會同步到雲端，玩家下次開啟練習場時生效；有改過的欄位會標示預設值。距離單位是公尺（m），角度是怪獸正前方左右各幾度。</p></div>';
+    M.list.forEach(function (d, i) {
+      var c = cur[i], ds = M.describe(c), o = ov[d.id] || {};
+      h += '<div class="rw-sec mon-card" data-mon-card="' + d.id + '"><h4><span class="mon-no">' + d.no + '</span>' + esc(d.name) + "</h4>" +
+        '<dl class="mon-desc"><dt>攻擊方式</dt><dd data-mon-desc="attack">' + esc(ds.attack) + '</dd><dt>攻擊範圍</dt><dd data-mon-desc="range">' + esc(ds.range) + "</dd></dl>" +
+        '<div class="rw-list">' + M.fields(d).map(function (f) {
+          var dv = M.get(d, f.k), v = M.get(c, f.k), ch = o[f.k] != null && +o[f.k] !== +dv; if (ch) nCh++;
+          return '<label class="rw-row"><span>' + esc(f.label) + (f.note ? '<small class="mon-note">' + esc(f.note) + "</small>" : "") + "</span><span>" +
+            '<input type="number" class="rw-in' + (ch ? " ch" : "") + '" data-mon="' + d.id + '" data-mk="' + f.k + '" value="' + monNum(v) + '" min="' + f.min + '" max="' + f.max + '" step="' + f.step + '">' +
+            '<small class="mon-unit">' + (f.unit || "") + "</small>" + (ch ? '<small class="rw-def">預設 ' + monNum(dv) + "</small>" : "") + "</span></label>";
+        }).join("") + "</div></div>";
+    });
+    h += '<div class="rw-act"><button class="a-btn gold" data-mon-save="1">儲存設定</button><button class="a-btn" data-mon-reset="1">全部還原預設</button><span class="muted small">' + (nCh ? "目前有 " + nCh + " 項數值與預設不同" : "目前全部使用預設值") + "</span></div>";
+    return h;
+  }
+  function monRead() {                                    // 從畫面上的欄位取值，只保留和預設不同的
+    var M = window.MF_MONSTERS, ov = {};
+    authEl.querySelectorAll("[data-mon][data-mk]").forEach(function (el) {
+      var d = M.list.filter(function (x) { return x.id === el.dataset.mon; })[0], f = d && M.fields(d).filter(function (x) { return x.k === el.dataset.mk; })[0];
+      var v = parseFloat(el.value); if (!f || !isFinite(v)) return;
+      v = Math.max(f.min, Math.min(f.max, v));
+      if (v !== +M.get(d, f.k)) (ov[d.id] = ov[d.id] || {})[f.k] = v;
+    });
+    return ov;
+  }
+  authEl.addEventListener("input", function (e) {         // 邊改邊更新說明文字
+    var t = e.target; if (!t.dataset || !t.dataset.mon || !window.MF_MONSTERS) return;
+    var M = MF_MONSTERS, i = M.list.findIndex(function (x) { return x.id === t.dataset.mon; }), card = authEl.querySelector('[data-mon-card="' + t.dataset.mon + '"]'); if (i < 0 || !card) return;
+    var ds = M.describe(M.merged(monRead())[i]);
+    card.querySelector('[data-mon-desc="attack"]').textContent = ds.attack; card.querySelector('[data-mon-desc="range"]').textContent = ds.range;
+  });
+  authEl.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-mon-save],[data-mon-reset]"); if (!t) return; var a = me(); if (!isSuper(a) || !window.MF_MONSTERS) return;
+    var ov = t.dataset.monReset ? {} : monRead(), n = 0;
+    Object.keys(ov).forEach(function (k) { n += Object.keys(ov[k]).length; });
+    DB.rw = DB.rw || { v: {}, ev: {} }; DB.rw.mon = ov; monApply();
+    var sum = Object.keys(ov).map(function (id) { var d = MF_MONSTERS.list.filter(function (x) { return x.id === id; })[0]; return d.no + d.name + "：" + Object.keys(ov[id]).map(function (k) { var f = MF_MONSTERS.fields(d).filter(function (x) { return x.k === k; })[0]; return f.label + " " + ov[id][k] + (f.unit || ""); }).join("、"); }).join("；");
+    log(t.dataset.monReset ? "怪獸參數還原預設" : "更新怪獸參數", null, sum || "全部預設"); saveDB();
+    toast(t.dataset.monReset ? "已還原全部怪獸預設數值。" : "已儲存（" + n + " 項與預設不同），玩家下次開啟練習場生效。"); renderAuth();
+  });
+
   // ---- 🧮 正念能力計分公式（GM）：60 款遊戲 × 11Q 對應與計分規則，可調整並版本化（存在 DB.rw.qf，跟著雲端同步）----
   var QF_ABS = ["HQ", "EQ", "NQ", "AQ", "IQ", "MQ", "TQ", "CQ", "RQ", "FQ", "SQ"], qfFind = "", qfStage = "", qfOpen = {};
   function qfData() { var q = DB.rw && DB.rw.qf; return q && typeof q === "object" ? q : null; }
@@ -3637,7 +3690,7 @@
   authEl.addEventListener("click", function (e) {
     var t = e.target.closest("[data-rw-save],[data-rw-reset],[data-rw-pre]"); if (!t) return; var a = me(); if (!isSuper(a)) return;
     if (t.dataset.rwPre) { var pr = RW_PRESET[+t.dataset.rwPre]; authEl.querySelector("#rw-ev-on").checked = true; authEl.querySelector("#rw-ev-name").value = pr[0] + "活動"; authEl.querySelector("#rw-ev-xm").value = pr[1]; authEl.querySelector("#rw-ev-cm").value = pr[2]; authEl.querySelector("#rw-ev-lm").value = pr[3]; toast("已填入「" + pr[0] + "」範本，記得設定日期並按儲存。"); return; }
-    if (t.dataset.rwReset) { DB.rw = { v: {}, ev: (DB.rw && DB.rw.ev) || {}, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined }; rwApply(); log("獎勵設定恢復預設", null, a.name); saveDB(); toast("已恢復全部預設數值（活動設定保留）。"); renderPlayerHud(false); return renderAuth(); }
+    if (t.dataset.rwReset) { DB.rw = { v: {}, ev: (DB.rw && DB.rw.ev) || {}, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined, mon: (DB.rw && DB.rw.mon) || undefined }; rwApply(); log("獎勵設定恢復預設", null, a.name); saveDB(); toast("已恢復全部預設數值（活動設定保留）。"); renderPlayerHud(false); return renderAuth(); }
     var v = {}, bad = 0;
     authEl.querySelectorAll("[data-rw]").forEach(function (el) { var k = el.dataset.rw, x = parseFloat(el.value); if (!isFinite(x) || x < 0) { bad++; return; } if (!/X$|_per$/.test(k)) x = Math.round(x); if (x !== RW_DEF[k]) v[k] = x; });
     if (v.feedCap === 0 || v.adoptLv === 0 || v.lvBase === 0) bad++;
@@ -3645,7 +3698,7 @@
     var gv = function (id) { return authEl.querySelector("#" + id).value; };
     var ev = { on: authEl.querySelector("#rw-ev-on").checked, name: gv("rw-ev-name").trim().slice(0, 16), xm: Math.min(5, Math.max(1, +gv("rw-ev-xm") || 1)), cm: Math.min(5, Math.max(1, +gv("rw-ev-cm") || 1)), lm: Math.min(5, Math.max(1, +gv("rw-ev-lm") || 1)), start: gv("rw-ev-start"), end: gv("rw-ev-end") };
     if (ev.start && ev.end && ev.end < ev.start) return toast("活動結束日期不能早於開始日期。");
-    DB.rw = { v: v, ev: ev, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined }; rwApply(); log("更新獎勵設定", null, Object.keys(v).length + " 項自訂數值" + (ev.on ? "・活動：" + (ev.name || "活動加成") + " 經驗×" + ev.xm + " 幣×" + ev.cm : "")); saveDB();
+    DB.rw = { v: v, ev: ev, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined, mon: (DB.rw && DB.rw.mon) || undefined }; rwApply(); log("更新獎勵設定", null, Object.keys(v).length + " 項自訂數值" + (ev.on ? "・活動：" + (ev.name || "活動加成") + " 經驗×" + ev.xm + " 幣×" + ev.cm : "")); saveDB();
     toast("獎勵設定已儲存，立即生效。"); renderPlayerHud(false); renderAuth();
   });
   function skList(pt) {
@@ -5208,6 +5261,7 @@
       onClose: function () { renderPlayerHud(false); }
     });
     qfApply();
+    monApply();
     var mfqOpen = MFQ.open; MFQ.open = function () { if (navGate("nav-map")) return; return mfqOpen.apply(MFQ, arguments); };   // 任何入口打開學習地圖都要先達到 Lv.21
     document.getElementById("nav-map").addEventListener("click", function (e) { e.stopPropagation(); MFQ.open(); });
   }

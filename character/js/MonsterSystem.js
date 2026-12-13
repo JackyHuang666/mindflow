@@ -6,7 +6,7 @@
  *   ms.targets()          → 給 CharacterSkillSystem 的目標（{ x, z, y, r, h, hp, down, hit(dmg, pos, dir) }）
  *   ms.update(dt)         → 每幀（AI、動畫、頭上血條）
  *
- * 攻擊：DEFS.seq 依序播放（例如吸血鬼：跳躍重擊 → 抓擊），每段各自判定一次傷害；fx: "claw" 會沿手部軌跡畫出三道爪痕，打中時在玩家身上留下抓傷。
+ * 攻擊：seq 依序播放（例如吸血鬼：跳躍重擊 → 抓擊），每段各自判定一次傷害；fx: "claw" 會沿手部軌跡畫出三道爪痕，打中時在玩家身上留下抓傷。
  * 行為：平時在出生點附近閒晃；玩家進入偵測範圍（3 m）→ 吼叫 → 追向玩家 → 進入攻擊距離就攻擊（傷害 10／20）；
  *       被技能打到也會追過來；玩家跑遠（8 m）就回出生點並回滿血；血量歸零播死亡動作，5 秒後在出生點重生。
  * 玩家：生命 300（左上方生命條）；有護盾時先扣護盾。每次被打播「正面受擊」；10 秒內被打 3 次播「被擊飛倒地」（有護盾或霸體時不會被擊飛）；
@@ -17,22 +17,8 @@
   "use strict";
   var NS = w.MFChar = w.MFChar || {};
 
-  var DEFS = [
-    { id: "tree", name: "樹妖", hp: 100, damage: 10, detect: 3, lose: 8, reach: 1.1, height: 1.5, radius: 0.42,
-      home: [-3.6, 8.6], speed: 1.0, wander: 0.55,
-      model: "tree_model.fbx", clips: { move: "tree_walk.fbx", attack: "tree_attack.fbx", death: "tree_death.fbx" },
-      moveScale: 1, wanderScale: 0.7, seq: [{ act: "attack", speed: 1.1, hitAt: 0.5 }], tex: { map: "tree_color.jpg" } },
-    { id: "vampire", name: "吸血鬼", hp: 200, damage: 20, detect: 3, lose: 8, reach: 2.2, height: 1.7, radius: 0.38,
-      home: [2.6, 10.4], speed: 2.2, wander: 0.6,
-      model: "vampire_model.fbx", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx", combo: "vampire_punch.fbx" },
-      moveScale: 1, wanderScale: 0.45,
-      // 攻擊連段：跳躍重擊 → 落地蹲伏時接上右手抓擊（Mutant Punch）
-      //   跳躍重擊：起跳時鎖定玩家位置（最遠 3 m）為紅色範圍中心（半徑 1 m），跳向範圍中心；落地時玩家在範圍內才算擊中
-      //   抓擊：怪獸前方 1.5 m（左右各 60°）內才算擊中，帶爪痕特效
-      seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.56, area: 1, leap: { from: 0.13, to: 0.43, max: 3 } },
-            { act: "combo", speed: 1.0, hitAt: 0.29, fade: 0.22, range: 1.5, arc: 1.05, fx: "claw", hand: "RightHand", fx0: 0.15, fx1: 0.45 }],
-      tex: { map: "vampire_color.jpg", alpha: "vampire_alpha.jpg", emissive: "vampire_emit.jpg" } }
-  ];
+  // 怪獸資料在 character/monsters/monsters.js（和 GM「👾 怪獸資訊」共用）；GM 調整值由主程式存在本機 swt-mon，開啟練習場時套用
+  var DEFS = w.MF_MONSTERS ? w.MF_MONSTERS.merged(w.MF_MONSTERS.load()) : [];
 
   var CSS = ".mfm-bar{position:absolute;left:0;top:0;z-index:19;pointer-events:none;transform-origin:50% 100%;text-align:center;font:700 12px/1.2 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);white-space:nowrap;will-change:transform}" +
     ".mfm-bar i{display:block;width:64px;height:6px;margin:3px auto 0;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(255,255,255,.5)}.mfm-bar i b{display:block;height:100%;background:linear-gradient(90deg,#ff7a6b,#e8352b)}" +
@@ -350,7 +336,7 @@
     if (d > R) return false;
     if (d < 0.3) return true;                                 // 貼身
     var ang = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - m.yaw), Math.cos(Math.atan2(dx, dz) - m.yaw)));
-    return ang <= (ph.arc || 1.2);
+    return ang <= (ph.arc || 70) * Math.PI / 180;              // arc：左右各幾度
   };
   /** 紅色範圍：外圈＋由內往外填滿（填滿＝落地） */
   P.makeZone = function () {

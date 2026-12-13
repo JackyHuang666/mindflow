@@ -1,0 +1,77 @@
+/*!
+ * 怪獸資料（練習場測試怪獸）— MonsterSystem 與 GM「遊戲授權中心 → 👾 怪獸資訊」共用
+ *
+ *   MF_MONSTERS.list            預設資料（編號、名稱、身高、生命值、速度、攻擊方式…）
+ *   MF_MONSTERS.fields(def)     GM 可以調整的欄位 [{ k: 欄位路徑, label, unit, min, max, step, note }]
+ *   MF_MONSTERS.get(def, k)     讀欄位（k 可以是 "seq.1.range" 這種路徑）
+ *   MF_MONSTERS.merged(ov)      預設資料＋GM 調整值（ov＝{ tree: { hp: 120, "seq.0.range": 1.8 } }）→ 新的清單
+ *   MF_MONSTERS.describe(def)   說明文字 { attack: 攻擊方式, range: 攻擊範圍 }
+ *   MF_MONSTERS.save(ov)／load()  主程式把 GM 調整值寫進本機（swt-mon），練習場開啟時讀取
+ * 角度欄位（arc）以「度」為單位，代表怪獸正前方左右各幾度。
+ */
+(function (w) {
+  "use strict";
+  var KEY = "swt-mon";
+
+  var LIST = [
+    { id: "tree", no: "001", name: "樹妖", hp: 100, damage: 10, detect: 3, lose: 8, reach: 1.1, height: 1.5, radius: 0.42,
+      home: [-3.6, 8.6], speed: 1.0, wander: 0.55,
+      model: "tree_model.fbx", clips: { move: "tree_walk.fbx", attack: "tree_attack.fbx", death: "tree_death.fbx" },
+      moveScale: 1, wanderScale: 0.7,
+      seq: [{ act: "attack", speed: 1.1, hitAt: 0.5, range: 1.55, arc: 70 }],          // 雙手錘擊：前方扇形
+      tex: { map: "tree_color.jpg" },
+      gm: [{ k: "seq.0.range", label: "錘擊範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
+           { k: "seq.0.arc", label: "錘擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
+    { id: "vampire", no: "002", name: "吸血鬼", hp: 200, damage: 20, detect: 3, lose: 8, reach: 2.2, height: 1.7, radius: 0.38,
+      home: [2.6, 10.4], speed: 2.2, wander: 0.6,
+      model: "vampire_model.fbx", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx", combo: "vampire_punch.fbx" },
+      moveScale: 1, wanderScale: 0.45,
+      // 攻擊連段：跳落重擊（起跳時以玩家位置為紅色範圍中心，跳向中心，落地時玩家在範圍內才算擊中）→ 落地蹲伏時接右手抓擊（前方扇形，帶爪痕特效）
+      seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.56, area: 1, leap: { from: 0.13, to: 0.43, max: 3 } },
+            { act: "combo", speed: 1.0, hitAt: 0.29, fade: 0.22, range: 1.5, arc: 60, fx: "claw", hand: "RightHand", fx0: 0.15, fx1: 0.45 }],
+      tex: { map: "vampire_color.jpg", alpha: "vampire_alpha.jpg", emissive: "vampire_emit.jpg" },
+      gm: [{ k: "seq.0.area", label: "跳落重擊範圍（紅圈半徑）", unit: "m", min: 0.3, max: 5, step: 0.1 },
+           { k: "seq.0.leap.max", label: "最遠跳躍距離", unit: "m", min: 0.5, max: 8, step: 0.1 },
+           { k: "seq.1.range", label: "抓擊範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
+           { k: "seq.1.arc", label: "抓擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] }
+  ];
+
+  var COMMON = [
+    { k: "height", label: "身高", unit: "m", min: 0.5, max: 4, step: 0.05 },
+    { k: "hp", label: "生命值", unit: "", min: 1, max: 99999, step: 1 },
+    { k: "speed", label: "移動速度（追擊）", unit: "m/s", min: 0.1, max: 8, step: 0.1 },
+    { k: "wander", label: "移動速度（閒晃）", unit: "m/s", min: 0.1, max: 4, step: 0.05 },
+    { k: "detect", label: "主動追擊距離", unit: "m", min: 0.5, max: 30, step: 0.5, note: "玩家進入這個距離內，怪獸會吼叫並追擊" },
+    { k: "lose", label: "放棄追擊距離", unit: "m", min: 1, max: 50, step: 0.5, note: "玩家離開這個距離，怪獸回出生點並回滿血" },
+    { k: "reach", label: "開始攻擊距離", unit: "m", min: 0.3, max: 10, step: 0.05, note: "追到這個距離內就發動攻擊" },
+    { k: "damage", label: "每一下攻擊傷害", unit: "", min: 0, max: 9999, step: 1 }
+  ];
+
+  function get(o, k) { return String(k).split(".").reduce(function (a, p) { return a == null ? a : a[p]; }, o); }
+  function set(o, k, v) { var ps = String(k).split("."), last = ps.pop(), t = ps.reduce(function (a, p) { return a[p]; }, o); if (t && last in t) t[last] = v; }
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function fields(def) { return COMMON.concat(def.gm || []); }
+  function merged(ov) {
+    return LIST.map(function (d) {
+      var c = clone(d), o = (ov && ov[d.id]) || {};
+      fields(d).forEach(function (f) { var v = +o[f.k]; if (o[f.k] != null && isFinite(v)) set(c, f.k, Math.max(f.min, Math.min(f.max, v))); });
+      return c;
+    });
+  }
+  function n(x) { return String(+(+x).toFixed(2)); }
+  function describe(d) {
+    var head = "玩家進入 " + n(d.detect) + " m 內：怪獸吼叫，接著以 " + n(d.speed) + " m/s 追擊（被技能打到也會追過來）；追到 " + n(d.reach) + " m 內發動攻擊。玩家離開 " + n(d.lose) + " m 外，怪獸回出生點並回滿血。";
+    if (d.id === "vampire") {
+      var a = d.seq[0], b = d.seq[1];
+      return { attack: head + "攻擊連段：① 跳落重擊（扣 " + n(d.damage) + "）→ ② 落地後右手抓擊（扣 " + n(d.damage) + "，帶爪痕特效）。每一下各算一次被擊中。",
+               range: "① 跳落重擊：起跳時以玩家位置為中心，在地上顯示紅色圓圈（半徑 " + n(a.area) + " m），吸血鬼跳向圓心（最遠 " + n(a.leap.max) + " m），落地時玩家在圈內才被打中。② 抓擊：怪獸前方 " + n(b.range) + " m、左右各 " + n(b.arc) + "° 內才被打中。" };
+    }
+    var s = d.seq[0];
+    return { attack: head + "攻擊：雙手錘擊，每一下扣 " + n(d.damage) + "，算一次被擊中。",
+             range: "錘擊：怪獸前方 " + n(s.range) + " m、左右各 " + n(s.arc) + "° 內才被打中。" };
+  }
+  function save(ov) { try { if (ov && Object.keys(ov).length) w.localStorage.setItem(KEY, JSON.stringify(ov)); else w.localStorage.removeItem(KEY); } catch (e) {} }
+  function load() { try { return JSON.parse(w.localStorage.getItem(KEY) || "null") || {}; } catch (e) { return {}; } }
+
+  w.MF_MONSTERS = { list: LIST, common: COMMON, fields: fields, get: get, merged: merged, describe: describe, save: save, load: load };
+})(window);

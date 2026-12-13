@@ -88,6 +88,7 @@
 | `members`、`rpc/ensure_player`、`rpc/claim_member` | 學員資料、8 位數遊戲 ID |
 | `grants`、`org`、`game_status`、`rpc/set_status` | 遊戲授權中心（GM）：授權、組織、遊戲開放狀態 |
 | `logs`、`comments` | 紀錄、留言 |
+| `org` 的 `rw.mon` | GM「👾 怪獸資訊」調整的怪獸參數（只存和預設不同的）；主程式寫進本機 `swt-mon`，練習場的 `MonsterSystem` 讀取 |
 | `crash_logs` | 閃退紀錄（diag.js 上傳；授權中心「🩺 閃退紀錄」查看） |
 
 - 帳號：訪客（不連雲端）／學員（Email 或 Google 登入，Email 免驗證）。權限 L1 = GM。
