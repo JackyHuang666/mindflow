@@ -560,6 +560,38 @@
       PLATES.push({ id: "plate" + (k + 1), x: p[0], z: p[1], r: 0.8, mesh: g, top: top });
     });
   })();
+  /* ---- 採集練習區（地元素特殊技能 4「大地脈衝」）：左側的礦石、藥草和散落的資源 ---- */
+  var NODES = [], RES = { ore: 0, herb: 0 };
+  (function buildResources() {
+    function ore(x, z, s) {
+      var g = new THREE.Group(), base = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32 * s, 0), clay(0x8c8478)); base.scale.set(1.2, 0.8, 1); base.position.y = 0.2 * s; g.add(base);
+      for (var k = 0; k < 4; k++) {                               // 礦石上的碧綠晶簇
+        var c = new THREE.Mesh(new THREE.OctahedronGeometry(0.1 * s, 0), new THREE.MeshStandardMaterial({ color: lin(0x7fd8b0), roughness: 0.3, emissive: lin(0x0e5a34), emissiveIntensity: 0.5 }));
+        c.scale.set(0.7, 1.6, 0.7); c.position.set(Math.cos(k * 1.7) * 0.16 * s, 0.38 * s, Math.sin(k * 1.7) * 0.14 * s); c.rotation.z = (k - 1.5) * 0.35; g.add(c);
+      }
+      g.traverse(function (m) { if (m.isMesh) m.castShadow = true; }); g.position.set(x, 0, z); scene.add(g);
+      NODES.push({ id: "ore" + NODES.length, kind: "ore", name: "礦石", x: x, z: z, mesh: g });
+    }
+    function herb(x, z) {
+      var g = new THREE.Group();
+      for (var k = 0; k < 6; k++) { var l = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.36, 4), clay(k % 2 ? 0x6fbf4a : 0x8fd06a)); l.position.set(Math.cos(k) * 0.08, 0.17, Math.sin(k) * 0.08); l.rotation.set(Math.sin(k) * 0.4, 0, Math.cos(k) * 0.4); g.add(l); }
+      var fl = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), clay(0xf6e27a)); fl.position.y = 0.38; g.add(fl);
+      g.position.set(x, 0, z); scene.add(g);
+      NODES.push({ id: "herb" + NODES.length, kind: "herb", name: "藥草", x: x, z: z, mesh: g });
+    }
+    ore(-10, 0.2, 1.1); ore(-9, 2.3, 0.9); ore(-11.2, 2.4, 1);
+    herb(-8.6, 0.4); herb(-10.7, -0.9); herb(-9.9, 3.4);
+  })();
+  var RES_DROPS = [{ kind: "ore", x: -9.5, z: 1.3 }, { kind: "herb", x: -8.4, z: 2.9 }, { kind: "ore", x: -11.4, z: 0.9 }];   // 地上散落的資源
+  var resGot = { ore: 0, herb: 0 }, resTimer = 0;
+  function onCollect(kind, n) {                                  // 吸到的資源：一次脈衝收完再合併顯示一次
+    RES[kind] = (RES[kind] || 0) + n; resGot[kind] = (resGot[kind] || 0) + n;
+    clearTimeout(resTimer);
+    resTimer = setTimeout(function () {
+      var parts = []; if (resGot.ore) parts.push("礦石 +" + resGot.ore); if (resGot.herb) parts.push("藥草 +" + resGot.herb);
+      toast("💠 " + parts.join("、") + "（共 礦石 " + RES.ore + "・藥草 " + RES.herb + "）"); resGot = { ore: 0, herb: 0 };
+    }, 500);
+  }
   function onPlate(pl, on) {                                    // 機關壓板：有重物壓著＝下沉、發光
     pl.top.position.y = on ? 0.06 : 0.1; pl.top.material.emissiveIntensity = on ? 1.4 : 0.2; pl.top.material.emissive.set(on ? 0x2fe39a : 0x0e5a34).convertSRGBToLinear();
     if (on) { toast("機關啟動！（" + pl.id.replace("plate", "壓板 ") + "）"); if (vfx) vfx.shockwave({ pos: new THREE.Vector3(pl.x, 0.12, pl.z), color: 0x2fe39a, r0: 0.4, r1: 1.6, dur: 0.6, opacity: 0.9 }); }
@@ -567,6 +599,7 @@
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
     THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
     ground: ground, onAvail: function () { placeSpecial(); },
+    resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,   // 大地脈衝：採集點、散落資源、吸到時
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: hasSkills, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
     targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: 13.5

@@ -72,6 +72,10 @@
     var wsk = this.list.filter(function (s) { return s.type === "ward"; })[0];
     this.ward = NS.EarthWard && wsk ? new NS.EarthWard({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, regen: wsk.ward.regen }) : null;
     this.status = this.player.status = this.player.status || { armor: false, shield: 0, shieldMax: 100 };   // armor＝霸體（免疫擊退、吹飛與打斷）
+    // 震地脈衝（type: "pulse"，地元素特殊技能 4「大地脈衝」）：採集點與資源掉落物由外部提供（o.resourceNodes、o.resourceDrops），吸到的資源交給 o.onCollect
+    this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low,
+      nodes: o.resourceNodes || [], drops: o.resourceDrops || [], onCollect: o.onCollect, groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null),
+      target: function () { var P0 = self0.player.controller.pos; return { x: P0.x, y: P0.y + 0.6, z: P0.z }; } }) : null;
     this.bubble = this.ward && NS.ShieldBubble ? new NS.ShieldBubble({ THREE: THREE, scene: o.scene }) : null;   // 有護盾時圍在角色身上的六邊形晶體護盾
     this.stChip = w.document.createElement("div"); this.stChip.className = "mfc-status"; w.document.body.appendChild(this.stChip);         // ✖ 按鈕、電腦左右鍵（大地藍圖、巨岩搬運共用）
     this.aoeC = new THREE.Vector3(); this.aoeDrag = null; this.hitMarks = [];   // aoeDrag：手機拖曳決定的方向與距離；hitMarks：會被打到的目標腳下標記
@@ -205,15 +209,24 @@
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
-    var noTarget = sk.type === "ward" || sk.type === "lift";     // 原地部署、搬運：不鎖定敵人目標
+    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse";     // 原地部署、搬運：不鎖定敵人目標
     if (sk.type === "aoe") { if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
     else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
-    if (this.o.dom && this.mouseMode() && sk.type !== "ward") this.o.dom.style.cursor = "crosshair";
+    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse") this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
+    if (sk.type === "pulse") {                                 // 大地脈衝：瞬發，擊掌的瞬間向四周發出震地波
+      var spp = sk.anim.speed || 1;
+      this.state = S.CASTING; this.t = 0; this.orb = null;
+      this.castDur = (sk.anim.dur || 2) / spp; this.impactAt = this.castDur * sk.anim.releaseAt; this.deployed = false;
+      this.anim(sk.anim.cast, true, spp).then(function (c) { if (self.sk === sk && c && self.state !== S.IDLE) { self.clipName = c.name; self.castDur = c.duration / spp; if (!self.deployed) self.impactAt = self.castDur * sk.anim.releaseAt; } });
+      this.cdEnd[sk.id] = now() + sk.cooldown;
+      this.bar.style.display = "none"; this.say(sk, sk.label, "ok"); this.note("CASTING pulse");
+      return true;
+    }
     if (sk.type === "ward") {                                  // 不動明王陣：原地部署（瞬發），猛踏地面後在腳下展開法陣
       var spd = sk.anim.speed || 1;
       this.state = S.CASTING; this.t = 0; this.orb = null;
@@ -470,8 +483,10 @@
     }
     if (this.lift) this.updateLift(dt);
     if (this.ward) this.updateStatus(dt);
+    if (this.pulse) this.pulse.update(dt);
     if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
     else if (sk && sk.type === "ward") this.updateWard(dt);
+    else if (sk && sk.type === "pulse") this.updatePulse(dt);
     else if (sk && sk.type === "terrain") this.updateTerrain(dt);
     else if (sk && sk.type === "aoe") this.updateAoe(dt);
     // 蓄力
@@ -564,6 +579,17 @@
       this.t += dt;
       if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish();
     }
+  };
+  /* ---------- 震地脈衝（地元素特殊技能 4「大地脈衝」）---------- */
+  P.updatePulse = function (dt) {
+    var sk = this.sk, C = this.player.controller;
+    this.t += dt;
+    if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) {   // 擊掌的瞬間：震地波
+      this.deployed = true;
+      var r = this.pulse.fire({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, sk.pulse.radius);
+      if (!r.nodes && !r.drops) this.say(sk, "附近沒有礦石或資源", "no");
+      this.state = S.RECOVERY; this.note("PULSE nodes=" + r.nodes + " drops=" + r.drops);
+    } else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
   };
   /* ---------- 防禦法陣（地元素特殊技能 3「不動明王陣」）---------- */
   P.updateWard = function (dt) {
@@ -871,7 +897,7 @@
     this.note("AOE IMPACT hits=" + hits);
   };
   /** 畫面繪製前呼叫（鏡頭位置算好之後）：範圍技的鏡頭震動 */
-  P.preRender = function (camera) { if (this.aoe) this.aoe.applyShake(camera || this.o.camera); if (this.ward) this.ward.applyShake(camera || this.o.camera); };
+  P.preRender = function (camera) { if (this.aoe) this.aoe.applyShake(camera || this.o.camera); if (this.ward) this.ward.applyShake(camera || this.o.camera); if (this.pulse) this.pulse.applyShake(camera || this.o.camera); };
 
   P.stepProjectile = function (p, dt) {
     var sk = p.sk, pr = sk.projectile, step = p.speed * dt, sub = Math.max(1, Math.ceil(step / Math.max(0.08, p.r)));   // 分段檢查，快速移動也不會穿過目標

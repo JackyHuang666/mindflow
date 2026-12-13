@@ -138,6 +138,20 @@
         },
         desc: "原地部署、持續 5 秒：猛踏地面在腳下展開防禦法陣，半徑 2 公尺內所有隊友獲得霸體，並持續回復護盾。"
       },
+      {
+        // 地元素特殊技能 4（技能欄位 7）
+        id: "earth_pulse", element: "earth", only: "earth", type: "pulse", special: 4, ready: true,
+        label: "大地脈衝", short: "大地脈衝", icon: "💠", key: "Digit4", pos: 7,
+        anim: { cast: "magicAttack2H", releaseAt: 0.45, speed: 1.2, dur: 2, recover: 0.4 },   // 動作庫「雙手魔法攻擊」：擊掌的瞬間發出震地波
+        cooldown: 12,
+        pulse: { radius: 5 },
+        tree: {
+          brief: "向四周發出震地波，震碎礦石與採集物，並把範圍內的資源吸到身上。",
+          rows: [["範圍", "半徑 5 m"]],
+          pc: "按 4 施放", mobile: "點 7 施放"
+        },
+        desc: "範圍釋放、瞬發：向四周發出震地波，震碎周圍礦石與採集物，並將半徑 5 公尺內的資源掉落物吸到角色身上。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },
