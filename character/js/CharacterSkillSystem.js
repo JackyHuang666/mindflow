@@ -87,7 +87,7 @@
     this.act.on("aim", function (r) {
       if (!self.byBtn(r.id)) return;
       if (r.aim && self.state === S.CHARGING && !self.mouseMode()) {
-        if (self.sk && self.sk.type === "lift") { if (self.lThrow) self.lThrow.drag = self.lDragPt(r.aim); }
+        if (self.sk && self.sk.type === "lift") { if (self.lSel) self.lSelectTo(r.aim); else if (self.lThrow) self.lThrow.drag = self.lDragPt(r.aim); }
         else if (self.sk && self.sk.type === "terrain") { if (self.tZtouch) self.tZtouchTo(r.aim); else self.tDragTo(r.aim); }   // 地形技：第一次拖曳＝指向 XY 位置；第二次上下拖＝Z
         else if (self.sk && self.sk.type === "aoe") self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
         else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
@@ -98,7 +98,12 @@
     });
     this.act.on("release", function (r) {
       var sk = self.byBtn(r.id); if (!sk || self.sk !== sk) return;
-      if (sk.type === "lift") {                                  // 舉起時的放開：不做事；投擲時的放開：投到拖曳指向的地方（直接點一下＝自動選落點）
+      if (sk.type === "lift") {                                  // 選擇時的放開＝舉起；投擲時的放開＝投到拖曳指向的地方（直接點一下＝自動選落點）
+        if (self.lSel && self.state === S.CHARGING) {
+          if (r.cancelled) { self.cancel("已取消"); return; }
+          if (r.aim) self.lSelectTo(r.aim);
+          self.lift.showMark(null); self.startHold(self.lSel.ob); return;
+        }
         if (!self.lThrow || self.mouseMode()) return;
         var lt = self.lThrow; self.lThrow = null;
         if (r.cancelled) return;
@@ -202,11 +207,13 @@
       var C0 = this.player.controller, cy = this.o.camYaw ? this.o.camYaw() : C0.yaw + Math.PI, fwd = Math.atan2(-Math.sin(cy), -Math.cos(cy));
       var pt = this.mouseMode() ? this.mousePt() : null, ob = this.lift && this.lift.find(C0.pos, fwd, sk.lift.range, pt);
       if (!ob) { this.say(sk, sk.lift.range + " 公尺內沒有可以搬運的物體", "no"); this.state = S.IDLE; this.sk = null; return false; }
-      this.lift.lift(ob); this.lThrow = null; this.note("LIFT " + (ob.id || ob.kind));
-      this.anim(sk.anim.hold, false).then(function (c) { if (self.state === S.CHARGING && self.sk === sk) self.clipName = c && c.name; });
-      this.bar.style.display = "block"; this.bar.classList.add("terra"); this.bar.querySelector("i").style.width = "0%";
-      this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + (this.mouseMode() ? "｜左鍵或再按 2＝投擲・右鍵放下" : "｜再按住 5 拖曳指向落點，放開投擲");
-      this.say(sk, "舉起" + (ob.name || "巨石"), "ok");
+      this.lThrow = null; this.bar.style.display = "block"; this.bar.classList.add("terra"); this.bar.querySelector("i").style.width = "0%";
+      if (!this.mouseMode()) {                                  // 手機、平板：按住時拖曳指向要舉起的物體，放開才舉起（直接點一下＝面前最近的）
+        this.lSel = { ob: ob }; this.lift.showMark(ob); this.note("SELECT " + (ob.id || ob.kind));
+        this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + "｜拖曳指向要舉起的物體，放開舉起";
+        return true;
+      }
+      this.startHold(ob);
       return true;
     }
     if (sk.type === "terrain") {                               // 大地藍圖：切換開關，進入藍圖模式（選 XY 位置 → 調 Z → 施放）
@@ -274,6 +281,7 @@
     var pl = this.player;
     this.endClip(0.3);
     if (this.terrain) { this.terrain.preview(null); this.tPanel.style.display = "none"; this.tZdrag = null; this.tZtouch = null; }
+    if (this.lift) { this.lift.showMark(null); this.lSel = null; }
     if (this.lift && this.lift.holding) { var Cd = this.player.controller; this.lift.drop({ x: Cd.pos.x + Math.sin(Cd.yaw) * 1.6, z: Cd.pos.z + Math.cos(Cd.yaw) * 1.6 }); this.lThrow = null; }   // 取消＝輕輕放在面前
     this.bar.classList.remove("terra", "side"); this.bar.style.left = this.bar.style.right = this.bar.style.bottom = this.bar.style.top = "";
     this.lock = null; this.aimPt = null; this.aoeDrag = null; this.mark.visible = false; this.area.visible = false; this.showHitMarks(null); if (this.o.dom) this.o.dom.style.cursor = "";
@@ -564,6 +572,24 @@
     });
     return best ? { x: best.x, z: best.z, plate: best } : { x: C.pos.x + Math.sin(fwd) * 4, z: C.pos.z + Math.cos(fwd) * 4 };
   };
+  /** 舉起物體，開始搬運 */
+  P.startHold = function (ob) {
+    var sk = this.sk, self = this;
+    this.lSel = null; this.lift.lift(ob); this.lThrow = null; this.note("LIFT " + (ob.id || ob.kind));
+    this.anim(sk.anim.hold, false).then(function (c) { if (self.state === S.CHARGING && self.sk === sk) self.clipName = c && c.name; });
+    this.bar.style.display = "block"; this.bar.classList.add("terra");
+    this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + (this.mouseMode() ? "｜左鍵或再按 2＝投擲・右鍵放下" : "｜再按住 5 拖曳指向落點，放開投擲");
+    this.say(sk, "舉起" + (ob.name || "巨石"), "ok");
+  };
+  /** 手機選擇目標：拖曳方向（依鏡頭）＋距離 → 地面上的點，選離這個點最近的物體；點附近沒有就選這個方向上最近的 */
+  P.lSelectTo = function (aim) {
+    if (!this.lSel) return;
+    var C = this.player.controller, R = this.sk.lift.range, rad = 30, k = Math.max(0, Math.min(1, (aim.dist - rad) / (rad * 4))), yaw = this.aimYaw(aim), d = 1.5 + k * (R - 1.5);
+    var pt = { x: C.pos.x + Math.sin(yaw) * d, z: C.pos.z + Math.cos(yaw) * d };
+    var ob = this.lift.find(C.pos, yaw, R, pt) || this.lift.find(C.pos, yaw, R, null);
+    if (ob && ob !== this.lSel.ob) { this.lSel.ob = ob; this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + "｜放開舉起"; }
+    this.lift.showMark(this.lSel.ob);
+  };
   P.throwLift = function (pt) {
     if (!this.lMode()) return;
     var sk = this.sk, ob = this.lift.holding; pt = this.lClamp(pt || this.lDefaultPt());
@@ -577,6 +603,11 @@
   };
   P.updateLift = function (dt) {
     var pl = this.player, C = pl.controller, L = this.lift, tip = this.tipPos(this.tip).clone();
+    if (this.lSel && this.sk && this.state === S.CHARGING) {     // 手機選擇中：面向候選物體
+      var so = this.lSel.ob; L.showMark(so);
+      if ((pl.sm.state === "JUMP" || pl.sm.state === "CLIMB")) this.cancel("已取消");
+      else if (!moving(pl)) this.aimTo = Math.atan2(so.x - C.pos.x, so.z - C.pos.z);
+    }
     if (L.holding) {
       if (!this.lMode()) { L.drop({ x: C.pos.x + Math.sin(C.yaw) * 1.6, z: C.pos.z + Math.cos(C.yaw) * 1.6 }); }   // 技能被別的動作中斷：放下
       else if (pl.sm.state === "JUMP" || pl.sm.state === "CLIMB" || (pl.interaction && (pl.interaction.held || pl.interaction.pending))) { this.cancel("放下了"); }
