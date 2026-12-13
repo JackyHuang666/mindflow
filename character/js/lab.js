@@ -562,6 +562,36 @@
     });
   })();
   /* ---- 採集練習區（地元素特殊技能 4「大地脈衝」）：左側的礦石、藥草和散落的資源 ---- */
+  /* ---- 隱藏物件區（水元素特殊技能 1「潮汐之眼」）：右前方，平常看不見的道路、寶箱與機關弱點 ---- */
+  var HIDDEN = [];
+  (function buildHidden() {
+    var path = new THREE.Group();                                // 隱形道路：一串貼地的踏石，從 (8,-1.6) 彎向寶箱
+    [[8, -1.6], [8.7, -2.4], [9.3, -3.3], [9.7, -4.3], [10.3, -5.1], [10.8, -5.9]].forEach(function (p, i) {
+      var st = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.05, 6), new THREE.MeshStandardMaterial({ color: lin(0x9fdcf0), roughness: 0.4, emissive: lin(0x0d4a7a), emissiveIntensity: 0.5 }));
+      st.position.set(p[0], 0.03, p[1]); st.rotation.y = i * 0.7; path.add(st);
+    });
+    scene.add(path); HIDDEN.push({ id: "path1", kind: "path", name: "隱形道路", x: 9.4, z: -3.8, obj: path });
+    var chest = new THREE.Group();                               // 隱藏寶箱
+    var box = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.48), new THREE.MeshStandardMaterial({ color: lin(0x8a5a2e), roughness: 0.7 })); box.position.y = 0.21; chest.add(box);
+    var lid = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.7, 12, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: lin(0x9c6a36), roughness: 0.6 })); lid.rotation.z = Math.PI / 2; lid.position.y = 0.42; chest.add(lid);
+    var band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: lin(0xe8c45a), metalness: 0.6, roughness: 0.35 })); band.position.y = 0.3; chest.add(band);
+    chest.position.set(11.3, 0, -6.6); chest.rotation.y = -0.6; scene.add(chest);
+    HIDDEN.push({ id: "chest1", kind: "chest", name: "隱藏寶箱", x: 11.3, z: -6.6, obj: chest });
+    inter.obstacles.push({ x: 11.3, z: -6.6, r: 0.42, h: 0.6 });
+    var pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.46, 1.8, 8), clay(0x8f8a80));   // 機關石柱（看得見）＋弱點符文（隱藏）
+    pillar.position.set(9.2, 0.9, -7.6); pillar.castShadow = true; scene.add(pillar);
+    inter.obstacles.push({ x: 9.2, z: -7.6, r: 0.48, h: 1.8 });
+    var weak = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 6), new THREE.MeshStandardMaterial({ color: lin(0x7ff0ff), emissive: lin(0x1aa0d0), emissiveIntensity: 1 }));
+    var core = new THREE.Mesh(new THREE.CircleGeometry(0.1, 6), new THREE.MeshBasicMaterial({ color: lin(0xd8fbff) })); core.position.z = 0.01; weak.add(core);
+    weak.position.set(9.2, 1.1, -7.6 + 0.43); weak.rotation.x = -0.08; scene.add(weak);   // 石柱朝向起點的那一面
+    HIDDEN.push({ id: "weak1", kind: "weak", name: "機關弱點", x: 9.2, z: -7.2, y: 1.1, obj: weak });
+  })();
+  var revGot = [], revTimer = 0;
+  function onReveal(h) {                                       // 一次掃描發現的東西合併成一則提示
+    if (revGot.indexOf(h.name) < 0) revGot.push(h.name);
+    clearTimeout(revTimer); revTimer = setTimeout(function () { toast("👁️ 潮汐之眼：發現" + revGot.join("、")); revGot = []; }, 600);
+  }
+
   var NODES = [], RES = { ore: 0, herb: 0 };
   (function buildResources() {
     function ore(x, z, s) {
@@ -607,6 +637,7 @@
       if (a > 0) { mons.hp += a; mons.drawHp(); }
       popNum(new THREE.Vector3(mb.pos.x, mb.pos.y + 1.4, mb.pos.z), a > 0 ? "+" + a : "生命已滿", false, "heal");
     },
+    hiddenObjects: HIDDEN, onReveal: onReveal,               // 潮汐之眼：隱藏物件、顯形時
     resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,   // 大地脈衝：採集點、散落資源、吸到時
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準

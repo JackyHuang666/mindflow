@@ -166,6 +166,20 @@
         },
         desc: "範圍釋放、持續 7 秒：角色周圍 2 公尺升起一圈晶體岩壁，圈內不受怪獸攻擊，牆可作為墊腳台；2 公尺內有怪獸時不能施放；施放點半徑 3 公尺內為庇護區，每秒回復最大生命值 5%。"
       },
+      {
+        // 水元素特殊技能 1（技能欄位 4；使命傳承技能書依角色元素切換）
+        id: "water_tidal_eye", element: "water", only: "water", type: "scan", special: 1, ready: true,
+        label: "潮汐之眼", short: "潮汐之眼", icon: "👁️", key: "Digit1", pos: 4,
+        anim: { cast: "magicAttack2", releaseAt: 0.42, speed: 1.2, dur: 1.6, recover: 0.35 },   // 動作庫「單手魔法攻擊 2」：出手的瞬間推出水波
+        cooldown: 12,
+        scan: { range: 12, fan: 90, sweep: 1.2, reveal: 6 },
+        tree: {
+          brief: "向前推出水波掃描，讓隱形道路、隱藏寶箱與機關弱點顯形。",
+          rows: [["範圍", "前方 90°、12 m"], ["顯形", "6 秒"]],
+          pc: "按 1 施放（朝角色面向）", mobile: "點 4 施放"
+        },
+        desc: "脈衝掃描、持續 6 秒：向前推出一道水波掃描扇面，路徑上的隱形道路、隱藏寶箱與機關弱點顯形。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

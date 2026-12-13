@@ -75,6 +75,8 @@
     // 震地脈衝（type: "pulse"，地元素特殊技能 4「大地脈衝」）：採集點與資源掉落物由外部提供（o.resourceNodes、o.resourceDrops），吸到的資源交給 o.onCollect
     // 庇護岩壁（type: "bulwark"，地元素特殊技能 5「厚土庇護壁」）：回復生命交給 o.heal(member, 比例)（沒有生命值系統的頁面只有特效）
     this.bulwark = NS.EarthBulwark && this.list.some(function (s) { return s.type === "bulwark"; }) ? new NS.EarthBulwark({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
+    // 水波掃描（type: "scan"，水元素特殊技能 1「潮汐之眼」）：隱藏物件由外部提供（o.hiddenObjects），顯形時呼叫 o.onReveal
+    this.scan = NS.WaterScan && this.list.some(function (s) { return s.type === "scan"; }) ? new NS.WaterScan({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, hidden: o.hiddenObjects || [], onReveal: o.onReveal }) : null;
     this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low,
       nodes: o.resourceNodes || [], drops: o.resourceDrops || [], onCollect: o.onCollect, groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null),
       target: function () { var P0 = self0.player.controller.pos; return { x: P0.x, y: P0.y + 0.6, z: P0.z }; } }) : null;
@@ -141,7 +143,7 @@
       if (sk.type === "lift" && self.lMode()) { self.throwLift(self.mouseMode() ? self.mousePt() : self.lDefaultPt()); return; }   // 再按一次＝投擲到游標位置
       self.begin(sk);
     };
-    this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code; })[0]; if (sk && self.sk === sk && sk.type === "lift" && self.lSel && self.state === S.CHARGING) { self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return; }   // 鍵盤（沒有用滑鼠指向）：放開按鍵＝舉起選中的物體
+    this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code && self.avail(s); })[0]; if (sk && self.sk === sk && sk.type === "lift" && self.lSel && self.state === S.CHARGING) { self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return; }   // 鍵盤（沒有用滑鼠指向）：放開按鍵＝舉起選中的物體
       if (sk && self.sk === sk && sk.type !== "terrain" && sk.type !== "lift") self.release(); };
     w.addEventListener("keydown", this.keyDown); w.addEventListener("keyup", this.keyUp);
     // 電腦：蓄力時用滑鼠指向目標（游標靠近哪個目標就鎖定哪個；指著地面就打向游標下的地點）
@@ -181,7 +183,10 @@
   /** 把有固定位置（sk.pos：1＝能量球、3＝範圍魔法、4～8＝元素導師特殊技能 1～5）的技能鈕放到技能欄位；目前不能用的（別的元素）位置還給技能格 */
   P.placeSlots = function (SS) {
     var self = this, on = !this.o.enabled || this.o.enabled();
-    this.list.forEach(function (k) { if (!k.pos) return; if (on && self.avail(k)) SS.place("sk_" + k.id, k.pos, k.label); else if (SS.unplace) SS.unplace(k.pos); });
+    // 使命傳承（第 7 本）：同一個位置可以有不同元素的特殊技能（例：位置 4＝地「大地藍圖」／水「潮汐之眼」），依目前角色的元素放對應的那一個
+    var used = {};
+    this.list.forEach(function (k) { if (k.pos && on && self.avail(k)) { SS.place("sk_" + k.id, k.pos, k.label); used[k.pos] = 1; } });
+    this.list.forEach(function (k) { if (k.pos && !used[k.pos] && SS.unplace) { SS.unplace(k.pos); used[k.pos] = 1; } });
   };
   /** 技能鈕佔用的鍵盤按鍵（給 SkillSlots 的 fixed：這些鍵不能再指定給技能格） */
   P.fixedKeys = function () { var f = {}; this.list.forEach(function (k) { if (k.key && !/^Digit/.test(k.key)) f[k.key] = k.label; }); return f; };
@@ -212,15 +217,24 @@
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
-    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark";     // 原地部署、搬運：不鎖定敵人目標
+    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan";     // 原地部署、搬運：不鎖定敵人目標
     if (sk.type === "aoe") { if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
     else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
-    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark") this.o.dom.style.cursor = "crosshair";
+    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan") this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
+    if (sk.type === "scan") {                                  // 潮汐之眼：瞬發，出手的瞬間向前推出水波掃描扇面
+      var sps = sk.anim.speed || 1;
+      this.state = S.CASTING; this.t = 0; this.orb = null;
+      this.castDur = (sk.anim.dur || 1.6) / sps; this.impactAt = this.castDur * sk.anim.releaseAt; this.deployed = false;
+      this.anim(sk.anim.cast, true, sps).then(function (c) { if (self.sk === sk && c && self.state !== S.IDLE) { self.clipName = c.name; self.castDur = c.duration / sps; if (!self.deployed) self.impactAt = self.castDur * sk.anim.releaseAt; } });
+      this.cdEnd[sk.id] = now() + sk.cooldown;
+      this.bar.style.display = "none"; this.say(sk, sk.label, "ok"); this.note("CASTING scan");
+      return true;
+    }
     if (sk.type === "bulwark") {                               // 厚土庇護壁：瞬發，治癒魔法施放到一半時升起岩壁
       var spb = sk.anim.speed || 1;
       this.state = S.CASTING; this.t = 0; this.orb = null;
@@ -497,10 +511,12 @@
     if (this.ward) this.updateStatus(dt);
     if (this.pulse) this.pulse.update(dt);
     if (this.bulwark) this.updateBulwark(dt);
+    if (this.scan) this.scan.update(dt);
     if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
     else if (sk && sk.type === "ward") this.updateWard(dt);
     else if (sk && sk.type === "pulse") this.updatePulse(dt);
     else if (sk && sk.type === "bulwark") this.updateBulwarkCast(dt);
+    else if (sk && sk.type === "scan") this.updateScanCast(dt);
     else if (sk && sk.type === "terrain") this.updateTerrain(dt);
     else if (sk && sk.type === "aoe") this.updateAoe(dt);
     // 蓄力
@@ -593,6 +609,17 @@
       this.t += dt;
       if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish();
     }
+  };
+  /* ---------- 水波掃描（水元素特殊技能 1「潮汐之眼」）---------- */
+  P.updateScanCast = function (dt) {
+    var sk = this.sk, C = this.player.controller;
+    this.t += dt;
+    if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) {
+      this.deployed = true;
+      var n = this.scan.fire({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, C.yaw, sk.scan);
+      if (!n) this.say(sk, "前方沒有隱藏的東西", "no");
+      this.state = S.RECOVERY; this.note("SCAN found=" + n);
+    } else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
   };
   /* ---------- 庇護岩壁（地元素特殊技能 5「厚土庇護壁」）---------- */
   P.updateBulwarkCast = function (dt) {
