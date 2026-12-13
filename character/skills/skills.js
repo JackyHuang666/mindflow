@@ -95,7 +95,7 @@
         // 地元素特殊技能 2（技能欄位 5）
         id: "earth_boulder_carry", element: "earth", only: "earth", type: "lift", special: 2, ready: true,
         label: "巨岩搬運", short: "巨岩搬運", icon: "🪨", key: "Digit2", pos: 5,
-        anim: { hold: "castSpell2H" },                             // 動作庫「雙手施咒」：舉著物體時持續播放（移動中＝上半身）
+        anim: { hold: "castSpell2H" },                             // 動作庫「雙手施咒」：舉起時做一次（移動中＝上半身），之後不再重複
         cooldown: 8,                                              // 投擲後開始冷卻
         aimAssist: { range: 10 },
         lift: { range: 10, snap: 1.3 },                           // range：最遠施放／投擲距離；snap：落點離機關壓板多近就自動對準壓板

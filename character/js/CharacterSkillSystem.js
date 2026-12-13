@@ -127,7 +127,8 @@
       if (sk.type === "lift" && self.lMode()) { self.throwLift(self.mouseMode() ? self.mousePt() : self.lDefaultPt()); return; }   // 再按一次＝投擲到游標位置
       self.begin(sk);
     };
-    this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code; })[0]; if (sk && self.sk === sk && sk.type !== "terrain" && sk.type !== "lift") self.release(); };
+    this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code; })[0]; if (sk && self.sk === sk && sk.type === "lift" && self.lSel && self.state === S.CHARGING) { self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return; }   // 鍵盤（沒有用滑鼠指向）：放開按鍵＝舉起選中的物體
+      if (sk && self.sk === sk && sk.type !== "terrain" && sk.type !== "lift") self.release(); };
     w.addEventListener("keydown", this.keyDown); w.addEventListener("keyup", this.keyUp);
     // 電腦：蓄力時用滑鼠指向目標（游標靠近哪個目標就鎖定哪個；指著地面就打向游標下的地點）
     this.mouse = null; this.aimPt = null; this.ray = new THREE.Raycaster(); this.ndc = new THREE.Vector2();
@@ -576,7 +577,8 @@
   P.startHold = function (ob) {
     var sk = this.sk, self = this;
     this.lSel = null; this.lift.lift(ob); this.lThrow = null; this.note("LIFT " + (ob.id || ob.kind));
-    this.anim(sk.anim.hold, false).then(function (c) { if (self.state === S.CHARGING && self.sk === sk) self.clipName = c && c.name; });
+    this.lEnd = 0;
+    this.anim(sk.anim.hold, true).then(function (c) { if (self.state === S.CHARGING && self.sk === sk && c) { self.clipName = c.name; self.lEnd = now() + c.duration; } });   // 雙手施咒只在舉起時做一次，之後回到平常的站姿／走路
     this.bar.style.display = "block"; this.bar.classList.add("terra");
     this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + (this.mouseMode() ? "｜左鍵或再按 2＝投擲・右鍵放下" : "｜再按住 5 拖曳指向落點，放開投擲");
     this.say(sk, "舉起" + (ob.name || "巨石"), "ok");
@@ -613,6 +615,7 @@
       if ((pl.sm.state === "JUMP" || pl.sm.state === "CLIMB")) this.cancel("已取消");
       else if (!moving(pl)) this.aimTo = Math.atan2(so.x - C.pos.x, so.z - C.pos.z);
     }
+    if (L.holding && this.clipName && this.lEnd && now() >= this.lEnd) { this.endClip(0.3); this.clipName = null; this.lEnd = 0; }   // 舉起的動作做完：回到待命（物體繼續懸浮）
     if (L.holding) {
       if (!this.lMode()) { L.drop({ x: C.pos.x + Math.sin(C.yaw) * 1.6, z: C.pos.z + Math.cos(C.yaw) * 1.6 }); }   // 技能被別的動作中斷：放下
       else if (pl.sm.state === "JUMP" || pl.sm.state === "CLIMB" || (pl.interaction && (pl.interaction.held || pl.interaction.pending))) { this.cancel("放下了"); }
