@@ -124,6 +124,20 @@
         lift: { range: 10, snap: 1.3 },                           // range：最遠施放／投擲距離；snap：落點離機關壓板多近就自動對準壓板
         desc: "指向目標、瞬發：隔空舉起 10 公尺內的巨石、機關方塊或重型資源箱，可以帶著移動，再投擲到指定位置（例如機關壓板）。電腦：按 2 舉起游標指向的物體，左鍵或再按 2 投擲到游標位置，右鍵放下。手機：點 5 號鈕舉起面前的物體，再按住 5 號鈕拖曳指向落點、放開投擲（直接點一下＝投到面前的壓板）。投擲後冷卻 8 秒。"
       },
+      {
+        // 地元素特殊技能 3（技能欄位 6）
+        id: "earth_immovable_ward", element: "earth", only: "earth", type: "ward", special: 3, ready: true,
+        label: "不動明王陣", short: "不動明王陣", icon: "🛡", key: "Digit3", pos: 6,
+        anim: { cast: "areaAttack2", releaseAt: 0.45, speed: 1.3, dur: 2.4, recover: 0.4 },   // 動作庫「範圍魔法 2」：猛踏地面的瞬間展開法陣
+        cooldown: 18,
+        ward: { radius: 10, duration: 5, regen: 12 },             // 半徑（公尺）、持續（秒）、護盾每秒回復
+        tree: {
+          brief: "猛踏地面，在腳下展開防禦法陣；陣內隊友獲得霸體，護盾持續回復。",
+          rows: [["範圍", "半徑 10 m"], ["持續", "5 秒"], ["效果", "霸體（免疫擊退、吹飛、打斷）；護盾每秒 +12，上限 100"]],
+          pc: "按 3 施放", mobile: "點 6 施放"
+        },
+        desc: "原地部署、持續 5 秒：猛踏地面在腳下展開防禦法陣，半徑 10 公尺內所有隊友獲得霸體，並持續回復護盾。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

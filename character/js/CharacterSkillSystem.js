@@ -35,6 +35,8 @@
     "@keyframes skFull{from{filter:brightness(1)}to{filter:brightness(1.35)}}" +
     ".mfc-skbar{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(220px,50vw);height:10px;border-radius:6px;background:rgba(20,20,30,.45);" +
     "box-shadow:0 0 0 2px rgba(255,255,255,.6);pointer-events:none;z-index:30;display:none}.mfc-skbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#ffd36b,#ff5a1a)}" +
+    ".mfc-status{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:rgba(16,40,30,.7);color:#fff;font:700 13px/1.2 system-ui,sans-serif;z-index:30;pointer-events:none}" +
+    ".mfc-status em{font-style:normal;padding:2px 8px;border-radius:999px;background:#2fe39a;color:#0b3322}.mfc-status i{display:inline-block;width:80px;height:7px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.mfc-status i b{display:block;height:100%;background:linear-gradient(90deg,#9fffd0,#2fe39a)}" +
     ".mfc-skbar.terra i{background:linear-gradient(90deg,#8fffc8,#14a868)}" +
     ".mfc-skbar b{position:absolute;left:50%;transform:translateX(-50%);top:-22px;white-space:nowrap;text-align:center;font:700 13px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}";
 
@@ -65,7 +67,12 @@
     // 搬運技（type: "lift"，地元素特殊技能 2「巨岩搬運」）：場景裡可以舉起的物體與機關壓板由外部提供（o.liftObjects、o.plates）
     this.lift = NS.GravityLift && this.list.some(function (s) { return s.type === "lift"; }) ? new NS.GravityLift({ THREE: THREE, scene: o.scene, vfx: o.vfx, objects: o.liftObjects || [], plates: o.plates || [],
       groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null), onPlate: o.onPlate, onLand: o.onLand, low: o.vfx && o.vfx.low }) : null;
-    if (this.terrain || this.lift) this.initTerrainUI();         // ✖ 按鈕、電腦左右鍵（大地藍圖、巨岩搬運共用）
+    if (this.terrain || this.lift) this.initTerrainUI();
+    // 防禦法陣（type: "ward"，地元素特殊技能 3「不動明王陣」）＋角色狀態（霸體、護盾；隊友之後由 o.allies() 提供）
+    var wsk = this.list.filter(function (s) { return s.type === "ward"; })[0];
+    this.ward = NS.EarthWard && wsk ? new NS.EarthWard({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, regen: wsk.ward.regen }) : null;
+    this.status = this.player.status = this.player.status || { armor: false, shield: 0, shieldMax: 100 };   // armor＝霸體（免疫擊退、吹飛與打斷）
+    this.stChip = w.document.createElement("div"); this.stChip.className = "mfc-status"; w.document.body.appendChild(this.stChip);         // ✖ 按鈕、電腦左右鍵（大地藍圖、巨岩搬運共用）
     this.aoeC = new THREE.Vector3(); this.aoeDrag = null; this.hitMarks = [];   // aoeDrag：手機拖曳決定的方向與距離；hitMarks：會被打到的目標腳下標記
     this.log = [];                                            // 最近的事件（測試、除錯用）
     var self = this;
@@ -197,13 +204,24 @@
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
+    var noTarget = sk.type === "ward" || sk.type === "lift";     // 原地部署、搬運：不鎖定敵人目標
     if (sk.type === "aoe") { if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
+    else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
-    if (this.o.dom && this.mouseMode()) this.o.dom.style.cursor = "crosshair";
+    if (this.o.dom && this.mouseMode() && sk.type !== "ward") this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
+    if (sk.type === "ward") {                                  // 不動明王陣：原地部署（瞬發），猛踏地面後在腳下展開法陣
+      var spd = sk.anim.speed || 1;
+      this.state = S.CASTING; this.t = 0; this.orb = null;
+      this.castDur = (sk.anim.dur || 2) / spd; this.impactAt = this.castDur * sk.anim.releaseAt; this.deployed = false;
+      this.anim(sk.anim.cast, true, spd).then(function (c) { if (self.sk === sk && c && self.state !== S.IDLE) { self.clipName = c.name; self.castDur = c.duration / spd; if (!self.deployed) self.impactAt = self.castDur * sk.anim.releaseAt; } });
+      this.cdEnd[sk.id] = now() + sk.cooldown;
+      this.bar.style.display = "none"; this.say(sk, sk.label, "ok"); this.note("CASTING ward");
+      return true;
+    }
     if (sk.type === "lift") {                                  // 巨岩搬運：指向目標，瞬間舉起（帶著移動），再按一次投擲
       var C0 = this.player.controller, cy = this.o.camYaw ? this.o.camYaw() : C0.yaw + Math.PI, fwd = Math.atan2(-Math.sin(cy), -Math.cos(cy));
       var pt = this.mouseMode() ? this.mousePt() : null, ob = this.lift && (this.lift.find(C0.pos, fwd, sk.lift.range, pt) || this.lift.find(C0.pos, fwd, sk.lift.range, null));   // 游標附近沒有物體：先選面前最近的，按住時再用滑鼠換
@@ -450,7 +468,9 @@
       if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
     }
     if (this.lift) this.updateLift(dt);
+    if (this.ward) this.updateStatus(dt);
     if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
+    else if (sk && sk.type === "ward") this.updateWard(dt);
     else if (sk && sk.type === "terrain") this.updateTerrain(dt);
     else if (sk && sk.type === "aoe") this.updateAoe(dt);
     // 蓄力
@@ -542,6 +562,29 @@
     } else if (this.state === S.RECOVERY) {
       this.t += dt;
       if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish();
+    }
+  };
+  /* ---------- 防禦法陣（地元素特殊技能 3「不動明王陣」）---------- */
+  P.updateWard = function (dt) {
+    var sk = this.sk, C = this.player.controller;
+    this.t += dt;
+    if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) {   // 猛踏地面的瞬間：在腳下展開法陣
+      this.deployed = true;
+      this.ward.deploy({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, { radius: sk.ward.radius, duration: sk.ward.duration });
+      this.state = S.RECOVERY; this.note("WARD deploy");
+    } else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
+  };
+  /** 霸體與護盾：陣內的成員（自己＋隊友）霸體、護盾回復；法陣結束後護盾慢慢消退 */
+  P.updateStatus = function (dt) {
+    var C = this.player.controller, st = this.status, members = [{ id: "me", pos: C.pos, status: st }].concat(this.o.allies ? this.o.allies() : []);
+    var was = this.ward.active;
+    this.ward.update(dt, members);
+    if (!this.ward.active && st.shield > 0) st.shield = Math.max(0, st.shield - (was ? 0 : 8 * dt));
+    var on = st.armor || st.shield > 0.5;
+    this.stChip.style.display = on ? "flex" : "none";
+    if (on) {
+      var k = Math.round(st.shield), key = (st.armor ? 1 : 0) + ":" + k;
+      if (key !== this._stKey) { this._stKey = key; this.stChip.innerHTML = (st.armor ? "<em>霸體</em>" : "") + "🛡 護盾 " + k + '<i><b style="width:' + Math.round(st.shield / (st.shieldMax || 100) * 100) + '%"></b></i>'; }
     }
   };
   /* ---------- 搬運技（地元素特殊技能 2「巨岩搬運」）----------
@@ -826,7 +869,7 @@
     this.note("AOE IMPACT hits=" + hits);
   };
   /** 畫面繪製前呼叫（鏡頭位置算好之後）：範圍技的鏡頭震動 */
-  P.preRender = function (camera) { if (this.aoe) this.aoe.applyShake(camera || this.o.camera); };
+  P.preRender = function (camera) { if (this.aoe) this.aoe.applyShake(camera || this.o.camera); if (this.ward) this.ward.applyShake(camera || this.o.camera); };
 
   P.stepProjectile = function (p, dt) {
     var sk = p.sk, pr = sk.projectile, step = p.speed * dt, sub = Math.max(1, Math.ceil(step / Math.max(0.08, p.r)));   // 分段檢查，快速移動也不會穿過目標
