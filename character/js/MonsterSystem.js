@@ -27,7 +27,7 @@
       model: "vampire_model.fbx", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx", combo: "vampire_punch.fbx" },
       moveScale: 1, wanderScale: 0.45,
       // 攻擊連段：跳躍重擊 → 落地蹲伏時接上右手抓擊（Mutant Punch）
-      //   跳躍重擊：起跳時鎖定玩家位置（最遠 3 m）為紅色範圍中心（半徑 1 m），落在範圍中心前方 0.6 m；落地時玩家在範圍內才算擊中
+      //   跳躍重擊：起跳時鎖定玩家位置（最遠 3 m）為紅色範圍中心（半徑 1 m），跳向範圍中心；落地時玩家在範圍內才算擊中
       //   抓擊：怪獸前方 1.5 m（左右各 60°）內才算擊中，帶爪痕特效
       seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.56, area: 1, leap: { from: 0.13, to: 0.43, max: 3 } },
             { act: "combo", speed: 1.0, hitAt: 0.29, fade: 0.22, range: 1.5, arc: 1.05, fx: "claw", hand: "RightHand", fx0: 0.15, fx1: 0.45 }],
@@ -271,7 +271,7 @@
             self.faceTo(m, m.aim, 8, dt);   // 面向範圍中心（玩家起跳時的位置）
             var lp = ph.leap, k = Math.max(0, Math.min(1, (u - lp.from) / (lp.to - lp.from))), e = k * k * (3 - 2 * k);
             if (u >= lp.from) { m.x = m.aim.sx + (m.aim.lx - m.aim.sx) * e; m.z = m.aim.sz + (m.aim.lz - m.aim.sz) * e; }
-          } else self.faceTo(m, C.pos, 5, dt);
+          } else self.faceTo(m, C.pos, ph.range ? 10 : 5, dt);   // 抓擊：落地後快速轉向玩家
           if (ph.fx === "claw" && m.claw) self.clawTrail(m, ph, u >= ph.fx0 && u <= ph.fx1);   // 沿手部軌跡畫爪痕
           if (!m.hitDone && u >= ph.hitAt) {
             m.hitDone = true;
@@ -336,8 +336,8 @@
     m.aim = null;
     if (!ph.area) return;
     var dx = C.pos.x - m.x, dz = C.pos.z - m.z, d = Math.hypot(dx, dz), mx = ph.leap ? ph.leap.max : 0, k = d > mx ? mx / d : 1;
-    var ax = m.x + dx * k, az = m.z + dz * k, stop = d > 0.01 ? Math.min(0.6, d * k) / d : 0;   // 落在範圍中心的前方 0.6 m（面對玩家，不會壓在玩家身上）
-    m.aim = { x: ax, z: az, lx: ax - dx * stop, lz: az - dz * stop, sx: m.x, sz: m.z, r: ph.area };
+    var ax = m.x + dx * k, az = m.z + dz * k;
+    m.aim = { x: ax, z: az, lx: ax, lz: az, sx: m.x, sz: m.z, r: ph.area };   // 跳向紅色範圍的中心
     if (!m.zone) m.zone = this.makeZone();
     m.zone.t = 0; m.zone.on = true; m.zone.x = m.aim.x; m.zone.z = m.aim.z; m.zone.r = ph.area;
   };
