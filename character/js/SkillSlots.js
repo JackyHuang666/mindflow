@@ -22,7 +22,11 @@
   var N = 6, KEY = "mfc.skillSlots.v2", KEYS2 = "mfc.skillKeys.v1";
   var DEF = [null, null, null, null, null, null];
   var POS = [4, 5, 6, 7, 8, 3];
-  var EXTRA = ["Digit7", "Digit8", "Digit9", "Digit0", "KeyQ", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK", "KeyL", "KeyZ", "KeyX", "KeyV", "KeyB", "KeyN", "KeyM"];
+  // 電腦版：技能欄（位置編號）→ 按鍵（2026-12-13，和手機 1～8 號鈕對應）
+  var SLOTKEY = { 1: "KeyF", 2: "KeyE", 3: "KeyG", 4: "Digit1", 5: "Digit2", 6: "Digit3", 7: "Digit4", 8: "KeyR" };
+  // 其他可另外放技能的鍵（只在電腦）
+  var EXTRA = ["Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "KeyQ", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "KeyH", "KeyJ", "KeyK", "KeyL", "KeyZ", "KeyX", "KeyV", "KeyB", "KeyN", "KeyM"];
+  function posOfKey(code) { for (var p in SLOTKEY) if (SLOTKEY[p] === code) return +p; return 0; }
 
   function load(k, def) { try { var v = JSON.parse(w.localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
   function save(k, v) { try { w.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -45,7 +49,10 @@
     input.actions.setNumber("action", 2);
 
     function entry(i) { return i < N ? byId(slots[i]) : byId(extra[EXTRA[i - N]]); }
-    function keyIndex(code) { var m = /^Digit([1-6])$/.exec(code); if (m) return taken[POS[+m[1] - 1]] ? -1 : +m[1] - 1; var k = EXTRA.indexOf(code); return k >= 0 && extraKeys.indexOf(code) >= 0 && extra[code] ? N + k : -1; }
+    function keyIndex(code) {
+      var p = posOfKey(code); if (p) { var i = POS.indexOf(p); return i >= 0 && !taken[p] ? i : -1; }   // 技能欄的鍵（被特殊技能佔用時交給特殊技能）
+      var k = EXTRA.indexOf(code); return k >= 0 && extraKeys.indexOf(code) >= 0 && extra[code] ? N + k : -1;
+    }
     function short(e) { return e ? e.label.replace(/\s+/g, "").replace(/^單手魔法攻擊/, "魔攻").replace(/^雙手/, "") : ""; }
     function refresh(on) {
       lastOn = !!on;
@@ -87,16 +94,18 @@
         var en = entry(i); if (o.toast) o.toast(POS[i] + " 號鈕" + (en ? "換成「" + en.label + "」" : "改成空白"));
       });
     }
-    // 電腦版：鍵盤視窗＋技能庫
-    var keyboard = NS.SkillKeyboard ? NS.SkillKeyboard({ list: list, input: input, toast: o.toast, fixed: fixed,
-      get: function (code) { var m = /^Digit([1-6])$/.exec(code); return m ? slots[+m[1] - 1] : extra[code]; },
-      set: function (code, id) {
-        var m = /^Digit([1-6])$/.exec(code);
-        if (m) slots[+m[1] - 1] = id || null;
-        else if (extraKeys.indexOf(code) >= 0) { if (id) extra[code] = id; else delete extra[code]; }
-        saveAll();
+    // 電腦版：鍵盤視窗＋技能設定（技能欄 1～8 的按鍵固定，玩家選每一欄放的技能；其他空白鍵可另外放技能）
+    var keyboard = NS.SkillKeyboard ? NS.SkillKeyboard({ list: list, input: input, toast: o.toast,
+      slots: Object.keys(SLOTKEY).map(function (p) { return { pos: +p, code: SLOTKEY[p] }; }),
+      slotInfo: function (p) {
+        if (p === 2) return { fixed: "抓取／進入" };
+        if (taken[p]) return { fixed: taken[p] };
+        var i = POS.indexOf(p); return i >= 0 ? { id: slots[i], free: true } : { fixed: null };
       },
-      assignable: function (code) { var m = /^Digit([1-6])$/.exec(code); if (m) return !taken[POS[+m[1] - 1]]; return extraKeys.indexOf(code) >= 0; },
+      setSlot: function (p, id) { var i = POS.indexOf(p); if (i >= 0 && !taken[p]) { slots[i] = id || null; saveAll(); } },
+      extraKeys: extraKeys,
+      getExtra: function (code) { return extra[code]; },
+      setExtra: function (code, id) { if (extraKeys.indexOf(code) < 0) return; if (id) extra[code] = id; else delete extra[code]; saveAll(); },
       reset: function () { slots = DEF.slice(); extra = {}; saveAll(); } }) : null;
     // 另一個頁面（或分頁）改了設定時同步
     w.addEventListener("storage", function (e) { if (e.key === KEY || e.key === KEYS2) { slots = readSlots(); extra = load(KEYS2, {}) || {}; changed(); } });
@@ -104,10 +113,10 @@
     // 電腦版技能列：位置 1～8，顯示按鍵、技能名稱、冷卻（觸控裝置不顯示）
     var hotbar = buildHotbar(input, function (id) {
       if (id === "action") return "KeyE";
-      var m = /^skill(\d)$/.exec(id); if (m) return "Digit" + m[1];
+      var m = /^skill(\d)$/.exec(id); if (m) return SLOTKEY[POS[+m[1] - 1]];
       if (/^sk_/.test(id)) { var k = ((w.MFCHAR_SKILLS && w.MFCHAR_SKILLS.skills) || []).filter(function (x) { return "sk_" + x.id === id; })[0]; return k && k.key; }
       return null;
-    }, function (p) { var i = POS.indexOf(p); return i >= 0 ? "Digit" + (i + 1) : null; },
+    }, function (p) { return SLOTKEY[p] || null; },
     function (id) { return /^sk_/.test(id) && ((w.MFCHAR_SKILLS && w.MFCHAR_SKILLS.skills) || []).filter(function (x) { return "sk_" + x.id === id; })[0] || null; });
 
     return { N: N, POS: POS, hotbar: hotbar, entry: entry, keyIndex: keyIndex, refresh: refresh, place: place, unplace: unplace, panelHTML: panelHTML, bindPanel: bindPanel, keyboard: keyboard,
