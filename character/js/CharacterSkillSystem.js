@@ -76,7 +76,7 @@
     // 庇護岩壁（type: "bulwark"，地元素特殊技能 5「厚土庇護壁」）：回復生命交給 o.heal(member, 比例)（沒有生命值系統的頁面只有特效）
     this.bulwark = NS.EarthBulwark && this.list.some(function (s) { return s.type === "bulwark"; }) ? new NS.EarthBulwark({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     // 水波掃描（type: "scan"，水元素特殊技能 1「潮汐之眼」）：隱藏物件由外部提供（o.hiddenObjects），顯形時呼叫 o.onReveal
-    this.scan = NS.WaterScan && this.list.some(function (s) { return s.type === "scan"; }) ? new NS.WaterScan({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, hidden: o.hiddenObjects || [], onReveal: o.onReveal }) : null;
+    this.scan = NS.WaterScan && this.list.some(function (s) { return s.type === "scan"; }) ? new NS.WaterScan({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, hidden: o.hiddenObjects || [], onReveal: o.onReveal, onUnlock: o.onUnlock }) : null;
     this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low,
       nodes: o.resourceNodes || [], drops: o.resourceDrops || [], onCollect: o.onCollect, groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null),
       target: function () { var P0 = self0.player.controller.pos; return { x: P0.x, y: P0.y + 0.6, z: P0.z }; } }) : null;
@@ -511,7 +511,7 @@
     if (this.ward) this.updateStatus(dt);
     if (this.pulse) this.pulse.update(dt);
     if (this.bulwark) this.updateBulwark(dt);
-    if (this.scan) this.scan.update(dt);
+    if (this.scan) { this.scan.update(dt); if (this.elementNow() === "water") this.scan.touch(this.player.controller.pos); }   // 只有水元素導師碰到顯形中的物件才會解除隱藏
     if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
     else if (sk && sk.type === "ward") this.updateWard(dt);
     else if (sk && sk.type === "pulse") this.updatePulse(dt);

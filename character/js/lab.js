@@ -573,19 +573,71 @@
     scene.add(path); HIDDEN.push({ id: "path1", kind: "path", name: "隱形道路", x: 9.4, z: -3.8, obj: path });
     var chest = new THREE.Group();                               // 隱藏寶箱
     var box = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.48), new THREE.MeshStandardMaterial({ color: lin(0x8a5a2e), roughness: 0.7 })); box.position.y = 0.21; chest.add(box);
-    var lid = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.7, 12, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: lin(0x9c6a36), roughness: 0.6 })); lid.rotation.z = Math.PI / 2; lid.position.y = 0.42; chest.add(lid);
+    var hinge = new THREE.Group(); hinge.position.set(0, 0.42, -0.24); chest.add(hinge);   // 箱蓋的鉸鏈在後緣
+    var lid = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.7, 12, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: lin(0x9c6a36), roughness: 0.6 })); lid.rotation.z = Math.PI / 2; lid.position.z = 0.24; hinge.add(lid);
     var band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: lin(0xe8c45a), metalness: 0.6, roughness: 0.35 })); band.position.y = 0.3; chest.add(band);
     chest.position.set(11.3, 0, -6.6); chest.rotation.y = -0.6; scene.add(chest);
-    HIDDEN.push({ id: "chest1", kind: "chest", name: "隱藏寶箱", x: 11.3, z: -6.6, obj: chest });
+    HIDDEN.push({ id: "chest1", kind: "chest", name: "隱藏寶箱", x: 11.3, z: -6.6, obj: chest, hinge: hinge, touchR: 1.2, loot: "水之結晶" });
     inter.obstacles.push({ x: 11.3, z: -6.6, r: 0.42, h: 0.6 });
     var pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.46, 1.8, 8), clay(0x8f8a80));   // 機關石柱（看得見）＋弱點符文（隱藏）
     pillar.position.set(9.2, 0.9, -7.6); pillar.castShadow = true; scene.add(pillar);
-    inter.obstacles.push({ x: 9.2, z: -7.6, r: 0.48, h: 1.8 });
+    var pillarOb = { x: 9.2, z: -7.6, r: 0.48, h: 1.8 }; inter.obstacles.push(pillarOb);
     var weak = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 6), new THREE.MeshStandardMaterial({ color: lin(0x7ff0ff), emissive: lin(0x1aa0d0), emissiveIntensity: 1 }));
     var core = new THREE.Mesh(new THREE.CircleGeometry(0.1, 6), new THREE.MeshBasicMaterial({ color: lin(0xd8fbff) })); core.position.z = 0.01; weak.add(core);
     weak.position.set(9.2, 1.1, -7.6 + 0.43); weak.rotation.x = -0.08; scene.add(weak);   // 石柱朝向起點的那一面
-    HIDDEN.push({ id: "weak1", kind: "weak", name: "機關弱點", x: 9.2, z: -7.2, y: 1.1, obj: weak });
+    HIDDEN.push({ id: "weak1", kind: "weak", name: "機關弱點", x: 9.2, z: -7.2, y: 1.1, obj: weak, pillar: pillar, pillarOb: pillarOb, touchR: 1.2 });
   })();
+  /* 解除隱藏後的效果：水元素導師碰到顯形中的物件 */
+  var LOOT = {}, tweens = [], portal = null, portalSaid = false;
+  function tween(dur, fn) { tweens.push({ t: 0, dur: dur, fn: fn }); if (tweens.length === 1) w.requestAnimationFrame(tweenTick); }
+  var tLast = 0;
+  function tweenTick(now) {
+    var dt = Math.min(0.05, tLast ? (now - tLast) / 1000 : 0.016); tLast = now;
+    for (var i = tweens.length - 1; i >= 0; i--) { var T = tweens[i]; T.t += dt; var k = Math.min(1, T.t / T.dur); T.fn(k, dt); if (k >= 1 && !T.loop) tweens.splice(i, 1); }
+    if (tweens.length) w.requestAnimationFrame(tweenTick); else tLast = 0;
+  }
+  function makePortal(x, z) {                                   // 隱藏關卡入口：水之門（地面水渦＋直立水環）
+    var g = new THREE.Group(); g.position.set(x, 0, z);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.07, 10, 40), new THREE.MeshStandardMaterial({ color: lin(0x6fdcff), emissive: lin(0x1a8ad0), emissiveIntensity: 1.2, metalness: 0.2, roughness: 0.3 }));
+    ring.position.y = 0.95; g.add(ring);
+    var film = new THREE.Mesh(new THREE.CircleGeometry(0.72, 40), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+      uniforms: { uT: { value: 0 } },
+      vertexShader: "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      fragmentShader: "uniform float uT; varying vec2 vU; void main(){ vec2 p = vU - 0.5; float r = length(p) * 2.0, a = atan(p.y, p.x);" +
+        " float sw = 0.5 + 0.5 * sin(a * 3.0 + r * 9.0 - uT * 3.0); vec3 c = mix(vec3(0.03, 0.18, 0.42), vec3(0.3, 0.9, 1.0), sw * (1.0 - r * 0.6));" +
+        " gl_FragColor = vec4(c * 1.3, (0.55 + sw * 0.3) * (1.0 - smoothstep(0.92, 1.0, r))); }" }));
+    film.position.y = 0.95; g.add(film);
+    g.scale.setScalar(0.01); scene.add(g);
+    return { g: g, film: film, ring: ring };
+  }
+  function onUnlock(h) {
+    if (h.kind === "path") toast("💧 隱形道路已解除隱藏");
+    else if (h.kind === "chest") {
+      tween(0.7, function (k) { h.hinge.rotation.x = -1.9 * (1 - Math.pow(1 - k, 3)); });
+      LOOT[h.loot] = (LOOT[h.loot] || 0) + 1;
+      if (vfx) vfx.burst({ pos: new THREE.Vector3(h.x, 0.6, h.z), count: 18, speed: [0.5, 1.6], life: [0.5, 1], size: [0.1, 0.02], color: [0xfff1b0, 0x3fe0ff], up: 1.8, drag: 1.5 });
+      popNum(new THREE.Vector3(h.x, 1.2, h.z), "+1 " + h.loot, false, "heal");
+      toast("🎁 打開隱藏寶箱：獲得「" + h.loot + "」×1（共 " + LOOT[h.loot] + "）");
+    } else if (h.kind === "weak") {
+      toast("⚙️ 機關解鎖：石柱沉入地面，隱藏關卡入口出現");
+      var ob = h.pillarOb, P0 = h.pillar.position.y, W0 = h.obj.position.y;
+      tween(1.4, function (k) {                                  // 石柱與弱點符文一起沉下
+        var e = k * k; h.pillar.position.y = P0 - 1.85 * e; h.obj.position.y = W0 - 1.85 * e; ob.h = 1.8 * (1 - e);
+        if (k >= 1) { h.pillar.visible = h.obj.visible = false; var i = inter.obstacles.indexOf(ob); if (i >= 0) inter.obstacles.splice(i, 1); }
+      });
+      setTimeout(function () {
+        portal = makePortal(ob.x, ob.z);
+        tween(0.8, function (k) { portal.g.scale.setScalar(Math.max(0.01, 1 - Math.pow(1 - k, 3))); });
+        var loop = { t: 0, dur: 1e9, loop: true, fn: function (k, dt) {      // 水之門轉動；玩家走進去時提示
+          portal.film.material.uniforms.uT.value += dt; portal.ring.rotation.z += dt * 0.4;
+          var C = player.controller, d = Math.hypot(C.pos.x - ob.x, C.pos.z - ob.z);
+          if (d < 0.6 && !portalSaid) { portalSaid = true; toast("🌊 隱藏關卡「水之秘境」入口（關卡內容之後開放）"); }
+          if (d > 1.2) portalSaid = false;
+        } };
+        tweens.push(loop); if (tweens.length === 1) w.requestAnimationFrame(tweenTick);
+      }, 1400);
+    }
+  }
   var revGot = [], revTimer = 0;
   function onReveal(h) {                                       // 一次掃描發現的東西合併成一則提示
     if (revGot.indexOf(h.name) < 0) revGot.push(h.name);
@@ -637,7 +689,7 @@
       if (a > 0) { mons.hp += a; mons.drawHp(); }
       popNum(new THREE.Vector3(mb.pos.x, mb.pos.y + 1.4, mb.pos.z), a > 0 ? "+" + a : "生命已滿", false, "heal");
     },
-    hiddenObjects: HIDDEN, onReveal: onReveal,               // 潮汐之眼：隱藏物件、顯形時
+    hiddenObjects: HIDDEN, onReveal: onReveal, onUnlock: onUnlock,   // 潮汐之眼：顯形中被水元素導師碰到＝解除隱藏               // 潮汐之眼：隱藏物件、顯形時
     resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,   // 大地脈衝：採集點、散落資源、吸到時
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準

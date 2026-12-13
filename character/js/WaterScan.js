@@ -10,6 +10,8 @@
  *   var ws = new MFChar.WaterScan({ THREE, scene, vfx, low, hidden, groundAt, onReveal(h) });
  *   ws.fire(center, yaw, { range: 12, fan: 90, sweep: 1.2, reveal: 6 }) → 預計顯形數
  *   ws.update(dt)
+ *   ws.touch(pos)   水元素導師每格呼叫：顯形中的物件被角色碰到（踏石踩上去、寶箱與機關靠近）就永久解除隱藏，呼叫 o.onUnlock(h)
+ *     物件可設 touchR（靠近距離，預設 1.1 m）；有多個部件（例如踏石）時任一部件在 0.6 m 內就算
  */
 (function (w) {
   "use strict";
@@ -28,7 +30,7 @@
   /** 把隱藏物件設成隱形：記住原本的材質透明度，建立輪廓光網格（平常不顯示） */
   P.prepare = function (h) {
     var THREE = this.THREE, self = this;
-    h.mats = []; h.outlines = []; h.vis = 0; h.until = 0; h.revealed = false;
+    h.mats = []; h.outlines = []; h.vis = 0; h.until = 0; h.revealed = false; h.unlocked = false;
     h.olMat = this.outlineMat();
     h.obj.traverse(function (m) {
       if (!m.isMesh || m.userData.wsOutline) return;
@@ -143,6 +145,15 @@
       }
     }
     this.hidden.forEach(function (h) {                                // 顯形淡入／淡出
+      if (h.unlocked) {                                               // 已解除隱藏：本體恢復實心，輪廓光慢慢退掉
+        if (h.ulk < 1) {
+          h.ulk = Math.min(1, h.ulk + dt / 1.2);
+          h.mats.forEach(function (mt) { mt.opacity = mt.userData.wsOpacity * (0.85 + 0.15 * h.ulk); if (h.ulk >= 1) { mt.transparent = mt.userData.wsOpacity < 1; mt.depthWrite = true; mt.needsUpdate = true; } });
+          h.olMat.uniforms.uA.value = 1 - h.ulk; h.olMat.uniforms.uT.value = self.t;
+          if (h.ulk >= 1) h.outlines.forEach(function (ol) { ol.visible = false; });
+        }
+        return;
+      }
       var target = self.t < h.until ? 1 : 0;
       if (h.vis === target && (target === 1 || !h.obj.visible)) { if (target) h.olMat.uniforms.uT.value = self.t; return; }
       h.vis = target ? Math.min(1, h.vis + dt / 0.35) : Math.max(0, h.vis - dt / 0.8);
@@ -152,8 +163,23 @@
     });
   };
 
+  /** 水元素導師碰到顯形中的物件：永久解除隱藏 */
+  P.touch = function (pos) {
+    var THREE = this.THREE, self = this, v = new THREE.Vector3();
+    this.hidden.forEach(function (h) {
+      if (h.unlocked || h.vis < 0.5 || Math.abs(pos.y - (h.y0 || 0)) > 2) return;
+      var hit = false, kids = h.kind === "path" ? h.obj.children.filter(function (c) { return c.isMesh; }) : null;
+      if (kids && kids.length) hit = kids.some(function (c) { c.getWorldPosition(v); return Math.hypot(v.x - pos.x, v.z - pos.z) < 0.6; });
+      else hit = Math.hypot(h.x - pos.x, h.z - pos.z) < (h.touchR || 1.1);
+      if (!hit) return;
+      h.unlocked = true; h.ulk = 0; h.obj.visible = true; h.vis = 1;
+      if (self.vfx) self.vfx.burst({ pos: new THREE.Vector3(h.x, (h.y || 0) + 0.4, h.z), count: self.o.low ? 10 : 20, speed: [0.6, 1.8], life: [0.4, 0.9], size: [0.1, 0.02], color: [0xd8fbff, 0x2fd6c0], up: 1.2, drag: 2 });
+      if (self.vfx) self.vfx.shockwave({ pos: new THREE.Vector3(h.x, 0.05, h.z), color: 0x3fe0ff, r0: 0.2, r1: 1.4, dur: 0.5, opacity: 0.8 });
+      if (self.o.onUnlock) self.o.onUnlock(h);
+    });
+  };
   /** 物件目前是否顯形（給玩法判斷：例如顯形時才能開寶箱、打弱點） */
-  P.isRevealed = function (id) { var h = this.hidden.filter(function (x) { return x.id === id; })[0]; return !!(h && h.vis > 0.5); };
+  P.isRevealed = function (id) { var h = this.hidden.filter(function (x) { return x.id === id; })[0]; return !!(h && (h.unlocked || h.vis > 0.5)); };
 
   NS.WaterScan = WaterScan;
 })(window);
