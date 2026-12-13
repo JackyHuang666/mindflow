@@ -19,9 +19,10 @@
 (function (w) {
   "use strict";
   var NS = w.MFChar;
-  var N = 6, KEY = "mfc.skillSlots.v2", KEYS2 = "mfc.skillKeys.v1";
-  var DEF = [null, null, null, null, null, null];
-  var POS = [4, 5, 6, 7, 8, 3];
+  // 2026-12-13：加第 7 格＝技能欄 1（跳躍左邊）。第 7 本技能書時它被能量球佔用；切到第 1～6 本時顯示範本的技能
+  var N = 7, KEY = "mfc.skillSlots.v2", KEYS2 = "mfc.skillKeys.v1";
+  var DEF = [null, null, null, null, null, null, null];
+  var POS = [4, 5, 6, 7, 8, 3, 1];
   // 電腦版：技能欄（位置編號）→ 按鍵（2026-12-13，和手機 1～8 號鈕對應）
   var SLOTKEY = { 1: "KeyF", 2: "KeyE", 3: "KeyG", 4: "Digit1", 5: "Digit2", 6: "Digit3", 7: "Digit4", 8: "KeyR" };
   // 其他可另外放技能的鍵（只在電腦）
@@ -57,6 +58,7 @@
     for (var i = 0; i < N; i++) {
       var d = { id: "skill" + (i + 1), label: "", icon: "", mode: "aim", slot: 3 + i };
       if (i === 5) { d.ring = "inner"; d.order = 3; }        // 3 號：跳躍上方（內圈）
+      if (i === 6) { d.ring = "inner"; d.order = 1; }        // 1 號：跳躍左邊（內圈）
       input.actions.addButton(d); input.actions.setNumber(d.id, POS[i]);
     }
     input.actions.setNumber("action", 2);
