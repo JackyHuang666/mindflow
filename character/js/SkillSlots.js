@@ -108,14 +108,14 @@
       if (/^sk_/.test(id)) { var k = ((w.MFCHAR_SKILLS && w.MFCHAR_SKILLS.skills) || []).filter(function (x) { return "sk_" + x.id === id; })[0]; return k && k.key; }
       return null;
     }, function (p) { var i = POS.indexOf(p); return i >= 0 ? "Digit" + (i + 1) : null; },
-    function (id) { var k = /^sk_/.test(id) && ((w.MFCHAR_SKILLS && w.MFCHAR_SKILLS.skills) || []).filter(function (x) { return "sk_" + x.id === id; })[0]; return k ? k.cooldown : 0; });
+    function (id) { return /^sk_/.test(id) && ((w.MFCHAR_SKILLS && w.MFCHAR_SKILLS.skills) || []).filter(function (x) { return "sk_" + x.id === id; })[0] || null; });
 
     return { N: N, POS: POS, hotbar: hotbar, entry: entry, keyIndex: keyIndex, refresh: refresh, place: place, unplace: unplace, panelHTML: panelHTML, bindPanel: bindPanel, keyboard: keyboard,
       onChange: function (f) { subs.push(f); }, slots: function () { return slots; } };
   }
 
   function keyCap(code) { return !code ? "" : code.replace(/^Key/, "").replace(/^Digit/, ""); }
-  function buildHotbar(input, keyOf, emptyKey, cdOf) {
+  function buildHotbar(input, keyOf, emptyKey, infoOf) {
     var doc = w.document; if (!doc || !doc.body) return null;
     if (!doc.getElementById("mfhb-css")) {
       var st = doc.createElement("style"); st.id = "mfhb-css";
@@ -140,6 +140,11 @@
         ".mfhb.inline .mfhb-k{position:static}.mfhb.inline .mfhb-n{display:none}" +
         ".mfhb.inline .mfhb-l{margin:0;max-width:none;font-size:12px}.mfhb.inline .mfhb-t{margin:0;font-size:11px}" +
         ".mfhb.inline .mfhb-cd{font-size:13px}" +
+        ".mfhb.inline .mfhb-s{pointer-events:auto;cursor:default}.mfhb.inline .mfhb-t{display:none}" +
+        /* 滑鼠移到技能格上才顯示的操作說明 */
+        ".mfhb-tip{position:fixed;z-index:60;max-width:260px;padding:8px 11px;border-radius:9px;background:rgba(28,42,47,.94);color:#eef6f4;font:12px/1.55 system-ui,sans-serif;white-space:normal;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25);transform:translate(-50%,-100%)}" +
+        ".mfhb-tip b{font-size:13px;color:#fff}.mfhb-tip .k{display:inline-block;min-width:15px;padding:0 4px;margin-right:5px;border-radius:4px;background:#eef6f4;color:#1c2a2f;font-weight:800;text-align:center}" +
+        ".mfhb-tip .d{margin-top:3px;opacity:.9}.mfhb-tip .r{opacity:.75}" +
         "@media (max-width:1400px){.mfhb-host{font-size:11px!important;padding:5px 8px!important;gap:6px}.mfhb.inline{gap:3px}.mfhb.inline .mfhb-s{padding:0 5px 0 2px;gap:3px}.mfhb.inline .mfhb-l{font-size:11px}.mfhb.inline .mfhb-t{font-size:10px}}";
       doc.head.appendChild(st);
     }
@@ -147,8 +152,32 @@
     var host = doc.querySelector(".keyhint, .wkeys");          // 有下方操作提示就併進同一排
     if (host) { host.classList.add("mfhb-host"); el.classList.add("inline"); host.insertBefore(el, host.firstChild); } else doc.body.appendChild(el);
     var cells = [];
+    var tip = null, tipP = 0;
+    function esc(t) { return String(t == null ? "" : t).replace(/[&<>]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[m]; }); }
+    function tipHTML(p) {
+      var f = find(p), key = keyCap(f ? keyOf(f.id) : emptyKey(p));
+      var lb = f && f.b.el.querySelector(".mfc-btn-lb"), name = lb ? lb.textContent : "";
+      if (!name) return '<span class="k">' + key + "</span><b>" + p + " 號（空白）</b>";
+      var sk = infoOf(f.id), t = sk && sk.tree, h = '<span class="k">' + esc(key) + "</span><b>" + esc(sk ? sk.label : name) + "</b>";
+      if (sk) {
+        h += '<div class="d">' + esc(t && t.brief || sk.desc || "") + "</div>";
+        if (t && t.pc) h += '<div class="r">操作：' + esc(t.pc) + "</div>";
+        if (t && t.rows) t.rows.forEach(function (r) { h += '<div class="r">' + esc(r[0]) + "：" + esc(r[1]) + "</div>"; });
+        if (sk.cooldown) h += '<div class="r">冷卻：' + sk.cooldown + " 秒</div>";
+      } else if (f.id === "action") h += '<div class="d">靠近物品按 ' + esc(key) + " 抓取／放下或進入</div>";
+      else h += '<div class="d">按 ' + esc(key) + " 施放</div>";
+      return h;
+    }
+    function showTip(p, c) {
+      if (!tip) { tip = doc.createElement("div"); tip.className = "mfhb-tip"; doc.body.appendChild(tip); }
+      tipP = p; tip.innerHTML = tipHTML(p); tip.hidden = false;
+      var r = c.getBoundingClientRect(), tw = tip.offsetWidth / 2;
+      tip.style.left = Math.max(tw + 6, Math.min(w.innerWidth - tw - 6, r.left + r.width / 2)) + "px"; tip.style.top = (r.top - 8) + "px";
+    }
+    function hideTip() { if (tip) tip.hidden = true; tipP = 0; }
     for (var p = 1; p <= 8; p++) {
       var c = doc.createElement("div"); c.className = "mfhb-s empty";
+      (function (p, c) { c.addEventListener("mouseenter", function () { showTip(p, c); }); c.addEventListener("mouseleave", hideTip); })(p, c);
       c.innerHTML = '<span class="mfhb-k"></span><span class="mfhb-n">' + p + '</span><span class="mfhb-l"></span><span class="mfhb-t"></span><span class="mfhb-cd"></span>';
       el.appendChild(c); cells.push({ el: c, k: c.querySelector(".mfhb-k"), l: c.querySelector(".mfhb-l"), cd: c.querySelector(".mfhb-cd"), t: c.querySelector(".mfhb-t"), last: "" });
     }
@@ -165,8 +194,8 @@
         var off = !!(f && f.b.el.classList.contains("unavail"));
         var sig = key + "|" + name + "|" + cdOn + "|" + cdt + "|" + deg + "|" + off;
         if (sig === c.last) continue; c.last = sig;
-        var base = f && cdOf ? cdOf(f.id) : 0;
-        c.k.textContent = key; c.l.textContent = name || "—"; c.t.textContent = base ? base + "s" : "";
+        c.k.textContent = key; c.l.textContent = name || "—";
+        if (tipP === p) showTip(p, c.el);                         // 換了技能時說明跟著更新
         c.el.classList.toggle("empty", !name); c.el.classList.toggle("cd", cdOn); c.el.classList.toggle("off", off);
         c.cd.textContent = cdt; c.el.style.setProperty("--cd", deg);
       }
