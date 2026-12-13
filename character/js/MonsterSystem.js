@@ -41,6 +41,7 @@
     this.o = o; this.THREE = o.THREE; this.list = []; this.base = o.base || "monsters/";
     var d = w.document;
     if (!d.getElementById("mfm-css")) { var st = d.createElement("style"); st.id = "mfm-css"; st.textContent = CSS; d.head.appendChild(st); }
+    var P0 = o.player.controller; this.home = o.home || { x: P0.pos.x, y: P0.pos.y, z: P0.pos.z, yaw: P0.yaw };   // 復活點＝玩家進場的原始位置
     this.hp = this.hpMax = o.playerHp || 300; this.dead = 0; this.hits = []; this.clips = {}; this.clock = 0;
     this.preload();
     this.php = d.createElement("div"); this.php.className = "mfm-php"; d.body.appendChild(this.php);
@@ -217,7 +218,9 @@
     this.clock += dt;
     if (this.dead) {
       this.dead = Math.max(0, this.dead - dt);
-      if (!this.dead) { C.pos.set(0, 0, 1.5); if (C.vel) { C.vel.x = C.vel.y = C.vel.z = 0; } this.hp = this.hpMax; this.hits = [];
+      if (!this.dead) {   // 復活：回到原始點、滿血（controller.pos 是一般物件，不是 Vector3）
+        var H = this.home; C.pos.x = H.x; C.pos.y = H.y; C.pos.z = H.z; C.yaw = C.targetYaw = H.yaw; C.faceOverride = null; C.grounded = true; C.jumpPhase = "none";
+        if (C.vel) { C.vel.x = C.vel.y = C.vel.z = 0; } this.hp = this.hpMax; this.hits = [];
         var pl = this.o.player; if (pl.sm && pl.sm.state === "HURT") pl.sm.go(pl.sm.locomotion()); this.drawHp(); if (this.o.toast) this.o.toast("已復活"); }
     }
     if (this.hurtT > 0) { this.hurtT = Math.max(0, this.hurtT - dt * 2.2); this.hurt.style.opacity = this.hurtT.toFixed(2); }
