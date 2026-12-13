@@ -131,10 +131,21 @@
         ".mfhb-l{margin-top:10px;font-size:12px;font-weight:700;max-width:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
         ".mfhb-cd{position:absolute;inset:0;background:conic-gradient(rgba(30,45,50,.55) var(--cd,0deg),transparent 0);display:none;align-items:center;justify-content:center;color:#fff;font:800 18px system-ui,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.5)}" +
         ".mfhb-s.cd .mfhb-cd{display:flex}" +
-        ".mfhb-s.off{opacity:.45}";
+        ".mfhb-s.off{opacity:.45}" +
+        /* 跟下方操作提示合成一排：單行小格「按鍵 名稱 冷卻」 */
+        ".mfhb-host{display:flex;align-items:center;gap:10px}" +
+        ".mfhb.inline{position:static;transform:none;gap:4px;order:-1}" +
+        ".mfhb.inline .mfhb-s{width:auto;height:24px;flex-direction:row;padding:0 7px 0 3px;gap:5px;border-radius:6px;box-shadow:none;background:rgba(255,255,255,.85)}" +
+        ".mfhb.inline .mfhb-s.empty{background:rgba(255,255,255,.45)}" +
+        ".mfhb.inline .mfhb-k{position:static}.mfhb.inline .mfhb-n{display:none}" +
+        ".mfhb.inline .mfhb-l{margin:0;max-width:none;font-size:12px}.mfhb.inline .mfhb-t{margin:0;font-size:11px}" +
+        ".mfhb.inline .mfhb-cd{font-size:13px}" +
+        "@media (max-width:1400px){.mfhb-host{font-size:11px!important;padding:5px 8px!important;gap:6px}.mfhb.inline{gap:3px}.mfhb.inline .mfhb-s{padding:0 5px 0 2px;gap:3px}.mfhb.inline .mfhb-l{font-size:11px}.mfhb.inline .mfhb-t{font-size:10px}}";
       doc.head.appendChild(st);
     }
-    var el = doc.createElement("div"); el.className = "mfhb desk-only"; doc.body.appendChild(el);
+    var el = doc.createElement("div"); el.className = "mfhb desk-only";
+    var host = doc.querySelector(".keyhint, .wkeys");          // 有下方操作提示就併進同一排
+    if (host) { host.classList.add("mfhb-host"); el.classList.add("inline"); host.insertBefore(el, host.firstChild); } else doc.body.appendChild(el);
     var cells = [];
     for (var p = 1; p <= 8; p++) {
       var c = doc.createElement("div"); c.className = "mfhb-s empty";
@@ -155,7 +166,7 @@
         var sig = key + "|" + name + "|" + cdOn + "|" + cdt + "|" + deg + "|" + off;
         if (sig === c.last) continue; c.last = sig;
         var base = f && cdOf ? cdOf(f.id) : 0;
-        c.k.textContent = key; c.l.textContent = name || "—"; c.t.textContent = base ? "冷卻 " + base + "s" : "";
+        c.k.textContent = key; c.l.textContent = name || "—"; c.t.textContent = base ? base + "s" : "";
         c.el.classList.toggle("empty", !name); c.el.classList.toggle("cd", cdOn); c.el.classList.toggle("off", off);
         c.cd.textContent = cdt; c.el.style.setProperty("--cd", deg);
       }
