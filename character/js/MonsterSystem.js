@@ -258,7 +258,7 @@
           if (ph.leap && m.aim) {                            // 跳躍重擊：面向落點，空中飛過去
             self.faceTo(m, m.aim, 8, dt);   // 面向範圍中心（玩家起跳時的位置）
             var lp = ph.leap, k = Math.max(0, Math.min(1, (u - lp.from) / (lp.to - lp.from))), e = k * k * (3 - 2 * k);
-            if (u >= lp.from) { m.x = m.aim.sx + (m.aim.lx - m.aim.sx) * e; m.z = m.aim.sz + (m.aim.lz - m.aim.sz) * e; }
+            if (u >= lp.from) { m.x = m.aim.sx + (m.aim.lx - m.aim.sx) * e; m.z = m.aim.sz + (m.aim.lz - m.aim.sz) * e; if (self.o.pushOut) self.o.pushOut(m); }   // 空中也被屏障擋住（不能跳進厚土庇護壁）
           } else self.faceTo(m, C.pos, ph.range ? 10 : 5, dt);   // 抓擊：落地後快速轉向玩家
           if (ph.fx === "claw" && m.claw) self.clawTrail(m, ph, u >= ph.fx0 && u <= ph.fx1);   // 沿手部軌跡畫爪痕
           if (!m.hitDone && u >= ph.hitAt) {
@@ -325,6 +325,7 @@
     if (!ph.area) return;
     var dx = C.pos.x - m.x, dz = C.pos.z - m.z, d = Math.hypot(dx, dz), mx = ph.leap ? ph.leap.max : 0, k = d > mx ? mx / d : 1;
     var ax = m.x + dx * k, az = m.z + dz * k;
+    if (this.o.pushOut) { var lp0 = { x: ax, z: az, from: { x: m.x, z: m.z } }; this.o.pushOut(lp0); ax = lp0.x; az = lp0.z; }   // 落點在屏障裡面（厚土庇護壁圈內）：改落在牆外
     m.aim = { x: ax, z: az, lx: ax, lz: az, sx: m.x, sz: m.z, r: ph.area };   // 跳向紅色範圍的中心
     if (!m.zone) m.zone = this.makeZone();
     m.zone.t = 0; m.zone.on = true; m.zone.x = m.aim.x; m.zone.z = m.aim.z; m.zone.r = ph.area;

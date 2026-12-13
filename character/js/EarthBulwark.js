@@ -82,6 +82,29 @@
     });
   };
 
+  P.domeMat = function (R) {
+    var THREE = this.THREE;
+    return new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+      uniforms: { uAmber: { value: this.cAmber }, uEm: { value: this.cEm }, uGold: { value: this.cGold }, uT: { value: 0 }, uA: { value: 0 }, uR: { value: R },
+        uHit: { value: this.mat.uniforms.uHit.value }, uHitT: { value: 9 } },
+      vertexShader: "varying vec3 vL; varying vec3 vN; varying vec3 vV; varying vec3 vW;" +
+        "void main(){ vL = position; vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }",
+      fragmentShader: "uniform vec3 uAmber; uniform vec3 uEm; uniform vec3 uGold; uniform float uT; uniform float uA; uniform float uR; uniform vec3 uHit; uniform float uHitT;" +
+        "varying vec3 vL; varying vec3 vN; varying vec3 vV; varying vec3 vW;" +
+        "float hexD(vec2 p){ p = abs(p); return max(dot(p, vec2(0.5, 0.866025)), p.x); }" +
+        "vec2 hexCell(vec2 p){ vec2 s = vec2(1.0, 1.732); vec2 a = mod(p, s) - s * 0.5; vec2 b = mod(p - s * 0.5, s) - s * 0.5; return dot(a,a) < dot(b,b) ? a : b; }" +
+        "void main(){ float el = asin(clamp(vL.y / uR, 0.0, 1.0)); float k = el / 1.5708;" +
+        " if (k > uA * 1.05) discard;" +                                  // 穹頂從牆頂往上收合
+        " vec2 uv = vec2(atan(vL.x, vL.z) * uR * cos(el), el * uR) * 2.6;" +
+        " float e = 0.5 - hexD(hexCell(uv)); float line = smoothstep(0.05, 0.0, e);" +
+        " float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);" +
+        " float hd = distance(vW, uHit); float ring = smoothstep(0.2, 0.0, abs(hd - uHitT * 2.4)) * (1.0 - smoothstep(0.0, 0.9, uHitT));" +
+        " vec3 col = mix(uAmber, uGold, line) + mix(uEm, uGold, 0.5 + 0.5 * sin(uT * 1.6)) * fres * 0.5;" +
+        " float a = (0.07 + line * 0.22 + fres * 0.18 + ring * 0.45) * min(1.0, uA * 1.5);" +
+        " gl_FragColor = vec4(col, a); }"
+    });
+  };
   P.zoneMat = function (R) {
     var THREE = this.THREE;
     return new THREE.ShaderMaterial({
@@ -111,6 +134,13 @@
     var crack = new THREE.Mesh(new THREE.RingGeometry(p.radius - p.thick, p.radius + p.thick, 40, 1, Math.PI / 2 - this.span / 2, this.span).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: 0x4a3420, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
     crack.rotation.y = Math.PI; crack.position.y = 0.02; this.crack = crack; g.add(crack);
+    // 整圈時加上半透明的六邊形穹頂：上方也受保護（怪獸跳不進來、從上方打不到）
+    this.dome = null;
+    if (this.full()) {
+      this.dmat = this.domeMat(p.radius + p.thick / 2);
+      this.dome = new THREE.Mesh(new THREE.SphereGeometry(p.radius + p.thick / 2, 48, 14, 0, Math.PI * 2, 0, Math.PI / 2), this.dmat);
+      this.dome.scale.y = 0.5; this.dome.position.y = p.height; this.dome.renderOrder = 19; g.add(this.dome);
+    }
     // 庇護區
     this.zmat = this.zoneMat(p.healRadius);
     this.zone = new THREE.Mesh(new THREE.CircleGeometry(p.healRadius, 64).rotateX(-Math.PI / 2), this.zmat);
@@ -173,7 +203,8 @@
     if (this.full()) {
       if (!this.solid()) return;
       var dx = m.x - this.c.x, dz = m.z - this.c.z, d = Math.hypot(dx, dz), lim = this.p.radius + this.p.thick / 2 + (r || 0.35);
-      if (d < lim) { if (d < 1e-6) { dx = 1; dz = 0; d = 1; } m.x = this.c.x + dx / d * lim; m.z = this.c.z + dz / d * lim; }
+      if (d < lim && m.from) { dx = m.from.x - this.c.x; dz = m.from.z - this.c.z; d = Math.hypot(dx, dz); if (d < 1e-6) d = 0; m.x = this.c.x; m.z = this.c.z; }   // 落點：改到怪獸那一側的牆外
+      if (Math.hypot(m.x - this.c.x, m.z - this.c.z) < lim) { if (d < 1e-6) { dx = 1; dz = 0; d = 1; } m.x = this.c.x + dx / d * lim; m.z = this.c.z + dz / d * lim; }
       return;
     }
     var y = m.y != null ? m.y : this.c.y, v = { x: 0, z: 0 }, p = { x: m.x, y: y, z: m.z };
@@ -243,7 +274,12 @@
     var T = p.duration, rise = this.t < 0.45 ? 1 - Math.pow(1 - this.t / 0.45, 3) : this.t > T - 0.5 ? Math.max(0, (T - this.t) / 0.5) : 1;
     this.rise = rise;
     this.mat.uniforms.uT.value = this.t; this.mat.uniforms.uRise.value = Math.max(0.001, rise); this.mat.uniforms.uHitT.value = this.hitT;
-    this.wall.position.y = (rise - 1) * 0.15;                         // 升起時從地面頂上來
+    this.wall.position.y = (rise - 1) * 0.15;
+    if (this.dome) {                                                 // 牆升起後穹頂收合；沉下時一起淡出
+      var da = this.t < 0.45 ? 0 : this.t > T - 0.5 ? rise : Math.min(1, (this.t - 0.45) / 0.5);
+      this.dmat.uniforms.uA.value = da; this.dmat.uniforms.uT.value = this.t; this.dmat.uniforms.uHitT.value = this.hitT;
+      this.dome.position.y = p.height * rise;
+    }                         // 升起時從地面頂上來
     this.crack.material.opacity = 0.55 * Math.min(1, this.t / 0.3) * Math.min(1, (T - this.t) / 0.5);
     this.zmat.uniforms.uT.value = this.t; this.zmat.uniforms.uA.value = Math.min(1, this.t / 0.5) * Math.min(1, Math.max(0, (T - this.t) / 0.6));
     this.tickT += dt;
