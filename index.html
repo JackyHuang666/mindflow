@@ -859,7 +859,9 @@
   .sx-sl{display:grid;font-size:11px;gap:2px}.sx-sl input{width:90px}
   .sx-pic .muted{grid-column:1/-1;margin:0}
   .sx-sform{margin-top:10px}
-  .mon-card h4{display:flex;align-items:center;gap:8px}.mon-no{font:600 12px var(--round);padding:2px 9px;border-radius:999px;background:rgba(255,120,110,.2);color:#ffb3a8}
+  .mon-card{padding-top:0;padding-bottom:0}.mon-card>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 0;cursor:pointer;user-select:none;font-size:15px}.mon-card>summary::-webkit-details-marker{display:none}
+  .mon-name{font:400 16px var(--round);color:#ffe7a6}.mon-ch{font-size:12px;padding:1px 8px;border-radius:999px;background:rgba(255,211,107,.16);color:#ffd36b}
+  .mon-arrow{margin-left:auto;color:var(--muted);transition:transform .2s}.mon-card[open] .mon-arrow{transform:rotate(180deg)}.mon-body{padding:0 0 12px}.mon-no{font:600 12px var(--round);padding:2px 9px;border-radius:999px;background:rgba(255,120,110,.2);color:#ffb3a8}
   .mon-desc{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0 0 10px;font-size:13px;line-height:1.55}.mon-desc dt{color:#ffd36b;white-space:nowrap}.mon-desc dd{margin:0;color:var(--muted)}
   .mon-note{display:block;font-size:11px;color:var(--muted);opacity:.85}.mon-unit{min-width:26px;font-size:12px;color:var(--muted)}
   .qf-ver{font:600 12px var(--round);margin-left:8px;padding:2px 9px;border-radius:999px;background:rgba(255,211,107,.18);color:#ffd36b;vertical-align:2px}
@@ -3031,21 +3033,26 @@
   //      再寫進本機 swt-mon 給練習場讀取（下次開啟練習場生效）。預設資料在 character/monsters/monsters.js ----
   function monOv() { var o = DB.rw && DB.rw.mon; return o && typeof o === "object" ? o : {}; }
   function monApply() { if (window.MF_MONSTERS) MF_MONSTERS.save(monOv()); }
+  var monOpen = {};
+  authEl.addEventListener("toggle", function (e) { var t = e.target; if (t.dataset && t.dataset.monCard) monOpen[t.dataset.monCard] = t.open; }, true);   // toggle 不會冒泡，用捕獲
   function monNum(x) { return String(+(+x).toFixed(2)); }
   function renderMonAdmin() {
     var M = window.MF_MONSTERS; if (!M) return '<p class="muted">怪獸資料尚未載入。</p>';
     var ov = monOv(), cur = M.merged(ov), nCh = 0;
     var h = '<div class="cert-head"><h3>👾 怪獸資訊</h3><p class="muted small">練習場的技能測試怪獸。修改數值後按「儲存設定」，會同步到雲端，玩家下次開啟練習場時生效；有改過的欄位會標示預設值。距離單位是公尺（m），角度是怪獸正前方左右各幾度。</p></div>';
     M.list.forEach(function (d, i) {
-      var c = cur[i], ds = M.describe(c), o = ov[d.id] || {};
-      h += '<div class="rw-sec mon-card" data-mon-card="' + d.id + '"><h4><span class="mon-no">' + d.no + '</span>' + esc(d.name) + "</h4>" +
-        '<dl class="mon-desc"><dt>攻擊方式</dt><dd data-mon-desc="attack">' + esc(ds.attack) + '</dd><dt>攻擊範圍</dt><dd data-mon-desc="range">' + esc(ds.range) + "</dd></dl>" +
-        '<div class="rw-list">' + M.fields(d).map(function (f) {
-          var dv = M.get(d, f.k), v = M.get(c, f.k), ch = o[f.k] != null && +o[f.k] !== +dv; if (ch) nCh++;
+      var c = cur[i], ds = M.describe(c), o = ov[d.id] || {}, n1 = 0;
+      var rows = M.fields(d).map(function (f) {
+          var dv = M.get(d, f.k), v = M.get(c, f.k), ch = o[f.k] != null && +o[f.k] !== +dv; if (ch) { nCh++; n1++; }
           return '<label class="rw-row"><span>' + esc(f.label) + (f.note ? '<small class="mon-note">' + esc(f.note) + "</small>" : "") + "</span><span>" +
             '<input type="number" class="rw-in' + (ch ? " ch" : "") + '" data-mon="' + d.id + '" data-mk="' + f.k + '" value="' + monNum(v) + '" min="' + f.min + '" max="' + f.max + '" step="' + f.step + '">' +
             '<small class="mon-unit">' + (f.unit || "") + "</small>" + (ch ? '<small class="rw-def">預設 ' + monNum(dv) + "</small>" : "") + "</span></label>";
-        }).join("") + "</div></div>";
+        }).join("");
+      // 下拉式：平常只顯示編號＋名稱，點開才看說明與參數（展開狀態記在 monOpen，儲存後重畫仍保持）
+      h += '<details class="rw-sec mon-card" data-mon-card="' + d.id + '"' + (monOpen[d.id] ? " open" : "") + '><summary><span class="mon-no">' + d.no + '</span><b class="mon-name">' + esc(d.name) + "</b>" +
+        (n1 ? '<span class="mon-ch">已調整 ' + n1 + " 項</span>" : "") + '<span class="mon-arrow" aria-hidden="true">▾</span></summary>' +
+        '<div class="mon-body"><dl class="mon-desc"><dt>攻擊方式</dt><dd data-mon-desc="attack">' + esc(ds.attack) + '</dd><dt>攻擊範圍</dt><dd data-mon-desc="range">' + esc(ds.range) + "</dd></dl>" +
+        '<div class="rw-list">' + rows + "</div></div></details>";
     });
     h += '<div class="rw-act"><button class="a-btn gold" data-mon-save="1">儲存設定</button><button class="a-btn" data-mon-reset="1">全部還原預設</button><span class="muted small">' + (nCh ? "目前有 " + nCh + " 項數值與預設不同" : "目前全部使用預設值") + "</span></div>";
     return h;
