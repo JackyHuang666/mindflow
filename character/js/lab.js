@@ -683,7 +683,7 @@
   w.requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  w.__lab = { player: player, input: input, inter: inter, CK: CK, cam: cam, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, climb: function () { return climbSys; } };
+  w.__lab = { player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, climb: function () { return climbSys; } };
   // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
   if (QS.aoetest && sks && sks.aoe) {
     var AOE_EL = ["earth", "water", "fire", "wind", "light"];

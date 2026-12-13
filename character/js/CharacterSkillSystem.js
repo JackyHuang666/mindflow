@@ -101,7 +101,7 @@
       if (sk.type === "lift") {                                  // 選擇時的放開＝舉起；投擲時的放開＝投到拖曳指向的地方（直接點一下＝自動選落點）
         if (self.lSel && self.state === S.CHARGING) {
           if (r.cancelled) { self.cancel("已取消"); return; }
-          if (r.aim) self.lSelectTo(r.aim);
+          if (r.aim && !self.mouseMode()) self.lSelectTo(r.aim);
           self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return;
         }
         if (!self.lThrow || self.mouseMode()) return;
@@ -206,15 +206,12 @@
     el = this.cfg.elements[this.elem] || el;
     if (sk.type === "lift") {                                  // 巨岩搬運：指向目標，瞬間舉起（帶著移動），再按一次投擲
       var C0 = this.player.controller, cy = this.o.camYaw ? this.o.camYaw() : C0.yaw + Math.PI, fwd = Math.atan2(-Math.sin(cy), -Math.cos(cy));
-      var pt = this.mouseMode() ? this.mousePt() : null, ob = this.lift && this.lift.find(C0.pos, fwd, sk.lift.range, pt);
+      var pt = this.mouseMode() ? this.mousePt() : null, ob = this.lift && (this.lift.find(C0.pos, fwd, sk.lift.range, pt) || this.lift.find(C0.pos, fwd, sk.lift.range, null));   // 游標附近沒有物體：先選面前最近的，按住時再用滑鼠換
       if (!ob) { this.say(sk, sk.lift.range + " 公尺內沒有可以搬運的物體", "no"); this.state = S.IDLE; this.sk = null; return false; }
       this.lThrow = null; this.bar.style.display = "block"; this.bar.classList.add("terra"); this.bar.querySelector("i").style.width = "0%";
-      if (!this.mouseMode()) {                                  // 手機、平板：按住時拖曳指向要舉起的物體，放開才舉起（直接點一下＝面前最近的）
-        this.lSel = { ob: ob }; this.lift.showMark(ob); this.lift.showCandidates(this.lift.inRange(this.player.controller.pos, sk.lift.range)); this.note("SELECT " + (ob.id || ob.kind));
-        this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + "｜拖曳指向要舉起的物體，放開舉起";
-        return true;
-      }
-      this.startHold(ob);
+      // 按住時選擇要舉起的物體，放開才舉起：手機、平板＝拖曳指向；電腦＝滑鼠移到物體上（直接點一下／按一下＝目前指向或面前最近的）
+      this.lSel = { ob: ob }; this.lift.showMark(ob); this.lift.showCandidates(this.lift.inRange(this.player.controller.pos, sk.lift.range)); this.note("SELECT " + (ob.id || ob.kind));
+      this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + (this.mouseMode() ? "｜滑鼠移到要舉起的物體上，放開按鍵舉起" : "｜拖曳指向要舉起的物體，放開舉起");
       return true;
     }
     if (sk.type === "terrain") {                               // 大地藍圖：切換開關，進入藍圖模式（選 XY 位置 → 調 Z → 施放）
@@ -597,6 +594,13 @@
     if (ob && ob !== this.lSel.ob) { this.lSel.ob = ob; this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + "｜放開舉起"; }
     this.lift.showMark(this.lSel.ob);
   };
+  /** 電腦選擇目標：範圍內離游標（地面上的點）最近的物體 */
+  P.lSelectMouse = function () {
+    if (!this.lSel) return;
+    var C = this.player.controller, pt = this.mousePt(), ob = null, bs = 1e9;
+    this.lift.inRange(C.pos, this.sk.lift.range).forEach(function (o) { var d = Math.hypot(o.x - pt.x, o.z - pt.z) - o.r; if (d < bs) { bs = d; ob = o; } });
+    if (ob && ob !== this.lSel.ob) { this.lSel.ob = ob; this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + "｜放開按鍵舉起"; }
+  };
   P.throwLift = function (pt) {
     if (!this.lMode()) return;
     var sk = this.sk, ob = this.lift.holding; pt = this.lClamp(pt || this.lDefaultPt());
@@ -611,6 +615,7 @@
   P.updateLift = function (dt) {
     var pl = this.player, C = pl.controller, L = this.lift, tip = this.tipPos(this.tip).clone();
     if (this.lSel && this.sk && this.state === S.CHARGING) {     // 手機選擇中：面向候選物體
+      if (this.mouseMode()) this.lSelectMouse();               // 電腦：滑鼠指向範圍內最近的物體
       var so = this.lSel.ob; L.showMark(so); L.showCandidates(L.inRange(C.pos, this.sk.lift.range));
       if ((pl.sm.state === "JUMP" || pl.sm.state === "CLIMB")) this.cancel("已取消");
       else if (!moving(pl)) this.aimTo = Math.atan2(so.x - C.pos.x, so.z - C.pos.z);
