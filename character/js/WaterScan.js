@@ -163,6 +163,31 @@
     });
   };
 
+  /** 瞄準中：地上顯示掃描扇形（範圍、角度），跟著角色位置與瞄準方向 */
+  P.showAim = function (c, yaw, p) {
+    var THREE = this.THREE;
+    p = Object.assign({ range: 12, fan: 90 }, p || {});
+    if (!this.aim) {
+      var fan = p.fan * Math.PI / 180, R = p.range;
+      var g = new THREE.CircleGeometry(R, 48, Math.PI / 2 - fan / 2, fan).rotateX(-Math.PI / 2);
+      this.aim = new THREE.Mesh(g, new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+        uniforms: { uC: { value: this.cCyan }, uT: { value: 0 }, uR: { value: R }, uFan: { value: fan } },
+        vertexShader: "varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+        fragmentShader: "uniform vec3 uC; uniform float uT; uniform float uR; uniform float uFan; varying vec2 vP;" +
+          "void main(){ float d = length(vP); float a = abs(atan(vP.x, -vP.y));" +
+          " float edge = smoothstep(uR - 0.25, uR - 0.05, d) * (1.0 - smoothstep(uR - 0.05, uR, d));" +
+          " float side = smoothstep(uFan * 0.5 - 0.035, uFan * 0.5 - 0.005, a);" +
+          " float flow = 0.5 + 0.5 * sin(d * 2.5 - uT * 5.0);" +              // 往前流動的光帶
+          " float al = 0.07 + flow * 0.06 + (edge + side) * 0.55;" +
+          " gl_FragColor = vec4(uC * 1.3, al); }"
+      }));
+      this.aim.renderOrder = 15; this.scene.add(this.aim);
+    }
+    this.aim.visible = true; this.aim.position.set(c.x, c.y + 0.04, c.z); this.aim.rotation.y = yaw + Math.PI;
+    this.aim.material.uniforms.uT.value = this.t;
+  };
+  P.hideAim = function () { if (this.aim) this.aim.visible = false; };
   /** 水元素導師碰到顯形中的物件：永久解除隱藏 */
   P.touch = function (pos) {
     var THREE = this.THREE, self = this, v = new THREE.Vector3();

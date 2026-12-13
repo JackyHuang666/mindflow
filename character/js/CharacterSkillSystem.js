@@ -106,6 +106,7 @@
         if (self.sk && self.sk.type === "lift") { if (self.lSel) self.lSelectTo(r.aim); else if (self.lThrow) self.lThrow.drag = self.lDragPt(r.aim); }
         else if (self.sk && self.sk.type === "terrain") { if (self.tZtouch) self.tZtouchTo(r.aim); else self.tDragTo(r.aim); }   // 地形技：第一次拖曳＝指向 XY 位置；第二次上下拖＝Z
         else if (self.sk && self.sk.type === "aoe") self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
+        else if (self.sk && self.sk.type === "scan") self.aimTo = self.aimYaw(r.aim);   // 潮汐之眼：拖曳＝轉向照射方向
         else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
       }
       if (self.mouseMode()) { var ae = self.act.el.querySelector(".mfc-aim"); if (ae) ae.style.display = "none"; }   // 滑鼠是指向目標，不顯示拖曳箭頭
@@ -132,7 +133,7 @@
         self.tCell = self.terrainCell(); self.tLock = true; return;   // 第一次放開＝鎖定位置（直接點一下＝正前方）
       }
       if (r.cancelled || (r.aimCancel && !self.mouseMode())) { self.cancel("已取消"); return; }   // 滑鼠移回按鈕上不算取消（滑鼠是指向目標）
-      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe") self.aoeDragTo(r.aim); else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
+      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe") self.aoeDragTo(r.aim); else if (sk.type === "scan") self.aimTo = self.aimYaw(r.aim); else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
       self.release();
     });
     this.keyDown = function (e) {
@@ -143,7 +144,8 @@
       if (sk.type === "lift" && self.lMode()) { self.throwLift(self.mouseMode() ? self.mousePt() : self.lDefaultPt()); return; }   // 再按一次＝投擲到游標位置
       self.begin(sk);
     };
-    this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code && self.avail(s); })[0]; if (sk && self.sk === sk && sk.type === "lift" && self.lSel && self.state === S.CHARGING) { self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return; }   // 鍵盤（沒有用滑鼠指向）：放開按鍵＝舉起選中的物體
+    this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code && self.avail(s); })[0];
+      if (sk && self.sk === sk && sk.type === "scan" && self.state === S.CHARGING) { self.release(); return; }   // 潮汐之眼：放開按鍵＝朝滑鼠方向施放 if (sk && self.sk === sk && sk.type === "lift" && self.lSel && self.state === S.CHARGING) { self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return; }   // 鍵盤（沒有用滑鼠指向）：放開按鍵＝舉起選中的物體
       if (sk && self.sk === sk && sk.type !== "terrain" && sk.type !== "lift") self.release(); };
     w.addEventListener("keydown", this.keyDown); w.addEventListener("keyup", this.keyUp);
     // 電腦：蓄力時用滑鼠指向目標（游標靠近哪個目標就鎖定哪個；指著地面就打向游標下的地點）
@@ -226,13 +228,9 @@
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
-    if (sk.type === "scan") {                                  // 潮汐之眼：瞬發，出手的瞬間向前推出水波掃描扇面
-      var sps = sk.anim.speed || 1;
-      this.state = S.CASTING; this.t = 0; this.orb = null;
-      this.castDur = (sk.anim.dur || 1.6) / sps; this.impactAt = this.castDur * sk.anim.releaseAt; this.deployed = false;
-      this.anim(sk.anim.cast, true, sps).then(function (c) { if (self.sk === sk && c && self.state !== S.IDLE) { self.clipName = c.name; self.castDur = c.duration / sps; if (!self.deployed) self.impactAt = self.castDur * sk.anim.releaseAt; } });
-      this.cdEnd[sk.id] = now() + sk.cooldown;
-      this.bar.style.display = "none"; this.say(sk, sk.label, "ok"); this.note("CASTING scan");
+    if (sk.type === "scan") {                                  // 潮汐之眼：按住＝瞄準（手機拖曳／電腦滑鼠指向，地上顯示掃描扇形），放開＝施放；點一下＝朝角色面向
+      this.aimTo = this.player.controller.yaw;
+      this.bar.style.display = "none"; this.note("AIM scan");
       return true;
     }
     if (sk.type === "bulwark") {                               // 厚土庇護壁：瞬發，治癒魔法施放到一半時升起岩壁
@@ -315,6 +313,7 @@
     var sk = this.sk, self = this;
     if (sk.type === "aoe") return this.castAoe();
     if (sk.type === "terrain") return this.castTerrain();
+    if (sk.type === "scan") return this.castScan();
     if (this.t < sk.charge.min) this.chg = 0;                   // 點一下＝最小火球
     this.state = S.CASTING; this.t = 0; this.launched = false; this.note("CASTING chg=" + this.chg.toFixed(2));
     var b = this.btn(sk); if (b) b.el.classList.remove("sk-chg", "sk-full"), b.el.style.removeProperty("--chg");
@@ -385,7 +384,7 @@
   P.mouseMode = function () { return !!(this.o.camera && this.o.dom && this.mouse && this.ptrType === "mouse"); };
   P.mouseAim = function (groundOnly) {
     var cam = this.o.camera, m = this.mouse, C = this.player.controller, tg = groundOnly ? [] : (this.o.targets ? this.o.targets() : []);
-    var best = null, bd = Math.max(60, m.h * 0.12), v = this.tmp2, range = (this.sk.aimAssist && this.sk.aimAssist.range) || this.sk.projectile.range;
+    var best = null, bd = Math.max(60, m.h * 0.12), v = this.tmp2, range = (this.sk.aimAssist && this.sk.aimAssist.range) || (this.sk.projectile && this.sk.projectile.range) || 12;
     tg.forEach(function (t) {                                  // 游標附近（螢幕距離）最近的目標
       if (t.down || Math.hypot(t.x - C.pos.x, t.z - C.pos.z) > range) return;
       v.set(t.x, (t.h || 1.6) * 0.6, t.z).project(cam); if (v.z > 1) return;
@@ -511,12 +510,12 @@
     if (this.ward) this.updateStatus(dt);
     if (this.pulse) this.pulse.update(dt);
     if (this.bulwark) this.updateBulwark(dt);
-    if (this.scan) { this.scan.update(dt); if (this.elementNow() === "water") this.scan.touch(this.player.controller.pos); }   // 只有水元素導師碰到顯形中的物件才會解除隱藏
+    if (this.scan) { if (!(sk && sk.type === "scan" && this.state === S.CHARGING)) this.scan.hideAim(); this.scan.update(dt); if (this.elementNow() === "water") this.scan.touch(this.player.controller.pos); }   // 只有水元素導師碰到顯形中的物件才會解除隱藏
     if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
     else if (sk && sk.type === "ward") this.updateWard(dt);
     else if (sk && sk.type === "pulse") this.updatePulse(dt);
     else if (sk && sk.type === "bulwark") this.updateBulwarkCast(dt);
-    else if (sk && sk.type === "scan") this.updateScanCast(dt);
+    else if (sk && sk.type === "scan") { if (this.state === S.CHARGING) this.updateScanAim(dt); else this.updateScanCast(dt); }
     else if (sk && sk.type === "terrain") this.updateTerrain(dt);
     else if (sk && sk.type === "aoe") this.updateAoe(dt);
     // 蓄力
@@ -611,12 +610,32 @@
     }
   };
   /* ---------- 水波掃描（水元素特殊技能 1「潮汐之眼」）---------- */
+  /** 瞄準中：角色轉向瞄準方向，地上顯示掃描扇形 */
+  P.updateScanAim = function (dt) {
+    var C = this.player.controller;
+    this.t += dt;
+    if (this.mouseMode()) this.mouseAim(true);                 // 電腦：滑鼠指向地面的方向
+    this.holdYaw(dt);
+    this.scan.showAim({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, this.aimTo != null ? this.aimTo : C.yaw, this.sk.scan);
+  };
+  /** 放開：朝瞄準方向施放 */
+  P.castScan = function () {
+    var sk = this.sk, self = this, C = this.player.controller, sps = sk.anim.speed || 1;
+    if (this.aimTo != null) { C.yaw = this.aimTo; C.targetYaw = C.yaw; C.faceOverride = C.yaw; }
+    this.scan.hideAim();
+    this.state = S.CASTING; this.t = 0; this.orb = null;
+    this.castDur = (sk.anim.dur || 1.6) / sps; this.impactAt = this.castDur * sk.anim.releaseAt; this.deployed = false;
+    this.anim(sk.anim.cast, true, sps).then(function (c) { if (self.sk === sk && c && self.state !== S.IDLE) { self.clipName = c.name; self.castDur = c.duration / sps; if (!self.deployed) self.impactAt = self.castDur * sk.anim.releaseAt; } });
+    this.cdEnd[sk.id] = now() + sk.cooldown;
+    this.say(sk, sk.label, "ok"); this.note("CASTING scan");
+  };
   P.updateScanCast = function (dt) {
     var sk = this.sk, C = this.player.controller;
     this.t += dt;
     if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) {
       this.deployed = true;
-      var n = this.scan.fire({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, C.yaw, sk.scan);
+      var n = this.scan.fire({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, this.aimTo != null ? this.aimTo : C.yaw, sk.scan);
+      this.holdYaw(0);
       if (!n) this.say(sk, "前方沒有隱藏的東西", "no");
       this.state = S.RECOVERY; this.note("SCAN found=" + n);
     } else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
