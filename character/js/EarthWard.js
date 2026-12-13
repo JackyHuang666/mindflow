@@ -122,5 +122,57 @@
   };
   P.dispose = function () { this.scene.remove(this.group); };
 
+  /**
+   * ShieldBubble — 有護盾時圍在角色身上的「六邊形晶體護盾」：半透明碧綠光罩（六角格紋＋邊緣光）＋三片環繞的六角晶片
+   *   bubble.update(dt, pos, status)：status.shield > 0 就顯示，越滿越亮；霸體時邊緣多一層亮光
+   */
+  function ShieldBubble(o) {
+    var THREE = this.THREE = o.THREE; this.o = o; this.t = 0; this.a = 0; this.last = 0;
+    var lin = function (c) { return new THREE.Color(c).convertSRGBToLinear(); };
+    var g = this.group = new THREE.Group(); g.visible = false; o.scene.add(g);
+    this.mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+      uniforms: { uC: { value: lin(EM) }, uT: { value: 0 }, uA: { value: 0 }, uArmor: { value: 0 }, uHit: { value: 0 } },
+      vertexShader: "varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
+      fragmentShader: "uniform vec3 uC; uniform float uT; uniform float uA; uniform float uArmor; uniform float uHit; varying vec3 vN; varying vec3 vV; varying vec2 vUv;" +
+        "float hexD(vec2 p){ p = abs(p); return max(dot(p, vec2(0.8660254, 0.5)), p.y); }" +
+        "float hexLine(vec2 uv){ vec2 r = vec2(1.0, 1.7320508); vec2 h = r * 0.5; vec2 a = mod(uv, r) - h; vec2 b = mod(uv - h, r) - h; vec2 g = dot(a, a) < dot(b, b) ? a : b; return smoothstep(0.44, 0.49, hexD(g)); }" +
+        "void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.0);" +
+        " float hx = hexLine(vec2(vUv.x * 16.0, vUv.y * 10.0 - uT * 0.25));" +
+        " float scan = smoothstep(0.06, 0.0, abs(fract(vUv.y * 1.0 - uT * 0.35) - 0.5) - 0.44);" +
+        " float a = (0.015 + hx * 0.22 * (0.4 + f) + f * 0.5 + scan * 0.08 + uHit * 0.2) * uA + f * uArmor * 0.3 * uA;" +
+        " vec3 col = uC * (1.1 + f * 0.8 + uHit) + vec3(0.9, 0.85, 0.5) * uArmor * f * 0.6;" +
+        " gl_FragColor = vec4(col, clamp(a, 0.0, 0.9)); }"
+    });
+    this.ball = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), this.mat); this.ball.renderOrder = 17; g.add(this.ball);
+    // 三片環繞的六角晶片（護盾狀態的圖示）
+    var shard = new THREE.CylinderGeometry(0.11, 0.11, 0.02, 6).rotateX(Math.PI / 2);
+    this.shards = [0, 1, 2].map(function (i) {
+      var m = new THREE.Mesh(shard, new THREE.MeshBasicMaterial({ color: lin(i === 1 ? 0x9fffd0 : EM), transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+      m.renderOrder = 18; g.add(m); return m;
+    });
+  }
+  ShieldBubble.prototype.update = function (dt, pos, st) {
+    this.t += dt;
+    var sh = (st && st.shield) || 0, max = (st && st.shieldMax) || 100, want = sh > 0.5 ? 0.35 + 0.65 * Math.min(1, sh / max) : 0;
+    this.a += (want - this.a) * (1 - Math.exp(-6 * dt));
+    if (sh > this.last + 0.5) this.hit = Math.min(1, (this.hit || 0) + 0.15);   // 護盾增加時閃一下
+    this.last = sh; this.hit = Math.max(0, (this.hit || 0) - dt * 2);
+    var g = this.group;
+    g.visible = this.a > 0.01; if (!g.visible) return;
+    var pop = Math.min(1, this.a / 0.35);                            // 出現時從小撐開
+    g.position.set(pos.x, pos.y + 0.55, pos.z);
+    this.ball.scale.set(0.62 * pop, 0.74 * pop, 0.62 * pop);
+    var u = this.mat.uniforms; u.uT.value = this.t; u.uA.value = this.a; u.uArmor.value = st && st.armor ? 1 : 0; u.uHit.value = this.hit;
+    for (var i = 0; i < 3; i++) {
+      var m = this.shards[i], ang = this.t * 1.4 + i * Math.PI * 2 / 3;
+      m.position.set(Math.cos(ang) * 0.7 * pop, 0.1 + Math.sin(this.t * 2 + i) * 0.12, Math.sin(ang) * 0.7 * pop);
+      m.lookAt(g.position.x, g.position.y + m.position.y, g.position.z); m.rotateZ(this.t);
+      m.material.opacity = this.a * 0.9;
+    }
+  };
+  ShieldBubble.prototype.dispose = function () { this.o.scene.remove(this.group); };
+
+  NS.ShieldBubble = ShieldBubble;
   NS.EarthWard = EarthWard;
 })(window);

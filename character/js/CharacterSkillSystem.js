@@ -72,6 +72,7 @@
     var wsk = this.list.filter(function (s) { return s.type === "ward"; })[0];
     this.ward = NS.EarthWard && wsk ? new NS.EarthWard({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, regen: wsk.ward.regen }) : null;
     this.status = this.player.status = this.player.status || { armor: false, shield: 0, shieldMax: 100 };   // armor＝霸體（免疫擊退、吹飛與打斷）
+    this.bubble = this.ward && NS.ShieldBubble ? new NS.ShieldBubble({ THREE: THREE, scene: o.scene }) : null;   // 有護盾時圍在角色身上的六邊形晶體護盾
     this.stChip = w.document.createElement("div"); this.stChip.className = "mfc-status"; w.document.body.appendChild(this.stChip);         // ✖ 按鈕、電腦左右鍵（大地藍圖、巨岩搬運共用）
     this.aoeC = new THREE.Vector3(); this.aoeDrag = null; this.hitMarks = [];   // aoeDrag：手機拖曳決定的方向與距離；hitMarks：會被打到的目標腳下標記
     this.log = [];                                            // 最近的事件（測試、除錯用）
@@ -580,6 +581,7 @@
     var was = this.ward.active;
     this.ward.update(dt, members);
     if (!this.ward.active && st.shield > 0) st.shield = Math.max(0, st.shield - (was ? 0 : 8 * dt));
+    if (this.bubble) this.bubble.update(dt, C.pos, st);
     var on = st.armor || st.shield > 0.5;
     this.stChip.style.display = on ? "flex" : "none";
     if (on) {
