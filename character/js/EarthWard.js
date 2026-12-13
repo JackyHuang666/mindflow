@@ -1,7 +1,7 @@
 /*!
  * EarthWard — 地元素特殊技能 3「不動明王陣」：原地部署的防禦法陣（持續 5 秒）
  *
- *   陣內（半徑 10 m）所有隊友：「霸體」（免疫擊退、吹飛與打斷：status.armor＝true）＋護盾持續回復（status.shield）
+ *   陣內（半徑由技能設定，目前 2 m）所有隊友：「霸體」（免疫擊退、吹飛與打斷：status.armor＝true）＋護盾持續回復（status.shield）
  *   特效：地面三層反向旋轉的碧綠色六邊形符文陣；法陣邊緣升起半透明的岩石褐色沙塵防護牆；邊緣沙塵往上飄
  *
  * 用法：
@@ -100,8 +100,8 @@
       m.material.opacity = a * (i === 0 ? 0.85 : 0.75) * (0.85 + 0.15 * Math.sin(t * 5 + i));
     });
     var rise = Math.min(1, t / 0.6); rise = 1 - Math.pow(1 - rise, 3);   // 沙塵牆從地面升起
-    this.wall.scale.y = 2.4 * rise * (0.6 + 0.4 * fout);
-    this.wall.material.uniforms.uT.value = t; this.wall.material.uniforms.uA.value = a * 0.9;
+    this.wall.scale.y = Math.min(2.4, Math.max(0.8, this.R * 0.55)) * rise * (0.6 + 0.4 * fout);   // 沙塵牆高度跟著半徑（小陣不擋視線）
+    this.wall.material.uniforms.uT.value = t; this.wall.material.uniforms.uA.value = a * (this.R < 4 ? 0.6 : 0.9);
     var vfx = this.vfx, c = this.center;
     if (vfx && Math.random() < dt * (this.o.low ? 30 : 60) * a) {   // 邊緣往上飄的沙塵、陣內的碧綠光點
       var ang = Math.random() * 6.28;
