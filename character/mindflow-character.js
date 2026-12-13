@@ -933,11 +933,11 @@
   "use strict";
   var NS = w.MFChar, M = NS.math;
 
-  var S = { IDLE: "IDLE", WALK: "WALK", RUN: "RUN", JUMP: "JUMP", GRAB: "GRAB", CARRY: "CARRY", RELEASE: "RELEASE", CELEBRATE: "CELEBRATE", CLIMB: "CLIMB" };
+  var S = { IDLE: "IDLE", WALK: "WALK", RUN: "RUN", JUMP: "JUMP", GRAB: "GRAB", CARRY: "CARRY", RELEASE: "RELEASE", CELEBRATE: "CELEBRATE", CLIMB: "CLIMB", HURT: "HURT" };
   var LOCO = [S.IDLE, S.WALK, S.RUN, S.CARRY];
 
   // 動作優先權（數字大者可以中斷小者；同時只會有一個主要狀態，所以不會有互相衝突的動畫）
-  var PRIORITY = { IDLE: 0, WALK: 0, RUN: 0, CARRY: 0, JUMP: 2, CELEBRATE: 3, GRAB: 4, RELEASE: 4, CLIMB: 4 };
+  var PRIORITY = { IDLE: 0, WALK: 0, RUN: 0, CARRY: 0, JUMP: 2, CELEBRATE: 3, GRAB: 4, RELEASE: 4, CLIMB: 4, HURT: 5 };
 
   function CharacterStateMachine(ctx, opts) {
     NS.Emitter.call(this);
@@ -1046,6 +1046,29 @@
       if (done && !sm.nextSeg()) { sm.endClimb(); return sm.locomotion(); }
     },
     exit: function (sm) { sm.endClimb(); }
+  };
+  /* 受擊（由外部呼叫 sm.hurt(d)，例如怪獸攻擊）：播放受擊動作，期間不能移動
+   *   d = { clip, dur, speed, face（面向攻擊者的角度）, knock: {x,z}（擊退初速 m/s）, hold（動作播完後停留秒數，例如倒地）, rise（起身漸變秒數） } */
+  defs.HURT = {
+    enter: function (sm, d) {
+      var c = sm.ctrl; sm.hit = d; sm.rising = false;
+      c.moveScale = 0;
+      if (sm.anim.stopUpper) sm.anim.stopUpper(0.08);
+      if (d.face != null) { c.yaw = d.face; c.targetYaw = d.face; c.faceOverride = d.face; }
+      if (d.knock) { c.vel.x = d.knock.x; c.vel.z = d.knock.z; }
+      sm.anim.play(d.clip, { fade: 0.08, once: true, restart: true, timeScale: d.speed || 1 });
+    },
+    update: function (sm) {
+      var d = sm.hit, end = d.dur + (d.hold || 0);
+      if (d.rise && !sm.rising && sm.t >= end) { sm.rising = true; sm.anim.play("idle", { fade: d.rise }); sm.locoClip = "idle"; }   // 倒地後慢慢起身
+      if (sm.t >= end + (d.rise || 0)) return sm.locomotion();
+    },
+    exit: function (sm) { var c = sm.ctrl; c.moveScale = 1; c.faceOverride = null; c.targetYaw = c.yaw; sm.hit = null; }
+  };
+  /** 外部觸發受擊；抓取、放下、攀爬中不播放（避免物品狀態錯亂），回傳是否有播放 */
+  CharacterStateMachine.prototype.hurt = function (d) {
+    var st = this.state; if (st === S.GRAB || st === S.RELEASE || st === S.CLIMB) return false;
+    this.go(S.HURT, d); return true;
   };
   CharacterStateMachine.prototype.nextSeg = function () {
     var g = this.plan.segs[++this.seg]; if (!g) return false;

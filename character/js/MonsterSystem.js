@@ -8,7 +8,8 @@
  *
  * 行為：平時在出生點附近閒晃；玩家進入偵測範圍（3 m）→ 吼叫 → 追向玩家 → 進入攻擊距離就攻擊（傷害 10／20）；
  *       被技能打到也會追過來；玩家跑遠（8 m）就回出生點並回滿血；血量歸零播死亡動作，5 秒後在出生點重生。
- * 玩家：血量 100（畫面上方血條）；有護盾時先扣護盾；歸零時倒下，2 秒後在起點復活。
+ * 玩家：生命 300（左上方生命條）；有護盾時先扣護盾。每次被打播「正面受擊」；10 秒內被打 3 次播「被擊飛倒地」（有護盾或霸體時不會被擊飛）；
+ *       生命歸零也播「被擊飛倒地」，2 秒後在起點復活。受擊動作由 o.loadClip(動作代號) 載入（練習場的動作庫）。
  * 模型與動作：Mixamo .fbx（以 character/tools/monster_strip.py 去掉內嵌貼圖與動作檔裡的模型，貼圖另存 .jpg）。
  */
 (function (w) {
@@ -40,7 +41,8 @@
     this.o = o; this.THREE = o.THREE; this.list = []; this.base = o.base || "monsters/";
     var d = w.document;
     if (!d.getElementById("mfm-css")) { var st = d.createElement("style"); st.id = "mfm-css"; st.textContent = CSS; d.head.appendChild(st); }
-    this.hp = this.hpMax = o.playerHp || 100; this.dead = 0;
+    this.hp = this.hpMax = o.playerHp || 300; this.dead = 0; this.hits = []; this.clips = {}; this.clock = 0;
+    this.preload();
     this.php = d.createElement("div"); this.php.className = "mfm-php"; d.body.appendChild(this.php);
     this.hurt = d.createElement("div"); this.hurt.className = "mfm-hurt"; d.body.appendChild(this.hurt); this.hurtT = 0;
     this.drawHp();
@@ -49,6 +51,27 @@
   }
   var P = MonsterSystem.prototype;
 
+  /** 受擊動作（動作庫：hitReact 正面受擊、flyBackDeath 被擊飛倒地）；換角色後要重新載入（每個角色骨架各自轉換） */
+  P.preload = function () {
+    var self = this, o = this.o; if (!o.loadClip) return;
+    this.clips = {};
+    ["hitReact", "flyBackDeath"].forEach(function (id) {
+      o.loadClip(id).then(function (c) { self.clips[id] = c; }, function (e) { console.warn("受擊動作載入失敗", id, e); });
+    });
+  };
+  /** 播放玩家受擊動作；kind：hit 正面受擊、down 被擊飛倒地（dead＝倒地後等待復活） */
+  P.react = function (m, kind, dead) {
+    var pl = this.o.player, C = pl.controller, c = this.clips[kind === "down" ? "flyBackDeath" : "hitReact"];
+    if (!c || !pl.sm || !pl.sm.hurt) return;
+    if (pl.sm.state === "HURT" && pl.sm.hit && pl.sm.hit.knock && !(kind === "down" && dead)) return;   // 倒地中再被打：不重播（死亡除外）
+    var face = Math.atan2(m.x - C.pos.x, m.z - C.pos.z);                // 轉向攻擊者（正面受擊）
+    var d = { clip: c.name, dur: c.duration, face: face };
+    if (kind === "down") {
+      var k = 6; d.knock = { x: -Math.sin(face) * k, z: -Math.cos(face) * k };   // 往後擊飛約 1.3 m
+      d.hold = dead ? 9 : 0.8; d.rise = 0.6;
+    } else d.speed = 1.3;
+    pl.sm.hurt(d);
+  };
   P.drawHp = function () {
     var k = Math.max(0, Math.round(this.hp));
     this.php.innerHTML = "❤ 生命 " + k + " / " + this.hpMax + '<i><b style="width:' + Math.round(k / this.hpMax * 100) + '%"></b></i>';
@@ -173,9 +196,15 @@
   P.hurtPlayer = function (m) {
     if (this.dead) return;
     var dmg = m.def.damage, st = this.o.player.status, C = this.o.player.controller, THREE = this.THREE;
+    var guarded = !!(st && (st.shield > 0.5 || st.armor));               // 護盾保護中（或霸體）：不會被擊飛
     if (st && st.shield > 0) { var a = Math.min(st.shield, dmg); st.shield -= a; dmg -= a; }   // 護盾先吸收
+    var now = this.clock;                                    // 遊戲時間（和動作同一個時鐘）
+    this.hits = this.hits.filter(function (t) { return now - t < 10; }); this.hits.push(now);   // 10 秒內被攻擊次數
     this.hp = Math.max(0, this.hp - dmg); this.drawHp(); this.hurtT = 1;
     if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), dmg > 0 ? "-" + dmg : "護盾抵擋", false, "hurt");
+    var down = this.hp <= 0 || (this.hits.length >= 3 && !guarded);
+    if (down) this.hits = [];
+    this.react(m, down ? "down" : "hit", this.hp <= 0);
     if (this.hp <= 0) {
       this.dead = 2;                                         // 2 秒後在起點復活
       if (this.o.toast) this.o.toast("你被" + m.name + "擊倒了！2 秒後在起點復活");
@@ -185,9 +214,11 @@
 
   P.update = function (dt) {
     var self = this, C = this.o.player.controller, THREE = this.THREE;
+    this.clock += dt;
     if (this.dead) {
       this.dead = Math.max(0, this.dead - dt);
-      if (!this.dead) { C.pos.set(0, 0, 1.5); if (C.vel) { C.vel.x = C.vel.y = C.vel.z = 0; } this.hp = this.hpMax; this.drawHp(); if (this.o.toast) this.o.toast("已復活"); }
+      if (!this.dead) { C.pos.set(0, 0, 1.5); if (C.vel) { C.vel.x = C.vel.y = C.vel.z = 0; } this.hp = this.hpMax; this.hits = [];
+        var pl = this.o.player; if (pl.sm && pl.sm.state === "HURT") pl.sm.go(pl.sm.locomotion()); this.drawHp(); if (this.o.toast) this.o.toast("已復活"); }
     }
     if (this.hurtT > 0) { this.hurtT = Math.max(0, this.hurtT - dt * 2.2); this.hurt.style.opacity = this.hurtT.toFixed(2); }
     var cam = this.o.camera, cv = this.o.dom, W = cv ? cv.clientWidth : 0, H = cv ? cv.clientHeight : 0, v = new THREE.Vector3();

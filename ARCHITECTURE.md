@@ -39,7 +39,7 @@
 |  | `SkillCaster` / `SkillKeyboard` | 技能施放手感（拖曳瞄準、緩衝、冷卻）／電腦版技能鍵設定 |
 |  | `SkillSlots` | 右手技能鈕設定（位置編號 1～8、空白格、技能設定選單、鍵盤視窗、儲存），練習場與 3D 學院共用同一份程式與設定 |
 | 物理 | `CharacterController` | 位置、速度、重力、跳躍、碰撞（以 dt 計算） |
-| 狀態 | `CharacterStateMachine` | 移動狀態＋持有狀態＋動畫狀態 |
+| 狀態 | `CharacterStateMachine` | 移動狀態＋持有狀態＋動畫狀態；`HURT` 受擊狀態由外部 `sm.hurt({ clip, dur, face, knock, hold, rise })` 觸發（練習場怪獸攻擊） |
 | 互動 | `InteractionManager` | 抓取／放下自動切換 |
 | 動畫 | `CharacterAnimationManager` | AnimationMixer：主層 crossFade、上半身持物層、技能上半身層（移動中施法）、眨眼層 |
 |  | `MixamoClip` | Mixamo `.fbx` → 本系統 rig 的 AnimationClip（含 `clipNoArms`、步幅） |
@@ -55,7 +55,7 @@
 | 防禦法陣 | `EarthWard` | 地元素特殊技能 3「不動明王陣」：原地部署 5 秒，半徑 10 m，陣內成員 `status.armor`（霸體）＋護盾回復；三層旋轉六邊形符文陣、邊緣沙塵牆。角色狀態 `player.status`（armor、shield）由 `CharacterSkillSystem` 管理並顯示在畫面上方，隊友之後由 `o.allies()` 提供 |
 | 技能同步 | `skills.js`＋`CharacterSkillSystem({ skills: "ready" })` | 技能設定檔裡 ready 的技能自動出現在技能樹（`index.html` 的 `spSkill`：element＋special）、練習場、3D 學院；`pos` 決定技能欄位，`placeSlots(SS)` 擺放，`fixedKeys` 決定佔用的按鍵 |
 | 攀爬（預設技能） | `ClimbSystem` | 不佔技能欄位：按跳躍時先問 `controller.climbCheck`，面前有梯子、繩子、0.9～1.5 m 的岩壁、0.6～1.5 m 的邊緣就攀附（狀態機 `CLIMB`，`controller.kinematic`），之後依 `controller.rawMove.y` 上下移動，到頂翻上去、到底站好；超過 1.5 m 的邊緣回傳 `blocked`（不能往下跳）。目前只接在練習場 |
-| 測試怪獸 | `MonsterSystem` | 練習場的技能測試對象（`DEFS`：樹妖 HP 100／傷害 10、吸血鬼 HP 200／傷害 20）：閒晃 → 3 m 內發現玩家吼叫 → 追擊 → 攻擊；被打中也會追；8 m 外回家回血；死亡 5 秒後重生。怪獸加進 `CharacterSkillSystem` 的 `targets()`；玩家生命 100（護盾先吸收）。模型與動作為 `character/monsters/` 的 Mixamo FBX（`MixamoClip.load` 讀取，去掉 Hips 水平位移）。目前只接在練習場 |
+| 測試怪獸 | `MonsterSystem` | 練習場的技能測試對象（`DEFS`：樹妖 HP 100／傷害 10、吸血鬼 HP 200／傷害 20；玩家生命 300，被打播「正面受擊」，10 秒內 3 次播「被擊飛倒地」，有護盾／霸體不擊飛）：閒晃 → 3 m 內發現玩家吼叫 → 追擊 → 攻擊；被打中也會追；8 m 外回家回血；死亡 5 秒後重生。怪獸加進 `CharacterSkillSystem` 的 `targets()`；護盾先吸收傷害。模型與動作為 `character/monsters/` 的 Mixamo FBX（`MixamoClip.load` 讀取，去掉 Hips 水平位移）。目前只接在練習場 |
 | 特效 | `VFXManager` | 1 個粒子 Points＋光球／圓環物件池（有上限）；每幀 `update(dt, camera, renderer)` 由遊戲主迴圈呼叫 |
 | 組裝 | `CharacterSystem` | `MFChar.createPlayer({...})`，每幀 `player.update(dt, cameraYaw)` |
 

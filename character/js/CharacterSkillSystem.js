@@ -195,7 +195,7 @@
     if (this.state !== S.IDLE) return "上一招還沒結束";
     var left = (this.cdEnd[sk.id] || 0) - now(); if (left > 0) return "冷卻中，還要 " + Math.ceil(left) + " 秒";
     if (it && (it.held || it.pending)) return "先放下手上的物品";
-    var st = pl.sm && pl.sm.state; if (st === "JUMP") return "落地後才能施放"; if (st === "CLIMB") return "攀爬中不能施放";   // 走、跑都可以施放（上半身施法、下半身繼續移動）
+    var st = pl.sm && pl.sm.state; if (st === "JUMP") return "落地後才能施放"; if (st === "CLIMB") return "攀爬中不能施放"; if (st === "HURT") return "受擊中不能施放";   // 走、跑都可以施放（上半身施法、下半身繼續移動）
     return null;
   };
   function moving(pl) { var st = pl.sm && pl.sm.state; return !!st && st !== "IDLE"; }
