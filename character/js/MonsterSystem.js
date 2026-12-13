@@ -53,7 +53,7 @@
     });
   };
   /** 播放玩家受擊動作；kind：hit 正面受擊、down 被擊飛倒地（dead＝倒地後等待復活） */
-  P.react = function (m, kind, dead) {
+  P.react = function (m, kind, dead, ex) {
     var pl = this.o.player, C = pl.controller, c = this.clips[kind === "down" ? "flyBackDeath" : "hitReact"];
     if (!c || !pl.sm || !pl.sm.hurt) return;
     if (pl.sm.state === "HURT" && pl.sm.hit && pl.sm.hit.knock && !(kind === "down" && dead)) return;   // 倒地中再被打：不重播（死亡除外）
@@ -62,7 +62,7 @@
     if (kind === "down") {
       var k = 6; d.knock = { x: -Math.sin(face) * k, z: -Math.cos(face) * k };   // 往後擊飛約 1.3 m
       d.hold = dead ? 9 : 0.8; d.rise = 0.6;
-    } else d.speed = 1.3;
+    } else { d.speed = 1.3; if (ex && ex.stun) d.dur = ex.stun; }   // 暈眩：只在這段時間內不能移動
     pl.sm.hurt(d);
   };
   P.drawHp = function () {
@@ -85,13 +85,19 @@
     function tex(f, srgb) { if (!f) return null; var t = tl.load(base + f); if (srgb) t.encoding = THREE.sRGBEncoding; return t; }
     function clip(f) { return ML.load(THREE, base + f).then(function (r) { return self.cleanClip(r.clip); }); }
     Promise.all([ML.load(THREE, base + def.model), clip(def.clips.move), clip(def.clips.attack), clip(def.clips.death), def.clips.combo ? clip(def.clips.combo) : null]).then(function (r) {
-      var g = r[0].root, map = tex(def.tex.map, true), alpha = tex(def.tex.alpha), emi = tex(def.tex.emissive, true);
+      var g = r[0].root, map = tex(def.tex.map, true), alpha = tex(def.tex.alpha), emi = tex(def.tex.emissive, true), maps = {};
+      function matMap(nm) {                                  // 多材質模型（例如地晶怪 6 個部位）：依材質名稱裡的編號找各自的貼圖
+        if (!def.tex.maps) return map;
+        var k = (new RegExp(def.tex.mat).exec(nm || "") || [])[1];
+        if (k == null || !def.tex.maps[k]) return map;
+        return maps[k] || (maps[k] = tex(def.tex.maps[k], true));
+      }
       g.traverse(function (c) {
         if (!c.isMesh) return;
         c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false;
         var mats = (Array.isArray(c.material) ? c.material : [c.material]).map(function (old) {
           var cut = alpha && /transparent/i.test(old.name || "");
-          var mt = new THREE.MeshStandardMaterial({ map: map, roughness: 0.85, metalness: 0, skinning: !!c.isSkinnedMesh,
+          var mt = new THREE.MeshStandardMaterial({ map: matMap(old.name), roughness: 0.85, metalness: 0, skinning: !!c.isSkinnedMesh,
             alphaMap: cut ? alpha : null, alphaTest: cut ? 0.5 : 0, side: cut ? THREE.DoubleSide : THREE.FrontSide,
             emissive: emi ? new THREE.Color(1, 1, 1) : new THREE.Color(0, 0, 0), emissiveMap: emi });
           mt.name = old.name; old.dispose(); return mt;
@@ -122,6 +128,7 @@
       ["idle", "attack", "death", "combo"].forEach(function (k) { var a = m.act[k]; if (!a || (k === "idle" && def.idleLoop)) return; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; });
       def.seq.forEach(function (ph) { if (ph.hand) g.traverse(function (b) { if (!ph.bone && b.isBone && new RegExp(ph.hand + "$").test(b.name)) ph.bone = b; }); });
       if (def.seq.some(function (ph) { return ph.fx === "claw"; })) m.claw = self.makeClaw();
+      if (def.seq.some(function (ph) { return ph.throw; })) { m.handRock = self.makeRock(); m.handRock.visible = false; self.o.scene.add(m.handRock); }
       m.ready = true; self.reset(m);
     }).catch(function (e) { console.error(e); if (self.o.toast) self.o.toast(def.name + " 載入失敗：" + (e && e.message || e)); });
   };
@@ -193,7 +200,7 @@
     return d;
   };
 
-  P.hurtPlayer = function (m) {
+  P.hurtPlayer = function (m, ex) {                          // ex.stun：暈眩秒數（地晶怪的石頭）
     if (this.dead) return;
     if (this.o.blockHit && this.o.blockHit(m)) return;       // 攻擊被屏障擋下（例如厚土庇護壁）
     var dmg = m.def.damage, st = this.o.player.status, C = this.o.player.controller, THREE = this.THREE;
@@ -209,7 +216,8 @@
     if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), dmg > 0 ? "-" + dmg : "護盾抵擋", false, "hurt");
     var down = this.hp <= 0 || (this.hits.length >= 3 && !guarded);
     if (down) this.hits = [];
-    this.react(m, down ? "down" : "hit", this.hp <= 0);
+    this.react(m, down ? "down" : "hit", this.hp <= 0, ex);
+    if (ex && ex.stun && !down) this.stunFx(ex.stun);
     if (this.hp <= 0) {
       this.dead = 2;                                         // 2 秒後在起點復活
       if (this.o.toast) this.o.toast("你被" + m.name + "擊倒了！2 秒後在起點復活");
@@ -227,7 +235,7 @@
         if (C.vel) { C.vel.x = C.vel.y = C.vel.z = 0; } this.hp = this.hpMax; this.hits = [];
         var pl = this.o.player; if (pl.sm && pl.sm.state === "HURT") pl.sm.go(pl.sm.locomotion()); this.drawHp(); if (this.o.toast) this.o.toast("已復活"); }
     }
-    this.updateMarks(dt);
+    this.updateMarks(dt); this.updateRocks(dt); this.updateDizzy(dt);
     if (this.hurtT > 0) { this.hurtT = Math.max(0, this.hurtT - dt * 2.2); this.hurt.style.opacity = this.hurtT.toFixed(2); }
     var cam = this.o.camera, cv = this.o.dom, W = cv ? cv.clientWidth : 0, H = cv ? cv.clientHeight : 0, v = new THREE.Vector3();
     this.list.forEach(function (m) {
@@ -264,7 +272,9 @@
             if (u >= lp.from) { m.x = m.aim.sx + (m.aim.lx - m.aim.sx) * e; m.z = m.aim.sz + (m.aim.lz - m.aim.sz) * e; if (self.o.pushOut) self.o.pushOut(m); }   // 空中也被屏障擋住（不能跳進厚土庇護壁）
           } else self.faceTo(m, C.pos, ph.range ? 10 : 5, dt);   // 抓擊：落地後快速轉向玩家
           if (ph.fx === "claw" && m.claw) self.clawTrail(m, ph, u >= ph.fx0 && u <= ph.fx1);   // 沿手部軌跡畫爪痕
-          if (!m.hitDone && u >= ph.hitAt) {
+          if (ph.throw && m.handRock) self.holdRock(m, ph, !m.hitDone && u >= (ph.hold || 0));   // 出手前石頭拿在手上
+          if (ph.throw) { if (!m.hitDone && u >= ph.hitAt) { m.hitDone = true; if (alive) self.throwRock(m, ph); } }   // 遠距離：出手瞬間丟出石頭，命中由石頭判定
+          else if (!m.hitDone && u >= ph.hitAt) {
             m.hitDone = true;
             var chained = ph.chain && m.phHit;                    // 上一段命中 → 這一段必定命中（樹之巨人：被踢中必定吃到手部攻擊）
             m.phHit = false;
@@ -273,7 +283,7 @@
           }
           if (u >= (ph.end || 1)) {
             if (def.seq[m.ph + 1] && alive) { m.ph++; m.t = 0; m.hitDone = false; var nx = def.seq[m.ph]; self.beginPhase(m, nx); self.play(m, nx.act, nx.speed, nx.fade); }   // 接下一段（例如落地後接抓擊）
-            else { m.cd = 0.7; m.state = alive ? "CHASE" : "RETURN"; self.pose(m); }
+            else { m.cd = def.cd != null ? def.cd : 0.7; m.state = alive ? "CHASE" : "RETURN"; self.pose(m); }
           }
           break;
         case "RETURN":                                       // 回出生點，回滿血
@@ -308,6 +318,7 @@
       m.mixer.update(dt);
       if (m.claw && (m.state !== "ATTACK" || def.seq[m.ph].fx !== "claw")) self.clawTrail(m, null, false);
       if (m.zone) self.updateZone(m, dt);
+      if (m.handRock && m.state !== "ATTACK") m.handRock.visible = false;
       // 頭上名稱＋血條
       if (cam && cv && !m.down) {
         v.set(m.x, m.y + m.h + 0.15, m.z); v.project(cam);
@@ -441,6 +452,75 @@
       k.mats.forEach(function (mt) { mt.opacity = a; mt.color.setRGB(1, 0.22 + 0.6 * Math.max(0, 1 - k.t / 0.12), 0.25 + 0.6 * Math.max(0, 1 - k.t / 0.12)); });
       if (k.t > 0.6) { this.o.scene.remove(k.obj); k.mats.forEach(function (mt) { mt.dispose(); }); list.splice(i, 1); }
     }
+  };
+
+  /* ---------- 投擲石頭（地晶怪） ---------- */
+  P.makeRock = function () {
+    var THREE = this.THREE, g = new THREE.Group();
+    if (!this._rockGeo) {
+      this._rockGeo = new THREE.IcosahedronGeometry(0.2, 0);
+      this._rockMat = new THREE.MeshStandardMaterial({ color: 0x7a6250, roughness: 0.95, flatShading: true });
+      this._gemGeo = new THREE.OctahedronGeometry(0.09, 0);
+      this._gemMat = new THREE.MeshStandardMaterial({ color: 0xffb347, emissive: 0xd07a10, emissiveIntensity: 0.9, roughness: 0.3, flatShading: true });
+    }
+    var a = new THREE.Mesh(this._rockGeo, this._rockMat); a.scale.set(1, 0.85, 1.1); a.castShadow = true; g.add(a);
+    var b = new THREE.Mesh(this._gemGeo, this._gemMat); b.position.set(0.07, 0.08, 0.02); b.rotation.set(0.4, 0.3, 0.2); g.add(b);   // 嵌在石頭上的地晶
+    var c = new THREE.Mesh(this._gemGeo, this._gemMat); c.scale.setScalar(0.7); c.position.set(-0.08, 0.02, -0.06); g.add(c);
+    return g;
+  };
+  P.holdRock = function (m, ph, on) {
+    var hr = m.handRock; hr.visible = on && !!ph.bone; if (!hr.visible) return;
+    ph.bone.getWorldPosition(hr.position); hr.rotation.y += 0.05;
+  };
+  /** 出手：從右手丟向玩家胸口（拋物線，最遠 throw.max 公尺） */
+  P.throwRock = function (m, ph) {
+    var THREE = this.THREE, C = this.o.player.controller, t = ph.throw, p0 = new THREE.Vector3();
+    if (ph.bone) ph.bone.getWorldPosition(p0); else p0.set(m.x, m.y + m.h * 0.8, m.z);
+    if (m.handRock) m.handRock.visible = false;
+    var tgt = new THREE.Vector3(C.pos.x, C.pos.y + 0.55, C.pos.z), dir = tgt.clone().sub(p0), dist = dir.length();
+    if (dist < 0.01) return;
+    var T = Math.min(dist, t.max) / t.speed, G = 9.8;
+    var v = dir.multiplyScalar(1 / dist * t.speed); v.y += G * T / 2;       // 補償重力：剛好飛到玩家胸口
+    var mesh = this.makeRock(); mesh.position.copy(p0); this.o.scene.add(mesh);
+    (this.rocks = this.rocks || []).push({ m: m, mesh: mesh, v: v, g: G, flown: 0, max: t.max, spin: new THREE.Vector3(Math.random() * 9, Math.random() * 9, 0) });
+  };
+  P.updateRocks = function (dt) {
+    var list = this.rocks; if (!list || !list.length) return;
+    var C = this.o.player.controller, THREE = this.THREE;
+    for (var i = list.length - 1; i >= 0; i--) {
+      var k = list[i], p = k.mesh.position, step = k.v.length() * dt;
+      k.v.y -= k.g * dt; p.addScaledVector(k.v, dt); k.flown += step;
+      k.mesh.rotation.x += k.spin.x * dt; k.mesh.rotation.y += k.spin.y * dt;
+      var hit = !this.dead && Math.hypot(p.x - C.pos.x, p.z - C.pos.z) < 0.5 && p.y > C.pos.y - 0.1 && p.y < C.pos.y + 1.2;
+      var gy = this.o.groundAt ? this.o.groundAt(p.x, p.z) : 0;
+      if (hit) this.hurtPlayer(k.m, { stun: k.m.def.stun });
+      if (hit || p.y <= gy + 0.08 || k.flown >= k.max + 2) {   // 打中玩家、落地或飛太遠 → 碎裂
+        if (this.o.vfx) {
+          var at = new THREE.Vector3(p.x, Math.max(p.y, gy + 0.08), p.z);
+          this.o.vfx.burst({ pos: at, count: 14, speed: [0.8, 2.4], life: [0.3, 0.7], size: [0.08, 0.02], color: [0x8a6f5a, 0x4e3e33], up: 0.8, drag: 1.5, alpha: 0.9 });
+          this.o.vfx.burst({ pos: at, count: 6, speed: [1, 2.6], life: [0.3, 0.6], size: [0.06, 0.02], color: [0xffc15a, 0xd07a10], up: 1, drag: 1.5, alpha: 1 });
+        }
+        this.o.scene.remove(k.mesh); list.splice(i, 1);
+      }
+    }
+  };
+  /** 暈眩：頭上三顆星星繞圈 */
+  P.stunFx = function (sec) {
+    var THREE = this.THREE;
+    if (!this.dizzy) {
+      var g = new THREE.Group(), geo = new THREE.OctahedronGeometry(0.06, 0), mt = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, depthWrite: false, fog: false });
+      for (var i = 0; i < 3; i++) { var s = new THREE.Mesh(geo, mt); s.scale.set(1, 1, 0.4); g.add(s); }
+      g.visible = false; this.o.scene.add(g); this.dizzy = { g: g, mt: mt, t: 0, dur: 0 };
+    }
+    this.dizzy.t = 0; this.dizzy.dur = sec; this.dizzy.g.visible = true;
+  };
+  P.updateDizzy = function (dt) {
+    var z = this.dizzy; if (!z || !z.g.visible) return;
+    z.t += dt; var C = this.o.player.controller;
+    if (z.t >= z.dur || this.dead) { z.g.visible = false; return; }
+    z.g.position.set(C.pos.x, C.pos.y + 1.12, C.pos.z);
+    z.g.children.forEach(function (s, i) { var a = z.t * 9 + i * Math.PI * 2 / 3; s.position.set(Math.cos(a) * 0.26, Math.sin(z.t * 14 + i) * 0.03, Math.sin(a) * 0.26); s.rotation.y = a; });
+    z.mt.opacity = Math.min(1, (z.dur - z.t) / 0.15);
   };
 
   P.targets = function () { return this.list.filter(function (m) { return m.ready; }); };

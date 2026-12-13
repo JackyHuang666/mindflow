@@ -46,7 +46,19 @@
       gm: [{ k: "seq.0.range", label: "踢擊範圍（前方距離）", unit: "m", min: 0.5, max: 6, step: 0.05 },
            { k: "seq.0.arc", label: "踢擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
            { k: "seq.1.range", label: "手部攻擊範圍（前方距離）", unit: "m", min: 0.5, max: 6, step: 0.05 },
-           { k: "seq.1.arc", label: "手部攻擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] }
+           { k: "seq.1.arc", label: "手部攻擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
+    { id: "crystal", no: "004", name: "地晶怪", hp: 150, damage: 50, detect: 5, lose: 12, reach: 6, height: 1.7, radius: 0.42,
+      home: [-9.5, -1], speed: 1.4, wander: 0.5, cd: 1.6, stun: 0.5,
+      model: "crystal_model.fbx", clips: { move: "crystal_walk.fbx", attack: "crystal_throw.fbx", death: "crystal_death.fbx" },
+      moveScale: 1, wanderScale: 0.6, idleLoop: true, roar: false,
+      // 遠距離攻擊：投擲石頭（Goalie Throw），出手時從右手丟向玩家胸口，最遠飛 10 m；打中扣 50，玩家暈眩 0.5 秒
+      //   右手往後拉（1.4 s）→ 從頭上往前甩出（約 1.62 s＝42%）出手；之後收手到 65% 就結束，進入投擲間隔
+      seq: [{ act: "attack", speed: 1.2, hitAt: 0.42, end: 0.65, hand: "RightHand", hold: 0.1, throw: { speed: 11, max: 10 } }],
+      tex: { mat: "part_(\\d+)_", maps: { "1": "crystal_p1.jpg", "2": "crystal_p2.jpg", "4": "crystal_p4.jpg", "5": "crystal_p5.jpg", "6": "crystal_p6.jpg", "11": "crystal_p11.jpg" } },
+      gm: [{ k: "seq.0.throw.max", label: "投擲距離（石頭最遠飛行）", unit: "m", min: 1, max: 30, step: 0.5 },
+           { k: "seq.0.throw.speed", label: "石頭飛行速度", unit: "m/s", min: 2, max: 40, step: 0.5 },
+           { k: "stun", label: "被擊中暈眩時間", unit: "秒", min: 0, max: 5, step: 0.1 },
+           { k: "cd", label: "兩次投擲間隔", unit: "秒", min: 0, max: 10, step: 0.1 }] }
   ];
 
   var COMMON = [
@@ -78,6 +90,11 @@
       var a = d.seq[0], b = d.seq[1];
       return { attack: head + "攻擊連段：① 跳落重擊（扣 " + n(d.damage) + "）→ ② 落地後右手抓擊（扣 " + n(d.damage) + "，帶爪痕特效）。每一下各算一次被擊中。",
                range: "① 跳落重擊：起跳時以玩家位置為中心，在地上顯示紅色圓圈（半徑 " + n(a.area) + " m），吸血鬼跳向圓心（最遠 " + n(a.leap.max) + " m），落地時玩家在圈內才被打中。② 抓擊：怪獸前方 " + n(b.range) + " m、左右各 " + n(b.arc) + "° 內才被打中。" };
+    }
+    if (d.id === "crystal") {
+      var t = d.seq[0].throw;
+      return { attack: head + "攻擊：從右手投擲石頭（遠距離），打中扣 " + n(d.damage) + "，玩家暈眩 " + n(d.stun) + " 秒（不能移動）；每次投擲間隔 " + n(d.cd) + " 秒。算一次被擊中。",
+               range: "石頭在出手瞬間瞄準玩家胸口，以 " + n(t.speed) + " m/s 飛行，最遠 " + n(t.max) + " m；飛行途中碰到玩家才算擊中，玩家橫向移動可以閃開，落地或撞到地面就碎裂。" };
     }
     if (d.id === "giant") {
       var k = d.seq[0], h = d.seq[1];
