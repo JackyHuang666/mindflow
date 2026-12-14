@@ -92,6 +92,40 @@
     return t;
   }
 
+  /**
+   * 中央安全區：石材圓台＋發光符文環（各場景換顏色）。回傳 { group, update(t) }
+   *   o: { radius, ring (符文顏色), stone ([r,g,b] 石材基色 0..255), speck ('rgba(...)' 石面斑點), y }
+   */
+  function landingPad(THREE, o) {
+    o = o || {}; var R0 = o.radius || 3.4, st = o.stone || [138, 135, 124], g = new THREE.Group();
+    var tex = canvasTex(THREE, 512, function (c2, s) {
+      var c = s / 2; c2.fillStyle = "rgb(" + st.join(",") + ")"; c2.fillRect(0, 0, s, s);
+      for (var ring = 0; ring < 5; ring++) {
+        var r0 = ring * c / 5, r1 = (ring + 1) * c / 5, nSeg = ring ? 6 + ring * 5 : 1;
+        for (var sg = 0; sg < nSeg; sg++) {
+          var a0 = sg / nSeg * 6.283, a1 = (sg + 1) / nSeg * 6.283, v = Math.random() * 36 - 18;
+          c2.fillStyle = "rgb(" + (st[0] + v | 0) + "," + (st[1] + v | 0) + "," + (st[2] + v | 0) + ")";
+          c2.beginPath(); c2.arc(c, c, r1 - 2, a0 + 0.012, a1 - 0.012); c2.arc(c, c, Math.max(0, r0 + 2), a1 - 0.012, a0 + 0.012, true); c2.closePath(); c2.fill();
+        }
+      }
+      if (o.speck) for (var q = 0; q < 700; q++) { c2.fillStyle = o.speck; c2.globalAlpha = 0.15 + Math.random() * 0.35; c2.beginPath(); c2.arc(Math.random() * s, Math.random() * s, 1 + Math.random() * 4, 0, 6.29); c2.fill(); }
+      c2.globalAlpha = 1;
+    });
+    var disc = new THREE.Mesh(new THREE.CircleGeometry(R0, 64), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1 }));
+    disc.rotation.x = -Math.PI / 2; disc.position.y = 0.02; disc.receiveShadow = true; g.add(disc);
+    var rc = new THREE.Color(o.ring || 0x2fe39a).convertSRGBToLinear();
+    var rune = new THREE.Mesh(new THREE.RingGeometry(R0 * 0.77, R0 * 0.82, 72), new THREE.MeshBasicMaterial({ color: rc, transparent: true, opacity: 0.55, toneMapped: false, depthWrite: false }));
+    rune.rotation.x = -Math.PI / 2; rune.position.y = 0.035; g.add(rune);
+    g.position.y = o.y || 0;
+    return { group: g, update: function (t) { rune.material.opacity = 0.42 + 0.18 * Math.sin(t * 1.6); } };
+  }
+
+  /** ShaderMaterial 加上場景霧（uniforms 會合併 THREE.UniformsLib.fog） */
+  function fogShader(THREE, o) {
+    var u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, o.uniforms || {}]);
+    return new THREE.ShaderMaterial(Object.assign({}, o, { uniforms: u, fog: true }));
+  }
+
   /* ---- 場景登錄 ---- */
   var REG = {};
   // 五大場景規劃（地水火風光）；有登錄 create 的才能進入，其他在選單顯示「製作中」
@@ -180,7 +214,7 @@
     HALF: HALF, EDGE_IN: EDGE_IN,
     clamp: clamp, smooth: smooth, rng: rng, noise: noise, fbm: fbm,
     edge: edge, landing: landing, scatter: scatter, edgeFog: edgeFog,
-    disposeTree: disposeTree, canvasTex: canvasTex,
+    disposeTree: disposeTree, canvasTex: canvasTex, landingPad: landingPad, fogShader: fogShader,
     register: register, list: list, get: function (id) { return REG[id]; },
     SceneManager: SceneManager
   };

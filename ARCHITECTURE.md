@@ -72,7 +72,7 @@
 | 場景 | 檔案 | 說明 |
 |---|---|---|
 | 主畫面 | `index.html` + `scenes/` | 2.5D 底圖＋WebGL 特效，三時段＋音樂 |
-| 練習場多場景 | `character/scenes/` | `SceneKit.SceneManager` 管理：原練習場（`lab.js` 的 `field` 群組＋怪獸，不卸載，切走時隱藏＋場地清單收起）↔ 元素場景（`create(ctx)` → `{root, groundAt, obstacles, update}`，離開時 `disposeTree` 全部釋放）。場景規範：原點在中心、X／Z ±50、Y 0～100、邊緣 40～50 m 收斂、中央傳送區半徑 7 m 不擺東西、全域光影寫在 `env`（`background／fog／hemi／sun／fill／exposure／far／bloom`，只有練習場套用；`bloom` 已預留，練習場尚無後處理）。新場景的地面交給 `EarthTerrain.baseFn`（大地藍圖土塊疊在起伏地形上、不能下挖），障礙物加進 `inter.obstacles` 與技能系統的 `o.obstacles` |
+| 練習場多場景 | `character/scenes/` | `SceneKit.SceneManager` 管理：原練習場（`lab.js` 的 `field` 群組＋怪獸，不卸載，切走時隱藏＋場地清單收起）↔ 元素場景（`create(ctx)` → `{root, groundAt, obstacles, update}`，離開時 `disposeTree` 全部釋放）。場景規範：原點在中心、X／Z ±50、Y 0～100、邊緣 40～50 m 收斂、中央傳送區半徑 7 m 不擺東西、全域光影寫在 `env`（`background／fog／hemi／sun／fill／exposure／far／bloom`，只有練習場套用；`bloom` 已預留，練習場尚無後處理）。新場景的地面交給 `EarthTerrain.baseFn`（大地藍圖土塊疊在起伏地形上、不能下挖），障礙物加進 `inter.obstacles` 與技能系統的 `o.obstacles`。共用工具：`landingPad()` 中央安全區石台＋符文環、`fogShader()` 自訂著色器套場景霧。場景內只允許少量局部點光源（熔岩裂谷：跟著角色的熔岩暖光＋中央火盆光，手機 1 盞），不放全域燈光。熔岩裂谷預留 `hazardAt(x,z,y)` 給之後的灼燒傷害 |
 | 3D 學院全景 | `world/` | `world.js` 載地圖 `maps/academy-hub.js`，用 `world-kit.js`（地形、建築、碰撞、靜態合併 Batcher＋索引幾何）、`world-props.js`、`world-real.js`（CC0 貼圖）、`world-fx.js`（6 種效果，與主畫面設定同步）、`world-skills.js`（導師 6 技能） |
 | 迷宮尋寶 | `maze/` | `game.js` 規則（伺服器／瀏覽器共用）、`adventure*.js` 2.5D 美術、`maze-levels.js` 36 關 |
 | 情緒氣象站 | `weather/` | `wx-island.js` 空中島、`wx-play.js` 關卡、`wx-spots.js` 互動點、`wx-data.js` 27 關資料、`wx-records.js` 紀錄 |
