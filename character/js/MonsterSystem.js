@@ -6,7 +6,7 @@
  *   ms.targets()          → 給 CharacterSkillSystem 的目標（{ x, z, y, r, h, hp, down, hit(dmg, pos, dir) }）
  *   ms.update(dt)         → 每幀（AI、動畫、頭上血條）
  *
- * 攻擊：seq 依序播放（例如吸血鬼：跳躍重擊 → 抓擊），每段各自判定一次傷害；fx: "claw" 會沿手部軌跡畫出三道爪痕，打中時在玩家身上留下抓傷。
+ * 攻擊：seq 依序播放（例如能量吸血鬼：跳躍重擊 → 抓擊），每段各自判定一次傷害；fx: "claw" 會沿手部軌跡畫出三道爪痕、打中時在玩家身上留下抓傷；fx: "drain" 打中時吸取玩家能量的特效（能量吸血鬼）。
  * 行為：平時在出生點附近閒晃；玩家進入偵測範圍（3 m）→ 吼叫 → 追向玩家 → 進入攻擊距離就攻擊（傷害 10／20）；
  *       被技能打到也會追過來；玩家跑遠（8 m）就回出生點（受的傷不會回補）；只有血量歸零死亡後，才會在出生點重生一隻新的（滿血）。
  * 玩家：生命 300（左上方生命條）；有護盾時先扣護盾。每次被打播「正面受擊」；10 秒內被打 3 次播「被擊飛倒地」（有護盾或霸體時不會被擊飛）；
@@ -288,7 +288,7 @@
         if (C.vel) { C.vel.x = C.vel.y = C.vel.z = 0; } this.hp = this.hpMax; this.hits = [];
         var pl = this.o.player; if (pl.sm && pl.sm.state === "HURT") pl.sm.go(pl.sm.locomotion()); this.drawHp(); if (this.o.toast) this.o.toast("已復活"); }
     }
-    this.updateMarks(dt); this.updateRocks(dt); this.updateDizzy(dt); this.updateMining(dt); this.updateVeins(dt); this.veinHint();
+    this.updateMarks(dt); this.updateDrains(dt); this.updateRocks(dt); this.updateDizzy(dt); this.updateMining(dt); this.updateVeins(dt); this.veinHint();
     if (this.hurtT > 0) { this.hurtT = Math.max(0, this.hurtT - dt * 2.2); this.hurt.style.opacity = this.hurtT.toFixed(2); }
     var cam = this.o.camera, cv = this.o.dom, W = cv ? cv.clientWidth : 0, H = cv ? cv.clientHeight : 0, v = new THREE.Vector3();
     this.list.forEach(function (m) {
@@ -330,13 +330,14 @@
             if (pd > close && pd <= (ph.range || def.reach) + 0.6) self.stepTo(m, C.pos.x - pdx / pd * close, C.pos.z - pdz / pd * close, ph.step || 4, dt);
           }
           if (ph.fx === "claw" && m.claw) self.clawTrail(m, ph, u >= ph.fx0 && u <= ph.fx1);   // 沿手部軌跡畫爪痕
+          if (ph.fx === "drain" && ph.bone && u >= ph.fx0 && u <= ph.fx1) self.drainHand(m, ph, dt);   // 能量吸血鬼：抓擊時手上聚集暗紅能量
           if (ph.throw && m.handRock) self.holdRock(m, ph, !m.hitDone && u >= (ph.hold || 0));   // 出手前石頭拿在手上
           if (ph.throw) { if (!m.hitDone && u >= ph.hitAt) { m.hitDone = true; if (alive) self.throwRock(m, ph); } }   // 遠距離：出手瞬間丟出石頭，命中由石頭判定
           else if (!m.hitDone && u >= ph.hitAt) {
             m.hitDone = true;
             var chained = ph.chain && m.phHit;                    // 上一段命中 → 這一段必定命中（樹之巨人：被踢中必定吃到手部攻擊）
             m.phHit = false;
-            if (alive && (chained || self.inHit(m, ph))) { m.phHit = true; self.hurtPlayer(m); if (ph.fx === "claw") self.clawMark(); if (ph.punch) self.punchFx(m, ph); }
+            if (alive && (chained || self.inHit(m, ph))) { m.phHit = true; self.hurtPlayer(m); if (ph.fx === "claw") self.clawMark(); if (ph.fx === "drain") self.drainFx(m); if (ph.punch) self.punchFx(m, ph); }
             if (ph.area && m.aim) self.impact(m);
           }
           if (u >= (ph.end || 1)) {
@@ -810,6 +811,57 @@
       var a = k.t < 0.15 ? 1 : Math.max(0, 1 - (k.t - 0.15) / 0.4);
       k.mats.forEach(function (mt) { mt.opacity = a; mt.color.setRGB(1, 0.22 + 0.6 * Math.max(0, 1 - k.t / 0.12), 0.25 + 0.6 * Math.max(0, 1 - k.t / 0.12)); });
       if (k.t > 0.6) { this.o.scene.remove(k.obj); k.mats.forEach(function (mt) { mt.dispose(); }); list.splice(i, 1); }
+    }
+  };
+
+  /* ---------- 吸取能量特效（能量吸血鬼，fx: "drain"）----------
+   * 只是特效：怪獸不回血（使用者規則：受的傷不回補）。
+   * 揮爪時手上聚集暗紅能量；抓中時玩家胸口浮出青白色能量光，一顆顆沿弧線被吸進能量吸血鬼的頭部（口中），途中由青白轉成血紅，吸到時怪獸身上紅光一閃。 */
+  P.drainHand = function (m, ph, dt) {
+    var vfx = this.o.vfx; if (!vfx || Math.random() > dt * 30) return;
+    var p = new this.THREE.Vector3(); ph.bone.getWorldPosition(p);
+    vfx.converge({ to: p, count: 2, radius: 0.35, life: [0.2, 0.35], size: [0.07, 0.02], color: [0xff3355, 0x5a0a2a], alpha: 0.9 });
+  };
+  P.headPos = function (m) {
+    if (m.headB === undefined) { m.headB = null; m.obj.traverse(function (o) { if (!m.headB && o.isBone && /Head$/.test(o.name)) m.headB = o; }); }
+    var p = new this.THREE.Vector3();
+    if (m.headB) { m.headB.getWorldPosition(p); p.y -= 0.06; } else p.set(m.x, m.y + m.h * 0.88, m.z);
+    return p;
+  };
+  P.drainFx = function (m) {
+    var THREE = this.THREE, vfx = this.o.vfx, ch = this.chest(); if (!vfx) return;
+    vfx.burst({ pos: ch, count: vfx.low ? 8 : 16, speed: [0.6, 1.8], life: [0.25, 0.5], size: [0.08, 0.02], color: [0xd8fbff, 0x5fe6ff], up: 0.3, drag: 2.5, alpha: 1 });
+    if (vfx.shockwave) vfx.shockwave({ pos: ch, color: 0x7ff3ff, r0: 0.8, r1: 0.08, dur: 0.45, opacity: 0.8, flat: false, faceCam: true });   // 往內縮的光圈：能量被抽走
+    var n = vfx.low ? 6 : 10, list = [];
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * 6.283;
+      list.push({ t: -i * 0.07, dur: 0.5 + Math.random() * 0.15, o: null,
+        p0: ch.clone().add(new THREE.Vector3(Math.cos(a) * 0.12, (Math.random() - 0.5) * 0.18, Math.sin(a) * 0.12)),
+        bend: new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.35 + Math.random() * 0.45, (Math.random() - 0.5) * 0.9) });
+    }
+    (this.drains = this.drains || []).push({ m: m, list: list });
+  };
+  P.updateDrains = function (dt) {
+    var THREE = this.THREE, vfx = this.o.vfx, ds = this.drains; if (!ds || !ds.length || !vfx) return;
+    var cA = new THREE.Color(0xbff8ff), cB = new THREE.Color(0xff2a4a);
+    for (var i = ds.length - 1; i >= 0; i--) {
+      var d = ds[i], m = d.m, head = this.headPos(m), left = 0;
+      d.list.forEach(function (b) {
+        if (b.done) return; left++;
+        b.t += dt; if (b.t < 0) return;
+        if (!b.o) b.o = vfx.orb({ color: 0xffffff, glow: 0x5fe6ff, optional: true });
+        var k = Math.min(1, b.t / b.dur), e = k * k * (3 - 2 * k);
+        var mid = b.p0.clone().lerp(head, 0.5).add(b.bend);       // 二次貝茲曲線：從胸口繞一個弧線吸進頭部
+        var p = b.p0.clone().multiplyScalar((1 - e) * (1 - e)).addScaledVector(mid, 2 * (1 - e) * e).addScaledVector(head, e * e);
+        if (b.o) b.o.set(p, 0.05 + 0.03 * Math.sin(k * Math.PI), 1 - k * 0.3);
+        if (Math.random() < dt * 45) vfx.burst({ pos: p, count: 1, speed: [0, 0.15], life: [0.2, 0.35], size: [0.06, 0.01], color: ["#" + cA.clone().lerp(cB, k).getHexString(), 0xff2a4a], up: 0, drag: 3, alpha: 0.9 });
+        if (k >= 1) {
+          b.done = true; if (b.o) b.o.release();
+          vfx.burst({ pos: head, count: 4, speed: [0.3, 0.9], life: [0.2, 0.4], size: [0.08, 0.02], color: [0xff4466, 0x7a0010], up: 0.2, drag: 3, alpha: 1 });
+          m.flash = Math.max(m.flash, 0.35);                    // 吸到能量：紅光一閃（不回血）
+        }
+      });
+      if (!left) ds.splice(i, 1);
     }
   };
 
