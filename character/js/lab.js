@@ -698,7 +698,7 @@
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
     THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
     ground: ground, onAvail: function () { placeSpecial(); },
-    monsters: function () { return mons ? mons.targets() : []; },   // 厚土庇護壁：附近有怪獸不能施放
+    monsters: function () { return mons ? mons.sensed() : []; },   // 包含隱形中的怪獸（靈泉聲納會讓它現形）   // 厚土庇護壁：附近有怪獸不能施放
     heal: function (mb, frac) {                               // 厚土庇護壁：每秒回復最大生命的 frac（生命值在 MonsterSystem）
       if (mb.id !== "me" || !mons || mons.dead) return;
       var a = Math.min(mons.hpMax - mons.hp, Math.round(mons.hpMax * frac));

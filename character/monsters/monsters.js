@@ -30,7 +30,10 @@
       seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.56, area: 1, leap: { from: 0.13, to: 0.43, max: 3 } },
             { act: "combo", speed: 1.0, hitAt: 0.29, fade: 0.22, range: 1.5, arc: 60, fx: "claw", hand: "RightHand", fx0: 0.15, fx1: 0.45 }],
       tex: { map: "vampire_color.jpg", alpha: "vampire_alpha.jpg", emissive: "vampire_emit.jpg" },
-      gm: [{ k: "seq.0.area", label: "跳落重擊範圍（紅圈半徑）", unit: "m", min: 0.3, max: 5, step: 0.1 },
+      stealth: { alpha: 0.25, reveal: 10 },                   // 隱形能力：平常半透明、打不到；水元素「靈泉聲納」波前碰到時現形 reveal 秒
+      gm: [{ k: "stealth.reveal", label: "被靈泉聲納現形的時間", unit: "秒", min: 1, max: 120, step: 1, note: "時間到會再次隱形" },
+           { k: "stealth.alpha", label: "隱形時的透明度", unit: "", min: 0.05, max: 0.9, step: 0.05, note: "0＝完全看不見、1＝不透明" },
+           { k: "seq.0.area", label: "跳落重擊範圍（紅圈半徑）", unit: "m", min: 0.3, max: 5, step: 0.1 },
            { k: "seq.0.leap.max", label: "最遠跳躍距離", unit: "m", min: 0.5, max: 8, step: 0.1 },
            { k: "seq.1.range", label: "抓擊範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
            { k: "seq.1.arc", label: "抓擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
@@ -117,7 +120,7 @@
     var head = "玩家進入 " + n(d.detect) + " m 內：怪獸" + (d.roar === false ? "立刻" : "吼叫，接著") + "以 " + n(d.speed) + " m/s 追擊（被技能打到也會追過來）；追到 " + n(d.reach) + " m 內發動攻擊。玩家離開 " + n(d.lose) + " m 外，怪獸回出生點（受的傷不會回補）。被打倒 " + n(d.respawn) + " 秒後，在出生點重生一隻新的（滿血）。";
     if (d.id === "vampire") {
       var a = d.seq[0], b = d.seq[1];
-      return { attack: head + "攻擊連段：① 跳落重擊（扣 " + n(d.damage) + "）→ ② 落地後右手抓擊（扣 " + n(d.damage) + "，帶爪痕特效）。每一下各算一次被擊中。",
+      return { attack: head + "隱形能力：平常是半透明的隱形狀態，玩家的技能鎖定不到、也打不到；水元素導師發動「靈泉聲納」，波紋碰到吸血鬼時解除隱形 " + n(d.stealth.reveal) + " 秒（這段時間可以攻擊），時間到再次隱形；被打倒重生後也是隱形的。隱形中仍會追擊、攻擊玩家。" + "攻擊連段：① 跳落重擊（扣 " + n(d.damage) + "）→ ② 落地後右手抓擊（扣 " + n(d.damage) + "，帶爪痕特效）。每一下各算一次被擊中。",
                range: "① 跳落重擊：起跳時以玩家位置為中心，在地上顯示紅色圓圈（半徑 " + n(a.area) + " m），吸血鬼跳向圓心（最遠 " + n(a.leap.max) + " m），落地時玩家在圈內才被打中。② 抓擊：怪獸前方 " + n(b.range) + " m、左右各 " + n(b.arc) + "° 內才被打中。" };
     }
     if (d.id === "guard") {

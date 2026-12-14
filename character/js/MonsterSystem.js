@@ -96,6 +96,7 @@
       hp: def.hp, down: true, ready: false, state: "LOAD", yaw: Math.PI, t: 0, flash: 0, aggro: false, roared: 0, cd: 0, hitDone: false,
       wx: def.home[0], wz: def.home[1], wait: 1 + Math.random() * 2, fade: 1 };
     m.hit = function (dmg, pos, dir) { self.onHit(m, dmg, pos, dir); };
+    m.reveal = function () { self.reveal(m); };                 // 靈泉聲納波前碰到時呼叫（CharacterSkillSystem.sonarItems）
     m.obstacle = { id: "mon_" + def.id, x: m.x, z: m.z, r: 0 };            // 玩家碰撞（死亡時 r=0）
     if (this.o.obstacles) this.o.obstacles.push(m.obstacle);
     if (def.vein != null) { m.vein = this.makeVein(def); m.vein.guards.push(m); }   // 守護的水晶礦脈（出生點後方，靠場地外側）
@@ -188,11 +189,38 @@
     m.x = m.wx = m.def.home[0]; m.z = m.wz = m.def.home[1]; m.hp = m.def.hp; m.down = false; m.aggro = false; m.state = "IDLE";
     m.yaw = Math.PI; m.wait = 1 + Math.random() * 2; m.fade = 1; m.cd = 0;
     m.obstacle.r = m.r * 0.85;
+    m.hidden = !!m.def.stealth; m.stK = m.hidden ? 1 : 0; m.revealT = 0;   // 隱形能力（吸血鬼）：重生時是隱形的
     this.pose(m);
+  };
+
+  /* ---------- 隱形（def.stealth：{ alpha 隱形時的透明度, reveal 被聲納現形的秒數 }）----------
+   * 隱形中：半透明、不在 targets() 裡（技能鎖定不到、打不到），名稱後面加「（隱形）」。仍然會追擊、攻擊玩家。
+   * 水元素「靈泉聲納」的波前碰到它時 reveal()：現形 reveal 秒（可以被攻擊），時間到再隱形。 */
+  P.reveal = function (m) {
+    var st = m.def.stealth; if (!st || m.down || !m.ready) return;
+    var was = m.hidden; m.hidden = false; m.revealT = st.reveal || 10;
+    if (!was) return;
+    var THREE = this.THREE, at = new THREE.Vector3(m.x, m.y + m.h * 0.55, m.z), vfx = this.o.vfx;
+    if (vfx) {
+      vfx.burst({ pos: at, count: vfx.low ? 10 : 20, speed: [0.8, 2.2], life: [0.3, 0.7], size: [0.09, 0.02], color: [0xd8fbff, 0x5fe6ff], up: 0.6, drag: 2, alpha: 1 });
+      if (vfx.shockwave) vfx.shockwave({ pos: new THREE.Vector3(m.x, m.y + 0.05, m.z), color: 0x5fe6ff, r0: 0.3, r1: 1.6, dur: 0.5, opacity: 0.8 });
+    }
+    m.flash = 0.6;
+    if (this.o.popNum) this.o.popNum(new THREE.Vector3(m.x, m.y + m.h + 0.35, m.z), "現形！", false);
+  };
+  P.updateStealth = function (m, dt) {
+    var st = m.def.stealth; if (!st) return;
+    if (!m.hidden && !m.down && (m.revealT -= dt) <= 0) {        // 現形時間到：再次隱形
+      m.hidden = true;
+      if (this.o.vfx) this.o.vfx.burst({ pos: new this.THREE.Vector3(m.x, m.y + m.h * 0.55, m.z), count: 10, speed: [0.4, 1.2], life: [0.3, 0.6], size: [0.08, 0.02], color: [0x9a7bd8, 0x2a1c40], up: 0.4, drag: 2, alpha: 0.8 });
+    }
+    var want = m.hidden && !m.down ? 1 : 0;
+    m.stK += Math.max(-dt * 3, Math.min(dt * 3, want - m.stK));
   };
 
   P.onHit = function (m, dmg, pos, dir) {
     if (m.down || !m.ready) return;
+    if (m.hidden) return;                                        // 隱形中打不到
     if (this.oneHit) dmg = Math.max(dmg, Math.ceil(m.hp));   // GM 測試：一擊斃殺（練習場除錯資訊開關）
     m.hp = Math.max(0, m.hp - dmg); m.flash = 1;
     var THREE = this.THREE;
@@ -338,12 +366,13 @@
       m.y = self.o.groundAt ? self.o.groundAt(m.x, m.z) : 0;
       m.obj.position.set(m.x, m.y, m.z); m.obj.rotation.y = m.yaw;
       m.obstacle.x = m.x; m.obstacle.z = m.z;
-      var op = 1 - m.fade;
+      self.updateStealth(m, dt);
+      var op = (1 - m.fade) * (def.stealth ? 1 - m.stK * (1 - (def.stealth.alpha != null ? def.stealth.alpha : 0.25)) : 1);   // 隱形：半透明
       m.obj.visible = op > 0.02;
       if (m.flash > 0 || m._op !== op) {
         m.flash = Math.max(0, m.flash - dt * 4);
         var f = m.flash;
-        m.mats.forEach(function (mt) { mt.color.setRGB(1 + f * 1.6, 1 + f * 0.5, 1 + f * 0.3); mt.transparent = op < 1; mt.opacity = op; });
+        m.mats.forEach(function (mt) { mt.color.setRGB(1 + f * 1.6, 1 + f * 0.5, 1 + f * 0.3); mt.transparent = op < 1; mt.opacity = op; mt.depthWrite = op > 0.97; });
         m._op = op;
       }
       m.mixer.update(dt);
@@ -357,8 +386,8 @@
         var on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && dp < 16;
         m.bar.style.display = on ? "" : "none";
         if (on) {
-          var key = m.hp + ":" + (m.aggro ? 1 : 0);
-          if (m._bk !== key) { m._bk = key; m.bar.className = "mfm-bar" + (m.aggro ? " aggro" : ""); m.bar.innerHTML = "<span>" + m.name + "</span><i><b style=\"width:" + (m.hp / def.hp * 100).toFixed(1) + "%\"></b></i>"; }
+          var key = m.hp + ":" + (m.aggro ? 1 : 0) + (m.hidden ? "h" : "");
+          if (m._bk !== key) { m._bk = key; m.bar.className = "mfm-bar" + (m.aggro ? " aggro" : ""); m.bar.style.opacity = m.hidden ? 0.45 : ""; m.bar.innerHTML = "<span>" + m.name + (m.hidden ? "（隱形）" : "") + "</span><i><b style=\"width:" + (m.hp / def.hp * 100).toFixed(1) + "%\"></b></i>"; }
           m.bar.style.transform = "translate(" + ((v.x * 0.5 + 0.5) * W).toFixed(1) + "px," + ((-v.y * 0.5 + 0.5) * H).toFixed(1) + "px) translate(-50%,-100%)";
         }
       } else m.bar.style.display = "none";
@@ -853,7 +882,8 @@
     z.mt.opacity = Math.min(1, (z.dur - z.t) / 0.15);
   };
 
-  P.targets = function () { return this.list.filter(function (m) { return m.ready; }); };
+  P.targets = function () { return this.list.filter(function (m) { return m.ready && !m.hidden; }); };   // 技能可以攻擊的（隱形中的不算）
+  P.sensed = function () { return this.list.filter(function (m) { return m.ready; }); };   // 靈泉聲納、厚土庇護壁「附近有怪獸」：包含隱形中的
   P.status = function () { return this.list.map(function (m) { return m.name + " " + m.state + " " + m.hp + "/" + m.def.hp; }).join("  ") + "  玩家 " + this.hp; };
 
   MonsterSystem.DEFS = DEFS;
