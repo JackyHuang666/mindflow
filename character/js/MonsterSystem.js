@@ -84,7 +84,9 @@
     var ML = NS.MixamoClip, tl = new THREE.TextureLoader();
     function tex(f, srgb) { if (!f) return null; var t = tl.load(base + f); if (srgb) t.encoding = THREE.sRGBEncoding; return t; }
     function clip(f) { return ML.load(THREE, base + f).then(function (r) { return self.cleanClip(r.clip); }); }
-    Promise.all([ML.load(THREE, base + def.model), clip(def.clips.move), clip(def.clips.attack), clip(def.clips.death), def.clips.combo ? clip(def.clips.combo) : null]).then(function (r) {
+    var extra = Object.keys(def.clips).filter(function (k) { return !/^(move|attack|death|combo)$/.test(k); });   // 連段第三段以後的動作（例如水晶守護獸的右拳）
+    Promise.all([ML.load(THREE, base + def.model), clip(def.clips.move), clip(def.clips.attack), clip(def.clips.death), def.clips.combo ? clip(def.clips.combo) : null,
+      Promise.all(extra.map(function (k) { return clip(def.clips[k]); }))]).then(function (r) {
       var g = r[0].root, map = tex(def.tex.map, true), alpha = tex(def.tex.alpha), emi = tex(def.tex.emissive, true), maps = {};
       function matMap(nm) {                                  // 多材質模型（例如地晶怪 6 個部位）：依材質名稱裡的編號找各自的貼圖
         if (!def.tex.maps) return map;
@@ -110,6 +112,7 @@
         attack: m.mixer.clipAction(r[2]), death: m.mixer.clipAction(r[3])
       };
       if (r[4]) m.act.combo = m.mixer.clipAction(r[4]);
+      extra.forEach(function (k, i) { m.act[k] = m.mixer.clipAction(r[5][i]); });
       // 依「站立姿勢實際蒙皮後的頂點」量身高與腳底（綁定姿勢的外框不可靠），縮放到設定的身高
       m.act.idle.play(); m.mixer.update(0); g.updateMatrixWorld(true);
       var box = new THREE.Box3(), vv = new THREE.Vector3();
@@ -125,7 +128,7 @@
       wrap.add(g); self.o.scene.add(wrap);
       m.obj = wrap; m.mats = [];
       g.traverse(function (c) { if (c.isMesh) m.mats = m.mats.concat(c.material); });
-      ["idle", "attack", "death", "combo"].forEach(function (k) { var a = m.act[k]; if (!a || (k === "idle" && def.idleLoop)) return; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; });
+      Object.keys(m.act).forEach(function (k) { var a = m.act[k]; if (k === "move" || (k === "idle" && def.idleLoop)) return; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; });
       def.seq.forEach(function (ph) { if (ph.hand) g.traverse(function (b) { if (!ph.bone && b.isBone && new RegExp(ph.hand + "$").test(b.name)) ph.bone = b; }); });
       if (def.seq.some(function (ph) { return ph.fx === "claw"; })) m.claw = self.makeClaw();
       if (def.seq.some(function (ph) { return ph.throw; })) { m.handRock = self.makeRock(); m.handRock.visible = false; self.o.scene.add(m.handRock); }
@@ -147,7 +150,7 @@
   P.play = function (m, k, speed, fade) {
     var sa = this._startAt; this._startAt = null;
     var a = m.act[k]; if (!a) return;
-    if (m.cur === k && !/^(attack|combo|idle)$/.test(k)) { a.timeScale = speed; return; }
+    if (m.cur === k && k === "move") { a.timeScale = speed; return; }
     var prev = m.cur && m.act[m.cur];
     a.reset(); a.timeScale = speed; a.enabled = true; a.setEffectiveWeight(1); a.play();
     if (sa && sa.a === a) a.time = sa.t;                       // 從指定的時間點開始

@@ -200,6 +200,7 @@
   P.full = function () { return this.span >= Math.PI * 2 - 1e-3; };
   /** 怪獸：整圈時一律推到牆外（圈內不會有怪獸） */
   P.pushOut = function (m, r) {
+    if (!this.solid()) return;                                // 還沒施放／已消失：沒有岩壁（this.c 可能還沒設定）
     if (this.full()) {
       if (!this.solid()) return;
       var dx = m.x - this.c.x, dz = m.z - this.c.z, d = Math.hypot(dx, dz), lim = this.p.radius + this.p.thick / 2 + (r || 0.35);

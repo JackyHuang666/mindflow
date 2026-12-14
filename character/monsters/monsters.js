@@ -58,7 +58,25 @@
       gm: [{ k: "seq.0.throw.max", label: "投擲距離（石頭最遠飛行）", unit: "m", min: 1, max: 30, step: 0.5 },
            { k: "seq.0.throw.speed", label: "石頭飛行速度", unit: "m/s", min: 2, max: 40, step: 0.5 },
            { k: "stun", label: "被擊中暈眩時間", unit: "秒", min: 0, max: 5, step: 0.1 },
-           { k: "cd", label: "兩次投擲間隔", unit: "秒", min: 0, max: 10, step: 0.1 }] }
+           { k: "cd", label: "兩次投擲間隔", unit: "秒", min: 0, max: 10, step: 0.1 }] },
+    { id: "guard", no: "005", name: "水晶守護獸", hp: 250, damage: 40, detect: 3, lose: 9, reach: 2.6, height: 2.5, radius: 0.55,
+      home: [-8.5, 10.5], speed: 2.0, wander: 0.5, cd: 1.2,
+      model: "guard_model.fbx", clips: { move: "guard_run.fbx", attack: "guard_jump.fbx", death: "guard_death.fbx", combo: "guard_jab.fbx", hook: "guard_hook.fbx" },
+      moveScale: 1, wanderScale: 0.5, roar: false,           // 站立待機：出拳架式（Lead Jab 第一格）
+      // 複合式攻擊：① 跳躍攻擊（紅色範圍）→ ② 左拳（Lead Jab）→ ③ 右拳（Hook）；每一下各自判定、各扣 40，玩家中途可以閃開
+      //   骨架分析：跳躍攻擊 4.77 s — 0.64 s 起跳、1.27 s 最高、約 2.1 s 雙拳砸地（44%），之後蹲伏到 3.0 s；
+      //            左拳 1.17 s — 左手約 0.33 s 打到最前方（28%）；右拳 2.4 s — 右手約 1.0–1.08 s 橫掃到前方（43%）
+      seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.64, area: 1.2, leap: { from: 0.13, to: 0.43, max: 3.5 } },
+            { act: "combo", speed: 1.1, hitAt: 0.28, end: 0.6, fade: 0.3, range: 1.8, arc: 60 },
+            { act: "hook", speed: 1.1, hitAt: 0.43, end: 0.7, fade: 0.15, range: 1.8, arc: 70 }],
+      tex: { map: "guard_color.jpg" },
+      gm: [{ k: "seq.0.area", label: "跳躍攻擊範圍（紅圈半徑）", unit: "m", min: 0.3, max: 5, step: 0.1 },
+           { k: "seq.0.leap.max", label: "最遠跳躍距離", unit: "m", min: 0.5, max: 8, step: 0.1 },
+           { k: "seq.1.range", label: "左拳範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
+           { k: "seq.1.arc", label: "左拳角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
+           { k: "seq.2.range", label: "右拳範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
+           { k: "seq.2.arc", label: "右拳角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
+           { k: "cd", label: "連段結束後的間隔", unit: "秒", min: 0, max: 10, step: 0.1 }] }
   ];
 
   var COMMON = [
@@ -90,6 +108,11 @@
       var a = d.seq[0], b = d.seq[1];
       return { attack: head + "攻擊連段：① 跳落重擊（扣 " + n(d.damage) + "）→ ② 落地後右手抓擊（扣 " + n(d.damage) + "，帶爪痕特效）。每一下各算一次被擊中。",
                range: "① 跳落重擊：起跳時以玩家位置為中心，在地上顯示紅色圓圈（半徑 " + n(a.area) + " m），吸血鬼跳向圓心（最遠 " + n(a.leap.max) + " m），落地時玩家在圈內才被打中。② 抓擊：怪獸前方 " + n(b.range) + " m、左右各 " + n(b.arc) + "° 內才被打中。" };
+    }
+    if (d.id === "guard") {
+      var j = d.seq[0], l = d.seq[1], h2 = d.seq[2];
+      return { attack: head + "複合式攻擊：① 跳躍攻擊 → ② 左拳 → ③ 右拳，每一下各扣 " + n(d.damage) + "、各自判定（不會因為前一下命中就必中），玩家中途可以閃開；連段結束後間隔 " + n(d.cd) + " 秒。每一下各算一次被擊中。",
+               range: "① 跳躍攻擊：起跳時以玩家位置為中心顯示紅色圓圈（半徑 " + n(j.area) + " m），跳向圓心（最遠 " + n(j.leap.max) + " m），落地時在圈內才被打中。② 左拳：前方 " + n(l.range) + " m、左右各 " + n(l.arc) + "°。③ 右拳：前方 " + n(h2.range) + " m、左右各 " + n(h2.arc) + "°。" };
     }
     if (d.id === "crystal") {
       var t = d.seq[0].throw;
