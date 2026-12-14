@@ -9,6 +9,8 @@
  *      全域光影寫在 def.env，練習場由 SceneManager 套用，未來 3D 學院由學院主場景統一管理（忽略 env）。
  *   4. 統一介面：MFSceneKit.register(def)，def.create(ctx) 回傳 handle：
  *        { root, groundAt(x,z), obstacles:[{x,z,r,h}], update(dt, t, focus), dispose() }
+ *      選用：groundAt(x,z,y) 多層地面（浮空群島：y＝角色目前高度，回傳腳下那一層）＋ layered: true、
+ *            collide(P,v,r,ctrl) 額外碰撞、fallY（掉到這個高度以下就回傳送台）、def.walkRadius（可走半徑，預設 48）
  *      SceneManager.go(id) 一鍵切換：舊場景 dispose（幾何、材質、貼圖全部釋放）→ 套 env → 建新場景。
  * ========================================================================== */
 (function (w) {
@@ -126,6 +128,44 @@
     return new THREE.ShaderMaterial(Object.assign({}, o, { uniforms: u, fog: true }));
   }
 
+  /* ---- Bloom（輝光）：讀場景 env.bloom，練習場用；第一次需要時才載入 three r128 的後處理腳本（MIT） ----
+   * o: { THREE, renderer, scene, camera, disabled（手機／低畫質關閉）, base（examples/js 網址） }
+   * render()：有 Bloom 就走 EffectComposer（RenderPass → UnrealBloomPass → 色彩空間轉換），否則一般繪製 */
+  function Bloom(o) { this.o = o; this.on = false; this.ready = false; this.cfg = null; this.loading = null; }
+  Bloom.prototype.load = function () {
+    if (this.loading) return this.loading;
+    var base = this.o.base || "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/", self = this;
+    var files = ["shaders/CopyShader.js", "shaders/LuminosityHighPassShader.js", "shaders/GammaCorrectionShader.js",
+      "postprocessing/EffectComposer.js", "postprocessing/RenderPass.js", "postprocessing/ShaderPass.js", "postprocessing/UnrealBloomPass.js"];
+    this.loading = files.reduce(function (p, f) {
+      return p.then(function () { return new Promise(function (ok, bad) { var s = document.createElement("script"); s.src = base + f; s.onload = ok; s.onerror = function () { bad(new Error("載入失敗：" + f)); }; document.head.appendChild(s); }); });
+    }, Promise.resolve()).then(function () { self.build(); });
+    return this.loading;
+  };
+  Bloom.prototype.build = function () {
+    var THREE = this.o.THREE, r = this.o.renderer, sz = r.getSize(new THREE.Vector2()), pr = r.getPixelRatio();
+    var opt = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };   // 半浮點：亮部超過 1 的熔岩、水晶才有層次
+    var rt = r.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget ? new THREE.WebGLMultisampleRenderTarget(sz.x * pr, sz.y * pr, opt) : new THREE.WebGLRenderTarget(sz.x * pr, sz.y * pr, opt);
+    this.composer = new THREE.EffectComposer(r, rt);
+    this.composer.addPass(new THREE.RenderPass(this.o.scene, this.o.camera));
+    this.pass = new THREE.UnrealBloomPass(new THREE.Vector2(sz.x, sz.y), 0.5, 0.5, 0.8);
+    this.composer.addPass(this.pass);
+    this.composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));   // 繪製到暫存時是線性色彩，最後轉成 sRGB
+    this.composer.setSize(sz.x, sz.y);
+    this.ready = true; this.apply();
+  };
+  Bloom.prototype.apply = function () {
+    var c = this.cfg; this.on = !!(c && !this.o.disabled && this.ready);
+    if (this.on) { this.pass.strength = c.strength; this.pass.radius = c.radius; this.pass.threshold = c.threshold; }
+  };
+  Bloom.prototype.set = function (cfg) {
+    this.cfg = cfg || null;
+    if (cfg && !this.o.disabled && !this.ready) { var self = this; this.load().catch(function (e) { console.warn("Bloom 停用：", e); self.o.disabled = true; }); }
+    this.apply();
+  };
+  Bloom.prototype.resize = function (w, h) { if (this.composer && (w !== this.w || h !== this.h)) { this.w = w; this.h = h; this.composer.setSize(w, h); } };
+  Bloom.prototype.render = function () { if (this.on) this.composer.render(); else this.o.renderer.render(this.o.scene, this.o.camera); };
+
   /* ---- 場景登錄 ---- */
   var REG = {};
   // 五大場景規劃（地水火風光）；有登錄 create 的才能進入，其他在選單顯示「製作中」
@@ -176,7 +216,7 @@
     o.renderer.toneMappingExposure = e("exposure");
     o.camera.far = e("far"); o.camera.updateProjectionMatrix();
     this.env = env || H;
-    // env.bloom：Bloom 強度設定已預留在場景 env 裡；練習場目前沒有後處理管線，接上之後由這裡讀取
+    if (o.bloom) o.bloom.set(env && env.bloom);                 // 場景的 Bloom 強度（原練習場沒有）
   };
   SceneManager.prototype.go = function (id) {
     if (id === this.cur) return true;
@@ -216,7 +256,7 @@
     edge: edge, landing: landing, scatter: scatter, edgeFog: edgeFog,
     disposeTree: disposeTree, canvasTex: canvasTex, landingPad: landingPad, fogShader: fogShader,
     register: register, list: list, get: function (id) { return REG[id]; },
-    SceneManager: SceneManager
+    SceneManager: SceneManager, Bloom: Bloom
   };
   w.MFSceneKit = KIT;
 })(window);

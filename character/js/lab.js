@@ -290,7 +290,7 @@
   }
   function resize() {
     var W = canvas.clientWidth || w.innerWidth, H = canvas.clientHeight || w.innerHeight;
-    renderer.setSize(W, H, false); camera.aspect = W / H;
+    renderer.setSize(W, H, false); camera.aspect = W / H; if (SCN && SCN.bloom) SCN.bloom.resize(W, H);
     camera.fov = W < H ? 52 : 40; camera.updateProjectionMatrix();
   }
   w.addEventListener("resize", resize); resize();
@@ -795,7 +795,7 @@
    * 切到其他場景：field 整組隱藏、怪獸暫停，場地清單（障礙物、可抓物、練習靶、隱藏物件、採集點、搬運物、攀爬點）先收起來，
    * 換成新場景的地面高度與障礙物；大地藍圖的土塊也分場景保存。切回來全部還原。
    * 新場景：設定 → 場景選擇，或網址 ?scene=earth-moss */
-  var SCN = null, fieldStart = { x: 0, y: 0, z: 1.5, yaw: 0 };
+  var SCN = null, SCN_BLOOM = null, fieldStart = { x: 0, y: 0, z: 1.5, yaw: 0 };
   function inField() { return !SCN || SCN.cur === "field"; }
   if (w.MFSceneKit) (function () {
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
@@ -811,9 +811,20 @@
       T.baseCache = {}; T.rebuild();
     }
     function place(x, z, yaw, camYaw) {
-      C.pos.x = x; C.pos.z = z; C.pos.y = C.ground(); C.vel.x = C.vel.y = C.vel.z = 0; C.grounded = true; C.jumpPhase = "none";
+      C.pos.x = x; C.pos.z = z; C.pos.y = 999; C.pos.y = C.ground(); C.vel.x = C.vel.y = C.vel.z = 0; C.grounded = true; C.jumpPhase = "none";   // 從上方找地面（多層地面時站到最上層）
       C.yaw = C.targetYaw = yaw; cam.yaw = camYaw; updateCamera(0, true);
     }
+    /* 多層地面（浮空群島）：地形底圖用最上層；角色在下層時（最上層高出腳邊 0.6 m 以上）改問場景腳下那一層。
+     * 額外碰撞（站在島上時不會走出島緣，要跳過去）；邊緣太高「不能往下跳」的判定在多層場景關掉（才能跳跳石）。
+     * 這些包裝只裝一次，之後厚土庇護壁等再包在外面也不會被拆掉。 */
+    var layer = null, g0 = C.groundAt, c0 = C.collider, cc0 = C.climbCheck;
+    C.groundAt = function (x, z, y) {
+      var g = g0 ? g0.call(C, x, z, y) : 0;
+      if (layer && layer.layered && y != null && g > y + 0.6) { var g2 = layer.groundAt(x, z, y); if (g2 < g) return g2; }
+      return g;
+    };
+    C.collider = function (P2, v, r, c) { if (c0) c0.call(C, P2, v, r, c); if (layer && layer.collide) layer.collide(P2, v, r, c || C); };
+    if (cc0) C.climbCheck = function (c) { var pl = cc0(c); return pl && pl.blocked && layer && layer.layered ? null : pl; };
     function siteMonsters(def, h) {                              // 場景的怪獸：第一次進入時生成（分散在地圖各處），之後留著、只隱藏
       var st = SITES[def.id]; if (mons) mons.setSite(def.id); if (!st || !mons || !MDEFS) return;
       if (!st.spawned) {
@@ -831,8 +842,10 @@
       scene.add(st.group);
       st.obs.forEach(function (o) { inter.obstacles.push(o); });
     }
+    var tierLow = device.kind === "phone" || QS.q === "low";
     SCN = new K.SceneManager({
       THREE: THREE, scene: scene, camera: camera, renderer: renderer, lights: { hemi: hemi, sun: sun, fill: fill },
+      bloom: SCN_BLOOM = new K.Bloom({ THREE: THREE, renderer: renderer, scene: scene, camera: camera, disabled: tierLow || QS.bloom === "0" }),   // 手機不開 Bloom（效能）
       tier: device.kind === "phone" || QS.q === "low" ? "low" : "mid",
       enter: function (def, h) {
         if (def) {                                               // 進入新場景
@@ -840,11 +853,12 @@
           field.visible = false;
           h.obstacles.forEach(function (o) { inter.obstacles.push(o); if (sks) sks.o.obstacles.push(o); });
           terrainState(def, h);
-          C.p.bounds = 48; if (sks) sks.o.bounds = 49;         // 方形場地 ±50 內：角色走到半徑 48（邊緣霧濃、地形已收平）
+          var wr = def.walkRadius || 48; C.p.bounds = wr; if (sks) sks.o.bounds = wr + 1;   // 方形場地 ±50 內：角色走到半徑 48（水晶洞窟到岩壁為止）
+          layer = h.layered || h.collide ? h : null;
           var sp = def.landing.spawn, yw = def.landing.yaw || 0; place(sp[0], sp[2], yw, yw + Math.PI);   // 鏡頭在角色背後
           siteMonsters(def, h);
         } else {                                                 // 回到原練習場
-          field.visible = true; unstash(); terrainState(null, null);
+          field.visible = true; unstash(); terrainState(null, null); layer = null;
           if (mons) mons.setSite("field");
           C.p.bounds = fieldBounds.walk; if (sks) sks.o.bounds = fieldBounds.sks;
           place(fieldStart.x, fieldStart.z, fieldStart.yaw, 0);
@@ -855,6 +869,11 @@
         [inter.obstacles, sks && sks.o.obstacles].forEach(function (a) { if (!a) return; for (var i = a.length - 1; i >= 0; i--) if (h.obstacles.indexOf(a[i]) >= 0) a.splice(i, 1); });
       }
     });
+    SCN.bloom = SCN_BLOOM;
+    SCN.checkFall = function () {                               // 掉進雲海（低於 fallY）：回到傳送台
+      var h = SCN.h; if (!h || h.fallY == null || C.pos.y > h.fallY) return;
+      var sp = SCN.def.landing.spawn, yw = SCN.def.landing.yaw || 0; place(sp[0], sp[2], yw, yw + Math.PI); toast("🌬️ 掉進雲海，回到傳送台");
+    };
     var fade = d.createElement("div");
     fade.style.cssText = "position:absolute;inset:0;z-index:40;background:#0d1a12;opacity:0;pointer-events:none;transition:opacity .35s";
     stage.appendChild(fade);
@@ -893,7 +912,7 @@
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
     if (mons) mons.update(dt);                                 // 測試怪獸（偵測、追擊、攻擊、血條）；只有目前場景的怪獸會動
-    if (SCN) SCN.update(dt, player.controller.pos);            // 多場景：場景動畫、邊緣霧
+    if (SCN) { SCN.update(dt, player.controller.pos); if (SCN.checkFall) SCN.checkFall(); }   // 多場景：場景動畫、邊緣霧、掉下浮空島回傳送台
 
     // 自動驗收偵測
     if (s.joystickActive && s.mag > 0.3) { CK.tick("mtJoy"); if (Math.abs(s.moveX) > 0.35 && Math.abs(s.moveY) > 0.35) CK.tick("mtDiag"); if (CK.flag.cancelled) CK.tick("mtRecover"); }
@@ -939,7 +958,7 @@
     if (vfx) vfx.update(dt, camera, renderer);                 // 特效（同一個主迴圈，不另開迴圈）
     updateFx(dt);
     if (sks) sks.preRender(camera);                            // 範圍魔法的鏡頭震動（鏡頭位置算好之後才加）
-    renderer.render(scene, camera);
+    if (SCN && SCN.bloom) SCN.bloom.render(); else renderer.render(scene, camera);   // 場景有 Bloom 時走後處理
   }
   CK.tick("idle");
   boot.classList.add("done");
