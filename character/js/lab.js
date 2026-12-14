@@ -45,8 +45,9 @@
   scene.background = new THREE.Color(0xcfe6d6);
   scene.fog = new THREE.Fog(0xcfe6d6, 14, 46);                   // 場地擴大成半徑 30 m（外圈放怪獸），霧拉遠
   var camera = new THREE.PerspectiveCamera(40, 1, 0.05, 80);
+  var field = new THREE.Group(); field.name = "field"; scene.add(field);   // 原練習場的場地物件（切到其他場景時整組隱藏，見下方「多場景」）
 
-  scene.add(new THREE.HemisphereLight(0xfff6e6, 0x7d9a76, 0.7));
+  var hemi = new THREE.HemisphereLight(0xfff6e6, 0x7d9a76, 0.7); scene.add(hemi);
   var sun = new THREE.DirectionalLight(0xfff0d8, 1.25);
   sun.position.set(3, 6, 4); sun.castShadow = true;
   sun.shadow.mapSize.set(device.kind === "phone" ? 1024 : 2048, device.kind === "phone" ? 1024 : 2048);
@@ -57,7 +58,7 @@
   // 顏色以 sRGB 指定，轉成線性空間，畫面才會和設計稿的顏色一致（不會泛白）
   function lin(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
   function clay(hex, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: lin(hex), roughness: 0.9, metalness: 0 }, o || {})); }
-  function add(geo, m, x, y, z, s) { var o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (s) o.scale.set(s[0], s[1], s[2]); o.castShadow = o.receiveShadow = true; scene.add(o); return o; }
+  function add(geo, m, x, y, z, s) { var o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (s) o.scale.set(s[0], s[1], s[2]); o.castShadow = o.receiveShadow = true; field.add(o); return o; }
 
   // 地面：黏土草地（頂點色做出深淺）
   var FIELD = 30;                                                // 場地半徑（原本 15／可走 13.5；擴大讓怪獸彼此拉開距離）
@@ -65,8 +66,8 @@
   var col = [], pa = gGeo.attributes.position, c = new THREE.Color();
   for (var i = 0; i < pa.count; i++) { var x = pa.getX(i), z = pa.getZ(i), n = Math.sin(x * 1.3) * Math.cos(z * 1.1) * 0.5 + Math.sin(x * 0.4 + z * 0.7) * 0.5; c.setHSL(0.27 + n * 0.02, 0.32, 0.6 + n * 0.04).convertSRGBToLinear(); col.push(c.r, c.g, c.b); }
   gGeo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  var ground = new THREE.Mesh(gGeo, clay(0xffffff, { vertexColors: true })); ground.receiveShadow = true; scene.add(ground);
-  var path = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.9, 64), clay(0xe6d3a8)); path.rotation.x = -Math.PI / 2; path.position.y = 0.004; path.receiveShadow = true; scene.add(path);
+  var ground = new THREE.Mesh(gGeo, clay(0xffffff, { vertexColors: true })); ground.receiveShadow = true; field.add(ground);
+  var path = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.9, 64), clay(0xe6d3a8)); path.rotation.x = -Math.PI / 2; path.position.y = 0.004; path.receiveShadow = true; field.add(path);
 
   var inter = new NS.InteractionManager();
   inter.bounds = FIELD - 0.5;
@@ -90,9 +91,9 @@
   // 目標：發光圓圈
   var goal = { id: "goal", x: 1.8, z: 1.6, r: 0.75, h: 0, kind: "goal" };
   var ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.75, 48), new THREE.MeshBasicMaterial({ color: lin(0xffe08a), transparent: true, opacity: 0.85 }));
-  ring.rotation.x = -Math.PI / 2; ring.position.set(goal.x, 0.006, goal.z); scene.add(ring);
+  ring.rotation.x = -Math.PI / 2; ring.position.set(goal.x, 0.006, goal.z); field.add(ring);
   var disc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 48), new THREE.MeshBasicMaterial({ color: lin(0xfff3c4), transparent: true, opacity: 0.35 }));
-  disc.rotation.x = -Math.PI / 2; disc.position.set(goal.x, 0.005, goal.z); scene.add(disc);
+  disc.rotation.x = -Math.PI / 2; disc.position.set(goal.x, 0.005, goal.z); field.add(disc);
   inter.surfaces.push(goal);
 
   // 互動物品（不同大小、形狀、重量）
@@ -101,7 +102,7 @@
     def.build(g);
     g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.position.set(def.x, 0, def.z); g.rotation.y = def.ry || 0;
-    scene.add(g);
+    field.add(g);
     return inter.addItem({ id: def.id, name: def.name, icon: def.icon, radius: def.radius, height: def.height, weight: def.weight, obj: g, pos: { x: def.x, y: 0, z: def.z } });
   }
   var ITEMS = [
@@ -131,7 +132,7 @@
 
   // 目標高亮：腳下光圈
   var hi = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.25, 32), new THREE.MeshBasicMaterial({ color: lin(0x7ee0c3), transparent: true, opacity: 0.9, depthWrite: false }));
-  hi.rotation.x = -Math.PI / 2; hi.visible = false; scene.add(hi);
+  hi.rotation.x = -Math.PI / 2; hi.visible = false; field.add(hi);
 
   /* ================= 玩家 ================= */
   // 角色清單：程式建模角色＋AI 生成的 .glb 模型（放在 character/models/）
@@ -273,7 +274,7 @@
   var ZOOM = [0.45, 2.4];
   var PITCH = [-0.55, 1.35];
   if (w.__mfLab) w.__mfLab.cam = cam;
-  function camGround(x, z) { return sks && sks.terrain ? Math.max(0, sks.terrain.groundAt(x, z)) : 0; }
+  function camGround(x, z) { var C0 = player.controller; return sks && sks.terrain ? Math.max(0, sks.terrain.groundAt(x, z)) : C0.groundAt ? Math.max(0, C0.groundAt(x, z)) : 0; }
   function updateCamera(dt, snap) {
     var P = player.controller.pos, portrait = w.innerHeight > w.innerWidth;
     var R = Math.hypot(cam.dist, cam.height - 0.5) * (portrait ? 1.3 : 1) * cam.zoom;   // 鏡頭到角色的距離（zoom＝1 時和正常視角一樣遠）
@@ -285,7 +286,7 @@
     if (cam.pos.y < g) cam.pos.y = g;
     cam.look.set(T.x, T.y + (cam.pitch < 0 ? -cam.pitch * R * 0.4 : 0), T.z);   // 仰角：鏡頭貼近地面、視線往上抬
     camera.position.copy(cam.pos); camera.lookAt(cam.look);
-    sun.position.set(P.x + 3, 6, P.z + 4); sun.target.position.set(P.x, 0, P.z);
+    sun.position.set(P.x + 3, P.y + 6, P.z + 4); sun.target.position.set(P.x, P.y, P.z);   // 影子跟著角色高度（多場景有起伏地形）
   }
   function resize() {
     var W = canvas.clientWidth || w.innerWidth, H = canvas.clientHeight || w.innerHeight;
@@ -431,15 +432,24 @@
         CHARS.map(function (c, i) { return '<button data-ci="' + i + '"' + (i === charIdx ? ' class="on"' : "") + ">" + c.label + "</button>"; }).join("");
       list.hidden = true; sub.hidden = false;
     }
+    function openScene() {                                       // 場景選擇：原練習場＋五大元素場景（還沒做好的顯示「製作中」）
+      var K = w.MFSceneKit, cur = w.__lab && w.__lab.scenes() ? w.__lab.scenes().cur : "field";
+      var rows = [{ id: "field", name: "原練習場", ready: true }].concat(K ? K.list() : []);
+      sub.innerHTML = '<div class="sub-hd"><button data-back>‹ 返回</button><b>場景選擇</b></div>' +
+        rows.map(function (r) { return '<button data-scn="' + r.id + '"' + (r.id === cur ? ' class="on"' : "") + (r.ready ? "" : " disabled") + ">" + r.name + (r.ready ? "" : "（製作中）") + "</button>"; }).join("");
+      list.hidden = true; sub.hidden = false;
+    }
     mb.addEventListener("click", function () { show(mn.hidden); });
     list.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.dataset.sub === "char") openChar();
+      else if (b.dataset.sub === "scene") openScene();
       else if (b.hasAttribute("data-close")) setTimeout(function () { show(false); }, 0);
     });
     sub.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.hasAttribute("data-back")) return back();
+      if (b.dataset.scn) { if (w.__labScene) w.__labScene(b.dataset.scn, function () { show(false); }); return; }
       var i = +b.dataset.ci; if (isNaN(i)) return;
       if (i !== charIdx) { charIdx = i; applyChar(); CK.tick("swapChar"); }
       openChar();
@@ -494,7 +504,7 @@
   (function () {   // 練習靶：被能量球打到會搖晃、閃光、跳出傷害數字；HP 歸零倒下，2.5 秒後站起來
     var red = clay(0xd9534f), white = clay(0xfff4e6), wood = clay(0xa8774f);
     [[-1.7, -4.2], [1.9, -4.7], [-3.8, -7.2]].forEach(function (p, i) {
-      var g = new THREE.Group(), body = new THREE.Group(); g.position.set(p[0], 0, p[1]); g.add(body); scene.add(g);
+      var g = new THREE.Group(), body = new THREE.Group(); g.position.set(p[0], 0, p[1]); g.add(body); field.add(g);
       var post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.0, 12), wood); post.position.y = 0.5; body.add(post);
       var mats = [];
       [[0.95, 0.26, red], [1.15, 0.2, white], [1.32, 0.13, red]].forEach(function (r) { var m = r[2].clone(); mats.push(m); var t = new THREE.Mesh(new THREE.CylinderGeometry(r[1], r[1], 0.12, 20), m); t.position.y = r[0]; body.add(t); });
@@ -546,7 +556,7 @@
   (function buildLiftCourse() {
     function obj(id, name, kind, x, z, r, h, build) {
       var g = new THREE.Group(); build(g); g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      g.position.set(x, 0, z); scene.add(g);
+      g.position.set(x, 0, z); field.add(g);
       var ob = { id: id, name: name, kind: kind, mesh: g, x: x, z: z, r: r, h: h };
       ob.obstacle = { id: "lift_" + id, x: x, z: z, r: r, h: h }; inter.obstacles.push(ob.obstacle);   // 放在地上時是實體（擋路、可以跳上去）
       LIFT.push(ob);
@@ -564,7 +574,7 @@
     });
     [[3.0, 8.2], [10.2, 3.4]].forEach(function (p, k) {
       var g = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.8, 0.08, 32), clay(0x7a6a58)), top = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.06, 32), new THREE.MeshStandardMaterial({ color: lin(0x9a8a72), emissive: lin(0x0e5a34), emissiveIntensity: 0.2 }));
-      base.position.y = 0.04; top.position.y = 0.1; g.add(base); g.add(top); g.position.set(p[0], 0, p[1]); scene.add(g);
+      base.position.y = 0.04; top.position.y = 0.1; g.add(base); g.add(top); g.position.set(p[0], 0, p[1]); field.add(g);
       PLATES.push({ id: "plate" + (k + 1), x: p[0], z: p[1], r: 0.8, mesh: g, top: top });
     });
   })();
@@ -577,27 +587,27 @@
       var st = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.05, 6), new THREE.MeshStandardMaterial({ color: lin(0x9fdcf0), roughness: 0.4, emissive: lin(0x0d4a7a), emissiveIntensity: 0.5 }));
       st.position.set(p[0], 0.03, p[1]); st.rotation.y = i * 0.7; path.add(st);
     });
-    scene.add(path); HIDDEN.push({ id: "path1", kind: "path", name: "隱形道路", x: 9.4, z: -3.8, obj: path });
+    field.add(path); HIDDEN.push({ id: "path1", kind: "path", name: "隱形道路", x: 9.4, z: -3.8, obj: path });
     var chest = new THREE.Group();                               // 隱藏寶箱
     var box = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.48), new THREE.MeshStandardMaterial({ color: lin(0x8a5a2e), roughness: 0.7 })); box.position.y = 0.21; chest.add(box);
     var hinge = new THREE.Group(); hinge.position.set(0, 0.42, -0.24); chest.add(hinge);   // 箱蓋的鉸鏈在後緣
     var lid = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.7, 12, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: lin(0x9c6a36), roughness: 0.6 })); lid.rotation.z = Math.PI / 2; lid.position.z = 0.24; hinge.add(lid);
     var band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: lin(0xe8c45a), metalness: 0.6, roughness: 0.35 })); band.position.y = 0.3; chest.add(band);
-    chest.position.set(11.3, 0, -6.6); chest.rotation.y = -0.6; scene.add(chest);
+    chest.position.set(11.3, 0, -6.6); chest.rotation.y = -0.6; field.add(chest);
     HIDDEN.push({ id: "chest1", kind: "chest", name: "隱藏寶箱", x: 11.3, z: -6.6, obj: chest, hinge: hinge, touchR: 1.2, loot: "水之結晶" });
     inter.obstacles.push({ x: 11.3, z: -6.6, r: 0.42, h: 0.6 });
     var pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.46, 1.8, 8), clay(0x8f8a80));   // 機關石柱（看得見）＋弱點符文（隱藏）
-    pillar.position.set(9.2, 0.9, -7.6); pillar.castShadow = true; scene.add(pillar);
+    pillar.position.set(9.2, 0.9, -7.6); pillar.castShadow = true; field.add(pillar);
     var pillarOb = { x: 9.2, z: -7.6, r: 0.48, h: 1.8 }; inter.obstacles.push(pillarOb);
     var weak = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 6), new THREE.MeshStandardMaterial({ color: lin(0x7ff0ff), emissive: lin(0x1aa0d0), emissiveIntensity: 1 }));
     var core = new THREE.Mesh(new THREE.CircleGeometry(0.1, 6), new THREE.MeshBasicMaterial({ color: lin(0xd8fbff) })); core.position.z = 0.01; weak.add(core);
-    weak.position.set(9.2, 1.1, -7.6 + 0.43); weak.rotation.x = -0.08; scene.add(weak);   // 石柱朝向起點的那一面
+    weak.position.set(9.2, 1.1, -7.6 + 0.43); weak.rotation.x = -0.08; field.add(weak);   // 石柱朝向起點的那一面
     [[6.9, -2.7], [12.6, -3.4]].forEach(function (p, i) {        // 隱藏陷阱：地上的尖刺板（潮汐之眼、靈泉聲納會讓它顯形）
       var tr = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 8), new THREE.MeshStandardMaterial({ color: lin(0x5a5048), roughness: 0.8 }));
       base.position.y = 0.025; tr.add(base);
       var spikes = new THREE.Group(); spikes.name = "spikes"; tr.add(spikes);
       for (var k = 0; k < 7; k++) { var sp = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 5), new THREE.MeshStandardMaterial({ color: lin(0xb8b8c0), metalness: 0.6, roughness: 0.35 })); var a = k / 7 * 6.28, r = k ? 0.28 : 0; sp.position.set(Math.cos(a) * r, 0.13, Math.sin(a) * r); spikes.add(sp); }
-      tr.position.set(p[0], 0, p[1]); scene.add(tr);
+      tr.position.set(p[0], 0, p[1]); field.add(tr);
       HIDDEN.push({ id: "trap" + (i + 1), kind: "trap", name: "隱藏陷阱", x: p[0], z: p[1], obj: tr, spikes: spikes, touchR: 0.9 });
     });
     HIDDEN.push({ id: "weak1", kind: "weak", name: "機關弱點", x: 9.2, z: -7.2, y: 1.1, obj: weak, pillar: pillar, pillarOb: pillarOb, touchR: 1.2 });
@@ -622,7 +632,7 @@
         " float sw = 0.5 + 0.5 * sin(a * 3.0 + r * 9.0 - uT * 3.0); vec3 c = mix(vec3(0.03, 0.18, 0.42), vec3(0.3, 0.9, 1.0), sw * (1.0 - r * 0.6));" +
         " gl_FragColor = vec4(c * 1.3, (0.55 + sw * 0.3) * (1.0 - smoothstep(0.92, 1.0, r))); }" }));
     film.position.y = 0.95; g.add(film);
-    g.scale.setScalar(0.01); scene.add(g);
+    g.scale.setScalar(0.01); field.add(g);
     return { g: g, film: film, ring: ring };
   }
   function onUnlock(h) {
@@ -668,14 +678,14 @@
         var c = new THREE.Mesh(new THREE.OctahedronGeometry(0.1 * s, 0), new THREE.MeshStandardMaterial({ color: lin(0x7fd8b0), roughness: 0.3, emissive: lin(0x0e5a34), emissiveIntensity: 0.5 }));
         c.scale.set(0.7, 1.6, 0.7); c.position.set(Math.cos(k * 1.7) * 0.16 * s, 0.38 * s, Math.sin(k * 1.7) * 0.14 * s); c.rotation.z = (k - 1.5) * 0.35; g.add(c);
       }
-      g.traverse(function (m) { if (m.isMesh) m.castShadow = true; }); g.position.set(x, 0, z); scene.add(g);
+      g.traverse(function (m) { if (m.isMesh) m.castShadow = true; }); g.position.set(x, 0, z); field.add(g);
       NODES.push({ id: "ore" + NODES.length, kind: "ore", name: "礦石", x: x, z: z, mesh: g });
     }
     function herb(x, z) {
       var g = new THREE.Group();
       for (var k = 0; k < 6; k++) { var l = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.36, 4), clay(k % 2 ? 0x6fbf4a : 0x8fd06a)); l.position.set(Math.cos(k) * 0.08, 0.17, Math.sin(k) * 0.08); l.rotation.set(Math.sin(k) * 0.4, 0, Math.cos(k) * 0.4); g.add(l); }
       var fl = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), clay(0xf6e27a)); fl.position.y = 0.38; g.add(fl);
-      g.position.set(x, 0, z); scene.add(g);
+      g.position.set(x, 0, z); field.add(g);
       NODES.push({ id: "herb" + NODES.length, kind: "herb", name: "藥草", x: x, z: z, mesh: g });
     }
     ore(-10, 0.2, 1.1); ore(-9, 2.3, 0.9); ore(-11.2, 2.4, 1);
@@ -698,7 +708,7 @@
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
     THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
     ground: ground, onAvail: function () { placeSpecial(); },
-    monsters: function () { return mons ? mons.sensed() : []; },   // 包含隱形中的怪獸（靈泉聲納會讓它現形）   // 厚土庇護壁：附近有怪獸不能施放
+    monsters: function () { return mons && inField() ? mons.sensed() : []; },   // 包含隱形中的怪獸（靈泉聲納會讓它現形）   // 厚土庇護壁：附近有怪獸不能施放
     heal: function (mb, frac) {                               // 厚土庇護壁：每秒回復最大生命的 frac（生命值在 MonsterSystem）
       if (mb.id !== "me" || !mons || mons.dead) return;
       var a = Math.min(mons.hpMax - mons.hp, Math.round(mons.hpMax * frac));
@@ -707,13 +717,13 @@
     },
     hiddenObjects: HIDDEN, onReveal: onReveal, onUnlock: onUnlock,   // 潮汐之眼：顯形中被水元素導師碰到＝解除隱藏               // 潮汐之眼：隱藏物件、顯形時
     resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,
-    onPulse: function (c, R) { return mons ? mons.pulseHit(c, R) : 0; },   // 大地脈衝：守護獸已打倒的水晶礦脈直接碎裂、獲得水晶   // 大地脈衝：採集點、散落資源、吸到時
+    onPulse: function (c, R) { return mons && inField() ? mons.pulseHit(c, R) : 0; },   // 大地脈衝：守護獸已打倒的水晶礦脈直接碎裂、獲得水晶   // 大地脈衝：採集點、散落資源、吸到時
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
-    targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: FIELD - 0.5
+    targets: function () { return mons && inField() ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: FIELD - 0.5
   }) : null;
   /* ---- 測試怪獸（技能測試對象）：樹妖（血量 100、攻擊 10）、吸血鬼（血量 200、攻擊 20），3 m 內發現玩家會追過來攻擊 ---- */
-  var mons = NS.MonsterSystem ? new NS.MonsterSystem({ THREE: THREE, scene: scene, player: player, base: "monsters/", root: stage,
+  var mons = NS.MonsterSystem ? new NS.MonsterSystem({ THREE: THREE, scene: field, player: player, base: "monsters/", root: stage,
     pushOut: function (m) { if (sks && sks.bulwark) sks.bulwark.pushOut(m, 0.4); },   // 厚土庇護壁：怪獸走不過去、隔著岩壁打不到
     blockHit: function (m) { var bw = sks && sks.bulwark, C0 = player.controller, hp = bw && bw.blockAttack(m, C0.pos); if (!hp) return false; bw.hit(hp); popNum(new THREE.Vector3(hp.x, hp.y + 0.5, hp.z), "岩壁擋下", false, "heal"); return true; },
     obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx, interaction: inter, bounds: FIELD - 0.5,
@@ -744,12 +754,12 @@
     var lad = new THREE.Group();
     [-0.22, 0.22].forEach(function (x) { var r = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.75, 0.06), wood); r.position.set(x, 1.37, 0); r.castShadow = true; lad.add(r); });
     for (var k = 0; k < 9; k++) { var g = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.44, 6), wood); g.rotation.z = Math.PI / 2; g.position.set(0, 0.25 + k * 0.29, 0); lad.add(g); }
-    lad.position.set(5, 0, -3.93); scene.add(lad);
+    lad.position.set(5, 0, -3.93); field.add(lad);
     // 繩子：從高台左側（x＝4）上方的木架垂下
-    var post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.1, 0.1), wood); post.position.set(4.15, 2.4 + 0.55, -6.45); post.castShadow = true; scene.add(post);
-    var arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.08), wood); arm.position.set(3.93, 2.4 + 1.06, -6.45); scene.add(arm);
-    var arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.53), wood); arm2.position.set(3.72, 2.4 + 1.06, -6.21); scene.add(arm2);
-    var rp = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.3, 6), rope); rp.position.set(3.72, 2.4 + 1.06 - 1.65, -6); rp.castShadow = true; scene.add(rp);
+    var post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.1, 0.1), wood); post.position.set(4.15, 2.4 + 0.55, -6.45); post.castShadow = true; field.add(post);
+    var arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.08), wood); arm.position.set(3.93, 2.4 + 1.06, -6.45); field.add(arm);
+    var arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.53), wood); arm2.position.set(3.72, 2.4 + 1.06, -6.21); field.add(arm2);
+    var rp = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.3, 6), rope); rp.position.set(3.72, 2.4 + 1.06 - 1.65, -6); rp.castShadow = true; field.add(rp);
     if (!NS.ClimbSystem) return;
     climbSys = NS.ClimbSystem({ THREE: THREE, player: player, heightAt: function (x, z) { return player.controller.groundAt(x, z, player.controller.pos.y + 2); },   // 含厚土庇護壁（可以攀上去）
       loadFBX: function (e) { return srcOf(e); },
@@ -773,6 +783,71 @@
     }
   }
 
+  /* ================= 多場景（scenes/SceneKit.js）=================
+   * 原本的練習場＝場景「原練習場」（field 群組＋怪獸＋練習區，完全不變）。
+   * 切到其他場景：field 整組隱藏、怪獸暫停，場地清單（障礙物、可抓物、練習靶、隱藏物件、採集點、搬運物、攀爬點）先收起來，
+   * 換成新場景的地面高度與障礙物；大地藍圖的土塊也分場景保存。切回來全部還原。
+   * 新場景：設定 → 場景選擇，或網址 ?scene=earth-moss */
+  var SCN = null, fieldStart = { x: 0, y: 0, z: 1.5, yaw: 0 };
+  function inField() { return !SCN || SCN.cur === "field"; }
+  if (w.MFSceneKit) (function () {
+    var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
+    var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, climbSys && climbSys.climbables].filter(Boolean);
+    var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
+    function stash() { saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
+    function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
+      if (!T) { C.groundAt = h ? h.groundAt : null; return; }
+      var st = { cells: T.cells, ops: T.ops, has: T.has, baseFn: T.baseFn, noDig: T.o.noDig };
+      if (h) { if (!T.fieldState) T.fieldState = st; T.cells = {}; T.ops = []; T.has = false; T.baseFn = h.groundAt; T.o.noDig = true; }   // 新場景：原本的地面不能往下挖
+      else if (T.fieldState) { var f = T.fieldState; T.cells = f.cells; T.ops = f.ops; T.has = f.has; T.baseFn = f.baseFn; T.o.noDig = f.noDig; T.fieldState = null; }
+      T.baseCache = {}; T.rebuild();
+    }
+    function place(x, z, yaw, camYaw) {
+      C.pos.x = x; C.pos.z = z; C.pos.y = C.ground(); C.vel.x = C.vel.y = C.vel.z = 0; C.grounded = true; C.jumpPhase = "none";
+      C.yaw = C.targetYaw = yaw; cam.yaw = camYaw; updateCamera(0, true);
+    }
+    SCN = new K.SceneManager({
+      THREE: THREE, scene: scene, camera: camera, renderer: renderer, lights: { hemi: hemi, sun: sun, fill: fill },
+      tier: device.kind === "phone" || QS.q === "low" ? "low" : "mid",
+      enter: function (def, h) {
+        if (def) {                                               // 進入新場景
+          if (!saved) stash();                                  // 第一次離開原練習場時收起場地清單
+          field.visible = false;
+          h.obstacles.forEach(function (o) { inter.obstacles.push(o); if (sks) sks.o.obstacles.push(o); });
+          terrainState(def, h);
+          C.p.bounds = 48; if (sks) sks.o.bounds = 49;         // 方形場地 ±50 內：角色走到半徑 48（邊緣霧濃、地形已收平）
+          var sp = def.landing.spawn, yw = def.landing.yaw || 0; place(sp[0], sp[2], yw, yw + Math.PI);   // 鏡頭在角色背後
+        } else {                                                 // 回到原練習場
+          field.visible = true; unstash(); terrainState(null, null);
+          C.p.bounds = fieldBounds.walk; if (sks) sks.o.bounds = fieldBounds.sks;
+          place(fieldStart.x, fieldStart.z, fieldStart.yaw, 0);
+        }
+      },
+      leave: function (def, h) {                                 // 離開新場景：拿掉它的障礙物（場地清單在 enter 時處理）
+        [inter.obstacles, sks && sks.o.obstacles].forEach(function (a) { if (!a) return; for (var i = a.length - 1; i >= 0; i--) if (h.obstacles.indexOf(a[i]) >= 0) a.splice(i, 1); });
+      }
+    });
+    var fade = d.createElement("div");
+    fade.style.cssText = "position:absolute;inset:0;z-index:40;background:#0d1a12;opacity:0;pointer-events:none;transition:opacity .35s";
+    stage.appendChild(fade);
+    w.__labScene = function (id, done) {                         // 切換場景（淡出 → 換場景 → 淡入）
+      if (id === SCN.cur) { if (done) done(true); return; }
+      if (inter.held || inter.busy) { toast("先放下手上的物品再換場景"); if (done) done(false); return; }
+      if (player.sm.state === "CLIMB") { toast("攀爬中不能換場景"); if (done) done(false); return; }
+      fade.style.opacity = "1";
+      setTimeout(function () {
+        var ok = false;
+        try { ok = SCN.go(id); } catch (e) { console.error(e && e.stack || e); toast("場景載入失敗：" + (e && e.message || e)); try { SCN.go("field"); } catch (e2) {} }
+        $("#st-goal").hidden = !inField();
+        if (ok) toast("🗺️ " + SCN.name());
+        setTimeout(function () { fade.style.opacity = "0"; }, 60);
+        if (done) done(ok);
+      }, 360);
+    };
+    if (QS.scene && K.get(QS.scene)) setTimeout(function () { w.__labScene(QS.scene); }, 0);
+  })();
+
   /* ================= 主迴圈 ================= */
   var fpsCap = 0, last = performance.now(), acc = 0, frames = 0, fpsShown = 0, fpsT = 0, prevUI = null, dbgT = 0;
   function frame(now) {
@@ -790,7 +865,8 @@
     player.update(dt, cam.yaw, s);
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
-    if (mons) mons.update(dt);                                 // 測試怪獸（偵測、追擊、攻擊、血條）
+    if (mons && inField()) mons.update(dt);                    // 測試怪獸（偵測、追擊、攻擊、血條）；只在原練習場
+    if (SCN) SCN.update(dt, player.controller.pos);            // 多場景：場景動畫、邊緣霧
 
     // 自動驗收偵測
     if (s.joystickActive && s.mag > 0.3) { CK.tick("mtJoy"); if (Math.abs(s.moveX) > 0.35 && Math.abs(s.moveY) > 0.35) CK.tick("mtDiag"); if (CK.flag.cancelled) CK.tick("mtRecover"); }
@@ -843,7 +919,7 @@
   w.requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  w.__lab = { player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
+  w.__lab = { scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
   // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
   if (QS.aoetest && sks && sks.aoe) {
     var AOE_EL = ["earth", "water", "fire", "wind", "light"];

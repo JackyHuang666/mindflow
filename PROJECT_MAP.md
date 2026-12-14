@@ -32,6 +32,7 @@
 | `character/models/` | Tripo 生成角色（`boy`／`girl`／`earth_boy`／`earth_girl` 的 `.gltf.json`＋臉部／斗篷資料）；`models.js` 為造型清單 | — |
 | `character/skills/` | `skills.js` 技能設定檔（五元素、技能名稱、動作、特效、冷卻、威力） | — |
 | `character/skills/books.js` | 七本技能書的技能欄 1～8 範本（`MFCHAR_BOOKS`），手機技能圈上方 📖 切換；第 7 本＝原本配置 |
+| `character/scenes/` | 練習場多場景：`SceneKit.js`（`MFSceneKit`：場景規範、登錄、`SceneManager` 切換、邊緣收斂／傳送區／散佈／釋放工具）；一個場景一個檔案（`earth-moss.js` 地｜青苔古林；規劃中：水｜竹林溪澗、火｜熔岩裂谷、風｜浮空群島、光｜水晶洞窟） | 練習場 設定 → 場景選擇，或 `lab.html?scene=earth-moss` |
 | `character/monsters/` | 練習場測試怪獸的 Mixamo 模型與動作（`*_model.fbx` 含模型、其他只含動作）＋貼圖 `.jpg`；`monsters.js` 怪獸資料（編號、參數、說明，練習場與 GM「👾 怪獸資訊」共用） | — |
 | `character/anims/` | `library.js` 動作庫清單；`mixamo/` 82 個 Mixamo 動作 | — |
 | `character/tools/` | Python 模型修補工具（`neckfix.py` 權重／貼圖補色、`face_export.py`、`fix_neck.py`、`gltfmesh.py`） | 離線使用 |
