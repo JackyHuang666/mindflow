@@ -587,6 +587,14 @@
     var weak = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 6), new THREE.MeshStandardMaterial({ color: lin(0x7ff0ff), emissive: lin(0x1aa0d0), emissiveIntensity: 1 }));
     var core = new THREE.Mesh(new THREE.CircleGeometry(0.1, 6), new THREE.MeshBasicMaterial({ color: lin(0xd8fbff) })); core.position.z = 0.01; weak.add(core);
     weak.position.set(9.2, 1.1, -7.6 + 0.43); weak.rotation.x = -0.08; scene.add(weak);   // 石柱朝向起點的那一面
+    [[6.9, -2.7], [12.6, -3.4]].forEach(function (p, i) {        // 隱藏陷阱：地上的尖刺板（潮汐之眼、靈泉聲納會讓它顯形）
+      var tr = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 8), new THREE.MeshStandardMaterial({ color: lin(0x5a5048), roughness: 0.8 }));
+      base.position.y = 0.025; tr.add(base);
+      var spikes = new THREE.Group(); spikes.name = "spikes"; tr.add(spikes);
+      for (var k = 0; k < 7; k++) { var sp = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 5), new THREE.MeshStandardMaterial({ color: lin(0xb8b8c0), metalness: 0.6, roughness: 0.35 })); var a = k / 7 * 6.28, r = k ? 0.28 : 0; sp.position.set(Math.cos(a) * r, 0.13, Math.sin(a) * r); spikes.add(sp); }
+      tr.position.set(p[0], 0, p[1]); scene.add(tr);
+      HIDDEN.push({ id: "trap" + (i + 1), kind: "trap", name: "隱藏陷阱", x: p[0], z: p[1], obj: tr, spikes: spikes, touchR: 0.9 });
+    });
     HIDDEN.push({ id: "weak1", kind: "weak", name: "機關弱點", x: 9.2, z: -7.2, y: 1.1, obj: weak, pillar: pillar, pillarOb: pillarOb, touchR: 1.2 });
   })();
   /* 解除隱藏後的效果：水元素導師碰到顯形中的物件 */
@@ -614,6 +622,7 @@
   }
   function onUnlock(h) {
     if (h.kind === "path") toast("💧 隱形道路已解除隱藏");
+    else if (h.kind === "trap") { tween(0.5, function (k) { h.spikes.position.y = -0.24 * k; }); toast("💧 水流封住尖刺：陷阱已解除"); }
     else if (h.kind === "chest") {
       tween(0.7, function (k) { h.hinge.rotation.x = -1.9 * (1 - Math.pow(1 - k, 3)); });
       LOOT[h.loot] = (LOOT[h.loot] || 0) + 1;
@@ -643,7 +652,7 @@
   var revGot = [], revTimer = 0;
   function onReveal(h) {                                       // 一次掃描發現的東西合併成一則提示
     if (revGot.indexOf(h.name) < 0) revGot.push(h.name);
-    clearTimeout(revTimer); revTimer = setTimeout(function () { toast("👁️ 潮汐之眼：發現" + revGot.join("、")); revGot = []; }, 600);
+    clearTimeout(revTimer); revTimer = setTimeout(function () { toast("💧 發現：" + revGot.join("、")); revGot = []; }, 600);
   }
 
   var NODES = [], RES = { ore: 0, herb: 0 };

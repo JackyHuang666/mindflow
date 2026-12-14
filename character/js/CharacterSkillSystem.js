@@ -77,6 +77,8 @@
     this.bulwark = NS.EarthBulwark && this.list.some(function (s) { return s.type === "bulwark"; }) ? new NS.EarthBulwark({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     // 水波掃描（type: "scan"，水元素特殊技能 1「潮汐之眼」）：隱藏物件由外部提供（o.hiddenObjects），顯形時呼叫 o.onReveal
     this.scan = NS.WaterScan && this.list.some(function (s) { return s.type === "scan"; }) ? new NS.WaterScan({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, hidden: o.hiddenObjects || [], onReveal: o.onReveal, onUnlock: o.onUnlock }) : null;
+    // 水波聲納（type: "sonar"，水元素特殊技能 2「靈泉聲納」）：敵人＝o.monsters()、任務目標＝o.targets() 裡不是怪獸的（練習靶）、陷阱與隱藏物件＝o.hiddenObjects（同潮汐之眼）
+    this.sonar = NS.WaterSonar && this.list.some(function (s) { return s.type === "sonar"; }) ? new NS.WaterSonar({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low,
       nodes: o.resourceNodes || [], drops: o.resourceDrops || [], onCollect: o.onCollect, onPulse: o.onPulse, groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null),
       target: function () { var P0 = self0.player.controller.pos; return { x: P0.x, y: P0.y + 0.6, z: P0.z }; } }) : null;
@@ -107,6 +109,7 @@
         else if (self.sk && self.sk.type === "terrain") { if (self.tZtouch) self.tZtouchTo(r.aim); else self.tDragTo(r.aim); }   // 地形技：第一次拖曳＝指向 XY 位置；第二次上下拖＝Z
         else if (self.sk && self.sk.type === "aoe") self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
         else if (self.sk && self.sk.type === "scan") self.aimTo = self.aimYaw(r.aim);   // 潮汐之眼：拖曳＝轉向照射方向
+        else if (self.sk && self.sk.type === "sonar") { /* 全向聲納：不需要方向 */ }
         else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
       }
       if (self.mouseMode()) { var ae = self.act.el.querySelector(".mfc-aim"); if (ae) ae.style.display = "none"; }   // 滑鼠是指向目標，不顯示拖曳箭頭
@@ -133,7 +136,7 @@
         self.tCell = self.terrainCell(); self.tLock = true; return;   // 第一次放開＝鎖定位置（直接點一下＝正前方）
       }
       if (r.cancelled || (r.aimCancel && !self.mouseMode())) { self.cancel("已取消"); return; }   // 滑鼠移回按鈕上不算取消（滑鼠是指向目標）
-      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe") self.aoeDragTo(r.aim); else if (sk.type === "scan") self.aimTo = self.aimYaw(r.aim); else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
+      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe") self.aoeDragTo(r.aim); else if (sk.type === "scan") self.aimTo = self.aimYaw(r.aim); else if (sk.type === "sonar") {} else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
       self.release();
     });
     this.keyDown = function (e) {
@@ -145,7 +148,7 @@
       self.begin(sk);
     };
     this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code && self.avail(s); })[0];
-      if (sk && self.sk === sk && sk.type === "scan" && self.state === S.CHARGING) { self.release(); return; }   // 潮汐之眼：放開按鍵＝朝滑鼠方向施放 if (sk && self.sk === sk && sk.type === "lift" && self.lSel && self.state === S.CHARGING) { self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return; }   // 鍵盤（沒有用滑鼠指向）：放開按鍵＝舉起選中的物體
+      if (sk && self.sk === sk && (sk.type === "scan" || sk.type === "sonar") && self.state === S.CHARGING) { self.release(); return; }   // 放開按鍵＝施放   // 潮汐之眼：放開按鍵＝朝滑鼠方向施放 if (sk && self.sk === sk && sk.type === "lift" && self.lSel && self.state === S.CHARGING) { self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return; }   // 鍵盤（沒有用滑鼠指向）：放開按鍵＝舉起選中的物體
       if (sk && self.sk === sk && sk.type !== "terrain" && sk.type !== "lift") self.release(); };
     w.addEventListener("keydown", this.keyDown); w.addEventListener("keyup", this.keyUp);
     // 電腦：蓄力時用滑鼠指向目標（游標靠近哪個目標就鎖定哪個；指著地面就打向游標下的地點）
@@ -219,15 +222,20 @@
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
-    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan";     // 原地部署、搬運：不鎖定敵人目標
+    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar";     // 原地部署、搬運：不鎖定敵人目標
     if (sk.type === "aoe") { if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
     else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
-    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan") this.o.dom.style.cursor = "crosshair";
+    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar") this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
+    if (sk.type === "sonar") {                                 // 靈泉聲納：按住＝蓄力（雙手施咒、腳下水波聚攏），放開＝發出聲納；點一下＝立刻發出
+      this.anim(sk.anim.cast, false).then(function (c) { if (self.sk === sk && c) self.clipName = c.name; });
+      this.bar.style.display = "none"; this.note("CHARGE sonar");
+      return true;
+    }
     if (sk.type === "scan") {                                  // 潮汐之眼：按住＝瞄準（手機拖曳／電腦滑鼠指向，地上顯示掃描扇形），放開＝施放；點一下＝朝角色面向
       this.aimTo = this.player.controller.yaw;
       this.bar.style.display = "none"; this.note("AIM scan");
@@ -314,6 +322,7 @@
     if (sk.type === "aoe") return this.castAoe();
     if (sk.type === "terrain") return this.castTerrain();
     if (sk.type === "scan") return this.castScan();
+    if (sk.type === "sonar") return this.castSonar();
     if (this.t < sk.charge.min) this.chg = 0;                   // 點一下＝最小火球
     this.state = S.CASTING; this.t = 0; this.launched = false; this.note("CASTING chg=" + this.chg.toFixed(2));
     var b = this.btn(sk); if (b) b.el.classList.remove("sk-chg", "sk-full"), b.el.style.removeProperty("--chg");
@@ -510,11 +519,13 @@
     if (this.ward) this.updateStatus(dt);
     if (this.pulse) this.pulse.update(dt);
     if (this.bulwark) this.updateBulwark(dt);
+    if (this.sonar) this.sonar.update(dt, this.player.controller.pos);
     if (this.scan) { if (!(sk && sk.type === "scan" && this.state === S.CHARGING)) this.scan.hideAim(); this.scan.update(dt); if (this.elementNow() === "water") this.scan.touch(this.player.controller.pos); }   // 只有水元素導師碰到顯形中的物件才會解除隱藏
     if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
     else if (sk && sk.type === "ward") this.updateWard(dt);
     else if (sk && sk.type === "pulse") this.updatePulse(dt);
     else if (sk && sk.type === "bulwark") this.updateBulwarkCast(dt);
+    else if (sk && sk.type === "sonar") this.updateSonarCast(dt);
     else if (sk && sk.type === "scan") { if (this.state === S.CHARGING) this.updateScanAim(dt); else this.updateScanCast(dt); }
     else if (sk && sk.type === "terrain") this.updateTerrain(dt);
     else if (sk && sk.type === "aoe") this.updateAoe(dt);
@@ -608,6 +619,42 @@
       this.t += dt;
       if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish();
     }
+  };
+  /* ---------- 水波聲納（水元素特殊技能 2「靈泉聲納」）---------- */
+  P.updateSonarCast = function (dt) {
+    var C = this.player.controller;
+    this.t += dt;
+    if (this.state === S.CHARGING) this.sonar.charge(C.pos, true);
+    else if (this.state === S.RECOVERY && this.t >= this.recoverEnd()) this.finish();
+  };
+  /** 聲納要找的目標：敵人、任務目標、陷阱與隱藏物件 */
+  P.sonarItems = function () {
+    var self = this, items = [], mons = this.o.monsters ? this.o.monsters() : [], ids = {};
+    mons.forEach(function (m, i) {
+      var key = "m:" + (m.id || m.name || i); ids[key] = 1;
+      items.push({ key: key, type: "enemy", h: m.h || 1.6, pos: function () { return m.ready === false || m.dead || m.down ? null : { x: m.x, y: m.y || 0, z: m.z }; },
+        onHit: function () { if (m.hidden && m.reveal) m.reveal(); } });   // 隱身的怪獸：之後有的話在這裡現形
+    });
+    (this.o.targets ? this.o.targets() : []).forEach(function (t, i) {
+      if (mons.indexOf(t) >= 0) return;
+      items.push({ key: "t:" + (t.id || i), type: "goal", h: t.h || 1.5, pos: function () { return t.down ? null : { x: t.x, y: 0, z: t.z }; } });
+    });
+    var sc = this.scan;
+    (this.o.hiddenObjects || []).forEach(function (h) {
+      if (h.unlocked && h.kind === "path") return;
+      items.push({ key: "h:" + h.id, type: h.kind === "trap" ? "trap" : "goal", noMark: h.kind === "path", h: h.kind === "chest" ? 0.6 : h.kind === "trap" ? 0.2 : 0.4,
+        pos: function () { return h.gone ? null : { x: h.x, y: h.y0 || 0, z: h.z }; }, onHit: function () { if (sc && !h.unlocked) sc.reveal(h, 6); } });
+    });
+    return items;
+  };
+  P.castSonar = function () {
+    var sk = this.sk, C = this.player.controller, self = this;
+    this.sonar.charge(C.pos, false);
+    var n = this.sonar.fire({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, sk.sonar.radius, this.sonarItems(), { mark: sk.sonar.mark });
+    if (!this.clipName) this.anim(sk.anim.cast, true).then(function (c) { if (self.sk === sk && c) self.clipName = c.name; });   // 點一下：動作還沒開始就放開
+    this.cdEnd[sk.id] = now() + sk.cooldown;
+    this.say(sk, n ? sk.label + "：標記 " + n + " 個" : "附近 " + sk.sonar.radius + " 公尺內沒有目標", n ? "ok" : "no");
+    this.state = S.RECOVERY; this.t = 0; this.impactAt = 0; this.castDur = 9; this.note("SONAR n=" + n);
   };
   /* ---------- 水波掃描（水元素特殊技能 1「潮汐之眼」）---------- */
   /** 瞄準中：角色轉向瞄準方向，地上顯示掃描扇形 */

@@ -180,6 +180,20 @@
         },
         desc: "脈衝掃描、持續 6 秒：向前推出一道水波掃描扇面，路徑上的隱形道路、隱藏寶箱與機關弱點顯形。"
       },
+      {
+        // 水元素特殊技能 2（技能欄位 5）
+        id: "water_spring_sonar", element: "water", only: "water", type: "sonar", special: 2, ready: true,
+        label: "靈泉聲納", short: "靈泉聲納", icon: "🔊", key: "Digit2", pos: 5,
+        anim: { cast: "castSpell2H", recover: 0.6 },              // 動作庫「雙手施咒」：按住時持續施咒，放開發出聲納
+        cooldown: 10,
+        sonar: { radius: 10, mark: 8 },
+        tree: {
+          brief: "向四周發出水波聲納，在空中標記敵人、陷阱與任務目標的方向，並讓隱藏的東西顯形。",
+          rows: [["範圍", "周圍 10 m"], ["標記", "8 秒"]],
+          pc: "按住 2 蓄力，放開發出（點一下＝立刻發出）", mobile: "按住 5 蓄力，放開發出（點一下＝立刻發出）"
+        },
+        desc: "蓄力釋放／瞬發：以自身為中心發出全向水波聲納，標記周圍 10 公尺內敵人、陷阱與任務目標的 3D 方向，並讓隱藏的怪物或物件顯形。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },
