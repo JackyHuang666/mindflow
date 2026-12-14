@@ -44,7 +44,7 @@
       if (!def.variants) { self.spawn(def); return; }
       def.variants.forEach(function (v) {                    // 同一種怪獸的不同顏色（水晶守護獸：地水火風光），參數共用、各自一隻
         var d = JSON.parse(JSON.stringify(def)); delete d.variants;
-        d.id = def.id + "_" + v.key; d.name = def.name + "（" + v.zh + "）"; d.home = v.home.slice(); d.tex = { map: v.map }; d.vein = v.color;
+        d.id = def.id + "_" + v.key; d.name = def.name + "（" + v.zh + "）"; d.home = v.home.slice(); d.tex = { map: v.map }; d.vein = v.color; d.veinKey = v.key; d.veinZh = v.zh;
         self.spawn(d);
       });
     });
@@ -68,7 +68,7 @@
   P.preload = function () {
     var self = this, o = this.o; if (!o.loadClip) return;
     this.clips = {};
-    ["hitReact", "flyBackDeath"].forEach(function (id) {
+    ["hitReact", "flyBackDeath", "clubCombo"].forEach(function (id) {   // clubCombo：採集水晶的敲擊動作
       o.loadClip(id).then(function (c) { self.clips[id] = c; }, function (e) { console.warn("受擊動作載入失敗", id, e); });
     });
   };
@@ -98,7 +98,7 @@
     m.hit = function (dmg, pos, dir) { self.onHit(m, dmg, pos, dir); };
     m.obstacle = { id: "mon_" + def.id, x: m.x, z: m.z, r: 0 };            // 玩家碰撞（死亡時 r=0）
     if (this.o.obstacles) this.o.obstacles.push(m.obstacle);
-    if (def.vein != null) this.makeVein(def);                // 守護的水晶礦脈（出生點後方，靠場地外側）
+    if (def.vein != null) { m.vein = this.makeVein(def); m.vein.guards.push(m); }   // 守護的水晶礦脈（出生點後方，靠場地外側）
     m.bar = w.document.createElement("div"); m.bar.className = "mfm-bar"; m.bar.style.display = "none"; (this.o.root || w.document.body).appendChild(m.bar);
     this.list.push(m);
 
@@ -259,7 +259,7 @@
         if (C.vel) { C.vel.x = C.vel.y = C.vel.z = 0; } this.hp = this.hpMax; this.hits = [];
         var pl = this.o.player; if (pl.sm && pl.sm.state === "HURT") pl.sm.go(pl.sm.locomotion()); this.drawHp(); if (this.o.toast) this.o.toast("已復活"); }
     }
-    this.updateMarks(dt); this.updateRocks(dt); this.updateDizzy(dt);
+    this.updateMarks(dt); this.updateRocks(dt); this.updateDizzy(dt); this.updateMining(dt); this.veinHint();
     if (this.hurtT > 0) { this.hurtT = Math.max(0, this.hurtT - dt * 2.2); this.hurt.style.opacity = this.hurtT.toFixed(2); }
     var cam = this.o.camera, cv = this.o.dom, W = cv ? cv.clientWidth : 0, H = cv ? cv.clientHeight : 0, v = new THREE.Vector3();
     this.list.forEach(function (m) {
@@ -267,14 +267,15 @@
       var def = m.def, dp = Math.hypot(C.pos.x - m.x, C.pos.z - m.z), alive = !self.dead;
       m.t += dt; m.cd = Math.max(0, m.cd - dt);
       switch (m.state) {
-        case "IDLE":                                         // 出生點附近閒晃
-          if (alive && dp <= def.detect) { self.startChase(m, true); break; }
+        case "IDLE":                                         // 出生點附近閒晃（守護獸：在礦脈周圍巡邏）
+          if (alive && (dp <= def.detect || self.nearVein(m, C, def.patrol))) { self.startChase(m, true); break; }
           if (m.wait > 0) { m.wait -= dt; self.pose(m); break; }
           self.play(m, "move", def.wanderScale);
           self.faceTo(m, { x: m.wx, z: m.wz }, 4, dt);
           if (self.stepTo(m, m.wx, m.wz, def.wander, dt) <= 0.1) {
-            var a = Math.random() * Math.PI * 2, rr = 0.6 + Math.random() * 1.4;
-            m.wx = def.home[0] + Math.cos(a) * rr; m.wz = def.home[1] + Math.sin(a) * rr; m.wait = 1.5 + Math.random() * 2.5;
+            var a = Math.random() * Math.PI * 2, rr = 0.6 + Math.random() * 1.4, cx = def.home[0], cz = def.home[1];
+            if (m.vein && def.patrol) { cx = m.vein.x; cz = m.vein.z; rr = 1.6 + Math.random() * (def.patrol - 1.6); }   // 礦脈半徑 patrol 公尺內巡邏
+            m.wx = cx + Math.cos(a) * rr; m.wz = cz + Math.sin(a) * rr; m.wait = m.vein ? 0.8 + Math.random() * 1.5 : 1.5 + Math.random() * 2.5;
           }
           break;
         case "ROAR":                                         // 吼叫（發現玩家）
@@ -282,7 +283,7 @@
           if (m.t > m.act.idle.getClip().duration / 1.6 - 0.1) m.state = "CHASE";
           break;
         case "CHASE":
-          if (!alive || dp > def.lose) { m.aggro = false; m.state = "RETURN"; break; }
+          if (!alive || (m.vein && def.leash ? Math.hypot(C.pos.x - m.vein.x, C.pos.z - m.vein.z) > def.leash : dp > def.lose)) { m.aggro = false; m.state = "RETURN"; break; }   // 守護獸：玩家離礦脈 leash 公尺外就回去守護
           self.faceTo(m, C.pos, 7, dt);
           if (dp <= def.reach) { if (m.cd <= 0) { m.state = "ATTACK"; m.t = 0; m.ph = 0; m.hitDone = false; m.phHit = false; self.beginPhase(m, def.seq[0]); self.play(m, def.seq[0].act, def.seq[0].speed, 0.12); } else self.pose(m); break; }
           self.play(m, "move", def.moveScale);
@@ -313,12 +314,13 @@
         case "RETURN":                                       // 回出生點，回滿血
           self.play(m, "move", def.wanderScale);
           self.faceTo(m, { x: def.home[0], z: def.home[1] }, 4, dt);
-          if (alive && dp <= def.detect) { self.startChase(m, false); break; }
-          if (self.stepTo(m, def.home[0], def.home[1], def.wander * 1.6, dt) <= 0.15) { m.state = "IDLE"; m.wait = 1; m.hp = def.hp; }
+          if (alive && (dp <= def.detect || self.nearVein(m, C, def.patrol))) { self.startChase(m, false); break; }
+          if (self.stepTo(m, def.home[0], def.home[1], def.wander * (m.vein ? 3 : 1.6), dt) <= 0.15) { m.state = "IDLE"; m.wait = 1; m.hp = def.hp; }
           break;
-        case "DEAD":
-          if (m.t > 4) m.fade = Math.min(1, (m.t - 4) / 1);
-          if (m.t > 5) self.reset(m);
+        case "DEAD":                                         // respawn：重生秒數（守護獸較久，留時間採集）
+          var rs = def.respawn || 5;
+          if (m.t > 4) m.fade = Math.min(1, (m.t - 4) / 1);   // 倒地 4 秒後淡出，重生時再淡入
+          if (m.t > rs) { self.reset(m); if (m.vein && m.vein.depleted && m.vein.guards.every(function (k) { return !k.down; })) self.setDepleted(m.vein, false); }
           break;
       }
       // 不和其他怪獸重疊
@@ -361,8 +363,8 @@
   P.makeVein = function (def) {
     var THREE = this.THREE, g = new THREE.Group(), h = def.home, d = Math.hypot(h[0], h[1]) || 1, x = h[0] + h[0] / d * 1.4, z = h[1] + h[1] / d * 1.4;
     var col = new THREE.Color(def.vein);
-    var rockM = new THREE.MeshStandardMaterial({ color: 0x6d6a72, roughness: 0.95, flatShading: true });
-    var cryM = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.92 });
+    var rockM = new THREE.MeshStandardMaterial({ color: 0x4f4b55, roughness: 0.95, flatShading: true });
+    var cryM = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.3, roughness: 0.3, metalness: 0, flatShading: true, transparent: true, opacity: 1 });
     var base = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7, 0), rockM); base.scale.set(1.25, 0.45, 1.05); base.position.y = 0.18; base.castShadow = base.receiveShadow = true; g.add(base);
     [[0, 0, 1.25, 0.2, 0], [0.32, 0.12, 0.85, 0.15, -0.35], [-0.34, 0.05, 0.95, 0.16, 0.4], [0.12, -0.36, 0.7, 0.13, 0.3], [-0.16, 0.38, 0.6, 0.12, -0.3], [0.45, -0.2, 0.5, 0.11, -0.55]].forEach(function (c) {
       var k = new THREE.Mesh(new THREE.CylinderGeometry(0, c[3], c[2], 6), cryM);   // 尖頭六角柱
@@ -371,6 +373,94 @@
     g.position.set(x, this.o.groundAt ? this.o.groundAt(x, z) : 0, z); g.rotation.y = Math.atan2(h[0], h[1]);
     this.o.scene.add(g);
     if (this.o.obstacles) this.o.obstacles.push({ id: "vein_" + def.id, x: x, z: z, r: 0.75, h: 0.9 });
+    var vein = { key: def.veinKey, zh: def.veinZh, color: def.vein, x: x, z: z, g: g, mat: cryM, guards: [], depleted: false, hinted: false };
+    (this.veins = this.veins || []).push(vein);
+    return vein;
+  };
+  /** 礦脈採完：水晶變暗變小；守護獸全部重生後恢復 */
+  P.setDepleted = function (v, on) {
+    v.depleted = on; v.mat.emissiveIntensity = on ? 0.02 : 0.3; v.mat.opacity = on ? 0.5 : 1;
+    v.g.children.forEach(function (k, i) { if (i) k.scale.setScalar(on ? 0.45 : 1); });
+  };
+
+  /** 玩家是否靠近這隻守護獸的礦脈（半徑 r 公尺內） */
+  P.nearVein = function (m, C, r) { return !!(m.vein && r && Math.hypot(C.pos.x - m.vein.x, C.pos.z - m.vein.z) <= r); };
+
+  /* ---------- 採集水晶 ----------
+   * 守護這座礦脈的守護獸全部被打倒後，靠近礦脈按 E（抓取）：法杖變成敲擊工具，5 秒內敲 3 下 → 獲得 3～8 顆同色水晶（o.onReward）。
+   * 採完礦脈變暗，守護獸重生後恢復。被打斷（受擊）就失敗。 */
+  var MINE_HITS = [0.73, 1.45, 2.45], MINE_SPEED = 3.633 / 5;   // 單手棍連擊（clubCombo）三次敲擊的時間點；放慢成 5 秒
+  P.veinNear = function () {
+    var C = this.o.player.controller, best = null, bd = 1e9;
+    (this.veins || []).forEach(function (v) { var d = Math.hypot(C.pos.x - v.x, C.pos.z - v.z); if (d < bd) { bd = d; best = v; } });
+    return best && bd <= 1.9 ? best : null;
+  };
+  /** 按 E 時先呼叫：靠近礦脈就處理採集並回傳 true（不做一般的抓取） */
+  P.tryMine = function () {
+    var v = this.veinNear(), pl = this.o.player, sm = pl.sm, toast = this.o.toast || function () {};
+    if (!v || this.dead) return false;
+    if (this.o.interaction && (this.o.interaction.held || this.o.interaction.busy)) return false;
+    if (this.mining) return true;
+    var left = v.guards.filter(function (g) { return !g.down; }).length;
+    if (left) { toast("先打倒守護這座" + v.zh + "水晶礦的守護獸（還有 " + left + " 隻）"); return true; }
+    if (v.depleted) { toast(v.zh + "水晶礦已經採過了，等守護獸重生後再來"); return true; }
+    var clip = this.clips.clubCombo;
+    if (!clip || !sm || ["IDLE", "WALK", "RUN"].indexOf(sm.state) < 0) return true;
+    var C = pl.controller, d = { clip: clip.name, dur: 5, face: Math.atan2(v.x - C.pos.x, v.z - C.pos.z), speed: MINE_SPEED };
+    if (!sm.hurt(d)) return true;
+    this.mining = { v: v, d: d, t: 0, hits: 0 };
+    this.tool(true);
+    return true;
+  };
+  P.updateMining = function (dt) {
+    var k = this.mining; if (!k) return;
+    var pl = this.o.player, sm = pl.sm, v = k.v, THREE = this.THREE;
+    if (this.dead || sm.state !== "HURT" || sm.hit !== k.d) {   // 被攻擊或其他動作打斷
+      this.tool(false); this.mining = null; if (this.o.toast) this.o.toast("採集被打斷了"); return;
+    }
+    k.t += dt;
+    while (k.hits < 3 && k.t >= MINE_HITS[k.hits] / MINE_SPEED) {
+      k.hits++;
+      var at = new THREE.Vector3(v.x, (this.o.groundAt ? this.o.groundAt(v.x, v.z) : 0) + 0.7, v.z);
+      if (this.o.vfx) {
+        this.o.vfx.burst({ pos: at, count: 14, speed: [1, 2.8], life: [0.25, 0.6], size: [0.07, 0.02], color: [v.color, 0xffffff], up: 1, drag: 1.5, alpha: 1 });
+        this.o.vfx.burst({ pos: at, count: 6, speed: [0.6, 1.6], life: [0.3, 0.6], size: [0.05, 0.02], color: [0xffe9a0, 0xffffff], up: 0.6, drag: 2, alpha: 1 });
+      }
+      v.shake = 0.25;
+      if (this.o.popNum) this.o.popNum(at.clone().add(new THREE.Vector3(0, 0.6, 0)), "敲擊 " + k.hits + "／3", false);
+    }
+    if (v.shake > 0) { v.shake = Math.max(0, v.shake - dt); var a = v.shake * 0.25; v.g.position.x = v.x + Math.sin(k.t * 60) * a; v.g.position.z = v.z + Math.cos(k.t * 55) * a; }
+    if (k.hits >= 3 && k.t >= 4.4) {                         // 第三下敲完 → 獲得水晶
+      var n = 3 + Math.floor(Math.random() * 6);
+      this.setDepleted(v, true); v.g.position.x = v.x; v.g.position.z = v.z;
+      this.tool(false); this.mining = null;
+      if (this.o.onReward) this.o.onReward(v.key, v.zh, n, v.color);
+    }
+  };
+  /** 法杖 ↔ 敲擊工具：隱藏杖頭（金球、水晶），換上礦鎬頭 */
+  P.tool = function (on) {
+    var THREE = this.THREE, rig = this.o.player.rig, st = rig && rig.props && rig.props.staff; if (!st) return;
+    if (!this._pick) {
+      var g = new THREE.Group(), metal = new THREE.MeshStandardMaterial({ color: 0x8d949c, roughness: 0.4, metalness: 0.7 });
+      var bar = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.022, 0.022), metal); g.add(bar);
+      [-1, 1].forEach(function (sd) { var tip = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.05, 6), metal); tip.rotation.z = -sd * Math.PI / 2; tip.position.x = sd * 0.088; g.add(tip); });
+      g.position.y = 0.215; g.name = "Prop_pick"; this._pick = g;
+    }
+    if (on) {
+      st.userData.mineHidden = st.children.filter(function (c) { return c.position.y > 0.2 && c.visible; });
+      st.userData.mineHidden.forEach(function (c) { c.visible = false; });
+      st.add(this._pick);
+    } else {
+      (st.userData.mineHidden || []).forEach(function (c) { c.visible = true; }); st.userData.mineHidden = null;
+      if (this._pick.parent) this._pick.parent.remove(this._pick);
+    }
+  };
+  /** 走近可以採集的礦脈時提示一次 */
+  P.veinHint = function () {
+    var v = this.veinNear(); if (!v || this.mining) return;
+    var ok = !v.depleted && v.guards.every(function (g) { return g.down; });
+    if (ok && !v.hinted) { v.hinted = true; if (this.o.toast) this.o.toast("💎 按 E（抓取）採集" + v.zh + "水晶"); }
+    if (!ok) v.hinted = false;
   };
 
   /* ---------- 攻擊判定 ---------- */

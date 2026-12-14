@@ -699,9 +699,14 @@
   var mons = NS.MonsterSystem ? new NS.MonsterSystem({ THREE: THREE, scene: scene, player: player, base: "monsters/", root: stage,
     pushOut: function (m) { if (sks && sks.bulwark) sks.bulwark.pushOut(m, 0.4); },   // 厚土庇護壁：怪獸走不過去、隔著岩壁打不到
     blockHit: function (m) { var bw = sks && sks.bulwark, C0 = player.controller, hp = bw && bw.blockAttack(m, C0.pos); if (!hp) return false; bw.hit(hp); popNum(new THREE.Vector3(hp.x, hp.y + 0.5, hp.z), "岩壁擋下", false, "heal"); return true; },
-    obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx,
+    obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx, interaction: inter,
+    onReward: function (key, zh, n) { var k = "crystal_" + key; RES[k] = (RES[k] || 0) + n; toast("💎 獲得 " + zh + "水晶 ×" + n + "（共 " + RES[k] + " 顆）"); },   // 採集水晶礦的獎勵
     groundAt: function (x, z) { return sks && sks.terrain ? sks.terrain.groundAt(x, z) : 0; } }) : null;
   if (mons) player.on("character", function () { mons.preload(); });   // 換角色：受擊動作重新轉換到新骨架
+  if (mons) {                                                    // 按 E（抓取）：靠近水晶礦脈時改成採集水晶
+    var act0 = player.act.bind(player);
+    player.act = function (type, meta) { if (type === "action" && mons.tryMine()) return { ok: true, mine: true }; return act0(type, meta); };
+  }
   /* ---- 攀爬練習區（預設技能：爬牆、爬下牆、爬梯子、爬繩）----
    *   左後方：1.5 m 石台（按跳躍爬上去；站在邊緣面向外按跳躍爬下來）
    *   左前方：1 m 深的坑（邊緣按跳躍爬下去；坑裡面向坑壁按跳躍爬上來）
