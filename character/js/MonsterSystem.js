@@ -193,6 +193,7 @@
 
   P.onHit = function (m, dmg, pos, dir) {
     if (m.down || !m.ready) return;
+    if (this.oneHit) dmg = Math.max(dmg, Math.ceil(m.hp));   // GM 測試：一擊斃殺（練習場除錯資訊開關）
     m.hp = Math.max(0, m.hp - dmg); m.flash = 1;
     var THREE = this.THREE;
     if (this.o.popNum) this.o.popNum(new THREE.Vector3(m.x, m.y + m.h + 0.35, m.z), "-" + dmg, m.hp <= 0);

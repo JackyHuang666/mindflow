@@ -407,6 +407,11 @@
     }
     if (b.dataset.fps != null) { fpsCap = +b.dataset.fps; d.querySelectorAll("[data-fps]").forEach(function (x) { x.classList.toggle("on", x === b); }); if (fpsCap) CK.tick("fps" + fpsCap); }
     if (b.dataset.ui) { input.setTouchUI(b.dataset.ui === "touch"); }
+    if (b.dataset.onehit != null && mons) {   // GM 測試：一擊斃殺（快速測怪獸死亡、重生）
+      mons.oneHit = b.dataset.onehit === "1"; try { w.localStorage.setItem("mf-lab-onehit", mons.oneHit ? "1" : "0"); } catch (e) {}
+      d.querySelectorAll("[data-onehit]").forEach(function (x) { x.classList.toggle("on", x === b); });
+      toast(mons.oneHit ? "⚔️ 一擊斃殺：開啟（任何技能打中怪獸都直接打倒）" : "一擊斃殺：關閉");
+    }
   });
   // 右上「⚙️ 設定」下拉選單：角色選擇點進去選；其他項目打開各自的面板並收起選單
   (function () {
@@ -715,6 +720,11 @@
     onReward: function (key, zh, n) { var k = "crystal_" + key; RES[k] = (RES[k] || 0) + n; toast("💎 獲得 " + zh + "水晶 ×" + n + "（共 " + RES[k] + " 顆）"); },   // 採集水晶礦的獎勵
     groundAt: function (x, z) { return sks && sks.terrain ? sks.terrain.groundAt(x, z) : 0; } }) : null;
   if (mons) player.on("character", function () { mons.preload(); });   // 換角色：受擊動作重新轉換到新骨架
+  if (mons && QS.gm === "1") {                                   // GM（從學院開啟時帶 gm=1）：除錯資訊顯示「一擊斃殺」開關，記在本機
+    d.querySelectorAll(".gm-only").forEach(function (x) { x.hidden = false; });
+    var oh = false; try { oh = w.localStorage.getItem("mf-lab-onehit") === "1"; } catch (e) {}
+    mons.oneHit = oh; d.querySelectorAll("[data-onehit]").forEach(function (x) { x.classList.toggle("on", (x.dataset.onehit === "1") === oh); });
+  }
   if (mons) {                                                    // 按 E（抓取）：靠近水晶礦脈時改成採集水晶
     var act0 = player.act.bind(player);
     player.act = function (type, meta) { if (type === "action" && mons.tryMine()) return { ok: true, mine: true }; return act0(type, meta); };
