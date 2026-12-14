@@ -8,7 +8,7 @@
  *
  * 攻擊：seq 依序播放（例如吸血鬼：跳躍重擊 → 抓擊），每段各自判定一次傷害；fx: "claw" 會沿手部軌跡畫出三道爪痕，打中時在玩家身上留下抓傷。
  * 行為：平時在出生點附近閒晃；玩家進入偵測範圍（3 m）→ 吼叫 → 追向玩家 → 進入攻擊距離就攻擊（傷害 10／20）；
- *       被技能打到也會追過來；玩家跑遠（8 m）就回出生點並回滿血；血量歸零播死亡動作，5 秒後在出生點重生。
+ *       被技能打到也會追過來；玩家跑遠（8 m）就回出生點（受的傷不會回補）；只有血量歸零死亡後，才會在出生點重生一隻新的（滿血）。
  * 玩家：生命 300（左上方生命條）；有護盾時先扣護盾。每次被打播「正面受擊」；10 秒內被打 3 次播「被擊飛倒地」（有護盾或霸體時不會被擊飛）；
  *       生命歸零也播「被擊飛倒地」，2 秒後在起點復活。受擊動作由 o.loadClip(動作代號) 載入（練習場的動作庫）。
  * 模型與動作：Mixamo .fbx（以 character/tools/monster_strip.py 去掉內嵌貼圖與動作檔裡的模型，貼圖另存 .jpg）。
@@ -311,11 +311,11 @@
             else { m.cd = def.cd != null ? def.cd : 0.7; m.state = alive ? "CHASE" : "RETURN"; self.pose(m); }
           }
           break;
-        case "RETURN":                                       // 回出生點，回滿血
+        case "RETURN":                                       // 回出生點（不回血）
           self.play(m, "move", def.wanderScale);
           self.faceTo(m, { x: def.home[0], z: def.home[1] }, 4, dt);
           if (alive && (dp <= def.detect || self.nearVein(m, C, def.patrol))) { self.startChase(m, false); break; }
-          if (self.stepTo(m, def.home[0], def.home[1], def.wander * (m.vein ? 3 : 1.6), dt) <= 0.15) { m.state = "IDLE"; m.wait = 1; if (!m.vein) m.hp = def.hp; }   // 回到出生點回滿血（守護獸不回血：受的傷會留著）
+          if (self.stepTo(m, def.home[0], def.home[1], def.wander * (m.vein ? 3 : 1.6), dt) <= 0.15) { m.state = "IDLE"; m.wait = 1; }   // 回到出生點：受的傷不回補，只有死亡重生才是新的一隻
           break;
         case "DEAD":                                         // respawn：重生秒數（守護獸較久，留時間採集）
           var rs = def.respawn || 5;

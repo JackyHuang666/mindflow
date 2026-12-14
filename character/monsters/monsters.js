@@ -15,7 +15,7 @@
 
   var LIST = [
     { id: "tree", no: "001", name: "樹妖", hp: 100, damage: 10, detect: 3, lose: 8, reach: 1.1, height: 1.5, radius: 0.42,
-      home: [0, 17], speed: 1.0, wander: 0.55,
+      home: [0, 17], speed: 1.0, wander: 0.55, respawn: 5,
       model: "tree_model.fbx", clips: { move: "tree_walk.fbx", attack: "tree_attack.fbx", death: "tree_death.fbx" },
       moveScale: 1, wanderScale: 0.7,
       seq: [{ act: "attack", speed: 1.1, hitAt: 0.5, range: 1.55, arc: 70 }],          // 雙手錘擊：前方扇形
@@ -23,7 +23,7 @@
       gm: [{ k: "seq.0.range", label: "錘擊範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
            { k: "seq.0.arc", label: "錘擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
     { id: "vampire", no: "002", name: "吸血鬼", hp: 200, damage: 20, detect: 3, lose: 8, reach: 2.2, height: 1.7, radius: 0.38,
-      home: [12.9, 15.3], speed: 2.2, wander: 0.6,
+      home: [12.9, 15.3], speed: 2.2, wander: 0.6, respawn: 5,
       model: "vampire_model.fbx", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx", combo: "vampire_punch.fbx" },
       moveScale: 1, wanderScale: 0.45,
       // 攻擊連段：跳落重擊（起跳時以玩家位置為紅色範圍中心，跳向中心，落地時玩家在範圍內才算擊中）→ 落地蹲伏時接右手抓擊（前方扇形，帶爪痕特效）
@@ -35,7 +35,7 @@
            { k: "seq.1.range", label: "抓擊範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
            { k: "seq.1.arc", label: "抓擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
     { id: "giant", no: "003", name: "樹之巨人", hp: 250, damage: 30, detect: 4, lose: 9, reach: 1.4, height: 2.75, radius: 0.6,
-      home: [19.7, 3.5], speed: 1.3, wander: 0.5,
+      home: [19.7, 3.5], speed: 1.3, wander: 0.5, respawn: 5,
       model: "giant_model.fbx", clips: { move: "giant_walk.fbx", attack: "giant_kick.fbx", death: "giant_death.fbx", combo: "giant_slash.fbx" },
       moveScale: 1, wanderScale: 0.55, idleLoop: true, roar: false,          // 待機動作（Orc Idle）循環播放；沒有吼叫動作，發現玩家直接追擊
       // 攻擊連段：① 踢擊（前方扇形）→ ② 手部橫掃（前方扇形）；被踢中時第二下必定命中（chain）
@@ -48,7 +48,7 @@
            { k: "seq.1.range", label: "手部攻擊範圍（前方距離）", unit: "m", min: 0.5, max: 6, step: 0.05 },
            { k: "seq.1.arc", label: "手部攻擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
     { id: "crystal", no: "004", name: "地晶怪", hp: 150, damage: 50, detect: 5, lose: 12, reach: 6, height: 1.7, radius: 0.42,
-      home: [15.6, -9], speed: 1.4, wander: 0.5, cd: 1.6, stun: 0.5,
+      home: [15.6, -9], speed: 1.4, wander: 0.5, cd: 1.6, stun: 0.5, respawn: 5,
       model: "crystal_model.fbx", clips: { move: "crystal_walk.fbx", attack: "crystal_throw.fbx", death: "crystal_death.fbx" },
       moveScale: 1, wanderScale: 0.6, idleLoop: true, roar: false,
       // 遠距離攻擊：投擲石頭（Goalie Throw），出手時從右手丟向玩家胸口，最遠飛 10 m；打中扣 50，玩家暈眩 0.5 秒
@@ -86,8 +86,7 @@
            { k: "seq.2.arc", label: "右拳角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
            { k: "cd", label: "連段結束後的間隔", unit: "秒", min: 0, max: 10, step: 0.1 },
            { k: "patrol", label: "巡邏半徑（礦脈周圍）", unit: "m", min: 1, max: 15, step: 0.5, note: "玩家進入這個範圍也會被發現" },
-           { k: "leash", label: "追擊範圍（礦脈半徑）", unit: "m", min: 2, max: 30, step: 0.5, note: "玩家離礦脈超過這個距離，守護獸回去守護（不回血）" },
-           { k: "respawn", label: "被打倒後重生時間", unit: "秒", min: 3, max: 600, step: 1, note: "重生後礦脈恢復，可以再採集" }] }
+           { k: "leash", label: "追擊範圍（礦脈半徑）", unit: "m", min: 2, max: 30, step: 0.5, note: "玩家離礦脈超過這個距離，守護獸回去守護（受的傷不回補）" }] }
   ];
 
   var COMMON = [
@@ -96,9 +95,10 @@
     { k: "speed", label: "移動速度（追擊）", unit: "m/s", min: 0.1, max: 8, step: 0.1 },
     { k: "wander", label: "移動速度（閒晃）", unit: "m/s", min: 0.1, max: 4, step: 0.05 },
     { k: "detect", label: "主動追擊距離", unit: "m", min: 0.5, max: 30, step: 0.5, note: "玩家進入這個距離內，怪獸會吼叫並追擊" },
-    { k: "lose", label: "放棄追擊距離", unit: "m", min: 1, max: 50, step: 0.5, note: "玩家離開這個距離，怪獸回出生點並回滿血" },
+    { k: "lose", label: "放棄追擊距離", unit: "m", min: 1, max: 50, step: 0.5, note: "玩家離開這個距離，怪獸回出生點（受的傷不回補）" },
     { k: "reach", label: "開始攻擊距離", unit: "m", min: 0.3, max: 10, step: 0.05, note: "追到這個距離內就發動攻擊" },
-    { k: "damage", label: "每一下攻擊傷害", unit: "", min: 0, max: 9999, step: 1 }
+    { k: "damage", label: "每一下攻擊傷害", unit: "", min: 0, max: 9999, step: 1 },
+    { k: "respawn", label: "重生時間", unit: "秒", min: 1, max: 3600, step: 1, note: "被打倒後幾秒在出生點重生一隻新的（滿血）；水晶守護獸重生後礦脈恢復" }
   ];
 
   function get(o, k) { return String(k).split(".").reduce(function (a, p) { return a == null ? a : a[p]; }, o); }
@@ -114,7 +114,7 @@
   }
   function n(x) { return String(+(+x).toFixed(2)); }
   function describe(d) {
-    var head = "玩家進入 " + n(d.detect) + " m 內：怪獸" + (d.roar === false ? "立刻" : "吼叫，接著") + "以 " + n(d.speed) + " m/s 追擊（被技能打到也會追過來）；追到 " + n(d.reach) + " m 內發動攻擊。玩家離開 " + n(d.lose) + " m 外，怪獸回出生點並回滿血。";
+    var head = "玩家進入 " + n(d.detect) + " m 內：怪獸" + (d.roar === false ? "立刻" : "吼叫，接著") + "以 " + n(d.speed) + " m/s 追擊（被技能打到也會追過來）；追到 " + n(d.reach) + " m 內發動攻擊。玩家離開 " + n(d.lose) + " m 外，怪獸回出生點（受的傷不會回補）。被打倒 " + n(d.respawn) + " 秒後，在出生點重生一隻新的（滿血）。";
     if (d.id === "vampire") {
       var a = d.seq[0], b = d.seq[1];
       return { attack: head + "攻擊連段：① 跳落重擊（扣 " + n(d.damage) + "）→ ② 落地後右手抓擊（扣 " + n(d.damage) + "，帶爪痕特效）。每一下各算一次被擊中。",
@@ -122,7 +122,7 @@
     }
     if (d.id === "guard") {
       var j = d.seq[0], l = d.seq[1], h2 = d.seq[2];
-      return { attack: "任務：守護地、水、火、風、光五種水晶礦脈，防止玩家採集；共五隻，水晶顏色分別對應五位元素導師法杖上的水晶（參數共用）。平時在礦脈半徑 " + n(d.patrol) + " m 內巡邏，玩家靠近礦脈（" + n(d.patrol) + " m 內）或進入 " + n(d.detect) + " m 內就追擊；玩家離礦脈超過 " + n(d.leash) + " m 就回去守護（不會回血）。被打倒 " + n(d.respawn) + " 秒後重生。採集：打倒礦脈的守護獸後，靠近礦脈按 E（抓取），法杖變成敲擊工具，5 秒內敲 3 下，獲得 3～8 顆同色水晶；採完礦脈變暗，守護獸重生後恢復。" + "以 " + n(d.speed) + " m/s 追擊；追到 " + n(d.reach) + " m 內發動攻擊。複合式攻擊：① 跳躍攻擊 → ② 左拳 → ③ 右拳，每一下各扣 " + n(d.damage) + "、各自判定（不會因為前一下命中就必中），玩家中途可以閃開；連段結束後間隔 " + n(d.cd) + " 秒。每一下各算一次被擊中。",
+      return { attack: "任務：守護地、水、火、風、光五種水晶礦脈，防止玩家採集；共五隻，水晶顏色分別對應五位元素導師法杖上的水晶（參數共用）。平時在礦脈半徑 " + n(d.patrol) + " m 內巡邏，玩家靠近礦脈（" + n(d.patrol) + " m 內）或進入 " + n(d.detect) + " m 內就追擊；玩家離礦脈超過 " + n(d.leash) + " m 就回去守護（受的傷不會回補）。被打倒 " + n(d.respawn) + " 秒後重生。採集：打倒礦脈的守護獸後，靠近礦脈按 E（抓取），法杖變成敲擊工具，5 秒內敲 3 下，獲得 3～8 顆同色水晶；採完礦脈變暗，守護獸重生後恢復。" + "以 " + n(d.speed) + " m/s 追擊；追到 " + n(d.reach) + " m 內發動攻擊。複合式攻擊：① 跳躍攻擊 → ② 左拳 → ③ 右拳，每一下各扣 " + n(d.damage) + "、各自判定（不會因為前一下命中就必中），玩家中途可以閃開；連段結束後間隔 " + n(d.cd) + " 秒。每一下各算一次被擊中。",
                range: "① 跳躍攻擊：起跳時以玩家位置為中心顯示紅色圓圈（半徑 " + n(j.area) + " m），跳向圓心（最遠 " + n(j.leap.max) + " m），落地時在圈內才被打中。② 左拳：前方 " + n(l.range) + " m、左右各 " + n(l.arc) + "°。③ 右拳：前方 " + n(h2.range) + " m、左右各 " + n(h2.arc) + "°。" };
     }
     if (d.id === "crystal") {
