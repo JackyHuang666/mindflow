@@ -39,8 +39,16 @@
     this.php = d.createElement("div"); this.php.className = "mfm-php"; d.body.appendChild(this.php);
     this.hurt = d.createElement("div"); this.hurt.className = "mfm-hurt"; d.body.appendChild(this.hurt); this.hurtT = 0;
     this.drawHp();
+    this.site = "field"; this.texCache = {};                      // 多場景：怪獸屬於哪個場地（site），只有目前場地的怪獸會動、能被打
+    this.addDefs(o.defs || DEFS, "field");
+  }
+  var P = MonsterSystem.prototype;
+
+  /** 加入一批怪獸到某個場地（練習場「青苔古林」第一次進入時加入） */
+  P.addDefs = function (defs, site) {
     var self = this;
-    (o.defs || DEFS).forEach(function (def) {
+    defs.forEach(function (def0) {
+      var def = def0; if ((def.site || "field") !== site) { def = Object.assign({}, def0); def.site = site; }
       if (!def.variants) { self.spawn(def); return; }
       def.variants.forEach(function (v) {                    // 同一種怪獸的不同顏色（水晶守護獸：地水火風光），參數共用、各自一隻
         var d = JSON.parse(JSON.stringify(def)); delete d.variants;
@@ -48,8 +56,11 @@
         self.spawn(d);
       });
     });
-  }
-  var P = MonsterSystem.prototype;
+  };
+  P.setSite = function (s) { this.site = s; };
+  P.parentFor = function (site) { return this.o.parentFor ? this.o.parentFor(site || "field") : this.o.scene; };
+  P.obsFor = function (site) { return this.o.obstaclesFor ? this.o.obstaclesFor(site || "field") : this.o.obstacles; };
+  P.siteVeins = function () { var s = this.site; return (this.veins || []).filter(function (v) { return v.site === s; }); };
 
   /** 複製含骨架的模型（同一個 FBX 給多隻怪獸用，例如五色水晶守護獸）：骨頭重新對應到複製出來的骨頭 */
   function cloneSkinned(src) {
@@ -92,19 +103,23 @@
 
   P.spawn = function (def) {
     var THREE = this.THREE, self = this, base = this.base;
-    var m = { def: def, id: "mon_" + def.id, name: def.name, x: def.home[0], z: def.home[1], y: 0, r: def.radius, h: def.height,
+    var m = { site: def.site || "field", def: def, id: "mon_" + def.id, name: def.name, x: def.home[0], z: def.home[1], y: 0, r: def.radius, h: def.height,
       hp: def.hp, down: true, ready: false, state: "LOAD", yaw: Math.PI, t: 0, flash: 0, aggro: false, roared: 0, cd: 0, hitDone: false,
       wx: def.home[0], wz: def.home[1], wait: 1 + Math.random() * 2, fade: 1 };
     m.hit = function (dmg, pos, dir) { self.onHit(m, dmg, pos, dir); };
     m.reveal = function (dur) { self.reveal(m, dur); };                 // 靈泉聲納波前碰到時呼叫（CharacterSkillSystem.sonarItems）
     m.obstacle = { id: "mon_" + def.id, x: m.x, z: m.z, r: 0 };            // 玩家碰撞（死亡時 r=0）
-    if (this.o.obstacles) this.o.obstacles.push(m.obstacle);
+    var obl = this.obsFor(m.site); if (obl) obl.push(m.obstacle);
     if (def.vein != null) { m.vein = this.makeVein(def); m.vein.guards.push(m); }   // 守護的水晶礦脈（出生點後方，靠場地外側）
     m.bar = w.document.createElement("div"); m.bar.className = "mfm-bar"; m.bar.style.display = "none"; (this.o.root || w.document.body).appendChild(m.bar);
     this.list.push(m);
 
     var ML = NS.MixamoClip, tl = new THREE.TextureLoader();
-    function tex(f, srgb) { if (!f) return null; var t = tl.load(base + f); if (srgb) t.encoding = THREE.sRGBEncoding; return t; }
+    function tex(f, srgb) {                                    // 同一張貼圖多隻怪獸共用（青苔古林每種 10 隻）
+      if (!f) return null; var key = base + f + (srgb ? "|s" : ""), TC = self.texCache;
+      if (TC[key]) return TC[key];
+      var t = tl.load(base + f); if (srgb) t.encoding = THREE.sRGBEncoding; return (TC[key] = t);
+    }
     function clip(f) { return ML.load(THREE, base + f).then(function (r) { return self.cleanClip(r.clip); }); }
     var extra = Object.keys(def.clips).filter(function (k) { return !/^(move|attack|death|combo)$/.test(k); });   // 連段第三段以後的動作（例如水晶守護獸的右拳）
     Promise.all([ML.load(THREE, base + def.model), clip(def.clips.move), clip(def.clips.attack), clip(def.clips.death), def.clips.combo ? clip(def.clips.combo) : null,
@@ -147,13 +162,13 @@
       m.act.idle.stop();
       var k = def.height / Math.max(0.01, box.max.y - box.min.y);
       var wrap = new THREE.Group(); g.scale.multiplyScalar(k); g.position.set(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
-      wrap.add(g); self.o.scene.add(wrap);
+      wrap.add(g); self.parentFor(m.site).add(wrap);
       m.obj = wrap; m.mats = [];
       g.traverse(function (c) { if (c.isMesh) m.mats = m.mats.concat(c.material); });
       Object.keys(m.act).forEach(function (k) { var a = m.act[k]; if (k === "move" || (k === "idle" && def.idleLoop)) return; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; });
       def.seq.forEach(function (ph) { if (ph.hand) g.traverse(function (b) { if (!ph.bone && b.isBone && new RegExp(ph.hand + "$").test(b.name)) ph.bone = b; }); });
       if (def.seq.some(function (ph) { return ph.fx === "claw"; })) m.claw = self.makeClaw();
-      if (def.seq.some(function (ph) { return ph.throw; })) { m.handRock = self.makeRock(); m.handRock.visible = false; self.o.scene.add(m.handRock); }
+      if (def.seq.some(function (ph) { return ph.throw; })) { m.handRock = self.makeRock(); m.handRock.visible = false; self.parentFor(m.site).add(m.handRock); }
       m.ready = true; self.reset(m);
     }).catch(function (e) { console.error(e); if (self.o.toast) self.o.toast(def.name + " 載入失敗：" + (e && e.message || e)); });
   };
@@ -249,7 +264,7 @@
     var s = Math.min(speed * dt, d - (stop || 0));
     m.x += dx / d * s; m.z += dz / d * s;
     if (this.o.pushOut) this.o.pushOut(m);                    // 場上的實體屏障（例如厚土庇護壁）擋路
-    var R = (this.o.bounds || 13.5) - 0.3, rr = Math.hypot(m.x, m.z); if (rr > R) { m.x *= R / rr; m.z *= R / rr; }   // 場地半徑
+    var R = (this.o.boundsFor ? this.o.boundsFor(m.site) : this.o.bounds || 13.5) - 0.3, rr = Math.hypot(m.x, m.z); if (rr > R) { m.x *= R / rr; m.z *= R / rr; }   // 場地半徑
     return d;
   };
 
@@ -294,7 +309,9 @@
     var cam = this.o.camera, cv = this.o.dom, W = cv ? cv.clientWidth : 0, H = cv ? cv.clientHeight : 0, v = new THREE.Vector3();
     this.list.forEach(function (m) {
       if (!m.ready) return;
+      if (m.site !== self.site) { m.bar.style.display = "none"; return; }   // 其他場地的怪獸：不動
       var def = m.def, dp = Math.hypot(C.pos.x - m.x, C.pos.z - m.z), alive = !self.dead;
+      if (def.sleep && dp > def.sleep && m.state === "IDLE") { m.obj.visible = false; m.bar.style.display = "none"; return; }   // 離玩家很遠又沒在追：休眠（不畫、不播動作，手機省效能）
       m.t += dt; m.cd = Math.max(0, m.cd - dt);
       switch (m.state) {
         case "IDLE":                                         // 出生點附近閒晃（守護獸：在礦脈周圍巡邏）
@@ -360,7 +377,7 @@
       }
       // 不和其他怪獸重疊
       self.list.forEach(function (k) {
-        if (k === m || k.down || m.down) return;
+        if (k === m || k.down || m.down || k.site !== m.site) return;
         var dx = m.x - k.x, dz = m.z - k.z, dd = Math.hypot(dx, dz), mn = m.r + k.r;
         if (dd > 0.001 && dd < mn) { m.x += dx / dd * (mn - dd) * 0.5; m.z += dz / dd * (mn - dd) * 0.5; }
       });
@@ -408,11 +425,11 @@
       k.position.set(c[0], 0.25 + c[2] / 2, c[1]); k.rotation.set(c[1] * 0.9, c[0], c[4]); k.castShadow = true; g.add(k);
     });
     g.position.set(x, this.o.groundAt ? this.o.groundAt(x, z) : 0, z); g.rotation.y = Math.atan2(h[0], h[1]);
-    this.o.scene.add(g);
+    this.parentFor(def.site).add(g);
     var ob = { id: "vein_" + def.id, x: x, z: z, r: 0.75, h: 0.9 };
-    if (this.o.obstacles) this.o.obstacles.push(ob);
+    var obl = this.obsFor(def.site); if (obl) obl.push(ob);
     g.children.forEach(function (k) { k.userData.p0 = k.position.clone(); k.userData.r0 = k.rotation.clone(); });
-    var vein = { key: def.veinKey, zh: def.veinZh, color: def.vein, x: x, z: z, g: g, mat: cryM, ob: ob, guards: [], depleted: false, hinted: false };
+    var vein = { site: def.site || "field", key: def.veinKey, zh: def.veinZh, color: def.vein, x: x, z: z, g: g, mat: cryM, ob: ob, guards: [], depleted: false, hinted: false };
     (this.veins = this.veins || []).push(vein);
     return vein;
   };
@@ -436,7 +453,7 @@
   };
   P.updateVeins = function (dt) {
     var self = this, THREE = this.THREE, vfx = this.o.vfx, C = this.o.player.controller;
-    (this.veins || []).forEach(function (v) {
+    this.siteVeins().forEach(function (v) {
       if (v.grow != null) { v.grow = Math.min(1, v.grow + dt / 0.6); v.g.scale.setScalar(Math.max(0.01, 1 - Math.pow(1 - v.grow, 3))); if (v.grow >= 1) v.grow = null; }
       var b = v.brk; if (!b) return;
       var gy = self.o.groundAt ? self.o.groundAt(v.x, v.z) : 0;
@@ -502,7 +519,7 @@
   /** 地元素「大地脈衝」：波紋到達時，範圍內守護獸已全部打倒的礦脈直接碎裂（不用慢慢採集）；回傳碎裂幾座 */
   P.pulseHit = function (c, R) {
     var self = this, n = 0, guarded = [];
-    (this.veins || []).forEach(function (v) {
+    this.siteVeins().forEach(function (v) {
       var d = Math.hypot(v.x - c.x, v.z - c.z);
       if (d > R + 0.75 || v.depleted) return;
       if (v.guards.some(function (g) { return !g.down; })) { guarded.push(v.zh); return; }
@@ -519,7 +536,7 @@
   var MINE_T0 = 0.15, MINE_CYC = 1.2, MINE_UP = 0.8, MINE_DN = 0.15, MINE_END = 4.1, MINE_STAND = 1.0;
   P.veinNear = function () {
     var C = this.o.player.controller, best = null, bd = 1e9;
-    (this.veins || []).forEach(function (v) { var d = Math.hypot(C.pos.x - v.x, C.pos.z - v.z); if (d < bd) { bd = d; best = v; } });
+    this.siteVeins().forEach(function (v) { var d = Math.hypot(C.pos.x - v.x, C.pos.z - v.z); if (d < bd) { bd = d; best = v; } });
     return best && bd <= 1.9 ? best : null;
   };
   /** 按 E 時先呼叫：靠近礦脈就處理採集並回傳 true（不做一般的抓取） */
@@ -935,8 +952,8 @@
     z.mt.opacity = Math.min(1, (z.dur - z.t) / 0.15);
   };
 
-  P.targets = function () { return this.list.filter(function (m) { return m.ready && !m.hidden; }); };   // 技能可以攻擊的（隱形中的不算）
-  P.sensed = function () { return this.list.filter(function (m) { return m.ready; }); };   // 靈泉聲納、厚土庇護壁「附近有怪獸」：包含隱形中的
+  P.targets = function () { var s = this.site; return this.list.filter(function (m) { return m.ready && !m.hidden && m.site === s; }); };   // 技能可以攻擊的（隱形中的不算）
+  P.sensed = function () { var s = this.site; return this.list.filter(function (m) { return m.ready && m.site === s; }); };   // 靈泉聲納、厚土庇護壁「附近有怪獸」：包含隱形中的
   P.status = function () { return this.list.map(function (m) { return m.name + " " + m.state + " " + m.hp + "/" + m.def.hp; }).join("  ") + "  玩家 " + this.hp; };
 
   MonsterSystem.DEFS = DEFS;

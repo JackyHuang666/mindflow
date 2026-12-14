@@ -708,7 +708,7 @@
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
     THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
     ground: ground, onAvail: function () { placeSpecial(); },
-    monsters: function () { return mons && inField() ? mons.sensed() : []; },   // 包含隱形中的怪獸（靈泉聲納會讓它現形）   // 厚土庇護壁：附近有怪獸不能施放
+    monsters: function () { return mons ? mons.sensed() : []; },   // 包含隱形中的怪獸（靈泉聲納會讓它現形）   // 厚土庇護壁：附近有怪獸不能施放
     heal: function (mb, frac) {                               // 厚土庇護壁：每秒回復最大生命的 frac（生命值在 MonsterSystem）
       if (mb.id !== "me" || !mons || mons.dead) return;
       var a = Math.min(mons.hpMax - mons.hp, Math.round(mons.hpMax * frac));
@@ -717,13 +717,20 @@
     },
     hiddenObjects: HIDDEN, onReveal: onReveal, onUnlock: onUnlock,   // 潮汐之眼：顯形中被水元素導師碰到＝解除隱藏               // 潮汐之眼：隱藏物件、顯形時
     resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,
-    onPulse: function (c, R) { return mons && inField() ? mons.pulseHit(c, R) : 0; },   // 大地脈衝：守護獸已打倒的水晶礦脈直接碎裂、獲得水晶   // 大地脈衝：採集點、散落資源、吸到時
+    onPulse: function (c, R) { return mons ? mons.pulseHit(c, R) : 0; },   // 大地脈衝：守護獸已打倒的水晶礦脈直接碎裂、獲得水晶   // 大地脈衝：採集點、散落資源、吸到時
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
-    targets: function () { return mons && inField() ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: FIELD - 0.5
+    targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: FIELD - 0.5
   }) : null;
   /* ---- 測試怪獸（技能測試對象）：樹妖（血量 100、攻擊 10）、吸血鬼（血量 200、攻擊 20），3 m 內發現玩家會追過來攻擊 ---- */
-  var mons = NS.MonsterSystem ? new NS.MonsterSystem({ THREE: THREE, scene: field, player: player, base: "monsters/", root: stage,
+  /* 怪獸分場地（site）：原練習場＝field；樹妖、樹之巨人、地晶怪移到「青苔古林」（各 10 隻，第一次進入時生成，見下方「多場景」） */
+  var MOVED = ["tree", "giant", "crystal"], MDEFS = w.MF_MONSTERS ? w.MF_MONSTERS.merged(w.MF_MONSTERS.load()) : null;
+  var SITES = { "earth-moss": { group: new THREE.Group(), obs: [], spawned: false, kinds: MOVED, each: 10 } };
+  var mons = NS.MonsterSystem ? new NS.MonsterSystem({ THREE: THREE, scene: scene,
+    defs: MDEFS ? MDEFS.filter(function (dd) { return MOVED.indexOf(dd.id) < 0; }) : undefined,
+    parentFor: function (site) { return site === "field" ? field : SITES[site].group; },       // 怪獸本體放在所屬場地（換場景時一起隱藏）
+    obstaclesFor: function (site) { return site === "field" ? inter.obstacles : SITES[site].obs; },
+    boundsFor: function (site) { return site === "field" ? FIELD - 0.5 : 47.5; }, player: player, base: "monsters/", root: stage,
     pushOut: function (m) { if (sks && sks.bulwark) sks.bulwark.pushOut(m, 0.4); },   // 厚土庇護壁：怪獸走不過去、隔著岩壁打不到
     blockHit: function (m) { var bw = sks && sks.bulwark, C0 = player.controller, hp = bw && bw.blockAttack(m, C0.pos); if (!hp) return false; bw.hit(hp); popNum(new THREE.Vector3(hp.x, hp.y + 0.5, hp.z), "岩壁擋下", false, "heal"); return true; },
     obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx, interaction: inter, bounds: FIELD - 0.5,
@@ -807,6 +814,23 @@
       C.pos.x = x; C.pos.z = z; C.pos.y = C.ground(); C.vel.x = C.vel.y = C.vel.z = 0; C.grounded = true; C.jumpPhase = "none";
       C.yaw = C.targetYaw = yaw; cam.yaw = camYaw; updateCamera(0, true);
     }
+    function siteMonsters(def, h) {                              // 場景的怪獸：第一次進入時生成（分散在地圖各處），之後留著、只隱藏
+      var st = SITES[def.id]; if (mons) mons.setSite(def.id); if (!st || !mons || !MDEFS) return;
+      if (!st.spawned) {
+        st.spawned = true;
+        var n = st.kinds.length * st.each, pts = K.scatter({ count: n, seed: 314, minDist: 8, landing: 14, margin: 5,   // 離傳送區 14 m 以外、彼此至少 8 m
+          avoid: h.obstacles.map(function (o) { return { x: o.x, z: o.z, r: o.r + 1.5 }; }) });
+        var list = pts.map(function (p, i) {
+          var src = MDEFS.filter(function (dd) { return dd.id === st.kinds[i % st.kinds.length]; })[0];
+          var dd = JSON.parse(JSON.stringify(src));               // 每隻各自一份（動作骨頭各自綁定）
+          dd.id = src.id + "_" + def.id + "_" + (i / st.kinds.length | 0); dd.home = [p.x, p.z]; dd.sleep = 38;   // 離玩家 38 m 以外又沒在追：休眠
+          return dd;
+        });
+        mons.addDefs(list, def.id);
+      }
+      scene.add(st.group);
+      st.obs.forEach(function (o) { inter.obstacles.push(o); });
+    }
     SCN = new K.SceneManager({
       THREE: THREE, scene: scene, camera: camera, renderer: renderer, lights: { hemi: hemi, sun: sun, fill: fill },
       tier: device.kind === "phone" || QS.q === "low" ? "low" : "mid",
@@ -818,13 +842,16 @@
           terrainState(def, h);
           C.p.bounds = 48; if (sks) sks.o.bounds = 49;         // 方形場地 ±50 內：角色走到半徑 48（邊緣霧濃、地形已收平）
           var sp = def.landing.spawn, yw = def.landing.yaw || 0; place(sp[0], sp[2], yw, yw + Math.PI);   // 鏡頭在角色背後
+          siteMonsters(def, h);
         } else {                                                 // 回到原練習場
           field.visible = true; unstash(); terrainState(null, null);
+          if (mons) mons.setSite("field");
           C.p.bounds = fieldBounds.walk; if (sks) sks.o.bounds = fieldBounds.sks;
           place(fieldStart.x, fieldStart.z, fieldStart.yaw, 0);
         }
       },
       leave: function (def, h) {                                 // 離開新場景：拿掉它的障礙物（場地清單在 enter 時處理）
+        var st = SITES[def.id]; if (st) scene.remove(st.group);
         [inter.obstacles, sks && sks.o.obstacles].forEach(function (a) { if (!a) return; for (var i = a.length - 1; i >= 0; i--) if (h.obstacles.indexOf(a[i]) >= 0) a.splice(i, 1); });
       }
     });
@@ -865,7 +892,7 @@
     player.update(dt, cam.yaw, s);
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
-    if (mons && inField()) mons.update(dt);                    // 測試怪獸（偵測、追擊、攻擊、血條）；只在原練習場
+    if (mons) mons.update(dt);                                 // 測試怪獸（偵測、追擊、攻擊、血條）；只有目前場景的怪獸會動
     if (SCN) SCN.update(dt, player.controller.pos);            // 多場景：場景動畫、邊緣霧
 
     // 自動驗收偵測
