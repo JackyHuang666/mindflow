@@ -43,7 +43,7 @@
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0xcfe6d6);
-  scene.fog = new THREE.Fog(0xcfe6d6, 9, 24);
+  scene.fog = new THREE.Fog(0xcfe6d6, 14, 46);                   // 場地擴大成半徑 30 m（外圈放怪獸），霧拉遠
   var camera = new THREE.PerspectiveCamera(40, 1, 0.05, 80);
 
   scene.add(new THREE.HemisphereLight(0xfff6e6, 0x7d9a76, 0.7));
@@ -60,7 +60,8 @@
   function add(geo, m, x, y, z, s) { var o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (s) o.scale.set(s[0], s[1], s[2]); o.castShadow = o.receiveShadow = true; scene.add(o); return o; }
 
   // 地面：黏土草地（頂點色做出深淺）
-  var gGeo = new THREE.CircleGeometry(15, 64); gGeo.rotateX(-Math.PI / 2);
+  var FIELD = 30;                                                // 場地半徑（原本 15／可走 13.5；擴大讓怪獸彼此拉開距離）
+  var gGeo = new THREE.CircleGeometry(FIELD + 2, 96); gGeo.rotateX(-Math.PI / 2);
   var col = [], pa = gGeo.attributes.position, c = new THREE.Color();
   for (var i = 0; i < pa.count; i++) { var x = pa.getX(i), z = pa.getZ(i), n = Math.sin(x * 1.3) * Math.cos(z * 1.1) * 0.5 + Math.sin(x * 0.4 + z * 0.7) * 0.5; c.setHSL(0.27 + n * 0.02, 0.32, 0.6 + n * 0.04).convertSRGBToLinear(); col.push(c.r, c.g, c.b); }
   gGeo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
@@ -68,7 +69,7 @@
   var path = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.9, 64), clay(0xe6d3a8)); path.rotation.x = -Math.PI / 2; path.position.y = 0.004; path.receiveShadow = true; scene.add(path);
 
   var inter = new NS.InteractionManager();
-  inter.bounds = 13.5;
+  inter.bounds = FIELD - 0.5;
 
   // 障礙物：樹、石頭、木樁（木樁上方可以放東西）
   function tree(x, z, s) {
@@ -164,6 +165,7 @@
     }, function (err) { console.error(err); toast("模型載入失敗：" + (err && err.message || err)); });
   }
   var player = NS.createPlayer({ THREE: THREE, scene: scene, input: input, interaction: inter, character: CHARS[charIdx].glb ? "boy" : charSpec() });
+  player.controller.p.bounds = FIELD;                            // 可以走到場地外圈
   if (CHARS[charIdx].glb) { player.object.visible = false; applyChar(function () { player.object.visible = true; }); }
   if (AI.length) { var ob = d.querySelector('[data-cmd="outfit"]'); if (ob) ob.hidden = true; }   // AI 模型的換裝＝換一套模型，用「角色」鈕切換
   player.controller.pos.z = 1.5; player.controller.yaw = player.controller.targetYaw = 0;
@@ -693,13 +695,13 @@
     resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,   // 大地脈衝：採集點、散落資源、吸到時
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
-    targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: 13.5
+    targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: FIELD - 0.5
   }) : null;
   /* ---- 測試怪獸（技能測試對象）：樹妖（血量 100、攻擊 10）、吸血鬼（血量 200、攻擊 20），3 m 內發現玩家會追過來攻擊 ---- */
   var mons = NS.MonsterSystem ? new NS.MonsterSystem({ THREE: THREE, scene: scene, player: player, base: "monsters/", root: stage,
     pushOut: function (m) { if (sks && sks.bulwark) sks.bulwark.pushOut(m, 0.4); },   // 厚土庇護壁：怪獸走不過去、隔著岩壁打不到
     blockHit: function (m) { var bw = sks && sks.bulwark, C0 = player.controller, hp = bw && bw.blockAttack(m, C0.pos); if (!hp) return false; bw.hit(hp); popNum(new THREE.Vector3(hp.x, hp.y + 0.5, hp.z), "岩壁擋下", false, "heal"); return true; },
-    obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx, interaction: inter,
+    obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx, interaction: inter, bounds: FIELD - 0.5,
     onReward: function (key, zh, n) { var k = "crystal_" + key; RES[k] = (RES[k] || 0) + n; toast("💎 獲得 " + zh + "水晶 ×" + n + "（共 " + RES[k] + " 顆）"); },   // 採集水晶礦的獎勵
     groundAt: function (x, z) { return sks && sks.terrain ? sks.terrain.groundAt(x, z) : 0; } }) : null;
   if (mons) player.on("character", function () { mons.preload(); });   // 換角色：受擊動作重新轉換到新骨架

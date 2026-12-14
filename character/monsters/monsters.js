@@ -15,7 +15,7 @@
 
   var LIST = [
     { id: "tree", no: "001", name: "樹妖", hp: 100, damage: 10, detect: 3, lose: 8, reach: 1.1, height: 1.5, radius: 0.42,
-      home: [-3.6, 8.6], speed: 1.0, wander: 0.55,
+      home: [0, 17], speed: 1.0, wander: 0.55,
       model: "tree_model.fbx", clips: { move: "tree_walk.fbx", attack: "tree_attack.fbx", death: "tree_death.fbx" },
       moveScale: 1, wanderScale: 0.7,
       seq: [{ act: "attack", speed: 1.1, hitAt: 0.5, range: 1.55, arc: 70 }],          // 雙手錘擊：前方扇形
@@ -23,7 +23,7 @@
       gm: [{ k: "seq.0.range", label: "錘擊範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
            { k: "seq.0.arc", label: "錘擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
     { id: "vampire", no: "002", name: "吸血鬼", hp: 200, damage: 20, detect: 3, lose: 8, reach: 2.2, height: 1.7, radius: 0.38,
-      home: [2.6, 10.4], speed: 2.2, wander: 0.6,
+      home: [12.9, 15.3], speed: 2.2, wander: 0.6,
       model: "vampire_model.fbx", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx", combo: "vampire_punch.fbx" },
       moveScale: 1, wanderScale: 0.45,
       // 攻擊連段：跳落重擊（起跳時以玩家位置為紅色範圍中心，跳向中心，落地時玩家在範圍內才算擊中）→ 落地蹲伏時接右手抓擊（前方扇形，帶爪痕特效）
@@ -35,7 +35,7 @@
            { k: "seq.1.range", label: "抓擊範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
            { k: "seq.1.arc", label: "抓擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
     { id: "giant", no: "003", name: "樹之巨人", hp: 250, damage: 30, detect: 4, lose: 9, reach: 1.4, height: 2.75, radius: 0.6,
-      home: [8, -9], speed: 1.3, wander: 0.5,
+      home: [19.7, 3.5], speed: 1.3, wander: 0.5,
       model: "giant_model.fbx", clips: { move: "giant_walk.fbx", attack: "giant_kick.fbx", death: "giant_death.fbx", combo: "giant_slash.fbx" },
       moveScale: 1, wanderScale: 0.55, idleLoop: true, roar: false,          // 待機動作（Orc Idle）循環播放；沒有吼叫動作，發現玩家直接追擊
       // 攻擊連段：① 踢擊（前方扇形）→ ② 手部橫掃（前方扇形）；被踢中時第二下必定命中（chain）
@@ -48,7 +48,7 @@
            { k: "seq.1.range", label: "手部攻擊範圍（前方距離）", unit: "m", min: 0.5, max: 6, step: 0.05 },
            { k: "seq.1.arc", label: "手部攻擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
     { id: "crystal", no: "004", name: "地晶怪", hp: 150, damage: 50, detect: 5, lose: 12, reach: 6, height: 1.7, radius: 0.42,
-      home: [-9.5, -1], speed: 1.4, wander: 0.5, cd: 1.6, stun: 0.5,
+      home: [15.6, -9], speed: 1.4, wander: 0.5, cd: 1.6, stun: 0.5,
       model: "crystal_model.fbx", clips: { move: "crystal_walk.fbx", attack: "crystal_throw.fbx", death: "crystal_death.fbx" },
       moveScale: 1, wanderScale: 0.6, idleLoop: true, roar: false,
       // 遠距離攻擊：投擲石頭（Goalie Throw），出手時從右手丟向玩家胸口，最遠飛 10 m；打中扣 50，玩家暈眩 0.5 秒
@@ -60,14 +60,15 @@
            { k: "stun", label: "被擊中暈眩時間", unit: "秒", min: 0, max: 5, step: 0.1 },
            { k: "cd", label: "兩次投擲間隔", unit: "秒", min: 0, max: 10, step: 0.1 }] },
     { id: "guard", no: "005", name: "水晶守護獸", hp: 250, damage: 40, detect: 3, lose: 9, reach: 2.6, height: 2.5, radius: 0.55,
-      home: [-8.5, 10.5], speed: 2.5, wander: 0.5, cd: 1.5,
+      home: [7.2, -19.7], speed: 2.5, wander: 0.5, cd: 1.5,
       patrol: 5, leash: 10, respawn: 30,                     // 在礦脈半徑 5 m 內巡邏；玩家靠近礦脈（5 m 內）就追擊；追擊範圍＝礦脈半徑 10 m；被打倒 30 秒後重生
+      // 練習場擴大成半徑 30 m 後，九隻怪獸沿半徑約 17～21 m 的外圈分開放（相鄰約 13 m），守護範圍不重疊
       // 五種顏色＝地、水、火、風、光元素導師法杖水晶的顏色（skills.js 的 crystalGlow）；各自守護一座同色的水晶礦脈（vein），參數共用
-      variants: [{ key: "earth", zh: "地", map: "guard_color_earth.jpg", color: 0x23d06a, home: [-8.5, 10.5] },
-                 { key: "water", zh: "水", map: "guard_color_water.jpg", color: 0x4aa8ff, home: [8.8, 9.2] },
-                 { key: "fire", zh: "火", map: "guard_color_fire.jpg", color: 0xff4a2a, home: [-11, -6.5] },
-                 { key: "wind", zh: "風", map: "guard_color_wind.jpg", color: 0x9fe8ff, home: [3, -12] },
-                 { key: "light", zh: "光", map: "guard_color_light.jpg", color: 0xffe9a0, home: [-4.5, -11.5] }],
+      variants: [{ key: "earth", zh: "地", map: "guard_color_earth.jpg", color: 0x23d06a, home: [7.2, -19.7] },
+                 { key: "water", zh: "水", map: "guard_color_water.jpg", color: 0x4aa8ff, home: [-7.2, -19.7] },
+                 { key: "fire", zh: "火", map: "guard_color_fire.jpg", color: 0xff4a2a, home: [-18.2, -10.5] },
+                 { key: "wind", zh: "風", map: "guard_color_wind.jpg", color: 0x9fe8ff, home: [-20.7, 3.6] },
+                 { key: "light", zh: "光", map: "guard_color_light.jpg", color: 0xffe9a0, home: [-13.5, 16.1] }],
       model: "guard_model.fbx", clips: { move: "guard_run.fbx", attack: "guard_jump.fbx", death: "guard_death.fbx", combo: "guard_jab.fbx", hook: "guard_hook.fbx" },
       moveScale: 1, wanderScale: 0.5, roar: false,           // 站立待機：出拳架式（Lead Jab 第一格）
       // 複合式攻擊：① 跳躍攻擊（紅色範圍）→ ② 左拳（Lead Jab）→ ③ 右拳（Hook）；每一下各自判定、各扣 40，玩家中途可以閃開
@@ -85,7 +86,7 @@
            { k: "seq.2.arc", label: "右拳角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
            { k: "cd", label: "連段結束後的間隔", unit: "秒", min: 0, max: 10, step: 0.1 },
            { k: "patrol", label: "巡邏半徑（礦脈周圍）", unit: "m", min: 1, max: 15, step: 0.5, note: "玩家進入這個範圍也會被發現" },
-           { k: "leash", label: "追擊範圍（礦脈半徑）", unit: "m", min: 2, max: 30, step: 0.5, note: "玩家離礦脈超過這個距離，守護獸回去守護" },
+           { k: "leash", label: "追擊範圍（礦脈半徑）", unit: "m", min: 2, max: 30, step: 0.5, note: "玩家離礦脈超過這個距離，守護獸回去守護（不回血）" },
            { k: "respawn", label: "被打倒後重生時間", unit: "秒", min: 3, max: 600, step: 1, note: "重生後礦脈恢復，可以再採集" }] }
   ];
 
@@ -121,7 +122,7 @@
     }
     if (d.id === "guard") {
       var j = d.seq[0], l = d.seq[1], h2 = d.seq[2];
-      return { attack: "任務：守護地、水、火、風、光五種水晶礦脈，防止玩家採集；共五隻，水晶顏色分別對應五位元素導師法杖上的水晶（參數共用）。平時在礦脈半徑 " + n(d.patrol) + " m 內巡邏，玩家靠近礦脈（" + n(d.patrol) + " m 內）或進入 " + n(d.detect) + " m 內就追擊；玩家離礦脈超過 " + n(d.leash) + " m 就回去守護並回滿血。被打倒 " + n(d.respawn) + " 秒後重生。採集：打倒礦脈的守護獸後，靠近礦脈按 E（抓取），法杖變成敲擊工具，5 秒內敲 3 下，獲得 3～8 顆同色水晶；採完礦脈變暗，守護獸重生後恢復。" + "以 " + n(d.speed) + " m/s 追擊；追到 " + n(d.reach) + " m 內發動攻擊。複合式攻擊：① 跳躍攻擊 → ② 左拳 → ③ 右拳，每一下各扣 " + n(d.damage) + "、各自判定（不會因為前一下命中就必中），玩家中途可以閃開；連段結束後間隔 " + n(d.cd) + " 秒。每一下各算一次被擊中。",
+      return { attack: "任務：守護地、水、火、風、光五種水晶礦脈，防止玩家採集；共五隻，水晶顏色分別對應五位元素導師法杖上的水晶（參數共用）。平時在礦脈半徑 " + n(d.patrol) + " m 內巡邏，玩家靠近礦脈（" + n(d.patrol) + " m 內）或進入 " + n(d.detect) + " m 內就追擊；玩家離礦脈超過 " + n(d.leash) + " m 就回去守護（不會回血）。被打倒 " + n(d.respawn) + " 秒後重生。採集：打倒礦脈的守護獸後，靠近礦脈按 E（抓取），法杖變成敲擊工具，5 秒內敲 3 下，獲得 3～8 顆同色水晶；採完礦脈變暗，守護獸重生後恢復。" + "以 " + n(d.speed) + " m/s 追擊；追到 " + n(d.reach) + " m 內發動攻擊。複合式攻擊：① 跳躍攻擊 → ② 左拳 → ③ 右拳，每一下各扣 " + n(d.damage) + "、各自判定（不會因為前一下命中就必中），玩家中途可以閃開；連段結束後間隔 " + n(d.cd) + " 秒。每一下各算一次被擊中。",
                range: "① 跳躍攻擊：起跳時以玩家位置為中心顯示紅色圓圈（半徑 " + n(j.area) + " m），跳向圓心（最遠 " + n(j.leap.max) + " m），落地時在圈內才被打中。② 左拳：前方 " + n(l.range) + " m、左右各 " + n(l.arc) + "°。③ 右拳：前方 " + n(h2.range) + " m、左右各 " + n(h2.arc) + "°。" };
     }
     if (d.id === "crystal") {

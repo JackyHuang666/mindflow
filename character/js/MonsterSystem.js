@@ -220,7 +220,7 @@
     var s = Math.min(speed * dt, d - (stop || 0));
     m.x += dx / d * s; m.z += dz / d * s;
     if (this.o.pushOut) this.o.pushOut(m);                    // 場上的實體屏障（例如厚土庇護壁）擋路
-    var R = 13.2, rr = Math.hypot(m.x, m.z); if (rr > R) { m.x *= R / rr; m.z *= R / rr; }
+    var R = (this.o.bounds || 13.5) - 0.3, rr = Math.hypot(m.x, m.z); if (rr > R) { m.x *= R / rr; m.z *= R / rr; }   // 場地半徑
     return d;
   };
 
@@ -315,7 +315,7 @@
           self.play(m, "move", def.wanderScale);
           self.faceTo(m, { x: def.home[0], z: def.home[1] }, 4, dt);
           if (alive && (dp <= def.detect || self.nearVein(m, C, def.patrol))) { self.startChase(m, false); break; }
-          if (self.stepTo(m, def.home[0], def.home[1], def.wander * (m.vein ? 3 : 1.6), dt) <= 0.15) { m.state = "IDLE"; m.wait = 1; m.hp = def.hp; }
+          if (self.stepTo(m, def.home[0], def.home[1], def.wander * (m.vein ? 3 : 1.6), dt) <= 0.15) { m.state = "IDLE"; m.wait = 1; if (!m.vein) m.hp = def.hp; }   // 回到出生點回滿血（守護獸不回血：受的傷會留著）
           break;
         case "DEAD":                                         // respawn：重生秒數（守護獸較久，留時間採集）
           var rs = def.respawn || 5;
