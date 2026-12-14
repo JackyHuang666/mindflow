@@ -60,16 +60,22 @@
            { k: "stun", label: "被擊中暈眩時間", unit: "秒", min: 0, max: 5, step: 0.1 },
            { k: "cd", label: "兩次投擲間隔", unit: "秒", min: 0, max: 10, step: 0.1 }] },
     { id: "guard", no: "005", name: "水晶守護獸", hp: 250, damage: 40, detect: 3, lose: 9, reach: 2.6, height: 2.5, radius: 0.55,
-      home: [-8.5, 10.5], speed: 2.0, wander: 0.5, cd: 1.2,
+      home: [-8.5, 10.5], speed: 2.5, wander: 0.5, cd: 1.5,
+      // 五種顏色＝地、水、火、風、光元素導師法杖水晶的顏色（skills.js 的 crystalGlow）；各自守護一座同色的水晶礦脈（vein），參數共用
+      variants: [{ key: "earth", zh: "地", map: "guard_color_earth.jpg", color: 0x23d06a, home: [-8.5, 10.5] },
+                 { key: "water", zh: "水", map: "guard_color_water.jpg", color: 0x4aa8ff, home: [8.8, 9.2] },
+                 { key: "fire", zh: "火", map: "guard_color_fire.jpg", color: 0xff4a2a, home: [-11, -6.5] },
+                 { key: "wind", zh: "風", map: "guard_color_wind.jpg", color: 0x9fe8ff, home: [3, -12] },
+                 { key: "light", zh: "光", map: "guard_color_light.jpg", color: 0xffe9a0, home: [-4.5, -11.5] }],
       model: "guard_model.fbx", clips: { move: "guard_run.fbx", attack: "guard_jump.fbx", death: "guard_death.fbx", combo: "guard_jab.fbx", hook: "guard_hook.fbx" },
       moveScale: 1, wanderScale: 0.5, roar: false,           // 站立待機：出拳架式（Lead Jab 第一格）
       // 複合式攻擊：① 跳躍攻擊（紅色範圍）→ ② 左拳（Lead Jab）→ ③ 右拳（Hook）；每一下各自判定、各扣 40，玩家中途可以閃開
       //   骨架分析：跳躍攻擊 4.77 s — 0.64 s 起跳、1.27 s 最高、約 2.1 s 雙拳砸地（44%），之後蹲伏到 3.0 s；
       //            左拳 1.17 s — 左手約 0.33 s 打到最前方（28%）；右拳 2.4 s — 右手約 1.0–1.08 s 橫掃到前方（43%）
       seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.64, area: 1.2, leap: { from: 0.13, to: 0.43, max: 3.5 } },
-            { act: "combo", speed: 1.1, hitAt: 0.28, end: 0.6, fade: 0.3, range: 1.8, arc: 60 },
-            { act: "hook", speed: 1.1, hitAt: 0.43, end: 0.7, fade: 0.15, range: 1.8, arc: 70 }],
-      tex: { map: "guard_color.jpg" },
+            { act: "combo", speed: 1.1, hitAt: 0.28, end: 0.6, fade: 0.3, range: 2.5, arc: 60 },
+            { act: "hook", speed: 1.1, hitAt: 0.43, end: 0.7, fade: 0.15, range: 2.5, arc: 70 }],
+      tex: { map: "guard_color_earth.jpg" },
       gm: [{ k: "seq.0.area", label: "跳躍攻擊範圍（紅圈半徑）", unit: "m", min: 0.3, max: 5, step: 0.1 },
            { k: "seq.0.leap.max", label: "最遠跳躍距離", unit: "m", min: 0.5, max: 8, step: 0.1 },
            { k: "seq.1.range", label: "左拳範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
@@ -111,7 +117,7 @@
     }
     if (d.id === "guard") {
       var j = d.seq[0], l = d.seq[1], h2 = d.seq[2];
-      return { attack: head + "複合式攻擊：① 跳躍攻擊 → ② 左拳 → ③ 右拳，每一下各扣 " + n(d.damage) + "、各自判定（不會因為前一下命中就必中），玩家中途可以閃開；連段結束後間隔 " + n(d.cd) + " 秒。每一下各算一次被擊中。",
+      return { attack: "任務：守護地、水、火、風、光五種水晶礦脈，防止玩家採集；共五隻，水晶顏色分別對應五位元素導師法杖上的水晶（參數共用）。" + head + "複合式攻擊：① 跳躍攻擊 → ② 左拳 → ③ 右拳，每一下各扣 " + n(d.damage) + "、各自判定（不會因為前一下命中就必中），玩家中途可以閃開；連段結束後間隔 " + n(d.cd) + " 秒。每一下各算一次被擊中。",
                range: "① 跳躍攻擊：起跳時以玩家位置為中心顯示紅色圓圈（半徑 " + n(j.area) + " m），跳向圓心（最遠 " + n(j.leap.max) + " m），落地時在圈內才被打中。② 左拳：前方 " + n(l.range) + " m、左右各 " + n(l.arc) + "°。③ 右拳：前方 " + n(h2.range) + " m、左右各 " + n(h2.arc) + "°。" };
     }
     if (d.id === "crystal") {

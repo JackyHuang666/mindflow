@@ -40,9 +40,29 @@
     this.hurt = d.createElement("div"); this.hurt.className = "mfm-hurt"; d.body.appendChild(this.hurt); this.hurtT = 0;
     this.drawHp();
     var self = this;
-    (o.defs || DEFS).forEach(function (def) { self.spawn(def); });
+    (o.defs || DEFS).forEach(function (def) {
+      if (!def.variants) { self.spawn(def); return; }
+      def.variants.forEach(function (v) {                    // 同一種怪獸的不同顏色（水晶守護獸：地水火風光），參數共用、各自一隻
+        var d = JSON.parse(JSON.stringify(def)); delete d.variants;
+        d.id = def.id + "_" + v.key; d.name = def.name + "（" + v.zh + "）"; d.home = v.home.slice(); d.tex = { map: v.map }; d.vein = v.color;
+        self.spawn(d);
+      });
+    });
   }
   var P = MonsterSystem.prototype;
+
+  /** 複製含骨架的模型（同一個 FBX 給多隻怪獸用，例如五色水晶守護獸）：骨頭重新對應到複製出來的骨頭 */
+  function cloneSkinned(src) {
+    var map = new Map(), back = new Map(), dst = src.clone(true);
+    (function walk(a, b) { map.set(a, b); back.set(b, a); for (var i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]); })(src, dst);
+    dst.traverse(function (n) {
+      if (!n.isSkinnedMesh) return;
+      var sm = back.get(n), sk = sm.skeleton.clone();
+      sk.bones = sm.skeleton.bones.map(function (b) { return map.get(b); });
+      n.bind(sk, sm.bindMatrix.clone());
+    });
+    return dst;
+  }
 
   /** 受擊動作（動作庫：hitReact 正面受擊、flyBackDeath 被擊飛倒地）；換角色後要重新載入（每個角色骨架各自轉換） */
   P.preload = function () {
@@ -78,6 +98,7 @@
     m.hit = function (dmg, pos, dir) { self.onHit(m, dmg, pos, dir); };
     m.obstacle = { id: "mon_" + def.id, x: m.x, z: m.z, r: 0 };            // 玩家碰撞（死亡時 r=0）
     if (this.o.obstacles) this.o.obstacles.push(m.obstacle);
+    if (def.vein != null) this.makeVein(def);                // 守護的水晶礦脈（出生點後方，靠場地外側）
     m.bar = w.document.createElement("div"); m.bar.className = "mfm-bar"; m.bar.style.display = "none"; (this.o.root || w.document.body).appendChild(m.bar);
     this.list.push(m);
 
@@ -87,7 +108,7 @@
     var extra = Object.keys(def.clips).filter(function (k) { return !/^(move|attack|death|combo)$/.test(k); });   // 連段第三段以後的動作（例如水晶守護獸的右拳）
     Promise.all([ML.load(THREE, base + def.model), clip(def.clips.move), clip(def.clips.attack), clip(def.clips.death), def.clips.combo ? clip(def.clips.combo) : null,
       Promise.all(extra.map(function (k) { return clip(def.clips[k]); }))]).then(function (r) {
-      var g = r[0].root, map = tex(def.tex.map, true), alpha = tex(def.tex.alpha), emi = tex(def.tex.emissive, true), maps = {};
+      var g = cloneSkinned(r[0].root), map = tex(def.tex.map, true), alpha = tex(def.tex.alpha), emi = tex(def.tex.emissive, true), maps = {};
       function matMap(nm) {                                  // 多材質模型（例如地晶怪 6 個部位）：依材質名稱裡的編號找各自的貼圖
         if (!def.tex.maps) return map;
         var k = (new RegExp(def.tex.mat).exec(nm || "") || [])[1];
@@ -102,7 +123,7 @@
           var mt = new THREE.MeshStandardMaterial({ map: matMap(old.name), roughness: 0.85, metalness: 0, skinning: !!c.isSkinnedMesh,
             alphaMap: cut ? alpha : null, alphaTest: cut ? 0.5 : 0, side: cut ? THREE.DoubleSide : THREE.FrontSide,
             emissive: emi ? new THREE.Color(1, 1, 1) : new THREE.Color(0, 0, 0), emissiveMap: emi });
-          mt.name = old.name; old.dispose(); return mt;
+          mt.name = old.name; return mt;                    // 原始材質留在快取的模型上（同一模型可能複製給多隻怪獸）
         });
         c.material = Array.isArray(c.material) ? mats : mats[0];
       });
@@ -334,6 +355,22 @@
         }
       } else m.bar.style.display = "none";
     });
+  };
+
+  /** 水晶礦脈：岩座＋6 根同色六角水晶（發光），玩家不能穿過 */
+  P.makeVein = function (def) {
+    var THREE = this.THREE, g = new THREE.Group(), h = def.home, d = Math.hypot(h[0], h[1]) || 1, x = h[0] + h[0] / d * 1.4, z = h[1] + h[1] / d * 1.4;
+    var col = new THREE.Color(def.vein);
+    var rockM = new THREE.MeshStandardMaterial({ color: 0x6d6a72, roughness: 0.95, flatShading: true });
+    var cryM = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.92 });
+    var base = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7, 0), rockM); base.scale.set(1.25, 0.45, 1.05); base.position.y = 0.18; base.castShadow = base.receiveShadow = true; g.add(base);
+    [[0, 0, 1.25, 0.2, 0], [0.32, 0.12, 0.85, 0.15, -0.35], [-0.34, 0.05, 0.95, 0.16, 0.4], [0.12, -0.36, 0.7, 0.13, 0.3], [-0.16, 0.38, 0.6, 0.12, -0.3], [0.45, -0.2, 0.5, 0.11, -0.55]].forEach(function (c) {
+      var k = new THREE.Mesh(new THREE.CylinderGeometry(0, c[3], c[2], 6), cryM);   // 尖頭六角柱
+      k.position.set(c[0], 0.25 + c[2] / 2, c[1]); k.rotation.set(c[1] * 0.9, c[0], c[4]); k.castShadow = true; g.add(k);
+    });
+    g.position.set(x, this.o.groundAt ? this.o.groundAt(x, z) : 0, z); g.rotation.y = Math.atan2(h[0], h[1]);
+    this.o.scene.add(g);
+    if (this.o.obstacles) this.o.obstacles.push({ id: "vein_" + def.id, x: x, z: z, r: 0.75, h: 0.9 });
   };
 
   /* ---------- 攻擊判定 ---------- */
