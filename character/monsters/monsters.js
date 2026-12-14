@@ -14,7 +14,7 @@
   var KEY = "swt-mon";
 
   var LIST = [
-    { id: "tree", no: "001", name: "樹妖", hp: 100, damage: 10, detect: 3, lose: 8, reach: 1.1, height: 1.5, radius: 0.42,
+    { id: "tree", no: "001", name: "熔岩樹妖", hp: 100, damage: 10, detect: 3, lose: 8, reach: 1.1, height: 1.5, radius: 0.42,
       home: [0, 17], speed: 1.0, wander: 0.55, respawn: 30,
       model: "tree_model.fbx", clips: { move: "tree_walk.fbx", attack: "tree_attack.fbx", death: "tree_death.fbx" },
       moveScale: 1, wanderScale: 0.7,

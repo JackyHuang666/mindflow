@@ -723,9 +723,17 @@
     targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: FIELD - 0.5
   }) : null;
   /* ---- 測試怪獸（技能測試對象）：樹妖（血量 100、攻擊 10）、吸血鬼（血量 200、攻擊 20），3 m 內發現玩家會追過來攻擊 ---- */
-  /* 怪獸分場地（site）：原練習場＝field；樹妖、樹之巨人、地晶怪移到「青苔古林」（各 10 隻，第一次進入時生成，見下方「多場景」） */
+  /* 怪獸分場地（site）：原練習場＝field；樹之巨人、地晶怪在「青苔古林」（各 10 隻）；熔岩樹妖在「熔岩裂谷」（30 隻）。第一次進入時生成，見下方「多場景」 */
   var MOVED = ["tree", "giant", "crystal"], MDEFS = w.MF_MONSTERS ? w.MF_MONSTERS.merged(w.MF_MONSTERS.load()) : null;
-  var SITES = { "earth-moss": { group: new THREE.Group(), obs: [], spawned: false, kinds: MOVED, each: 10 } };
+  var SITES = {
+    "earth-moss": { group: new THREE.Group(), obs: [], spawned: false, kinds: ["giant", "crystal"], each: 10, seed: 314, minDist: 8 },
+    "fire-lava": { group: new THREE.Group(), obs: [], spawned: false, kinds: ["tree"], each: 30, seed: 271, minDist: 7,
+      weight: function (h, x, z) {                               // 不生在熔岩裡、也不貼著熔岩邊（周圍 1.5 m 都要是岩地）
+        if (!h.hazardAt) return 1;
+        for (var a = 0; a < 6.28; a += 1.05) { var px = x + Math.cos(a) * 1.5, pz = z + Math.sin(a) * 1.5; if (h.hazardAt(px, pz, h.groundAt(px, pz))) return 0; }
+        return h.hazardAt(x, z, h.groundAt(x, z)) ? 0 : 1;
+      } }
+  };
   var mons = NS.MonsterSystem ? new NS.MonsterSystem({ THREE: THREE, scene: scene,
     defs: MDEFS ? MDEFS.filter(function (dd) { return MOVED.indexOf(dd.id) < 0; }) : undefined,
     parentFor: function (site) { return site === "field" ? field : SITES[site].group; },       // 怪獸本體放在所屬場地（換場景時一起隱藏）
@@ -829,8 +837,9 @@
       var st = SITES[def.id]; if (mons) mons.setSite(def.id); if (!st || !mons || !MDEFS) return;
       if (!st.spawned) {
         st.spawned = true;
-        var n = st.kinds.length * st.each, pts = K.scatter({ count: n, seed: 314, minDist: 8, landing: 14, margin: 5,   // 離傳送區 14 m 以外、彼此至少 8 m
-          avoid: h.obstacles.map(function (o) { return { x: o.x, z: o.z, r: o.r + 1.5 }; }) });
+        var n = st.kinds.length * st.each, pts = K.scatter({ count: n, seed: st.seed, minDist: st.minDist, landing: 14, margin: 5,   // 離傳送區 14 m 以外、彼此至少 minDist
+          avoid: h.obstacles.map(function (o) { return { x: o.x, z: o.z, r: o.r + 1.5 }; }), tries: 6000,
+          weight: st.weight ? function (x, z) { return st.weight(h, x, z); } : null });
         var list = pts.map(function (p, i) {
           var src = MDEFS.filter(function (dd) { return dd.id === st.kinds[i % st.kinds.length]; })[0];
           var dd = JSON.parse(JSON.stringify(src));               // 每隻各自一份（動作骨頭各自綁定）
