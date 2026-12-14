@@ -5,7 +5,7 @@
  *   角色身邊同時出現指向該目標的 3D 方向指標（小水晶箭頭，跟著角色與目標移動），持續 mark 秒後淡出
  *
  *   目標 items：[{ key, type: "enemy"|"trap"|"goal", pos: function () { return {x, y, z}; }, h, onHit? }]
- *     enemy＝敵人（珊瑚紅）、trap＝陷阱（琥珀）、goal＝任務目標（金色）；onHit 在波前碰到時呼叫（例如讓隱藏物件顯形）
+ *     水滴標記一律水藍色，方向指標依類型上色：enemy＝敵人（珊瑚紅）、trap＝陷阱（琥珀）、goal＝任務目標（金色）；onHit 在波前碰到時呼叫（例如讓隱藏物件顯形）
  *
  * 用法：
  *   var so = new MFChar.WaterSonar({ THREE, scene, vfx, low });
@@ -23,6 +23,7 @@
     this.o = o; this.scene = o.scene; this.vfx = o.vfx; this.t = 0; this.waves = []; this.marks = [];
     var lin = function (c) { return new THREE.Color(c).convertSRGBToLinear(); };
     this.cDeep = lin(0x1446a8); this.cCyan = lin(0x5fe6ff); this.cFoam = lin(0xd8fbff);
+    this.cDrop = lin(0x38c6ff);                                // 標記水滴：水藍色
     // 水滴形：LatheGeometry（下圓上尖）
     var pts = [];
     for (var i = 0; i <= 12; i++) { var a = i / 12 * Math.PI; pts.push(new THREE.Vector2(Math.sin(a) * 0.13 * (1 - 0.65 * Math.pow(i / 12, 2.2)), -Math.cos(a) * 0.13 + (i > 6 ? (i - 6) / 6 * 0.16 : 0))); }
@@ -81,7 +82,7 @@
     var old = this.marks.filter(function (k) { return k.key === it.key; })[0];
     if (old) { old.until = this.t + dur; return; }                    // 已經標記：延長時間
     var tint = new THREE.Color(TINT[it.type] || TINT.goal).convertSRGBToLinear();
-    var drop = new THREE.Mesh(this.gDrop, new THREE.MeshBasicMaterial({ color: tint.clone().lerp(this.cFoam, 0.35), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+    var drop = new THREE.Mesh(this.gDrop, new THREE.MeshBasicMaterial({ color: this.cDrop, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));   // 水滴一律水藍色（類型看方向指標的顏色）
     var halo = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.35, 32), new THREE.MeshBasicMaterial({ color: this.cCyan, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
     var arrow = new THREE.Mesh(this.gArrow, new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
     drop.renderOrder = halo.renderOrder = arrow.renderOrder = 20;
