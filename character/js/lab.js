@@ -739,6 +739,10 @@
     parentFor: function (site) { return site === "field" ? field : SITES[site].group; },       // 怪獸本體放在所屬場地（換場景時一起隱藏）
     obstaclesFor: function (site) { return site === "field" ? inter.obstacles : SITES[site].obs; },
     boundsFor: function (site) { return site === "field" ? FIELD - 0.5 : 47.5; }, player: player, base: "monsters/", root: stage,
+    hazardFor: function (site) {                                 // 危險地形（熔岩溝）：怪獸追擊、閒晃時繞開
+      var h = SCN && SCN.cur === site ? SCN.h : null; if (!h || !h.hazardAt) return null;
+      return function (x, z) { return h.hazardAt(x, z, h.groundAt(x, z)); };
+    },
     pushOut: function (m) { if (sks && sks.bulwark) sks.bulwark.pushOut(m, 0.4); },   // 厚土庇護壁：怪獸走不過去、隔著岩壁打不到
     blockHit: function (m) { var bw = sks && sks.bulwark, C0 = player.controller, hp = bw && bw.blockAttack(m, C0.pos); if (!hp) return false; bw.hit(hp); popNum(new THREE.Vector3(hp.x, hp.y + 0.5, hp.z), "岩壁擋下", false, "heal"); return true; },
     obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx, interaction: inter, bounds: FIELD - 0.5,
@@ -921,7 +925,8 @@
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
     if (mons) mons.update(dt);                                 // 測試怪獸（偵測、追擊、攻擊、血條）；只有目前場景的怪獸會動
-    if (SCN) { SCN.update(dt, player.controller.pos); if (SCN.checkFall) SCN.checkFall(); }   // 多場景：場景動畫、邊緣霧、掉下浮空島回傳送台
+    if (SCN) { SCN.update(dt, player.controller.pos); if (SCN.checkFall) SCN.checkFall(); }
+    if (mons) { var hz = SCN && SCN.h, PC = player.controller.pos; mons.burn(dt, hz && hz.hazardAt && hz.hazardAt(PC.x, PC.z, PC.y) ? (hz.burn || 10) : 0); }   // 熔岩灼燒：每秒扣 10   // 多場景：場景動畫、邊緣霧、掉下浮空島回傳送台
 
     // 自動驗收偵測
     if (s.joystickActive && s.mag > 0.3) { CK.tick("mtJoy"); if (Math.abs(s.moveX) > 0.35 && Math.abs(s.moveY) > 0.35) CK.tick("mtDiag"); if (CK.flag.cancelled) CK.tick("mtRecover"); }

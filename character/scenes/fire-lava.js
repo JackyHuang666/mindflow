@@ -218,7 +218,8 @@
 
     return {
       root: root, groundAt: groundAt, obstacles: obstacles,
-      hazardAt: function (x, z, y) { return riftD(x, z) < FW + 0.3 && y < LAVA + 0.4; },   // 熔岩區（之後做灼燒傷害時使用）
+      hazardAt: function (x, z, y) { return riftD(x, z) < FW + 0.3 && y < LAVA + 0.4; },   // 熔岩區：玩家灼燒、怪獸繞開
+      burn: 10,                                                  // 熔岩灼燒：每秒扣 10
       stats: function () { return { basalt: colPos.length, shards: shards.length, embers: NP, lights: padLight ? 2 : 1, landingY: +HC.toFixed(2) }; },
       update: function (dt, t, focus) {
         U.value = t; lavaMat.uniforms.uT.value = t; pMat.uniforms.uT.value = t;

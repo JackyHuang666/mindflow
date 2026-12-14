@@ -261,11 +261,41 @@
   P.stepTo = function (m, x, z, speed, dt, stop) {
     var dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz);
     if (d <= (stop || 0.05)) return d;
-    var s = Math.min(speed * dt, d - (stop || 0));
-    m.x += dx / d * s; m.z += dz / d * s;
+    var s = Math.min(speed * dt, d - (stop || 0)), ux = dx / d, uz = dz / d;
+    var hz = this.o.hazardFor && this.o.hazardFor(m.site);
+    if (hz && !hz(m.x, m.z)) {                                 // 危險地形（熔岩溝）：往前 0.8 m 是熔岩就轉向繞過去，左右都不行就停在岸邊
+      var ok = false, A = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.8, -1.8];
+      for (var i = 0; i < A.length && !ok; i++) {
+        var c = Math.cos(A[i]), sn = Math.sin(A[i]), vx = ux * c - uz * sn, vz = ux * sn + uz * c;
+        if (!hz(m.x + vx * (s + 0.8), m.z + vz * (s + 0.8)) && !hz(m.x + vx * s, m.z + vz * s)) { ux = vx; uz = vz; ok = true; if (i) s *= 0.85; }
+      }
+      if (!ok) return d;
+    }
+    m.x += ux * s; m.z += uz * s;
     if (this.o.pushOut) this.o.pushOut(m);                    // 場上的實體屏障（例如厚土庇護壁）擋路
     var R = (this.o.boundsFor ? this.o.boundsFor(m.site) : this.o.bounds || 13.5) - 0.3, rr = Math.hypot(m.x, m.z); if (rr > R) { m.x *= R / rr; m.z *= R / rr; }   // 場地半徑
     return d;
+  };
+
+  /** 環境傷害（熔岩灼燒）：lab 每幀呼叫，dps＞0＝玩家正站在熔岩裡。踩進去立刻扣一次，之後每秒扣 dps。
+   *  不播受擊動作（持續傷害）；護盾先吸收；生命歸零照常倒地、2 秒後復活。 */
+  P.burn = function (dt, dps) {
+    if (!dps || this.dead) { this.burnT = 0; return; }
+    var THREE = this.THREE, C = this.o.player.controller, vfx = this.o.vfx;
+    if (vfx && Math.random() < dt * 14) vfx.burst({ pos: new THREE.Vector3(C.pos.x, C.pos.y + 0.15, C.pos.z), count: 2, speed: [0.3, 1], life: [0.3, 0.6], size: [0.09, 0.02], color: [0xffd27a, 0xff4a1a], up: 2.2, drag: 1.5, alpha: 1 });   // 腳下火焰
+    this.burnT = (this.burnT || 0) - dt; if (this.burnT > 0) return;
+    this.burnT = 1;
+    var dmg = Math.round(dps), st = this.o.player.status;
+    if (st && st.shield > 0) { var a = Math.min(Math.round(st.shield), dmg); st.shield = Math.max(0, st.shield - a); if (st.shield < 0.5) st.shield = 0; dmg -= a; }
+    this.hp = Math.max(0, this.hp - dmg); this.drawHp(); this.hurtT = 0.7;
+    if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), dmg > 0 ? "🔥-" + dmg : "護盾抵擋", false, "hurt");
+    if (this.hp <= 0) {
+      var pl = this.o.player, c = this.clips.flyBackDeath;
+      if (c && pl.sm && pl.sm.hurt) pl.sm.hurt({ clip: c.name, dur: c.duration, hold: 9, rise: 0.6 });
+      this.dead = 2; this.hits = []; this.burnT = 0;
+      if (this.o.toast) this.o.toast("你被熔岩燒傷倒下了！2 秒後復活");
+      this.list.forEach(function (k) { if (!k.down) { k.aggro = false; k.state = "RETURN"; } });
+    }
   };
 
   P.hurtPlayer = function (m, ex) {                          // ex.stun：暈眩秒數（地晶怪的石頭）
