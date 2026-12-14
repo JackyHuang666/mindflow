@@ -263,14 +263,15 @@
       st.shield = Math.max(0, st.shield - a); if (st.shield < 0.5) st.shield = 0;
       dmg -= a;
     }
+    var armor = !!(st && st.armor);                          // 霸體（不動明王陣）：免疫擊退、吹飛與打斷 → 不播受擊動作、不暈眩、不累計擊飛次數（只扣護盾／生命）
     var now = this.clock;                                    // 遊戲時間（和動作同一個時鐘）
-    this.hits = this.hits.filter(function (t) { return now - t < 10; }); this.hits.push(now);   // 10 秒內被攻擊次數
+    this.hits = this.hits.filter(function (t) { return now - t < 10; }); if (!armor) this.hits.push(now);   // 10 秒內被攻擊次數
     this.hp = Math.max(0, this.hp - dmg); this.drawHp(); this.hurtT = 1;
     if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), dmg > 0 ? "-" + dmg : "護盾抵擋", false, "hurt");
     var down = this.hp <= 0 || (this.hits.length >= 3 && !guarded);
     if (down) this.hits = [];
-    this.react(m, down ? "down" : "hit", this.hp <= 0, ex);
-    if (ex && ex.stun && !down) this.stunFx(ex.stun);
+    if (!armor || this.hp <= 0) this.react(m, down ? "down" : "hit", this.hp <= 0, ex);
+    if (ex && ex.stun && !down && !armor) this.stunFx(ex.stun);
     if (this.hp <= 0) {
       this.dead = 2;                                         // 2 秒後在起點復活
       if (this.o.toast) this.o.toast("你被" + m.name + "擊倒了！2 秒後在起點復活");
