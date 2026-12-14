@@ -75,8 +75,8 @@
       //   骨架分析：跳躍攻擊 4.77 s — 0.64 s 起跳、1.27 s 最高、約 2.1 s 雙拳砸地（44%），之後蹲伏到 3.0 s；
       //            左拳 1.17 s — 左手約 0.33 s 打到最前方（28%）；右拳 2.4 s — 右手約 1.0–1.08 s 橫掃到前方（43%）
       seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.64, area: 1.2, leap: { from: 0.13, to: 0.43, max: 3.5 } },
-            { act: "combo", speed: 1.1, hitAt: 0.28, end: 0.6, fade: 0.3, range: 2.5, arc: 60 },
-            { act: "hook", speed: 1.1, hitAt: 0.43, end: 0.7, fade: 0.15, range: 2.5, arc: 70 }],
+            { act: "combo", speed: 1.1, hitAt: 0.28, end: 0.6, fade: 0.3, range: 2.5, arc: 60, hand: "LeftHand", punch: true },
+            { act: "hook", speed: 1.1, hitAt: 0.43, end: 0.7, fade: 0.15, range: 2.5, arc: 70, hand: "RightHand", punch: true }],
       tex: { map: "guard_color_earth.jpg" },
       gm: [{ k: "seq.0.area", label: "跳躍攻擊範圍（紅圈半徑）", unit: "m", min: 0.3, max: 5, step: 0.1 },
            { k: "seq.0.leap.max", label: "最遠跳躍距離", unit: "m", min: 0.5, max: 8, step: 0.1 },

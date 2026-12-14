@@ -296,6 +296,10 @@
             var lp = ph.leap, k = Math.max(0, Math.min(1, (u - lp.from) / (lp.to - lp.from))), e = k * k * (3 - 2 * k);
             if (u >= lp.from) { m.x = m.aim.sx + (m.aim.lx - m.aim.sx) * e; m.z = m.aim.sz + (m.aim.lz - m.aim.sz) * e; if (self.o.pushOut) self.o.pushOut(m); }   // 空中也被屏障擋住（不能跳進厚土庇護壁）
           } else self.faceTo(m, C.pos, ph.range ? 10 : 5, dt);   // 抓擊：落地後快速轉向玩家
+          if (ph.punch && alive && !m.hitDone) {               // 拳擊：出拳前往前踏步，讓拳頭真的打到玩家身上（玩家在攻擊範圍內才踏）
+            var pdx = C.pos.x - m.x, pdz = C.pos.z - m.z, pd = Math.hypot(pdx, pdz), close = ph.close || 1.05;
+            if (pd > close && pd <= (ph.range || def.reach) + 0.6) self.stepTo(m, C.pos.x - pdx / pd * close, C.pos.z - pdz / pd * close, ph.step || 4, dt);
+          }
           if (ph.fx === "claw" && m.claw) self.clawTrail(m, ph, u >= ph.fx0 && u <= ph.fx1);   // 沿手部軌跡畫爪痕
           if (ph.throw && m.handRock) self.holdRock(m, ph, !m.hitDone && u >= (ph.hold || 0));   // 出手前石頭拿在手上
           if (ph.throw) { if (!m.hitDone && u >= ph.hitAt) { m.hitDone = true; if (alive) self.throwRock(m, ph); } }   // 遠距離：出手瞬間丟出石頭，命中由石頭判定
@@ -303,7 +307,7 @@
             m.hitDone = true;
             var chained = ph.chain && m.phHit;                    // 上一段命中 → 這一段必定命中（樹之巨人：被踢中必定吃到手部攻擊）
             m.phHit = false;
-            if (alive && (chained || self.inHit(m, ph))) { m.phHit = true; self.hurtPlayer(m); if (ph.fx === "claw") self.clawMark(); }
+            if (alive && (chained || self.inHit(m, ph))) { m.phHit = true; self.hurtPlayer(m); if (ph.fx === "claw") self.clawMark(); if (ph.punch) self.punchFx(m, ph); }
             if (ph.area && m.aim) self.impact(m);
           }
           if (u >= (ph.end || 1)) {
@@ -342,6 +346,7 @@
         m._op = op;
       }
       m.mixer.update(dt);
+      if (m.state === "ATTACK" && def.seq[m.ph].punch) self.punchAim(m, def.seq[m.ph]);   // 出拳的手臂對準玩家胸口
       if (m.claw && (m.state !== "ATTACK" || def.seq[m.ph].fx !== "claw")) self.clawTrail(m, null, false);
       if (m.zone) self.updateZone(m, dt);
       if (m.handRock && m.state !== "ATTACK") m.handRock.visible = false;
@@ -628,6 +633,48 @@
     m.aim = { x: ax, z: az, lx: ax, lz: az, sx: m.x, sz: m.z, r: ph.area };   // 跳向紅色範圍的中心
     if (!m.zone) m.zone = this.makeZone();
     m.zone.t = 0; m.zone.on = true; m.zone.x = m.aim.x; m.zone.z = m.aim.z; m.zone.r = ph.area;
+  };
+  /* ---------- 拳擊（水晶守護獸左拳、右拳）----------
+   * 動作本身的拳頭在 1.9 m 高（打在比較矮的角色頭上），所以出拳時把上臂轉向玩家胸口：出拳前 0.18 漸強、打到的瞬間完全對準、之後 0.14 內放開。
+   * 打中時在拳頭碰到的位置：白光閃一下＋同色晶屑與火花噴出＋面向鏡頭的衝擊圈。 */
+  P.chest = function () { var C = this.o.player.controller; return new this.THREE.Vector3(C.pos.x, C.pos.y + (this.o.chestY || 0.72), C.pos.z); };
+  P.punchAim = function (m, ph) {
+    var hand = ph.bone, arm = hand && hand.parent && hand.parent.parent; if (!arm || !arm.parent) return;
+    var u = (ph.start || 0) + m.t / (m.act[ph.act].getClip().duration / ph.speed), h = ph.hitAt;
+    var w = u < h - 0.18 ? 0 : u < h ? (u - h + 0.18) / 0.18 : u < h + 0.06 ? 1 : Math.max(0, 1 - (u - h - 0.06) / 0.14);
+    if (w <= 0 || m.down) return;
+    w = w * w * (3 - 2 * w);
+    var THREE = this.THREE, V = this._pa || (this._pa = { s: new THREE.Vector3(), f: new THREE.Vector3(), q: new THREE.Quaternion(), pq: new THREE.Quaternion(), wq: new THREE.Quaternion() });
+    m.obj.updateMatrixWorld(true);
+    if (m.spine === undefined) { m.spine = null; m.obj.traverse(function (o) { if (!m.spine && o.isBone && /Spine$/.test(o.name)) m.spine = o; }); }
+    if (m.spine) {                                             // 上身往前彎：怪獸比玩家高很多，手臂才搆得到玩家胸口
+      var ch0 = this.chest(); arm.getWorldPosition(V.s);
+      var armLen = V.f.copy(hand.getWorldPosition(V.f)).distanceTo(V.s), need = V.s.distanceTo(ch0) - armLen * 0.92;
+      if (need > 0) {
+        var sp = m.spine, sw = new THREE.Vector3(); sp.getWorldPosition(sw);
+        var ax = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw));   // 怪獸右側方向（繞這個軸往前彎）
+        var lean = Math.min(0.75, need / Math.max(0.5, V.s.distanceTo(sw)));
+        V.q.setFromAxisAngle(ax, lean * w);
+        sp.parent.getWorldQuaternion(V.pq); sp.getWorldQuaternion(V.wq);
+        sp.quaternion.copy(V.q.multiply(V.wq).premultiply(V.pq.invert())); sp.updateMatrixWorld(true);
+      }
+    }
+    arm.getWorldPosition(V.s); hand.getWorldPosition(V.f);
+    var cur = V.f.sub(V.s).normalize(), want = this.chest().sub(V.s).normalize();
+    V.q.setFromUnitVectors(cur, want);
+    arm.parent.getWorldQuaternion(V.pq); arm.getWorldQuaternion(V.wq);
+    var target = V.q.multiply(V.wq).premultiply(V.pq.invert());
+    arm.quaternion.slerp(target, w); arm.updateMatrixWorld(true);
+  };
+  P.punchFx = function (m, ph) {
+    var vfx = this.o.vfx; if (!vfx) return;
+    var THREE = this.THREE, at = new THREE.Vector3(), ch = this.chest(), col = m.def.vein || 0xffffff;
+    if (ph.bone) ph.bone.getWorldPosition(at); else at.copy(ch);
+    if (at.distanceTo(ch) > 0.45) at.lerp(ch, 0.6);           // 拳頭和胸口之間：特效貼在玩家身上
+    vfx.flash({ pos: at, color: 0xffffff, glow: col, r0: 0.12, r1: 0.6, dur: 0.22 });
+    vfx.burst({ pos: at, count: vfx.low ? 10 : 18, speed: [1.6, 4], life: [0.15, 0.4], size: [0.07, 0.015], color: [0xffffff, 0xfff1c0], up: 0.4, drag: 2.5, alpha: 1 });
+    vfx.burst({ pos: at, count: vfx.low ? 6 : 12, speed: [1, 2.6], life: [0.3, 0.6], size: [0.09, 0.03], color: [col, 0xffffff], up: 0.8, drag: 1.6, alpha: 1 });
+    if (vfx.shockwave) vfx.shockwave({ pos: at, color: col, r0: 0.1, r1: 0.9, dur: 0.3, opacity: 0.9, flat: false, faceCam: true });
   };
   /** 玩家是否在這一段的攻擊範圍內：area＝落點圓形範圍；range＋arc＝怪獸前方扇形 */
   P.inHit = function (m, ph) {
