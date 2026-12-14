@@ -96,7 +96,7 @@
       hp: def.hp, down: true, ready: false, state: "LOAD", yaw: Math.PI, t: 0, flash: 0, aggro: false, roared: 0, cd: 0, hitDone: false,
       wx: def.home[0], wz: def.home[1], wait: 1 + Math.random() * 2, fade: 1 };
     m.hit = function (dmg, pos, dir) { self.onHit(m, dmg, pos, dir); };
-    m.reveal = function () { self.reveal(m); };                 // 靈泉聲納波前碰到時呼叫（CharacterSkillSystem.sonarItems）
+    m.reveal = function (dur) { self.reveal(m, dur); };                 // 靈泉聲納波前碰到時呼叫（CharacterSkillSystem.sonarItems）
     m.obstacle = { id: "mon_" + def.id, x: m.x, z: m.z, r: 0 };            // 玩家碰撞（死亡時 r=0）
     if (this.o.obstacles) this.o.obstacles.push(m.obstacle);
     if (def.vein != null) { m.vein = this.makeVein(def); m.vein.guards.push(m); }   // 守護的水晶礦脈（出生點後方，靠場地外側）
@@ -195,10 +195,10 @@
 
   /* ---------- 隱形（def.stealth：{ alpha 隱形時的透明度, reveal 被聲納現形的秒數 }）----------
    * 隱形中：半透明、不在 targets() 裡（技能鎖定不到、打不到），名稱後面加「（隱形）」。仍然會追擊、攻擊玩家。
-   * 水元素「靈泉聲納」的波前碰到它時 reveal()：現形 reveal 秒（可以被攻擊），時間到再隱形。 */
-  P.reveal = function (m) {
+   * 水元素「靈泉聲納」的波前碰到它時 reveal(標記秒數)：現形的時間和聲納標記一樣（目前 8 秒，可以被攻擊），時間到再隱形。 */
+  P.reveal = function (m, dur) {
     var st = m.def.stealth; if (!st || m.down || !m.ready) return;
-    var was = m.hidden; m.hidden = false; m.revealT = st.reveal || 10;
+    var was = m.hidden; m.hidden = false; m.revealT = Math.max(m.revealT || 0, dur || st.reveal || 8);   // 現形秒數＝靈泉聲納的標記時間（技能 sonar.mark）
     if (!was) return;
     var THREE = this.THREE, at = new THREE.Vector3(m.x, m.y + m.h * 0.55, m.z), vfx = this.o.vfx;
     if (vfx) {

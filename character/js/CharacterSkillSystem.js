@@ -628,12 +628,12 @@
     else if (this.state === S.RECOVERY && this.t >= this.recoverEnd()) this.finish();
   };
   /** 聲納要找的目標：敵人、任務目標、陷阱與隱藏物件 */
-  P.sonarItems = function () {
+  P.sonarItems = function (mark) {   // mark：標記秒數（隱身的怪獸現形同樣秒數）
     var self = this, items = [], mons = this.o.monsters ? this.o.monsters() : [], ids = {};
     mons.forEach(function (m, i) {
       var key = "m:" + (m.id || m.name || i); ids[key] = 1;
       items.push({ key: key, type: "enemy", h: m.h || 1.6, pos: function () { return m.ready === false || m.dead || m.down ? null : { x: m.x, y: m.y || 0, z: m.z }; },
-        onHit: function () { if (m.hidden && m.reveal) m.reveal(); } });   // 隱身的怪獸：之後有的話在這裡現形
+        onHit: function () { if (m.reveal) m.reveal(mark); } });   // 隱身的怪獸（例如練習場的能量吸血鬼）：現形時間＝聲納標記時間
     });
     (this.o.targets ? this.o.targets() : []).forEach(function (t, i) {
       if (mons.indexOf(t) >= 0) return;
@@ -650,7 +650,7 @@
   P.castSonar = function () {
     var sk = this.sk, C = this.player.controller, self = this;
     this.sonar.charge(C.pos, false);
-    var n = this.sonar.fire({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, sk.sonar.radius, this.sonarItems(), { mark: sk.sonar.mark });
+    var n = this.sonar.fire({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, sk.sonar.radius, this.sonarItems(sk.sonar.mark), { mark: sk.sonar.mark });
     if (!this.clipName) this.anim(sk.anim.cast, true).then(function (c) { if (self.sk === sk && c) self.clipName = c.name; });   // 點一下：動作還沒開始就放開
     this.cdEnd[sk.id] = now() + sk.cooldown;
     this.say(sk, n ? sk.label + "：標記 " + n + " 個" : "附近 " + sk.sonar.radius + " 公尺內沒有目標", n ? "ok" : "no");
