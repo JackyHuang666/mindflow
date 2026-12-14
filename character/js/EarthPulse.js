@@ -7,7 +7,7 @@
  *
  * 用法：
  *   var ep = new MFChar.EarthPulse({ THREE, scene, vfx, nodes, groundAt, target: function () { return 角色胸口位置; }, onCollect: function (kind, n) {}, low });
- *   ep.fire(center, radius) → { nodes: 震碎數, drops: 吸取數 }
+ *   ep.fire(center, radius) → { nodes: 震碎數, drops: 吸取數 }；o.onPulse(center, radius) → 外部震碎數（例如水晶礦脈，波紋到達時由外部自己處理碎裂）
  *   ep.update(dt)
  */
 (function (w) {
@@ -78,6 +78,7 @@
       if (d.state !== "ground" || Math.hypot(d.x - c.x, d.z - c.z) > R) return;
       d.state = "wait"; d.t = -Math.hypot(d.x - c.x, d.z - c.z) / (R * 1.35) * 0.75; pulled++;
     });
+    if (this.o.onPulse) broke += this.o.onPulse(c, R) || 0;     // 外部的可震碎物（例如練習場的水晶礦脈）
     this.lastR = R; this.lastC = c;
     return { nodes: broke, drops: pulled };
   };

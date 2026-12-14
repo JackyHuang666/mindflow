@@ -78,7 +78,7 @@
     // 水波掃描（type: "scan"，水元素特殊技能 1「潮汐之眼」）：隱藏物件由外部提供（o.hiddenObjects），顯形時呼叫 o.onReveal
     this.scan = NS.WaterScan && this.list.some(function (s) { return s.type === "scan"; }) ? new NS.WaterScan({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, hidden: o.hiddenObjects || [], onReveal: o.onReveal, onUnlock: o.onUnlock }) : null;
     this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low,
-      nodes: o.resourceNodes || [], drops: o.resourceDrops || [], onCollect: o.onCollect, groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null),
+      nodes: o.resourceNodes || [], drops: o.resourceDrops || [], onCollect: o.onCollect, onPulse: o.onPulse, groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null),
       target: function () { var P0 = self0.player.controller.pos; return { x: P0.x, y: P0.y + 0.6, z: P0.z }; } }) : null;
     this.bubble = this.ward && NS.ShieldBubble ? new NS.ShieldBubble({ THREE: THREE, scene: o.scene }) : null;   // 有護盾時圍在角色身上的六邊形晶體護盾
     this.stChip = w.document.createElement("div"); this.stChip.className = "mfc-status"; w.document.body.appendChild(this.stChip);         // ✖ 按鈕、電腦左右鍵（大地藍圖、巨岩搬運共用）

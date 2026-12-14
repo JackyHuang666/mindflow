@@ -692,7 +692,8 @@
       popNum(new THREE.Vector3(mb.pos.x, mb.pos.y + 1.4, mb.pos.z), a > 0 ? "+" + a : "生命已滿", false, "heal");
     },
     hiddenObjects: HIDDEN, onReveal: onReveal, onUnlock: onUnlock,   // 潮汐之眼：顯形中被水元素導師碰到＝解除隱藏               // 潮汐之眼：隱藏物件、顯形時
-    resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,   // 大地脈衝：採集點、散落資源、吸到時
+    resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,
+    onPulse: function (c, R) { return mons ? mons.pulseHit(c, R) : 0; },   // 大地脈衝：守護獸已打倒的水晶礦脈直接碎裂、獲得水晶   // 大地脈衝：採集點、散落資源、吸到時
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
     targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: FIELD - 0.5
