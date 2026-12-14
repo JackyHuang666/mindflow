@@ -477,7 +477,7 @@
   };
 
   /* ---------- 採集水晶 ----------
-   * 守護這座礦脈的守護獸全部被打倒後，靠近礦脈按 E（抓取）：法杖變成敲擊工具，由上往下敲擊水晶 3 下（約 3.5 秒）→ 礦脈裂開、碎掉消失 → 獲得 3～8 顆同色水晶（o.onReward）。
+   * 守護這座礦脈的守護獸全部被打倒後，靠近礦脈按 E（抓取）：法杖換成十字鎬，由上往下敲擊水晶 3 下（約 3.5 秒）→ 礦脈裂開、碎掉消失 → 獲得 3～8 顆同色水晶（o.onReward）。
    * 守護獸重生後礦脈恢復。被打斷（受擊）就失敗。敲擊動作是程式姿勢：在待機動作上把握杖的手臂舉過頭再往前下劈（動作庫沒有由上往下敲的動作）。 */
   var MINE_T0 = 0.15, MINE_CYC = 1.2, MINE_UP = 0.8, MINE_DN = 0.15, MINE_END = 4.1, MINE_STAND = 1.0;
   P.veinNear = function () {
@@ -541,7 +541,7 @@
     var wa = dir(lerp(75, 165, p) * D2R, new THREE.Vector3()).addScaledVector(V.r, -0.12).normalize();
     aim(B.LeftArm, B.LeftForeArm, wa);
     aim(B.LeftForeArm, B.LeftHand, dir(lerp(88, 195, p) * D2R, new THREE.Vector3()).addScaledVector(V.r, -0.18).normalize());
-    if (st) {                                                     // 法杖（敲擊工具）：下劈到底時朝前下方，舉起時往後倒
+    if (st) {                                                     // 十字鎬（法杖節點）：下劈到底時朝前下方，舉起時往後倒
       st.updateMatrixWorld(true); st.getWorldQuaternion(V.o); V.a.set(0, 1, 0).applyQuaternion(V.o);
       rotW(B.LeftHand, new THREE.Quaternion().setFromUnitVectors(V.a, dir(lerp(112, 250, p) * D2R, new THREE.Vector3()).addScaledVector(V.r, -0.1).normalize()));
     }
@@ -570,28 +570,41 @@
     this.applyMinePose(k.t);
     if (k.t >= MINE_END - 0.05) { this.tool(false); this.mining = null; }
   };
-  /** 敲擊工具（礦鎬頭）在世界座標的位置 */
+  /** 十字鎬鎬頭在世界座標的位置 */
   P.tipPos = function () {
     var p = this._pick; if (!p || !p.parent) return null;
     p.updateMatrixWorld(true); return p.getWorldPosition(new this.THREE.Vector3());
   };
-  /** 法杖 ↔ 敲擊工具：隱藏杖頭（金球、水晶），換上礦鎬頭 */
+  /** 法杖 ↔ 十字鎬：整支法杖隱藏，換成十字鎬（掛在法杖節點上，跟著手） */
   P.tool = function (on) {
     var THREE = this.THREE, rig = this.o.player.rig, st = rig && rig.props && rig.props.staff; if (!st) return;
-    if (!this._pick) {
-      var g = new THREE.Group(), metal = new THREE.MeshStandardMaterial({ color: 0x8d949c, roughness: 0.4, metalness: 0.7 });
-      var bar = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.022, 0.022), metal); g.add(bar);
-      [-1, 1].forEach(function (sd) { var tip = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.05, 6), metal); tip.rotation.z = -sd * Math.PI / 2; tip.position.x = sd * 0.088; g.add(tip); });
-      g.position.y = 0.215; g.name = "Prop_pick"; this._pick = g;
+    if (!this._tool) {                                         // 十字鎬：木柄＋兩端尖、微微下彎的鐵鎬頭（大小對齊法杖：握把在 0 附近）
+      var t = new THREE.Group(); t.name = "Prop_pickaxe";
+      var wood = new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.8 }), dark = new THREE.MeshStandardMaterial({ color: 0x5b3a20, roughness: 0.9 });
+      var iron = new THREE.MeshStandardMaterial({ color: 0x6f757c, roughness: 0.45, metalness: 0.75 }), edge = new THREE.MeshStandardMaterial({ color: 0xc9d0d6, roughness: 0.25, metalness: 0.9 });
+      var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0085, 0.38, 10), wood); handle.position.y = 0.07; t.add(handle);
+      for (var k = 0; k < 6; k++) { var r = new THREE.Mesh(new THREE.TorusGeometry(0.0098, 0.0022, 6, 12), dark); r.rotation.x = Math.PI / 2; r.position.y = -0.02 + k * 0.012; t.add(r); }   // 握把纏繩
+      var knob = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.011, 0.014, 10), dark); knob.position.y = -0.118; t.add(knob);
+      var g = new THREE.Group(); g.position.y = 0.252; g.scale.setScalar(1.3); g.name = "Prop_pick"; t.add(g);
+      var eye = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.034, 0.028), iron); g.add(eye);                       // 套在柄上的鐵套
+      var wedge = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.008, 8), wood); wedge.position.y = 0.021; g.add(wedge);
+      [-1, 1].forEach(function (sd) {                          // 兩支鎬尖：根部粗、往外變尖，並微微往下彎
+        var seg = [[0.018, 0.016, 0.06, 0.0, 0.006], [0.072, 0.011, 0.055, -0.009, 0.0035], [0.118, 0.006, 0.045, -0.024, 0.001]];
+        seg.forEach(function (q, i) {
+          var m = new THREE.Mesh(new THREE.CylinderGeometry(q[4], q[1], q[2], 6), i === 2 ? edge : iron);
+          m.rotation.z = -sd * (Math.PI / 2 + 0.18 * i); m.position.set(sd * q[0] + sd * q[2] / 2 - sd * 0.006, q[3], 0); g.add(m);
+        });
+      });
+      this._tool = t; this._pick = g;
     }
     if (on) {
-      st.userData.mineHidden = st.children.filter(function (c) { return c.position.y > 0.2 && c.visible; });
+      st.userData.mineHidden = st.children.filter(function (c) { return c.visible; });   // 整支法杖收起來，換成十字鎬
       st.userData.mineHidden.forEach(function (c) { c.visible = false; });
-      st.add(this._pick); st.userData.mineUp = st.userData.upright; st.userData.upright = 0;   // 法杖跟著手轉（平常會自動保持直立）
+      st.add(this._tool); st.userData.mineUp = st.userData.upright; st.userData.upright = 0;   // 十字鎬跟著手轉（法杖平常會自動保持直立）
     } else {
       if (st.userData.mineUp != null) { st.userData.upright = st.userData.mineUp; st.userData.mineUp = null; }
       (st.userData.mineHidden || []).forEach(function (c) { c.visible = true; }); st.userData.mineHidden = null;
-      if (this._pick.parent) this._pick.parent.remove(this._pick);
+      if (this._tool.parent) this._tool.parent.remove(this._tool);
     }
   };
   /** 走近可以採集的礦脈時提示一次 */
