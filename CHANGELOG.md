@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-15
+### 火元素導師（男）換新圖：法杖改成尖瓣金冠＋紅色多面水晶
+- **修改內容**：
+  - 我的穿搭四視圖 `wardrobe/img/fire_m.webp` 換成使用者提供的新圖（去白底、四格各 410×575、人物高 530、置中貼底，與舊圖相同排版）。
+  - 縮圖集 `thumbs_m.webp` 第 98～103 格（火元素：全身、臉、斗篷、法杖、魔法書、長靴）用新圖重新裁切。
+  - 3D 法杖：`Props.makeStaff` 新增 `shape: "flame"`：金色杯形托＋兩道金環，6 片尖瓣金冠微微往外張，托著拉長的紅色六角水晶（不再有金球和四角星框）。
+  - `models.js` 的 `fire-boy` 從 `extra: "star"` 改成 `shape: "flame"`；`fire-girl` 維持星形框（等使用者確認女生版）。
+- **影響功能**：只有火元素導師（男）的我的穿搭圖、縮圖、3D 法杖外觀。貼圖（斗篷花紋）沒變；其他導師法杖不受影響（`shape` 不是 flame 時程式照舊）。
+- **修改檔案**：
+  - `wardrobe/img/fire_m.webp`、`wardrobe/img/thumbs_m.webp`
+  - `wardrobe/wardrobe.js`（VER 17，圖片快取）、`index.html`（wardrobe.js?v=17）
+  - `character/js/Props.js`（v=32）、`character/models/models.js`（v=51）
+  - `world/index.html`、`character/lab.html`、`character/cloak-test.html`（引用版本）
+- **測試結果**：
+  - 新四視圖在深色、白色底上檢查去背乾淨；縮圖 6 格逐格比對舊版位置。
+  - 無頭瀏覽器（本機 three r128）分別畫出 fire-boy 新法杖與 fire-girl 舊法杖，沒有 JS 錯誤；cloak-test 載入火（男）正常。
+
+---
+
 ## 2026-12-14
 ### 熔岩裂谷：怪獸追擊時避開熔岩溝；熔岩對玩家每秒灼燒 10
 - **修改內容**：

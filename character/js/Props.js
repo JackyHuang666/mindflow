@@ -16,7 +16,7 @@
 
   /** 法杖：原點在握把（手掌）位置，往上 +Y。總長約 0.9（角色身高 1） */
   /* 元素造型（opts.style）：metal 金屬色、crystal/glow 水晶色、shape: "hex"（六角水晶）｜"drop"（水滴）、
-     extra: "wings"（風：翅膀）｜"star"（火：星形框）、book 書背色、cover 封面圖 */
+     shape: "flame"（火新版：尖瓣金冠＋多面紅晶）、extra: "wings"（風：翅膀）｜"star"（火舊版：星形框）、book 書背色、cover 封面圖 */
   function makeStaff(THREE, S) {
     S = S || {};
     var g = new THREE.Group(); g.name = "Prop_staff";
@@ -39,9 +39,25 @@
       var band = new THREE.Mesh(new THREE.TorusGeometry(0.0128, 0.002, 6, 16), gold); band.rotation.x = Math.PI / 2; band.position.y = y; g.add(band);
     });
     // 金球
-    var ball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 12), gold); ball.position.y = top + 0.015; g.add(ball);
+    if (S.shape !== "flame") { var ball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 12), gold); ball.position.y = top + 0.015; g.add(ball); }
     var cm = new THREE.MeshStandardMaterial({ color: lin(THREE, S.crystal || 0x1f9e55), emissive: lin(THREE, S.glow || 0x23d06a), emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 });
-    if (S.shape === "drop") {
+    if (S.shape === "flame") {
+      // 火（2026-12-15 新版）：金色杯形托＋兩道金環，6 片尖瓣金冠向上張開，托著一顆拉長的紅色多面水晶，
+      var cupF = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.011, 0.032, 12), gold); cupF.position.y = top + 0.012; g.add(cupF);
+      [top - 0.008, top + 0.03].forEach(function (y, i) {
+        var rg = new THREE.Mesh(new THREE.TorusGeometry(i ? 0.024 : 0.013, 0.0032, 6, 16), gold); rg.rotation.x = Math.PI / 2; rg.position.y = y; g.add(rg);
+      });
+      var pet = new THREE.Shape(); pet.moveTo(-0.01, 0); pet.quadraticCurveTo(-0.014, 0.035, 0, 0.062); pet.quadraticCurveTo(0.014, 0.035, 0.01, 0); pet.lineTo(-0.01, 0);
+      var petG = new THREE.ExtrudeGeometry(pet, { depth: 0.003, bevelEnabled: false });
+      for (var c = 0; c < 6; c++) {
+        var a = c / 6 * Math.PI * 2, pv = new THREE.Group();
+        pv.position.set(Math.sin(a) * 0.022, top + 0.028, Math.cos(a) * 0.022); pv.rotation.y = a;
+        var pm = new THREE.Mesh(petG, gold); pm.rotation.x = 0.2; pv.add(pm); g.add(pv);   // 尖瓣往外張開
+      }
+      var bodyF = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.017, 0.075, 6), cm); bodyF.position.y = top + 0.085;
+      var tipF = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.075, 6), cm); tipF.position.y = top + 0.16;
+      g.add(bodyF, tipF);
+    } else if (S.shape === "drop") {
       // 水滴水晶：下圓上尖，底下一圈金屬托
       var dp = [], m = 16;
       for (var d = 0; d <= m; d++) { var tt = d / m, r = tt < 0.45 ? Math.sin(tt / 0.45 * Math.PI / 2) * 0.03 : 0.03 * Math.pow(1 - (tt - 0.45) / 0.55, 1.4); dp.push(new THREE.Vector2(Math.max(r, 0.0005), tt * 0.12)); }
