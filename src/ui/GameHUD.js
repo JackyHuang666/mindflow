@@ -61,11 +61,15 @@
     bar.appendChild(who); bar.appendChild(skills); bar.appendChild(aux); bar.appendChild(camBtn); bar.appendChild(jumpBtn);
     root.appendChild(bar);
     function press(key) { input.exec({ type: "skill", key: key }, root.dataset.layout === "mobile" ? "touch" : "click"); }
+    var held = null;   // 正按著的技能鈕：放開時不論滑鼠／手指在哪裡都要送「放開」（例如按住巨岩搬運、移到石頭上才放開）
     bar.addEventListener("pointerdown", function (e) {
-      var b = e.target.closest(".mfs-sk"); if (!b) return; e.preventDefault(); b.classList.add("mfs-down"); press(b.dataset.key);
+      var b = e.target.closest(".mfs-sk"); if (!b) return; e.preventDefault();
+      if (held) releaseHeld();
+      b.classList.add("mfs-down"); held = { key: b.dataset.key, id: e.pointerId }; press(b.dataset.key);
     });
-    bar.addEventListener("pointerup", function (e) { var b = e.target.closest(".mfs-sk"); if (b) { b.classList.remove("mfs-down"); if (o.onRelease) o.onRelease(b.dataset.key); } });   // 放開（蓄力技能用）
-    bar.addEventListener("pointerleave", function () { Object.keys(btns).forEach(function (k) { btns[k].classList.remove("mfs-down"); }); }, true);
+    function releaseHeld() { var h = held; held = null; if (!h) return; btns[h.key].classList.remove("mfs-down"); if (o.onRelease) o.onRelease(h.key); }
+    function onUpAny(e) { if (held && (e.pointerId === held.id || e.type === "blur")) releaseHeld(); }
+    w.addEventListener("pointerup", onUpAny, true); w.addEventListener("pointercancel", onUpAny, true); w.addEventListener("blur", onUpAny);
 
     /* ---------- 手機：左下搖桿 ---------- */
     var joy = el("div", "mfs-auto mfs-joy", "<i></i>"), knob = joy.firstChild, jid = null, jc = null;

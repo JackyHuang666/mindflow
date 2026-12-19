@@ -9,7 +9,8 @@
  *     F → 技能欄 8（KeyR）  G → 技能欄 2 抓取／進入（KeyE）  Space → 跳躍
  *     Y 鏡頭鎖定（跟在角色背後）  S 下一本技能書  C 導師檢視  H 純淨模式  Esc 返回探索
  *     方向鍵、Shift 衝刺、數字鍵照舊；WASD 不再移動（W／A／D 是技能）
- *   右鍵點地面＝走過去（拖曳仍是轉鏡頭；大地藍圖、巨岩搬運進行中右鍵照舊＝取消／放下）
+ *   右鍵點地面＝走過去（拖曳仍是轉鏡頭；大地藍圖、巨岩搬運進行中右鍵＝取消／放下）
+ *   技能選擇／瞄準中：畫面下方出現「✖ 取消技能」，Esc 也能取消（不會關閉練習場）
  *   技能名稱、冷卻、能不能用：每 0.1 秒從遊戲的技能按鈕同步（和舊的下方技能列同一個來源）
  * ========================================================================== */
 (function (w) {
@@ -69,7 +70,9 @@
         case "KeyC": return { type: "mentor" };
         case "KeyH": return { type: "zen" };
         case "KeyB": return { type: "aux", key: "B" };
-        case "Escape": return store.get().ui !== U.UI_STATE.EXPLORE ? { type: "back" } : null;   // 探索中按 Esc：照舊關閉練習場
+        case "Escape":
+          if (skillActive()) return { type: "cancelSkill" };                              // 技能選擇／瞄準中：Esc＝取消技能
+          return store.get().ui !== U.UI_STATE.EXPLORE ? { type: "back" } : null;   // 探索中按 Esc：照舊關閉練習場
       }
       return null;
     }
@@ -96,6 +99,7 @@
         NS.SkillBook.set(n); toast("📖 第 " + n + " 本：" + (names[n - 1] || ""));
       }
       else if (c.type === "aux") toast("🌳 練習場沒有世界樹");
+      else if (c.type === "cancelSkill") cancelSkill();
     }
     function toast(t) { var el = d.getElementById("toast"); if (!el) return; el.textContent = t; el.classList.add("on"); w.clearTimeout(toast.t); toast.t = w.setTimeout(function () { el.classList.remove("on"); }, 1800); }
 
@@ -131,6 +135,14 @@
       g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + Math.sin(fy) * 10, p[1] + Math.cos(fy) * 10); g.stroke();
     });
 
+    /* ---------- 取消技能：✖ 按鈕、Esc、右鍵（巨岩搬運選擇中、大地藍圖、舉著物體） ---------- */
+    function skillActive() { return !!(sks && ((sks.lSel && sks.state === "CHARGING") || (sks.lMode && sks.lMode()) || (sks.tMode && sks.tMode()))); }
+    function cancelSkill() { if (!skillActive()) return; sks.cancel(sks.lMode && sks.lMode() ? "放下了" : "已取消"); downs = {}; }
+    var cx = d.createElement("button"); cx.type = "button"; cx.className = "mfs-skcancel"; cx.hidden = true; cx.innerHTML = "✖ 取消技能<small>Esc／右鍵</small>";
+    cx.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); cancelSkill(); });
+    d.body.appendChild(cx);
+    w.setInterval(function () { cx.hidden = !(active() && skillActive()); }, 100);
+
     /* ---------- 右鍵點地面移動 ---------- */
     var rdown = null, ray = THREE ? new THREE.Raycaster() : null, ndc = THREE ? new THREE.Vector2() : null;
     function busySkill() { return !!(sks && ((sks.tMode && sks.tMode()) || (sks.lMode && sks.lMode()) || (sks.state && sks.state !== "IDLE"))); }
@@ -142,7 +154,11 @@
       return ray.ray.intersectPlane(pl, hit) ? { x: hit.x, z: hit.z } : null;
     }
     if (canvas) {
-      canvas.addEventListener("pointerdown", function (e) { if (e.button === 2 && e.pointerType === "mouse") rdown = { x: e.clientX, y: e.clientY }; }, true);
+      canvas.addEventListener("pointerdown", function (e) {
+        if (e.button !== 2 || e.pointerType !== "mouse" || !active()) return;
+        if (sks && sks.lSel && sks.state === "CHARGING") { e.preventDefault(); e.stopPropagation(); cancelSkill(); return; }   // 巨岩搬運選擇中：右鍵＝取消（舉著時由技能系統自己處理＝放下）
+        rdown = { x: e.clientX, y: e.clientY };
+      }, true);
       w.addEventListener("pointerup", function (e) {
         if (e.button !== 2 || !rdown) return; var st = rdown; rdown = null;
         if (!active() || busySkill() || !U.STATE_CONFIG[store.get().ui].rightClickMove || Math.hypot(e.clientX - st.x, e.clientY - st.y) > 6) return;   // 拖曳＝轉鏡頭

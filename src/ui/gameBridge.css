@@ -16,3 +16,10 @@ html.mfs-zen .hud-top, html.mfs-zen .mfc-topbook { display: none !important; }
 .mfs-moveto[hidden] { display: none; }
 .mfs-moveto::before { content: ""; position: absolute; left: -12px; top: -6px; width: 24px; height: 12px; border-radius: 50%; border: 2px solid #7dffb2; box-shadow: 0 0 8px #7dffb2; animation: mfs-mv 0.9s ease-out infinite; }
 @keyframes mfs-mv { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.4); opacity: .2; } }
+
+/* 取消技能（巨岩搬運選擇中、舉著物體、大地藍圖）：技能列上方 */
+.mfs-skcancel { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 29; display: flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,140,120,.7); background: rgba(70,24,20,.85); color: #fff; font: 700 13px/1 system-ui, sans-serif; cursor: pointer; }
+.mfs-skcancel small { font-weight: 500; font-size: 11px; opacity: .75; }
+.mfs-skcancel:hover { background: rgba(110,34,28,.92); }
+.mfs-skcancel[hidden] { display: none; }
