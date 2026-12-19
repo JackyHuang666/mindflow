@@ -148,7 +148,8 @@
       self.begin(sk);
     };
     this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code && self.avail(s); })[0];
-      if (sk && self.sk === sk && (sk.type === "scan" || sk.type === "sonar") && self.state === S.CHARGING) { self.release(); return; }   // 放開按鍵＝施放   // 潮汐之眼：放開按鍵＝朝滑鼠方向施放 if (sk && self.sk === sk && sk.type === "lift" && self.lSel && self.state === S.CHARGING) { self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return; }   // 鍵盤（沒有用滑鼠指向）：放開按鍵＝舉起選中的物體
+      if (sk && self.sk === sk && (sk.type === "scan" || sk.type === "sonar") && self.state === S.CHARGING) { self.release(); return; }   // 潮汐之眼、靈泉聲納：放開按鍵＝施放
+      if (sk && self.sk === sk && sk.type === "lift" && self.lSel && self.state === S.CHARGING) { self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return; }   // 巨岩搬運：放開按鍵＝舉起選中的物體
       if (sk && self.sk === sk && sk.type !== "terrain" && sk.type !== "lift") self.release(); };
     w.addEventListener("keydown", this.keyDown); w.addEventListener("keyup", this.keyUp);
     // 電腦：蓄力時用滑鼠指向目標（游標靠近哪個目標就鎖定哪個；指著地面就打向游標下的地點）
