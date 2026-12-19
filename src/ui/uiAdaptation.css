@@ -3,7 +3,7 @@
  *   data-layout="mobile" ：觸控橫式（參考激鬥峽谷），不用毛玻璃改高不透明底色、套用安全邊距 */
 
 /* 安全邊距：避開瀏海、圓角、系統手勢區（需要 <meta viewport ... viewport-fit=cover>） */
-.mfs-root {
+.mfs-root { --k: 1;
   --st: max(env(safe-area-inset-top, 0px), 8px);
   --sb: max(env(safe-area-inset-bottom, 0px), 10px);
   --sl: max(env(safe-area-inset-left, 0px), 16px);
@@ -31,53 +31,57 @@
 .mfs-root[data-layout="mobile"] .mfs-tip,
 .mfs-root[data-layout="mobile"] .mfs-zenback b { display: none; }
 
+/* 手機版整體縮放：--k 越小，按鈕越小、越貼近四周（48 px 熱區的按鈕維持 48 px） */
+.mfs-root[data-layout="mobile"] { --k: .88; }
+.mfs-root[data-layout="mobile"] .mfs-joy i { width: calc(56px * var(--k)); height: calc(56px * var(--k)); margin: calc(-28px * var(--k)) 0 0 calc(-28px * var(--k)); }
+
 /* 技能列拆開，各元件改成絕對定位 */
 .mfs-root[data-layout="mobile"] .mfs-bar,
 .mfs-root[data-layout="mobile"] .mfs-skills,
 .mfs-root[data-layout="mobile"] .mfs-aux { display: contents; }
 
 /* 左上：小地圖（避開右手技能區）＋頭像與能量條 */
-.mfs-root[data-layout="mobile"] .mfs-mm { left: var(--sl); top: var(--st); right: auto; bottom: auto; width: 120px; height: 120px; }
-.mfs-root[data-layout="mobile"] .mfs-area { bottom: -18px; font-size: 11px; }
-.mfs-root[data-layout="mobile"] .mfs-who { position: absolute; top: var(--st); left: calc(var(--sl) + 132px); display: flex; align-items: center; gap: 8px; }
+.mfs-root[data-layout="mobile"] .mfs-mm { left: var(--sl); top: var(--st); right: auto; bottom: auto; width: calc(120px * var(--k)); height: calc(120px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-area { bottom: -18px; font-size: calc(11px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-who { position: absolute; top: var(--st); left: calc(var(--sl) + calc(132px * var(--k))); display: flex; align-items: center; gap: calc(8px * var(--k)); }
 .mfs-root[data-layout="mobile"] .mfs-av { width: 48px; height: 48px; }
-.mfs-root[data-layout="mobile"] .mfs-av span { font-size: 20px; }
-.mfs-root[data-layout="mobile"] .mfs-en { width: 110px; }
+.mfs-root[data-layout="mobile"] .mfs-av span { font-size: calc(20px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-en { width: calc(110px * var(--k)); }
 
 /* 右上：系統圖示（熱區 48×48） */
-.mfs-root[data-layout="mobile"] .mfs-sys { top: var(--st); right: var(--sr); gap: 4px; }
-.mfs-root[data-layout="mobile"] .mfs-sysbtn { width: 48px; height: 48px; font-size: 18px; }
-.mfs-root[data-layout="mobile"] .mfs-zenback { top: var(--st); right: var(--sr); min-width: 48px; min-height: 48px; font-size: 18px; }
+.mfs-root[data-layout="mobile"] .mfs-sys { top: var(--st); right: var(--sr); gap: calc(4px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-sysbtn { width: 48px; height: 48px; font-size: calc(18px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-zenback { top: var(--st); right: var(--sr); min-width: 48px; min-height: 48px; font-size: calc(18px * var(--k)); }
 
 /* 左下：半透明虛擬搖桿（touch-action:none 已在 GameHUD.css） */
-.mfs-root[data-layout="mobile"] .mfs-joy { left: calc(var(--sl) + 18px); bottom: calc(var(--sb) + 16px); width: 132px; height: 132px; opacity: .85; }
+.mfs-root[data-layout="mobile"] .mfs-joy { left: calc(var(--sl) + calc(18px * var(--k))); bottom: calc(var(--sb) + calc(16px * var(--k))); width: calc(132px * var(--k)); height: calc(132px * var(--k)); opacity: .85; }
 
 /* 右下：拇指弧形。圓心＝右下大鈕中心（--cx, --cy），A 大鈕 76；Q W E R 半徑 110（0°／33°／66°／99°）、按鈕 56；D F 半徑 180（18°／60°）、G（≈185, −10）、按鈕 48；按鈕之間至少留 6px */
-.mfs-root[data-layout="mobile"] { --cx: calc(var(--sr) + 52px); --cy: calc(var(--sb) + 52px); }
-.mfs-root[data-layout="mobile"] .mfs-sk { position: absolute; width: 56px; height: 56px; border-radius: 50%; }
-.mfs-root[data-layout="mobile"] .mfs-ic { line-height: 52px; font-size: 26px; }
+.mfs-root[data-layout="mobile"] { --cx: calc(var(--sr) + calc(52px * var(--k))); --cy: calc(var(--sb) + calc(52px * var(--k))); }
+.mfs-root[data-layout="mobile"] .mfs-sk { position: absolute; width: calc(56px * var(--k)); height: calc(56px * var(--k)); border-radius: 50%; }
+.mfs-root[data-layout="mobile"] .mfs-ic { line-height: calc(52px * var(--k)); font-size: calc(26px * var(--k)); }
 .mfs-root[data-layout="mobile"] .mfs-cd { border-radius: 50%; }
-.mfs-root[data-layout="mobile"] .mfs-cdn { font-size: 20px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="Q"] { right: calc(var(--cx) + 82px); bottom: calc(var(--cy) - 28px); }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="W"] { right: calc(var(--cx) + 64px); bottom: calc(var(--cy) + 32px); }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="E"] { right: calc(var(--cx) + 17px); bottom: calc(var(--cy) + 72px); }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="R"] { right: calc(var(--cx) - 45px); bottom: calc(var(--cy) + 81px); }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] { right: calc(var(--cx) + 147px); bottom: calc(var(--cy) + 32px); width: 48px; height: 48px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] { right: calc(var(--cx) + 66px); bottom: calc(var(--cy) + 132px); width: 48px; height: 48px; }
+.mfs-root[data-layout="mobile"] .mfs-cdn { font-size: calc(20px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="Q"] { right: calc(var(--cx) + calc(82px * var(--k))); bottom: calc(var(--cy) - calc(28px * var(--k))); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="W"] { right: calc(var(--cx) + calc(64px * var(--k))); bottom: calc(var(--cy) + calc(32px * var(--k))); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="E"] { right: calc(var(--cx) + calc(17px * var(--k))); bottom: calc(var(--cy) + calc(72px * var(--k))); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="R"] { right: calc(var(--cx) - calc(45px * var(--k))); bottom: calc(var(--cy) + calc(81px * var(--k))); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] { right: calc(var(--cx) + calc(147px * var(--k))); bottom: calc(var(--cy) + calc(32px * var(--k))); width: 48px; height: 48px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] { right: calc(var(--cx) + calc(66px * var(--k))); bottom: calc(var(--cy) + calc(132px * var(--k))); width: 48px; height: 48px; }
 .mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] .mfs-ic,
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] .mfs-ic { font-size: 20px; line-height: 44px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] .mfs-ic { font-size: calc(20px * var(--k)); line-height: calc(44px * var(--k)); }
 /* 角落大鈕：A＝技能欄 1（能量球，像激鬥峽谷的普攻鈕）；G＝技能欄 2（抓取／進入）在 Q 左下；鏡頭置中小鈕在 R 上方 */
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="A"] { right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 14px); width: 76px; height: 76px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="A"] .mfs-ic { font-size: 34px; line-height: 72px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="G"] { right: calc(var(--cx) + 161px); bottom: calc(var(--cy) - 34px); width: 48px; height: 48px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="G"] .mfs-ic { font-size: 20px; line-height: 44px; }
-.mfs-root[data-layout="mobile"] .mfs-cam { display: grid; place-items: center; position: absolute; right: calc(var(--cx) - 52px); bottom: calc(var(--cy) + 154px);
-  width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(214,190,120,.6); background: rgba(14,22,38,.86); font-size: 20px; touch-action: none; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="A"] { right: calc(var(--sr) + calc(14px * var(--k))); bottom: calc(var(--sb) + calc(14px * var(--k))); width: calc(76px * var(--k)); height: calc(76px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="A"] .mfs-ic { font-size: calc(34px * var(--k)); line-height: calc(72px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="G"] { right: calc(var(--cx) + calc(161px * var(--k))); bottom: calc(var(--cy) - calc(34px * var(--k))); width: 48px; height: 48px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="G"] .mfs-ic { font-size: calc(20px * var(--k)); line-height: calc(44px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-cam { display: grid; place-items: center; position: absolute; right: calc(var(--cx) - calc(52px * var(--k))); bottom: calc(var(--cy) + calc(154px * var(--k)));
+  width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(214,190,120,.6); background: rgba(14,22,38,.86); font-size: calc(20px * var(--k)); touch-action: none; }
 .mfs-root[data-layout="mobile"] .mfs-sk { touch-action: none; }
 
 /* 導師檢視面板：放在小地圖右邊，不蓋住右手技能 */
-.mfs-root[data-layout="mobile"] .mfs-mentor { left: calc(var(--sl) + 132px); top: calc(var(--st) + 56px); transform: none;
-  width: min(330px, 46vw); max-height: calc(100% - var(--st) - var(--sb) - 72px); }
+.mfs-root[data-layout="mobile"] .mfs-mentor { left: calc(var(--sl) + calc(132px * var(--k))); top: calc(var(--st) + calc(56px * var(--k))); transform: none;
+  width: min(calc(330px * var(--k)), 46vw); max-height: calc(100% - var(--st) - var(--sb) - calc(72px * var(--k))); }
 .mfs-root[data-layout="mobile"] .mfs-mlist button { width: 48px; height: 48px; }
 
 /* 觸控直式：提示橫放 */

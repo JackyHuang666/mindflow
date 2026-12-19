@@ -7,6 +7,12 @@
 
 ## 2026-12-19
 
+### UI 殼層：手機版操作畫面整體縮小、往四周靠
+- **修改內容**：手機橫式加縮放係數 `--k: .88`（`uiAdaptation.css`），手機規則裡的尺寸、間距、位置都乘上 `--k`：Q W E R 56→49 px、角落大鈕 76→67 px、搖桿 132→116 px、小地圖 120→106 px，技能弧形與各區塊往四周靠；48 px 熱區的按鈕（D F G、系統圖示、聊天鈕擴大後）維持 48 px；安全邊距與輸入框 16 px 字不變。電腦版不受影響（`--k: 1`）。
+- **影響功能**：只影響 `src/ui/` 展示頁的手機版。
+- **修改檔案**：`src/ui/uiAdaptation.css`、`multiplayerHUD.css`、`hud-demo.html`（`?v=` 更新）。
+- **測試結果**：headless Chrome 844×390、667×375：按鈕互不重疊、最小 48 px；電腦版小地圖尺寸不變；無 JS 錯誤。
+
 ### UI 殼層：聊天框 ChatBox（照 ChatBox.tsx 規格）
 - **修改內容**：新增 `src/ui/ChatBox.js`（原生 JS，圖示為自繪 SVG）：單機或非 EXPLORE 時完全隱藏；新訊息浮現 5 秒後淡出、最多顯示 5 則（未展開時無底色只靠文字陰影）；電腦 Enter 展開並聚焦、Enter 送出、Esc 收合；手機收合時只有一顆 44 px 圖示鈕（小地圖下方，熱區 48 px），展開後在小地圖右側；展開時 `onFocusChange(true)` → `store.typing`，`useLoLInput.js` 打字時暫停 QWER／Space／H 等快捷鍵；電腦毛玻璃、觸控高不透明度底色。取代 `multiplayerHUD.js` 原本的聊天（移除手機快捷短句與獨立聊天鈕）；導師檢視不再顯示聊天。
 - **影響功能**：只影響 `src/ui/` 展示頁。

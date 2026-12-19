@@ -72,20 +72,20 @@
 
 /* ---------- 觸控橫式 ---------- */
 /* 夥伴列：小地圖右側橫排（頭像 40 px，點擊熱區擴到 48 px） */
-.mfs-root[data-layout="mobile"] .mfs-party { left: calc(var(--sl) + 132px); top: calc(var(--st) + 58px); flex-direction: row; align-items: center; gap: 10px; }
-.mfs-root[data-layout="mobile"] .mfs-pb { width: 40px; height: 40px; }
+.mfs-root[data-layout="mobile"] .mfs-party { left: calc(var(--sl) + calc(132px * var(--k))); top: calc(var(--st) + calc(58px * var(--k))); flex-direction: row; align-items: center; gap: calc(10px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-pb { width: calc(40px * var(--k)); height: calc(40px * var(--k)); }
 .mfs-root[data-layout="mobile"] .mfs-pb::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
 .mfs-root[data-layout="mobile"] .mfs-pb:hover { transform: none; }
 .mfs-root[data-layout="mobile"] .mfs-pbname { display: none; }
-.mfs-root[data-layout="mobile"] .mfs-pbmore { width: 36px; height: 36px; }
+.mfs-root[data-layout="mobile"] .mfs-pbmore { width: calc(36px * var(--k)); height: calc(36px * var(--k)); }
 .mfs-root[data-layout="mobile"] .mfs-mentor { z-index: 3; }
 /* 聊天：手機收合時只有一顆圖示鈕（小地圖下方，不擋左下搖桿）；展開時在小地圖右側 */
-.mfs-root[data-layout="mobile"] .mfs-cb { left: var(--sl); top: calc(var(--st) + 142px); bottom: auto; width: auto; }
+.mfs-root[data-layout="mobile"] .mfs-cb { left: var(--sl); top: calc(var(--st) + calc(142px * var(--k))); bottom: auto; width: auto; }
 .mfs-root[data-layout="mobile"] .mfs-cb:not(.mfs-cb-open) .mfs-cbpanel { display: none; }
-.mfs-root[data-layout="mobile"] .mfs-cb:not(.mfs-cb-open) .mfs-cbbtn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; position: relative;
+.mfs-root[data-layout="mobile"] .mfs-cb:not(.mfs-cb-open) .mfs-cbbtn { display: flex; align-items: center; justify-content: center; width: calc(44px * var(--k)); height: calc(44px * var(--k)); border-radius: 50%; position: relative;
   border: 0; background: rgba(2,6,23,.75); color: #f1f5f9; box-shadow: 0 0 0 1px rgba(255,255,255,.15); }
 .mfs-root[data-layout="mobile"] .mfs-cbbtn::before { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
 .mfs-root[data-layout="mobile"] .mfs-cbbtn:active { transform: scale(.95); }
-.mfs-root[data-layout="mobile"] .mfs-cb-open { left: calc(var(--sl) + 132px); top: calc(var(--st) + 56px); width: 288px; z-index: 4; }
+.mfs-root[data-layout="mobile"] .mfs-cb-open { left: calc(var(--sl) + calc(132px * var(--k))); top: calc(var(--st) + calc(56px * var(--k))); width: calc(288px * var(--k)); z-index: 4; }
 .mfs-root[data-layout="mobile"] .mfs-cbform input { font-size: 16px; }   /* 16px：iOS 點輸入框不會自動放大 */
-.mfs-root[data-layout="mobile"] .mfs-cbform button { width: 40px; height: 40px; }
+.mfs-root[data-layout="mobile"] .mfs-cbform button { width: calc(40px * var(--k)); height: calc(40px * var(--k)); }
