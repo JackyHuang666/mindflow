@@ -1,0 +1,18 @@
+/* gameBridge.css — UI 殼層放進練習場（電腦版）時的版面調整；html.mfs-lol＝LoL 操作介面啟用中 */
+.mfs-root.mfs-ingame { z-index: 28; }                        /* 在練習場上方列（30）、設定選單（31+）之下，舊下方提示（25）之上 */
+.mfs-ingame .mfs-sys { display: none; }                     /* 右上角沿用練習場自己的「⚙️ 設定」 */
+.mfs-ingame[data-layout="desktop"] .mfs-mm { top: 64px; }   /* 小地圖放在練習場標題列下方 */
+.mfs-ingame[data-layout="desktop"] .mfs-mentor { top: 64px; }
+.mfs-ingame.mfs-noen .mfs-en { visibility: hidden; }
+.mfs-ingame.mfs-hp .mfs-en i { background: linear-gradient(90deg, #3fbf6f, #9be86b); }   /* 練習場：能量條改成生命值 */
+
+/* 舊的電腦操作介面：下方按鍵提示＋技能列、左上生命值，改由 LoL 介面顯示 */
+html.mfs-lol .keyhint, html.mfs-lol .mfhb, html.mfs-lol .mfm-php { display: none !important; }
+/* 純淨模式：練習場自己的上方列、技能書鈕也收起 */
+html.mfs-zen .hud-top, html.mfs-zen .mfc-topbook { display: none !important; }
+
+/* 右鍵移動的目的地 */
+.mfs-moveto { position: fixed; left: 0; top: 0; z-index: 27; width: 0; height: 0; pointer-events: none; }
+.mfs-moveto[hidden] { display: none; }
+.mfs-moveto::before { content: ""; position: absolute; left: -12px; top: -6px; width: 24px; height: 12px; border-radius: 50%; border: 2px solid #7dffb2; box-shadow: 0 0 8px #7dffb2; animation: mfs-mv 0.9s ease-out infinite; }
+@keyframes mfs-mv { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.4); opacity: .2; } }

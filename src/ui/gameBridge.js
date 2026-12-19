@@ -1,0 +1,185 @@
+/* ============================================================================
+ * gameBridge.js — UI 殼層 → 練習場（電腦版）：LoL 操作介面取代舊的電腦操作介面
+ *   在 character/lab.html 的 lab.js 之後載入；只透過 lab.js 既有的 window.__lab 取得
+ *   player／input／cam／camera／sks／mons，不修改遊戲邏輯。
+ *
+ *   電腦版（非觸控介面）時啟用；手機（觸控介面）維持原本的右手技能圈與搖桿。
+ *   按鍵：先在 window 的 capture 階段攔下 LoL 鍵，換成遊戲原本的技能欄按鍵再送出：
+ *     Q W E R → 技能欄 4～7（Digit1～4）  A → 技能欄 1（KeyF）  D → 技能欄 3（KeyG）
+ *     F → 技能欄 8（KeyR）  G → 技能欄 2 抓取／進入（KeyE）  Space → 跳躍
+ *     Y 鏡頭鎖定（跟在角色背後）  S 下一本技能書  C 導師檢視  H 純淨模式  Esc 返回探索
+ *     方向鍵、Shift 衝刺、數字鍵照舊；WASD 不再移動（W／A／D 是技能）
+ *   右鍵點地面＝走過去（拖曳仍是轉鏡頭；大地藍圖、巨岩搬運進行中右鍵照舊＝取消／放下）
+ *   技能名稱、冷卻、能不能用：每 0.1 秒從遊戲的技能按鈕同步（和舊的下方技能列同一個來源）
+ * ========================================================================== */
+(function (w) {
+  "use strict";
+  var d = w.document, U = w.MFUI;
+  if (!U || !U.mountGameHUD) return;
+  var GAME_KEY = { Q: "Digit1", W: "Digit2", E: "Digit3", R: "Digit4", A: "KeyF", D: "KeyG", F: "KeyR", G: "KeyE" };
+  var KEY_SLOT = { Q: 4, W: 5, E: 6, R: 7, A: 1, D: 3, F: 8, G: 2 };
+  var MY_KEYS = { KeyQ: "Q", KeyW: "W", KeyE: "E", KeyR: "R", KeyA: "A", KeyD: "D", KeyF: "F", KeyG: "G" };
+  var ELS = ["earth", "water", "fire", "wind", "light"];
+
+  function start(tries) {
+    var L = w.__lab;
+    if (!L || !L.input || !L.player || !L.cam) { if ((tries || 0) < 100) w.setTimeout(function () { start((tries || 0) + 1); }, 200); return; }
+    var NS = w.MFChar, input = L.input, player = L.player, cam = L.cam, camera = L.camera, THREE = L.THREE, sks = L.sks, mons = L.mons;
+    var canvas = d.getElementById("cv") || (L.renderer && L.renderer.domElement);
+    var html = d.documentElement;
+
+    // 練習場的小地圖：場地範圍 ±45 m，畫怪獸
+    U.MOCK.MAP = { bounds: { x0: -45, x1: 45, z0: -45, z1: 45 }, areas: [], lightRoads: [], spawn: { x: 0, z: 0 }, name: "練習場" };
+    var store = U.createStore(U.initialState());
+    store.set({ layout: "desktop", inputMode: "pointer", mentor: mentorIdx() });
+    var lol = U.createLoLInput({ store: store, canvas: null, onCommand: onCmd });   // 不 attach：按鍵由下方的 capture 監聽轉送
+    var hud = U.mountGameHUD(d.body, { store: store, input: lol, extern: true, onRelease: function (k) { if (GAME_KEY[k]) synth(GAME_KEY[k], "keyup"); } });
+    hud.root.classList.add("mfs-ingame");
+
+    function active() { return !input.touchUI; }
+    function syncActive() {
+      var on = active();
+      html.classList.toggle("mfs-lol", on);
+      hud.root.style.display = on ? "" : "none";
+      if (!on) store.set({ moveTo: null, camLock: false });
+    }
+    input.on("ui", syncActive); syncActive();
+
+    function mentorIdx() {
+      var id = ""; try { id = w.localStorage.getItem("mf-lab-char") || ""; } catch (e) {}
+      if (!id) { var m = /[?&]char=([a-z-]+)/.exec(w.location.search); id = m ? m[1] : ""; }
+      var i = ELS.indexOf(id.split("-")[0]); return i < 0 ? 0 : i;
+    }
+    player.on("character", function () { w.setTimeout(function () { store.set({ mentor: mentorIdx() }); }, 50); });
+
+    /* ---------- 送出遊戲原本的按鍵 ---------- */
+    var downs = {};   // 已送出 keydown 的遊戲按鍵：只對它們送 keyup
+    function synth(code, type) {
+      if (type === "keydown") downs[code] = 1; else { if (!downs[code]) return; delete downs[code]; }
+      var ev = new KeyboardEvent(type, { code: code, key: code === "Space" ? " " : code.replace(/^(Key|Digit)/, "").toLowerCase(), bubbles: true, cancelable: true });
+      ev.__mfs = 1; (d.body || d.documentElement).dispatchEvent(ev);
+    }
+    function typing(e) { var t = e.target; return t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable); }
+    function cmdOf(e) {
+      if (MY_KEYS[e.code]) return { type: "skill", key: MY_KEYS[e.code] };
+      switch (e.code) {
+        case "Space": return { type: "jump" };
+        case "KeyY": return { type: "camera" };
+        case "KeyS": return { type: "book" };
+        case "KeyC": return { type: "mentor" };
+        case "KeyH": return { type: "zen" };
+        case "KeyB": return { type: "aux", key: "B" };
+        case "Escape": return store.get().ui !== U.UI_STATE.EXPLORE ? { type: "back" } : null;   // 探索中按 Esc：照舊關閉練習場
+      }
+      return null;
+    }
+    w.addEventListener("keydown", function (e) {
+      if (e.__mfs || !active() || !input.enabled || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;   // 技能鍵盤設定視窗開著（input.enabled=false）時不攔
+      var c = cmdOf(e); if (!c) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!e.repeat) lol.exec(c, "key");
+    }, true);
+    w.addEventListener("keyup", function (e) {
+      if (e.__mfs || !active()) return;
+      var k = MY_KEYS[e.code];
+      if (k) { e.preventDefault(); e.stopImmediatePropagation(); synth(GAME_KEY[k], "keyup"); return; }
+      if (e.code === "Space") { e.preventDefault(); e.stopImmediatePropagation(); synth("Space", "keyup"); return; }
+      if (cmdOf(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+
+    function onCmd(c) {
+      if (c.blocked) return;
+      if (c.type === "skill") { synth(GAME_KEY[c.key], "keydown"); if (c.src === "click") { /* 放開由 onRelease 送 keyup */ } }
+      else if (c.type === "jump") synth("Space", "keydown");
+      else if (c.type === "book" && NS.SkillBook) {
+        var n = NS.SkillBook.get() % 7 + 1, names = (w.MFCHAR_BOOKS && w.MFCHAR_BOOKS.names) || [];
+        NS.SkillBook.set(n); toast("📖 第 " + n + " 本：" + (names[n - 1] || ""));
+      }
+      else if (c.type === "aux") toast("🌳 練習場沒有世界樹");
+    }
+    function toast(t) { var el = d.getElementById("toast"); if (!el) return; el.textContent = t; el.classList.add("on"); w.clearTimeout(toast.t); toast.t = w.setTimeout(function () { el.classList.remove("on"); }, 1800); }
+
+    /* ---------- 同步技能格、生命值、位置（每 0.1 秒） ---------- */
+    var list = (w.MFCHAR_SKILLS && w.MFCHAR_SKILLS.skills) || [];
+    function iconOf(name) { var k = list.filter(function (x) { return x.label === name || x.short === name; })[0]; return k && k.icon ? k.icon : name === "抓取" || /抓取|放下|進入/.test(name) ? "✋" : (name || "").slice(0, 1); }
+    function findBtn(p) {
+      var B = input.actions && input.actions.buttons; if (!B) return null; var ids = Object.keys(B);
+      for (var i = 0; i < ids.length; i++) { var b = B[ids[i]]; if (b.num === String(p) && b.el.style.display !== "none") return b; }
+      return null;
+    }
+    w.setInterval(function () {
+      if (!active()) return;
+      Object.keys(KEY_SLOT).forEach(function (k) {
+        var b = findBtn(KEY_SLOT[k]), lb = b && b.el.querySelector(".mfc-btn-lb"), name = lb ? lb.textContent : "";
+        var cd = !!(b && b.el.classList.contains("cd")), t = cd && b.el.querySelector(".mfc-btn-cd");
+        hud.setSlot(k, { name: name, icon: iconOf(name), empty: !name, off: !!(b && b.el.classList.contains("unavail")),
+          cd: cd, deg: cd ? b.el.style.getPropertyValue("--cd") || "0deg" : "0deg", text: t ? t.textContent : "" });
+      });
+      var C = player.controller, s = store.get(), patch = {};
+      if (Math.abs(s.player.x - C.pos.x) > 0.05 || Math.abs(s.player.z - C.pos.z) > 0.05) patch.player = { x: C.pos.x, z: C.pos.z };
+      if (mons && (s.energy !== Math.round(mons.hp) || s.energyMax !== mons.hpMax)) { patch.energy = Math.round(mons.hp); patch.energyMax = mons.hpMax; }
+      if (Object.keys(patch).length) store.set(patch);
+    }, 100);
+    hud.root.classList.toggle("mfs-hp", !!mons);
+    if (!mons) hud.root.classList.add("mfs-noen");
+    // 小地圖：怪獸紅點、面向
+    hud.minimap.addLayer(function (g, toMM) {
+      if (mons && mons.targets) mons.targets().forEach(function (m) {
+        if (m.down) return; var q = toMM(m.x, m.z); g.fillStyle = "#ff5a5a"; g.beginPath(); g.arc(q[0], q[1], 3.2, 0, Math.PI * 2); g.fill();
+      });
+      var C = player.controller, p = toMM(C.pos.x, C.pos.z), fy = C.yaw;
+      g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + Math.sin(fy) * 10, p[1] + Math.cos(fy) * 10); g.stroke();
+    });
+
+    /* ---------- 右鍵點地面移動 ---------- */
+    var rdown = null, ray = THREE ? new THREE.Raycaster() : null, ndc = THREE ? new THREE.Vector2() : null;
+    function busySkill() { return !!(sks && ((sks.tMode && sks.tMode()) || (sks.lMode && sks.lMode()) || (sks.state && sks.state !== "IDLE"))); }
+    function groundPt(cx, cy) {
+      if (!ray || !camera || !canvas) return null;
+      var r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      var C = player.controller, pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -C.pos.y), hit = new THREE.Vector3();
+      return ray.ray.intersectPlane(pl, hit) ? { x: hit.x, z: hit.z } : null;
+    }
+    if (canvas) {
+      canvas.addEventListener("pointerdown", function (e) { if (e.button === 2 && e.pointerType === "mouse") rdown = { x: e.clientX, y: e.clientY }; }, true);
+      w.addEventListener("pointerup", function (e) {
+        if (e.button !== 2 || !rdown) return; var st = rdown; rdown = null;
+        if (!active() || busySkill() || !U.STATE_CONFIG[store.get().ui].rightClickMove || Math.hypot(e.clientX - st.x, e.clientY - st.y) > 6) return;   // 拖曳＝轉鏡頭
+        var p = groundPt(e.clientX, e.clientY); if (!p) return;
+        store.set({ moveTo: p }); prog = { d: 1e9, t: 0 };
+      }, true);
+      canvas.addEventListener("contextmenu", function (e) { if (active()) e.preventDefault(); });
+    }
+    // 移動：把「走向目標」換成搖桿值（依鏡頭方向），交給原本的角色控制器
+    var prog = { d: 1e9, t: 0 }, sample0 = input.sample;
+    input.sample = function (dt) {
+      var s = sample0.apply(input, arguments), t = store.get().moveTo;
+      if (!t || !active()) return s;
+      if (s.mag > 0.05) { store.set({ moveTo: null }); return s; }   // 方向鍵／搖桿優先
+      var C = player.controller, dx = t.x - C.pos.x, dz = t.z - C.pos.z, Lh = Math.hypot(dx, dz);
+      if (Lh < 0.35) { store.set({ moveTo: null }); return s; }
+      prog.t += dt || 0.016; if (Lh < prog.d - 0.2) { prog.d = Lh; prog.t = 0; } else if (prog.t > 1.5) { store.set({ moveTo: null }); return s; }   // 卡住 1.5 秒就停
+      dx /= Lh; dz /= Lh;
+      var cy = cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy), rx = -fz, rz = fx;
+      s.moveX = dx * rx + dz * rz; s.moveY = dx * fx + dz * fz; s.mag = 1;
+      return s;
+    };
+    // 目的地標記（畫面上的綠色圓圈）
+    var mk = d.createElement("div"); mk.className = "mfs-moveto"; mk.hidden = true; d.body.appendChild(mk);
+    var v3 = THREE ? new THREE.Vector3() : null, lastT = 0;
+    (function loop(now) {
+      w.requestAnimationFrame(loop);
+      var dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
+      var s = store.get(), C = player.controller;
+      if (s.camLock && active() && NS.math) cam.yaw = NS.math.dampAngle(cam.yaw, C.yaw + Math.PI, 4, dt);   // Y：鏡頭跟在角色背後
+      if (s.moveTo && v3 && camera && canvas) {
+        v3.set(s.moveTo.x, C.pos.y, s.moveTo.z).project(camera);
+        var r = canvas.getBoundingClientRect();
+        mk.hidden = v3.z > 1; mk.style.transform = "translate(" + (r.left + (v3.x + 1) / 2 * r.width) + "px," + (r.top + (1 - v3.y) / 2 * r.height) + "px)";
+      } else mk.hidden = true;
+      html.classList.toggle("mfs-zen", s.ui === U.UI_STATE.ZEN_MODE && active());
+    })(0);
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { start(0); }); else start(0);
+})(window);

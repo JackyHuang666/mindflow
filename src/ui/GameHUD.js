@@ -64,7 +64,7 @@
     bar.addEventListener("pointerdown", function (e) {
       var b = e.target.closest(".mfs-sk"); if (!b) return; e.preventDefault(); b.classList.add("mfs-down"); press(b.dataset.key);
     });
-    bar.addEventListener("pointerup", function (e) { var b = e.target.closest(".mfs-sk"); if (b) b.classList.remove("mfs-down"); });
+    bar.addEventListener("pointerup", function (e) { var b = e.target.closest(".mfs-sk"); if (b) { b.classList.remove("mfs-down"); if (o.onRelease) o.onRelease(b.dataset.key); } });   // 放開（蓄力技能用）
     bar.addEventListener("pointerleave", function () { Object.keys(btns).forEach(function (k) { btns[k].classList.remove("mfs-down"); }); }, true);
 
     /* ---------- 手機：左下搖桿 ---------- */
@@ -157,7 +157,7 @@
         lastMentor = s.mentor; var col = MFUI.elementColor(m.id); root.style.setProperty("--mfs-el", col);
         av.innerHTML = '<span>' + esc(m.zh) + "</span>";
         MFUI.mentorSkills(m).forEach(function (k) {
-          var b = btns[k.key]; b.classList.toggle("mfs-lock", !k.ready);
+          var b = btns[k.key]; b.__sig = null; b.classList.toggle("mfs-lock", !k.ready);
           b.querySelector(".mfs-ic").textContent = k.icon;
           b.querySelector(".mfs-tip").innerHTML = "技能欄 " + k.slot + "　<b>" + esc(k.name) + "</b>" + (k.ready ? (k.cooldown ? "　" + k.cooldown + "s" : "") : "　未開放");
           b.setAttribute("aria-label", k.key + " 技能欄 " + k.slot + " " + k.name);
@@ -166,7 +166,7 @@
       en.firstChild.style.width = Math.max(0, Math.min(100, s.energy / s.energyMax * 100)) + "%";
       en.lastChild.textContent = Math.round(s.energy) + " / " + s.energyMax;
       var ar = M.MAP.areas.filter(function (a) { return a.id === s.area; })[0];
-      mm.lastChild.textContent = ar ? ar.name : "學院空域";
+      mm.lastChild.textContent = ar ? ar.name : M.MAP.name || "學院空域";
       mp.hidden = s.ui !== MFUI.UI_STATE.MENTOR_INSPECT;
       if (!mp.hidden && (!prev || prev.mentor !== s.mentor || prev.ui !== s.ui)) renderMentor(s);
       drawMM(s);
@@ -178,6 +178,7 @@
     var raf = 0;
     (function tick() {
       raf = w.requestAnimationFrame(tick);
+      if (o.extern) return;                                    // 遊戲裡由 setSlot() 直接同步冷卻（gameBridge.js）
       var cds = store.get().cooldowns || {}, now = w.performance.now();
       Object.keys(btns).forEach(function (k) {
         var c = cds[k], b = btns[k], left = c ? c.end - now : 0;
@@ -189,6 +190,18 @@
     return {
       root: root, render: function () { render(store.get(), null); },
       minimap: { el: mm, canvas: mmc, toWorld: clientToWorld, addLayer: function (fn) { mmLayers.push(fn); drawMM(store.get()); }, redraw: function () { drawMM(store.get()); } },
+      // 遊戲裡同步技能格：{ name, icon, cd, deg, text, off, empty }（名稱、冷卻來自遊戲的技能按鈕）
+      setSlot: function (key, st) {
+        var b = btns[key]; if (!b) return;
+        var sig = [st.name, st.icon, st.cd, st.deg, st.text, st.off, st.empty].join("|"); if (b.__sig === sig) return; b.__sig = sig;
+        b.querySelector(".mfs-ic").textContent = st.empty ? "" : st.icon || "";
+        b.querySelector(".mfs-tip").innerHTML = st.empty ? "（空白）" : "<b>" + esc(st.name) + "</b>";
+        b.setAttribute("aria-label", key + " " + (st.empty ? "空白" : st.name));
+        b.classList.toggle("mfs-lock", !!(st.off || st.empty));
+        b.classList.toggle("mfs-cooling", !!st.cd);
+        b.style.setProperty("--cd", st.deg || "0deg");
+        b.querySelector(".mfs-cdn").textContent = st.cd ? st.text || "" : "";
+      },
       flash: function (key) { var b = btns[key]; if (!b) return; b.classList.remove("mfs-flash"); void b.offsetWidth; b.classList.add("mfs-flash"); },
       destroy: function () { w.cancelAnimationFrame(raf); unsub(); root.remove(); }
     };
