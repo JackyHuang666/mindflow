@@ -55,8 +55,10 @@
   /* ===== 手繪貼圖（從主畫面與分鏡圖裁出，tex/）：先載入再建圖；載入失敗時改用程式貼圖 ===== */
   var ART = { foliage: "foliage.jpg", blossom: "blossom.jpg", cliff: "cliff.jpg", fall: "fall.jpg", bark: "bark.jpg", marble: "marble.jpg", cloud: "cloud.jpg", cloudSprite: "cloud_sprite.png", cloudSprite2: "cloud_sprite2.png", cloudSprite3: "cloud_sprite3.png", horizon: "horizon.png" };
   var art = {}, artBase = window.WORLD_TEX_BASE || "tex/";
-  Promise.all(Object.keys(ART).map(function (k) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { art[k] = im; ok(); }; im.onerror = function () { ok(); }; im.src = artBase + ART[k] + "?v=2"; }); }))
-    .then(start);
+  var artJobs = Object.keys(ART).map(function (k) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { art[k] = im; ok(); }; im.onerror = function () { ok(); }; im.src = artBase + ART[k] + "?v=2"; }); });
+  // 遠景浮島模型（使用者提供，models/far_island.glb）：載入失敗時改用程式產生的漂浮小島
+  if (THREE.GLTFLoader) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/far_island.glb?v=1", function (g) { art.farIsland = g.scene; ok(); }, undefined, function () { ok(); }); }));
+  Promise.all(artJobs).then(start);
   function start() {
   // 程式化 PBR 細節貼圖：用 Canvas 在執行時畫出大理石磚紋、石牆、屋瓦、凹凸岩石、金邊雕花、水波法線、葉片（world-tex.js）
   if (Q !== "low" && MW.genTextures) { var GT = MW.genTextures(phone || Q === "mid" ? 256 : 512); Object.keys(GT).forEach(function (k) { if (k !== "ms") art[k] = GT[k]; }); }

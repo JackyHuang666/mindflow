@@ -1054,6 +1054,52 @@
     this.put(this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; }), "leafDark", x, y + 0.03, z, 0, r, 1, r, { cast: false });
     for (var i = 0; i < n; i++) { var a = rr() * 6.28, d = Math.sqrt(rr()) * r * 0.92; this.put(dot, rr() < 0.6 ? colorKey || "pink" : "flower", x + Math.cos(a) * d, y + 0.12 + rr() * 0.1, z + Math.sin(a) * d, 0, 1, 1, 1, { cast: false }); }
   };
+  /** 遠景浮島（models/far_island.glb）：只看不能走，以能量核心廣場為圓心、距離 550～870 m、島頂高度 Y 100～200 m、半徑 20～55 m。
+   *  兩個網格（岩石、頂面）各用一個 InstancedMesh；頂面換成草地材質；每座島頂中央一棵樹，每 3 座有一道小瀑布（低畫質不加）。
+   *  r＝environment 的亂數：每座島取 4 個值，和原本的漂浮小島一樣多，所以之後的景物不會換位置。 */
+  P.farIslands = function (n, r) {
+    var THREE = this.THREE, self = this, src = this.art.farIsland, parts = [];
+    src.updateMatrixWorld(true);
+    src.traverse(function (o) { if (o.isMesh) { var g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); parts.push({ g: g, m: o.material, tex: !!(o.material && o.material.map) }); } });
+    if (!parts.length) return;
+    var box = new THREE.Box3(); parts.forEach(function (p) { p.g.computeBoundingBox(); box.union(p.g.boundingBox); });
+    var cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, top = box.max.y, half = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
+    parts.forEach(function (p) { p.g.translate(-cx, -top, -cz); p.g.computeBoundingSphere(); });   // 原點＝島頂中央（高度＝島頂）
+    var grass = this.mat("grass"), list = [], spots = [];
+    if (this.realMats) grass = this.mats.farLawn || (this.mats.farLawn = (function () { var m = self.realMats().lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, 6, 6); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, 6, 6); return m; })());   // 寫實草皮（和村莊島面同一種）
+    var hit = new THREE.Raycaster(), probe = parts.map(function (p) { return new THREE.Mesh(p.g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); });
+    var surf = function (mtx, wx, wz, wy) {   // 島頂地面（世界座標）：從島頂上方往下打在模型上
+      var o = new THREE.Vector3(wx, wy + 60, wz), best = null;
+      hit.set(o, new THREE.Vector3(0, -1, 0));
+      probe.forEach(function (m) { m.matrixWorld.copy(mtx); var h = hit.intersectObject(m)[0]; if (h && (!best || h.point.y > best.y)) best = h.point; });
+      return best;
+    };
+    for (var q = 0; q < n; q++) {
+      var ai = r() * Math.PI * 2, d = 550 + r() * 320, y = 100 + r() * 100, R = 20 + r() * 35, sc = R / half, x, z;
+      for (var tr = 0; tr < 16; tr++) {   // 和已放好的浮島保持距離（只轉角度，不多用亂數）
+        x = Math.cos(ai) * d; z = Math.sin(ai) * d;
+        if (!spots.some(function (o) { return Math.hypot(o[0] - x, o[1] - z) < (o[2] + R) * 1.6 && Math.abs(o[3] - y) < (o[2] + R) * 1.2; })) break;
+        ai += 0.41;
+      }
+      spots.push([x, z, R, y]);
+      var ry = ai * 2.7 + q;
+      var mtx = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(sc, sc * (0.9 + (q % 4) * 0.08), sc));
+      list.push(mtx);
+      var c0 = surf(mtx, x, z, y); if (c0) this.tree(c0.x, c0.y - 0.3, c0.z, Math.min(12, R * 0.27), q % 3 ? "round" : "cypress");
+      if (q % 3 === 0 && !this.low) {   // 小瀑布：朝向學院那一側的島緣
+        var h = Math.atan2(-z, -x), ed = surf(mtx, x + Math.cos(h) * R * 0.8, z + Math.sin(h) * R * 0.8, y);
+        if (ed) this.waterfall(ed.x, ed.y - 0.4, ed.z, h, R * 0.18, R * 1.6);
+      }
+    }
+    parts.forEach(function (p) {
+      var im = new THREE.InstancedMesh(p.g, p.tex ? p.m : grass, list.length);
+      list.forEach(function (m, i) { im.setMatrixAt(i, m); });
+      im.instanceMatrix.needsUpdate = true; im.castShadow = im.receiveShadow = false; im.frustumCulled = false; im.name = "FarIsland";
+      self.live.add(im);
+    });
+    this.farIslandList = list;
+  };
+
   P.waterfall = function (x, y, z, ang, wd, len, opt) {
     var small = opt && opt.small;                                                   // 小瀑布（建築、水池）：不加雲霧與水霧粒子
     var THREE = this.THREE, self = this;
@@ -1350,6 +1396,7 @@
     }
     // 漂浮小島（有的帶小瀑布）
     var nI = this.low ? 8 : 18;
+    if (this.art.farIsland) { this.farIslands(nI, r); nI = 0; }   // 有模型：改用遠景浮島模型（亂數用量不變，後面的景物位置不受影響）
     for (var q = 0; q < nI; q++) {
       var ai = r() * Math.PI * 2, di = 75 + r() * 170, yi = 8 + r() * 55, si = 2 + r() * 6;
       this.island({ x: Math.cos(ai) * di, z: Math.sin(ai) * di, r: si, h: yi, rim: 0.4, walk: false, rail: false, depth: si * 2.2, seed: 500 + q, dark: q % 2, falls: q % 3 === 0 && !this.low ? [{ a: ai + Math.PI, w: si * 0.35, len: si * 3 }] : [] });
