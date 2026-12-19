@@ -168,6 +168,11 @@
     this.refresh();
   }
   var P = CharacterSkillSystem.prototype;
+  /** 提示文字裡的按鍵名稱（LoL 操作介面開著時顯示 LoL 的鍵，例如巨岩搬運＝A） */
+  function keyLab(code) {
+    var L = NS.KeyLayout; if (L && L.active() && L.label) return L.label(code);
+    return String(code || "").replace(/^Key/, "").replace(/^Digit/, "");
+  }
   /** 設定檔裡已完成技能佔用的鍵盤按鍵（KeyF 能量球、KeyG 範圍魔法…；數字鍵是技能欄位，不算） */
   CharacterSkillSystem.fixedKeys = function (cfg) { var f = {}; ((cfg && cfg.skills) || []).forEach(function (k) { if (k.ready && k.key && !/^Digit/.test(k.key)) f[k.key] = k.label; }); return f; };
   P.S = S;
@@ -785,7 +790,7 @@
     this.lEnd = 0;
     this.anim(sk.anim.hold, true).then(function (c) { if (self.state === S.CHARGING && self.sk === sk && c) { self.clipName = c.name; self.lEnd = now() + c.duration; } });   // 雙手施咒只在舉起時做一次，之後回到平常的站姿／走路
     this.bar.style.display = "block"; this.bar.classList.add("terra");
-    this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + (this.mouseMode() ? "｜左鍵或再按 2＝投擲・右鍵放下" : "｜再按住 5 拖曳指向落點，放開投擲");
+    this.bar.querySelector("b").textContent = "🪨 " + (ob.name || "巨石") + (this.mouseMode() ? "｜左鍵或再按 " + keyLab(sk.key) + "＝投擲・右鍵放下" : "｜再按住 5 拖曳指向落點，放開投擲");
     this.say(sk, "舉起" + (ob.name || "巨石"), "ok");
   };
   /** 手機選擇目標：拖曳方向（依鏡頭）＋距離 → 地面上的點，選離這個點最近的物體；點附近沒有就選這個方向上最近的 */

@@ -3,6 +3,7 @@
  *   上方：鍵盤。技能欄 1～8 的按鍵固定（1＝F、2＝E、3＝G、4～7＝數字 1～4、8＝R，和手機右下角的 1～8 號鈕對應），
  *         按鍵上顯示「技能欄N」；W A S D／方向鍵、Shift、Space、C 是固定操作。
  *         其他空白鍵（5～0、Q、T、Y…）可以另外放技能，只在電腦上使用：點一下按鍵（或直接按實體鍵），下方出現選單。
+ *         LoL 操作介面開著時（MFChar.KeyLayout.active()）改顯示 Q W E R A S D F＝技能欄 1～8 與 LoL 的固定鍵。
  *   下方：技能設定。技能欄 1～8 各選一個技能；被特殊技能佔用的欄位（能量球、範圍魔法、地元素特殊技能）和技能欄 2（抓取／進入）顯示「固定」。
  *
  * 用法：var kb = MFChar.SkillKeyboard({ list, input, toast, slots: [{ pos, code }], slotInfo(pos)→{ fixed, id, free }, setSlot(pos, id),
@@ -82,8 +83,17 @@
   function SkillKeyboard(o) {
     var FIXED = Object.assign({}, BASE_FIXED);
     var self = { open: open, close: close }, el = null, selKey = null, hlPos = null;
-    var SLOT = {}; (o.slots || []).forEach(function (x) { SLOT[x.code] = x.pos; });   // 按鍵 → 技能欄
-    function keyOfPos(p) { var r = null; (o.slots || []).forEach(function (x) { if (x.pos === p) r = x.code; }); return r; }
+    var SLOT = {}, LAY = null;                                     // 按鍵 → 技能欄
+    // 按鍵配置：一般＝上面的固定鍵；LoL 操作介面（src/ui/gameBridge.js 設定 MFChar.KeyLayout）＝Q W E R A S D F
+    function applyLayout() {
+      LAY = NS.KeyLayout && NS.KeyLayout.active() ? NS.KeyLayout : null;
+      SLOT = {};
+      if (LAY) Object.keys(LAY.slots).forEach(function (p) { SLOT[LAY.slots[p]] = +p; });
+      else (o.slots || []).forEach(function (x) { SLOT[x.code] = x.pos; });
+      FIXED = Object.assign({}, LAY ? LAY.fixed : BASE_FIXED);
+    }
+    applyLayout();
+    function keyOfPos(p) { var r = null; Object.keys(SLOT).forEach(function (c) { if (SLOT[c] === p) r = c; }); return r; }
     function byId(id) { return o.list.filter(function (e) { return e.id === id; })[0]; }
     function isExtra(code) { return (o.extraKeys || []).indexOf(code) >= 0; }
     function opts(cur) { return '<option value=""' + (cur ? "" : " selected") + ">（空白）</option>" + o.list.map(function (e) { return '<option value="' + e.id + '"' + (e.id === cur ? " selected" : "") + ">" + e.label + "</option>"; }).join(""); }
@@ -95,7 +105,7 @@
         var p = SLOT[code], inf = o.slotInfo(p) || {}, e = byId(inf.id), nm = inf.fixed || (e ? short(e) : "空白");
         cls += " slot" + (inf.fixed || e ? "" : " empty") + (p === hlPos ? " sel" : "");
         inner += '<span class="n" style="margin-top:12px">技能欄' + p + '</span><span class="s">' + nm + "</span>"; tip += "：技能欄" + p + "（" + nm + "）";
-      } else if (FIXED[code]) { cls += " fixed"; inner += '<span class="i">' + (code === "Space" ? "⤒" : code === "ShiftLeft" ? "»" : code === "KeyC" ? "🎉" : "🕹️") + '</span><span class="n">' + FIXED[code] + "</span>"; tip += "：" + FIXED[code] + "（固定）"; }
+      } else if (FIXED[code]) { cls += " fixed"; inner += '<span class="i">' + (LAY && LAY.icons && LAY.icons[code] ? LAY.icons[code] : code === "Space" ? "⤒" : code === "ShiftLeft" ? "»" : code === "KeyC" ? "🎉" : "🕹️") + '</span><span class="n">' + FIXED[code] + "</span>"; tip += "：" + FIXED[code] + "（固定）"; }
       else if (!isExtra(code)) cls += " na";
       else {                                              // 其他鍵：可另外放技能（只在電腦）
         var e2 = byId(o.getExtra(code));
@@ -127,11 +137,13 @@
       }).join("") + "</span>";
     }
     function render() {
+      applyLayout();
       var box = el.querySelector(".mfkb-box");
       box.innerHTML =
         '<div class="mfkb-hd"><h3>⌨️ 技能設定（鍵盤）</h3><button data-reset>↺ 恢復預設</button><button class="go" data-close>完成</button></div>' +
-        '<div class="mfkb-tip">技能欄 1～8 和手機右下角的 1～8 號鈕相同，按鍵固定：1＝F、2＝E、3＝G、4～7＝數字 1～4、8＝R。在下方「技能設定」先選技能書（手機用技能圈上方的 📖 切換），再選每一欄要放的技能。<br>' +
-        '其他空白鍵（5～0、Q、T…）也能另外放技能，只在電腦上使用：點一下那個鍵（或直接按鍵盤），下方會出現選單。灰色是固定操作。</div>' +
+        '<div class="mfkb-tip">' + (LAY && LAY.tip ? LAY.tip :
+        '技能欄 1～8 和手機右下角的 1～8 號鈕相同，按鍵固定：1＝F、2＝E、3＝G、4～7＝數字 1～4、8＝R。在下方「技能設定」先選技能書（手機用技能圈上方的 📖 切換），再選每一欄要放的技能。<br>' +
+        '其他空白鍵（5～0、Q、T…）也能另外放技能，只在電腦上使用：點一下那個鍵（或直接按鍵盤），下方會出現選單。灰色是固定操作。') + '</div>' +
         '<div class="mfkb-kbd"><div class="mfkb-main">' + ROWS.map(function (r) { return '<div class="mfkb-row">' + r.map(keyHtml).join("") + "</div>"; }).join("") + "</div>" +
         '<div class="mfkb-arr">' + ARROWS.map(function (r) { return r.map(keyHtml).join(""); }).join("") + "</div></div>" +
         '<div class="mfkb-lib"><h4>技能設定' + bookTabs() + '</h4><div class="mfkb-set">' + setRows() + "</div></div>" +
