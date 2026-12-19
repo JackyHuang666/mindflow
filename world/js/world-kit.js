@@ -1055,7 +1055,7 @@
     for (var i = 0; i < n; i++) { var a = rr() * 6.28, d = Math.sqrt(rr()) * r * 0.92; this.put(dot, rr() < 0.6 ? colorKey || "pink" : "flower", x + Math.cos(a) * d, y + 0.12 + rr() * 0.1, z + Math.sin(a) * d, 0, 1, 1, 1, { cast: false }); }
   };
   /** 遠景浮島（models/far_island.glb）：只看不能走，以能量核心廣場為圓心、距離 550～870 m、島頂高度 Y 100～200 m、半徑 20～55 m。
-   *  兩個網格（岩石、頂面）各用一個 InstancedMesh；頂面換成草地材質；每座島頂中央一棵樹，每 3 座有一道小瀑布（低畫質不加）。
+   *  兩個網格（岩石、頂面）各用一個 InstancedMesh；頂面換成草地材質；每座島頂中央一棵樹，不加瀑布。
    *  r＝environment 的亂數：每座島取 4 個值，和原本的漂浮小島一樣多，所以之後的景物不會換位置。 */
   P.farIslands = function (n, r) {
     var THREE = this.THREE, self = this, src = this.art.farIsland, parts = [];
@@ -1086,10 +1086,6 @@
       var mtx = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(sc, sc * (0.9 + (q % 4) * 0.08), sc));
       list.push(mtx);
       var c0 = surf(mtx, x, z, y); if (c0) this.tree(c0.x, c0.y - 0.3, c0.z, Math.min(12, R * 0.27), q % 3 ? "round" : "cypress");
-      if (q % 3 === 0 && !this.low) {   // 小瀑布：朝向學院那一側的島緣
-        var h = Math.atan2(-z, -x), ed = surf(mtx, x + Math.cos(h) * R * 0.8, z + Math.sin(h) * R * 0.8, y);
-        if (ed) this.waterfall(ed.x, ed.y - 0.4, ed.z, h, R * 0.18, R * 1.6);
-      }
     }
     parts.forEach(function (p) {
       var im = new THREE.InstancedMesh(p.g, p.tex ? p.m : grass, list.length);
