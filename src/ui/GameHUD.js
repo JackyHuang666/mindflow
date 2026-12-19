@@ -6,6 +6,7 @@
  *                     右下角方形半透明小地圖、右上角系統圖示（導師／換裝／設定／純淨模式）
  *   手機橫式（參考激鬥峽谷）：左下搖桿、右下弧形技能鈕（中心大鈕＝鏡頭置中）、
  *                     左上頭像＋能量條、小地圖、右上系統圖示
+ *   版面切換、安全邊距、毛玻璃降級：uiAdaptation.js／uiAdaptation.css
  *   外層 .mfs-root 是 pointer-events:none；只有按鈕、搖桿、小地圖可以點（.mfs-auto）。
  *   所有元素用 mfs- 前綴，不碰既有的 class／id。
  * ========================================================================== */
@@ -113,6 +114,8 @@
       g.beginPath(); g.arc(p[0], p[1], 4.5, 0, Math.PI * 2); g.fill(); g.stroke();
     }
 
+    root.appendChild(el("div", "mfs-rotate", "📱↻ 請把手機橫放"));
+
     /* ---------- 導師檢視面板（C） ---------- */
     var mp = el("div", "mfs-auto mfs-mentor");
     root.appendChild(mp);
@@ -133,11 +136,16 @@
     }
 
     /* ---------- 依狀態重畫 ---------- */
-    function layoutOf(s) { return s.layout === "auto" ? (isTouch() ? "mobile" : "desktop") : s.layout; }
+    // 版面：手動指定 > uiAdaptation 偵測到的輸入模式（touch／pointer）> (pointer: coarse)
+    function layoutOf(s) {
+      if (s.layout && s.layout !== "auto") return s.layout;
+      if (s.inputMode) return s.inputMode === "touch" ? "mobile" : "desktop";
+      return isTouch() ? "mobile" : "desktop";
+    }
     var lastMentor = -1;
     function render(s, prev) {
       var c = CFG[s.ui];
-      root.dataset.state = s.ui; root.dataset.layout = layoutOf(s);
+      root.dataset.state = s.ui; root.dataset.layout = layoutOf(s); root.dataset.orient = s.orient || "landscape";
       root.classList.toggle("mfs-nohud", !c.hud); root.classList.toggle("mfs-nomm", !c.minimap);
       root.classList.toggle("mfs-nosys", !c.sysIcons); root.classList.toggle("mfs-nojoy", !c.joystick);
       root.classList.toggle("mfs-camlock", !!s.camLock);

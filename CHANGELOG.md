@@ -7,6 +7,12 @@
 
 ## 2026-12-19
 
+### UI 殼層：手機橫式觸控適配（激鬥峽谷風格）
+- **修改內容**：新增 `src/ui/uiAdaptation.js`（依最後一次使用的輸入自動切換：手指／觸控筆 → 觸控橫式版面，滑鼠或 LoL 快捷鍵 → 桌機版面；偵測直式並提示橫放）與 `uiAdaptation.css`（手機版面從 `GameHUD.css` 移過來：左下半透明搖桿 `touch-action:none`、右下拇指弧形 Q W E R（56px，半徑 110）＋D F（48px），所有按鈕熱區至少 48×48、互不重疊；小地圖左上；隱藏 Keycap 與滑鼠提示；`env(safe-area-inset-*)` 安全邊距；桌機毛玻璃 blur 12px，觸控改高不透明底色不做模糊）。`GameHUD.js` 版面改看 `inputMode`／`orient`，加直式提示；`uiStateConfig.js` 初始狀態加 `inputMode`、`orient`；展示頁載入新檔。
+- **影響功能**：只影響 `src/ui/` 展示頁；現有頁面都沒有載入。
+- **修改檔案**：新增 `src/ui/uiAdaptation.js`、`uiAdaptation.css`；修改 `src/ui/GameHUD.js`、`GameHUD.css`、`uiStateConfig.js`、`hud-demo.html`（`?v=` 更新）。
+- **測試結果**：headless Chrome：觸控裝置自動用手機版面、按鍵後切桌機版面、再點按切回；按鈕最小 48 px、技能鈕無重疊；Keycap 隱藏；搖桿 touch-action none；手機無毛玻璃、桌機 blur(12px)；直式顯示橫放提示；冷卻扇形遮罩＋倒數正常；無 JS 錯誤。
+
 ### UI 殼層：LoL 風格 HUD（獨立展示頁＋Mock，未接入任何現有頁面）
 - **修改內容**：新增 `src/ui/`：`uiStateConfig.js`（EXPLORE／MENTOR_INSPECT／MINIGAME／ZEN_MODE 四種狀態、狀態容器、五元素導師 Mock，技能名稱、圖示、冷卻從 `character/skills/skills.js` 唯讀取得）、`useLoLInput.js`（桌機 Q W E R／D F／Space／C／H／Esc、EXPLORE 右鍵移動攔截 canvas contextmenu；手機按鈕與搖桿走同一個 `exec()`）、`GameHUD.js`＋`GameHUD.css`（桌機：底部中央技能列＋右下小地圖＋右上系統圖示；手機橫式：左下搖桿＋右下弧形技能；根容器 pointer-events:none）、`hud-demo.html`（單機測試頁）。「LoL 操作模式」開關預留在本機 `swt-ui-lol`（預設關閉）。
 - **影響功能**：無。現有頁面都沒有載入這些檔案，現有鍵位（WASD、E 抓取、R／F 技能欄、H 收起介面）不變。

@@ -118,6 +118,6 @@
   // 初始狀態
   MFUI.initialState = function () {
     return { ui: UI_STATE.EXPLORE, prevUi: UI_STATE.EXPLORE, mentor: 0, energy: 82, energyMax: 100, cooldowns: {}, camLock: false,
-      player: { x: MAP.spawn.x, z: MAP.spawn.z }, moveTo: null, area: "", layout: "auto" };
+      player: { x: MAP.spawn.x, z: MAP.spawn.z }, moveTo: null, area: "", layout: "auto", inputMode: "", orient: "landscape" };
   };
 })(window);

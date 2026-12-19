@@ -7,7 +7,7 @@
 /* ---------- 右上角系統圖示 ---------- */
 .mfs-sys { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; }
 .mfs-sysbtn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(10,18,32,.55);
-  font-size: 18px; display: grid; place-items: center; backdrop-filter: blur(4px); transition: background .15s, border-color .15s; }
+  font-size: 18px; display: grid; place-items: center; transition: background .15s, border-color .15s; }
 .mfs-sysbtn:hover { background: rgba(30,48,80,.75); border-color: rgba(255,255,255,.4); }
 .mfs-zenback { position: absolute; top: 12px; right: 12px; display: none; border: 1px solid rgba(255,255,255,.18); border-radius: 999px;
   background: rgba(10,18,32,.35); padding: 4px 10px; font-size: 12px; opacity: .55; }
@@ -60,7 +60,7 @@
 .mfs-root[data-layout="desktop"] .mfs-joy { display: none; }
 /* 右下角：方形半透明小地圖 */
 .mfs-mm { position: absolute; right: 12px; bottom: 12px; width: 200px; height: 200px; border-radius: 6px;
-  background: rgba(10,26,40,.55); border: 1px solid rgba(214,190,120,.45); box-shadow: 0 4px 18px rgba(0,0,0,.4); backdrop-filter: blur(2px); }
+  background: rgba(10,26,40,.55); border: 1px solid rgba(214,190,120,.45); box-shadow: 0 4px 18px rgba(0,0,0,.4); }
 .mfs-mm canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
 .mfs-area { position: absolute; left: 0; right: 0; top: -22px; text-align: right; font-size: 12px; font-weight: 600; text-shadow: 0 1px 3px #000; pointer-events: none; }
 .mfs-nomm .mfs-mm { display: none; }
@@ -71,29 +71,7 @@
 .mfs-camlock .mfs-av { outline: 2px dashed #fff3; outline-offset: 3px; }
 .mfs-camlock .mfs-cam { background: rgba(255,236,160,.35); }
 
-/* ---------- 手機橫式（激鬥峽谷）---------- */
-.mfs-root[data-layout="mobile"] .mfs-bar, .mfs-root[data-layout="mobile"] .mfs-skills, .mfs-root[data-layout="mobile"] .mfs-aux { display: contents; }
-.mfs-root[data-layout="mobile"] .mfs-who { position: absolute; top: 10px; left: 142px; display: flex; align-items: center; gap: 8px; }
-.mfs-root[data-layout="mobile"] .mfs-av { width: 46px; height: 46px; }
-.mfs-root[data-layout="mobile"] .mfs-av span { font-size: 20px; }
-.mfs-root[data-layout="mobile"] .mfs-en { width: 110px; }
-.mfs-root[data-layout="mobile"] .mfs-mm { left: 10px; top: 10px; right: auto; bottom: auto; width: 120px; height: 120px; }
-.mfs-root[data-layout="mobile"] .mfs-area { top: auto; bottom: -18px; text-align: left; font-size: 11px; }
-.mfs-root[data-layout="mobile"] .mfs-sk { position: absolute; width: 54px; height: 54px; border-radius: 50%; }
-.mfs-root[data-layout="mobile"] .mfs-cd { border-radius: 50%; }
-.mfs-root[data-layout="mobile"] .mfs-tip, .mfs-root[data-layout="mobile"] .mfs-key { display: none; }
-/* 以右下角大鈕（中心 right 62、bottom 62）為圓心的弧形：Q W E R 半徑 98，D F 半徑 165 */
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="Q"] { right: 133px; bottom: 35px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="W"] { right: 120px; bottom: 84px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="E"] { right: 84px; bottom: 120px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="R"] { right: 35px; bottom: 133px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] { right: 197px; bottom: 98px; width: 40px; height: 40px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] { right: 148px; bottom: 168px; width: 40px; height: 40px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] .mfs-ic, .mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] .mfs-ic { font-size: 18px; line-height: 36px; }
-.mfs-root[data-layout="mobile"] .mfs-cam { display: grid; place-items: center; position: absolute; right: 24px; bottom: 24px; width: 76px; height: 76px; border-radius: 50%;
-  border: 2px solid rgba(214,190,120,.8); background: rgba(14,22,38,.75); font-size: 30px; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
-.mfs-root[data-layout="mobile"] .mfs-sys { top: 8px; right: 8px; }
-.mfs-root[data-layout="mobile"] .mfs-sysbtn { width: 34px; height: 34px; font-size: 16px; }
+/* 手機橫式版面、安全邊距、毛玻璃降級：見 uiAdaptation.css */
 .mfs-joy { position: absolute; left: 34px; bottom: 30px; width: 130px; height: 130px; border-radius: 50%; touch-action: none;
   background: radial-gradient(circle, rgba(255,255,255,.08), rgba(255,255,255,.03) 65%, transparent 70%); border: 2px solid rgba(255,255,255,.18); }
 .mfs-joy i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;

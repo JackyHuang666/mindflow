@@ -1,0 +1,81 @@
+/* uiAdaptation.css — UI 殼層：輸入模式版面重排（全部 mfs- 前綴）
+ *   data-layout="desktop"：桌機（滑鼠／鍵盤），適度毛玻璃
+ *   data-layout="mobile" ：觸控橫式（參考激鬥峽谷），不用毛玻璃改高不透明底色、套用安全邊距 */
+
+/* 安全邊距：避開瀏海、圓角、系統手勢區（需要 <meta viewport ... viewport-fit=cover>） */
+.mfs-root {
+  --st: max(env(safe-area-inset-top, 0px), 8px);
+  --sb: max(env(safe-area-inset-bottom, 0px), 10px);
+  --sl: max(env(safe-area-inset-left, 0px), 16px);
+  --sr: max(env(safe-area-inset-right, 0px), 16px);
+}
+
+/* ---------- 桌機：適度毛玻璃（約 backdrop-blur-md） ---------- */
+.mfs-root[data-layout="desktop"] .mfs-bar,
+.mfs-root[data-layout="desktop"] .mfs-sysbtn,
+.mfs-root[data-layout="desktop"] .mfs-mm,
+.mfs-root[data-layout="desktop"] .mfs-mentor { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+
+/* ---------- 觸控橫式：高不透明度底色（不做即時模糊，手機比較順） ---------- */
+.mfs-root[data-layout="mobile"] .mfs-sysbtn,
+.mfs-root[data-layout="mobile"] .mfs-mm,
+.mfs-root[data-layout="mobile"] .mfs-mentor,
+.mfs-root[data-layout="mobile"] .mfs-cam { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mfs-root[data-layout="mobile"] .mfs-sysbtn { background: rgba(10,18,32,.82); }
+.mfs-root[data-layout="mobile"] .mfs-mm { background: rgba(10,26,40,.8); }
+.mfs-root[data-layout="mobile"] .mfs-mentor { background: rgba(8,14,26,.94); }
+.mfs-root[data-layout="mobile"] .mfs-sk { background: radial-gradient(circle at 50% 35%, rgba(60,80,110,.96), rgba(14,22,38,.96)); }
+
+/* 隱藏所有鍵盤 Keycap 文字與滑鼠提示 */
+.mfs-root[data-layout="mobile"] .mfs-key,
+.mfs-root[data-layout="mobile"] .mfs-tip,
+.mfs-root[data-layout="mobile"] .mfs-zenback b { display: none; }
+
+/* 技能列拆開，各元件改成絕對定位 */
+.mfs-root[data-layout="mobile"] .mfs-bar,
+.mfs-root[data-layout="mobile"] .mfs-skills,
+.mfs-root[data-layout="mobile"] .mfs-aux { display: contents; }
+
+/* 左上：小地圖（避開右手技能區）＋頭像與能量條 */
+.mfs-root[data-layout="mobile"] .mfs-mm { left: var(--sl); top: var(--st); right: auto; bottom: auto; width: 120px; height: 120px; }
+.mfs-root[data-layout="mobile"] .mfs-area { top: auto; bottom: -18px; text-align: left; font-size: 11px; }
+.mfs-root[data-layout="mobile"] .mfs-who { position: absolute; top: var(--st); left: calc(var(--sl) + 132px); display: flex; align-items: center; gap: 8px; }
+.mfs-root[data-layout="mobile"] .mfs-av { width: 48px; height: 48px; }
+.mfs-root[data-layout="mobile"] .mfs-av span { font-size: 20px; }
+.mfs-root[data-layout="mobile"] .mfs-en { width: 110px; }
+
+/* 右上：系統圖示（熱區 48×48） */
+.mfs-root[data-layout="mobile"] .mfs-sys { top: var(--st); right: var(--sr); gap: 4px; }
+.mfs-root[data-layout="mobile"] .mfs-sysbtn { width: 48px; height: 48px; font-size: 18px; }
+.mfs-root[data-layout="mobile"] .mfs-zenback { top: var(--st); right: var(--sr); min-width: 48px; min-height: 48px; font-size: 18px; }
+
+/* 左下：半透明虛擬搖桿（touch-action:none 已在 GameHUD.css） */
+.mfs-root[data-layout="mobile"] .mfs-joy { left: calc(var(--sl) + 18px); bottom: calc(var(--sb) + 16px); width: 132px; height: 132px; opacity: .85; }
+
+/* 右下：拇指弧形。圓心＝右下大鈕中心（--cx, --cy），Q W E R 半徑 110（0°／33°／66°／99°）、按鈕 56；D F 半徑 180（18°／60°）、按鈕 48；按鈕之間至少留 6px */
+.mfs-root[data-layout="mobile"] { --cx: calc(var(--sr) + 52px); --cy: calc(var(--sb) + 52px); }
+.mfs-root[data-layout="mobile"] .mfs-sk { position: absolute; width: 56px; height: 56px; border-radius: 50%; }
+.mfs-root[data-layout="mobile"] .mfs-ic { line-height: 52px; font-size: 26px; }
+.mfs-root[data-layout="mobile"] .mfs-cd { border-radius: 50%; }
+.mfs-root[data-layout="mobile"] .mfs-cdn { font-size: 20px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="Q"] { right: calc(var(--cx) + 82px); bottom: calc(var(--cy) - 28px); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="W"] { right: calc(var(--cx) + 64px); bottom: calc(var(--cy) + 32px); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="E"] { right: calc(var(--cx) + 17px); bottom: calc(var(--cy) + 72px); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="R"] { right: calc(var(--cx) - 45px); bottom: calc(var(--cy) + 81px); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] { right: calc(var(--cx) + 147px); bottom: calc(var(--cy) + 32px); width: 48px; height: 48px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] { right: calc(var(--cx) + 66px); bottom: calc(var(--cy) + 132px); width: 48px; height: 48px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] .mfs-ic,
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] .mfs-ic { font-size: 20px; line-height: 44px; }
+.mfs-root[data-layout="mobile"] .mfs-cam { display: grid; place-items: center; position: absolute; right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 14px);
+  width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(214,190,120,.8); background: rgba(14,22,38,.86); font-size: 30px; box-shadow: 0 2px 10px rgba(0,0,0,.5); touch-action: none; }
+.mfs-root[data-layout="mobile"] .mfs-sk { touch-action: none; }
+
+/* 導師檢視面板：放在小地圖右邊，不蓋住右手技能 */
+.mfs-root[data-layout="mobile"] .mfs-mentor { left: calc(var(--sl) + 132px); top: calc(var(--st) + 56px); transform: none;
+  width: min(330px, 46vw); max-height: calc(100% - var(--st) - var(--sb) - 72px); }
+.mfs-root[data-layout="mobile"] .mfs-mlist button { width: 48px; height: 48px; }
+
+/* 觸控直式：提示橫放 */
+.mfs-rotate { display: none; position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 12px;
+  background: rgba(8,14,26,.9); border: 1px solid rgba(214,190,120,.6); font-size: 15px; white-space: nowrap; }
+.mfs-root[data-layout="mobile"][data-orient="portrait"] .mfs-rotate { display: block; }
