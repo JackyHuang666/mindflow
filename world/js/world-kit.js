@@ -88,7 +88,14 @@
   };
   Physics.prototype.addCircleObstacle = function (x, z, r, base, top) { this.circles.push({ x: x, z: z, r: r, base: base, top: top }); };
   Physics.prototype.addBoxObstacle = function (x, z, wd, dp, rot, base, top) { this.boxes.push({ x: x, z: z, hw: wd / 2, hd: dp / 2, rot: rot || 0, base: base, top: top }); };
-  Physics.prototype.walkable = function (x, z, y, r) { if (this.grids && this.gridHit(x, z, y, r * 0.85)) return false; return this.groundAt(x, z, y, r * 0.85) != null; };
+  Physics.prototype.walkable = function (x, z, y, r) {
+    var m = r * 0.85;
+    if (this.grids && this.gridHit(x, z, y, m)) return false;
+    if (this.groundAt(x, z, y, m) != null) return true;
+    // 兩塊相鄰的區域（例如聖殿平台和兩側中段平台）接縫處：腳底四周都有地面就能走（原本只看單一區域，接縫會變成看不見的牆）
+    if (this.groundAt(x, z, y) == null) return false;
+    return this.groundAt(x + m, z, y) != null && this.groundAt(x - m, z, y) != null && this.groundAt(x, z + m, y) != null && this.groundAt(x, z - m, y) != null;
+  };
   /** 格狀障礙（外部模型用，例如世界樹的岩石與樹根）：g = { x, z, rot, n, cell, half, bits(Uint8Array), base, top } */
   Physics.prototype.addGridObstacle = function (g) {
     g.c = Math.cos(g.rot || 0); g.s = Math.sin(g.rot || 0); (this.grids || (this.grids = [])).push(g);
