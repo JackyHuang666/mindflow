@@ -76,6 +76,7 @@
   };
   Physics.prototype.blocked = function (x, z, y, pad) {
     pad = pad || 0;
+    if (this.grids && this.gridHit(x, z, y, pad)) return true;
     for (var i = 0; i < this.circles.length; i++) { var c = this.circles[i]; if (y != null && (y > c.top || y < c.base - 1.2)) continue; var dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < (c.r + pad) * (c.r + pad)) return true; }
     for (var j = 0; j < this.boxes.length; j++) {
       var b = this.boxes[j]; if (y != null && (y > b.top || y < b.base - 1.2)) continue;
@@ -86,7 +87,21 @@
   };
   Physics.prototype.addCircleObstacle = function (x, z, r, base, top) { this.circles.push({ x: x, z: z, r: r, base: base, top: top }); };
   Physics.prototype.addBoxObstacle = function (x, z, wd, dp, rot, base, top) { this.boxes.push({ x: x, z: z, hw: wd / 2, hd: dp / 2, rot: rot || 0, base: base, top: top }); };
-  Physics.prototype.walkable = function (x, z, y, r) { return this.groundAt(x, z, y, r * 0.85) != null; };
+  Physics.prototype.walkable = function (x, z, y, r) { if (this.grids && this.gridHit(x, z, y, r * 0.85)) return false; return this.groundAt(x, z, y, r * 0.85) != null; };
+  /** 格狀障礙（外部模型用，例如世界樹的岩石與樹根）：g = { x, z, rot, n, cell, half, bits(Uint8Array), base, top } */
+  Physics.prototype.addGridObstacle = function (g) { g.c = Math.cos(g.rot || 0); g.s = Math.sin(g.rot || 0); (this.grids || (this.grids = [])).push(g); return g; };
+  Physics.prototype.gridHit = function (x, z, y, pad) {
+    for (var gi = 0; gi < this.grids.length; gi++) {
+      var g = this.grids[gi]; if (y != null && (y > g.top || y < g.base - 1.2)) continue;
+      for (var k = 0; k < 5; k++) {
+        var px = x + (k === 1 ? pad : k === 2 ? -pad : 0), pz = z + (k === 3 ? pad : k === 4 ? -pad : 0), dx = px - g.x, dz = pz - g.z;
+        var mx = dx * g.c - dz * g.s, mz = dx * g.s + dz * g.c, i = Math.floor((mx + g.half) / g.cell), j = Math.floor((mz + g.half) / g.cell);
+        if (i < 0 || j < 0 || i >= g.n || j >= g.n) continue;
+        var q = j * g.n + i; if (g.bits[q >> 3] & (1 << (q & 7))) return true;
+      }
+    }
+    return false;
+  };
   /** 角色碰撞（給 CharacterController.collider 用）：先推離建築，再確保腳下有地面（不會走出欄杆、不會掉下浮島） */
   Physics.prototype.collide = function (P, v, r) {
     var i;

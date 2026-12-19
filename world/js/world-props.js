@@ -500,7 +500,28 @@
   /** 世界樹：發光的金色巨樹（板根、粗枝、傘狀大樹冠、垂掛水晶、環繞樹幹的金色能量環與螺旋光帶）＋樹下的圓形高台
    *  （白金拱廊、拱下水道、欄杆、高燈柱、藍色水晶燈座、一道真人尺寸階梯）＋樹根處的青色水晶光門。
    *  (x, y, z)＝島面中心（配置單位），rot＝光門方向。 */
+  /** 世界樹（使用者提供的模型 models/world_tree.glb）：原尺寸（底盤半徑 25 m、樹高約 60 m），底盤頂面＝島面，正面（+Z）朝 rot 方向（橋）。
+   *  一樓可走：岩石、樹根、柱子用碰撞格擋住（world_tree_grid.js），正面門廊有階梯與斜坡通到中庭；二樓以上暫時只看（之後接光梯）。 */
+  P.worldTreeGLB = function (o) {
+    var THREE = this.THREE, S = this.S, D = w.MFWorldTreeData, rot = o.rot || 0;
+    var x = o.x * S, y0 = o.y * S, z = o.z * S, oy = y0 - D.base;                       // 模型 y＝D.base 的底盤頂面對齊島面
+    var g = this.art.worldTree; g.position.set(x, oy, z); g.rotation.y = rot; g.name = "WorldTreeGLB";
+    g.traverse(function (m) {
+      if (!m.isMesh) return;
+      m.castShadow = true; m.receiveShadow = true;
+      var mt = m.material; if (mt && mt.transparent) { m.castShadow = false; mt.depthWrite = false; }   // 玻璃、柵欄：半透明、不投影
+    });
+    this.live.add(g);
+    var bin = atob(D.bits), bits = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bits[i] = bin.charCodeAt(i);
+    this.phys.addGridObstacle({ x: x, z: z, rot: rot, n: D.n, cell: D.cell, half: D.half, bits: bits, base: y0, top: oy + D.top });
+    var c = Math.cos(rot), sn = Math.sin(rot), self = this, W = function (mx, mz) { return [x + mx * c + mz * sn, z - mx * sn + mz * c]; };
+    D.ramps.forEach(function (rp) { var p = W(0, rp[0]); self.phys.addRect(p[0], p[1], 3, rp[1], rot, oy + rp[2], oy + rp[3], "treeGate"); });
+    var dp = W(D.door[0], D.door[1]);
+    return { door: dp };
+  };
+
   P.worldTree = function (o) {
+    if (this.art.worldTree && w.MFWorldTreeData) return this.worldTreeGLB(o);
     var THREE = this.THREE, self = this, S = this.S, k = (o.scale || 1) * S / 10, r = rng(o.seed || 909), rot = o.rot || 0;
     var x = o.x * S, y0 = o.y * S, z = o.z * S, TH = 6 * k, y = y0 + TH;                 // y＝高台頂面（樹根所在）
     var dx = Math.sin(rot), dz = Math.cos(rot), M = function (v) { return v * k; };
