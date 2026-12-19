@@ -53,7 +53,7 @@
     { id: "light", zh: "光", name: "光元素導師", char: "light-boy", fallback: ["light_charge"] }
   ];
 
-  // 輔助功能（不佔技能欄）：B 回到世界樹（LoL 的回城鍵）；沙畫在右上角系統圖示
+  // 輔助功能（不佔技能欄）：B 回到世界樹（LoL 的回城鍵，只有鍵盤）
   var AUX = [
     { key: "B", id: "warp_tree", icon: "🌳", name: "回到世界樹", cooldown: 60 }
   ];
@@ -62,8 +62,6 @@
   var SYS = [
     { id: "mentor",   icon: "🧙", name: "導師（C）" },
     { id: "wardrobe", icon: "👘", name: "換裝" },
-    { id: "warp",     icon: "🌳", name: "回到世界樹（B）" },
-    { id: "sand",     icon: "⏳", name: "開啟沙畫" },
     { id: "settings", icon: "⚙️", name: "設定" },
     { id: "zen",      icon: "🍃", name: "純淨模式（H）" }
   ];
