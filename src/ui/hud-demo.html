@@ -34,8 +34,8 @@
 
 <!-- 只讀：取技能名稱、圖示、冷卻（不修改） -->
 <script src="../../character/skills/skills.js"></script>
-<script src="uiStateConfig.js?v=8"></script>
-<script src="useLoLInput.js?v=6"></script>
+<script src="uiStateConfig.js?v=9"></script>
+<script src="useLoLInput.js?v=7"></script>
 <script src="uiAdaptation.js?v=4"></script>
 <script src="GameHUD.js?v=9"></script>
 <script src="sessionTypes.js?v=1"></script>
@@ -76,6 +76,7 @@
       if (c.blocked) return log(c.type + (c.key ? " " + c.key : "") + tag);
       if (c.type === "skill") return castSkill(c.key, c.src);
       if (c.type === "aux") return castAux(c.key, c.src);
+      if (c.type === "grab") { log("G 抓取／進入（Mock）"); return toast("✋ 抓取／進入"); }
       if (c.type === "jump") { if (!(jumpT > performance.now())) jumpT = performance.now() + 550; return log("跳躍（" + c.src + "）"); }
       if (c.type === "camera") { if (c.lock) { cam.x = store.get().player.x; cam.z = store.get().player.z; } return log("鏡頭" + (c.lock ? "置中鎖定" : "解除鎖定")); }
       log(c.type + "（" + c.src + "）");

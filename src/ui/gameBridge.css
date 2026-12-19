@@ -27,38 +27,46 @@ html.mfs-zen .hud-top, html.mfs-zen .whud, html.mfs-zen .wmap, html.mfs-zen .mfc
 .mfs-skcancel:hover { background: rgba(110,34,28,.92); }
 .mfs-skcancel[hidden] { display: none; }
 
-/* ---------- 手機橫式：原本的技能鈕、搖桿改成展示頁（src/ui/hud-demo.html）的激鬥峽谷版 ----------
+/* ---------- 手機橫式：原本的技能鈕、搖桿改成多人示意稿（2026-12-19 確認）的三圈排法 ----------
  *   按鈕仍是遊戲原本的（拖曳瞄準都保留），只改外觀與位置；位置依技能欄編號（data-mfs-slot，gameBridge.js 標上）
- *   以右下角大鈕中心為圓心（和展示頁相同的尺寸，k＝0.88）：技能欄 1＝大鈕 67 px；4～7 內圈 r1＝97 px（0°／33°／66°／99°）、49 px；
- *   3、8 外圈 r2＝158 px（18°／60°）、2 左下，48 px；跳躍外圈 99°、49 px；📖 技能書在跳躍上方 */
+ *   以右下角大鈕中心為圓心：第 1 圈＝技能欄 1（58 px）；第 2 圈（半徑 72，42 px）＝技能欄 2（5°）、3（47.5°）、4（90°）；
+ *   第 3 圈（半徑 122，40 px）＝技能欄 5（0°）、6（24.5°）、7（49°）、8（73.5°）、跳躍（98°）；
+ *   抓取／進入＝大鈕左下的小鈕、📖 技能書＝大鈕右上的小鈕（外觀 28 px，點擊範圍 44 px） */
 @media (orientation: landscape) {
   html.mfs-lolm { --mfs-sr: max(env(safe-area-inset-right, 0px), 16px); --mfs-sb: max(env(safe-area-inset-bottom, 0px), 10px); --mfs-sl: max(env(safe-area-inset-left, 0px), 16px); }
-  html.mfs-lolm .mfc-actions { right: calc(var(--mfs-sr) + 12px) !important; bottom: calc(var(--mfs-sb) + 12px) !important; width: 67px !important; height: 67px !important;
-    --r1: 97px; --r2: 158px; }
-  html.mfs-lolm .mfc-actions .mfc-btn { width: 49px !important; height: 49px !important; border: 2px solid rgba(214,190,120,.75) !important;
+  html.mfs-lolm .mfc-actions { right: calc(var(--mfs-sr) + 11px) !important; bottom: calc(var(--mfs-sb) + 12px) !important; width: 58px !important; height: 58px !important;
+    --r2: 72px; --r3: 122px; }
+  html.mfs-lolm .mfc-actions .mfc-btn { width: 40px !important; height: 40px !important; border: 2px solid rgba(214,190,120,.75) !important;
     background: radial-gradient(circle at 50% 35%, rgba(60,80,110,.96), rgba(14,22,38,.96)) !important; box-shadow: 0 2px 8px rgba(0,0,0,.45), inset 0 0 10px rgba(0,0,0,.5) !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn::before { inset: -6px; }
+  html.mfs-lolm .mfc-actions .mfc-btn::before { inset: -4px; }
   html.mfs-lolm .mfc-actions .mfc-btn .mfc-btn-lb { display: none !important; }
   html.mfs-lolm .mfc-actions .mfc-btn .mfc-btn-ic { font-size: 0 !important; line-height: 1; }
-  html.mfs-lolm .mfc-actions .mfc-btn .mfc-btn-ic::before { content: attr(data-mfs-icon); font-size: 23px; font-weight: 400; }
+  html.mfs-lolm .mfc-actions .mfc-btn .mfc-btn-ic::before { content: attr(data-mfs-icon); font-size: 18px; font-weight: 400; }
   html.mfs-lolm .mfc-actions .mfc-btn.unavail { filter: grayscale(1) brightness(.6); }
   html.mfs-lolm .mfc-actions .mfc-btn.pressed { --s: .92; border-color: #f2dc9a !important; }
   html.mfs-lolm .mfc-actions .mfc-btn.id-jump .mfc-btn-ic::before { color: #f2dc9a; font-weight: 800; }
-  /* 位置 */
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="1"] { --px: 0px !important; --py: 0px !important; width: 67px !important; height: 67px !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="1"] .mfc-btn-ic::before { font-size: 30px; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="4"] { --px: calc(var(--r1) * -1) !important; --py: 0px !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="5"] { --px: calc(var(--r1) * -.839) !important; --py: calc(var(--r1) * -.545) !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="6"] { --px: calc(var(--r1) * -.407) !important; --py: calc(var(--r1) * -.914) !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="7"] { --px: calc(var(--r1) * .156) !important; --py: calc(var(--r1) * -.988) !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="3"] { --px: calc(var(--r2) * -.951) !important; --py: calc(var(--r2) * -.309) !important; width: 48px !important; height: 48px !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="8"] { --px: calc(var(--r2) * -.5) !important; --py: calc(var(--r2) * -.866) !important; width: 48px !important; height: 48px !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="2"] { --px: -163px !important; --py: 9px !important; width: 48px !important; height: 48px !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="3"] .mfc-btn-ic::before, html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="8"] .mfc-btn-ic::before,
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="2"] .mfc-btn-ic::before { font-size: 20px; }
-  html.mfs-lolm .mfc-actions .mfc-btn.id-jump { --px: calc(var(--r2) * .156) !important; --py: calc(var(--r2) * -.988) !important; }
-  html.mfs-lolm .mfc-actions .mfc-book { --bx: 25px !important; --by: -214px !important; width: 38px; height: 38px; border-color: rgba(214,190,120,.6); background: rgba(14,22,38,.86); }
+  /* 第 1 圈 */
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="1"] { --px: 0px !important; --py: 0px !important; width: 58px !important; height: 58px !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="1"] .mfc-btn-ic::before { font-size: 26px; }
+  /* 第 2 圈 */
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="2"] { --px: calc(var(--r2) * -.996) !important; --py: calc(var(--r2) * -.087) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="3"] { --px: calc(var(--r2) * -.676) !important; --py: calc(var(--r2) * -.737) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="4"] { --px: 0px !important; --py: calc(var(--r2) * -1) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="2"], html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="3"], html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="4"] { width: 42px !important; height: 42px !important; }
+  /* 第 3 圈 */
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="5"] { --px: calc(var(--r3) * -1) !important; --py: 0px !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="6"] { --px: calc(var(--r3) * -.910) !important; --py: calc(var(--r3) * -.415) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="7"] { --px: calc(var(--r3) * -.656) !important; --py: calc(var(--r3) * -.755) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="8"] { --px: calc(var(--r3) * -.284) !important; --py: calc(var(--r3) * -.959) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn.id-jump { --px: calc(var(--r3) * .139) !important; --py: calc(var(--r3) * -.990) !important; }
+  /* 抓取／進入、技能書：大鈕旁的小鈕 */
+  html.mfs-lolm .mfc-actions .mfc-btn.id-action { --px: -42px !important; --py: 18px !important; width: 28px !important; height: 28px !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn.id-action::before { inset: -8px; }
+  html.mfs-lolm .mfc-actions .mfc-btn.id-action .mfc-btn-ic::before { font-size: 13px; }
+  html.mfs-lolm .mfc-actions .mfc-book { --bx: 40px !important; --by: -42px !important; width: 28px !important; height: 28px !important; border-color: rgba(214,190,120,.7); background: rgba(14,22,38,.9); }
+  html.mfs-lolm .mfc-actions .mfc-book { font-size: 8px; gap: 0; }
+  html.mfs-lolm .mfc-actions .mfc-book i { font-size: 11px; }
   /* 搖桿：展示頁的半透明樣式 */
   html.mfs-lolm .mfc-joy { --mfc-joy: 116px; }
   html.mfs-lolm .mfc-joy-base { background: radial-gradient(circle, rgba(10,18,32,.22), rgba(10,18,32,.12) 65%, transparent 70%) !important; border: 2px solid rgba(255,255,255,.5) !important;   /* 練習場地面較亮：比展示頁深一點才看得到 */
@@ -74,3 +82,9 @@ html.mfs-zen .hud-top, html.mfs-zen .whud, html.mfs-zen .wmap, html.mfs-zen .mfc
 .mfs-touchgame[data-layout="mobile"] .mfs-who { top: calc(var(--st) + 44px); }
 .mfs-touchgame.mfs-inworld .mfs-who { display: none !important; }                          /* 3D 學院：沿用原本的地圖，沒有生命值 */
 @media (orientation: portrait) { .mfs-touchgame { display: none !important; } }
+/* 手機：自己的頭像＋血條縮小（照多人示意稿：細血條、不顯示數字） */
+.mfs-touchgame[data-layout="mobile"] .mfs-who { gap: 6px; }
+.mfs-touchgame[data-layout="mobile"] .mfs-av { width: 32px !important; height: 32px !important; border-width: 2px; }
+.mfs-touchgame[data-layout="mobile"] .mfs-av span { font-size: 14px !important; }
+.mfs-touchgame[data-layout="mobile"] .mfs-en { width: 78px !important; height: 6px !important; }
+.mfs-touchgame[data-layout="mobile"] .mfs-en b { display: none; }

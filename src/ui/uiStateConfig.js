@@ -38,13 +38,11 @@
   }
 
   /* ---- 8 顆技能鈕＝技能欄 1～8（跟遊戲裡的技能欄位、七本技能書一致）----
-   *   按鍵：Q W E R → 技能欄 1～4、A S D F → 技能欄 5～8；G 也是技能欄 2（抓取／進入，只有鍵盤、不另外顯示）
+   *   按鍵：Q W E R → 技能欄 1～4、A S D F → 技能欄 5～8；G＝抓取／進入（2026-12-19 起獨立，不佔技能欄）
    *   技能內容由 skills.js 的 pos（欄位）決定：共用技能（沒有 only）＋該導師元素專用的特殊技能 */
   var SLOT_KEY = { 1: "Q", 2: "W", 3: "E", 4: "R", 5: "A", 6: "S", 7: "D", 8: "F" };
   var SKILL_KEYS = ["Q", "W", "E", "R", "A", "S", "D", "F"];   // 技能列的排列順序＝技能欄 1～8
   var KEY_SLOT = {}; Object.keys(SLOT_KEY).forEach(function (n) { KEY_SLOT[SLOT_KEY[n]] = +n; });
-  KEY_SLOT.G = 2;                                               // G＝抓取／進入（同 W）
-  var GRAB = { id: "grab", name: "抓取／進入", icon: "✋", cooldown: 0, ready: true, desc: "靠近可抓取的物體或入口時使用（固定技能欄 2）" };
   // fallback：該元素還沒有特殊技能時，技能欄 4～7 先顯示設定檔裡的原創技能名稱（未開放）
   var MENTORS = [
     { id: "earth", zh: "地", name: "地元素導師", char: "earth-boy" },
@@ -100,8 +98,7 @@
     var list = (w.MFCHAR_SKILLS && w.MFCHAR_SKILLS.skills) || [];
     return SKILL_KEYS.map(function (key) {
       var slot = KEY_SLOT[key], s;
-      if (slot === 2) s = Object.assign({}, GRAB);
-      else {
+      {
         var k = list.filter(function (x) { return x.ready && x.pos === slot && (!x.only || x.only === m.id); })[0];
         if (k) s = skillInfo(k.id);
         else s = skillInfo(m.fallback && slot >= 4 && slot <= 7 ? m.fallback[slot - 4] : null);

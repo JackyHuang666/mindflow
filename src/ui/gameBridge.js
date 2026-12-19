@@ -7,7 +7,7 @@
  *   電腦版（非觸控介面）時啟用；手機（觸控介面）沿用原本的技能鈕與搖桿（保留拖曳瞄準），
  *   只依技能欄編號改排成激鬥峽谷的弧形（html.mfs-lolm，見 gameBridge.css）。
  *   按鍵：先在 window 的 capture 階段攔下 LoL 鍵，換成遊戲原本的技能欄按鍵再送出：
- *     Q → 技能欄 1（KeyF）  W、G → 技能欄 2 抓取／進入（KeyE）  E → 技能欄 3（KeyG）
+ *     Q → 技能欄 1（KeyF）  W → 技能欄 2（Digit5）  E → 技能欄 3（KeyG）  G → 抓取／進入（KeyE）
  *     R A S D → 技能欄 4～7（Digit1～4）  F → 技能欄 8（KeyR）  Space → 跳躍
  *     C 技能書（短按下一本、長按跳出選單）  Y 鏡頭鎖定（跟在角色背後）  Tab 導師檢視  H 純淨模式  Esc 返回探索
  *     方向鍵、Shift 衝刺、數字鍵照舊；WASD 不再移動（W／A／D 是技能）
@@ -19,9 +19,9 @@
   "use strict";
   var d = w.document, U = w.MFUI;
   if (!U || !U.mountGameHUD) return;
-  var GAME_KEY = { Q: "KeyF", W: "KeyE", E: "KeyG", R: "Digit1", A: "Digit2", S: "Digit3", D: "Digit4", F: "KeyR" };   // HUD 鍵 → 遊戲原本的技能欄按鍵
+  var GAME_KEY = { Q: "KeyF", W: "Digit5", E: "KeyG", R: "Digit1", A: "Digit2", S: "Digit3", D: "Digit4", F: "KeyR", G: "KeyE" };   // HUD 鍵 → 遊戲原本的按鍵（W＝技能欄 2、G＝抓取／進入）
   var KEY_SLOT = { Q: 1, W: 2, E: 3, R: 4, A: 5, S: 6, D: 7, F: 8 };
-  var MY_KEYS = { KeyQ: "Q", KeyW: "W", KeyE: "E", KeyR: "R", KeyA: "A", KeyS: "S", KeyD: "D", KeyF: "F", KeyG: "W" };   // G＝W（抓取／進入）
+  var MY_KEYS = { KeyQ: "Q", KeyW: "W", KeyE: "E", KeyR: "R", KeyA: "A", KeyS: "S", KeyD: "D", KeyF: "F", KeyG: "G" };
   var ELS = ["earth", "water", "fire", "wind", "light"];
 
   function start(tries) {
@@ -50,10 +50,10 @@
       active: function () { return active(); },
       slots: { 1: "KeyQ", 2: "KeyW", 3: "KeyE", 4: "KeyR", 5: "KeyA", 6: "KeyS", 7: "KeyD", 8: "KeyF" },
       fixed: { KeyG: "抓取／進入", Space: "跳躍", KeyC: "技能書", KeyY: "鏡頭鎖定", KeyH: "純淨模式", KeyB: "回世界樹", ShiftLeft: "跑步",
-        Digit1: "停用", Digit2: "停用", Digit3: "停用", Digit4: "停用", ArrowUp: "前進", ArrowDown: "後退", ArrowLeft: "左移", ArrowRight: "右移" },
-      icons: { KeyG: "✋", KeyC: "📖", KeyY: "🎥", KeyH: "🍃", KeyB: "🌳", Digit1: "·", Digit2: "·", Digit3: "·", Digit4: "·" },
-      tip: "LoL 操作介面：Q W E R＝技能欄 1～4、A S D F＝技能欄 5～8（和手機右下角的 1～8 號鈕相同），G＝抓取／進入，C 切換技能書（長按跳出選單），右鍵或方向鍵移動。<br>" +
-        "在下方「技能設定」先選技能書，再選每一欄要放的技能。其他空白鍵（5～0、T、U…）也能另外放技能，只在電腦上使用。灰色是固定操作。",
+        Digit1: "停用", Digit2: "停用", Digit3: "停用", Digit4: "停用", Digit5: "停用", ArrowUp: "前進", ArrowDown: "後退", ArrowLeft: "左移", ArrowRight: "右移" },
+      icons: { KeyG: "✋", KeyC: "📖", KeyY: "🎥", KeyH: "🍃", KeyB: "🌳", Digit1: "·", Digit2: "·", Digit3: "·", Digit4: "·", Digit5: "·" },
+      tip: "LoL 操作介面：Q W E R＝技能欄 1～4、A S D F＝技能欄 5～8（和手機右下角的 1～8 號鈕相同），G＝抓取／進入（不佔技能欄），C 切換技能書（長按跳出選單），右鍵或方向鍵移動。<br>" +
+        "在下方「技能設定」先選技能書，再選每一欄要放的技能。其他空白鍵（6～0、T、U…）也能另外放技能，只在電腦上使用。灰色是固定操作。",
       label: function (code) { return OLD2LOL[code] || String(code || "").replace(/^Key|^Digit/, ""); }
     };
     function syncActive() {
@@ -110,10 +110,11 @@
     }
     w.addEventListener("keydown", function (e) {
       if (e.__mfs || !active() || !input.enabled || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;   // 技能鍵盤設定視窗開著（input.enabled=false）時不攔
-      if (/^Digit[1-4]$/.test(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // 舊的技能欄數字鍵停用（改用 R A S D），5～0 照舊可自訂
+      if (/^Digit[1-5]$/.test(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // 舊的技能欄數字鍵停用（改用 W R A S D），6～0 照舊可自訂
       var c = cmdOf(e); if (!c) return;
       e.preventDefault(); e.stopImmediatePropagation();
       if (e.repeat) return;
+      if (c.type === "skill" && c.key === "G") { if (U.STATE_CONFIG[store.get().ui].skills) synth("KeyE", "keydown"); return; }   // 抓取／進入
       if (c.type === "bookKey") lol.bookKey(true); else lol.exec(c, "key");
     }, true);
     w.addEventListener("keyup", function (e) {

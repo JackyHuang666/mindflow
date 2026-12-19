@@ -20,13 +20,15 @@
   "use strict";
   var NS = w.MFChar;
   // 2026-12-13：加第 7 格＝技能欄 1（跳躍左邊）。第 7 本技能書時它被能量球佔用；切到第 1～6 本時顯示範本的技能
-  var N = 7, KEY = "mfc.skillSlots.v2", KEYS2 = "mfc.skillKeys.v1";
-  var DEF = [null, null, null, null, null, null, null];
-  var POS = [4, 5, 6, 7, 8, 3, 1];
+  // 2026-12-19：加第 8 格＝技能欄 2（原本固定是抓取／進入；抓取改成獨立的按鈕，不佔技能欄）
+  var N = 8, KEY = "mfc.skillSlots.v2", KEYS2 = "mfc.skillKeys.v1";
+  var DEF = [null, null, null, null, null, null, null, null];
+  var POS = [4, 5, 6, 7, 8, 3, 1, 2];
   // 電腦版：技能欄（位置編號）→ 按鍵（2026-12-13，和手機 1～8 號鈕對應）
-  var SLOTKEY = { 1: "KeyF", 2: "KeyE", 3: "KeyG", 4: "Digit1", 5: "Digit2", 6: "Digit3", 7: "Digit4", 8: "KeyR" };
+  //   技能欄 2 的內部按鍵＝數字 5（LoL 介面的 W 轉送到這裡；E 仍是抓取／進入）
+  var SLOTKEY = { 1: "KeyF", 2: "Digit5", 3: "KeyG", 4: "Digit1", 5: "Digit2", 6: "Digit3", 7: "Digit4", 8: "KeyR" };
   // 其他可另外放技能的鍵（只在電腦）
-  var EXTRA = ["Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "KeyQ", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "KeyH", "KeyJ", "KeyK", "KeyL", "KeyZ", "KeyX", "KeyV", "KeyB", "KeyN", "KeyM"];
+  var EXTRA = ["Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "KeyQ", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "KeyH", "KeyJ", "KeyK", "KeyL", "KeyZ", "KeyX", "KeyV", "KeyB", "KeyN", "KeyM"];
   function posOfKey(code) { for (var p in SLOTKEY) if (SLOTKEY[p] === code) return +p; return 0; }
 
   function load(k, def) { try { var v = JSON.parse(w.localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
@@ -59,9 +61,10 @@
       var d = { id: "skill" + (i + 1), label: "", icon: "", mode: "aim", slot: 3 + i };
       if (i === 5) { d.ring = "inner"; d.order = 3; }        // 3 號：跳躍上方（內圈）
       if (i === 6) { d.ring = "inner"; d.order = 1; }        // 1 號：跳躍左邊（內圈）
+      if (i === 7) { d.ring = "inner"; d.order = 2; }        // 2 號（2026-12-19 起是技能欄）
       input.actions.addButton(d); input.actions.setNumber(d.id, POS[i]);
     }
-    input.actions.setNumber("action", 2);
+    input.actions.setNumber("action", null);                // 抓取／進入：獨立按鈕，不佔技能欄（2026-12-19）
 
     // 第 1～6 本：玩家自己改過的（mfc.skillBooks.v1，"" ＝刻意留空）優先，沒改過用範本
     var BKEY2 = "mfc.skillBooks.v1", bookOv = load(BKEY2, {}) || {};
@@ -179,7 +182,6 @@
     var keyboard = NS.SkillKeyboard ? NS.SkillKeyboard({ list: list, input: input, toast: o.toast,
       slots: Object.keys(SLOTKEY).map(function (p) { return { pos: +p, code: SLOTKEY[p] }; }),
       slotInfo: function (p) {
-        if (p === 2) return { fixed: "抓取／進入" };
         if (!NS.SkillBook.isMain()) return POS.indexOf(p) >= 0 ? { id: bookPos(p), free: true } : { fixed: null };   // 第 1～6 本：每一欄都能自己選
         if (taken[p]) return { fixed: taken[p] };
         var i = POS.indexOf(p); return i >= 0 ? { id: slots[i], free: true } : { fixed: null };

@@ -3,7 +3,7 @@
  *   原生 JS；MFUI.createLoLInput({ store, canvas, onCommand, onMove })
  *
  *   桌機鍵位（e.code，不受輸入法影響）：
- *     Q W E R  技能欄 1～4     A S D F  技能欄 5～8     G 抓取／進入（技能欄 2，同 W）
+ *     Q W E R  技能欄 1～4     A S D F  技能欄 5～8     G 抓取／進入（不佔技能欄）
  *     C        技能書：短按＝下一本、長按 0.4 秒＝跳出七本書的選單（滑鼠點選）
  *     B        回到世界樹
  *     Space    跳躍（攀爬）       Y    鏡頭置中鎖定角色（LoL 的 Y）
@@ -21,7 +21,7 @@
   var KEYMAP = {
     KeyQ: { type: "skill", key: "Q" }, KeyW: { type: "skill", key: "W" }, KeyE: { type: "skill", key: "E" }, KeyR: { type: "skill", key: "R" },
     KeyA: { type: "skill", key: "A" }, KeyS: { type: "skill", key: "S" }, KeyD: { type: "skill", key: "D" }, KeyF: { type: "skill", key: "F" },
-    KeyG: { type: "skill", key: "W" },                        // G＝抓取／進入（技能欄 2，同 W）
+    KeyG: { type: "grab" },                                   // G＝抓取／進入（不佔技能欄）
     KeyB: { type: "aux", key: "B" },
     KeyC: { type: "bookKey" },                                // 短按／長按在 bookKey() 判斷
     Space: { type: "jump" }, KeyY: { type: "camera" }, Tab: { type: "mentor" }, KeyH: { type: "zen" }, Escape: { type: "back" }
@@ -46,6 +46,7 @@
         case "camera": if (!c.camera) return report(out, true); store.set({ camLock: !s.camLock }); out.lock = !s.camLock; break;
         case "joystick": if (!c.joystick) return report(out, true); break;
         case "jump": if (!c.jump) return report(out, true); break;
+        case "grab": if (!c.skills) return report(out, true); break;
         case "mentor":
           if (s.ui === S.MINIGAME || s.ui === S.ZEN_MODE) return report(out, true);
           setUi(s.ui === S.MENTOR_INSPECT ? S.EXPLORE : S.MENTOR_INSPECT); break;
