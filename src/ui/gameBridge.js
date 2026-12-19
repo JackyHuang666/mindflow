@@ -59,8 +59,9 @@
     function syncActive() {
       var on = active();
       html.classList.toggle("mfs-lol", on);
-      html.classList.toggle("mfs-lolm", !on);                   // 手機：沿用原本的技能鈕（保留拖曳瞄準），改排成激鬥峽谷的弧形（gameBridge.css）
-      hud.root.style.display = on ? "" : "none";
+      html.classList.toggle("mfs-lolm", !on);                   // 手機：沿用原本的技能鈕與搖桿（保留拖曳瞄準），外觀與位置改成展示頁的激鬥峽谷版（gameBridge.css）
+      hud.root.classList.toggle("mfs-touchgame", !on);         // 手機：LoL 介面只顯示小地圖、頭像、生命值（按鈕用遊戲原本的）
+      store.set({ layout: on ? "desktop" : "mobile", inputMode: on ? "pointer" : "touch" });
       if (!on) store.set({ moveTo: null, camLock: false });
     }
     input.on("ui", syncActive); syncActive();
@@ -145,21 +146,30 @@
     // 手機：把技能欄編號標在原本的按鈕上，CSS 依編號排位置（換技能書、換導師時跟著更新）
     function tagButtons() {
       var B = input.actions && input.actions.buttons; if (!B) return;
-      Object.keys(B).forEach(function (k) { var b = B[k], v = b.num != null ? String(b.num) : ""; if ((b.el.dataset.mfsSlot || "") !== v) { if (v) b.el.dataset.mfsSlot = v; else delete b.el.dataset.mfsSlot; } });
+      Object.keys(B).forEach(function (k) {
+        var b = B[k], v = b.num != null ? String(b.num) : "";
+        if ((b.el.dataset.mfsSlot || "") !== v) { if (v) b.el.dataset.mfsSlot = v; else delete b.el.dataset.mfsSlot; }
+        var ic = b.el.querySelector(".mfc-btn-ic"), lb = b.el.querySelector(".mfc-btn-lb");   // 圖示（取代編號＋文字）
+        var icon = k === "jump" ? "⤒" : iconOf(lb ? lb.textContent : "");
+        if (ic && ic.dataset.mfsIcon !== icon) ic.dataset.mfsIcon = icon;
+      });
     }
     w.setInterval(function () {
-      if (!active()) { tagButtons(); return; }
+      if (!active()) { tagButtons(); syncPos(); return; }
       Object.keys(KEY_SLOT).forEach(function (k) {
         var b = findBtn(KEY_SLOT[k]), lb = b && b.el.querySelector(".mfc-btn-lb"), name = lb ? lb.textContent : "";
         var cd = !!(b && b.el.classList.contains("cd")), t = cd && b.el.querySelector(".mfc-btn-cd");
         hud.setSlot(k, { name: name, icon: iconOf(name), empty: !name, off: !!(b && b.el.classList.contains("unavail")),
           cd: cd, deg: cd ? b.el.style.getPropertyValue("--cd") || "0deg" : "0deg", text: t ? t.textContent : "" });
       });
+      syncPos();
+    }, 100);
+    function syncPos() {
       var C = player.controller, s = store.get(), patch = {};
       if (Math.abs(s.player.x - C.pos.x) > 0.05 || Math.abs(s.player.z - C.pos.z) > 0.05) patch.player = { x: C.pos.x, z: C.pos.z };
       if (mons && (s.energy !== Math.round(mons.hp) || s.energyMax !== mons.hpMax)) { patch.energy = Math.round(mons.hp); patch.energyMax = mons.hpMax; }
       if (Object.keys(patch).length) store.set(patch);
-    }, 100);
+    }
     hud.root.classList.toggle("mfs-hp", !!mons);
     if (!mons) hud.root.classList.add("mfs-noen");
     // 小地圖：怪獸紅點、面向
