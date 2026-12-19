@@ -38,7 +38,7 @@
 
 /* 左上：小地圖（避開右手技能區）＋頭像與能量條 */
 .mfs-root[data-layout="mobile"] .mfs-mm { left: var(--sl); top: var(--st); right: auto; bottom: auto; width: 120px; height: 120px; }
-.mfs-root[data-layout="mobile"] .mfs-area { top: auto; bottom: -18px; text-align: left; font-size: 11px; }
+.mfs-root[data-layout="mobile"] .mfs-area { bottom: -18px; font-size: 11px; }
 .mfs-root[data-layout="mobile"] .mfs-who { position: absolute; top: var(--st); left: calc(var(--sl) + 132px); display: flex; align-items: center; gap: 8px; }
 .mfs-root[data-layout="mobile"] .mfs-av { width: 48px; height: 48px; }
 .mfs-root[data-layout="mobile"] .mfs-av span { font-size: 20px; }

@@ -65,11 +65,11 @@
 .mfs-root[data-layout="desktop"] .mfs-aux .mfs-ic { font-size: 15px; line-height: 29px; }
 .mfs-root[data-layout="desktop"] .mfs-aux .mfs-cd { border-radius: 50%; }
 .mfs-root[data-layout="desktop"] .mfs-joy { display: none; }
-/* 右下角：方形半透明小地圖 */
-.mfs-mm { position: absolute; right: 12px; bottom: 12px; width: 200px; height: 200px; border-radius: 6px;
+/* 左上角：方形半透明小地圖（電腦、手機統一放左上） */
+.mfs-mm { position: absolute; left: 12px; top: 12px; width: 200px; height: 200px; border-radius: 6px;
   background: rgba(10,26,40,.55); border: 1px solid rgba(214,190,120,.45); box-shadow: 0 4px 18px rgba(0,0,0,.4); }
 .mfs-mm canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
-.mfs-area { position: absolute; left: 0; right: 0; top: -22px; text-align: right; font-size: 12px; font-weight: 600; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.mfs-area { position: absolute; left: 0; right: 0; bottom: -20px; text-align: left; font-size: 12px; font-weight: 600; text-shadow: 0 1px 3px #000; pointer-events: none; }
 .mfs-nomm .mfs-mm { display: none; }
 .mfs-nohud .mfs-bar, .mfs-nohud .mfs-joy { display: none !important; }
 .mfs-nojoy .mfs-joy { display: none !important; }
@@ -85,7 +85,7 @@
   background: rgba(255,255,255,.28); border: 2px solid rgba(255,255,255,.45); }
 
 /* ---------- 導師檢視面板 ---------- */
-.mfs-mentor { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: min(340px, 44vw); max-height: 78vh; overflow: auto;
+.mfs-mentor { position: absolute; left: 12px; top: 12px; width: min(340px, 44vw); max-height: calc(100% - 110px); overflow: auto;   /* 導師檢視時小地圖收起，面板放左上 */
   background: rgba(8,14,26,.9); border: 1px solid rgba(214,190,120,.5); border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 .mfs-mentor[hidden] { display: none; }
 .mfs-mh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 17px; color: var(--mfs-el); }

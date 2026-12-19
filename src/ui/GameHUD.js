@@ -3,7 +3,7 @@
  *   var hud = MFUI.mountGameHUD(document.body, { store, input, onSys, onMinimap })
  *
  *   桌機（參考 LoL）：底部正中央精簡技能列（頭像＋Q W E R＋A D F G＝技能欄 1～8＋能量條）、
- *                     右下角方形半透明小地圖、右上角系統圖示（導師／換裝／設定／純淨模式）
+ *                     左上角方形半透明小地圖、右上角系統圖示（導師／換裝／設定／純淨模式）
  *   手機橫式（參考激鬥峽谷）：左下搖桿、右下弧形技能鈕（角落大鈕＝A 能量球）、
  *                     左上頭像＋能量條、小地圖、右上系統圖示
  *   版面切換、安全邊距、毛玻璃降級：uiAdaptation.js／uiAdaptation.css
