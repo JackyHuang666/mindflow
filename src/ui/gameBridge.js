@@ -4,7 +4,8 @@
  *   3D 學院：在 world/index.html 的 world.js 之後載入，透過 window.__world（player／input／cam／camera）
  *            與 window.__mfSkills（sks）取得；不修改遊戲邏輯。
  *
- *   電腦版（非觸控介面）時啟用；手機（觸控介面）維持原本的右手技能圈與搖桿。
+ *   電腦版（非觸控介面）時啟用；手機（觸控介面）沿用原本的技能鈕與搖桿（保留拖曳瞄準），
+ *   只依技能欄編號改排成激鬥峽谷的弧形（html.mfs-lolm，見 gameBridge.css）。
  *   按鍵：先在 window 的 capture 階段攔下 LoL 鍵，換成遊戲原本的技能欄按鍵再送出：
  *     Q → 技能欄 1（KeyF）  W、G → 技能欄 2 抓取／進入（KeyE）  E → 技能欄 3（KeyG）
  *     R A S D → 技能欄 4～7（Digit1～4）  F → 技能欄 8（KeyR）  Space → 跳躍
@@ -58,6 +59,7 @@
     function syncActive() {
       var on = active();
       html.classList.toggle("mfs-lol", on);
+      html.classList.toggle("mfs-lolm", !on);                   // 手機：沿用原本的技能鈕（保留拖曳瞄準），改排成激鬥峽谷的弧形（gameBridge.css）
       hud.root.style.display = on ? "" : "none";
       if (!on) store.set({ moveTo: null, camLock: false });
     }
@@ -140,8 +142,13 @@
       for (var i = 0; i < ids.length; i++) { var b = B[ids[i]]; if (b.num === String(p) && b.el.style.display !== "none") return b; }
       return null;
     }
+    // 手機：把技能欄編號標在原本的按鈕上，CSS 依編號排位置（換技能書、換導師時跟著更新）
+    function tagButtons() {
+      var B = input.actions && input.actions.buttons; if (!B) return;
+      Object.keys(B).forEach(function (k) { var b = B[k], v = b.num != null ? String(b.num) : ""; if ((b.el.dataset.mfsSlot || "") !== v) { if (v) b.el.dataset.mfsSlot = v; else delete b.el.dataset.mfsSlot; } });
+    }
     w.setInterval(function () {
-      if (!active()) return;
+      if (!active()) { tagButtons(); return; }
       Object.keys(KEY_SLOT).forEach(function (k) {
         var b = findBtn(KEY_SLOT[k]), lb = b && b.el.querySelector(".mfc-btn-lb"), name = lb ? lb.textContent : "";
         var cd = !!(b && b.el.classList.contains("cd")), t = cd && b.el.querySelector(".mfc-btn-cd");

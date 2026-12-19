@@ -26,3 +26,24 @@ html.mfs-zen .hud-top, html.mfs-zen .whud, html.mfs-zen .wmap, html.mfs-zen .mfc
 .mfs-skcancel small { font-weight: 500; font-size: 11px; opacity: .75; }
 .mfs-skcancel:hover { background: rgba(110,34,28,.92); }
 .mfs-skcancel[hidden] { display: none; }
+
+/* ---------- 手機橫式：原本的技能鈕改排成激鬥峽谷弧形（依技能欄編號，和電腦 Q W E R／A S D F 對應） ----------
+ *   以右下角為圓心：技能欄 1（能量球）＝角落大鈕；4～7 內圈（半徑 r1，0°／33°／66°／99°）；3、8 外圈（r2，18°／60°）；
+ *   2（抓取／進入）＝左下；跳躍＝外圈上方（95°）；📖 技能書＝跳躍再上方。按鈕原本的拖曳瞄準都保留。 */
+@media (orientation: landscape) {
+  html.mfs-lolm .mfc-actions { --r1: calc(var(--mfc-btn) * var(--mfc-kb, 1) * 1.95); --r2: calc(var(--mfc-btn) * var(--mfc-kb, 1) * 3.15); }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="1"] { --px: 0px !important; --py: 0px !important;
+    width: calc(var(--mfc-main) * var(--mfc-kb, 1)) !important; height: calc(var(--mfc-main) * var(--mfc-kb, 1)) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="1"] .mfc-btn-ic { font-size: calc(var(--mfc-main) * var(--mfc-kb, 1) * .36); }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="4"] { --px: calc(var(--r1) * -1) !important; --py: 0px !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="5"] { --px: calc(var(--r1) * -.839) !important; --py: calc(var(--r1) * -.545) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="6"] { --px: calc(var(--r1) * -.407) !important; --py: calc(var(--r1) * -.914) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="7"] { --px: calc(var(--r1) * .156) !important; --py: calc(var(--r1) * -.988) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="3"] { --px: calc(var(--r2) * -.951) !important; --py: calc(var(--r2) * -.309) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="8"] { --px: calc(var(--r2) * -.5) !important; --py: calc(var(--r2) * -.866) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="2"] { --px: calc(var(--r2) * -.97) !important; --py: calc(var(--r2) * .05) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn.id-jump { --px: calc(var(--r2) * .087) !important; --py: calc(var(--r2) * -.996) !important;
+    width: calc(var(--mfc-btn) * var(--mfc-kb, 1)) !important; height: calc(var(--mfc-btn) * var(--mfc-kb, 1)) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn.id-jump .mfc-btn-ic { font-size: calc(var(--mfc-btn) * var(--mfc-kb, 1) * .36); }
+  html.mfs-lolm .mfc-actions .mfc-book { --bx: calc((var(--r2) + var(--mfc-btn) * var(--mfc-kb, 1) * .95) * .087) !important; --by: calc((var(--r2) + var(--mfc-btn) * var(--mfc-kb, 1) * .95) * -.996) !important; }
+}
