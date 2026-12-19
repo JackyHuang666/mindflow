@@ -376,7 +376,7 @@
       phys.regions.forEach(function (q) {
         if (q.type === "circle") { g.beginPath(); g.arc(X(q.x), Y(q.z), q.r * sc, 0, 7); g.fill(); }
         else if (q.type === "rect") { g.save(); g.translate(X(q.x), Y(q.z)); g.rotate(-q.rot); g.fillRect(-q.hw * sc, -q.hd * sc, q.hw * 2 * sc, q.hd * 2 * sc); g.restore(); }
-        else { g.lineWidth = q.hw * 2 * sc; g.beginPath(); q.pts.forEach(function (p, i) { g[i ? "lineTo" : "moveTo"](X(p[0]), Y(p[1])); }); g.stroke(); }
+        else if (q.pts) { g.lineWidth = q.hw * 2 * sc; g.beginPath(); q.pts.forEach(function (p, i) { g[i ? "lineTo" : "moveTo"](X(p[0]), Y(p[1])); }); g.stroke(); }
       });
       g.fillStyle = "rgba(120,140,160,.75)";
       phys.circles.forEach(function (o) { if (o.r > 1.5) { g.beginPath(); g.arc(X(o.x), Y(o.z), o.r * sc, 0, 7); g.fill(); } });

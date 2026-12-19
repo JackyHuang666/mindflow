@@ -513,9 +513,10 @@
     });
     this.live.add(g);
     var bin = atob(D.bits), bits = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bits[i] = bin.charCodeAt(i);
-    this.phys.addGridObstacle({ x: x, z: z, rot: rot, n: D.n, cell: D.cell, half: D.half, bits: bits, base: y0, top: oy + D.top });
+    var hts = new Float32Array(D.n * D.n); hts.fill(NaN); (D.hts || []).forEach(function (q) { hts[q[0]] = oy + q[1]; });
+    this.phys.addGridObstacle({ x: x, z: z, rot: rot, n: D.n, cell: D.cell, half: D.half, bits: bits, hts: hts, base: y0, top: oy + D.top, tag: "treeGate" });
     var c = Math.cos(rot), sn = Math.sin(rot), self = this, W = function (mx, mz) { return [x + mx * c + mz * sn, z - mx * sn + mz * c]; };
-    D.ramps.forEach(function (rp) { var p = W(0, rp[0]); self.phys.addRect(p[0], p[1], 3, rp[1], rot, oy + rp[2], oy + rp[3], "treeGate"); });
+    D.ramps.forEach(function (rp) { var p = W(0, rp[0]); self.phys.addRect(p[0], p[1], rp[4] || 3, rp[1], rot, oy + rp[2], oy + rp[3], "treeGate"); });
     var dp = W(D.door[0], D.door[1]);
     return { door: dp };
   };
