@@ -5,9 +5,9 @@
  *
  *   電腦版（非觸控介面）時啟用；手機（觸控介面）維持原本的右手技能圈與搖桿。
  *   按鍵：先在 window 的 capture 階段攔下 LoL 鍵，換成遊戲原本的技能欄按鍵再送出：
- *     Q W E R → 技能欄 4～7（Digit1～4）  A → 技能欄 1（KeyF）  D → 技能欄 3（KeyG）
- *     F → 技能欄 8（KeyR）  G → 技能欄 2 抓取／進入（KeyE）  Space → 跳躍
- *     Y 鏡頭鎖定（跟在角色背後）  S 下一本技能書  C 導師檢視  H 純淨模式  Esc 返回探索
+ *     Q → 技能欄 1（KeyF）  W、G → 技能欄 2 抓取／進入（KeyE）  E → 技能欄 3（KeyG）
+ *     R A S D → 技能欄 4～7（Digit1～4）  F → 技能欄 8（KeyR）  Space → 跳躍
+ *     C 技能書（短按下一本、長按跳出選單）  Y 鏡頭鎖定（跟在角色背後）  Tab 導師檢視  H 純淨模式  Esc 返回探索
  *     方向鍵、Shift 衝刺、數字鍵照舊；WASD 不再移動（W／A／D 是技能）
  *   右鍵點地面＝走過去（拖曳仍是轉鏡頭；大地藍圖、巨岩搬運進行中右鍵＝取消／放下）
  *   技能選擇／瞄準中：畫面下方出現「✖ 取消技能」，Esc 也能取消（不會關閉練習場）
@@ -17,9 +17,9 @@
   "use strict";
   var d = w.document, U = w.MFUI;
   if (!U || !U.mountGameHUD) return;
-  var GAME_KEY = { Q: "Digit1", W: "Digit2", E: "Digit3", R: "Digit4", A: "KeyF", D: "KeyG", F: "KeyR", G: "KeyE" };
-  var KEY_SLOT = { Q: 4, W: 5, E: 6, R: 7, A: 1, D: 3, F: 8, G: 2 };
-  var MY_KEYS = { KeyQ: "Q", KeyW: "W", KeyE: "E", KeyR: "R", KeyA: "A", KeyD: "D", KeyF: "F", KeyG: "G" };
+  var GAME_KEY = { Q: "KeyF", W: "KeyE", E: "KeyG", R: "Digit1", A: "Digit2", S: "Digit3", D: "Digit4", F: "KeyR" };   // HUD 鍵 → 遊戲原本的技能欄按鍵
+  var KEY_SLOT = { Q: 1, W: 2, E: 3, R: 4, A: 5, S: 6, D: 7, F: 8 };
+  var MY_KEYS = { KeyQ: "Q", KeyW: "W", KeyE: "E", KeyR: "R", KeyA: "A", KeyS: "S", KeyD: "D", KeyF: "F", KeyG: "W" };   // G＝W（抓取／進入）
   var ELS = ["earth", "water", "fire", "wind", "light"];
 
   function start(tries) {
@@ -36,6 +36,7 @@
     var lol = U.createLoLInput({ store: store, canvas: null, onCommand: onCmd });   // 不 attach：按鍵由下方的 capture 監聽轉送
     var hud = U.mountGameHUD(d.body, { store: store, input: lol, extern: true, onRelease: function (k) { if (GAME_KEY[k]) synth(GAME_KEY[k], "keyup"); } });
     hud.root.classList.add("mfs-ingame");
+    w.__mfsHud = { store: store, hud: hud, lol: lol };          // 給自動化測試使用（同 window.__lab）
 
     function active() { return !input.touchUI; }
     function syncActive() {
@@ -53,6 +54,17 @@
     }
     player.on("character", function () { w.setTimeout(function () { store.set({ mentor: mentorIdx() }); }, 50); });
 
+    /* ---------- 技能書：HUD（C 短按／長按選單）⇄ 遊戲的 SkillBook ---------- */
+    if (NS.SkillBook) {
+      store.set({ book: NS.SkillBook.get() });
+      store.subscribe(function (s, prev) {
+        if (s.book !== prev.book && s.book !== NS.SkillBook.get()) {
+          NS.SkillBook.set(s.book); toast("📖 第 " + s.book + " 本：" + (U.bookNames()[s.book - 1] || ""));
+        }
+      });
+      w.setInterval(function () { var n = NS.SkillBook.get(); if (n !== store.get().book) store.set({ book: n }); }, 300);   // 右上 📖 鈕切換時同步
+    }
+
     /* ---------- 送出遊戲原本的按鍵 ---------- */
     var downs = {};   // 已送出 keydown 的遊戲按鍵：只對它們送 keyup
     function synth(code, type) {
@@ -66,11 +78,12 @@
       switch (e.code) {
         case "Space": return { type: "jump" };
         case "KeyY": return { type: "camera" };
-        case "KeyS": return { type: "book" };
-        case "KeyC": return { type: "mentor" };
+        case "KeyC": return { type: "bookKey" };
+        case "Tab": return { type: "mentor" };
         case "KeyH": return { type: "zen" };
         case "KeyB": return { type: "aux", key: "B" };
         case "Escape":
+          if (store.get().bookMenu) return { type: "back" };                               // 先關技能書選單
           if (skillActive()) return { type: "cancelSkill" };                              // 技能選擇／瞄準中：Esc＝取消技能
           return store.get().ui !== U.UI_STATE.EXPLORE ? { type: "back" } : null;   // 探索中按 Esc：照舊關閉練習場
       }
@@ -80,13 +93,15 @@
       if (e.__mfs || !active() || !input.enabled || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;   // 技能鍵盤設定視窗開著（input.enabled=false）時不攔
       var c = cmdOf(e); if (!c) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (!e.repeat) lol.exec(c, "key");
+      if (e.repeat) return;
+      if (c.type === "bookKey") lol.bookKey(true); else lol.exec(c, "key");
     }, true);
     w.addEventListener("keyup", function (e) {
       if (e.__mfs || !active()) return;
       var k = MY_KEYS[e.code];
       if (k) { e.preventDefault(); e.stopImmediatePropagation(); synth(GAME_KEY[k], "keyup"); return; }
       if (e.code === "Space") { e.preventDefault(); e.stopImmediatePropagation(); synth("Space", "keyup"); return; }
+      if (e.code === "KeyC") { e.preventDefault(); e.stopImmediatePropagation(); lol.bookKey(false); return; }
       if (cmdOf(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
 
@@ -94,10 +109,7 @@
       if (c.blocked) return;
       if (c.type === "skill") { synth(GAME_KEY[c.key], "keydown"); if (c.src === "click") { /* 放開由 onRelease 送 keyup */ } }
       else if (c.type === "jump") synth("Space", "keydown");
-      else if (c.type === "book" && NS.SkillBook) {
-        var n = NS.SkillBook.get() % 7 + 1, names = (w.MFCHAR_BOOKS && w.MFCHAR_BOOKS.names) || [];
-        NS.SkillBook.set(n); toast("📖 第 " + n + " 本：" + (names[n - 1] || ""));
-      }
+
       else if (c.type === "aux") toast("🌳 練習場沒有世界樹");
       else if (c.type === "cancelSkill") cancelSkill();
     }

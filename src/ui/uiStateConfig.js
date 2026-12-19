@@ -38,11 +38,12 @@
   }
 
   /* ---- 8 顆技能鈕＝技能欄 1～8（跟遊戲裡的技能欄位、七本技能書一致）----
-   *   按鍵：技能欄 4～7 → Q W E R、1 → A（能量球，當普攻）、3 → D、8 → F、2 → G（抓取／進入）
+   *   按鍵：Q W E R → 技能欄 1～4、A S D F → 技能欄 5～8；G 也是技能欄 2（抓取／進入，只有鍵盤、不另外顯示）
    *   技能內容由 skills.js 的 pos（欄位）決定：共用技能（沒有 only）＋該導師元素專用的特殊技能 */
-  var SLOT_KEY = { 4: "Q", 5: "W", 6: "E", 7: "R", 1: "A", 3: "D", 8: "F", 2: "G" };
-  var SKILL_KEYS = ["Q", "W", "E", "R", "A", "D", "F", "G"];   // 技能列的排列順序（主技能 4 顆＋其他 4 顆）
+  var SLOT_KEY = { 1: "Q", 2: "W", 3: "E", 4: "R", 5: "A", 6: "S", 7: "D", 8: "F" };
+  var SKILL_KEYS = ["Q", "W", "E", "R", "A", "S", "D", "F"];   // 技能列的排列順序＝技能欄 1～8
   var KEY_SLOT = {}; Object.keys(SLOT_KEY).forEach(function (n) { KEY_SLOT[SLOT_KEY[n]] = +n; });
+  KEY_SLOT.G = 2;                                               // G＝抓取／進入（同 W）
   var GRAB = { id: "grab", name: "抓取／進入", icon: "✋", cooldown: 0, ready: true, desc: "靠近可抓取的物體或入口時使用（固定技能欄 2）" };
   // fallback：該元素還沒有特殊技能時，技能欄 4～7 先顯示設定檔裡的原創技能名稱（未開放）
   var MENTORS = [
@@ -60,7 +61,7 @@
 
   // 右上角系統圖示
   var SYS = [
-    { id: "mentor",   icon: "🧙", name: "導師（C）" },
+    { id: "mentor",   icon: "🧙", name: "導師（Tab）" },
     { id: "wardrobe", icon: "👘", name: "換裝" },
     { id: "settings", icon: "⚙️", name: "設定" },
     { id: "zen",      icon: "🍃", name: "純淨模式（H）" }
@@ -129,10 +130,12 @@
   MFUI.mentorSkills = mentorSkills;
   MFUI.elementColor = elementColor;
   MFUI.lolMode = lolMode;
+  // 七本技能書的名稱（有 character/skills/books.js 就用它的）
+  MFUI.bookNames = function () { return (w.MFCHAR_BOOKS && w.MFCHAR_BOOKS.names) || ["身體根基", "情緒平衡", "認知成長", "心靈覺悟", "關係連結", "生活實踐", "使命傳承"]; };
   // 初始狀態
   MFUI.initialState = function () {
     return { ui: UI_STATE.EXPLORE, prevUi: UI_STATE.EXPLORE, mentor: 0, energy: 82, energyMax: 100, cooldowns: {}, camLock: false,
       player: { x: MAP.spawn.x, z: MAP.spawn.z }, moveTo: null, area: "", layout: "auto", inputMode: "", orient: "landscape",
-      remotes: [], chat: [], pings: [], typing: false };
+      remotes: [], chat: [], pings: [], typing: false, book: 7, bookMenu: false };
   };
 })(window);

@@ -2,9 +2,9 @@
  * GameHUD.js — UI 殼層：LoL 風格 HUD（原生 JS，不用 React）
  *   var hud = MFUI.mountGameHUD(document.body, { store, input, onSys, onMinimap })
  *
- *   桌機（參考 LoL）：底部正中央精簡技能列（頭像＋Q W E R＋A D F G＝技能欄 1～8＋能量條）、
+ *   桌機（參考 LoL）：底部正中央精簡技能列（頭像＋Q W E R＋A S D F＝技能欄 1～8＋能量條）、技能書選單（C 長按）、
  *                     左上角方形半透明小地圖、右上角系統圖示（導師／換裝／設定／純淨模式）
- *   手機橫式（參考激鬥峽谷）：左下搖桿、右下弧形技能鈕（角落大鈕＝A 能量球）、
+ *   手機橫式（參考激鬥峽谷）：左下搖桿、右下弧形技能鈕（角落大鈕＝Q 技能欄 1）、
  *                     左上頭像＋能量條、小地圖、右上系統圖示
  *   版面切換、安全邊距、毛玻璃降級：uiAdaptation.js／uiAdaptation.css
  *   外層 .mfs-root 是 pointer-events:none；只有按鈕、搖桿、小地圖可以點（.mfs-auto）。
@@ -52,8 +52,8 @@
       var b = el("button", "mfs-auto mfs-sk" + (big ? " mfs-sk-big" : ""), '<span class="mfs-ic"></span><em class="mfs-key">' + key + '</em><i class="mfs-cd"></i><b class="mfs-cdn"></b><span class="mfs-tip"></span>');
       b.type = "button"; b.dataset.key = key; btns[key] = b; return b;
     }
-    // 8 顆技能鈕＝技能欄 1～8：主技能 Q W E R（技能欄 4～7）＋ A D F G（技能欄 1、3、8、2）
-    M.SKILL_KEYS.forEach(function (k, i) { (i < 4 ? skills : aux).appendChild(mkBtn(k, k === "A")); });
+    // 8 顆技能鈕＝技能欄 1～8：Q W E R（技能欄 1～4）＋ A S D F（技能欄 5～8）
+    M.SKILL_KEYS.forEach(function (k, i) { (i < 4 ? skills : aux).appendChild(mkBtn(k, k === "Q")); });
     var camBtn = el("button", "mfs-auto mfs-cam", "⦿"); camBtn.type = "button"; camBtn.title = "鏡頭置中鎖定（Y）"; camBtn.setAttribute("aria-label", "鏡頭置中鎖定");
     camBtn.onclick = function () { input.exec({ type: "camera" }, "touch"); };
     var jumpBtn = el("button", "mfs-auto mfs-jump", "⤒"); jumpBtn.type = "button"; jumpBtn.title = "跳躍（Space）"; jumpBtn.setAttribute("aria-label", "跳躍");
@@ -123,6 +123,20 @@
 
     root.appendChild(el("div", "mfs-rotate", "📱↻ 請把手機橫放"));
 
+    /* ---------- 技能書選單（C 長按；滑鼠點選） ---------- */
+    var bm = el("div", "mfs-auto mfs-bookmenu"); bm.hidden = true; root.appendChild(bm);
+    bm.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-book]"); if (!b) return;
+      store.set({ book: +b.dataset.book, bookMenu: false });
+    });
+    w.addEventListener("pointerdown", function (e) { if (store.get().bookMenu && !bm.contains(e.target)) store.set({ bookMenu: false }); }, true);
+    function renderBooks(s) {
+      var names = MFUI.bookNames ? MFUI.bookNames() : [];
+      bm.innerHTML = '<div class="mfs-bmh">📖 技能書<small>C 短按＝下一本</small></div>' + names.map(function (n, i) {
+        return '<button type="button" data-book="' + (i + 1) + '" class="' + (s.book === i + 1 ? "on" : "") + '"><em>' + (i + 1) + "</em>" + esc(n) + "</button>";
+      }).join("");
+    }
+
     /* ---------- 導師檢視面板（C） ---------- */
     var mp = el("div", "mfs-auto mfs-mentor");
     root.appendChild(mp);
@@ -172,6 +186,8 @@
       var ar = M.MAP.areas.filter(function (a) { return a.id === s.area; })[0];
       mm.lastChild.textContent = ar ? ar.name : M.MAP.name || "學院空域";
       mp.hidden = s.ui !== MFUI.UI_STATE.MENTOR_INSPECT;
+      bm.hidden = !s.bookMenu || !c.skills;
+      if (!bm.hidden && (!prev || !prev.bookMenu || prev.book !== s.book)) renderBooks(s);
       if (!mp.hidden && (!prev || prev.mentor !== s.mentor || prev.ui !== s.ui)) renderMentor(s);
       drawMM(s);
     }

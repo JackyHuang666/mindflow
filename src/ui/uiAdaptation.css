@@ -59,25 +59,25 @@
 /* 左下：半透明虛擬搖桿（touch-action:none 已在 GameHUD.css） */
 .mfs-root[data-layout="mobile"] .mfs-joy { left: calc(var(--sl) + calc(18px * var(--k))); bottom: calc(var(--sb) + calc(16px * var(--k))); width: calc(132px * var(--k)); height: calc(132px * var(--k)); opacity: .85; }
 
-/* 右下：拇指弧形。圓心＝右下大鈕中心（--cx, --cy），A 大鈕 76；Q W E R 半徑 110（0°／33°／66°／99°）、按鈕 56；D F 半徑 180（18°／60°）、G（≈185, −10）、按鈕 48；按鈕之間至少留 6px */
+/* 右下：拇指弧形。圓心＝右下大鈕中心（--cx, --cy），Q 大鈕 76（技能欄 1）；R A S D（技能欄 4～7）半徑 110（0°／33°／66°／99°）、按鈕 56；E F（技能欄 3、8）半徑 180（18°／60°）、W（技能欄 2，≈185, −10）、按鈕 48；按鈕之間至少留 6px */
 .mfs-root[data-layout="mobile"] { --cx: calc(var(--sr) + calc(52px * var(--k))); --cy: calc(var(--sb) + calc(52px * var(--k))); }
 .mfs-root[data-layout="mobile"] .mfs-sk { position: absolute; width: calc(56px * var(--k)); height: calc(56px * var(--k)); border-radius: 50%; }
 .mfs-root[data-layout="mobile"] .mfs-ic { line-height: calc(52px * var(--k)); font-size: calc(26px * var(--k)); }
 .mfs-root[data-layout="mobile"] .mfs-cd { border-radius: 50%; }
 .mfs-root[data-layout="mobile"] .mfs-cdn { font-size: calc(20px * var(--k)); }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="Q"] { right: calc(var(--cx) + calc(82px * var(--k))); bottom: calc(var(--cy) - calc(28px * var(--k))); }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="W"] { right: calc(var(--cx) + calc(64px * var(--k))); bottom: calc(var(--cy) + calc(32px * var(--k))); }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="E"] { right: calc(var(--cx) + calc(17px * var(--k))); bottom: calc(var(--cy) + calc(72px * var(--k))); }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="R"] { right: calc(var(--cx) - calc(45px * var(--k))); bottom: calc(var(--cy) + calc(81px * var(--k))); }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] { right: calc(var(--cx) + calc(147px * var(--k))); bottom: calc(var(--cy) + calc(32px * var(--k))); width: 48px; height: 48px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="R"] { right: calc(var(--cx) + calc(82px * var(--k))); bottom: calc(var(--cy) - calc(28px * var(--k))); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="A"] { right: calc(var(--cx) + calc(64px * var(--k))); bottom: calc(var(--cy) + calc(32px * var(--k))); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="S"] { right: calc(var(--cx) + calc(17px * var(--k))); bottom: calc(var(--cy) + calc(72px * var(--k))); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] { right: calc(var(--cx) - calc(45px * var(--k))); bottom: calc(var(--cy) + calc(81px * var(--k))); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="E"] { right: calc(var(--cx) + calc(147px * var(--k))); bottom: calc(var(--cy) + calc(32px * var(--k))); width: 48px; height: 48px; }
 .mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] { right: calc(var(--cx) + calc(66px * var(--k))); bottom: calc(var(--cy) + calc(132px * var(--k))); width: 48px; height: 48px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] .mfs-ic,
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="E"] .mfs-ic,
 .mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] .mfs-ic { font-size: calc(20px * var(--k)); line-height: calc(44px * var(--k)); }
-/* 角落大鈕：A＝技能欄 1（能量球，像激鬥峽谷的普攻鈕）；G＝技能欄 2（抓取／進入）在 Q 左下；鏡頭置中小鈕在 R 上方 */
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="A"] { right: calc(var(--sr) + calc(14px * var(--k))); bottom: calc(var(--sb) + calc(14px * var(--k))); width: calc(76px * var(--k)); height: calc(76px * var(--k)); }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="A"] .mfs-ic { font-size: calc(34px * var(--k)); line-height: calc(72px * var(--k)); }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="G"] { right: calc(var(--cx) + calc(161px * var(--k))); bottom: calc(var(--cy) - calc(34px * var(--k))); width: 48px; height: 48px; }
-.mfs-root[data-layout="mobile"] .mfs-sk[data-key="G"] .mfs-ic { font-size: calc(20px * var(--k)); line-height: calc(44px * var(--k)); }
+/* 角落大鈕：Q＝技能欄 1（能量球，像激鬥峽谷的普攻鈕）；W＝技能欄 2（抓取／進入）在 R 左下；鏡頭置中小鈕在 R 上方 */
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="Q"] { right: calc(var(--sr) + calc(14px * var(--k))); bottom: calc(var(--sb) + calc(14px * var(--k))); width: calc(76px * var(--k)); height: calc(76px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="Q"] .mfs-ic { font-size: calc(34px * var(--k)); line-height: calc(72px * var(--k)); }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="W"] { right: calc(var(--cx) + calc(161px * var(--k))); bottom: calc(var(--cy) - calc(34px * var(--k))); width: 48px; height: 48px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="W"] .mfs-ic { font-size: calc(20px * var(--k)); line-height: calc(44px * var(--k)); }
 /* 跳躍鈕（Space）：R 上方外圈（半徑 180、99°），56 px；鏡頭置中（Y）移到右上系統圖示下方 */
 .mfs-root[data-layout="mobile"] .mfs-jump { display: grid; place-items: center; position: absolute; right: calc(var(--cx) - calc(56px * var(--k))); bottom: calc(var(--cy) + calc(150px * var(--k)));
   width: calc(56px * var(--k)); height: calc(56px * var(--k)); border-radius: 50%; border: 2px solid rgba(214,190,120,.8); background: rgba(14,22,38,.9);

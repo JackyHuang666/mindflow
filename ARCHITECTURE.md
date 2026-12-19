@@ -63,7 +63,7 @@
 | 特效 | `VFXManager` | 1 個粒子 Points＋光球／圓環物件池（有上限）；每幀 `update(dt, camera, renderer)` 由遊戲主迴圈呼叫 |
 | 組裝 | `CharacterSystem` | `MFChar.createPlayer({...})`，每幀 `player.update(dt, cameraYaw)` |
 
-- **LoL 風格操作介面（電腦版練習場）**：`src/ui/gameBridge.js` 在 `lab.js` 之後載入，透過 `window.__lab` 接上：LoL 鍵在 window capture 階段換成原本的技能欄按鍵再送出（Q W E R→Digit1～4、A→KeyF、D→KeyG、F→KeyR、G→KeyE），右鍵移動包在 `input.sample()` 外（換成搖桿值），技能格從 `input.actions.buttons` 同步；觸控介面時整個停用。HUD 本體在 `src/ui/`（`uiStateConfig`、`useLoLInput`、`GameHUD`）。
+- **LoL 風格操作介面（電腦版練習場）**：`src/ui/gameBridge.js` 在 `lab.js` 之後載入，透過 `window.__lab` 接上：LoL 鍵在 window capture 階段換成原本的技能欄按鍵再送出（Q→KeyF、W／G→KeyE、E→KeyG、R A S D→Digit1～4、F→KeyR；C 技能書短按／長按選單、Tab 導師檢視），右鍵移動包在 `input.sample()` 外（換成搖桿值），技能格從 `input.actions.buttons` 同步；觸控介面時整個停用。HUD 本體在 `src/ui/`（`uiStateConfig`、`useLoLInput`、`GameHUD`）。
 - **造型**：`character/models/models.js` 一行一造型。背包客 `boy`/`girl`；元素導師（地／水／火／風／光）共用 `earth_boy`/`earth_girl` 模型，以參考圖投影貼圖區分；道具與技能只給導師造型。
 - **模型修補**：權重與貼圖問題在模型源頭用 `character/tools/neckfix.py` 修（先 `pack_weights` 再補色），不以限制動作角度代替。
 - **3D 防護**：`character/gl-guard.js` — `MFGLGuard.watch(renderer)`：WebGL 被回收時提示、`pagehide` 立即 dispose＋forceContextLoss，錯誤轉傳主程式 diag。

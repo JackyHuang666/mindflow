@@ -13,7 +13,7 @@
 (function (w) {
   "use strict";
   var MFUI = w.MFUI = w.MFUI || {};
-  var KEYS = /^(Key[QWERADFGBCHY]|Space)$/;
+  var KEYS = /^(Key[QWERASDFGBCHY]|Space|Tab)$/;
 
   function mq(q) { try { return w.matchMedia(q); } catch (e) { return null; } }
 
