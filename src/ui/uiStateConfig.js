@@ -18,10 +18,10 @@
 
   // 每種狀態下哪些區塊顯示、哪些指令有效
   var STATE_CONFIG = Object.freeze({
-    EXPLORE:        { label: "探索",     hud: true,  minimap: true,  sysIcons: true, skills: true,  aux: true,  camera: true,  rightClickMove: true,  joystick: true,  team: true,  chat: true,  ping: true  },
-    MENTOR_INSPECT: { label: "導師檢視", hud: true,  minimap: false, sysIcons: true, skills: false, aux: false, camera: false, rightClickMove: false, joystick: false, team: false, chat: false, ping: false },
-    MINIGAME:       { label: "小遊戲",   hud: false, minimap: false, sysIcons: true, skills: false, aux: false, camera: false, rightClickMove: false, joystick: false, team: false, chat: false, ping: false },
-    ZEN_MODE:       { label: "純淨模式", hud: false, minimap: false, sysIcons: false, skills: false, aux: false, camera: false, rightClickMove: true,  joystick: true,  team: false, chat: false, ping: false }
+    EXPLORE:        { label: "探索",     hud: true,  minimap: true,  sysIcons: true, skills: true,  aux: true,  camera: true,  rightClickMove: true,  joystick: true,  team: true,  chat: true,  ping: true,  jump: true  },
+    MENTOR_INSPECT: { label: "導師檢視", hud: true,  minimap: false, sysIcons: true, skills: false, aux: false, camera: false, rightClickMove: false, joystick: false, team: false, chat: false, ping: false, jump: false },
+    MINIGAME:       { label: "小遊戲",   hud: false, minimap: false, sysIcons: true, skills: false, aux: false, camera: false, rightClickMove: false, joystick: false, team: false, chat: false, ping: false, jump: false },
+    ZEN_MODE:       { label: "純淨模式", hud: false, minimap: false, sysIcons: false, skills: false, aux: false, camera: false, rightClickMove: true,  joystick: true,  team: false, chat: false, ping: false, jump: true  }
   });
 
   /* ---- 極簡狀態容器（取代 Context／Zustand）：get／set／subscribe ---- */

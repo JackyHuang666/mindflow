@@ -43,7 +43,7 @@
 .mfs-en { position: relative; height: 12px; border-radius: 3px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.15); overflow: hidden; }
 .mfs-en i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #3d8bff, #7fd3ff); transition: width .25s; }
 .mfs-en b { position: absolute; inset: 0; font: 700 10px/11px system-ui, sans-serif; text-align: center; text-shadow: 0 1px 2px #000; }
-.mfs-cam { display: none; }
+.mfs-cam, .mfs-jump { display: none; }
 
 /* ---------- 桌機：底部正中央技能列（精簡：8 顆技能鈕） ---------- */
 .mfs-root[data-layout="desktop"] .mfs-bar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);

@@ -7,6 +7,12 @@
 
 ## 2026-12-19
 
+### UI 殼層：Space 改跳躍、鏡頭鎖定改 Y
+- **修改內容**：`useLoLInput.js`：Space＝跳躍（新指令 `jump`，探索與純淨模式可用，導師檢視／小遊戲擋下）、Y＝鏡頭置中鎖定（LoL 的 Y）；`STATE_CONFIG` 加 `jump`；聊天打字時 Space 照樣不觸發。手機橫式：新增跳躍鈕（R 上方外圈、56 px），鏡頭置中鈕移到右上系統圖示下方（38 px，熱區 48 px）。展示頁角色會小跳一下。
+- **影響功能**：只影響 `src/ui/` 展示頁。
+- **修改檔案**：`src/ui/useLoLInput.js`、`uiStateConfig.js`、`uiAdaptation.js`、`uiAdaptation.css`、`GameHUD.js`、`GameHUD.css`、`hud-demo.html`（`?v=` 更新）。
+- **測試結果**：headless Chrome：Space 跳躍、Y 切換鏡頭鎖定、導師檢視擋下跳躍、純淨模式可跳、打字時不跳；手機按鈕互不重疊；無 JS 錯誤。
+
 ### UI 殼層：右上角移除「回到世界樹」「開啟沙畫」
 - **修改內容**：右上角系統圖示只留導師、換裝、設定、純淨模式；電腦版 B 鍵回到世界樹保留。
 - **影響功能**：只影響 `src/ui/` 展示頁。

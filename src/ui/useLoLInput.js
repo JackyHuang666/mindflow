@@ -5,7 +5,8 @@
  *   桌機鍵位（e.code，不受輸入法影響）：
  *     Q W E R  技能欄 4～7     A 技能欄 1（能量球）  D 技能欄 3  F 技能欄 8  G 技能欄 2（抓取／進入）
  *     B        回到世界樹
- *     Space    鏡頭置中鎖定角色   C    導師檢視      H   純淨模式      Esc  回到探索
+ *     Space    跳躍（攀爬）       Y    鏡頭置中鎖定角色（LoL 的 Y）
+ *     C        導師檢視          H    純淨模式      Esc  回到探索
  *     右鍵     EXPLORE（與純淨模式）時點擊地面移動：攔截 canvas 的 contextmenu，
  *              把座標交給 onMove（單機版先印在 Console）
  *   手機：HUD 的按鈕與搖桿呼叫 input.exec(指令, "touch")，和鍵盤走同一條路。
@@ -20,7 +21,7 @@
     KeyQ: { type: "skill", key: "Q" }, KeyW: { type: "skill", key: "W" }, KeyE: { type: "skill", key: "E" }, KeyR: { type: "skill", key: "R" },
     KeyA: { type: "skill", key: "A" }, KeyD: { type: "skill", key: "D" }, KeyF: { type: "skill", key: "F" }, KeyG: { type: "skill", key: "G" },
     KeyB: { type: "aux", key: "B" },
-    Space: { type: "camera" }, KeyC: { type: "mentor" }, KeyH: { type: "zen" }, Escape: { type: "back" }
+    Space: { type: "jump" }, KeyY: { type: "camera" }, KeyC: { type: "mentor" }, KeyH: { type: "zen" }, Escape: { type: "back" }
   };
 
   function createLoLInput(o) {
@@ -41,6 +42,7 @@
         case "aux":   if (!c.aux) return report(out, true); break;
         case "camera": if (!c.camera) return report(out, true); store.set({ camLock: !s.camLock }); out.lock = !s.camLock; break;
         case "joystick": if (!c.joystick) return report(out, true); break;
+        case "jump": if (!c.jump) return report(out, true); break;
         case "mentor":
           if (s.ui === S.MINIGAME || s.ui === S.ZEN_MODE) return report(out, true);
           setUi(s.ui === S.MENTOR_INSPECT ? S.EXPLORE : S.MENTOR_INSPECT); break;

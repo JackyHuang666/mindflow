@@ -54,9 +54,11 @@
     }
     // 8 顆技能鈕＝技能欄 1～8：主技能 Q W E R（技能欄 4～7）＋ A D F G（技能欄 1、3、8、2）
     M.SKILL_KEYS.forEach(function (k, i) { (i < 4 ? skills : aux).appendChild(mkBtn(k, k === "A")); });
-    var camBtn = el("button", "mfs-auto mfs-cam", "⦿"); camBtn.type = "button"; camBtn.title = "鏡頭置中鎖定（Space）";
+    var camBtn = el("button", "mfs-auto mfs-cam", "⦿"); camBtn.type = "button"; camBtn.title = "鏡頭置中鎖定（Y）"; camBtn.setAttribute("aria-label", "鏡頭置中鎖定");
     camBtn.onclick = function () { input.exec({ type: "camera" }, "touch"); };
-    bar.appendChild(who); bar.appendChild(skills); bar.appendChild(aux); bar.appendChild(camBtn);
+    var jumpBtn = el("button", "mfs-auto mfs-jump", "⤒"); jumpBtn.type = "button"; jumpBtn.title = "跳躍（Space）"; jumpBtn.setAttribute("aria-label", "跳躍");
+    jumpBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); input.exec({ type: "jump" }, "touch"); });
+    bar.appendChild(who); bar.appendChild(skills); bar.appendChild(aux); bar.appendChild(camBtn); bar.appendChild(jumpBtn);
     root.appendChild(bar);
     function press(key) { input.exec({ type: "skill", key: key }, root.dataset.layout === "mobile" ? "touch" : "click"); }
     bar.addEventListener("pointerdown", function (e) {

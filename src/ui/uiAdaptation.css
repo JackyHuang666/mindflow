@@ -78,8 +78,14 @@
 .mfs-root[data-layout="mobile"] .mfs-sk[data-key="A"] .mfs-ic { font-size: calc(34px * var(--k)); line-height: calc(72px * var(--k)); }
 .mfs-root[data-layout="mobile"] .mfs-sk[data-key="G"] { right: calc(var(--cx) + calc(161px * var(--k))); bottom: calc(var(--cy) - calc(34px * var(--k))); width: 48px; height: 48px; }
 .mfs-root[data-layout="mobile"] .mfs-sk[data-key="G"] .mfs-ic { font-size: calc(20px * var(--k)); line-height: calc(44px * var(--k)); }
-.mfs-root[data-layout="mobile"] .mfs-cam { display: grid; place-items: center; position: absolute; right: calc(var(--cx) - calc(52px * var(--k))); bottom: calc(var(--cy) + calc(154px * var(--k)));
-  width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(214,190,120,.6); background: rgba(14,22,38,.86); font-size: calc(20px * var(--k)); touch-action: none; }
+/* 跳躍鈕（Space）：R 上方外圈（半徑 180、99°），56 px；鏡頭置中（Y）移到右上系統圖示下方 */
+.mfs-root[data-layout="mobile"] .mfs-jump { display: grid; place-items: center; position: absolute; right: calc(var(--cx) - calc(56px * var(--k))); bottom: calc(var(--cy) + calc(150px * var(--k)));
+  width: calc(56px * var(--k)); height: calc(56px * var(--k)); border-radius: 50%; border: 2px solid rgba(214,190,120,.8); background: rgba(14,22,38,.9);
+  font: 800 calc(26px * var(--k))/1 system-ui, sans-serif; color: #f2dc9a; touch-action: none; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+.mfs-root[data-layout="mobile"] .mfs-jump:active { transform: scale(.92); }
+.mfs-root[data-layout="mobile"] .mfs-cam { display: grid; place-items: center; position: absolute; right: calc(var(--sr) + 5px); top: calc(var(--st) + 58px);
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(214,190,120,.6); background: rgba(14,22,38,.86); font-size: 16px; touch-action: none; }
+.mfs-root[data-layout="mobile"] .mfs-cam::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
 .mfs-root[data-layout="mobile"] .mfs-sk { touch-action: none; }
 
 /* 導師檢視面板：放在小地圖右邊，不蓋住右手技能 */
