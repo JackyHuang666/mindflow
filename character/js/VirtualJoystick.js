@@ -3,6 +3,7 @@
  * - 平常停在螢幕左下角（半透明底座，玩家知道手指放哪裡）；手指按在「左下觸發區」任何位置，搖桿會移到手指下方。
  *   觸發區：橫式＝左邊 42% 寬 × 下方 65% 高；直式＝左邊 50% 寬 × 下方 55% 高（上方的玩家卡、地圖不會誤觸）。
  * - 手指拖出搖桿外圈時，底座會跟著手指走（大拇指慢慢偏移也不會「推不動」）。
+ * - fixed＝true（LoL 手機介面）：底座固定在左下原位，移動範圍就是這一圈；按在觸發區其他地方也以原位為中心。
  * - 360 度自由方向、類比力道、中央死區 14%；推到 90% 以上自動變成跑步（value.run），不用另外按衝刺。
  * - 放開後數值立刻歸零（角色停止），搖桿頭以彈簧動畫回彈到中心。
  * 輸出 value = { x: -1..1（右為正）, y: -1..1（上＝向前為正）, mag: 0..1, run: bool, active: bool }
@@ -20,6 +21,7 @@
     this.zoneH = opts.zoneH || [0.65, 0.55];     // 觸發區高度比例（從底部往上算）[橫式, 直式]
     this.runAt = opts.runAt != null ? opts.runAt : 0.9;   // 推到外圈 90% 以上＝跑步（設 2 可關閉）
     this.follow = opts.follow !== false;         // 拖出外圈時底座跟著手指走
+    this.fixed = !!opts.fixed;                   // 固定位置（2026-12-19，LoL 手機介面）：底座永遠在左下原位，不移到手指下、也不跟著手指走
     this.value = { x: 0, y: 0, mag: 0, run: false, active: false };
     this.pointerId = null;
     this.knob = { x: 0, y: 0, vx: 0, vy: 0 };   // 搖桿頭位移（px），放開後做彈簧回彈
@@ -69,7 +71,7 @@
     var cx = this.lefty ? M.clamp(p.x, Math.min(W - R - 8, W - zw + R * 0.3), W - R - 8)   // 左右手對調：搖桿在右下
                         : M.clamp(p.x, R + 8, Math.max(R + 8, zw - R * 0.3));
     var cy = M.clamp(p.y, R + 8, w.innerHeight - R - 8);
-    var near = Math.hypot(p.x - rest.x, p.y - rest.y) < R * 1.1;
+    var near = this.fixed || Math.hypot(p.x - rest.x, p.y - rest.y) < R * 1.1;
     this.center = near ? rest : { x: cx, y: cy };
     this.base.style.transform = near ? "" : "translate(" + (this.center.x - rest.x) + "px," + (this.center.y - rest.y) + "px)";
     this.el.classList.add("on");
@@ -83,7 +85,7 @@
     var R = this.radius();
     var dx = p.x - this.center.x, dy = p.y - this.center.y;
     var d = Math.hypot(dx, dy);
-    if (d > R && this.follow) {                   // 底座跟著手指走，手指永遠在外圈上
+    if (d > R && this.follow && !this.fixed) {    // 底座跟著手指走，手指永遠在外圈上
       var k = (d - R) / d, rest = this.restCenter();
       this.center = { x: M.clamp(this.center.x + dx * k, R + 4, w.innerWidth - R - 4), y: M.clamp(this.center.y + dy * k, R + 4, w.innerHeight - R - 4) };
       this.base.style.transform = "translate(" + (this.center.x - rest.x).toFixed(1) + "px," + (this.center.y - rest.y).toFixed(1) + "px)";

@@ -62,6 +62,7 @@
       html.classList.toggle("mfs-lolm", !on);                   // 手機：沿用原本的技能鈕與搖桿（保留拖曳瞄準），外觀與位置改成展示頁的激鬥峽谷版（gameBridge.css）
       hud.root.classList.toggle("mfs-touchgame", !on);         // 手機：LoL 介面只顯示小地圖、頭像、生命值（按鈕用遊戲原本的）
       store.set({ layout: on ? "desktop" : "mobile", inputMode: on ? "pointer" : "touch" });
+      if (input.joystick) input.joystick.fixed = !on;          // 手機：搖桿固定在左下，移動範圍固定（不跟著手指跑）
       if (!on) store.set({ moveTo: null, camLock: false });
     }
     input.on("ui", syncActive); syncActive();
