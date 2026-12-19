@@ -517,8 +517,118 @@
     this.phys.addGridObstacle({ x: x, z: z, rot: rot, n: D.n, cell: D.cell * K, half: D.half * K, bits: bits, hts: hts, floor: y0, base: y0, top: oy + D.top * K, tag: "treeGate" });
     var c = Math.cos(rot), sn = Math.sin(rot), self = this, W = function (mx, mz) { return [x + mx * c + mz * sn, z - mx * sn + mz * c]; };
     D.ramps.forEach(function (rp) { var p = W(0, rp[0] * K); self.phys.addRect(p[0], p[1], (rp[4] || 3) * K, rp[1] * K, rot, oy + rp[2] * K, oy + rp[3] * K, "treeGate"); });
+    // 頂層觀景台（模型 y 39.7）：地板與擋住的地方
+    if (D.deck) {
+      var DK = D.deck, dy = oy + DK.y * K, b64 = function (t) { var bb = atob(t), u = new Uint8Array(bb.length); for (var q = 0; q < bb.length; q++) u[q] = bb.charCodeAt(q); return u; };
+      var wk = b64(DK.walk), dh = new Float32Array(DK.n * DK.n); dh.fill(NaN);
+      for (var q = 0; q < DK.n * DK.n; q++) if (wk[q >> 3] & (1 << (q & 7))) dh[q] = dy;
+      this.phys.addGridObstacle({ x: x, z: z, rot: rot, n: DK.n, cell: DK.cell * K, half: DK.half * K, bits: b64(DK.bits), hts: dh, floor: dy, base: dy, top: dy + 2.2, tag: "treeDeck" });
+    }
+    // 中央電梯通道：螺旋光梯（中庭 → 頂層觀景台）
+    var lift = null;
+    if (D.shaft && this.lift) {
+      var sp = W(D.shaft.x * K, D.shaft.z * K);
+      lift = this.spiralLift({ x: sp[0], z: sp[1], y0: oy + D.shaft.y0 * K, y1: oy + D.shaft.y1 * K, r: Math.min(2.0, D.shaft.half * K - 0.2), stops: (D.shaft.floors || []).map(function (f) { return oy + f * K; }) });
+    }
+    // 電梯口凹槽蓋光玻璃（可走）
+    if (D.pitCover && D.deck) {
+      var pc = D.pitCover, cx = (pc[0] + pc[1]) / 2, cz = (pc[2] + pc[3]) / 2, cp = W(cx * K, cz * K);
+      var glass = new THREE.Mesh(new THREE.PlaneGeometry((pc[1] - pc[0]) * K, (pc[3] - pc[2]) * K),
+        new THREE.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      glass.rotation.set(-Math.PI / 2, 0, rot); glass.position.set(cp[0], oy + D.deck.y * K + 0.03, cp[1]); this.live.add(glass);
+      var edge = new THREE.LineSegments(new THREE.EdgesGeometry(glass.geometry), new THREE.LineBasicMaterial({ color: 0x9ff3ff, transparent: true, opacity: 0.8, toneMapped: false }));
+      edge.rotation.copy(glass.rotation); edge.position.copy(glass.position); this.live.add(edge);
+    }
+    // 頂層光門（電梯廳 ↔ 外側觀景台）
+    if (D.warps && D.deck) {
+      var wy = oy + D.deck.y * K;
+      D.warps.forEach(function (q) {
+        var a = W(q[0] * K, q[1] * K), b = W(q[2] * K, q[3] * K), out = q[4] === 0;
+        self.warpGate({ x: a[0], z: a[1], y: wy, to: [b[0], wy, b[1]], yaw: out ? rot : rot + Math.PI, face: rot + (out ? 0 : Math.PI), msg: out ? "光門：前往樹冠頂層觀景台" : "光門：回到螺旋光梯" });
+      });
+    }
     var dp = W(D.door[0] * K, D.door[1] * K);
-    return { door: dp };
+    return { door: dp, lift: lift };
+  };
+
+  /** 光門（科技感傳送門）：地面光圈＋全息拱門＋光幕；走進光圈就傳送到 o.to（world.js 處理）。o = { x, z, y, to:[x,y,z], yaw, face, msg } */
+  P.warpGate = function (o) {
+    var THREE = this.THREE, self = this, g = new THREE.Group(); g.position.set(o.x, o.y, o.z); g.rotation.y = o.face || 0; this.live.add(g);
+    var add = function (m) { m.castShadow = m.receiveShadow = false; g.add(m); return m; };
+    var cyan = new THREE.MeshBasicMaterial({ color: 0x6fe9ff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    var pad = add(new THREE.Mesh(new THREE.RingGeometry(0.75, 1.0, 40), cyan)); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.04;
+    var arch = add(new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.06, 6, 40, Math.PI), cyan)); arch.position.set(0, 1.25, 0);
+    [-1, 1].forEach(function (sd) { var post = add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.25, 0.08), cyan)); post.position.set(sd * 1.15, 0.62, 0); });
+    var veilM = new THREE.MeshBasicMaterial({ color: 0x9ff3ff, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
+    var vs = new THREE.Shape(); vs.moveTo(-1.12, 0); vs.lineTo(-1.12, 1.25); vs.absarc(0, 1.25, 1.12, Math.PI, 0, true); vs.lineTo(1.12, 0); vs.lineTo(-1.12, 0);
+    add(new THREE.Mesh(new THREE.ShapeGeometry(vs, 20), veilM));
+    var t0 = -9, tn = 0;
+    this.anims.push(function (t) { tn = t; var f = Math.max(0, 1 - (t - t0) * 1.5); veilM.opacity = 0.18 + Math.sin(t * 3) * 0.06 + f * 0.6; pad.rotation.z = t * 0.6; });
+    var W2 = { x: o.x, z: o.z, y: o.y, r: 0.85, to: o.to, yaw: o.yaw, msg: o.msg, flash: function () { t0 = tn; } };
+    (this.warps || (this.warps = [])).push(W2);
+    return W2;
+  };
+
+  /** 每幀檢查光門：站進光圈就把 pos 移到出口，回傳該光門（world.js 再處理朝向、提示）；傳送後 1.2 秒內不再觸發 */
+  P.updateWarps = function (dt, pos) {
+    if ((this.warpT = (this.warpT || 0) - dt) > 0) return null;
+    for (var i = 0; i < this.warps.length; i++) {
+      var q = this.warps[i];
+      if (Math.hypot(pos.x - q.x, pos.z - q.z) < q.r && Math.abs(pos.y - q.y) < 1.2) {
+        pos.x = q.to[0]; pos.y = q.to[1]; pos.z = q.to[2]; this.warpT = 1.2; q.flash(); return q;
+      }
+    }
+    return null;
+  };
+
+  /** 螺旋光梯（科技感）：升降平台（c.lift）＋玻璃光管、三道往上流動的螺旋光帶、各樓層的全息光環、往上飄的光粒子。
+   *  o = { x, z, y0, y1, r, stops: [各樓層高度] }；搭乘時鏡頭留在通道裡（camMax）。 */
+  P.spiralLift = function (o) {
+    var THREE = this.THREE, self = this, r = o.r, H = o.y1 - o.y0, low = this.low || this.phone;
+    var L = this.lift({ x: o.x, z: o.z, y0: o.y0, y1: o.y1, r: r, speed: 8, beam: false, tech: true, camMax: r * 0.85 });
+    var G = new THREE.Group(); G.position.set(o.x, o.y0, o.z); G.name = "SpiralLift"; this.live.add(G);
+    var add = function (m) { m.castShadow = m.receiveShadow = false; G.add(m); return m; };
+    // 玻璃光管（很淡的青色，邊緣亮）
+    var tubeM = new THREE.MeshBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    add(new THREE.Mesh(new THREE.CylinderGeometry(r + 0.12, r + 0.12, H + 3, 40, 1, true), tubeM)).position.y = H / 2 + 1.5;
+    // 流動光帶的貼圖：一段一段的亮光，沿著光帶往上捲動
+    var cv = document.createElement("canvas"); cv.width = 256; cv.height = 8; var g2 = cv.getContext("2d");
+    for (var i = 0; i < 256; i++) { var a = Math.pow(0.5 + 0.5 * Math.sin(i / 256 * Math.PI * 2 * 3), 3); g2.fillStyle = "rgba(255,255,255," + (0.15 + 0.85 * a).toFixed(3) + ")"; g2.fillRect(i, 0, 1, 8); }
+    var flow = new THREE.CanvasTexture(cv); flow.wrapS = THREE.RepeatWrapping; flow.repeat.set(Math.max(6, H / 6), 1);
+    var cols = [0x6fe9ff, 0xffd56a, 0xb48bff], strands = [];
+    var turns = H / 9, segs = low ? 240 : 480;
+    cols.forEach(function (col, si) {
+      var pts = []; for (var k = 0; k <= 120; k++) { var t = k / 120, ang = t * turns * Math.PI * 2 + si * Math.PI * 2 / 3; pts.push(new THREE.Vector3(Math.cos(ang) * (r + 0.05), t * H + 0.3, Math.sin(ang) * (r + 0.05))); }
+      var m = new THREE.MeshBasicMaterial({ color: col, map: flow, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      strands.push(add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs, 0.07, low ? 4 : 6, false), m)));
+    });
+    // 每一層樓板高度一圈全息光環（細環＋刻度環，慢慢轉）
+    var rings = [], rM = new THREE.MeshBasicMaterial({ color: 0x9ff3ff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    [o.y0].concat(o.stops || [], [o.y1]).forEach(function (yy, i) {
+      var ring = new THREE.Group(); ring.position.y = yy - o.y0 + 0.08;
+      var t1 = new THREE.Mesh(new THREE.TorusGeometry(r + 0.25, 0.045, 4, 64), i % 2 ? rM : self.mat("glowGold")); t1.rotation.x = Math.PI / 2; ring.add(t1);
+      for (var q = 0; q < 12; q++) { var tk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.45), rM); var aa = q / 12 * Math.PI * 2; tk.position.set(Math.cos(aa) * (r + 0.5), 0, Math.sin(aa) * (r + 0.5)); tk.rotation.y = -aa; ring.add(tk); }
+      add(ring); rings.push(ring);
+    });
+    // 往上飄的光粒子
+    var NP = low ? 60 : 160, pos = new Float32Array(NP * 3), sd = [];
+    for (var p = 0; p < NP; p++) { var ra = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r * 0.9; pos[p * 3] = Math.cos(ra) * rr; pos[p * 3 + 1] = Math.random() * H; pos[p * 3 + 2] = Math.sin(ra) * rr; sd.push(2 + Math.random() * 4); }
+    var pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    var pts2 = add(new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xbff6ff, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })));
+    pts2.frustumCulled = false;
+    // 平台上的發光符文環（跟著平台上下）
+    var rune = new THREE.Mesh(new THREE.RingGeometry(r * 0.45, r * 0.62, 48, 1), new THREE.MeshBasicMaterial({ color: 0x6fe9ff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
+    rune.rotation.x = -Math.PI / 2; rune.position.y = 0.28; L.plat.add(rune);
+    this.anims.push(function (t, dt) {
+      dt = dt || 0.016; flow.offset.x = -t * 0.6;                                 // 光帶往上流
+      rings.forEach(function (g, i) { g.rotation.y = t * (i % 2 ? 0.25 : -0.18); });
+      rune.rotation.z = t * 0.8;
+      var up = L.to != null ? (L.to > L.y ? 2.2 : 0.6) : 1;                        // 上升時粒子跑快一點
+      for (var q = 0; q < NP; q++) { var yy = pos[q * 3 + 1] + sd[q] * dt * up; if (yy > H) yy -= H; pos[q * 3 + 1] = yy; }
+      pg.attributes.position.needsUpdate = true;
+      tubeM.opacity = 0.06 + (L.to != null ? 0.05 : 0) + Math.sin(t * 2) * 0.015;
+    });
+    return L;
   };
 
   P.worldTree = function (o) {

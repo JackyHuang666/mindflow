@@ -1098,17 +1098,20 @@
     var THREE = this.THREE, self = this, r = o.r || 4, H = o.y1 - o.y0;
     var reg = this.phys.addCircle(o.x, o.z, r, o.y0, "lift");
     var plat = new THREE.Group();
-    plat.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.92, 0.5, 40), this.realMats ? this.realMats().white : this.mat("stone")));
+    plat.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.92, 0.5, 40), o.tech ? new THREE.MeshStandardMaterial({ color: 0x18233a, metalness: 0.8, roughness: 0.25, emissive: 0x0a2a44, emissiveIntensity: 0.6 }) : this.realMats ? this.realMats().white : this.mat("stone")));
     var ring = new THREE.Mesh(new THREE.TorusGeometry(r - 0.15, 0.12, 6, 48), this.mat("glowGold")); ring.rotation.x = Math.PI / 2; ring.position.y = 0.26; plat.add(ring);
     var disc = new THREE.Mesh(new THREE.CircleGeometry(r * 0.7, 40), new THREE.MeshBasicMaterial({ color: 0x9fefff, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
     disc.rotation.x = -Math.PI / 2; disc.position.y = 0.27; plat.add(disc);
     plat.children.forEach(function (m) { m.castShadow = false; m.receiveShadow = true; });
     plat.position.set(o.x, o.y0 - 0.25, o.z); this.live.add(plat);
-    var beamM = new THREE.MeshBasicMaterial({ color: 0x8fe6ff, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-    var beam = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.3, r + 0.3, H + 6, 32, 1, true), beamM); beam.position.set(o.x, o.y0 + H / 2 + 2, o.z); this.live.add(beam);
-    [o.y0, o.y1].forEach(function (yy) { var t = new THREE.Mesh(new THREE.TorusGeometry(r + 0.35, 0.18, 6, 48), self.mat("glowGold")); t.rotation.x = Math.PI / 2; t.position.set(o.x, yy + 0.05, o.z); self.live.add(t); });
-    this.anims.push(function (t) { beamM.opacity = 0.13 + Math.sin(t * 2.2) * 0.04; disc.material.opacity = 0.3 + Math.sin(t * 3) * 0.08; });
-    var L = { x: o.x, z: o.z, r: r, y0: o.y0, y1: o.y1, y: o.y0, to: null, wait: 0, armed: true, speed: o.speed || 7, region: reg,
+    if (o.beam !== false) {
+      var beamM = new THREE.MeshBasicMaterial({ color: 0x8fe6ff, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      var beam = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.3, r + 0.3, H + 6, 32, 1, true), beamM); beam.position.set(o.x, o.y0 + H / 2 + 2, o.z); this.live.add(beam);
+      [o.y0, o.y1].forEach(function (yy) { var t = new THREE.Mesh(new THREE.TorusGeometry(r + 0.35, 0.18, 6, 48), self.mat("glowGold")); t.rotation.x = Math.PI / 2; t.position.set(o.x, yy + 0.05, o.z); self.live.add(t); });
+      this.anims.push(function (t) { beamM.opacity = 0.13 + Math.sin(t * 2.2) * 0.04; });
+    }
+    this.anims.push(function (t) { disc.material.opacity = 0.3 + Math.sin(t * 3) * 0.08; });
+    var L = { x: o.x, z: o.z, r: r, y0: o.y0, y1: o.y1, y: o.y0, to: null, wait: 0, armed: true, speed: o.speed || 7, region: reg, plat: plat, camMax: o.camMax || 0, rider: false,
       update: function (dt, P) {
         var d = Math.hypot(P.x - L.x, P.z - L.z), on = d < r - 0.2 && Math.abs(P.y - L.y) < 0.7;
         var still = L.px == null || Math.hypot(P.x - L.px, P.z - L.pz) < 0.6 * dt; L.px = P.x; L.pz = P.z;   // 站定才出發（走過平台不會被載走）
@@ -1121,7 +1124,7 @@
           if (on && still && L.armed) { L.wait += dt; if (L.wait > 0.8) L.to = other; } else if (on) L.wait = 0;
           else { L.wait = 0; if (d < r + 4 && Math.abs(P.y - other) < 1.5) L.to = other; }   // 站在另一端的洞口旁：把平台叫過來
         }
-        reg.h = L.y; plat.position.y = L.y - 0.25;
+        reg.h = L.y; plat.position.y = L.y - 0.25; L.rider = on && L.to != null;
       } };
     (this.lifts || (this.lifts = [])).push(L);
     return L;

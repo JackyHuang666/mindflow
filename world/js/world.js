@@ -272,6 +272,7 @@
       var g = phys.groundAt(_p.x, _p.z);
       if (phys.solidAt(_p.x, _p.y, _p.z) || (cam.pitch > 0.05 && g != null && _p.y < g + 0.35)) { allow = Math.max(0.6, t - 0.4); break; }   // 仰角時碰到地面不拉近（下面改成貼著地面）
     }
+    if (c.lifts) for (var lj = 0; lj < c.lifts.length; lj++) if (c.lifts[lj].rider && c.lifts[lj].camMax) allow = Math.min(allow, c.lifts[lj].camMax);   // 搭乘窄通道的光梯：鏡頭留在通道裡
     cam.cur = snap || allow < cam.cur ? allow : cam.cur + (allow - cam.cur) * (1 - Math.exp(-2.5 * dt));
     camera.position.copy(cam.target).addScaledVector(_dir, cam.cur);
     var cg = phys.groundAt(camera.position.x, camera.position.z, camera.position.y + 2);
@@ -405,6 +406,8 @@
     phys.prev.x = C.pos.x; phys.prev.z = C.pos.z;
     player.update(dt, cam.yaw, s);
     if (c.lifts) for (var li = 0; li < c.lifts.length; li++) c.lifts[li].update(dt, C.pos);   // 光梯（升降平台）
+    var wp = c.warps ? c.updateWarps(dt, C.pos) : null, warped = !!wp;            // 光門：走進去就傳送到另一邊（世界樹頂層：電梯廳 ↔ 外側觀景台）
+    if (wp) { C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = wp.yaw; cam.yaw = wp.yaw + Math.PI; phys.prev.x = C.pos.x; phys.prev.z = C.pos.z; if (wp.msg) toast(wp.msg); }
     if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效
     if (CLIMB) CLIMB.update(dt);                                              // 攀爬提示（按跳躍攀附）
     if (C.pos.y < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點
@@ -416,7 +419,7 @@
     if (c.grassAround) c.grassAround(C.pos.x, C.pos.z);                       // 大地圖：小草跟著玩家周圍重排
     FX.update(clockT, dt, { fx: FXSET, dusk: todCur.dusk, night: todCur.night, sunDir: SUN });
     effects(clockT);
-    if (intro) { if (intro.update(rawDt)) endIntro(); } else updateCamera(dt, false, s.mag > 0.05, s);
+    if (intro) { if (intro.update(rawDt)) endIntro(); } else updateCamera(dt, warped, s.mag > 0.05, s);
     drawMap(now);
     if (toastT > 0 && (toastT -= dt) <= 0) $("wToast").classList.remove("on");
     if (SHE > 1 && renderer.shadowMap.enabled) { if (shN++ % SHE === 0) renderer.shadowMap.needsUpdate = true; }   // 隔幀更新陰影圖
