@@ -404,6 +404,7 @@
     if (!readyFlag) { s.moveX = s.moveY = s.mag = 0; s.actions.length = 0; }
     phys.prev.x = C.pos.x; phys.prev.z = C.pos.z;
     player.update(dt, cam.yaw, s);
+    if (c.lifts) for (var li = 0; li < c.lifts.length; li++) c.lifts[li].update(dt, C.pos);   // 光梯（升降平台）
     if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效
     if (CLIMB) CLIMB.update(dt);                                              // 攀爬提示（按跳躍攀附）
     if (C.pos.y < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點

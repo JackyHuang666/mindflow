@@ -503,9 +503,9 @@
   /** 世界樹（使用者提供的模型 models/world_tree.glb）：原尺寸（底盤半徑 25 m、樹高約 60 m），底盤頂面＝島面，正面（+Z）朝 rot 方向（橋）。
    *  一樓可走：岩石、樹根、柱子用碰撞格擋住（world_tree_grid.js），正面門廊有階梯與斜坡通到中庭；二樓以上暫時只看（之後接光梯）。 */
   P.worldTreeGLB = function (o) {
-    var THREE = this.THREE, S = this.S, D = w.MFWorldTreeData, rot = o.rot || 0;
-    var x = o.x * S, y0 = o.y * S, z = o.z * S, oy = y0 - D.base;                       // 模型 y＝D.base 的底盤頂面對齊島面
-    var g = this.art.worldTree; g.position.set(x, oy, z); g.rotation.y = rot; g.name = "WorldTreeGLB";
+    var THREE = this.THREE, S = this.S, D = w.MFWorldTreeData, rot = o.rot || 0, K = D.scale || 1;
+    var x = o.x * S, y0 = o.y * S, z = o.z * S, oy = y0 - D.base * K;                   // 模型 y＝D.base 的底盤頂面對齊島面
+    var g = this.art.worldTree; g.position.set(x, oy, z); g.rotation.y = rot; g.scale.setScalar(K); g.name = "WorldTreeGLB";
     g.traverse(function (m) {
       if (!m.isMesh) return;
       m.castShadow = true; m.receiveShadow = true;
@@ -513,11 +513,11 @@
     });
     this.live.add(g);
     var bin = atob(D.bits), bits = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bits[i] = bin.charCodeAt(i);
-    var hts = new Float32Array(D.n * D.n); hts.fill(NaN); (D.hts || []).forEach(function (q) { hts[q[0]] = oy + q[1]; });
-    this.phys.addGridObstacle({ x: x, z: z, rot: rot, n: D.n, cell: D.cell, half: D.half, bits: bits, hts: hts, base: y0, top: oy + D.top, tag: "treeGate" });
+    var hts = new Float32Array(D.n * D.n); hts.fill(NaN); (D.hts || []).forEach(function (q) { hts[q[0]] = oy + q[1] * K; });
+    this.phys.addGridObstacle({ x: x, z: z, rot: rot, n: D.n, cell: D.cell * K, half: D.half * K, bits: bits, hts: hts, floor: y0, base: y0, top: oy + D.top * K, tag: "treeGate" });
     var c = Math.cos(rot), sn = Math.sin(rot), self = this, W = function (mx, mz) { return [x + mx * c + mz * sn, z - mx * sn + mz * c]; };
-    D.ramps.forEach(function (rp) { var p = W(0, rp[0]); self.phys.addRect(p[0], p[1], rp[4] || 3, rp[1], rot, oy + rp[2], oy + rp[3], "treeGate"); });
-    var dp = W(D.door[0], D.door[1]);
+    D.ramps.forEach(function (rp) { var p = W(0, rp[0] * K); self.phys.addRect(p[0], p[1], (rp[4] || 3) * K, rp[1] * K, rot, oy + rp[2] * K, oy + rp[3] * K, "treeGate"); });
+    var dp = W(D.door[0] * K, D.door[1] * K);
     return { door: dp };
   };
 

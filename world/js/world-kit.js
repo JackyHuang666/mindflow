@@ -47,7 +47,13 @@
   Physics.prototype.addPath = function (pts, width, tag) { var g = { type: "path", pts: pts, hw: width / 2, tag: tag }; this.regions.push(g); return g; };
   /** 區域在 (x,z) 的地面高度；m 是往內縮的距離（角色半徑），負數＝往外擴 */
   Physics.prototype.heightIn = function (g, x, z, m) {
-    if (g.type === "grid") { var gq = this.gridCell(g.g, x, z), gh = gq >= 0 ? g.g.hts[gq] : NaN; return gh === gh ? gh : null; }
+    if (g.type === "grid") {                                                         // 格子自己的地面高度：雙線性內插（放大後階梯才不會一格一格跳）
+      var G = g.g, gq = this.gridCell(G, x, z), gh = gq >= 0 ? G.hts[gq] : NaN; if (gh !== gh) return null;
+      var ddx = x - G.x, ddz = z - G.z, fx = (ddx * G.c - ddz * G.s + G.half) / G.cell - 0.5, fz = (ddx * G.s + ddz * G.c + G.half) / G.cell - 0.5;
+      var i0 = Math.floor(fx), j0 = Math.floor(fz), tx = fx - i0, tz = fz - j0;
+      var V = function (i, j) { if (i < 0 || j < 0 || i >= G.n || j >= G.n) return G.floor; var q = j * G.n + i, v = G.hts[q]; return v === v ? v : G.floor; };
+      return (V(i0, j0) * (1 - tx) + V(i0 + 1, j0) * tx) * (1 - tz) + (V(i0, j0 + 1) * (1 - tx) + V(i0 + 1, j0 + 1) * tx) * tz;
+    }
     if (g.type === "circle") { var dx = x - g.x, dz = z - g.z; return dx * dx + dz * dz <= (g.r - m) * (g.r - m) ? g.h : null; }
     if (g.type === "rect") {
       var lx = (x - g.x) * g.c - (z - g.z) * g.s, lz = (x - g.x) * g.s + (z - g.z) * g.c;   // 世界 → 區域座標（rot 為繞 Y 軸）
@@ -56,6 +62,7 @@
     }
     var best = null, bd = 1e9, p = g.pts;
     for (var i = 0; i < p.length - 1; i++) {
+      if (i === 0 && g.noCap0 && (x - p[0][0]) * (p[1][0] - p[0][0]) + (z - p[0][1]) * (p[1][1] - p[0][1]) < 0) continue;   // 起點不加圓頭（接光梯洞口時，橋面不能蓋到洞口）
       var r = segDist(x, z, p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
       if (r.d <= g.hw - m && r.d < bd) { bd = r.d; best = p[i][2] + (p[i + 1][2] - p[i][2]) * r.t; }
     }
@@ -1084,6 +1091,42 @@
     this.put(this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; }), "leafDark", x, y + 0.03, z, 0, r, 1, r, { cast: false });
     for (var i = 0; i < n; i++) { var a = rr() * 6.28, d = Math.sqrt(rr()) * r * 0.92; this.put(dot, rr() < 0.6 ? colorKey || "pink" : "flower", x + Math.cos(a) * d, y + 0.12 + rr() * 0.1, z + Math.sin(a) * d, 0, 1, 1, 1, { cast: false }); }
   };
+  /** 光梯（升降平台）：落差太大、做不出階梯的地方用（規範：水平距離內落差超過 20 m）。o = { x, z, y0, y1, r }（公尺）
+   *  平台是一塊會移動的圓形地面：玩家站上去、站定 0.8 秒後往另一端移動（到站後要先走下平台，再站上去才會再出發）（每秒 7 m），角色腳下貼地所以會跟著上下；
+   *  平台不在這一端時，這一端的洞口沒有地面，走不進去；站在洞口旁會把平台叫過來。 */
+  P.lift = function (o) {
+    var THREE = this.THREE, self = this, r = o.r || 4, H = o.y1 - o.y0;
+    var reg = this.phys.addCircle(o.x, o.z, r, o.y0, "lift");
+    var plat = new THREE.Group();
+    plat.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.92, 0.5, 40), this.realMats ? this.realMats().white : this.mat("stone")));
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(r - 0.15, 0.12, 6, 48), this.mat("glowGold")); ring.rotation.x = Math.PI / 2; ring.position.y = 0.26; plat.add(ring);
+    var disc = new THREE.Mesh(new THREE.CircleGeometry(r * 0.7, 40), new THREE.MeshBasicMaterial({ color: 0x9fefff, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+    disc.rotation.x = -Math.PI / 2; disc.position.y = 0.27; plat.add(disc);
+    plat.children.forEach(function (m) { m.castShadow = false; m.receiveShadow = true; });
+    plat.position.set(o.x, o.y0 - 0.25, o.z); this.live.add(plat);
+    var beamM = new THREE.MeshBasicMaterial({ color: 0x8fe6ff, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    var beam = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.3, r + 0.3, H + 6, 32, 1, true), beamM); beam.position.set(o.x, o.y0 + H / 2 + 2, o.z); this.live.add(beam);
+    [o.y0, o.y1].forEach(function (yy) { var t = new THREE.Mesh(new THREE.TorusGeometry(r + 0.35, 0.18, 6, 48), self.mat("glowGold")); t.rotation.x = Math.PI / 2; t.position.set(o.x, yy + 0.05, o.z); self.live.add(t); });
+    this.anims.push(function (t) { beamM.opacity = 0.13 + Math.sin(t * 2.2) * 0.04; disc.material.opacity = 0.3 + Math.sin(t * 3) * 0.08; });
+    var L = { x: o.x, z: o.z, r: r, y0: o.y0, y1: o.y1, y: o.y0, to: null, wait: 0, armed: true, speed: o.speed || 7, region: reg,
+      update: function (dt, P) {
+        var d = Math.hypot(P.x - L.x, P.z - L.z), on = d < r - 0.2 && Math.abs(P.y - L.y) < 0.7;
+        var still = L.px == null || Math.hypot(P.x - L.px, P.z - L.pz) < 0.6 * dt; L.px = P.x; L.pz = P.z;   // 站定才出發（走過平台不會被載走）
+        if (L.to != null) {
+          var dir = L.to > L.y ? 1 : -1; L.y += dir * L.speed * dt;
+          if ((L.y - L.to) * dir >= 0) { L.y = L.to; L.to = null; L.wait = 0; L.armed = !on; }   // 到站：乘客要先走下平台，再站上去才會再出發
+        } else {
+          var other = L.y === L.y0 ? L.y1 : L.y0;
+          if (!on) L.armed = true;
+          if (on && still && L.armed) { L.wait += dt; if (L.wait > 0.8) L.to = other; } else if (on) L.wait = 0;
+          else { L.wait = 0; if (d < r + 4 && Math.abs(P.y - other) < 1.5) L.to = other; }   // 站在另一端的洞口旁：把平台叫過來
+        }
+        reg.h = L.y; plat.position.y = L.y - 0.25;
+      } };
+    (this.lifts || (this.lifts = [])).push(L);
+    return L;
+  };
+
   /** 遠景浮島（models/far_island.glb）：只看不能走，以能量核心廣場為圓心、距離 550～870 m、島頂高度 Y 100～200 m、半徑 20～55 m。
    *  兩個網格（岩石、頂面）各用一個 InstancedMesh；頂面換成草地材質；每座島頂中央一棵樹，不加瀑布。
    *  r＝environment 的亂數：每座島取 4 個值，和原本的漂浮小島一樣多，所以之後的景物不會換位置。 */
