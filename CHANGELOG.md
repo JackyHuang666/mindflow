@@ -7,6 +7,12 @@
 
 ## 2026-12-19
 
+### UI 殼層：8 顆技能鈕（對應技能欄 1～8）、電腦版技能列縮小
+- **修改內容**：技能鈕改成 8 顆＝技能欄 1～8，內容依 `skills.js` 的 `pos` 與導師元素自動帶入（跟技能書一致）：Q W E R＝技能欄 4～7、A＝1（能量球）、D＝3（範圍魔法）、F＝8、G＝2（抓取／進入）；「回到世界樹」改 B 鍵（也在右上系統圖示），「開啟沙畫」移到右上系統圖示。電腦版底部技能列縮小（約 425×95 → 389×69 px，主技能 38 px、其他 32 px）；滑鼠提示顯示「技能欄 N」。手機橫式：角落大鈕＝A（能量球），G 在 Q 左下，鏡頭置中改成 R 上方小鈕。
+- **影響功能**：只影響 `src/ui/` 展示頁。
+- **修改檔案**：`src/ui/uiStateConfig.js`、`useLoLInput.js`、`uiAdaptation.js`、`GameHUD.js`、`GameHUD.css`、`uiAdaptation.css`、`hud-demo.html`（`?v=` 更新）。
+- **測試結果**：headless Chrome：8 顆鍵各自施放對應技能欄、B 回到世界樹；手機 9 顆按鈕互不重疊、都在畫面內；無 JS 錯誤。
+
 ### UI 殼層：手機橫式觸控適配（激鬥峽谷風格）
 - **修改內容**：新增 `src/ui/uiAdaptation.js`（依最後一次使用的輸入自動切換：手指／觸控筆 → 觸控橫式版面，滑鼠或 LoL 快捷鍵 → 桌機版面；偵測直式並提示橫放）與 `uiAdaptation.css`（手機版面從 `GameHUD.css` 移過來：左下半透明搖桿 `touch-action:none`、右下拇指弧形 Q W E R（56px，半徑 110）＋D F（48px），所有按鈕熱區至少 48×48、互不重疊；小地圖左上；隱藏 Keycap 與滑鼠提示；`env(safe-area-inset-*)` 安全邊距；桌機毛玻璃 blur 12px，觸控改高不透明底色不做模糊）。`GameHUD.js` 版面改看 `inputMode`／`orient`，加直式提示；`uiStateConfig.js` 初始狀態加 `inputMode`、`orient`；展示頁載入新檔。
 - **影響功能**：只影響 `src/ui/` 展示頁；現有頁面都沒有載入。

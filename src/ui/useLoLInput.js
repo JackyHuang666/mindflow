@@ -3,7 +3,8 @@
  *   原生 JS；MFUI.createLoLInput({ store, canvas, onCommand, onMove })
  *
  *   桌機鍵位（e.code，不受輸入法影響）：
- *     Q W E R  主技能          D F  輔助／互動（回到世界樹、開啟沙畫）
+ *     Q W E R  技能欄 4～7     A 技能欄 1（能量球）  D 技能欄 3  F 技能欄 8  G 技能欄 2（抓取／進入）
+ *     B        回到世界樹
  *     Space    鏡頭置中鎖定角色   C    導師檢視      H   純淨模式      Esc  回到探索
  *     右鍵     EXPLORE（與純淨模式）時點擊地面移動：攔截 canvas 的 contextmenu，
  *              把座標交給 onMove（單機版先印在 Console）
@@ -17,7 +18,8 @@
   var MFUI = w.MFUI = w.MFUI || {};
   var KEYMAP = {
     KeyQ: { type: "skill", key: "Q" }, KeyW: { type: "skill", key: "W" }, KeyE: { type: "skill", key: "E" }, KeyR: { type: "skill", key: "R" },
-    KeyD: { type: "aux", key: "D" }, KeyF: { type: "aux", key: "F" },
+    KeyA: { type: "skill", key: "A" }, KeyD: { type: "skill", key: "D" }, KeyF: { type: "skill", key: "F" }, KeyG: { type: "skill", key: "G" },
+    KeyB: { type: "aux", key: "B" },
     Space: { type: "camera" }, KeyC: { type: "mentor" }, KeyH: { type: "zen" }, Escape: { type: "back" }
   };
 

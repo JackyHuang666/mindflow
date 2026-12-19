@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>UI 殼層展示（LoL 風格 HUD・Mock）</title>
-<link rel="stylesheet" href="GameHUD.css?v=2">
-<link rel="stylesheet" href="uiAdaptation.css?v=1">
+<link rel="stylesheet" href="GameHUD.css?v=3">
+<link rel="stylesheet" href="uiAdaptation.css?v=2">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1220; color: #eef6ff; font-family: "Noto Sans TC", system-ui, sans-serif; }
   #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
@@ -33,10 +33,10 @@
 
 <!-- 只讀：取技能名稱、圖示、冷卻（不修改） -->
 <script src="../../character/skills/skills.js"></script>
-<script src="uiStateConfig.js?v=2"></script>
-<script src="useLoLInput.js?v=1"></script>
-<script src="uiAdaptation.js?v=1"></script>
-<script src="GameHUD.js?v=2"></script>
+<script src="uiStateConfig.js?v=3"></script>
+<script src="useLoLInput.js?v=2"></script>
+<script src="uiAdaptation.js?v=2"></script>
+<script src="GameHUD.js?v=3"></script>
 <script>
 (function () {
   "use strict";
@@ -79,11 +79,12 @@
   function startCd(key, sec) { var cd = Object.assign({}, store.get().cooldowns); cd[key] = { end: performance.now() + sec * 1000, dur: sec * 1000 }; store.set({ cooldowns: cd }); }
   function castSkill(key, src) {
     var s = store.get(), k = U.mentorSkills(M.MENTORS[s.mentor])[M.SKILL_KEYS.indexOf(key)];
-    if (!k.ready) return log(key + "：未開放");
+    if (!k.ready) return log(key + "（技能欄 " + k.slot + "）：未開放");
+    if (k.id === "grab") { hud.flash(key); log(key + " 抓取／進入（技能欄 2，Mock）"); return toast("✋ 抓取／進入"); }
     if (cooling(key)) return log(key + " " + k.name + "：冷卻中");
     if (s.energy < 10) return log(key + " " + k.name + "：能量不足");
     store.set({ energy: s.energy - 10 }); startCd(key, k.cooldown || 1); hud.flash(key);
-    log(key + " 施放「" + k.name + "」（" + src + "）"); toast(k.icon + " " + k.name);
+    log(key + " 技能欄 " + k.slot + "「" + k.name + "」（" + src + "）"); toast(k.icon + " " + k.name);
   }
   function castAux(key, src) {
     var a = M.AUX.filter(function (x) { return x.key === key; })[0];
@@ -96,7 +97,7 @@
   var adapt = U.createAdaptation({ store: store });          // 依最後一次使用的輸入（觸控／滑鼠鍵盤）自動切換版面
   var hud = U.mountGameHUD(document.body, {
     store: store, input: input,
-    onSys: function (id) { log("系統：" + id); toast(id === "wardrobe" ? "👘 換裝（之後接到角色檔案的穿搭）" : "⚙️ 設定（Mock）"); },
+    onSys: function (id) { log("系統：" + id); toast(id === "wardrobe" ? "👘 換裝（之後接到角色檔案的穿搭）" : id === "sand" ? "⏳ 開啟沙畫（Mock）" : "⚙️ 設定（Mock）"); },
     onMinimap: function (p) { if (U.STATE_CONFIG[store.get().ui].rightClickMove) { store.set({ moveTo: p }); log("小地圖 → 移動到 (" + p.x.toFixed(1) + ", " + p.z.toFixed(1) + ")"); } }
   });
 
@@ -146,7 +147,7 @@
     g.fillStyle = col; g.beginPath(); g.arc(pc[0], pc[1], SC * 0.9, 0, Math.PI * 2); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
     g.fillStyle = "#0b1322"; g.font = "800 " + Math.round(SC) + "px serif"; g.textBaseline = "middle"; g.fillText(M.MENTORS[s.mentor].zh, pc[0], pc[1] + 1); g.textBaseline = "alphabetic";
   })(last);
-  log("右鍵點地面移動；Q W E R 技能、D F 輔助、Space 鏡頭、C 導師、H 純淨、Esc 返回");
+  log("右鍵移動；Q W E R＝技能欄 4～7、A 1、D 3、F 8、G 2；B 回世界樹、Space 鏡頭、C 導師、H 純淨、Esc");
 })();
 </script>
 </body>

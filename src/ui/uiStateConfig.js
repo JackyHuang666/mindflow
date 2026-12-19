@@ -37,29 +37,33 @@
     };
   }
 
-  /* ---- Mock：五元素導師的 Q／W／E／R（技能 id 取自 skills.js，名稱、圖示、冷卻由該檔讀取）----
-   *   地、水：特殊技能 1～4（使命傳承）；不足的格子補共用技能（能量球、範圍魔法）
-   *   火：沿用設定檔裡的火焰彈／火焰護盾／烈焰斬／火鳳燎原（尚未開發 → 顯示「未開放」）
-   *   風、光：只有蓄力技能，其餘未開放 */
+  /* ---- 8 顆技能鈕＝技能欄 1～8（跟遊戲裡的技能欄位、七本技能書一致）----
+   *   按鍵：技能欄 4～7 → Q W E R、1 → A（能量球，當普攻）、3 → D、8 → F、2 → G（抓取／進入）
+   *   技能內容由 skills.js 的 pos（欄位）決定：共用技能（沒有 only）＋該導師元素專用的特殊技能 */
+  var SLOT_KEY = { 4: "Q", 5: "W", 6: "E", 7: "R", 1: "A", 3: "D", 8: "F", 2: "G" };
+  var SKILL_KEYS = ["Q", "W", "E", "R", "A", "D", "F", "G"];   // 技能列的排列順序（主技能 4 顆＋其他 4 顆）
+  var KEY_SLOT = {}; Object.keys(SLOT_KEY).forEach(function (n) { KEY_SLOT[SLOT_KEY[n]] = +n; });
+  var GRAB = { id: "grab", name: "抓取／進入", icon: "✋", cooldown: 0, ready: true, desc: "靠近可抓取的物體或入口時使用（固定技能欄 2）" };
+  // fallback：該元素還沒有特殊技能時，技能欄 4～7 先顯示設定檔裡的原創技能名稱（未開放）
   var MENTORS = [
-    { id: "earth", zh: "地", name: "地元素導師", char: "earth-boy",  skills: ["earth_terra_blueprint", "earth_boulder_carry", "earth_immovable_ward", "earth_pulse"], extra: ["earth_bulwark"] },
-    { id: "water", zh: "水", name: "水元素導師", char: "water-boy",  skills: ["water_tidal_eye", "water_spring_sonar", "fire_charge_ball", "aoe_area_magic"] },
-    { id: "fire",  zh: "火", name: "火元素導師", char: "fire-boy",   skills: ["fire_basic", "fire_defense", "fire_attack", "fire_ultimate"] },
-    { id: "wind",  zh: "風", name: "風元素導師", char: "wind-boy",   skills: ["wind_charge", "fire_charge_ball", "aoe_area_magic", null] },
-    { id: "light", zh: "光", name: "光元素導師", char: "light-boy",  skills: ["light_charge", "fire_charge_ball", "aoe_area_magic", null] }
+    { id: "earth", zh: "地", name: "地元素導師", char: "earth-boy" },
+    { id: "water", zh: "水", name: "水元素導師", char: "water-boy" },
+    { id: "fire",  zh: "火", name: "火元素導師", char: "fire-boy",  fallback: ["fire_basic", "fire_defense", "fire_attack", "fire_ultimate"] },
+    { id: "wind",  zh: "風", name: "風元素導師", char: "wind-boy",  fallback: ["wind_charge"] },
+    { id: "light", zh: "光", name: "光元素導師", char: "light-boy", fallback: ["light_charge"] }
   ];
-  var SKILL_KEYS = ["Q", "W", "E", "R"];
 
-  // D／F 輔助功能（功能文字為暫定，之後接到 3D 學院時再對應實際功能）
+  // 輔助功能（不佔技能欄）：B 回到世界樹（LoL 的回城鍵）；沙畫在右上角系統圖示
   var AUX = [
-    { key: "D", id: "warp_tree", icon: "🌳", name: "回到世界樹", cooldown: 60 },
-    { key: "F", id: "sand_art",  icon: "⏳", name: "開啟沙畫",   cooldown: 5 }
+    { key: "B", id: "warp_tree", icon: "🌳", name: "回到世界樹", cooldown: 60 }
   ];
 
   // 右上角系統圖示
   var SYS = [
     { id: "mentor",   icon: "🧙", name: "導師（C）" },
     { id: "wardrobe", icon: "👘", name: "換裝" },
+    { id: "warp",     icon: "🌳", name: "回到世界樹（B）" },
+    { id: "sand",     icon: "⏳", name: "開啟沙畫" },
     { id: "settings", icon: "⚙️", name: "設定" },
     { id: "zen",      icon: "🍃", name: "純淨模式（H）" }
   ];
@@ -92,8 +96,20 @@
     if (!k) return { id: id, name: "未開放", icon: "🔒", cooldown: 0, ready: false, desc: "" };
     return { id: k.id, name: k.label || k.id, short: k.short || k.label, icon: k.icon || "✦", cooldown: +k.cooldown || 0, ready: !!k.ready, desc: k.desc || "" };
   }
+  // 某位導師的 8 顆技能鈕：[{ key, slot, name, icon, cooldown, ready, desc }]，依 SKILL_KEYS 排序
   function mentorSkills(m) {
-    return SKILL_KEYS.map(function (key, i) { var s = skillInfo(m.skills[i]); s.key = key; return s; });
+    var list = (w.MFCHAR_SKILLS && w.MFCHAR_SKILLS.skills) || [];
+    return SKILL_KEYS.map(function (key) {
+      var slot = KEY_SLOT[key], s;
+      if (slot === 2) s = Object.assign({}, GRAB);
+      else {
+        var k = list.filter(function (x) { return x.ready && x.pos === slot && (!x.only || x.only === m.id); })[0];
+        if (k) s = skillInfo(k.id);
+        else s = skillInfo(m.fallback && slot >= 4 && slot <= 7 ? m.fallback[slot - 4] : null);
+        if (k == null && s.id) s.ready = false;
+      }
+      s.key = key; s.slot = slot; return s;
+    });
   }
   function elementColor(id) {
     var e = w.MFCHAR_SKILLS && w.MFCHAR_SKILLS.elements && w.MFCHAR_SKILLS.elements[id];
@@ -110,7 +126,7 @@
   MFUI.UI_STATE = UI_STATE;
   MFUI.STATE_CONFIG = STATE_CONFIG;
   MFUI.createStore = createStore;
-  MFUI.MOCK = { MENTORS: MENTORS, AUX: AUX, SYS: SYS, MAP: MAP, SKILL_KEYS: SKILL_KEYS };
+  MFUI.MOCK = { MENTORS: MENTORS, AUX: AUX, SYS: SYS, MAP: MAP, SKILL_KEYS: SKILL_KEYS, SLOT_KEY: SLOT_KEY, KEY_SLOT: KEY_SLOT };
   MFUI.skillInfo = skillInfo;
   MFUI.mentorSkills = mentorSkills;
   MFUI.elementColor = elementColor;

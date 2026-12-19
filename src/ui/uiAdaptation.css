@@ -52,7 +52,7 @@
 /* 左下：半透明虛擬搖桿（touch-action:none 已在 GameHUD.css） */
 .mfs-root[data-layout="mobile"] .mfs-joy { left: calc(var(--sl) + 18px); bottom: calc(var(--sb) + 16px); width: 132px; height: 132px; opacity: .85; }
 
-/* 右下：拇指弧形。圓心＝右下大鈕中心（--cx, --cy），Q W E R 半徑 110（0°／33°／66°／99°）、按鈕 56；D F 半徑 180（18°／60°）、按鈕 48；按鈕之間至少留 6px */
+/* 右下：拇指弧形。圓心＝右下大鈕中心（--cx, --cy），A 大鈕 76；Q W E R 半徑 110（0°／33°／66°／99°）、按鈕 56；D F 半徑 180（18°／60°）、G（≈185, −10）、按鈕 48；按鈕之間至少留 6px */
 .mfs-root[data-layout="mobile"] { --cx: calc(var(--sr) + 52px); --cy: calc(var(--sb) + 52px); }
 .mfs-root[data-layout="mobile"] .mfs-sk { position: absolute; width: 56px; height: 56px; border-radius: 50%; }
 .mfs-root[data-layout="mobile"] .mfs-ic { line-height: 52px; font-size: 26px; }
@@ -66,8 +66,13 @@
 .mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] { right: calc(var(--cx) + 66px); bottom: calc(var(--cy) + 132px); width: 48px; height: 48px; }
 .mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] .mfs-ic,
 .mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] .mfs-ic { font-size: 20px; line-height: 44px; }
-.mfs-root[data-layout="mobile"] .mfs-cam { display: grid; place-items: center; position: absolute; right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 14px);
-  width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(214,190,120,.8); background: rgba(14,22,38,.86); font-size: 30px; box-shadow: 0 2px 10px rgba(0,0,0,.5); touch-action: none; }
+/* 角落大鈕：A＝技能欄 1（能量球，像激鬥峽谷的普攻鈕）；G＝技能欄 2（抓取／進入）在 Q 左下；鏡頭置中小鈕在 R 上方 */
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="A"] { right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 14px); width: 76px; height: 76px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="A"] .mfs-ic { font-size: 34px; line-height: 72px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="G"] { right: calc(var(--cx) + 161px); bottom: calc(var(--cy) - 34px); width: 48px; height: 48px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="G"] .mfs-ic { font-size: 20px; line-height: 44px; }
+.mfs-root[data-layout="mobile"] .mfs-cam { display: grid; place-items: center; position: absolute; right: calc(var(--cx) - 52px); bottom: calc(var(--cy) + 154px);
+  width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(214,190,120,.6); background: rgba(14,22,38,.86); font-size: 20px; touch-action: none; }
 .mfs-root[data-layout="mobile"] .mfs-sk { touch-action: none; }
 
 /* 導師檢視面板：放在小地圖右邊，不蓋住右手技能 */

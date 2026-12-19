@@ -2,9 +2,9 @@
  * GameHUD.js — UI 殼層：LoL 風格 HUD（原生 JS，不用 React）
  *   var hud = MFUI.mountGameHUD(document.body, { store, input, onSys, onMinimap })
  *
- *   桌機（參考 LoL）：底部正中央精簡技能列（頭像＋Q W E R＋D F＋能量條）、
+ *   桌機（參考 LoL）：底部正中央精簡技能列（頭像＋Q W E R＋A D F G＝技能欄 1～8＋能量條）、
  *                     右下角方形半透明小地圖、右上角系統圖示（導師／換裝／設定／純淨模式）
- *   手機橫式（參考激鬥峽谷）：左下搖桿、右下弧形技能鈕（中心大鈕＝鏡頭置中）、
+ *   手機橫式（參考激鬥峽谷）：左下搖桿、右下弧形技能鈕（角落大鈕＝A 能量球）、
  *                     左上頭像＋能量條、小地圖、右上系統圖示
  *   版面切換、安全邊距、毛玻璃降級：uiAdaptation.js／uiAdaptation.css
  *   外層 .mfs-root 是 pointer-events:none；只有按鈕、搖桿、小地圖可以點（.mfs-auto）。
@@ -35,6 +35,7 @@
       var b = e.target.closest("[data-sys]"); if (!b) return;
       if (b.dataset.sys === "mentor") input.exec({ type: "mentor" }, "click");
       else if (b.dataset.sys === "zen") input.exec({ type: "zen" }, "click");
+      else if (b.dataset.sys === "warp") input.exec({ type: "aux", key: "B" }, "click");
       else if (o.onSys) o.onSys(b.dataset.sys);
     });
     zenBack.onclick = function () { input.exec({ type: "zen" }, "click"); };
@@ -51,16 +52,13 @@
       var b = el("button", "mfs-auto mfs-sk" + (big ? " mfs-sk-big" : ""), '<span class="mfs-ic"></span><em class="mfs-key">' + key + '</em><i class="mfs-cd"></i><b class="mfs-cdn"></b><span class="mfs-tip"></span>');
       b.type = "button"; b.dataset.key = key; btns[key] = b; return b;
     }
-    M.SKILL_KEYS.forEach(function (k) { skills.appendChild(mkBtn(k)); });
-    M.AUX.forEach(function (a) { aux.appendChild(mkBtn(a.key)); });
+    // 8 顆技能鈕＝技能欄 1～8：主技能 Q W E R（技能欄 4～7）＋ A D F G（技能欄 1、3、8、2）
+    M.SKILL_KEYS.forEach(function (k, i) { (i < 4 ? skills : aux).appendChild(mkBtn(k, k === "A")); });
     var camBtn = el("button", "mfs-auto mfs-cam", "⦿"); camBtn.type = "button"; camBtn.title = "鏡頭置中鎖定（Space）";
     camBtn.onclick = function () { input.exec({ type: "camera" }, "touch"); };
     bar.appendChild(who); bar.appendChild(skills); bar.appendChild(aux); bar.appendChild(camBtn);
     root.appendChild(bar);
-    function press(key) {
-      var isAux = M.AUX.some(function (a) { return a.key === key; });
-      input.exec(isAux ? { type: "aux", key: key } : { type: "skill", key: key }, isTouch() ? "touch" : "click");
-    }
+    function press(key) { input.exec({ type: "skill", key: key }, root.dataset.layout === "mobile" ? "touch" : "click"); }
     bar.addEventListener("pointerdown", function (e) {
       var b = e.target.closest(".mfs-sk"); if (!b) return; e.preventDefault(); b.classList.add("mfs-down"); press(b.dataset.key);
     });
@@ -130,7 +128,7 @@
           return '<button type="button" data-mentor="' + i + '" class="' + (i === s.mentor ? "on" : "") + '" style="--c:' + MFUI.elementColor(x.id) + '">' + esc(x.zh) + "</button>";
         }).join("") + "</div>" +
         list.map(function (k) {
-          return '<div class="mfs-mrow' + (k.ready ? "" : " off") + '"><em>' + k.key + '</em><span>' + k.icon + '</span><div><b>' + esc(k.name) + "</b>" +
+          return '<div class="mfs-mrow' + (k.ready ? "" : " off") + '"><em>' + k.key + "<small>" + k.slot + '</small></em><span>' + k.icon + '</span><div><b>' + esc(k.name) + "</b>" +
             (k.ready ? "<small>冷卻 " + k.cooldown + " 秒</small>" : "<small>尚未開放</small>") + (k.desc ? "<p>" + esc(k.desc) + "</p>" : "") + "</div></div>";
         }).join("");
     }
@@ -155,12 +153,9 @@
         av.innerHTML = '<span>' + esc(m.zh) + "</span>";
         MFUI.mentorSkills(m).forEach(function (k) {
           var b = btns[k.key]; b.classList.toggle("mfs-lock", !k.ready);
-          b.querySelector(".mfs-ic").textContent = k.icon; b.querySelector(".mfs-tip").innerHTML = "<b>" + esc(k.name) + "</b>" + (k.ready ? "　" + k.cooldown + "s" : "　未開放");
-          b.setAttribute("aria-label", k.key + " " + k.name);
-        });
-        M.AUX.forEach(function (a) {
-          var b = btns[a.key]; b.querySelector(".mfs-ic").textContent = a.icon; b.querySelector(".mfs-tip").innerHTML = "<b>" + esc(a.name) + "</b>　" + a.cooldown + "s";
-          b.setAttribute("aria-label", a.key + " " + a.name);
+          b.querySelector(".mfs-ic").textContent = k.icon;
+          b.querySelector(".mfs-tip").innerHTML = "技能欄 " + k.slot + "　<b>" + esc(k.name) + "</b>" + (k.ready ? (k.cooldown ? "　" + k.cooldown + "s" : "") : "　未開放");
+          b.setAttribute("aria-label", k.key + " 技能欄 " + k.slot + " " + k.name);
         });
       }
       en.firstChild.style.width = Math.max(0, Math.min(100, s.energy / s.energyMax * 100)) + "%";

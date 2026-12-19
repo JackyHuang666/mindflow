@@ -45,18 +45,25 @@
 .mfs-en b { position: absolute; inset: 0; font: 700 10px/11px system-ui, sans-serif; text-align: center; text-shadow: 0 1px 2px #000; }
 .mfs-cam { display: none; }
 
-/* ---------- 桌機：底部正中央技能列 ---------- */
-.mfs-root[data-layout="desktop"] .mfs-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
-  display: grid; grid-template-columns: auto auto auto; grid-template-areas: "av sk ax" "av en en"; align-items: center; column-gap: 10px; row-gap: 12px;
-  padding: 8px 12px 8px 8px; border-radius: 14px; background: linear-gradient(180deg, rgba(14,22,38,.72), rgba(8,12,22,.85));
-  border: 1px solid rgba(214,190,120,.35); box-shadow: 0 6px 24px rgba(0,0,0,.45); pointer-events: none; }
+/* ---------- 桌機：底部正中央技能列（精簡：8 顆技能鈕） ---------- */
+.mfs-root[data-layout="desktop"] .mfs-bar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+  display: grid; grid-template-columns: auto auto auto; grid-template-areas: "av sk ax" "av en en"; align-items: center; column-gap: 8px; row-gap: 9px;
+  padding: 5px 9px 5px 5px; border-radius: 11px; background: linear-gradient(180deg, rgba(14,22,38,.66), rgba(8,12,22,.8));
+  border: 1px solid rgba(214,190,120,.32); box-shadow: 0 4px 16px rgba(0,0,0,.4); pointer-events: none; }
 .mfs-root[data-layout="desktop"] .mfs-who { display: contents; }
-.mfs-root[data-layout="desktop"] .mfs-av { grid-area: av; }
-.mfs-root[data-layout="desktop"] .mfs-en { grid-area: en; }
-.mfs-root[data-layout="desktop"] .mfs-skills { grid-area: sk; display: flex; gap: 6px; }
-.mfs-root[data-layout="desktop"] .mfs-aux { grid-area: ax; display: flex; gap: 6px; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.12); }
-.mfs-root[data-layout="desktop"] .mfs-aux .mfs-sk { width: 40px; height: 40px; border-radius: 50%; }
-.mfs-root[data-layout="desktop"] .mfs-aux .mfs-ic { font-size: 18px; line-height: 36px; }
+.mfs-root[data-layout="desktop"] .mfs-av { grid-area: av; width: 44px; height: 44px; border-width: 2px; }
+.mfs-root[data-layout="desktop"] .mfs-av span { font-size: 19px; }
+.mfs-root[data-layout="desktop"] .mfs-en { grid-area: en; height: 8px; }
+.mfs-root[data-layout="desktop"] .mfs-en b { font-size: 8px; line-height: 7px; }
+.mfs-root[data-layout="desktop"] .mfs-skills { grid-area: sk; display: flex; gap: 4px; }
+.mfs-root[data-layout="desktop"] .mfs-aux { grid-area: ax; display: flex; gap: 4px; padding-left: 8px; border-left: 1px solid rgba(255,255,255,.12); }
+.mfs-root[data-layout="desktop"] .mfs-sk { width: 38px; height: 38px; border-width: 1.5px; border-radius: 7px; }
+.mfs-root[data-layout="desktop"] .mfs-ic { font-size: 18px; line-height: 35px; }
+.mfs-root[data-layout="desktop"] .mfs-cdn { font-size: 14px; }
+.mfs-root[data-layout="desktop"] .mfs-key { font-size: 9px; line-height: 13px; bottom: -7px; }
+.mfs-root[data-layout="desktop"] .mfs-aux .mfs-sk { width: 32px; height: 32px; border-radius: 50%; }
+.mfs-root[data-layout="desktop"] .mfs-aux .mfs-ic { font-size: 15px; line-height: 29px; }
+.mfs-root[data-layout="desktop"] .mfs-aux .mfs-cd { border-radius: 50%; }
 .mfs-root[data-layout="desktop"] .mfs-joy { display: none; }
 /* 右下角：方形半透明小地圖 */
 .mfs-mm { position: absolute; right: 12px; bottom: 12px; width: 200px; height: 200px; border-radius: 6px;
@@ -89,5 +96,6 @@
 .mfs-mrow { display: grid; grid-template-columns: 22px 26px 1fr; gap: 6px; align-items: start; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; }
 .mfs-mrow em { font-style: normal; font-weight: 800; color: #f2dc9a; }
 .mfs-mrow small { margin-left: 8px; opacity: .65; }
+.mfs-mrow em small { display: block; margin: 0; font-size: 10px; font-weight: 600; }
 .mfs-mrow p { margin: 3px 0 0; font-size: 12px; line-height: 1.5; opacity: .82; }
 .mfs-mrow.off { opacity: .5; }
