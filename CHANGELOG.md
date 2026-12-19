@@ -7,6 +7,12 @@
 
 ## 2026-12-19
 
+### UI 殼層：多人 HUD（隊友、信號 Ping、聊天，Mock）
+- **修改內容**：新增 `src/ui/multiplayerHUD.js/.css`（資料格式 `RemotePlayerHUD`／`ChatMessageHUD`／`PingType` 以 JSDoc 定義）：小地圖畫隊友頭像（五元素外框色，小遊戲中變暗）；隊友頭像列（電腦：小地圖下方，名字＋狀態＋所在區域；手機：頭像一排）；信號輪盤（電腦 Alt＋左鍵畫面或小地圖、拖向方向選：上集合／右正在路上／左注意這裡／下慶祝，直接點＝注意這裡；手機長按小地圖 0.45 秒），畫面與小地圖顯示 4 秒標記，5 秒內最多 3 次；聊天（電腦 Enter 開啟／送出、Esc 取消，8 秒後淡出；手機 💬 鈕＋快捷短句）。新增 `mockMultiplayer.js`：4 位示範同學（小安、宇恩、思妤、品妍）走動、切換狀態、說話、回應信號與聊天。`STATE_CONFIG` 加 `team`／`chat`／`ping`；`GameHUD.js` 小地圖開放 `addLayer`、`toWorld`、`redraw`，點小地圖改在 click 觸發（長按信號不會誤移動）；展示頁說明框移到右上。
+- **影響功能**：只影響 `src/ui/` 展示頁；沒有連網。
+- **修改檔案**：新增 `src/ui/multiplayerHUD.js`、`multiplayerHUD.css`、`mockMultiplayer.js`；修改 `uiStateConfig.js`、`GameHUD.js`、`hud-demo.html`。
+- **測試結果**：headless Chrome：4 位隊友顯示；Alt＋拖曳選「集合」並出現標記、隊友回「正在路上」；聊天輸入時技能鍵不觸發、送出後 Mock 隊友回覆；信號頻率限制；導師檢視隱藏隊友列；手機長按小地圖出現輪盤並可拖選；無 JS 錯誤。
+
 ### UI 殼層：小地圖統一放左上角
 - **修改內容**：電腦版小地圖從右下角移到左上角（和手機一致），區域名稱改在小地圖下方；導師檢視面板（此時小地圖收起）改放左上。
 - **影響功能**：只影響 `src/ui/` 展示頁。

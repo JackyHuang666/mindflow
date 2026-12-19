@@ -88,10 +88,12 @@
     root.appendChild(mm);
     function toMM(x, z) { return [(x - B.x0) / (B.x1 - B.x0) * mmc.width, (z - B.z0) / (B.z1 - B.z0) * mmc.height]; }
     function fromMM(px, py) { return { x: B.x0 + px / mmc.width * (B.x1 - B.x0), z: B.z0 + py / mmc.height * (B.z1 - B.z0) }; }
-    mmc.addEventListener("pointerdown", function (e) {
-      var r = mmc.getBoundingClientRect(), p = fromMM((e.clientX - r.left) / r.width * mmc.width, (e.clientY - r.top) / r.height * mmc.height);
-      if (o.onMinimap) o.onMinimap(p);
+    function clientToWorld(cx, cy) { var r = mmc.getBoundingClientRect(); return fromMM((cx - r.left) / r.width * mmc.width, (cy - r.top) / r.height * mmc.height); }
+    mmc.addEventListener("click", function (e) {
+      if (e.altKey || mm.__noClick) { mm.__noClick = false; return; }   // Alt＋點擊、長按＝信號（multiplayerHUD.js）
+      if (o.onMinimap) o.onMinimap(clientToWorld(e.clientX, e.clientY));
     });
+    var mmLayers = [];   // 其他模組加畫在小地圖上（例如隊友、信號）：fn(g, toMM, state)
     function drawMM(s) {
       var g = mmx, W = mmc.width, H = mmc.height; g.clearRect(0, 0, W, H);
       g.lineCap = "round"; g.lineJoin = "round";
@@ -107,6 +109,7 @@
         if (on) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); } g.globalAlpha = 1;
       });
       if (s.moveTo) { var t = toMM(s.moveTo.x, s.moveTo.z); g.strokeStyle = "#7dffb2"; g.lineWidth = 1.5; g.beginPath(); g.arc(t[0], t[1], 4, 0, Math.PI * 2); g.stroke(); }
+      mmLayers.forEach(function (fn) { try { fn(g, toMM, s); } catch (e) { console.error(e); } });
       var p = toMM(s.player.x, s.player.z);
       g.fillStyle = "#fff"; g.strokeStyle = MFUI.elementColor(M.MENTORS[s.mentor].id); g.lineWidth = 3;
       g.beginPath(); g.arc(p[0], p[1], 4.5, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -183,6 +186,7 @@
 
     return {
       root: root, render: function () { render(store.get(), null); },
+      minimap: { el: mm, canvas: mmc, toWorld: clientToWorld, addLayer: function (fn) { mmLayers.push(fn); drawMM(store.get()); }, redraw: function () { drawMM(store.get()); } },
       flash: function (key) { var b = btns[key]; if (!b) return; b.classList.remove("mfs-flash"); void b.offsetWidth; b.classList.add("mfs-flash"); },
       destroy: function () { w.cancelAnimationFrame(raf); unsub(); root.remove(); }
     };
