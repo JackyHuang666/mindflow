@@ -19,24 +19,31 @@
 .mfs-pbmore { width: 40px; height: 40px; margin-left: 2px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: rgba(2,6,23,.7); font-size: 11px; font-weight: 500; color: #e2e8f0; box-shadow: 0 0 0 1px rgba(255,255,255,.2); }
 .mfs-noteam .mfs-party { display: none; }
-.mfs-chatbtn { position: absolute; left: 12px; bottom: 12px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(10,18,32,.6); font-size: 15px; }
-.mfs-nochat .mfs-chatbtn { display: none; }
 
-/* ---------- 聊天（電腦：左下） ---------- */
-.mfs-chat { position: absolute; left: 52px; bottom: 12px; width: 330px; }
-.mfs-clog { transition: opacity .8s; }
-.mfs-clog p { margin: 2px 0; font-size: 13px; line-height: 1.45; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
-.mfs-clog b { color: #ffe39a; font-weight: 700; }
-.mfs-clog .mfs-csys { color: #bfe6ff; font-size: 12px; }
-.mfs-cfade .mfs-clog { opacity: 0; }
-.mfs-copen .mfs-clog { opacity: 1; background: rgba(8,14,26,.6); border-radius: 8px 8px 0 0; padding: 4px 8px; }
-.mfs-cform { display: flex; flex-wrap: wrap; gap: 4px; background: rgba(8,14,26,.85); border: 1px solid rgba(214,190,120,.45); border-radius: 0 0 8px 8px; padding: 5px; }
-.mfs-cform[hidden] { display: none; }
-.mfs-cform input { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 6px; padding: 5px 8px; outline: none; }
-.mfs-cform button { font-size: 12px; border: 1px solid rgba(214,190,120,.5); background: rgba(214,190,120,.18); border-radius: 6px; padding: 4px 10px; }
-.mfs-cform .mfs-cclose { background: none; border-color: rgba(255,255,255,.2); }
-.mfs-cquick { display: none; width: 100%; gap: 4px; flex-wrap: wrap; }
-.mfs-nochat .mfs-chat { display: none; }
+/* ---------- 聊天 ChatBox（電腦：左下；手機：收合成圖示鈕） ---------- */
+.mfs-cb { position: absolute; left: 12px; bottom: 12px; width: 288px; max-width: 80vw; pointer-events: none; }
+.mfs-cb[hidden] { display: none; }
+.mfs-cbbtn { display: none; }
+.mfs-cbpanel { transition: opacity .3s; opacity: 0; }
+.mfs-cb-recent .mfs-cbpanel, .mfs-cb-open .mfs-cbpanel { opacity: 1; }
+.mfs-cblist { margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px; border-radius: 12px; padding: 8px 12px; font-size: 12px; line-height: 1.6; color: #f1f5f9;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)); }
+.mfs-cbmsg { word-break: break-word; }
+.mfs-cbmsg b { margin-right: 6px; font-weight: 600; color: rgba(253,230,138,.95); }
+.mfs-cbmsg.sys span { color: #bfe6ff; }
+.mfs-cbempty { color: #94a3b8; }
+.mfs-cbform { display: none; align-items: center; gap: 6px; border-radius: 12px; padding: 6px 10px; box-shadow: 0 0 0 1px rgba(255,255,255,.15); }
+.mfs-cb-open { pointer-events: auto; }
+.mfs-cb-open .mfs-cbform { display: flex; }
+.mfs-cb-open .mfs-cblist { filter: none; max-height: 160px; overflow-y: auto; box-shadow: 0 0 0 1px rgba(255,255,255,.1); }
+.mfs-cb-open .mfs-cblist, .mfs-cb-open .mfs-cbform { background: rgba(2,6,23,.9); }
+.mfs-cb-open.mfs-cb-blur .mfs-cblist, .mfs-cb-open.mfs-cb-blur .mfs-cbform { background: rgba(2,6,23,.65); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.mfs-cbform input { width: 100%; min-width: 0; background: transparent; border: 0; outline: none; color: #fff; font: inherit; font-size: 12px; }
+.mfs-cbform input::placeholder { color: #94a3b8; }
+.mfs-cbform button { flex: none; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: none; padding: 0; }
+.mfs-cbsend { color: #fde68a; }
+.mfs-cbclose { color: #94a3b8; }
+.mfs-cbform button:hover { background: rgba(255,255,255,.1); color: #fff; }
 
 /* ---------- 信號輪盤 ---------- */
 .mfs-pwheel { position: fixed; width: 168px; height: 168px; margin: -84px 0 0 -84px; border-radius: 50%; z-index: 5;
@@ -71,15 +78,14 @@
 .mfs-root[data-layout="mobile"] .mfs-pb:hover { transform: none; }
 .mfs-root[data-layout="mobile"] .mfs-pbname { display: none; }
 .mfs-root[data-layout="mobile"] .mfs-pbmore { width: 36px; height: 36px; }
-.mfs-root[data-layout="mobile"] .mfs-chatbtn { left: var(--sl); top: calc(var(--st) + 142px); bottom: auto; width: 48px; height: 48px; font-size: 20px; background: rgba(10,18,32,.82); }
-.mfs-root[data-layout="mobile"] .mfs-chat { left: calc(var(--sl) + 132px); top: calc(var(--st) + 108px); bottom: auto; width: min(330px, 40vw); }
-.mfs-root[data-layout="mobile"].mfs-noteam .mfs-chat { top: calc(var(--st) + 58px); }
-.mfs-root[data-layout="mobile"] .mfs-clog p { font-size: 11px; }
-.mfs-root[data-layout="mobile"] .mfs-clog p:nth-last-child(n+4) { display: none; }
-.mfs-root[data-layout="mobile"] .mfs-copen .mfs-clog p:nth-last-child(n+4) { display: block; }
-.mfs-root[data-layout="mobile"] .mfs-cquick { display: flex; }
-.mfs-root[data-layout="mobile"] .mfs-cquick button { min-height: 40px; padding: 4px 10px; font-size: 13px; }
-.mfs-root[data-layout="mobile"] .mfs-cform input { font-size: 16px; min-height: 40px; }   /* 16px：iOS 點輸入框不會自動放大 */
-.mfs-root[data-layout="mobile"] .mfs-cform button[type="submit"], .mfs-root[data-layout="mobile"] .mfs-cform .mfs-cclose { min-height: 40px; min-width: 44px; }
-.mfs-root[data-layout="mobile"] .mfs-cform { background: rgba(8,14,26,.94); }
 .mfs-root[data-layout="mobile"] .mfs-mentor { z-index: 3; }
+/* 聊天：手機收合時只有一顆圖示鈕（小地圖下方，不擋左下搖桿）；展開時在小地圖右側 */
+.mfs-root[data-layout="mobile"] .mfs-cb { left: var(--sl); top: calc(var(--st) + 142px); bottom: auto; width: auto; }
+.mfs-root[data-layout="mobile"] .mfs-cb:not(.mfs-cb-open) .mfs-cbpanel { display: none; }
+.mfs-root[data-layout="mobile"] .mfs-cb:not(.mfs-cb-open) .mfs-cbbtn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; position: relative;
+  border: 0; background: rgba(2,6,23,.75); color: #f1f5f9; box-shadow: 0 0 0 1px rgba(255,255,255,.15); }
+.mfs-root[data-layout="mobile"] .mfs-cbbtn::before { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
+.mfs-root[data-layout="mobile"] .mfs-cbbtn:active { transform: scale(.95); }
+.mfs-root[data-layout="mobile"] .mfs-cb-open { left: calc(var(--sl) + 132px); top: calc(var(--st) + 56px); width: 288px; z-index: 4; }
+.mfs-root[data-layout="mobile"] .mfs-cbform input { font-size: 16px; }   /* 16px：iOS 點輸入框不會自動放大 */
+.mfs-root[data-layout="mobile"] .mfs-cbform button { width: 40px; height: 40px; }

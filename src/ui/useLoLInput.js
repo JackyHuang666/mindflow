@@ -57,7 +57,7 @@
 
     function typing(e) { var t = e.target; return t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable); }
     function onKey(e) {
-      if (!api.enabled || e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
+      if (!api.enabled || e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e) || store.get().typing) return;   // 聊天輸入中暫停快捷鍵
       var m = KEYMAP[e.code]; if (!m) return;
       e.preventDefault();                                      // Space 不捲動頁面
       exec(m, "key");

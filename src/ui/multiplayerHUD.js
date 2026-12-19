@@ -9,7 +9,7 @@
  *   信號：電腦 Alt＋左鍵（畫面或小地圖）；按住拖向方向選類型，直接點＝注意這裡
  *         手機 長按小地圖 0.45 秒出現輪盤，拖向方向放開
  *         上＝集合、右＝正在路上、左＝注意這裡、下＝慶祝；5 秒內最多 3 次
- *   聊天：電腦 Enter 開啟輸入、Enter 送出、Esc 取消；手機 💬 鈕（快捷短句＋輸入）
+ *   聊天：ChatBox.js（電腦 Enter 開啟、Esc 收合；手機圖示鈕；打字時 store.typing＝true 暫停快捷鍵）
  * ========================================================================== */
 (function (w) {
   "use strict";
@@ -22,8 +22,7 @@
     lookHere:  { icon: "👁️", zh: "注意這裡", color: "#ffd36b", dir: "left" },
     celebrate: { icon: "🎉", zh: "慶祝",     color: "#ff9ad5", dir: "down" }
   };
-  var QUICK = ["集合！", "我在路上", "好的", "謝謝！", "一起去世界樹", "等我一下"];
-  var PING_LIFE = 4000, PING_MAX = 3, PING_WIN = 5000, CHAT_FADE = 8000;
+  var PING_LIFE = 4000, PING_MAX = 3, PING_WIN = 5000;
 
   function el(tag, cls, html) { var e = d.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -35,10 +34,8 @@
     var imgs = {};
     function img(url) { if (!url) return null; if (!imgs[url]) { imgs[url] = new Image(); imgs[url].onload = function () { hud.minimap.redraw(); }; imgs[url].src = url; } return imgs[url].complete && imgs[url].naturalWidth ? imgs[url] : null; }
 
-    /* ---------- 同行夥伴頭像列（PartyBar.js）＋聊天鈕 ---------- */
+    /* ---------- 同行夥伴頭像列（PartyBar.js） ---------- */
     var party = MFUI.mountPartyBar ? MFUI.mountPartyBar(root, { store: store, maxVisible: o.maxVisible || 4, onFocusPlayer: o.onFocusPlayer }) : null;
-    var chatBtn = el("button", "mfs-auto mfs-chatbtn", "💬"); chatBtn.type = "button"; chatBtn.title = "聊天（Enter）"; chatBtn.setAttribute("aria-label", "聊天");
-    root.appendChild(chatBtn);
 
     /* ---------- 小地圖：隊友＋信號 ---------- */
     hud.minimap.addLayer(function (g, toMM, s) {
@@ -140,54 +137,29 @@
     w.addEventListener("pointercancel", function () { if (lp) { w.clearTimeout(lp.timer); lp = null; } wheelEnd(true); }, true);
     hud.minimap.canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
-    /* ---------- 聊天 ---------- */
-    var chat = el("div", "mfs-chat", '<div class="mfs-clog"></div><form class="mfs-auto mfs-cform" hidden><div class="mfs-cquick"></div>' +
-      '<input type="text" maxlength="80" enterkeyhint="send" placeholder="輸入訊息，Enter 送出" aria-label="聊天訊息"><button type="submit">送出</button><button type="button" class="mfs-cclose" aria-label="關閉聊天（Esc）">✕</button></form>');
-    root.appendChild(chat);
-    var clog = chat.firstChild, form = chat.querySelector("form"), inp = form.querySelector("input"), quick = form.querySelector(".mfs-cquick"), fadeT = 0;
-    quick.innerHTML = QUICK.map(function (q) { return '<button type="button">' + esc(q) + "</button>"; }).join("");
-    function renderChat(s) {
-      clog.innerHTML = s.chat.slice(-6).map(function (m) {
-        var sys = m.senderName === "";
-        return '<p class="' + (sys ? "mfs-csys" : "") + '">' + (sys ? "" : "<b>" + esc(m.senderName) + "：</b>") + esc(m.text) + "</p>";
-      }).join("");
-      chat.classList.remove("mfs-cfade"); w.clearTimeout(fadeT);
-      fadeT = w.setTimeout(function () { if (form.hidden) chat.classList.add("mfs-cfade"); }, CHAT_FADE);
-    }
+    /* ---------- 聊天（ChatBox.js） ---------- */
     function pushChat(m) { var c = store.get().chat.concat([m]); if (c.length > 50) c = c.slice(-50); store.set({ chat: c }); }
     function sysLine(t) { pushChat({ id: uid(), senderName: "", text: t, timestamp: Date.now() }); }
-    function openChat() { if (!cfg().chat) return; form.hidden = false; chat.classList.add("mfs-copen"); chat.classList.remove("mfs-cfade"); w.setTimeout(function () { inp.focus(); }, 0); }
-    function closeChat() { form.hidden = true; inp.value = ""; inp.blur(); chat.classList.remove("mfs-copen"); renderChat(store.get()); }
     function send(text) {
-      text = String(text || "").trim(); if (!text) return closeChat();
-      var m = { id: uid(), senderName: self.name, text: text.slice(0, 80), timestamp: Date.now() };
-      pushChat(m); if (o.onChat) o.onChat(m); closeChat();
+      text = String(text || "").trim(); if (!text) return;
+      var m = { id: uid(), senderName: self.name, text: text.slice(0, 120), timestamp: Date.now() };
+      pushChat(m); if (o.onChat) o.onChat(m);
     }
-    form.addEventListener("submit", function (e) { e.preventDefault(); send(inp.value); });
-    quick.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) send(b.textContent); });
-    form.querySelector(".mfs-cclose").onclick = closeChat;
-    // 點聊天框以外的地方就收起（手機上鍵盤收起後比較好關）
-    w.addEventListener("pointerdown", function (e) { if (!form.hidden && !chat.contains(e.target) && e.target !== chatBtn) closeChat(); }, true);
-    inp.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeChat(); } });
-    chatBtn.onclick = function () { if (form.hidden) openChat(); else closeChat(); };
-    w.addEventListener("keydown", function (e) {
-      if (e.key !== "Enter" || e.repeat || !form.hidden) return;
-      var t = e.target; if (t && (/INPUT|TEXTAREA|SELECT|BUTTON/.test(t.tagName) || t.isContentEditable)) return;
-      e.preventDefault(); openChat();
+    var layout = function () { return root.dataset.layout === "mobile"; };
+    var chatBox = MFUI.mountChatBox(root, {
+      store: store, isTouch: layout, allowBackdropBlur: function () { return !layout(); },
+      onSendMessage: send,
+      onFocusChange: function (typing) { store.set({ typing: typing }); if (o.onFocusChange) o.onFocusChange(typing); }   // 打字時暫停快捷鍵
     });
 
     /* ---------- 依狀態顯示 ---------- */
     var last = {};
     store.subscribe(function (s, prev) {
       var c = CFG[s.ui];
-      root.classList.toggle("mfs-noteam", !c.team); root.classList.toggle("mfs-nochat", !c.chat);
-      if (!c.chat && !form.hidden) closeChat();
+      root.classList.toggle("mfs-noteam", !c.team);
       if (!c.ping) wheelEnd(true);
-      if (s.chat !== last.chat) renderChat(s);
-      last = { chat: s.chat };
     });
-    renderChat(store.get());
-    root.classList.toggle("mfs-noteam", !cfg().team); root.classList.toggle("mfs-nochat", !cfg().chat);
+    root.classList.toggle("mfs-noteam", !cfg().team);
 
     return {
       PING: PING,
@@ -197,7 +169,7 @@
         addPing(p); sysLine(p.by + "：" + PING[p.type].icon + " " + PING[p.type].zh);
       },
       receiveChat: function (m) { pushChat(Object.assign({ id: uid(), timestamp: Date.now() }, m)); },
-      sendPing: sendPing, sendChat: send, openChat: openChat, closeChat: closeChat
+      sendPing: sendPing, sendChat: send, openChat: chatBox.open, closeChat: chatBox.close
     };
   }
   MFUI.mountMultiplayerHUD = mountMultiplayerHUD;

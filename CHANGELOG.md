@@ -7,6 +7,12 @@
 
 ## 2026-12-19
 
+### UI 殼層：聊天框 ChatBox（照 ChatBox.tsx 規格）
+- **修改內容**：新增 `src/ui/ChatBox.js`（原生 JS，圖示為自繪 SVG）：單機或非 EXPLORE 時完全隱藏；新訊息浮現 5 秒後淡出、最多顯示 5 則（未展開時無底色只靠文字陰影）；電腦 Enter 展開並聚焦、Enter 送出、Esc 收合；手機收合時只有一顆 44 px 圖示鈕（小地圖下方，熱區 48 px），展開後在小地圖右側；展開時 `onFocusChange(true)` → `store.typing`，`useLoLInput.js` 打字時暫停 QWER／Space／H 等快捷鍵；電腦毛玻璃、觸控高不透明度底色。取代 `multiplayerHUD.js` 原本的聊天（移除手機快捷短句與獨立聊天鈕）；導師檢視不再顯示聊天。
+- **影響功能**：只影響 `src/ui/` 展示頁。
+- **修改檔案**：新增 `src/ui/ChatBox.js`；修改 `multiplayerHUD.js`、`multiplayerHUD.css`、`useLoLInput.js`、`uiStateConfig.js`、`hud-demo.html`。
+- **測試結果**：headless Chrome：Enter 展開並聚焦、輸入時 H／Q／Space 不觸發、送出後收合並浮現訊息、Esc 收合、導師檢視隱藏、收合後技能鍵恢復；手機圖示鈕展開、無毛玻璃；無 JS 錯誤。
+
 ### UI 殼層：同行夥伴頭像列 PartyBar（照 PartyBar.tsx 規格）
 - **修改內容**：新增 `src/ui/PartyBar.js`（原生 JS）：沒有夥伴或非 EXPLORE 狀態時完全不顯示；最多 4 位、其餘收合「+N」；圓形頭像＋五元素外框，沒有圖時顯示名字第一個字（元素色）；右下狀態點（小遊戲／純淨模式＝琥珀「專注中」，其他＝綠色），不放文字與數值；電腦在小地圖下方直排（hover 顯示名字，44 px），手機在小地圖右側橫排（40 px、熱區 48 px）；點頭像 → `onFocusPlayer`（展示頁：鏡頭看過去）。新增 `src/ui/sessionTypes.js`（JSDoc 資料格式，從 multiplayerHUD.js 移出）。原本的隊友列（名字＋狀態＋區域文字）由 PartyBar 取代；聊天鈕獨立（電腦左下、手機小地圖下方）；小地圖上的夥伴也改顯示名字第一個字。
 - **影響功能**：只影響 `src/ui/` 展示頁。

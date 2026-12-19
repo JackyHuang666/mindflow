@@ -19,7 +19,7 @@
   // 每種狀態下哪些區塊顯示、哪些指令有效
   var STATE_CONFIG = Object.freeze({
     EXPLORE:        { label: "探索",     hud: true,  minimap: true,  sysIcons: true, skills: true,  aux: true,  camera: true,  rightClickMove: true,  joystick: true,  team: true,  chat: true,  ping: true  },
-    MENTOR_INSPECT: { label: "導師檢視", hud: true,  minimap: false, sysIcons: true, skills: false, aux: false, camera: false, rightClickMove: false, joystick: false, team: false, chat: true,  ping: false },
+    MENTOR_INSPECT: { label: "導師檢視", hud: true,  minimap: false, sysIcons: true, skills: false, aux: false, camera: false, rightClickMove: false, joystick: false, team: false, chat: false, ping: false },
     MINIGAME:       { label: "小遊戲",   hud: false, minimap: false, sysIcons: true, skills: false, aux: false, camera: false, rightClickMove: false, joystick: false, team: false, chat: false, ping: false },
     ZEN_MODE:       { label: "純淨模式", hud: false, minimap: false, sysIcons: false, skills: false, aux: false, camera: false, rightClickMove: true,  joystick: true,  team: false, chat: false, ping: false }
   });
@@ -135,6 +135,6 @@
   MFUI.initialState = function () {
     return { ui: UI_STATE.EXPLORE, prevUi: UI_STATE.EXPLORE, mentor: 0, energy: 82, energyMax: 100, cooldowns: {}, camLock: false,
       player: { x: MAP.spawn.x, z: MAP.spawn.z }, moveTo: null, area: "", layout: "auto", inputMode: "", orient: "landscape",
-      remotes: [], chat: [], pings: [] };
+      remotes: [], chat: [], pings: [], typing: false };
   };
 })(window);
