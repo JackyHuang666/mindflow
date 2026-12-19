@@ -49,9 +49,12 @@
 .mfs-root[data-layout="mobile"] .mfs-en { width: calc(110px * var(--k)); }
 
 /* 右上：系統圖示（熱區 48×48） */
-.mfs-root[data-layout="mobile"] .mfs-sys { top: var(--st); right: var(--sr); gap: calc(4px * var(--k)); }
-.mfs-root[data-layout="mobile"] .mfs-sysbtn { width: 48px; height: 48px; font-size: calc(18px * var(--k)); }
-.mfs-root[data-layout="mobile"] .mfs-zenback { top: var(--st); right: var(--sr); min-width: 48px; min-height: 48px; font-size: calc(18px * var(--k)); }
+/* 右上系統圖示：外觀 38 px（間距 10 px），點擊熱區用 ::before 擴到 48 px */
+.mfs-root[data-layout="mobile"] .mfs-sys { top: calc(var(--st) + 5px); right: calc(var(--sr) + 5px); gap: 10px; }
+.mfs-root[data-layout="mobile"] .mfs-sysbtn { position: relative; width: 38px; height: 38px; border-radius: 9px; font-size: 16px; }
+.mfs-root[data-layout="mobile"] .mfs-sysbtn::before { content: ""; position: absolute; inset: -5px; }
+.mfs-root[data-layout="mobile"] .mfs-zenback { top: calc(var(--st) + 5px); right: calc(var(--sr) + 5px); min-width: 38px; min-height: 38px; font-size: 16px; }
+.mfs-root[data-layout="mobile"] .mfs-zenback::before { content: ""; position: absolute; inset: -5px; }
 
 /* 左下：半透明虛擬搖桿（touch-action:none 已在 GameHUD.css） */
 .mfs-root[data-layout="mobile"] .mfs-joy { left: calc(var(--sl) + calc(18px * var(--k))); bottom: calc(var(--sb) + calc(16px * var(--k))); width: calc(132px * var(--k)); height: calc(132px * var(--k)); opacity: .85; }
