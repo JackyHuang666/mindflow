@@ -5,7 +5,7 @@
  *              onPing(ping), onChat(msg) })                   // 送出時呼叫（之後接連線）
  *   mp.setRemotes(list) / mp.receivePing(ping) / mp.receiveChat(msg)  // 收到別人的資料
  *
- *   隊友：小地圖上顯示頭像（五元素外框色），畫面左側列出頭像、名字、狀態、所在區域
+ *   隊友：小地圖上顯示頭像（五元素外框色）；頭像列見 PartyBar.js（o.onFocusPlayer、o.maxVisible）
  *   信號：電腦 Alt＋左鍵（畫面或小地圖）；按住拖向方向選類型，直接點＝注意這裡
  *         手機 長按小地圖 0.45 秒出現輪盤，拖向方向放開
  *         上＝集合、右＝正在路上、左＝注意這裡、下＝慶祝；5 秒內最多 3 次
@@ -15,27 +15,19 @@
   "use strict";
   var MFUI = w.MFUI = w.MFUI || {}, d = w.document;
 
-  /**
-   * @typedef {"gather"|"onMyWay"|"lookHere"|"celebrate"} PingType
-   * @typedef {{ id: string, name: string, avatarUrl: string, elementColor: string, regionId: string,
-   *             position: { x: number, z: number }, mode: "EXPLORE"|"MENTOR_INSPECT"|"MINIGAME"|"ZEN_MODE" }} RemotePlayerHUD
-   * @typedef {{ id: string, senderName: string, text: string, timestamp: number }} ChatMessageHUD
-   * @typedef {{ id: string, type: PingType, x: number, z: number, by: string, color: string, t: number }} PingHUD
-   */
+  // 資料格式（PingType、RemotePlayerHUD、ChatMessageHUD、PingHUD）見 sessionTypes.js
   var PING = {
     gather:    { icon: "🚩", zh: "集合",     color: "#7fd3ff", dir: "up" },
     onMyWay:   { icon: "🏃", zh: "正在路上", color: "#7dffb2", dir: "right" },
     lookHere:  { icon: "👁️", zh: "注意這裡", color: "#ffd36b", dir: "left" },
     celebrate: { icon: "🎉", zh: "慶祝",     color: "#ff9ad5", dir: "down" }
   };
-  var MODE = { EXPLORE: ["🧭", "探索"], MENTOR_INSPECT: ["🧙", "導師檢視"], MINIGAME: ["🎮", "小遊戲"], ZEN_MODE: ["🍃", "純淨模式"] };
   var QUICK = ["集合！", "我在路上", "好的", "謝謝！", "一起去世界樹", "等我一下"];
   var PING_LIFE = 4000, PING_MAX = 3, PING_WIN = 5000, CHAT_FADE = 8000;
 
   function el(tag, cls, html) { var e = d.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function uid() { return Math.random().toString(36).slice(2, 10); }
-  function areaName(id) { var a = MFUI.MOCK.MAP.areas.filter(function (x) { return x.id === id; })[0]; return a ? a.name : "學院空域"; }
 
   function mountMultiplayerHUD(o) {
     var store = o.store, hud = o.hud, root = hud.root, CFG = MFUI.STATE_CONFIG, self = o.self || { name: "我" };
@@ -43,18 +35,10 @@
     var imgs = {};
     function img(url) { if (!url) return null; if (!imgs[url]) { imgs[url] = new Image(); imgs[url].onload = function () { hud.minimap.redraw(); }; imgs[url].src = url; } return imgs[url].complete && imgs[url].naturalWidth ? imgs[url] : null; }
 
-    /* ---------- 隊友頭像列 ---------- */
-    var team = el("div", "mfs-team"); root.appendChild(team);
-    var chatBtn = el("button", "mfs-auto mfs-chatbtn", "💬"); chatBtn.type = "button"; chatBtn.title = "聊天（Enter）";
-    function renderTeam(s) {
-      var html = s.remotes.map(function (r) {
-        var m = MODE[r.mode] || MODE.EXPLORE, face = r.avatarUrl ? '<img src="' + esc(r.avatarUrl) + '" alt="">' : "<span>" + esc(r.name.slice(-1)) + "</span>";
-        return '<div class="mfs-auto mfs-mate" title="' + esc(r.name + "・" + m[1] + "・" + areaName(r.regionId)) + '" style="--c:' + esc(r.elementColor) + '">' +
-          '<i class="mfs-mface">' + face + '<em class="mfs-mmode">' + m[0] + "</em></i>" +
-          '<div class="mfs-minfo"><b>' + esc(r.name) + "</b><small>" + m[1] + "・" + esc(areaName(r.regionId)) + "</small></div></div>";
-      }).join("");
-      team.innerHTML = html; team.appendChild(chatBtn);
-    }
+    /* ---------- 同行夥伴頭像列（PartyBar.js）＋聊天鈕 ---------- */
+    var party = MFUI.mountPartyBar ? MFUI.mountPartyBar(root, { store: store, maxVisible: o.maxVisible || 4, onFocusPlayer: o.onFocusPlayer }) : null;
+    var chatBtn = el("button", "mfs-auto mfs-chatbtn", "💬"); chatBtn.type = "button"; chatBtn.title = "聊天（Enter）"; chatBtn.setAttribute("aria-label", "聊天");
+    root.appendChild(chatBtn);
 
     /* ---------- 小地圖：隊友＋信號 ---------- */
     hud.minimap.addLayer(function (g, toMM, s) {
@@ -64,7 +48,7 @@
         g.save(); g.beginPath(); g.arc(q[0], q[1], R, 0, Math.PI * 2); g.closePath();
         g.fillStyle = "#0b1322"; g.fill();
         if (im) { g.clip(); g.drawImage(im, q[0] - R, q[1] - R, R * 2, R * 2); }
-        else { g.fillStyle = "#fff"; g.font = "700 9px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(r.name.slice(-1), q[0], q[1] + 0.5); }
+        else { g.fillStyle = "#fff"; g.font = "700 9px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(r.name.slice(0, 1), q[0], q[1] + 0.5); }
         g.restore();
         g.strokeStyle = r.elementColor; g.lineWidth = 2.2; g.beginPath(); g.arc(q[0], q[1], R, 0, Math.PI * 2); g.stroke();
         if (r.mode === "MINIGAME") { g.globalAlpha = 0.6; g.fillStyle = "#000"; g.beginPath(); g.arc(q[0], q[1], R, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
@@ -199,12 +183,10 @@
       root.classList.toggle("mfs-noteam", !c.team); root.classList.toggle("mfs-nochat", !c.chat);
       if (!c.chat && !form.hidden) closeChat();
       if (!c.ping) wheelEnd(true);
-      var sig = s.remotes.map(function (r) { return r.id + r.name + r.mode + r.regionId + r.avatarUrl + r.elementColor; }).join("|");
-      if (sig !== last.sig) renderTeam(s);   // 只有位置改變時不重畫頭像列
       if (s.chat !== last.chat) renderChat(s);
-      last = { sig: sig, chat: s.chat };
+      last = { chat: s.chat };
     });
-    renderTeam(store.get()); renderChat(store.get());
+    renderChat(store.get());
     root.classList.toggle("mfs-noteam", !cfg().team); root.classList.toggle("mfs-nochat", !cfg().chat);
 
     return {

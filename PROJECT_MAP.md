@@ -48,7 +48,7 @@
 | `scenes/` | 主畫面與村莊底圖（白天／黃昏／夜晚）；`skilltree.jpg` 角色檔案「技能樹」主圖、`books/book1～7.png` 可升高的書本、`skillspecial.jpg` 第 7 本書（使命傳承）的五屬性圖（`skillslots.jpg`、`skillbook.jpg` 已不再使用） | — |
 | `audio/` | 背景音樂（心晨曦／心孕育／心劃空） | — |
 | `plants/`、`figs/` | 植物圖鑑、套裝公仔圖 | — |
-| `src/ui/` | **UI 殼層（LoL 風格 HUD，開發中）**：`uiStateConfig.js` 介面狀態＋Mock、`useLoLInput.js` 指令層、`GameHUD.js/.css` HUD、`uiAdaptation.js/.css` 觸控／桌機版面切換與安全邊距、`multiplayerHUD.js/.css` 隊友／信號／聊天（`mockMultiplayer.js` 假隊友）；目前沒有被任何頁面載入 | `src/ui/hud-demo.html`（單機測試頁） |
+| `src/ui/` | **UI 殼層（LoL 風格 HUD，開發中）**：`uiStateConfig.js` 介面狀態＋Mock、`useLoLInput.js` 指令層、`GameHUD.js/.css` HUD、`uiAdaptation.js/.css` 觸控／桌機版面切換與安全邊距、`multiplayerHUD.js/.css` 隊友／信號／聊天、`PartyBar.js` 同行夥伴頭像列、`sessionTypes.js` 多人資料格式（`mockMultiplayer.js` 假隊友）；目前沒有被任何頁面載入 | `src/ui/hud-demo.html`（單機測試頁） |
 | `tools/` | `stamp-version.py`（同時更新 `index.html` 版本號與 `version.json`）、`coin-source.html`（智慧幣圖示原檔） | — |
 
 ## 三、技術架構摘要（詳見 ARCHITECTURE.md）

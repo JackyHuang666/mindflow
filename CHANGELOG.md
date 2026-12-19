@@ -7,6 +7,12 @@
 
 ## 2026-12-19
 
+### UI 殼層：同行夥伴頭像列 PartyBar（照 PartyBar.tsx 規格）
+- **修改內容**：新增 `src/ui/PartyBar.js`（原生 JS）：沒有夥伴或非 EXPLORE 狀態時完全不顯示；最多 4 位、其餘收合「+N」；圓形頭像＋五元素外框，沒有圖時顯示名字第一個字（元素色）；右下狀態點（小遊戲／純淨模式＝琥珀「專注中」，其他＝綠色），不放文字與數值；電腦在小地圖下方直排（hover 顯示名字，44 px），手機在小地圖右側橫排（40 px、熱區 48 px）；點頭像 → `onFocusPlayer`（展示頁：鏡頭看過去）。新增 `src/ui/sessionTypes.js`（JSDoc 資料格式，從 multiplayerHUD.js 移出）。原本的隊友列（名字＋狀態＋區域文字）由 PartyBar 取代；聊天鈕獨立（電腦左下、手機小地圖下方）；小地圖上的夥伴也改顯示名字第一個字。
+- **影響功能**：只影響 `src/ui/` 展示頁。
+- **修改檔案**：新增 `src/ui/PartyBar.js`、`sessionTypes.js`；修改 `multiplayerHUD.js`、`multiplayerHUD.css`、`hud-demo.html`。
+- **測試結果**：headless Chrome：4 位夥伴顯示、6 位時顯示 4＋「+2」、小遊戲中顯示琥珀點與「（專注中）」、點頭像鏡頭移過去、導師檢視時隱藏、回探索再出現；手機橫排；無 JS 錯誤。
+
 ### UI 殼層：多人 HUD（隊友、信號 Ping、聊天，Mock）
 - **修改內容**：新增 `src/ui/multiplayerHUD.js/.css`（資料格式 `RemotePlayerHUD`／`ChatMessageHUD`／`PingType` 以 JSDoc 定義）：小地圖畫隊友頭像（五元素外框色，小遊戲中變暗）；隊友頭像列（電腦：小地圖下方，名字＋狀態＋所在區域；手機：頭像一排）；信號輪盤（電腦 Alt＋左鍵畫面或小地圖、拖向方向選：上集合／右正在路上／左注意這裡／下慶祝，直接點＝注意這裡；手機長按小地圖 0.45 秒），畫面與小地圖顯示 4 秒標記，5 秒內最多 3 次；聊天（電腦 Enter 開啟／送出、Esc 取消，8 秒後淡出；手機 💬 鈕＋快捷短句）。新增 `mockMultiplayer.js`：4 位示範同學（小安、宇恩、思妤、品妍）走動、切換狀態、說話、回應信號與聊天。`STATE_CONFIG` 加 `team`／`chat`／`ping`；`GameHUD.js` 小地圖開放 `addLayer`、`toWorld`、`redraw`，點小地圖改在 click 觸發（長按信號不會誤移動）；展示頁說明框移到右上。
 - **影響功能**：只影響 `src/ui/` 展示頁；沒有連網。
