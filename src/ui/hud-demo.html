@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>UI 殼層展示（LoL 風格 HUD・Mock）</title>
+<link rel="stylesheet" href="GameHUD.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1220; color: #eef6ff; font-family: "Noto Sans TC", system-ui, sans-serif; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #dev { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; gap: 4px; align-items: center;
+    background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.15); border-radius: 999px; padding: 4px 8px; font-size: 12px; }
+  #dev button { font: inherit; color: inherit; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 2px 9px; cursor: pointer; }
+  #dev button.on { background: rgba(255,236,160,.3); border-color: #f2dc9a; }
+  #log { position: fixed; left: 12px; bottom: 12px; z-index: 55; width: 290px; font: 12px/1.55 ui-monospace, Menlo, Consolas, monospace; pointer-events: none;
+    background: rgba(0,0,0,.35); border-radius: 8px; padding: 6px 8px; white-space: pre-wrap; opacity: .9; }
+  body.mob #log { bottom: auto; top: 64px; left: 50%; transform: translateX(-50%); width: 250px; font-size: 10px; }
+  body.mob #dev { top: auto; bottom: 6px; }
+  #toast { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); z-index: 70; background: rgba(8,14,26,.88); border: 1px solid rgba(214,190,120,.6);
+    border-radius: 10px; padding: 8px 16px; font-size: 15px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Mock 3D 場景（俯視示意）：右鍵移動"></canvas>
+<div id="dev">
+  <span>版面</span><button data-lay="auto" class="on">自動</button><button data-lay="desktop">電腦</button><button data-lay="mobile">手機橫式</button>
+  <span>｜</span><button data-mg>小遊戲狀態</button>
+</div>
+<pre id="log"></pre>
+<div id="toast"></div>
+
+<!-- 只讀：取技能名稱、圖示、冷卻（不修改） -->
+<script src="../../character/skills/skills.js"></script>
+<script src="uiStateConfig.js?v=1"></script>
+<script src="useLoLInput.js?v=1"></script>
+<script src="GameHUD.js?v=1"></script>
+<script>
+(function () {
+  "use strict";
+  var U = window.MFUI, M = U.MOCK, store = U.createStore(U.initialState());
+  var cv = document.getElementById("scene"), g = cv.getContext("2d"), logEl = document.getElementById("log"), toastEl = document.getElementById("toast");
+  var lines = [];
+  function showLog() { logEl.textContent = "狀態：" + U.STATE_CONFIG[store.get().ui].label + "（" + store.get().ui + "）\n" + lines.join("\n"); }
+  function log(t) { lines.unshift(t); lines.length = Math.min(lines.length, 9); showLog(); }
+  var tt = 0; function toast(t) { toastEl.textContent = t; toastEl.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { toastEl.classList.remove("on"); }, 1400); }
+
+  /* ---- Mock 鏡頭（俯視）：Space 置中鎖定，沒鎖定時鏡頭停在原處 ---- */
+  var cam = { x: M.MAP.spawn.x, z: M.MAP.spawn.z }, joy = { x: 0, y: 0 }, W = 0, H = 0, SC = 10;
+  function resize() { var r = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); SC = Math.min(W, H) / 46; }
+  addEventListener("resize", resize); resize();
+  function toWorld(sx, sy) { return { x: cam.x + (sx - W / 2) / SC, z: cam.z + (sy - H / 2) / SC }; }
+  function toScreen(x, z) { return [W / 2 + (x - cam.x) * SC, H / 2 + (z - cam.z) * SC]; }
+
+  /* ---- 指令層 ---- */
+  var input = U.createLoLInput({
+    store: store, canvas: cv,
+    onMove: function (p) {                                   // 右鍵移動：之後換成現有移動函式（例如角色控制器的目標點）
+      var t = toWorld(p.x, p.y); store.set({ moveTo: t });
+      console.log("[右鍵移動]", { screen: [Math.round(p.x), Math.round(p.y)], world: [+t.x.toFixed(1), +t.z.toFixed(1)] });
+    },
+    onCommand: function (c) {
+      console.log("[指令]", c);
+      if (c.type === "joystick") { joy = { x: c.x, y: c.y }; if (c.x || c.y) store.set({ moveTo: null }); return; }
+      var tag = c.blocked ? "（此狀態不可用）" : "";
+      if (c.type === "move") return log("右鍵移動 → 畫面 (" + Math.round(c.x) + ", " + Math.round(c.y) + ")");
+      if (c.blocked) return log(c.type + (c.key ? " " + c.key : "") + tag);
+      if (c.type === "skill") return castSkill(c.key, c.src);
+      if (c.type === "aux") return castAux(c.key, c.src);
+      if (c.type === "camera") { if (c.lock) { cam.x = store.get().player.x; cam.z = store.get().player.z; } return log("鏡頭" + (c.lock ? "置中鎖定" : "解除鎖定")); }
+      log(c.type + "（" + c.src + "）");
+    }
+  }).attach();
+
+  // Mock 技能：冷卻、耗能量（每次 10），名稱與冷卻秒數來自 skills.js
+  function cooling(key) { var c = store.get().cooldowns[key]; return c && c.end > performance.now(); }
+  function startCd(key, sec) { var cd = Object.assign({}, store.get().cooldowns); cd[key] = { end: performance.now() + sec * 1000, dur: sec * 1000 }; store.set({ cooldowns: cd }); }
+  function castSkill(key, src) {
+    var s = store.get(), k = U.mentorSkills(M.MENTORS[s.mentor])[M.SKILL_KEYS.indexOf(key)];
+    if (!k.ready) return log(key + "：未開放");
+    if (cooling(key)) return log(key + " " + k.name + "：冷卻中");
+    if (s.energy < 10) return log(key + " " + k.name + "：能量不足");
+    store.set({ energy: s.energy - 10 }); startCd(key, k.cooldown || 1); hud.flash(key);
+    log(key + " 施放「" + k.name + "」（" + src + "）"); toast(k.icon + " " + k.name);
+  }
+  function castAux(key, src) {
+    var a = M.AUX.filter(function (x) { return x.key === key; })[0];
+    if (cooling(key)) return log(key + " " + a.name + "：冷卻中");
+    startCd(key, a.cooldown); hud.flash(key);
+    if (a.id === "warp_tree") { var t = M.MAP.areas.filter(function (x) { return x.id === "tree"; })[0]; store.set({ player: { x: t.x, z: t.z + 4 }, moveTo: null }); cam.x = t.x; cam.z = t.z + 4; }
+    log(key + " " + a.name + "（" + src + "）"); toast(a.icon + " " + a.name + "（Mock）");
+  }
+
+  var hud = U.mountGameHUD(document.body, {
+    store: store, input: input,
+    onSys: function (id) { log("系統：" + id); toast(id === "wardrobe" ? "👘 換裝（之後接到角色檔案的穿搭）" : "⚙️ 設定（Mock）"); },
+    onMinimap: function (p) { if (U.STATE_CONFIG[store.get().ui].rightClickMove) { store.set({ moveTo: p }); log("小地圖 → 移動到 (" + p.x.toFixed(1) + ", " + p.z.toFixed(1) + ")"); } }
+  });
+
+  // 展示頁控制列
+  document.getElementById("dev").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.lay) { store.set({ layout: b.dataset.lay }); document.querySelectorAll("[data-lay]").forEach(function (x) { x.classList.toggle("on", x === b); }); }
+    if (b.hasAttribute("data-mg")) { input.exec({ type: "minigame" }, "click"); b.classList.toggle("on", store.get().ui === "MINIGAME"); }
+  });
+  store.subscribe(function (s, prev) { document.body.classList.toggle("mob", hud.root.dataset.layout === "mobile"); if (s.ui !== prev.ui) showLog(); });
+
+  /* ---- Mock 場景：俯視畫出區域、光之道路、角色 ---- */
+  var last = performance.now();
+  (function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    var s = store.get(), p = { x: s.player.x, z: s.player.z }, moved = false, sp = 9;
+    if (U.STATE_CONFIG[s.ui].joystick && (joy.x || joy.y)) { p.x += joy.x * sp * dt; p.z -= joy.y * sp * dt; moved = true; }
+    else if (s.moveTo) {
+      var dx = s.moveTo.x - p.x, dz = s.moveTo.z - p.z, L = Math.hypot(dx, dz);
+      if (L < 0.2) store.set({ moveTo: null }); else { var st = Math.min(L, sp * dt); p.x += dx / L * st; p.z += dz / L * st; moved = true; }
+    }
+    var area = ""; M.MAP.areas.forEach(function (a) { if (Math.hypot(a.x - p.x, a.z - p.z) < 9) area = a.id; });
+    var patch = {}; if (moved) patch.player = p; if (area !== s.area) patch.area = area;
+    if (s.energy < s.energyMax && (frame.t = (frame.t || 0) + dt) > 0.5) { patch.energy = Math.min(s.energyMax, s.energy + 1); frame.t = 0; }
+    if (Object.keys(patch).length) store.set(patch);
+    s = store.get();
+    if (s.camLock) { cam.x = s.player.x; cam.z = s.player.z; }
+    // 背景
+    var bg = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7); bg.addColorStop(0, "#17324a"); bg.addColorStop(1, "#070d18");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "rgba(255,255,255,.04)"; g.lineWidth = 1;
+    for (var gx = Math.floor((cam.x - W / 2 / SC) / 5) * 5; gx < cam.x + W / 2 / SC; gx += 5) { var a0 = toScreen(gx, 0)[0]; g.beginPath(); g.moveTo(a0, 0); g.lineTo(a0, H); g.stroke(); }
+    for (var gz = Math.floor((cam.z - H / 2 / SC) / 5) * 5; gz < cam.z + H / 2 / SC; gz += 5) { var b0 = toScreen(0, gz)[1]; g.beginPath(); g.moveTo(0, b0); g.lineTo(W, b0); g.stroke(); }
+    g.lineCap = "round"; M.MAP.lightRoads.forEach(function (rd) {
+      [[SC * 1.6, "rgba(255,236,160,.12)"], [SC * 0.5, "rgba(255,246,205,.75)"]].forEach(function (k) {
+        g.lineWidth = k[0]; g.strokeStyle = k[1]; g.beginPath(); rd.forEach(function (pt, i) { var q = toScreen(pt[0], pt[1]); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke();
+      });
+    });
+    g.textAlign = "center"; g.font = "600 13px 'Noto Sans TC', sans-serif";
+    M.MAP.areas.forEach(function (a) {
+      var q = toScreen(a.x, a.z); g.fillStyle = a.color; g.globalAlpha = 0.18; g.beginPath(); g.arc(q[0], q[1], SC * 6, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 1; g.fillText(a.name, q[0], q[1] - SC * 6.4);
+    });
+    if (s.moveTo) { var t = toScreen(s.moveTo.x, s.moveTo.z); g.strokeStyle = "#7dffb2"; g.lineWidth = 2; g.beginPath(); g.arc(t[0], t[1], 8 + Math.sin(now / 120) * 2, 0, Math.PI * 2); g.stroke(); }
+    var pc = toScreen(s.player.x, s.player.z), col = U.elementColor(M.MENTORS[s.mentor].id);
+    g.fillStyle = col; g.beginPath(); g.arc(pc[0], pc[1], SC * 0.9, 0, Math.PI * 2); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
+    g.fillStyle = "#0b1322"; g.font = "800 " + Math.round(SC) + "px serif"; g.textBaseline = "middle"; g.fillText(M.MENTORS[s.mentor].zh, pc[0], pc[1] + 1); g.textBaseline = "alphabetic";
+  })(last);
+  log("右鍵點地面移動；Q W E R 技能、D F 輔助、Space 鏡頭、C 導師、H 純淨、Esc 返回");
+})();
+</script>
+</body>
+</html>

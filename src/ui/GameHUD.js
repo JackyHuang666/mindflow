@@ -1,0 +1,188 @@
+/* ============================================================================
+ * GameHUD.js — UI 殼層：LoL 風格 HUD（原生 JS，不用 React）
+ *   var hud = MFUI.mountGameHUD(document.body, { store, input, onSys, onMinimap })
+ *
+ *   桌機（參考 LoL）：底部正中央精簡技能列（頭像＋Q W E R＋D F＋能量條）、
+ *                     右下角方形半透明小地圖、右上角系統圖示（導師／換裝／設定／純淨模式）
+ *   手機橫式（參考激鬥峽谷）：左下搖桿、右下弧形技能鈕（中心大鈕＝鏡頭置中）、
+ *                     左上頭像＋能量條、小地圖、右上系統圖示
+ *   外層 .mfs-root 是 pointer-events:none；只有按鈕、搖桿、小地圖可以點（.mfs-auto）。
+ *   所有元素用 mfs- 前綴，不碰既有的 class／id。
+ * ========================================================================== */
+(function (w) {
+  "use strict";
+  var MFUI = w.MFUI = w.MFUI || {}, d = w.document;
+
+  function el(tag, cls, html) { var e = d.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function isTouch() { try { return w.matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } }
+
+  function mountGameHUD(parent, o) {
+    var store = o.store, input = o.input, M = MFUI.MOCK, CFG = MFUI.STATE_CONFIG;
+    var root = el("div", "mfs-root"); root.setAttribute("data-mfs", "");
+    parent.appendChild(root);
+
+    /* ---------- 右上角：系統圖示 ---------- */
+    var sys = el("div", "mfs-sys");
+    M.SYS.forEach(function (s) {
+      var b = el("button", "mfs-auto mfs-sysbtn", '<span aria-hidden="true">' + s.icon + "</span>");
+      b.type = "button"; b.title = s.name; b.setAttribute("aria-label", s.name); b.dataset.sys = s.id; sys.appendChild(b);
+    });
+    var zenBack = el("button", "mfs-auto mfs-zenback", "🍃 <b>H</b>"); zenBack.type = "button"; zenBack.title = "離開純淨模式（H）";
+    root.appendChild(sys); root.appendChild(zenBack);
+    sys.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-sys]"); if (!b) return;
+      if (b.dataset.sys === "mentor") input.exec({ type: "mentor" }, "click");
+      else if (b.dataset.sys === "zen") input.exec({ type: "zen" }, "click");
+      else if (o.onSys) o.onSys(b.dataset.sys);
+    });
+    zenBack.onclick = function () { input.exec({ type: "zen" }, "click"); };
+
+    /* ---------- 底部：技能列（桌機）／左上頭像＋右下弧形技能（手機共用同一批按鈕） ---------- */
+    var bar = el("div", "mfs-bar");
+    var av = el("button", "mfs-auto mfs-av"); av.type = "button"; av.title = "導師檢視（C）";
+    av.onclick = function () { input.exec({ type: "mentor" }, "click"); };
+    var en = el("div", "mfs-en", '<i></i><b></b>');
+    var who = el("div", "mfs-who"); who.appendChild(av); who.appendChild(en);
+    var skills = el("div", "mfs-skills"), aux = el("div", "mfs-aux");
+    var btns = {};
+    function mkBtn(key, big) {
+      var b = el("button", "mfs-auto mfs-sk" + (big ? " mfs-sk-big" : ""), '<span class="mfs-ic"></span><em class="mfs-key">' + key + '</em><i class="mfs-cd"></i><b class="mfs-cdn"></b><span class="mfs-tip"></span>');
+      b.type = "button"; b.dataset.key = key; btns[key] = b; return b;
+    }
+    M.SKILL_KEYS.forEach(function (k) { skills.appendChild(mkBtn(k)); });
+    M.AUX.forEach(function (a) { aux.appendChild(mkBtn(a.key)); });
+    var camBtn = el("button", "mfs-auto mfs-cam", "⦿"); camBtn.type = "button"; camBtn.title = "鏡頭置中鎖定（Space）";
+    camBtn.onclick = function () { input.exec({ type: "camera" }, "touch"); };
+    bar.appendChild(who); bar.appendChild(skills); bar.appendChild(aux); bar.appendChild(camBtn);
+    root.appendChild(bar);
+    function press(key) {
+      var isAux = M.AUX.some(function (a) { return a.key === key; });
+      input.exec(isAux ? { type: "aux", key: key } : { type: "skill", key: key }, isTouch() ? "touch" : "click");
+    }
+    bar.addEventListener("pointerdown", function (e) {
+      var b = e.target.closest(".mfs-sk"); if (!b) return; e.preventDefault(); b.classList.add("mfs-down"); press(b.dataset.key);
+    });
+    bar.addEventListener("pointerup", function (e) { var b = e.target.closest(".mfs-sk"); if (b) b.classList.remove("mfs-down"); });
+    bar.addEventListener("pointerleave", function () { Object.keys(btns).forEach(function (k) { btns[k].classList.remove("mfs-down"); }); }, true);
+
+    /* ---------- 手機：左下搖桿 ---------- */
+    var joy = el("div", "mfs-auto mfs-joy", "<i></i>"), knob = joy.firstChild, jid = null, jc = null;
+    root.appendChild(joy);
+    joy.addEventListener("pointerdown", function (e) {
+      jid = e.pointerId; var r = joy.getBoundingClientRect(); jc = { x: r.left + r.width / 2, y: r.top + r.height / 2, R: r.width / 2 };
+      try { joy.setPointerCapture(jid); } catch (x) {} moveJoy(e);
+    });
+    joy.addEventListener("pointermove", function (e) { if (e.pointerId === jid) moveJoy(e); });
+    function endJoy(e) { if (e.pointerId !== jid) return; jid = null; knob.style.transform = ""; input.exec({ type: "joystick", x: 0, y: 0 }, "touch"); }
+    joy.addEventListener("pointerup", endJoy); joy.addEventListener("pointercancel", endJoy);
+    function moveJoy(e) {
+      var dx = e.clientX - jc.x, dy = e.clientY - jc.y, L = Math.hypot(dx, dy), m = Math.min(1, L / jc.R);
+      var nx = L ? dx / L * m : 0, ny = L ? dy / L * m : 0;
+      knob.style.transform = "translate(" + nx * jc.R * 0.6 + "px," + ny * jc.R * 0.6 + "px)";
+      input.exec({ type: "joystick", x: +nx.toFixed(2), y: +(-ny).toFixed(2) }, "touch");
+    }
+
+    /* ---------- 小地圖（桌機右下、手機左上） ---------- */
+    var mm = el("div", "mfs-auto mfs-mm", '<canvas width="200" height="200"></canvas><b class="mfs-area"></b>');
+    var mmc = mm.firstChild, mmx = mmc.getContext("2d"), B = M.MAP.bounds;
+    root.appendChild(mm);
+    function toMM(x, z) { return [(x - B.x0) / (B.x1 - B.x0) * mmc.width, (z - B.z0) / (B.z1 - B.z0) * mmc.height]; }
+    function fromMM(px, py) { return { x: B.x0 + px / mmc.width * (B.x1 - B.x0), z: B.z0 + py / mmc.height * (B.z1 - B.z0) }; }
+    mmc.addEventListener("pointerdown", function (e) {
+      var r = mmc.getBoundingClientRect(), p = fromMM((e.clientX - r.left) / r.width * mmc.width, (e.clientY - r.top) / r.height * mmc.height);
+      if (o.onMinimap) o.onMinimap(p);
+    });
+    function drawMM(s) {
+      var g = mmx, W = mmc.width, H = mmc.height; g.clearRect(0, 0, W, H);
+      g.lineCap = "round"; g.lineJoin = "round";
+      M.MAP.lightRoads.forEach(function (rd) {   // 光之道路：外層光暈＋內層亮線
+        [[7, "rgba(255,236,160,.22)"], [2.4, "rgba(255,246,205,.95)"]].forEach(function (st) {
+          g.lineWidth = st[0]; g.strokeStyle = st[1]; g.beginPath();
+          rd.forEach(function (pt, i) { var q = toMM(pt[0], pt[1]); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke();
+        });
+      });
+      M.MAP.areas.forEach(function (a) {
+        var q = toMM(a.x, a.z), on = s.area === a.id;
+        g.fillStyle = a.color; g.globalAlpha = on ? 1 : 0.7; g.beginPath(); g.arc(q[0], q[1], on ? 7 : 5, 0, Math.PI * 2); g.fill();
+        if (on) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); } g.globalAlpha = 1;
+      });
+      if (s.moveTo) { var t = toMM(s.moveTo.x, s.moveTo.z); g.strokeStyle = "#7dffb2"; g.lineWidth = 1.5; g.beginPath(); g.arc(t[0], t[1], 4, 0, Math.PI * 2); g.stroke(); }
+      var p = toMM(s.player.x, s.player.z);
+      g.fillStyle = "#fff"; g.strokeStyle = MFUI.elementColor(M.MENTORS[s.mentor].id); g.lineWidth = 3;
+      g.beginPath(); g.arc(p[0], p[1], 4.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+
+    /* ---------- 導師檢視面板（C） ---------- */
+    var mp = el("div", "mfs-auto mfs-mentor");
+    root.appendChild(mp);
+    mp.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-mentor]"); if (b) { store.set({ mentor: +b.dataset.mentor, cooldowns: {} }); return; }
+      if (e.target.closest("[data-close]")) input.exec({ type: "back" }, "click");
+    });
+    function renderMentor(s) {
+      var m = M.MENTORS[s.mentor], list = MFUI.mentorSkills(m);
+      mp.innerHTML = '<div class="mfs-mh"><b>' + esc(m.name) + '</b><button type="button" data-close aria-label="關閉（Esc）">✕</button></div>' +
+        '<div class="mfs-mlist">' + M.MENTORS.map(function (x, i) {
+          return '<button type="button" data-mentor="' + i + '" class="' + (i === s.mentor ? "on" : "") + '" style="--c:' + MFUI.elementColor(x.id) + '">' + esc(x.zh) + "</button>";
+        }).join("") + "</div>" +
+        list.map(function (k) {
+          return '<div class="mfs-mrow' + (k.ready ? "" : " off") + '"><em>' + k.key + '</em><span>' + k.icon + '</span><div><b>' + esc(k.name) + "</b>" +
+            (k.ready ? "<small>冷卻 " + k.cooldown + " 秒</small>" : "<small>尚未開放</small>") + (k.desc ? "<p>" + esc(k.desc) + "</p>" : "") + "</div></div>";
+        }).join("");
+    }
+
+    /* ---------- 依狀態重畫 ---------- */
+    function layoutOf(s) { return s.layout === "auto" ? (isTouch() ? "mobile" : "desktop") : s.layout; }
+    var lastMentor = -1;
+    function render(s, prev) {
+      var c = CFG[s.ui];
+      root.dataset.state = s.ui; root.dataset.layout = layoutOf(s);
+      root.classList.toggle("mfs-nohud", !c.hud); root.classList.toggle("mfs-nomm", !c.minimap);
+      root.classList.toggle("mfs-nosys", !c.sysIcons); root.classList.toggle("mfs-nojoy", !c.joystick);
+      root.classList.toggle("mfs-camlock", !!s.camLock);
+      var m = M.MENTORS[s.mentor];
+      if (s.mentor !== lastMentor) {
+        lastMentor = s.mentor; var col = MFUI.elementColor(m.id); root.style.setProperty("--mfs-el", col);
+        av.innerHTML = '<span>' + esc(m.zh) + "</span>";
+        MFUI.mentorSkills(m).forEach(function (k) {
+          var b = btns[k.key]; b.classList.toggle("mfs-lock", !k.ready);
+          b.querySelector(".mfs-ic").textContent = k.icon; b.querySelector(".mfs-tip").innerHTML = "<b>" + esc(k.name) + "</b>" + (k.ready ? "　" + k.cooldown + "s" : "　未開放");
+          b.setAttribute("aria-label", k.key + " " + k.name);
+        });
+        M.AUX.forEach(function (a) {
+          var b = btns[a.key]; b.querySelector(".mfs-ic").textContent = a.icon; b.querySelector(".mfs-tip").innerHTML = "<b>" + esc(a.name) + "</b>　" + a.cooldown + "s";
+          b.setAttribute("aria-label", a.key + " " + a.name);
+        });
+      }
+      en.firstChild.style.width = Math.max(0, Math.min(100, s.energy / s.energyMax * 100)) + "%";
+      en.lastChild.textContent = Math.round(s.energy) + " / " + s.energyMax;
+      var ar = M.MAP.areas.filter(function (a) { return a.id === s.area; })[0];
+      mm.lastChild.textContent = ar ? ar.name : "學院空域";
+      mp.hidden = s.ui !== MFUI.UI_STATE.MENTOR_INSPECT;
+      if (!mp.hidden && (!prev || prev.mentor !== s.mentor || prev.ui !== s.ui)) renderMentor(s);
+      drawMM(s);
+    }
+    var unsub = store.subscribe(render);
+    render(store.get(), null);
+
+    // 冷卻遮罩：每幀依 store.cooldowns[key] = { end, dur }（毫秒）更新
+    var raf = 0;
+    (function tick() {
+      raf = w.requestAnimationFrame(tick);
+      var cds = store.get().cooldowns || {}, now = w.performance.now();
+      Object.keys(btns).forEach(function (k) {
+        var c = cds[k], b = btns[k], left = c ? c.end - now : 0;
+        if (left > 0) { b.classList.add("mfs-cooling"); b.style.setProperty("--cd", (left / c.dur * 360).toFixed(1) + "deg"); b.querySelector(".mfs-cdn").textContent = Math.ceil(left / 1000); }
+        else if (b.classList.contains("mfs-cooling")) { b.classList.remove("mfs-cooling"); b.querySelector(".mfs-cdn").textContent = ""; }
+      });
+    })();
+
+    return {
+      root: root, render: function () { render(store.get(), null); },
+      flash: function (key) { var b = btns[key]; if (!b) return; b.classList.remove("mfs-flash"); void b.offsetWidth; b.classList.add("mfs-flash"); },
+      destroy: function () { w.cancelAnimationFrame(raf); unsub(); root.remove(); }
+    };
+  }
+  MFUI.mountGameHUD = mountGameHUD;
+})(window);

@@ -1,0 +1,115 @@
+/* GameHUD.css — UI 殼層樣式（全部 mfs- 前綴，不覆寫既有 class） */
+.mfs-root { position: fixed; inset: 0; z-index: 50; pointer-events: none; --mfs-el: #9fe9ff;
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; color: #eef6ff; -webkit-user-select: none; user-select: none; }
+.mfs-root .mfs-auto { pointer-events: auto; }
+.mfs-root button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* ---------- 右上角系統圖示 ---------- */
+.mfs-sys { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; }
+.mfs-sysbtn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(10,18,32,.55);
+  font-size: 18px; display: grid; place-items: center; backdrop-filter: blur(4px); transition: background .15s, border-color .15s; }
+.mfs-sysbtn:hover { background: rgba(30,48,80,.75); border-color: rgba(255,255,255,.4); }
+.mfs-zenback { position: absolute; top: 12px; right: 12px; display: none; border: 1px solid rgba(255,255,255,.18); border-radius: 999px;
+  background: rgba(10,18,32,.35); padding: 4px 10px; font-size: 12px; opacity: .55; }
+.mfs-zenback:hover { opacity: 1; }
+.mfs-root[data-state="ZEN_MODE"] .mfs-zenback { display: block; }
+.mfs-nosys .mfs-sys { display: none; }
+
+/* ---------- 技能鈕（共用） ---------- */
+.mfs-sk { position: relative; width: 52px; height: 52px; border-radius: 8px; border: 2px solid rgba(214,190,120,.75);
+  background: radial-gradient(circle at 50% 35%, rgba(60,80,110,.95), rgba(14,22,38,.95)); padding: 0; overflow: visible;
+  box-shadow: 0 2px 8px rgba(0,0,0,.45), inset 0 0 10px rgba(0,0,0,.5); transition: transform .08s, border-color .15s; }
+.mfs-sk:hover { border-color: #f2dc9a; }
+.mfs-sk.mfs-down { transform: scale(.92); }
+.mfs-ic { font-size: 24px; line-height: 48px; display: block; }
+.mfs-key { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font: 700 11px/16px system-ui, sans-serif; font-style: normal;
+  min-width: 16px; padding: 0 3px; border-radius: 4px; background: #0b1424; border: 1px solid rgba(214,190,120,.75); color: #f2dc9a; }
+.mfs-cd { position: absolute; inset: 0; border-radius: 6px; pointer-events: none; display: none;
+  background: conic-gradient(rgba(0,0,0,.66) var(--cd, 0deg), transparent 0); }
+.mfs-cdn { position: absolute; inset: 0; display: grid; place-items: center; font: 800 18px system-ui, sans-serif; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.mfs-cooling .mfs-cd { display: block; }
+.mfs-cooling { border-color: rgba(120,120,120,.8); }
+.mfs-lock { filter: grayscale(1) brightness(.6); }
+.mfs-flash { animation: mfs-flash .35s; }
+@keyframes mfs-flash { 0% { box-shadow: 0 0 0 0 rgba(255,236,160,.9); } 100% { box-shadow: 0 0 0 12px rgba(255,236,160,0); } }
+.mfs-tip { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  background: rgba(8,14,26,.92); border: 1px solid rgba(214,190,120,.6); border-radius: 6px; padding: 3px 8px; font-size: 12px; opacity: 0; transition: opacity .12s; }
+.mfs-sk:hover .mfs-tip { opacity: 1; }
+
+/* 頭像與能量條 */
+.mfs-av { width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--mfs-el); padding: 0;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--mfs-el) 55%, #0d1626), #0b1322); box-shadow: 0 0 14px color-mix(in srgb, var(--mfs-el) 45%, transparent); }
+.mfs-av span { font: 800 26px/1 "Noto Serif TC", serif; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
+.mfs-en { position: relative; height: 12px; border-radius: 3px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.15); overflow: hidden; }
+.mfs-en i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #3d8bff, #7fd3ff); transition: width .25s; }
+.mfs-en b { position: absolute; inset: 0; font: 700 10px/11px system-ui, sans-serif; text-align: center; text-shadow: 0 1px 2px #000; }
+.mfs-cam { display: none; }
+
+/* ---------- 桌機：底部正中央技能列 ---------- */
+.mfs-root[data-layout="desktop"] .mfs-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  display: grid; grid-template-columns: auto auto auto; grid-template-areas: "av sk ax" "av en en"; align-items: center; column-gap: 10px; row-gap: 12px;
+  padding: 8px 12px 8px 8px; border-radius: 14px; background: linear-gradient(180deg, rgba(14,22,38,.72), rgba(8,12,22,.85));
+  border: 1px solid rgba(214,190,120,.35); box-shadow: 0 6px 24px rgba(0,0,0,.45); pointer-events: none; }
+.mfs-root[data-layout="desktop"] .mfs-who { display: contents; }
+.mfs-root[data-layout="desktop"] .mfs-av { grid-area: av; }
+.mfs-root[data-layout="desktop"] .mfs-en { grid-area: en; }
+.mfs-root[data-layout="desktop"] .mfs-skills { grid-area: sk; display: flex; gap: 6px; }
+.mfs-root[data-layout="desktop"] .mfs-aux { grid-area: ax; display: flex; gap: 6px; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.12); }
+.mfs-root[data-layout="desktop"] .mfs-aux .mfs-sk { width: 40px; height: 40px; border-radius: 50%; }
+.mfs-root[data-layout="desktop"] .mfs-aux .mfs-ic { font-size: 18px; line-height: 36px; }
+.mfs-root[data-layout="desktop"] .mfs-joy { display: none; }
+/* 右下角：方形半透明小地圖 */
+.mfs-mm { position: absolute; right: 12px; bottom: 12px; width: 200px; height: 200px; border-radius: 6px;
+  background: rgba(10,26,40,.55); border: 1px solid rgba(214,190,120,.45); box-shadow: 0 4px 18px rgba(0,0,0,.4); backdrop-filter: blur(2px); }
+.mfs-mm canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+.mfs-area { position: absolute; left: 0; right: 0; top: -22px; text-align: right; font-size: 12px; font-weight: 600; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.mfs-nomm .mfs-mm { display: none; }
+.mfs-nohud .mfs-bar, .mfs-nohud .mfs-joy { display: none !important; }
+.mfs-nojoy .mfs-joy { display: none !important; }
+
+/* 鏡頭鎖定時頭像外圈亮起 */
+.mfs-camlock .mfs-av { outline: 2px dashed #fff3; outline-offset: 3px; }
+.mfs-camlock .mfs-cam { background: rgba(255,236,160,.35); }
+
+/* ---------- 手機橫式（激鬥峽谷）---------- */
+.mfs-root[data-layout="mobile"] .mfs-bar, .mfs-root[data-layout="mobile"] .mfs-skills, .mfs-root[data-layout="mobile"] .mfs-aux { display: contents; }
+.mfs-root[data-layout="mobile"] .mfs-who { position: absolute; top: 10px; left: 142px; display: flex; align-items: center; gap: 8px; }
+.mfs-root[data-layout="mobile"] .mfs-av { width: 46px; height: 46px; }
+.mfs-root[data-layout="mobile"] .mfs-av span { font-size: 20px; }
+.mfs-root[data-layout="mobile"] .mfs-en { width: 110px; }
+.mfs-root[data-layout="mobile"] .mfs-mm { left: 10px; top: 10px; right: auto; bottom: auto; width: 120px; height: 120px; }
+.mfs-root[data-layout="mobile"] .mfs-area { top: auto; bottom: -18px; text-align: left; font-size: 11px; }
+.mfs-root[data-layout="mobile"] .mfs-sk { position: absolute; width: 54px; height: 54px; border-radius: 50%; }
+.mfs-root[data-layout="mobile"] .mfs-cd { border-radius: 50%; }
+.mfs-root[data-layout="mobile"] .mfs-tip, .mfs-root[data-layout="mobile"] .mfs-key { display: none; }
+/* 以右下角大鈕（中心 right 62、bottom 62）為圓心的弧形：Q W E R 半徑 98，D F 半徑 165 */
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="Q"] { right: 133px; bottom: 35px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="W"] { right: 120px; bottom: 84px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="E"] { right: 84px; bottom: 120px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="R"] { right: 35px; bottom: 133px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] { right: 197px; bottom: 98px; width: 40px; height: 40px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] { right: 148px; bottom: 168px; width: 40px; height: 40px; }
+.mfs-root[data-layout="mobile"] .mfs-sk[data-key="D"] .mfs-ic, .mfs-root[data-layout="mobile"] .mfs-sk[data-key="F"] .mfs-ic { font-size: 18px; line-height: 36px; }
+.mfs-root[data-layout="mobile"] .mfs-cam { display: grid; place-items: center; position: absolute; right: 24px; bottom: 24px; width: 76px; height: 76px; border-radius: 50%;
+  border: 2px solid rgba(214,190,120,.8); background: rgba(14,22,38,.75); font-size: 30px; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.mfs-root[data-layout="mobile"] .mfs-sys { top: 8px; right: 8px; }
+.mfs-root[data-layout="mobile"] .mfs-sysbtn { width: 34px; height: 34px; font-size: 16px; }
+.mfs-joy { position: absolute; left: 34px; bottom: 30px; width: 130px; height: 130px; border-radius: 50%; touch-action: none;
+  background: radial-gradient(circle, rgba(255,255,255,.08), rgba(255,255,255,.03) 65%, transparent 70%); border: 2px solid rgba(255,255,255,.18); }
+.mfs-joy i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+  background: rgba(255,255,255,.28); border: 2px solid rgba(255,255,255,.45); }
+
+/* ---------- 導師檢視面板 ---------- */
+.mfs-mentor { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: min(340px, 44vw); max-height: 78vh; overflow: auto;
+  background: rgba(8,14,26,.9); border: 1px solid rgba(214,190,120,.5); border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.mfs-mentor[hidden] { display: none; }
+.mfs-mh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 17px; color: var(--mfs-el); }
+.mfs-mh button { border: 0; background: none; font-size: 16px; opacity: .7; }
+.mfs-mlist { display: flex; gap: 6px; margin-bottom: 10px; }
+.mfs-mlist button { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--c); background: rgba(255,255,255,.06); font-weight: 800; }
+.mfs-mlist button.on { background: color-mix(in srgb, var(--c) 45%, transparent); }
+.mfs-mrow { display: grid; grid-template-columns: 22px 26px 1fr; gap: 6px; align-items: start; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; }
+.mfs-mrow em { font-style: normal; font-weight: 800; color: #f2dc9a; }
+.mfs-mrow small { margin-left: 8px; opacity: .65; }
+.mfs-mrow p { margin: 3px 0 0; font-size: 12px; line-height: 1.5; opacity: .82; }
+.mfs-mrow.off { opacity: .5; }

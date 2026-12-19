@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-19
+
+### UI 殼層：LoL 風格 HUD（獨立展示頁＋Mock，未接入任何現有頁面）
+- **修改內容**：新增 `src/ui/`：`uiStateConfig.js`（EXPLORE／MENTOR_INSPECT／MINIGAME／ZEN_MODE 四種狀態、狀態容器、五元素導師 Mock，技能名稱、圖示、冷卻從 `character/skills/skills.js` 唯讀取得）、`useLoLInput.js`（桌機 Q W E R／D F／Space／C／H／Esc、EXPLORE 右鍵移動攔截 canvas contextmenu；手機按鈕與搖桿走同一個 `exec()`）、`GameHUD.js`＋`GameHUD.css`（桌機：底部中央技能列＋右下小地圖＋右上系統圖示；手機橫式：左下搖桿＋右下弧形技能；根容器 pointer-events:none）、`hud-demo.html`（單機測試頁）。「LoL 操作模式」開關預留在本機 `swt-ui-lol`（預設關閉）。
+- **影響功能**：無。現有頁面都沒有載入這些檔案，現有鍵位（WASD、E 抓取、R／F 技能欄、H 收起介面）不變。
+- **修改檔案**：新增 `src/ui/*`；`PROJECT_MAP.md` 加一列。
+- **測試結果**：`node --check` 通過；headless Chrome：Q 施放進入冷卻、右鍵移動、C／H／Esc 狀態切換、導師檢視與小遊戲狀態下技能鍵被擋下、小遊戲狀態不攔截右鍵、D 回到世界樹、手機版自動切換版面與點按施放都正常，無 JS 錯誤。
+
 ## 2026-12-15
 ### 火元素導師（男）換新圖：法杖改成尖瓣金冠＋紅色多面水晶
 - **修改內容**：
