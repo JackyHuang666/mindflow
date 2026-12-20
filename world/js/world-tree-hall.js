@@ -3,6 +3,8 @@
  *   c.treeHall1F({ x, z, y, rot, K })：由 world-props.js 的 worldTreeGLB() 呼叫。
  *   座標：以世界樹中心為原點、跟著世界樹旋轉（rot），單位公尺；+Z＝大門（面向學院），−Z＝主背牆，−X＝左側證書牆，+X＝右側承諾牆。
  *   第 1 步：議事廳弧牆、深色石材地坪、金色同心圓光帶、生命樹徽章拼花（中央＝螺旋光梯）、C 形會議桌、委員椅、桌上平板、碰撞。
+ *   第 2 步：主背牆（金色生命樹徽章、委員會字樣、樹藤拱柱、點點燈、發光蘑菇）、左側證書獎座牆（18 件證書／獎章、典藏櫃、獎座）、
+ *          右側「我們的承諾」立柱牆與核心價值立柱；互動：坐委員席（c.interacts＋world.js 的 requestSit）、點證書看內容（c.clickables＋c.viewer）。
  *   全部以程式生成（畫布貼圖），不需要外部素材。
  */
 (function (w) {
@@ -175,7 +177,7 @@
     H.sideWall.arcs.forEach(function (q) { arcWall(H.sideWall.r, H.sideWall.h, q[0], q[1], sideM, Math.round((q[1] - q[0]) / 6)); });
     // 側牆的深藍立柱（每 15°，金色頂蓋）
     var pil = [], capG = new THREE.BoxGeometry(1.0, 0.25, 1.0), pilG = new THREE.BoxGeometry(0.9, H.sideWall.h, 0.9);
-    H.sideWall.arcs.forEach(function (q) { for (var d = q[0]; d <= q[1] + 0.01; d += 15.5) pil.push(d); });
+    H.sideWall.arcs.forEach(function (q) { for (var d = q[0]; d <= q[1] + 0.01; d += 15.5) if (!(d > 54 && d < 126) && !(d > 234 && d < 306)) pil.push(d); });   // 左右主題牆區不放立柱
     var pI = new THREE.InstancedMesh(pilG, navyM, pil.length), cI = new THREE.InstancedMesh(capG, goldM, pil.length);
     pil.forEach(function (deg, i) {
       var a = deg * D2R, rr = H.sideWall.r - 0.5; dummy.rotation.set(0, a, 0); dummy.scale.set(1, 1, 1);
@@ -192,6 +194,278 @@
     (this._realLod || (this._realLod = [])).push({ im: G, c: new THREE.Vector3(o.x, o.y + 6, o.z), r: 50, d: 140 });
     this.anims.push(function (t) { var b = 0.78 + Math.sin(t * 1.6) * 0.12; for (var i = 0; i < ringMs.length; i++) ringMs[i].opacity = b; glowM.opacity = 0.28 + Math.sin(t * 2.2) * 0.08; });
     this.treeHall = { group: G, layout: H, seats: seats };
+    hallStep2(this, G, o, toW, { gold: goldM, navy: navyM, wood: sideM, woodTex: woodDark, low: low, N: N, seats: seats, add: add });
     return G;
   };
+
+  // ═════════ 第 2 步：主背牆、證書獎座牆、承諾立柱＋互動（坐委員席、看證書） ═════════
+  var FONT = "'Noto Serif TC','Source Han Serif TC','PingFang TC','Microsoft JhengHei','Heiti TC',serif";
+  var SANS = "'Noto Sans TC','PingFang TC','Microsoft JhengHei','Heiti TC',sans-serif";
+  var GOLD = "#f0cf7f", GOLD2 = "#c99a3e";
+
+  // 展示的證書與獎章（遊戲內虛構內容）
+  var CERTS = [
+    ["品質管理系統認證", "身心智慧學院", "符合 SWT-QMS 9001 教育品質管理系統標準，課程設計、教學執行與學習評量流程完整且持續改善。", "QC-2026-0001"],
+    ["正念教學品質認證", "智慧村・水學院", "正念課程之引導品質、學習者回饋與安全規範，經本會審查符合認證標準。", "QC-2026-0102"],
+    ["身心健康促進認證", "養生村・地學院", "身心健康促進課程與活動設計，兼顧科學依據與學習者身心安全。", "QC-2026-0118"],
+    ["團隊共創卓越獎", "共創村・風學院", "於團隊共創、策略思考與合作學習之推動，表現卓越，特頒此獎。", "QC-2026-0125"],
+    ["導師培育認證", "導師村・火學院", "導師培訓制度、陪伴品質與專業倫理，經本會評鑑達認證標準。", "QC-2026-0137"],
+    ["生命教育推廣認證", "圓滿村・光學院", "生命價值與生命教育課程之推廣成效良好，符合本會認證標準。", "QC-2026-0149"],
+    ["數位學習安全認證", "身心智慧學院 雲端平台", "學習資料保護、帳號安全與適齡內容管理，符合數位學習安全規範。", "QC-2026-0203"],
+    ["教材內容品質認證", "身心智慧學院 教材中心", "教材內容之正確性、適切性與可讀性，經專家委員審查通過。", "QC-2026-0211"],
+    ["學習成效評量認證", "身心智慧學院 評量中心", "能力成長紀錄與評量方式公正、透明，並能回饋教學改善。", "QC-2026-0226"],
+    ["智慧校園永續認證", "世界樹 學習生態園區", "校園環境、能源與生態設計符合永續發展與綠色學習精神。", "QC-2026-0240"],
+    ["公正評審宣言", "晁海品質認證委員會 全體委員", "本會委員秉持嚴謹、公正、專業、榮譽四大原則，獨立審查、利益迴避。", "QC-CHARTER-01"],
+    ["年度卓越品質獎", "身心智慧學院", "年度教育品質整體表現卓越，於學習成效與學習者滿意度皆名列前茅。", "QC-AWARD-2026"],
+    ["優良課程設計獎", "情緒氣象站 課程團隊", "以遊戲化設計引導情緒覺察與調節，課程創新且成效顯著。", "QC-AWARD-0307"],
+    ["傑出導師貢獻獎", "導師村 導師群", "長期投入學員陪伴與培育，貢獻卓著，特頒此獎以資表揚。", "QC-AWARD-0315"]
+  ];
+  var MEDALS = [["金質獎章", 2, "品質卓越・金質雙章"], ["榮譽勳章", 3, "榮譽傳承・三星勳章"], ["傑出貢獻獎章", 1, "傑出貢獻・特別獎章"], ["十年品質傳承紀念章", 2, "十年品質・紀念雙章"]];
+  var PROMISES = [["品質把關", "Quality Assurance", "shield"], ["專業評估", "Professional Evaluation", "eye"], ["公正客觀", "Fair and Objective", "scale"], ["榮譽傳承", "Honor and Legacy", "laurel"]];
+  var ITEMS = CERTS.map(function (c) { return { kind: "cert", d: c }; }).concat(MEDALS.map(function (m) { return { kind: "medal", d: m }; }));
+
+  function fit(g, txt, max, size, font, weight) { var s = size; do { g.font = (weight || "700") + " " + s + "px " + font; s -= 2; } while (g.measureText(txt).width > max && s > 8); }
+  function wrapText(g, txt, x, y, maxW, lh) {
+    var line = "", lines = [];
+    for (var i = 0; i < txt.length; i++) { var t = line + txt[i]; if (g.measureText(t).width > maxW && line) { lines.push(line); line = txt[i]; } else line = t; }
+    lines.push(line); lines.forEach(function (l, k) { g.fillText(l, x, y + k * lh); }); return lines.length;
+  }
+  // 金色生命樹徽章（正面）
+  function emblem(g, N, ring) {
+    var C = N / 2, R = N / 2 * 0.96; g.clearRect(0, 0, N, N);
+    var gr = g.createRadialGradient(C, C * 0.8, R * 0.1, C, C, R); gr.addColorStop(0, "#fff1c2"); gr.addColorStop(0.55, "#e2b04e"); gr.addColorStop(1, "#8a5a14");
+    g.fillStyle = gr; g.beginPath(); g.arc(C, C, R, 0, 6.2832); g.fill();
+    g.strokeStyle = "#fff4cf"; g.lineWidth = N * 0.012; g.beginPath(); g.arc(C, C, R * 0.93, 0, 6.2832); g.stroke();
+    g.strokeStyle = "rgba(90,55,10,.65)"; g.lineWidth = N * 0.006; g.beginPath(); g.arc(C, C, R * 0.86, 0, 6.2832); g.stroke();
+    // 盾形底＋生命樹
+    g.fillStyle = "rgba(70,40,5,.18)"; g.beginPath(); g.moveTo(C, C - R * 0.62); g.quadraticCurveTo(C + R * 0.55, C - R * 0.6, C + R * 0.5, C - R * 0.1); g.quadraticCurveTo(C + R * 0.42, C + R * 0.45, C, C + R * 0.66); g.quadraticCurveTo(C - R * 0.42, C + R * 0.45, C - R * 0.5, C - R * 0.1); g.quadraticCurveTo(C - R * 0.55, C - R * 0.6, C, C - R * 0.62); g.fill();
+    g.strokeStyle = "#5a3608"; g.lineCap = "round";
+    var r = rng(3);
+    function br(x, y, a, len, wd, dep) {
+      var nx = x + Math.cos(a) * len, ny = y + Math.sin(a) * len; g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+      if (dep <= 0) { g.fillStyle = "#5a3608"; g.beginPath(); g.arc(nx, ny, N * 0.012, 0, 6.2832); g.fill(); return; }
+      br(nx, ny, a - 0.42 - r() * 0.2, len * 0.72, wd * 0.68, dep - 1); br(nx, ny, a + 0.42 + r() * 0.2, len * 0.72, wd * 0.68, dep - 1);
+    }
+    br(C, C + R * 0.35, -Math.PI / 2, R * 0.3, N * 0.03, 5);
+    for (var k = -2; k <= 2; k++) br(C, C + R * 0.35, Math.PI / 2 + k * 0.35, R * 0.16, N * 0.016, 1);   // 根
+    if (ring) {   // 外圈字
+      g.fillStyle = "#4a2c06"; g.font = "700 " + Math.round(N * 0.055) + "px " + FONT; g.textAlign = "center"; g.textBaseline = "middle";
+      var t = "晁海品質認證委員會 ・ CHAOHAI QUALITY ・ ", L = t.length;
+      for (var i = 0; i < L; i++) { var a = -Math.PI / 2 + (i - L / 2) / L * 6.2832; g.save(); g.translate(C + Math.cos(a) * R * 0.895, C + Math.sin(a) * R * 0.895); g.rotate(a + Math.PI / 2); g.fillText(t[i], 0, 0); g.restore(); }
+    }
+  }
+  function paper(g, W, H) {
+    var gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#fbf4e2"); gr.addColorStop(1, "#efe2c2"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.strokeStyle = GOLD2; g.lineWidth = W * 0.012; g.strokeRect(W * 0.03, W * 0.03, W - W * 0.06, H - W * 0.06);
+    g.strokeStyle = "#d9b866"; g.lineWidth = W * 0.003; g.strokeRect(W * 0.05, W * 0.05, W - W * 0.1, H - W * 0.1);
+    // 四角紋樣
+    [[0.05, 0.05], [0.95, 0.05], [0.05, 0.95], [0.95, 0.95]].forEach(function (c) { g.fillStyle = GOLD2; g.beginPath(); g.arc(c[0] * W, c[1] * H + (c[1] > 0.5 ? -W * 0.0 : 0), W * 0.016, 0, 6.2832); g.fill(); });
+  }
+  function drawCert(cv, W, H, it) {
+    cv.width = W; cv.height = H; var g = cv.getContext("2d"), u = W / 1000;
+    if (it.kind === "medal") {   // 獎章展示框：深藍絨布＋金質獎章
+      var m = it.d; g.fillStyle = "#0e1a33"; g.fillRect(0, 0, W, H); g.strokeStyle = GOLD2; g.lineWidth = 14 * u; g.strokeRect(10 * u, 10 * u, W - 20 * u, H - 20 * u);
+      for (var k = 0; k < m[1]; k++) {
+        var cx = W * (k + 1) / (m[1] + 1), cy = H * 0.5;
+        g.fillStyle = k % 2 ? "#1d4fa8" : "#9b1c2c"; g.beginPath(); g.moveTo(cx - 55 * u, cy - 230 * u); g.lineTo(cx + 55 * u, cy - 230 * u); g.lineTo(cx + 30 * u, cy - 60 * u); g.lineTo(cx - 30 * u, cy - 60 * u); g.fill();
+        g.fillStyle = "#f2d07a"; g.fillRect(cx - 55 * u, cy - 230 * u, 110 * u, 18 * u);
+        var md = document.createElement("canvas"); md.width = md.height = 256; emblem(md.getContext("2d"), 256, false); g.drawImage(md, cx - 105 * u, cy - 70 * u, 210 * u, 210 * u);
+      }
+      g.fillStyle = "#f2d58e"; g.textAlign = "center"; fit(g, m[2], W * 0.8, 44 * u, FONT); g.fillText(m[2], W / 2, H - 52 * u);
+      return m[0];
+    }
+    var c = it.d; paper(g, W, H); g.textAlign = "center"; g.textBaseline = "alphabetic";
+    var em = document.createElement("canvas"); em.width = em.height = 256; emblem(em.getContext("2d"), 256, false); g.drawImage(em, W / 2 - 55 * u, 50 * u, 110 * u, 110 * u);
+    g.fillStyle = "#7a5212"; g.font = "600 " + Math.round(22 * u) + "px " + SANS; g.fillText("CHAOHAI QUALITY CERTIFICATION COMMITTEE", W / 2, 190 * u);
+    g.fillStyle = "#3b2508"; fit(g, c[0], W * 0.8, 64 * u, FONT, "900"); g.fillText(c[0], W / 2, 262 * u);
+    g.fillStyle = "#5a3a10"; g.font = "500 " + Math.round(28 * u) + "px " + FONT; g.fillText("茲證明", W / 2, 318 * u);
+    g.fillStyle = "#1f1608"; fit(g, c[1], W * 0.8, 46 * u, FONT, "800"); g.fillText(c[1], W / 2, 375 * u);
+    g.strokeStyle = GOLD2; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(W * 0.25, 392 * u); g.lineTo(W * 0.75, 392 * u); g.stroke();
+    g.fillStyle = "#3b2a14"; g.font = "500 " + Math.round(26 * u) + "px " + FONT; g.textAlign = "left"; wrapText(g, c[2], W * 0.17, 440 * u, W * 0.66, 38 * u);
+    g.textAlign = "left"; g.fillStyle = "#6b4a1a"; g.font = "500 " + Math.round(22 * u) + "px " + SANS; g.fillText("證書編號：" + c[3], W * 0.1, H - 70 * u); g.fillText("發證日期：2026 年 12 月", W * 0.1, H - 40 * u);
+    g.textAlign = "right"; g.fillText("晁海品質認證委員會　主任委員", W * 0.9, H - 40 * u);
+    // 紅色印章
+    g.save(); g.translate(W * 0.8, H - 120 * u); g.rotate(-0.12); g.strokeStyle = "rgba(190,30,30,.85)"; g.lineWidth = 5 * u; g.strokeRect(-48 * u, -48 * u, 96 * u, 96 * u);
+    g.fillStyle = "rgba(190,30,30,.85)"; g.textAlign = "center"; g.font = "800 " + Math.round(30 * u) + "px " + FONT; g.fillText("晁海", 0, -6 * u); g.fillText("認證", 0, 30 * u); g.restore();
+    return c[0];
+  }
+  // 承諾圖示（線條金色）
+  function icon(g, kind, x, y, R) {
+    g.save(); g.translate(x, y); g.strokeStyle = GOLD; g.fillStyle = GOLD; g.lineWidth = R * 0.08; g.lineJoin = g.lineCap = "round";
+    g.beginPath(); g.arc(0, 0, R, 0, 6.2832); g.stroke(); g.lineWidth = R * 0.07;
+    if (kind === "shield") { g.beginPath(); g.moveTo(0, -R * 0.62); g.lineTo(R * 0.5, -R * 0.4); g.lineTo(R * 0.42, R * 0.2); g.quadraticCurveTo(R * 0.25, R * 0.5, 0, R * 0.65); g.quadraticCurveTo(-R * 0.25, R * 0.5, -R * 0.42, R * 0.2); g.lineTo(-R * 0.5, -R * 0.4); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(-R * 0.22, 0); g.lineTo(-R * 0.04, R * 0.2); g.lineTo(R * 0.26, -R * 0.18); g.stroke(); }
+    else if (kind === "eye") { g.beginPath(); g.moveTo(-R * 0.6, 0); g.quadraticCurveTo(0, -R * 0.55, R * 0.6, 0); g.quadraticCurveTo(0, R * 0.55, -R * 0.6, 0); g.stroke(); g.beginPath(); g.arc(0, 0, R * 0.18, 0, 6.2832); g.fill(); for (var k = 0; k < 3; k++) { g.beginPath(); g.moveTo((k - 1) * R * 0.35, -R * 0.42); g.lineTo((k - 1) * R * 0.45, -R * 0.62); g.stroke(); } }
+    else if (kind === "scale") { g.beginPath(); g.moveTo(0, -R * 0.6); g.lineTo(0, R * 0.5); g.moveTo(-R * 0.3, R * 0.5); g.lineTo(R * 0.3, R * 0.5); g.moveTo(-R * 0.5, -R * 0.4); g.lineTo(R * 0.5, -R * 0.4); g.stroke(); [-1, 1].forEach(function (sd) { g.beginPath(); g.moveTo(sd * R * 0.5, -R * 0.4); g.lineTo(sd * R * 0.68, R * 0.05); g.lineTo(sd * R * 0.32, R * 0.05); g.closePath(); g.stroke(); }); }
+    else { for (var sd = -1; sd <= 1; sd += 2) for (var i = 0; i < 5; i++) { var a = Math.PI / 2 + sd * (0.5 + i * 0.32); g.beginPath(); g.ellipse(Math.cos(a) * R * 0.52, Math.sin(a) * R * 0.52 - R * 0.05, R * 0.09, R * 0.2, a + sd * 0.6, 0, 6.2832); g.fill(); } g.beginPath(); g.moveTo(0, -R * 0.45); g.lineTo(R * 0.12, -R * 0.15); g.lineTo(-R * 0.12, -R * 0.15); g.closePath(); g.fill(); g.beginPath(); g.arc(0, R * 0.05, R * 0.14, 0, 6.2832); g.fill(); }
+    g.restore();
+  }
+  function promisePanel(cv, W, H) {
+    cv.width = W; cv.height = H; var g = cv.getContext("2d"), u = W / 1000;
+    wood(g, W, 21, true); var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "rgba(255,200,120,.12)"); gr.addColorStop(1, "rgba(0,0,0,.35)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.strokeStyle = GOLD; g.lineWidth = 10 * u; g.beginPath(); g.moveTo(40 * u, H - 30 * u); g.lineTo(40 * u, 420 * u); g.arc(W / 2, 420 * u, W / 2 - 40 * u, Math.PI, 0); g.lineTo(W - 40 * u, H - 30 * u); g.stroke();
+    g.fillStyle = GOLD; g.textAlign = "center"; g.font = "900 " + Math.round(110 * u) + "px " + FONT; g.fillText("我們的承諾", W / 2, 330 * u);
+    g.font = "600 " + Math.round(34 * u) + "px " + SANS; g.fillStyle = "#e8d3a0"; g.fillText("OUR PROMISE", W / 2, 390 * u);
+    g.strokeStyle = GOLD2; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(W * 0.2, 430 * u); g.lineTo(W * 0.8, 430 * u); g.stroke();
+    PROMISES.forEach(function (p, i) {
+      var y = 560 * u + i * 245 * u; icon(g, p[2], 230 * u, y, 85 * u);
+      g.textAlign = "left"; g.fillStyle = "#f6e6bd"; g.font = "800 " + Math.round(80 * u) + "px " + FONT; g.fillText(p[0], 360 * u, y + 10 * u);
+      g.fillStyle = "#d8c18a"; g.font = "500 " + Math.round(36 * u) + "px " + SANS; g.fillText(p[1], 362 * u, y + 62 * u);
+    });
+  }
+  function pillarSide(cv, p) {
+    cv.width = 512; cv.height = 1536; var g = cv.getContext("2d");
+    g.fillStyle = "#16243a"; g.fillRect(0, 0, 512, 1536); g.strokeStyle = GOLD2; g.lineWidth = 10; g.strokeRect(20, 20, 472, 1496);
+    g.fillStyle = GOLD; g.textAlign = "center"; g.font = "800 46px " + FONT; g.fillText("我們的承諾", 256, 140);
+    icon(g, p[2], 256, 560, 160);
+    g.font = "900 110px " + FONT; g.fillStyle = "#f6e6bd"; g.fillText(p[0].slice(0, 2), 256, 900); g.fillText(p[0].slice(2), 256, 1030);
+    g.font = "600 36px " + SANS; g.fillStyle = "#d8c18a"; wrapText(g, p[1], 256, 1170, 420, 46);
+  }
+
+  function hallStep2(ctx, G, o, toW, M) {
+    var THREE = ctx.THREE, D2 = D2R, low = M.low, add = M.add, H = HALL, inter = ctx.interacts || (ctx.interacts = []), clk = ctx.clickables || (ctx.clickables = []);
+    var basic = function (map, extra) { return new THREE.MeshBasicMaterial(Object.assign({ map: map, transparent: true, toneMapped: false, depthWrite: false }, extra || {})); };
+    var tex = function (cv) { var t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = ctx.opt && ctx.opt.aniso || 1; return t; };
+    var cv = function (w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+    var at = function (deg, r, y) { var a = deg * D2; return new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r); };
+    var face = function (m, deg) { m.rotation.y = deg * D2 + Math.PI; return m; };   // 平面朝向中心
+    var curved = function (r, dc, wd, y0, h, map, mat) {                            // 弧面看板（內側看字不反）
+      var th = wd / r; map.wrapS = THREE.RepeatWrapping; map.repeat.x = -1; map.offset.x = 1;
+      var m = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, Math.max(16, Math.round(th / D2 / 1.5)), 1, true, dc * D2 - th / 2, th), mat || basic(map, { side: THREE.BackSide })));
+      m.position.y = y0 + h / 2; m.receiveShadow = false; return m;
+    };
+
+    // ── 1. 主背牆：徽章、字樣、樹藤拱柱、發光蘑菇 ─────────────────────
+    var mw = H.mainWall, er = mw.r - 0.25;
+    var ec = cv(low ? 512 : 1024, low ? 512 : 1024); emblem(ec.getContext("2d"), ec.width, true);
+    var emG = new THREE.Group(); emG.position.copy(at(180, er, 8.4)); face(emG, 180); G.add(emG);
+    var emFace = new THREE.Mesh(new THREE.CircleGeometry(1.8, 64), new THREE.MeshStandardMaterial({ map: tex(ec), emissiveMap: tex(ec), emissive: 0xffd88a, emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.3 })); emFace.position.z = 0.09; emG.add(emFace);
+    var rim = new THREE.Mesh(new THREE.TorusGeometry(1.86, 0.1, 10, 64), M.gold); rim.position.z = 0.06; emG.add(rim);
+    var halo = new THREE.Mesh(new THREE.RingGeometry(1.95, 2.9, 64), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.22, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending })); emG.add(halo);
+    var tc = cv(2048, 640), g = tc.getContext("2d"); g.textAlign = "center";
+    g.shadowColor = "rgba(255,200,90,.65)"; g.shadowBlur = 18; g.fillStyle = GOLD; fit(g, "晁海品質認證委員會", 1900, 230, FONT, "900"); g.fillText("晁海品質認證委員會", 1024, 250);
+    g.shadowBlur = 8; g.fillStyle = "#f6e3b0"; g.font = "600 70px " + SANS; g.fillText("CHAOHAI QUALITY CERTIFICATION COMMITTEE", 1024, 360);
+    g.strokeStyle = GOLD2; g.lineWidth = 4; g.beginPath(); g.moveTo(230, 410); g.lineTo(1818, 410); g.stroke();
+    g.fillStyle = GOLD; g.font = "800 110px " + FONT; g.fillText("— 嚴謹 ・ 公正 ・ 專業 ・ 榮譽 —", 1024, 530);
+    g.fillStyle = "#e8d3a0"; g.font = "600 52px " + SANS; g.fillText("RIGOR · JUSTICE · PROFESSIONAL · HONOR", 1024, 610);
+    curved(er + 0.05, 180, 15, 2.6, 4.7, tex(tc));
+    // 樹藤拱柱（兩側）＋枝幹拱過主背牆上方
+    var barkT = canvasTex(THREE, low ? 256 : 512, function (g2, n2) { wood(g2, n2, 57, false); var r3 = rng(58); for (var v = 0; v < 60; v++) { g2.fillStyle = "rgba(255,225,170," + (0.08 + r3() * 0.15) + ")"; g2.fillRect(0, r3() * n2, n2, 1 + r3() * 3); } }, true); barkT.wrapS = barkT.wrapT = THREE.RepeatWrapping; barkT.repeat.set(4, 1);
+    var bark = new THREE.MeshStandardMaterial({ map: barkT, color: 0xd8b48a, roughness: 0.75, metalness: 0.05, emissive: 0x2a1a08, emissiveIntensity: 0.4 });   // 暖金色樹藤（程式木紋）
+    var curves = [];
+    [151.5, 208.5].forEach(function (deg, side) {
+      var base = at(deg, mw.r + 0.3, 0), sgn = side ? -1 : 1;
+      for (var k = 0; k < 5; k++) {
+        var pts = [], ph = k / 5 * 6.2832, rr = 0.55 + (k % 2) * 0.35;
+        for (var y = 0; y <= 12.5; y += 0.5) { var tw = ph + y * 0.38 * sgn, sp = rr * (1 + Math.max(0, y - 9) * 0.25 + (y < 1.2 ? (1.2 - y) * 0.9 : 0)); pts.push(new THREE.Vector3(base.x + Math.cos(tw) * sp, y, base.z + Math.sin(tw) * sp)); }
+        curves.push([new THREE.CatmullRomCurve3(pts), 0.34 - (k % 2) * 0.1]);
+      }
+      for (var b = 0; b < 3; b++) {   // 拱向中央的枝幹
+        var tgt = side ? 180 + (4 + b * 7) : 180 - (4 + b * 7), p0 = at(deg, mw.r + 0.2, 11.5 + b * 0.4), p1 = at((deg + tgt) / 2, mw.r - 1.2 - b * 0.5, 13.2 + b * 0.3), p2 = at(tgt, mw.r - 0.3, 11.6 - b * 0.6);
+        curves.push([new THREE.CatmullRomCurve3([p0, p1, p2]), 0.22 - b * 0.04]);
+      }
+    });
+    curves.forEach(function (q) { var m = add(new THREE.Mesh(new THREE.TubeGeometry(q[0], low ? 24 : 48, q[1], low ? 5 : 8, false), bark), !low); m.receiveShadow = true; });
+    [151.5, 208.5].forEach(function (deg) { var p = toW(Math.sin(deg * D2) * (mw.r + 0.3), Math.cos(deg * D2) * (mw.r + 0.3)); ctx.phys.addCircleObstacle(p[0], p[1], 1.7, o.y, o.y + 12); });
+    // 枝幹上的點點燈
+    var fl = []; curves.forEach(function (q, i) { var n = i % 8 > 4 ? 26 : 14; for (var k = 0; k < n; k++) { var p = q[0].getPointAt((k + 0.5) / n); fl.push(p.x + (Math.random() - 0.5) * 0.4, p.y + (Math.random() - 0.5) * 0.3, p.z + (Math.random() - 0.5) * 0.4); } });
+    var flG = new THREE.BufferGeometry(); flG.setAttribute("position", new THREE.Float32BufferAttribute(fl, 3));
+    var flM = new THREE.PointsMaterial({ color: 0xffd98a, size: 0.16, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }); G.add(new THREE.Points(flG, flM));
+    // 發光藍蘑菇（主背牆腳、樹藤柱腳）
+    var mush = [], r0 = rng(41); for (var i = 0; i < (low ? 26 : 48); i++) { var dg = i < 18 ? 148 + r0() * 10 : i < 36 ? 202 + r0() * 10 : 157 + r0() * 46, rr2 = i < 36 ? mw.r - 0.6 - r0() * 1.6 : mw.r - 0.5 - r0() * 0.5; mush.push([dg, rr2, 0.25 + r0() * 0.55]); }
+    var stM = new THREE.MeshBasicMaterial({ color: 0x9fe8ff, toneMapped: false }), capM = new THREE.MeshBasicMaterial({ color: 0x46b8ff, toneMapped: false, transparent: true, opacity: 0.92 });
+    var stI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.06, 1, 6), stM, mush.length), cpI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 12, 6, 0, 6.2832, 0, Math.PI / 2), capM, mush.length), dm = new THREE.Object3D();
+    mush.forEach(function (q, i) { var p = at(q[0], q[1], 0), s2 = q[2]; dm.position.set(p.x, s2 / 2, p.z); dm.scale.set(s2, s2, s2); dm.rotation.set(0, 0, 0); dm.updateMatrix(); stI.setMatrixAt(i, dm.matrix); dm.position.y = s2 * 0.95; dm.scale.set(s2 * 0.55, s2 * 0.4, s2 * 0.55); dm.updateMatrix(); cpI.setMatrixAt(i, dm.matrix); });
+    G.add(stI); G.add(cpI);
+
+    // ── 2. 左側證書、獎座與典藏展示牆（−X，φ 238～302） ────────────────
+    var wr = H.sideWall.r, AW = low ? 1024 : 2048, cols = 4, cw = AW / cols, ch = Math.round(cw * 0.72), rows = Math.ceil(ITEMS.length / cols);
+    var atlas = cv(AW, ch * rows), ag = atlas.getContext("2d"), tmp = document.createElement("canvas");
+    ITEMS.forEach(function (it, i) { drawCert(tmp, cw, ch, it); ag.drawImage(tmp, (i % cols) * cw, Math.floor(i / cols) * ch); });
+    var atlasT = tex(atlas);
+    var nC = ITEMS.length / 2, pos = [], uv = [], idx = [], fw = 1.9, fh2 = 1.37, slots = [];
+    for (var q = 0; q < ITEMS.length; q++) {
+      var col = q % nC, row = Math.floor(q / nC), deg = 270 + (col - (nC - 1) / 2) * 3.05, y = row ? 3.35 : 5.35, a = deg * D2, rr = wr - 0.17;
+      var cx = Math.sin(a) * rr, cz = Math.cos(a) * rr, rx = -Math.cos(a), rz = Math.sin(a), b0 = pos.length / 3;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c2) { pos.push(cx + rx * c2[0] * fw / 2, y + c2[1] * fh2 / 2, cz + rz * c2[0] * fw / 2); });
+      var u0 = (q % cols) * cw / AW, u1 = u0 + cw / AW, v1 = 1 - Math.floor(q / cols) * ch / atlas.height, v0 = v1 - ch / atlas.height;
+      uv.push(u0, v0, u1, v0, u1, v1, u0, v1); idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+      slots.push({ deg: deg, y: y });
+    }
+    var fg = new THREE.BufferGeometry(); fg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx); fg.computeVertexNormals();
+    var faces = add(new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: atlasT, roughness: 0.6, emissiveMap: atlasT, emissive: 0xffffff, emissiveIntensity: 0.28 })));
+    var frI = new THREE.InstancedMesh(new THREE.BoxGeometry(fw + 0.18, fh2 + 0.18, 0.08), M.gold, slots.length);
+    slots.forEach(function (sl, i) { var p = at(sl.deg, wr - 0.1, sl.y); dm.position.copy(p); dm.rotation.set(0, sl.deg * D2 + Math.PI, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); frI.setMatrixAt(i, dm.matrix); });
+    G.add(frI);
+    // 標語
+    var sc = cv(2048, 256), sg = sc.getContext("2d"); sg.textAlign = "center"; sg.shadowColor = "rgba(255,200,90,.6)"; sg.shadowBlur = 12; sg.fillStyle = GOLD; sg.font = "900 120px " + FONT; sg.fillText("認證 ・ 標準 ・ 榮譽 ・ 信賴", 1024, 130);
+    sg.shadowBlur = 4; sg.fillStyle = "#e8d3a0"; sg.font = "600 56px " + SANS; sg.fillText("CERTIFICATION · STANDARDS · HONOR · TRUST", 1024, 215);
+    curved(wr - 0.12, 270, 22, 6.6, 1.55, tex(sc));
+    // 下方典藏櫃：書櫃立面＋檯面＋暖金層板燈
+    var bc = cv(2048, 256), bg = bc.getContext("2d"), rb = rng(19);
+    bg.fillStyle = "#24160c"; bg.fillRect(0, 0, 2048, 256);
+    for (var sh = 0; sh < 2; sh++) { var y0 = 14 + sh * 120; bg.fillStyle = "rgba(255,190,100,.18)"; bg.fillRect(0, y0, 2048, 100);
+      for (var x = 6; x < 2040;) { var bw = 10 + rb() * 16, bh = 60 + rb() * 34; if (rb() < 0.08) { bg.fillStyle = "rgba(120,220,255,.85)"; bg.beginPath(); bg.moveTo(x + 14, y0 + 100 - 70); bg.lineTo(x + 28, y0 + 100); bg.lineTo(x, y0 + 100); bg.fill(); x += 44; continue; }
+        bg.fillStyle = "hsl(" + [20, 30, 200, 350, 110, 45][Math.floor(rb() * 6)] + "," + (30 + rb() * 40) + "%," + (22 + rb() * 22) + "%)"; bg.fillRect(x, y0 + 100 - bh, bw, bh); bg.fillStyle = "rgba(240,205,120,.6)"; bg.fillRect(x + 2, y0 + 100 - bh + 8, bw - 4, 3); x += bw + 1 + (rb() < 0.1 ? 18 : 0); }
+      bg.fillStyle = "#3b2414"; bg.fillRect(0, y0 + 100, 2048, 6); }
+    var bt = tex(bc); bt.wrapS = THREE.RepeatWrapping;
+    var span = 64, cr0 = wr - 0.95;
+    var front = curved(cr0, 270, cr0 * span * D2, 0.04, 0.94, bt, new THREE.MeshStandardMaterial({ map: bt, side: THREE.BackSide, roughness: 0.8, emissiveMap: bt, emissive: 0xffffff, emissiveIntensity: 0.25 }));
+    bt.repeat.x = -3; bt.offset.x = 0;
+    var topS = add(new THREE.Mesh(sector(THREE, cr0 - 0.12, wr - 0.1, 270 - span / 2, 270 + span / 2, 0.07), new THREE.MeshStandardMaterial({ map: M.woodTex, roughness: 0.4 })), true); topS.position.y = 0.98;
+    var lip = add(new THREE.Mesh(new THREE.CylinderGeometry(cr0 - 0.13, cr0 - 0.13, 0.04, 96, 1, true, (270 - span / 2) * D2, span * D2), new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false, side: THREE.DoubleSide }))); lip.position.y = 0.96;
+    for (var fa = 270 - span / 2; fa < 270 + span / 2 - 0.01; fa += 3) { var fm = (fa + 1.5) * D2, wq = toW(Math.sin(fm) * (wr - 0.55), Math.cos(fm) * (wr - 0.55)); ctx.phys.addBoxObstacle(wq[0], wq[1], 2 * wr * Math.sin(1.5 * D2) + 0.05, 1.0, fm + o.rot, o.y, o.y + 1.1); }
+    // 檯面上的獎座、植栽
+    var crys = new THREE.MeshStandardMaterial({ color: 0x9fdcff, emissive: 0x3aa8ff, emissiveIntensity: 0.6, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.8 });
+    var types = [[new THREE.OctahedronGeometry(0.16, 0), crys, [1, 2.6, 1], 0.5], [new THREE.CylinderGeometry(0.13, 0.07, 0.3, 12), M.gold, [1, 1, 1], 0.3], [new THREE.IcosahedronGeometry(0.28, 1), new THREE.MeshStandardMaterial({ color: 0x3f8a3a, roughness: 0.8 }), [1, 1.1, 1], 0.34]];
+    var place = [[], [], []], potI = [];
+    for (var td = 270 - span / 2 + 1.5, n = 0; td < 270 + span / 2 - 1; td += 1.6, n++) { var tp = n % 5 === 2 ? 2 : n % 2; place[tp].push(td); }
+    types.forEach(function (ty, k) {
+      if (!place[k].length) return; var im = new THREE.InstancedMesh(ty[0], ty[1], place[k].length);
+      place[k].forEach(function (d0, i) { var p = at(d0, wr - 0.5, 1.05 + ty[3]); dm.position.copy(p); dm.rotation.set(0, d0 * D2, 0); dm.scale.set(ty[2][0], ty[2][1], ty[2][2]); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); });
+      im.castShadow = false; G.add(im);
+    });
+    var baseI = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.1, 0.26), M.navy, place[0].length + place[1].length + place[2].length), bi = 0;
+    place.forEach(function (arr) { arr.forEach(function (d0) { var p = at(d0, wr - 0.5, 1.1); dm.position.copy(p); dm.rotation.set(0, d0 * D2, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); baseI.setMatrixAt(bi++, dm.matrix); }); });
+    G.add(baseI);
+    // 互動：點證書看內容；靠近展示牆按「查看證書」
+    var viewCert = function (i) { ctx.viewer && ctx.viewer({ n: ITEMS.length, i: i, draw: function (c2, k) { return drawCert(c2, 1000, 720, ITEMS[k]); } }); };
+    var cpos = toW(Math.sin(270 * D2) * wr, Math.cos(270 * D2) * wr);
+    clk.push({ mesh: faces, near: [cpos[0], cpos[1], 24], onClick: function (h) { viewCert(Math.floor(h.faceIndex / 2)); } });
+    var ip = toW(Math.sin(270 * D2) * (wr - 3), Math.cos(270 * D2) * (wr - 3));
+    inter.push({ x: ip[0], z: ip[1], y: o.y, r: 5.5, name: "證書與獎座展示牆", sub: "點牆上的證書也可以直接查看", btn: "📜 查看證書", act: function () { viewCert(0); } });
+
+    // ── 3. 右側「我們的承諾」立柱牆（+X，φ 90）＋核心價值立柱 ────────────
+    var pc = cv(1000, 1400); promisePanel(pc, 1000, 1400);
+    var pW = 6.4, pH = 9.0, pd = 90, pr = wr - 0.75;
+    var panel = add(face(new THREE.Mesh(new THREE.PlaneGeometry(pW, pH), new THREE.MeshStandardMaterial({ map: tex(pc), emissiveMap: tex(pc), emissive: 0xffffff, emissiveIntensity: 0.32, roughness: 0.55 })), pd)); panel.position.copy(at(pd, pr, pH / 2 + 0.05));
+    var back = add(face(new THREE.Mesh(new THREE.BoxGeometry(pW + 0.5, pH + 0.4, 0.4), M.navy), pd)); back.position.copy(at(pd, pr + 0.25, pH / 2 - 0.1));
+    // 暖色拱形燈框
+    var arch = []; for (var t2 = 0; t2 <= 40; t2++) { var aa = Math.PI * t2 / 40; arch.push(new THREE.Vector3(Math.cos(aa) * (pW / 2 + 0.5), pH * 0.68 + Math.sin(aa) * (pW / 2 + 0.5), 0)); }
+    arch.unshift(new THREE.Vector3(pW / 2 + 0.5, 0, 0)); arch.push(new THREE.Vector3(-pW / 2 - 0.5, 0, 0));
+    var archM = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arch), 80, 0.09, 6, false), new THREE.MeshBasicMaterial({ color: 0xffcf7a, toneMapped: false }));
+    var archG = new THREE.Group(); archG.add(archM); archG.position.copy(at(pd, pr - 0.15, 0)); face(archG, pd); G.add(archG);
+    var bw2 = toW(Math.sin(pd * D2) * (pr + 0.1), Math.cos(pd * D2) * (pr + 0.1)); ctx.phys.addBoxObstacle(bw2[0], bw2[1], pW + 1.4, 0.9, pd * D2 + o.rot, o.y, o.y + pH);
+    var viewPromise = function () { ctx.viewer && ctx.viewer({ n: 1, i: 0, draw: function (c2) { promisePanel(c2, 700, 980); return "我們的承諾"; } }); };
+    var pp = toW(Math.sin(pd * D2) * (pr - 3), Math.cos(pd * D2) * (pr - 3));
+    inter.push({ x: pp[0], z: pp[1], y: o.y, r: 4.5, name: "我們的承諾", sub: "品質把關・專業評估・公正客觀・榮譽傳承", btn: "✨ 查看", act: viewPromise });
+    clk.push({ mesh: panel, near: [pp[0], pp[1], 24], onClick: viewPromise });
+    // 核心價值立柱（主背牆右前方，四面各一項承諾）
+    var pmats = PROMISES.map(function (p) { var c2 = cv(512, 1536); pillarSide(c2, p); var t3 = tex(c2); return new THREE.MeshStandardMaterial({ map: t3, emissiveMap: t3, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.5 }); });
+    var pil = add(new THREE.Mesh(new THREE.BoxGeometry(1.7, 6.2, 1.7), [pmats[1], pmats[3], M.gold, M.gold, pmats[0], pmats[2]]), true);
+    pil.position.copy(at(140, 34, 3.1)); pil.rotation.y = 140 * D2 + Math.PI;
+    var capT = add(new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.3, 2.0), M.gold)); capT.position.copy(at(140, 34, 6.35)); capT.rotation.y = pil.rotation.y;
+    var capB = add(new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.3, 2.0), M.navy)); capB.position.copy(at(140, 34, 0.15)); capB.rotation.y = pil.rotation.y;
+    var pw3 = toW(Math.sin(140 * D2) * 34, Math.cos(140 * D2) * 34); ctx.phys.addBoxObstacle(pw3[0], pw3[1], 2.1, 2.1, 140 * D2 + Math.PI + o.rot, o.y, o.y + 6.5);
+    clk.push({ mesh: pil, near: [pw3[0], pw3[1], 20], onClick: viewPromise });
+
+    // ── 4. 委員席：可以坐下 ───────────────────────────────────────
+    M.seats.forEach(function (deg, i) {
+      var a = deg * D2, sp = toW(Math.sin(a) * (H.chairR + 0.03), Math.cos(a) * (H.chairR + 0.03)), boss = deg === 180, k = Math.round((deg - 180) / H.chairStep);
+      var nm = boss ? "主任委員席" : "審議委員席　" + (k < 0 ? "左 " + -k : "右 " + k);
+      var it = { x: sp[0], z: sp[1], y: o.y, r: 0.95, name: nm, sub: "晁海品質認證委員會", btn: "🪑 坐下" };
+      it.act = function () { ctx.requestSit && ctx.requestSit({ x: sp[0], z: sp[1], y: o.y, yaw: a + Math.PI + o.rot, top: boss ? 0.62 : 0.53, it: it }); };
+      inter.push(it);
+    });
+    ctx.anims.push(function (t) { halo.material.opacity = 0.16 + Math.sin(t * 1.3) * 0.07; flM.opacity = 0.75 + Math.sin(t * 3.1) * 0.2; capM.opacity = 0.8 + Math.sin(t * 2) * 0.12; });
+  }
 })(window);

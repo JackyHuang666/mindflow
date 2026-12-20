@@ -290,24 +290,95 @@
   function setActBtn() {
     if (!actBtn) return;
     actBtn.querySelector(".mfc-btn-ic").textContent = "2";   // 位置編號（不用圖示） actBtn.querySelector(".mfc-btn-lb").textContent = "進入";
-    actBtn.classList.toggle("locked", !near || !near.id); actBtn.classList.remove("mode-grab");
+    actBtn.classList.toggle("locked", !near || (!near.id && !near.act)); actBtn.classList.remove("mode-grab");
   }
+  var nearSit = false;
   function checkPortal() {
     var best = null, bd = 1e9;
     c.portals.forEach(function (p) { var dd = Math.hypot(C.pos.x - p.x, C.pos.z - p.z); if (dd < (p.r || 3) && dd < bd) { bd = dd; best = p; } });
-    if (best !== near) {
-      near = best; var el = $("wPrompt");
+    if (c.interacts) c.interacts.forEach(function (p) {                       // 室內互動點（坐下、查看）：同一層才算
+      if (p.y != null && Math.abs(C.pos.y - p.y) > 2) return;
+      var dd = Math.hypot(C.pos.x - p.x, C.pos.z - p.z); if (dd < (p.r || 2) && dd < bd) { bd = dd; best = p; }
+    });
+    if (SIT) best = SIT.it;
+    if (best !== near || nearSit !== !!SIT) {
+      near = best; nearSit = !!SIT; var el = $("wPrompt");
       if (!near) el.hidden = true;
       else {
         el.hidden = false;
         $("wPName").textContent = near.name; $("wPSub").textContent = near.sub || "";
-        var go = $("wGo"); go.disabled = !near.id; go.textContent = near.id ? (input.touchUI ? "🚪 進入" : "🚪 進入（E）") : "即將開放";
+        var go = $("wGo"), key = input.touchUI ? "" : "（E）";
+        if (near.act) { go.disabled = false; go.textContent = (SIT ? "🪑 起立" : near.btn || "查看") + key; }
+        else { go.disabled = !near.id; go.textContent = near.id ? "🚪 進入" + key : "即將開放"; }
       }
       setActBtn();
     }
   }
+  /* ===== 室內互動：坐下（c.requestSit）、點擊物件（c.clickables）、檢視面板（c.viewer） ===== */
+  var SIT = null, _sv = new THREE.Vector3(), _sv2 = new THREE.Vector3(), _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion();
+  c.requestSit = function (seat) {
+    SIT = seat; C.vel.x = C.vel.y = C.vel.z = 0; C.pos.x = seat.x; C.pos.z = seat.z; C.pos.y = seat.y; C.yaw = C.targetYaw = seat.yaw;
+    cam.yaw = seat.yaw + Math.PI; cam.manualT = 0; toast("坐上" + seat.it.name + "（移動或按「起立」離開）");
+  };
+  function standUp() {
+    if (!SIT) return; var s0 = SIT; SIT = null;
+    C.pos.x = s0.x + Math.sin(s0.yaw) * 0.75; C.pos.z = s0.z + Math.cos(s0.yaw) * 0.75; C.pos.y = s0.y; C.vel.x = C.vel.y = C.vel.z = 0;
+  }
+  function sitPose() {                                                        // 兩腿彎成坐姿、身體降到椅面（任何骨架都用世界方向算，不依賴骨頭軸向）
+    var rig = player.rig, B = rig && rig.bones; if (!B || !B.LeftUpLeg) return;
+    var root = player.object; root.updateMatrixWorld(true);
+    var fwd = _sv.set(Math.sin(SIT.yaw), 0, Math.cos(SIT.yaw)), hip0 = new THREE.Vector3(), knee = new THREE.Vector3(), foot = new THREE.Vector3(), thigh = 0, shin = 0;
+    B.Hips.getWorldPosition(hip0); var hipRel = hip0.y - root.position.y;
+    ["Left", "Right"].forEach(function (sd) {
+      var up = B[sd + "UpLeg"], lg = B[sd + "Leg"], ft = B[sd + "Foot"]; if (!up || !lg || !ft) return;
+      var aim = function (bone, child, dir) {
+        bone.getWorldPosition(_sv2); child.getWorldPosition(knee); var cur = knee.sub(_sv2).normalize();
+        _sq.setFromUnitVectors(cur, dir); bone.getWorldQuaternion(_sq2); _sq.multiply(_sq2);
+        bone.parent.getWorldQuaternion(_sq2); bone.quaternion.copy(_sq2.invert().multiply(_sq)); bone.updateMatrixWorld(true);
+      };
+      up.getWorldPosition(_sv2); lg.getWorldPosition(knee); thigh = _sv2.distanceTo(knee); ft.getWorldPosition(foot); shin = knee.distanceTo(foot);
+      aim(up, lg, new THREE.Vector3(fwd.x, -0.12, fwd.z).normalize());
+      aim(lg, ft, new THREE.Vector3(fwd.x * 0.1, -1, fwd.z * 0.1).normalize());
+    });
+    root.position.y = SIT.y + Math.max(SIT.top + 0.07, shin + 0.03) - hipRel + (thigh ? 0 : 0);
+    root.updateMatrixWorld(true);
+  }
+  c.clickables = c.clickables || [];
+  (function () {                                                              // 點擊（滑鼠或手指點一下，不是拖曳）
+    var cv = renderer.domElement, d0 = null, rc = new THREE.Raycaster(), nd = new THREE.Vector2();
+    cv.addEventListener("pointerdown", function (e) { d0 = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+    cv.addEventListener("pointerup", function (e) {
+      if (!d0 || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 8 || performance.now() - d0.t > 450 || !c.clickables.length) return;
+      var r = cv.getBoundingClientRect(); nd.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+      rc.setFromCamera(nd, camera); rc.far = 30;
+      var objs = c.clickables.filter(function (k) { return k.mesh.visible !== false && (!k.near || Math.hypot(C.pos.x - k.near[0], C.pos.z - k.near[1]) < k.near[2]); }).map(function (k) { return k.mesh; });
+      var h = objs.length ? rc.intersectObjects(objs, false)[0] : null; if (!h) return;
+      for (var i = 0; i < c.clickables.length; i++) if (c.clickables[i].mesh === h.object) { c.clickables[i].onClick(h); break; }
+    }, true);
+  })();
+  c.viewer = function (o) {                                                   // o = { title, n, i, draw(canvas, i) → 標題 }
+    var box = $("wView"); if (!box) {
+      box = document.createElement("div"); box.id = "wView"; box.className = "wview"; box.setAttribute("data-mfc-pass", "");
+      box.innerHTML = '<div class="card"><button class="x" aria-label="關閉">✕</button><b class="t"></b><canvas></canvas><div class="nav"><button class="p">‹ 上一張</button><span class="k"></span><button class="n">下一張 ›</button></div></div>';
+      stage.appendChild(box);
+      box.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      box.querySelector(".x").onclick = function () { c.viewer(null); };
+      box.addEventListener("click", function (e) { if (e.target === box) c.viewer(null); });
+      addEventListener("keydown", function (e) { if (!box.hidden && e.code === "Escape") { e.stopPropagation(); c.viewer(null); } }, true);
+    }
+    if (!o) { box.hidden = true; input.enabled = true; return; }
+    var cvs = box.querySelector("canvas"), show = function (i) {
+      o.i = (i + o.n) % o.n; var t = o.draw(cvs, o.i); box.querySelector(".t").textContent = t || o.title || "";
+      box.querySelector(".k").textContent = o.n > 1 ? (o.i + 1) + " / " + o.n : "";
+    };
+    box.querySelector(".nav").style.display = o.n > 1 ? "" : "none";
+    box.querySelector(".p").onclick = function () { show(o.i - 1); };
+    box.querySelector(".n").onclick = function () { show(o.i + 1); };
+    box.hidden = false; input.enabled = false; show(o.i || 0);
+  };
   function enter(p) {
     if (!p) return;
+    if (p.act) { if (SIT) standUp(); else p.act(); return; }
     if (!p.id) { toast(p.name + "：" + (p.sub || "即將開放")); return; }
     if (EMBED) { try { window.parent.postMessage({ type: "mf-world-enter", scene: p.id }, location.origin === "null" ? "*" : location.origin); } catch (e) { /* ignore */ } toast("前往 " + p.name + "…"); }
     else toast("請從學院主畫面開啟 3D 全景，才能進入「" + p.name + "」");
@@ -419,8 +490,13 @@
     // 「進入」鍵（E／Enter／右手 🚪）不交給抓取系統
     for (var i = s.actions.length - 1; i >= 0; i--) if (s.actions[i].type === "action") { s.actions.splice(i, 1); if (near) enter(near); }
     if (!readyFlag) { s.moveX = s.moveY = s.mag = 0; s.actions.length = 0; }
+    if (SIT) {                                                                // 坐著：推搖桿或跳躍就起立
+      var jumpReq = s.actions.some(function (q) { return q.type === "jump"; });
+      if (s.mag > 0.35 || jumpReq) standUp(); else { s.moveX = s.moveY = s.mag = 0; s.actions.length = 0; C.pos.x = SIT.x; C.pos.z = SIT.z; C.pos.y = SIT.y; C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = SIT.yaw; }
+    }
     phys.prev.x = C.pos.x; phys.prev.z = C.pos.z;
     player.update(dt, cam.yaw, s);
+    if (SIT) { C.pos.x = SIT.x; C.pos.z = SIT.z; C.pos.y = SIT.y; C.yaw = SIT.yaw; player.object.position.set(SIT.x, SIT.y, SIT.z); player.object.rotation.y = SIT.yaw; sitPose(); }
     if (c.lifts) for (var li = 0; li < c.lifts.length; li++) c.lifts[li].update(dt, C.pos);   // 光梯（升降平台）
     liftPanel();
     var wp = c.warps ? c.updateWarps(dt, C.pos) : null, warped = !!wp;            // 光門：走進去就傳送到另一邊（世界樹頂層：電梯廳 ↔ 外側觀景台）
@@ -480,7 +556,7 @@
   requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  window.__world = { THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
+  window.__world = { sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
     get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
     get shadowEvery() { return SHE; }, set shadowEvery(n) { setSHE(n); },
     toSpawn: toSpawn, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };

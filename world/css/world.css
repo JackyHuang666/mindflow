@@ -36,6 +36,15 @@ html.mfc-touch .wlift { top: calc(56px + var(--sa-t)); right: calc(84px + var(--
 html.mfc-touch .wlift div { flex-direction: row; flex-wrap: wrap-reverse; width: 148px; }
 html.mfc-touch .wlift button { min-width: 0; width: 71px; padding: 5px 2px; font-size: 12px; }
 html.intro .wlift { display: none; }
+.wview { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(4,10,20,.62); padding: calc(12px + var(--sa-t)) 12px calc(12px + var(--sa-b)); }
+.wview[hidden] { display: none; }
+.wview .card { position: relative; max-width: min(92vw, 1000px); max-height: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 14px 14px 10px; border-radius: 16px;
+  background: linear-gradient(180deg, rgba(22,30,46,.96), rgba(14,18,30,.96)); border: 1px solid rgba(232,196,110,.6); box-shadow: 0 0 30px rgba(232,196,110,.25); color: #f6ecd2; }
+.wview .t { font-size: 16px; letter-spacing: 1px; color: #f2d58e; padding-right: 30px; }
+.wview canvas { max-width: 100%; max-height: calc(100vh - 150px); border-radius: 6px; }
+.wview .x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(232,196,110,.5); background: rgba(0,0,0,.3); color: #f2d58e; font-size: 16px; cursor: pointer; }
+.wview .nav { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+.wview .nav button { padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(232,196,110,.5); background: rgba(232,196,110,.12); color: #f6ecd2; font-size: 13px; cursor: pointer; }
 .wtoast.on { opacity: 1; transform: translate(-50%, 0); }
 html.mfc-touch .wtoast { top: calc(128px + var(--sa-t)); }
 .wkeys { position: absolute; z-index: 25; left: 50%; bottom: calc(10px + var(--sa-b)); transform: translateX(-50%); font-size: 12px; color: #eef6ff;
