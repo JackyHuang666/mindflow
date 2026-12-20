@@ -759,8 +759,11 @@
     this.put(top, "grass", o.x, h - (o.grassDrop || 0.04), o.z, 0, R * sx, 1, R * sz, { cast: false });
     if (o.pave) this.put(top, o.paveMat || "pave", o.x, h + 0.01, o.z, o.paveRot || 0, o.pave, 1, o.pave, { cast: false });
     // 側邊土層＋岩石底座（越往下越窄、邊緣不規則）
-    this.put(this.geo("band", function () { return new THREE.CylinderGeometry(1, 0.96, 1, 40, 1, true); }), "earth", o.x, h - 0.6 * S, o.z, 0, R * sx, 1.15 * S, R * sz, { cast: false });
     var tall = o.walk === false && !o.grass ? 1 : 1.45;                             // 主要浮島：高聳的懸崖
+    var NR = tall > 1 && this.nearRock();                                         // 主要浮島（五村、智慧殿堂、世界樹…）：改用使用者提供的浮島近景模型當岩石底座
+    var bSeed = o.seed || ((o.x * 31 + o.z * 17) | 0);
+    if (NR) this.nearRim(o.x, o.z, h, R, sx, sz, bSeed);                          // 不規則土層＋草唇（與岩石自然銜接）
+    else this.put(this.geo("band", function () { return new THREE.CylinderGeometry(1, 0.96, 1, 40, 1, true); }), "earth", o.x, h - 0.6 * S, o.z, 0, R * sx, 1.15 * S, R * sz, { cast: false });
     var depth = (o.depth || R * 1.4) * tall, seed = o.seed || ((o.x * 31 + o.z * 17) | 0);
     var key = "cliff" + seed;
     var under = this.geo(key, function () {
@@ -775,8 +778,12 @@
       }
       g.computeVertexNormals(); return g;
     });
-    var NR = tall > 1 && this.nearRock();                                         // 主要浮島（五村、智慧殿堂、世界樹…）：改用使用者提供的浮島近景模型當岩石底座
-    if (NR) this.put(NR.g, NR.m, o.x, h - 0.35 * S, o.z, (seed % 7) * 0.9, R * sx * 1.02, depth + 0.8 * S, R * sz * 1.02, { cast: false });
+    if (NR) {   /* 每座島一份：頂點色 r 記錄這座島岩石頂的世界高度，著色器用「距離岩石頂幾公尺」決定苔蘚漸層（低多邊形的大面不會把漸層拉滿整面） */
+      var gI = NR.g.clone(), nI = gI.attributes.position.count, cI = new Float32Array(nI * 3), tY = h - 0.35 * S;
+      for (var ci = 0; ci < nI; ci++) cI[ci * 3] = tY;
+      gI.setAttribute("color", new THREE.BufferAttribute(cI, 3)); NR = { g: NR.g, m: NR.m, gi: gI };
+    }
+    if (NR) this.put(NR.gi, NR.m, o.x, h - 0.35 * S, o.z, (seed % 7) * 0.9, R * sx * 1.02, depth + 0.8 * S, R * sz * 1.02, { cast: false });
     else this.put(under, o.dark ? "rockDark" : "rock", o.x, h - 1.15 * S, o.z, (seed % 7) * 0.4, R * sx, depth, R * sz, { cast: false });
     this.phys.solids.push({ x: o.x, z: o.z, rx: R * sx, rz: R * sz, top: h, bottom: h - 1.15 * S - depth });
     var hugO = null;
@@ -786,9 +793,94 @@
       hugO = function (a) { return { cx: o.x, cz: o.z, f: function (yw) { var far = R * Math.max(sx, sz) * 3; rc.set(new THREE.Vector3(o.x + Math.cos(a) * far, yw, o.z + Math.sin(a) * far), new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a))); rc.far = far; var hh = rc.intersectObject(pm, false)[0]; return hh ? far - hh.distance : null; } }; };
     }
     (o.falls || []).forEach(function (f) { self.waterfall(o.x + Math.cos(f.a) * R * sx * 0.98, h - 0.15, o.z + Math.sin(f.a) * R * sz * 0.98, f.a, f.w, f.len || depth * 0.9, hugO ? { hug: hugO(f.a) } : null); });
-    if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || []); });
+    if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || [], !!NR); });
     if (reg && o.rail !== false) this.railJobs.push(function () { self.railCircle(reg, o.x, o.z, r + 0.1, h, o.lamps); });
     return reg;
+  };
+  /** 真實岩石材質（使用者提供的 ambientCG CC0 材質球）：依世界座標三向投影，不靠模型的 UV，不會拉伸。
+   *  Rock030＝灰色裂紋岩（岩體）；Rock063＝苔蘚岩（島頂、土層、朝上的岩面）；Rock064＝苔蘚石塊（低頻混入岩體，打散重複感）。
+   *  opt.weights：讀頂點色 r 當苔蘚權重；opt.moss：整體苔蘚量（土層＝1）。手機／低畫質不算法線貼圖。 */
+  P.triRock = function (opt) {
+    opt = opt || {}; if (!this.realTex) return null;
+    var key = "triRock" + (opt.weights ? "W" : "") + (opt.moss || 0); if (this.mats[key]) return this.mats[key];
+    var THREE = this.THREE, lowq = this.low || this.phone, self = this;
+    var T = function (n) { return self.realTex(n, false, 1, 1); };
+    var U = { tA: { value: T("rock030_diff_1k.jpg") }, tB: { value: T("rock063_diff_1k.jpg") }, tC: { value: T("rock064_diff_1k.jpg") },
+      nA: { value: T("rock030_nor_1k.jpg") }, nB: { value: T("rock063_nor_1k.jpg") }, uS: { value: 1 / 7 }, uMoss: { value: opt.moss || 0 }, uSc: { value: this.S || 1 } };
+    var m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0, emissive: this.lin("#1c2026"), emissiveIntensity: 0.6, side: THREE.DoubleSide, vertexColors: !!opt.weights, flatShading: !!opt.flat });
+    m.onBeforeCompile = function (sh) {
+      Object.keys(U).forEach(function (k) { sh.uniforms[k] = U[k]; });
+      sh.vertexShader = "varying vec3 vWP;\nvarying vec3 vWN;\n" + sh.vertexShader.replace("#include <project_vertex>",
+        "#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);");
+      sh.fragmentShader = [(lowq ? "#define MF_LOWQ" : ""), "uniform sampler2D tA, tB, tC, nA, nB;", "uniform float uS, uMoss, uSc;", "varying vec3 vWP;", "varying vec3 vWN;",
+        "vec3 triC(sampler2D t, vec3 p, vec3 w) { return texture2D(t, p.zy).rgb * w.x + texture2D(t, p.xz).rgb * w.y + texture2D(t, p.xy).rgb * w.z; }",
+        "float lum3(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }"].join("\n") + "\n" + sh.fragmentShader
+        .replace("#include <map_fragment>", [
+          "vec3 WN = normalize(vWN), bw = pow(abs(WN), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);",
+          "vec3 PP = vWP * uS;",
+          "vec3 cA = triC(tA, PP, bw), cB = triC(tB, PP * 0.8 + 0.17, bw), cC = triC(tC, PP * 0.55 + 0.41, bw);",
+          "float strat = 0.5 + 0.5 * sin(vWP.y * 0.07 + sin(vWP.x * 0.021) * 3.0 + sin(vWP.z * 0.027) * 3.0);",   // 低頻岩層：混入一些苔蘚石塊
+          "vec3 body = mix(cA * 1.25, cC * 1.05, smoothstep(0.7, 0.98, strat) * 0.35);", "body *= 0.55 + 0.9 * lum3(triC(tA, PP * 0.11 + 0.53, bw)) * 1.6;",
+          "float wM = uMoss;",
+          "#ifdef USE_COLOR", "float dM = vColor.r - vWP.y, eM = uSc * (3.2 + 1.6 * sin(vWP.x * 0.11 / uSc + sin(vWP.z * 0.07 / uSc) * 2.0) + 1.0 * sin(vWP.z * 0.23 / uSc));", "wM = max(wM, 1.0 - smoothstep(eM * 0.3, eM, dM));", "#endif",
+          "wM = max(wM, smoothstep(0.45, 0.85, WN.y) * 0.75);",                                                        // 朝上的岩面長苔
+          "wM = clamp((wM - 0.5) * 3.0 + 0.5 + (lum3(cB) - lum3(cA)) * 1.6, 0.0, 1.0);",                              // 依貼圖明暗打散交界
+          "cB = mix(vec3(lum3(cB)), cB, 0.72) * vec3(0.92, 1.0, 0.9);", "vec3 rc = mix(body, cB, wM);",
+          "diffuseColor.rgb *= pow(rc, vec3(2.2)) * 1.25;"].join("\n"))
+        .replace("#include <color_fragment>", "")
+        .replace("#include <normal_fragment_maps>", [
+          "#ifndef MF_LOWQ",
+          "vec3 tx = mix(texture2D(nA, PP.zy).xyz, texture2D(nB, PP.zy * 0.8 + 0.17).xyz, wM) * 2.0 - 1.0;",
+          "vec3 ty = mix(texture2D(nA, PP.xz).xyz, texture2D(nB, PP.xz * 0.8 + 0.17).xyz, wM) * 2.0 - 1.0;",
+          "vec3 tz = mix(texture2D(nA, PP.xy).xyz, texture2D(nB, PP.xy * 0.8 + 0.17).xyz, wM) * 2.0 - 1.0;",
+          "tx.xy *= 0.9; ty.xy *= 0.9; tz.xy *= 0.9;",
+          "tx = vec3(tx.xy + WN.zy, abs(tx.z) * WN.x); ty = vec3(ty.xy + WN.xz, abs(ty.z) * WN.y); tz = vec3(tz.xy + WN.xy, abs(tz.z) * WN.z);",   // whiteout 混合
+          "vec3 nW = normalize(tx.zyx * bw.x + ty.xzy * bw.y + tz.xyz * bw.z) * (gl_FrontFacing ? 1.0 : -1.0);",
+          "normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);",
+          "#endif"].join("\n"));
+    };
+    m.customProgramCacheKey = function () { return key + (lowq ? "L" : ""); };
+    return (this.mats[key] = m);
+  };
+  /** 主要浮島的島緣（配合浮島近景模型）：
+   *  土層＝低多邊形、平面著色，下緣高低起伏、一條條往下伸進岩石凹處（越往下越往內縮，自然沒入岩石）；
+   *  草唇＝草皮邊緣往外凸一點再往下垂，蓋住草皮與土層的交界。 */
+  P.nearRim = function (x, z, h, R, sx, sz, seed) {
+    var THREE = this.THREE, S = this.S, self = this;
+    var band = this.geo("nrBand" + seed, function () {
+      var r = rng(seed * 3 + 1), NS2 = 56, rows = 4, pos = [], idx = [], ph = r() * 6.28, ph2 = r() * 6.28;
+      for (var i = 0; i <= NS2; i++) {
+        var a = i / NS2 * Math.PI * 2, ii = i % NS2;
+        var tongue = Math.max(0, Math.sin(a * 9 + ph)) * 0.9 + Math.max(0, Math.sin(a * 17 + ph2)) * 0.55 + r() * 0.35;   // 往下伸的土舌
+        var bot = 1.15 + tongue * 1.1;                                              // 下緣深度（×S 公尺）
+        for (var k = 0; k <= rows; k++) {
+          var t = k / rows, y = -0.02 - t * bot, rad = 1 - 0.035 * t - 0.07 * t * t * Math.min(1, tongue + 0.3) + (k > 0 && k < rows ? (r() - 0.5) * 0.012 : 0);
+          pos.push(Math.cos(a) * rad, y, Math.sin(a) * rad);
+        }
+      }
+      for (i = 0; i < NS2; i++) for (var k2 = 0; k2 < rows; k2++) { var A = i * (rows + 1) + k2, B = A + rows + 1; idx.push(A, B, A + 1, B, B + 1, A + 1); }
+      var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+      g = g.toNonIndexed(); g.computeVertexNormals();                               // 不共用頂點＝平面著色（低多邊形風格，與岩石一致）
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      return g;
+    });
+    var mE = this.triRock({ moss: 1 }) || this.mats.nrEarth || (this.mats.nrEarth = new THREE.MeshStandardMaterial({ color: this.lin("#8a6a45"), roughness: 1, flatShading: true, side: THREE.DoubleSide }));   // 土層＝苔蘚岩
+    this.put(band, mE, x, h, z, 0, R * sx, S, R * sz, { cast: false });
+    var lip = this.geo("nrLip" + seed, function () {
+      var r = rng(seed * 7 + 5), NS2 = 72, pos = [], idx = [], prof = [[0.975, -0.03], [1.018, -0.12], [1.022, -0.34], [1.012, -0.62]];
+      for (var i = 0; i <= NS2; i++) {
+        var a = i / NS2 * Math.PI * 2, drop = 0.75 + r() * 0.9;                    // 草往下垂的長度不一
+        for (var k = 0; k < prof.length; k++) { var P0 = prof[k], yy = k === prof.length - 1 ? -0.3 - drop * 0.55 : P0[1]; pos.push(Math.cos(a) * P0[0], yy, Math.sin(a) * P0[0]); }
+      }
+      var nr = prof.length;
+      for (i = 0; i < NS2; i++) for (var k2 = 0; k2 < nr - 1; k2++) { var A = i * nr + k2, B = A + nr; idx.push(A, B, A + 1, B, B + 1, A + 1); }
+      var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+      var uv = []; for (i = 0; i < pos.length / 3; i++) uv.push(pos[i * 3] * 6, pos[i * 3 + 2] * 6);
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g = g.toNonIndexed(); g.computeVertexNormals(); return g;
+    });
+    var mL = this.mats.nrLip || (this.mats.nrLip = (function () { var t = self.triRock({ moss: 1 }), m; if (t) { m = t.clone(); m.onBeforeCompile = t.onBeforeCompile; m.customProgramCacheKey = t.customProgramCacheKey; m.color = self.lin("#a8d070"); return m; }   // 草唇＝偏綠的苔蘚岩質感，與土層連成一片
+      m = self.mat("grass").clone(); m.side = THREE.DoubleSide; m.color = self.lin("#c8dca0"); return m; })());
+    this.put(lip, mL, x, h, z, 0, R * sx, S, R * sz, { cast: false });
   };
   /** 浮島近景模型（models/near_island.glb，使用者提供）：整理成「原點＝島頂中央、島緣平均半徑 1、高度 1（往下）」的幾何，給 island() 縮放使用 */
   P.nearRock = function () {
@@ -820,7 +912,8 @@
       P2.setX(i, x2 * rs); P2.setZ(i, z2 * rs); P2.setY(i, Math.min(0, y2 + ys)); }
     g.computeVertexNormals(); g.computeBoundingSphere();
     if (m) { m = m.clone(); m.side = THREE.DoubleSide; m.roughness = 0.85; m.metalness = 0; }
-    this._nearRock = { g: g, m: m || this.mat("rock") };
+    m = this.triRock({ weights: true }) || m || this.mat("rock");
+    this._nearRock = { g: g, m: m };
     return this._nearRock;
   };
   /** 方形平台（可以是坡道：h0 → h1 沿區域 +Z 方向） */
@@ -903,7 +996,7 @@
   };
 
   /** 崖頂邊緣一圈灌木與小樹、崖壁垂下的藤蔓（避開橋頭、瀑布） */
-  P.cliffGreen = function (x, z, R, sx, sz, h, owner, falls) {
+  P.cliffGreen = function (x, z, R, sx, sz, h, owner, falls, nr) {
     var rimC = null, THREE = this.THREE, r = rng((x * 13 + z * 7) | 0), ph = this.phys, per = Math.PI * 2 * R * ((sx || 1) + (sz || 1)) / 2;
     var nearFall = function (a) { return falls.some(function (f) { var d = Math.abs(((a - f.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI); return d < 0.22; }); };
     var vine = this.geo("vine", function () { var g = new THREE.PlaneGeometry(1, 1, 1, 4); g.translate(0, -0.5, 0); var p = g.attributes.position; for (var i = 0; i < p.count; i++) p.setZ(i, Math.pow(-p.getY(i), 1.5) * 0.25); return g; });
@@ -923,6 +1016,21 @@
       var vx = x + Math.cos(av) * R * (sx || 1) * 1.01, vz = z + Math.sin(av) * R * (sz || 1) * 1.01; if (ph.covered(vx, vz, owner, 1.2)) continue;
       var L = (2 + r() * 5) * (this.S > 1 ? this.S * 0.6 : 1);
       this.put(vine, r() < 0.5 ? "vineCard" : "leafCardDark", vx, h - 0.1, vz, Math.PI / 2 - av, (1.2 + r() * 1.2) * G, L, G, { cast: false });
+    }
+    if (!nr) return;
+    /* 主要浮島的接縫裝飾：沿土層下緣加密藤蔓、垂掛的根鬚、苔蘚片、嵌在交界的小碎石 */
+    var S2 = this.S, root = this.geo("rootCard", function () { var g = new THREE.PlaneGeometry(1, 1, 1, 3); g.translate(0, -0.5, 0); var p = g.attributes.position; for (var i = 0; i < p.count; i++) { var yy = -p.getY(i); p.setX(i, p.getX(i) * (1 - yy * 0.8)); p.setZ(i, yy * yy * 0.3); } return g; });
+    var mR = this.mats.nrRoot || (this.mats.nrRoot = new THREE.MeshStandardMaterial({ color: this.lin("#5a3e26"), roughness: 1, side: THREE.DoubleSide }));
+    var peb = this.geo("pebble", function () { return new THREE.IcosahedronGeometry(1, 0); });
+    var nSeam = Math.round(per / (1.6 * G));
+    for (var q = 0; q < nSeam; q++) {
+      var aq = r() * Math.PI * 2; if (nearFall(aq)) continue;
+      var cq = Math.cos(aq), sq = Math.sin(aq), dy = (1.1 + r() * 1.4) * S2, rq = R * (0.995 - 0.04 * (dy / S2 - 1.1) / 1.4);
+      var qx = x + cq * rq * (sx || 1), qz = z + sq * rq * (sz || 1), kind = r();
+      if (kind < 0.3) this.put(vine, r() < 0.5 ? "vineCard" : "leafCardDark", qx, h - dy * 0.6, qz, Math.PI / 2 - aq, (0.8 + r()) * G, (1.5 + r() * 3.5) * S2 * (S2 > 1 ? 0.6 : 1), G, { cast: false });
+      else if (kind < 0.6) this.put(root, mR, qx, h - dy * 0.5, qz, Math.PI / 2 - aq, (0.12 + r() * 0.15) * G, (1 + r() * 2.5) * S2 * (S2 > 1 ? 0.6 : 1), G, { cast: false });
+      else if (kind < 0.8) this.put(vine, "leafCardDark", qx + cq * 0.05, h - dy, qz + sq * 0.05, Math.PI / 2 - aq, (1.2 + r() * 1.4) * G, (0.5 + r() * 0.6) * G, G * 0.4, { cast: false });   // 苔蘚片
+      else { var ps = (0.25 + r() * 0.45) * G; this.put(peb, this.triRock({}) || "rockDark", qx + cq * ps * 0.3, h - dy * (0.7 + r() * 0.4), qz + sq * ps * 0.3, r() * 6, ps, ps * 0.7, ps, { cast: false }, r() * 3, r() * 3); }
     }
   };
   /* ---------------- 欄杆（遇到其他通道或建築自動留缺口） ---------------- */

@@ -14,5 +14,8 @@
 | leather023_*（世界樹 1F 委員椅坐墊、椅背） | [ambientCG Leather023](https://ambientcg.com/view?id=Leather023)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 | wood052_*（世界樹 1F 中央圓桌） | [ambientCG Wood052](https://ambientcg.com/view?id=Wood052)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 | onyx011_*（世界樹 1F 大理石地板） | [ambientCG Onyx011](https://ambientcg.com/view?id=Onyx011)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
+| rock030_*（3D 學院主要浮島岩體） | [ambientCG Rock030](https://ambientcg.com/view?id=Rock030)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
+| rock063_*（3D 學院主要浮島苔蘚岩、土層） | [ambientCG Rock063](https://ambientcg.com/view?id=Rock063)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
+| rock064_*（3D 學院主要浮島岩層、碎石） | [ambientCG Rock064](https://ambientcg.com/view?id=Rock064)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 
 授權全文：https://creativecommons.org/publicdomain/zero/1.0/

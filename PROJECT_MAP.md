@@ -38,7 +38,7 @@
 | `character/tools/` | Python 模型修補工具（`neckfix.py` 權重／貼圖補色、`face_export.py`、`fix_neck.py`、`gltfmesh.py`） | 離線使用 |
 | `world/` | **3D 學院全景**（MFWorld，free-roam） | `world/index.html?map=academy-hub&char=…&embed=1&q=…`（`?perf=1` 效能面板） |
 | `world/js/` | `world.js` 執行頁、`world-kit.js` 地圖工具、`world-props.js` 大型景物、`world-real.js` 寫實景物、`world-tree-hall.js` 世界樹 1F 品質認證委員會室內裝潢、`world-layout.js` GM 佈置模式（設定選單「🛠 佈置模式」，存 localStorage `swt-layout-<地圖>`）、`world-fx.js` 畫面效果、`world-tex.js` 程式貼圖、`world-skills.js` 導師技能、`world-perf.js` 效能統計、`maps/academy-hub.js` 地圖 | — |
-| `world/tex/` | 貼圖；`cc0/` 為 Poly Haven CC0（見 `CREDITS.md`） | — |
+| `world/tex/` | 貼圖；`cc0/` 為 Poly Haven／ambientCG CC0（見 `CREDITS.md`；`rock030/063/064_*` 是主要浮島岩石的三向投影材質，`world-kit.js` 的 `triRock()`） | — |
 | `world/tex/hall/` | 世界樹 1F 室內貼圖（主背牆板岩、窗景、洞穴、樹皮），由使用者參考效果圖延伸，說明見 `README.md` |
 | `world/models/` | 3D 學院用的外部模型（使用者提供）：`far_island.glb` 遠景浮島（`world-kit.js` 的 `farIslands()`）、`near_island.glb` 主要浮島的岩石底座（`island()` 透過 `nearRock()`）、`world_tree.glb` 世界樹＋`world_tree_grid.js` 一樓與頂層觀景台碰撞格、電梯通道、光門位置（`world-props.js` 的 `worldTreeGLB()`） | — |
 | `maze/` | **迷宮尋寶・角色冒險**（養生村第 1 款，2.5D，36 關） | `maze/index.html`（選單）→ `maze/play.html` |
