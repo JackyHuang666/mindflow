@@ -524,11 +524,20 @@
       for (var q = 0; q < DK.n * DK.n; q++) if (wk[q >> 3] & (1 << (q & 7))) dh[q] = dy;
       this.phys.addGridObstacle({ x: x, z: z, rot: rot, n: DK.n, cell: DK.cell * K, half: DK.half * K, bits: b64(DK.bits), hts: dh, floor: dy, base: dy, top: dy + 2.2, tag: "treeDeck" });
     }
+    // 2F～7F 各樓層地板（光梯每層都停）
+    if (D.shaft && D.shaft.rooms) {
+      var RM = D.shaft.rooms, b64r = function (t) { var bb = atob(t), u = new Uint8Array(bb.length); for (var q = 0; q < bb.length; q++) u[q] = bb.charCodeAt(q); return u; };
+      RM.list.forEach(function (fl, fi) {
+        var fy = oy + fl.y * K, wk = b64r(fl.walk), fh = new Float32Array(RM.n * RM.n); fh.fill(NaN);
+        for (var q = 0; q < RM.n * RM.n; q++) if (wk[q >> 3] & (1 << (q & 7))) fh[q] = fy;
+        self.phys.addGridObstacle({ x: x, z: z, rot: rot, n: RM.n, cell: RM.cell * K, half: RM.half * K, bits: b64r(fl.bits), hts: fh, floor: fy, base: fy, top: fy + 2.2, tag: "treeFloor" + (fi + 2) });
+      });
+    }
     // 中央電梯通道：螺旋光梯（中庭 → 頂層觀景台）
     var lift = null;
     if (D.shaft && this.lift) {
       var sp = W(D.shaft.x * K, D.shaft.z * K);
-      lift = this.spiralLift({ x: sp[0], z: sp[1], y0: oy + D.shaft.y0 * K, y1: oy + D.shaft.y1 * K, r: Math.min(2.0, D.shaft.half * K - 0.2), stops: (D.shaft.floors || []).map(function (f) { return oy + f * K; }) });
+      lift = this.spiralLift({ x: sp[0], z: sp[1], y0: oy + D.shaft.y0 * K, y1: oy + D.shaft.y1 * K, r: Math.min(2.0, D.shaft.half * K - 0.2), stops: (D.shaft.floors || []).map(function (f) { return oy + f * K; }), names: D.shaft.names });
     }
     // 電梯口凹槽蓋光玻璃（可走）
     if (D.pitCover && D.deck) {
@@ -585,7 +594,7 @@
    *  o = { x, z, y0, y1, r, stops: [各樓層高度] }；搭乘時鏡頭留在通道裡（camMax）。 */
   P.spiralLift = function (o) {
     var THREE = this.THREE, self = this, r = o.r, H = o.y1 - o.y0, low = this.low || this.phone;
-    var L = this.lift({ x: o.x, z: o.z, y0: o.y0, y1: o.y1, r: r, speed: 8, beam: false, tech: true, camMax: r * 0.85 });
+    var L = this.lift({ x: o.x, z: o.z, y0: o.y0, y1: o.y1, r: r, speed: 8, beam: false, tech: true, camMax: r * 0.85, stops: o.stops && o.stops.length ? [o.y0].concat(o.stops, [o.y1]) : null, names: o.names, title: "螺旋光梯" });
     var G = new THREE.Group(); G.position.set(o.x, o.y0, o.z); G.name = "SpiralLift"; this.live.add(G);
     var add = function (m) { m.castShadow = m.receiveShadow = false; G.add(m); return m; };
     // 玻璃光管（很淡的青色，邊緣亮）

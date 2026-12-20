@@ -73,6 +73,7 @@
     var best = null, lim = y == null ? 1e9 : y + this.stepUp;
     for (var i = 0; i < this.regions.length; i++) {
       var h = this.heightIn(this.regions[i], x, z, m || 0);
+      if (h != null && this.regions[i].lock && y != null && Math.abs(h - y) < 1) return h;   // 行進中的光梯平台：乘客跟著平台走，不會被經過的樓板接走
       if (h != null && h <= lim && (best == null || h > best)) best = h;
     }
     return best;
@@ -1094,7 +1095,7 @@
   /** 光梯（升降平台）：落差太大、做不出階梯的地方用（規範：水平距離內落差超過 20 m）。o = { x, z, y0, y1, r }（公尺）
    *  平台是一塊會移動的圓形地面：玩家站上去、站定 0.8 秒後往另一端移動（到站後要先走下平台，再站上去才會再出發）（每秒 7 m），角色腳下貼地所以會跟著上下；
    *  平台不在這一端時，這一端的洞口沒有地面，走不進去；站在洞口旁會把平台叫過來。 */
-  P.lift = function (o) {
+  P.lift = function (o) {   // o.stops＋o.names：多樓層（每層都停，站上平台選樓層）
     var THREE = this.THREE, self = this, r = o.r || 4, H = o.y1 - o.y0;
     var reg = this.phys.addCircle(o.x, o.z, r, o.y0, "lift");
     var plat = new THREE.Group();
@@ -1117,15 +1118,24 @@
         var still = L.px == null || Math.hypot(P.x - L.px, P.z - L.pz) < 0.6 * dt; L.px = P.x; L.pz = P.z;   // 站定才出發（走過平台不會被載走）
         if (L.to != null) {
           var dir = L.to > L.y ? 1 : -1; L.y += dir * L.speed * dt;
-          if ((L.y - L.to) * dir >= 0) { L.y = L.to; L.to = null; L.wait = 0; L.armed = !on; }   // 到站：乘客要先走下平台，再站上去才會再出發
+          if ((L.y - L.to) * dir >= 0) { L.y = L.to; L.to = null; L.wait = 0; L.armed = !on; if (L.stops && on) L.arrive = true; }   // 到站：乘客要先走下平台，再站上去才會再出發
+        } else if (L.stops) {                                                   // 多樓層：站上平台跳出樓層面板（world.js），選了才出發
+          L.choosing = on;
+          if (!on) for (var si = 0; si < L.stops.length; si++) { var sy = L.stops[si];
+            if (sy !== L.y && d < r + 4 && Math.abs(P.y - sy) < 1.5) { L.to = sy; break; } }   // 站在某層的電梯口旁：把平台叫過來
         } else {
           var other = L.y === L.y0 ? L.y1 : L.y0;
           if (!on) L.armed = true;
           if (on && still && L.armed) { L.wait += dt; if (L.wait > 0.8) L.to = other; } else if (on) L.wait = 0;
           else { L.wait = 0; if (d < r + 4 && Math.abs(P.y - other) < 1.5) L.to = other; }   // 站在另一端的洞口旁：把平台叫過來
         }
+        if (L.to != null) L.choosing = false;
+        reg.lock = L.to != null;
         reg.h = L.y; plat.position.y = L.y - 0.25; L.rider = on && L.to != null;
-      } };
+      },
+      go: function (i) { var sy = L.stops && L.stops[i]; if (sy != null && sy !== L.y && L.to == null) { L.to = sy; L.choosing = false; } },
+      floorIndex: function () { if (!L.stops) return -1; var b = 0; for (var i = 1; i < L.stops.length; i++) if (Math.abs(L.stops[i] - L.y) < Math.abs(L.stops[b] - L.y)) b = i; return b; } };
+    if (o.stops && o.stops.length > 1) { L.stops = o.stops.slice().sort(function (a, b) { return a - b; }); L.names = o.names || L.stops.map(function (_, i) { return (i + 1) + "F"; }); L.title = o.title || "光梯"; L.choosing = false; }
     (this.lifts || (this.lifts = [])).push(L);
     return L;
   };

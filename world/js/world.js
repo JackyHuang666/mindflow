@@ -317,6 +317,22 @@
 
   /* ===== HUD ===== */
   var toastT = 0;
+  var liftShown = null, liftCur = -1;
+  function liftPanel() {                                                      // 多樓層光梯：站上平台時顯示樓層按鈕
+    var L = null;
+    if (c.lifts) for (var i = 0; i < c.lifts.length; i++) if (c.lifts[i].choosing) { L = c.lifts[i]; break; }
+    var box = $("wLift");
+    if (L !== liftShown) {
+      liftShown = L; liftCur = -1; box.hidden = !L;
+      if (L) {
+        $("wLiftT").textContent = L.title; var bs = $("wLiftBtns"); bs.innerHTML = "";
+        L.names.forEach(function (nm, k) { var b = document.createElement("button"); b.textContent = nm; b.setAttribute("data-mfc-pass", "");
+          b.addEventListener("click", function (e) { e.stopPropagation(); L.go(k); }); bs.appendChild(b); });
+      }
+    }
+    if (c.lifts) for (var a = 0; a < c.lifts.length; a++) if (c.lifts[a].arrive) { c.lifts[a].arrive = false; toast(c.lifts[a].title + "：" + c.lifts[a].names[c.lifts[a].floorIndex()]); }
+    if (L) { var f = L.floorIndex(); if (f !== liftCur) { liftCur = f; var bl = $("wLiftBtns").children; for (var j = 0; j < bl.length; j++) bl[j].classList.toggle("cur", j === f); } }
+  }
   function toast(s) { var t = $("wToast"); t.textContent = s; t.classList.add("on"); toastT = 2.4; }
   $("wTitle").textContent = MAP.title;
   $("wBack").onclick = function () {
@@ -406,6 +422,7 @@
     phys.prev.x = C.pos.x; phys.prev.z = C.pos.z;
     player.update(dt, cam.yaw, s);
     if (c.lifts) for (var li = 0; li < c.lifts.length; li++) c.lifts[li].update(dt, C.pos);   // 光梯（升降平台）
+    liftPanel();
     var wp = c.warps ? c.updateWarps(dt, C.pos) : null, warped = !!wp;            // 光門：走進去就傳送到另一邊（世界樹頂層：電梯廳 ↔ 外側觀景台）
     if (wp) { C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = wp.yaw; cam.yaw = wp.yaw + Math.PI; phys.prev.x = C.pos.x; phys.prev.z = C.pos.z; if (wp.msg) toast(wp.msg); }
     if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效
