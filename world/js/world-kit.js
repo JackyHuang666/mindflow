@@ -802,7 +802,23 @@
     var p = g.attributes.position, sum = 0, n = 0;
     for (var i = 0; i < p.count; i++) if (p.getY(i) > top - ht * 0.12) { sum += Math.hypot(p.getX(i) - cx, p.getZ(i) - cz); n++; }   // 島緣平均半徑
     var rim = n ? sum / n : Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2;
-    g.translate(-cx, -top, -cz); g.scale(1 / rim, 1 / ht, 1 / rim); g.computeVertexNormals(); g.computeBoundingSphere();
+    g.translate(-cx, -top, -cz); g.scale(1 / rim, 1 / ht, 1 / rim);
+    /* 島緣對齊草皮：模型上緣高低、寬窄不一，會在土層下露出中空。依角度量出上緣的最外半徑與最高點，
+       把上段撐到半徑 0.95（略縮在土層內，讓土層包住岩石頂）、往上提到 0（越往下影響越小，30% 深度以下保持原樣） */
+    var NB = 48, rMax = [], yTop = [], P2 = g.attributes.position;
+    for (var bI = 0; bI < NB; bI++) { rMax.push(0); yTop.push(-1); }
+    for (i = 0; i < P2.count; i++) { var vx = P2.getX(i), vy = P2.getY(i), vz = P2.getZ(i), rr2 = Math.hypot(vx, vz), bi = ((Math.round((Math.atan2(vz, vx) + Math.PI) / (2 * Math.PI) * NB) % NB) + NB) % NB;
+      if (vy > -0.15) rMax[bi] = Math.max(rMax[bi], rr2);
+      if (rr2 > 0.6) yTop[bi] = Math.max(yTop[bi], vy); }
+    for (var pass = 0; pass < 2; pass++) for (bI = 0; bI < NB; bI++) { if (!rMax[bI]) rMax[bI] = rMax[(bI + 1) % NB] || rMax[(bI + NB - 1) % NB] || 1; if (yTop[bI] < -0.9) yTop[bI] = Math.max(yTop[(bI + 1) % NB], yTop[(bI + NB - 1) % NB]); }
+    var sm = function (A) { return A.map(function (v, j) { return (A[(j + NB - 1) % NB] + 2 * v + A[(j + 1) % NB]) / 4; }); };
+    rMax = sm(sm(rMax)); yTop = sm(sm(yTop));
+    var lerpB = function (A, ang) { var f = (ang + Math.PI) / (2 * Math.PI) * NB, j0 = Math.floor(f), t2 = f - j0; return A[((j0 % NB) + NB) % NB] * (1 - t2) + A[((j0 + 1) % NB + NB) % NB] * t2; };
+    for (i = 0; i < P2.count; i++) { var x2 = P2.getX(i), y2 = P2.getY(i), z2 = P2.getZ(i), an = Math.atan2(z2, x2), dpt = -y2;
+      var wgt = dpt <= 0 ? 1 : dpt >= 0.3 ? 0 : 1 - dpt / 0.3; wgt = wgt * wgt * (3 - 2 * wgt);
+      var rs = 1 + (0.95 / Math.max(0.3, lerpB(rMax, an)) - 1) * wgt, ys = -lerpB(yTop, an) * wgt;
+      P2.setX(i, x2 * rs); P2.setZ(i, z2 * rs); P2.setY(i, Math.min(0, y2 + ys)); }
+    g.computeVertexNormals(); g.computeBoundingSphere();
     if (m) { m = m.clone(); m.side = THREE.DoubleSide; m.roughness = 0.85; m.metalness = 0; }
     this._nearRock = { g: g, m: m || this.mat("rock") };
     return this._nearRock;
