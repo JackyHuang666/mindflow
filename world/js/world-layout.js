@@ -4,6 +4,7 @@
  *   點素材 → 點地面放置（自動貼地）；點已放的物件可選取，再用面板按鈕轉向、縮放、移動、複製、刪除。
  *   佈置結果存在這台裝置的 localStorage（swt-layout-<地圖 id>），進 3D 學院時自動載入（所有人都看得到這台裝置上的佈置）。
  *   素材沿用既有的寫實景物（world-real.js）：建好後收進一個 Group，可以搬動；碰撞跟著物件移動。
+ *   素材可以是既有的寫實景物，或使用者提供的 GLB（ASSETS 裡寫 glb 路徑，第一次用到才載入）。
  *   第一步只開放植栽與燈具；怪獸、家具、雲端同步在之後的步驟。
  *   原有植栽（地圖本來種的樹、柏樹、灌叢、樹下植被）也可以點選刪除：建地圖時記下每一株的位置當 id，
  *   刪除的 id 存在同一份資料（removed），下次建地圖時直接不建（重新載入後生效）。
@@ -18,6 +19,7 @@
     { id: "cherry_tree", name: "櫻花樹", cat: "花卉植栽", icon: "🌸", build: function (c, s) { c.realTree({ x: 0, y: 0, z: 0, kind: "cherry", seed: s, scale: 0.7, lite: true, noPetals: true }); } },
     { id: "zelkova_tree", name: "櫸木", cat: "花卉植栽", icon: "🌳", build: function (c, s) { c.realTree({ x: 0, y: 0, z: 0, kind: "zelkova", seed: s, scale: 0.7, lite: true }); } },
     { id: "cypress", name: "柏樹", cat: "花卉植栽", icon: "🌲", build: function (c, s) { c.realCypress(0, 0, 0, 8, 1.1, s); } },
+    { id: "birch_trio", name: "白樺樹叢", cat: "花卉植栽", icon: "🌿", glb: "models/plants/plant001.glb" },   // 植物001（使用者提供，Tripo）：三棵白樺，寬 5.2、深 1.7、高 6.0 m，約 4,360 面
     { id: "flower_bush", name: "花叢", cat: "花卉植栽", icon: "💐", build: function (c, s) {
         var r = w.MFWorld.util.rng(s), cl = [[0, 0, 0.45], [0.5, 0.25, 0.32], [-0.45, 0.3, 0.3], [0.1, -0.5, 0.34]];
         c.realBush(cl, 0, 420, r);
@@ -84,6 +86,31 @@
       parts.forEach(function (p) { p.dispose(); });
       return out;
     }
+    /* ---------- 使用者提供的 GLB 素材：第一次用到才載入；碰撞圓從貼地的頂點（樹幹底部）自動算出 ---------- */
+    var glbWait = {};
+    function loadGlb(id) {
+      if (proto[id]) return Promise.resolve(proto[id]);
+      if (glbWait[id]) return glbWait[id];
+      var a = BY_ID[id];
+      return (glbWait[id] = new Promise(function (ok, no) {
+        if (!THREE.GLTFLoader) return no(new Error("沒有 GLTFLoader"));
+        new THREE.GLTFLoader().load(a.glb + "?v=1", function (gl) {
+          var grp = new THREE.Group(), sc = gl.scene; sc.updateMatrixWorld(true);
+          var box = new THREE.Box3().setFromObject(sc), cells = {}, v = new THREE.Vector3(), lim = box.min.y + (box.max.y - box.min.y) * 0.06;
+          sc.traverse(function (o) {
+            if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
+            var pos = o.geometry.attributes.position;
+            for (var i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); if (v.y > lim) continue;
+              var k = Math.floor(v.x / 0.6) + "," + Math.floor(v.z / 0.6), cl = cells[k] || (cells[k] = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 });
+              cl.x0 = Math.min(cl.x0, v.x); cl.x1 = Math.max(cl.x1, v.x); cl.z0 = Math.min(cl.z0, v.z); cl.z1 = Math.max(cl.z1, v.z); }
+          });
+          var circles = Object.keys(cells).map(function (k) { var cl = cells[k]; return { x: (cl.x0 + cl.x1) / 2, z: (cl.z0 + cl.z1) / 2, r: Math.max(0.15, Math.max(cl.x1 - cl.x0, cl.z1 - cl.z0) / 2 + 0.05), b: box.min.y, t: box.max.y * 0.6 }; });
+          sc.position.y -= box.min.y; circles.forEach(function (o) { o.b = 0; });   // 底部貼齊地面
+          grp.add(sc); proto[id] = { group: grp, circles: circles }; ok(proto[id]);
+        }, null, function (e) { delete glbWait[id]; no(e); });
+      }));
+    }
+    function ready(id) { return BY_ID[id] && BY_ID[id].glb ? loadGlb(id) : Promise.resolve(); }
     function instance(id) {   // 同一種素材只建一次，之後複製（共用幾何與材質）
       if (!proto[id]) proto[id] = capture(BY_ID[id]);
       var P = proto[id], g = P.group.clone(true);
@@ -117,7 +144,7 @@
     }
     function load() {
       var raw = SAVED;
-      if (raw && raw.items) raw.items.forEach(function (d) { if (BY_ID[d.a]) place({ a: d.a, x: d.x, y: d.y, z: d.z, r: d.r || 0, s: d.s || 1 }); });
+      if (raw && raw.items) raw.items.forEach(function (d) { if (BY_ID[d.a]) ready(d.a).then(function () { place({ a: d.a, x: d.x, y: d.y, z: d.z, r: d.r || 0, s: d.s || 1 }); ui(); }, function (e) { console.warn("[layout] 素材載入失敗", d.a, e); }); });
     }
     var dirty = false, reloadNeed = false, nsel = null, marks = [];
 
@@ -225,7 +252,12 @@
     }
     pan.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b || b.disabled) return;
-      if (b.dataset.a) { armed = armed === b.dataset.a ? null : b.dataset.a; mode = null; setGhost(); ui(); return; }
+      if (b.dataset.a) {
+        var id = b.dataset.a; if (armed === id) { armed = null; setGhost(); ui(); return; }
+        if (BY_ID[id].glb && !proto[id]) toast("載入素材中…");
+        ready(id).then(function () { armed = id; mode = null; setGhost(); ui(); }, function () { toast("素材載入失敗"); });
+        return;
+      }
       var k = b.dataset.k;
       if (k === "close") return toggle(false);
       if (k === "save") return save();
