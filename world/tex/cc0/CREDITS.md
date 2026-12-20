@@ -11,6 +11,7 @@
 | grass_* | [Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni |
 | stone_tiles_nor_1k | [Stone Tiles 02](https://polyhaven.com/a/stone_tiles_02)（法線貼圖，用於大理石凹凸） | Charlotte Baglioni |
 | rock_* | [Rock Face](https://polyhaven.com/a/rock_face) | Greg Zaal、Dario Barresi |
+| wood052_*（世界樹 1F 中央圓桌） | [ambientCG Wood052](https://ambientcg.com/view?id=Wood052)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 | onyx011_*（世界樹 1F 大理石地板） | [ambientCG Onyx011](https://ambientcg.com/view?id=Onyx011)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 
 授權全文：https://creativecommons.org/publicdomain/zero/1.0/

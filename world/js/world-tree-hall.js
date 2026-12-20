@@ -120,8 +120,21 @@
     var topM = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.38, metalness: 0.05 });
     var bodyM = new THREE.MeshStandardMaterial({ map: woodDark, roughness: 0.55 });
     var goldM = new THREE.MeshStandardMaterial({ color: 0xd8b25e, metalness: 0.9, roughness: 0.25, emissive: 0x3a2a08, emissiveIntensity: 0.6 });
-    var top = add(new THREE.Mesh(sector(THREE, T.r0, T.r1, a0, a1, 0.07), topM), true); top.position.y = T.h - 0.07;
-    var body = add(new THREE.Mesh(sector(THREE, T.r0 + 0.25, T.r1 - 0.2, a0 + 0.6, a1 - 0.6, T.h - 0.07), bodyM), true);
+    // 圓桌木紋沿著弧線走（UV＝弧長、半徑或高度，單位公尺）
+    var arcUV = function (geo) {
+      var p = geo.attributes.position, nm = geo.attributes.normal, uv = geo.attributes.uv;
+      for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = Math.atan2(x, z); if (f < 0) f += Math.PI * 2;
+        uv.setXY(i, f * (T.r0 + T.r1) / 2, Math.abs(nm.getY(i)) > 0.5 ? Math.hypot(x, z) : y); }
+      uv.needsUpdate = true; return geo;
+    };
+    if (this.realTex) {   // 圓桌：使用者提供的材質球（ambientCG Wood052，CC0）
+      var WR = 0.6;
+      topM.map = this.realTex("wood052_diff_1k.jpg", 1, WR, WR); topM.normalMap = this.realTex("wood052_nor_1k.jpg", 0, WR, WR); topM.normalScale = new THREE.Vector2(0.5, 0.5);
+      topM.roughnessMap = this.realTex("wood052_rough_1k.jpg", 0, WR, WR); topM.roughness = 0.75; topM.metalness = 0.02; topM.color = new THREE.Color(0xe6c8b0); topM.envMapIntensity = 0.8;
+      bodyM.map = topM.map; bodyM.normalMap = topM.normalMap; bodyM.normalScale = new THREE.Vector2(0.5, 0.5); bodyM.roughnessMap = topM.roughnessMap; bodyM.roughness = 0.85; bodyM.color = new THREE.Color(0x9a6a4c);
+    }
+    var top = add(new THREE.Mesh(arcUV(sector(THREE, T.r0, T.r1, a0, a1, 0.07)), topM), true); top.position.y = T.h - 0.07;
+    var body = add(new THREE.Mesh(arcUV(sector(THREE, T.r0 + 0.25, T.r1 - 0.2, a0 + 0.6, a1 - 0.6, T.h - 0.07)), bodyM), true);
     var trim = add(new THREE.Mesh(sector(THREE, T.r1 - 0.03, T.r1 + 0.02, a0, a1, 0.05), goldM)); trim.position.y = T.h - 0.1;
     var glowM = new THREE.MeshBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: 0.35, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending });
     var glow = add(new THREE.Mesh(sector(THREE, T.r0 + 0.1, T.r1 - 0.05, a0, a1, 0.01), glowM)); glow.position.y = 0.02; glow.receiveShadow = false;
