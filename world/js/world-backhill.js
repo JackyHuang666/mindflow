@@ -88,7 +88,7 @@
     var NR = this.nearRock && this.nearRock();
     if (NR) { var gI = NR.g.clone(), cI = new Float32Array(gI.attributes.position.count * 3), tY = base + 0.4; for (i = 0; i < cI.length; i += 3) cI[i] = tY + 6;
       gI.setAttribute("color", new THREE.BufferAttribute(cI, 3)); this.put(gI, NR.m, o.x, base + 0.4, o.z, 1.7, o.r * 0.97, (o.depth || 70), o.r * 0.97, { cast: false }); }
-    this.phys.solids.push({ x: o.x, z: o.z, rx: o.r, rz: o.r, top: base + med, bottom: base - (o.depth || 70) });
+    this.phys.solids.push({ x: o.x, z: o.z, rx: o.r, rz: o.r, top: base + 0.4, bottom: base - (o.depth || 70) });   // 鏡頭碰撞：只到岩石頂（島頂地形起伏大，用平均高度會把鏡頭擠到角色身上）
     // ── 梯田的外觀 ──
     var r = rng(1515), stoneM = this.triRock ? this.triRock({}) : "rockDark", soilM = this.mats.terrSoil || (this.mats.terrSoil = new THREE.MeshStandardMaterial({ color: this.lin("#5b4330"), roughness: 1 }));
     var span = ((T.a1 - T.a0) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), NA = Math.max(12, Math.round(span * T.rOut / 1.2));

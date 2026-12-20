@@ -198,6 +198,13 @@
     }
   };
   player.object.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+  /** GM 地圖傳送：瞬間移到 (x, z)，面向 yaw；yh＝大約高度（多層的地方用來選對那一層，省略＝最高的地面） */
+  function warp(x, z, yaw, yh) {
+    if (SIT && typeof standUp === "function") standUp();
+    var y = yh != null ? phys.groundAt(x, z, yh + 3) : null; if (y == null) y = phys.groundAt(x, z); if (y == null) return false;
+    C.pos.x = x; C.pos.z = z; C.pos.y = y; C.vel.x = C.vel.y = C.vel.z = 0; if (yaw != null) { C.yaw = C.targetYaw = yaw; cam.yaw = yaw + Math.PI; }
+    player.object.position.set(x, y, z); updateCamera(0, true, false, null); return true;
+  }
   function toSpawn() { var s = MAP.spawn; C.pos.x = s.x; C.pos.z = s.z; C.pos.y = phys.groundAt(s.x, s.z) || 0; C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = s.yaw; cam.yaw = s.yaw + Math.PI; }
 
   // 造型角色（地元素導師…）：從學院開啟時只列出玩家已購買的（網址 own=earth-boy,earth-girl），直接開網址（測試）則全部列出
@@ -575,6 +582,6 @@
   window.__world = { post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
     get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
     get shadowEvery() { return SHE; }, set shadowEvery(n) { setSHE(n); },
-    toSpawn: toSpawn, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };
+    toSpawn: toSpawn, warp: warp, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };
   }
 })();
