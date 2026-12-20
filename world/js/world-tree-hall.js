@@ -214,6 +214,11 @@
     // 主背牆（第 2 步再加徽章、字樣、樹藤拱柱）：藍光石材
     var blueTex = canvasTex(THREE, N, function (g, n) { darkStone(g, n, 77, "#14243a"); }, true); blueTex.wrapS = blueTex.wrapT = THREE.RepeatWrapping; blueTex.repeat.set(3, 1);
     var blueM = new THREE.MeshStandardMaterial({ map: blueTex, emissiveMap: blueTex, emissive: 0x2a5a9a, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.15 });
+    if (this.realTex) {   // 主背牆：依使用者 2K 效果圖延伸的藍光板岩（皺褶岩面、斷續金脈、右下藍色側光；tex/hall/）
+      blueM.map = this.realTex("../hall/main_slate_diff.jpg", 1, 1, 1); blueM.emissiveMap = this.realTex("../hall/main_slate_emit.jpg", 1, 1, 1);
+      blueM.normalMap = this.realTex("../hall/main_slate_nor.jpg", 0, 1, 1); blueM.normalScale = new THREE.Vector2(1.2, 1.2);
+      blueM.emissive = new THREE.Color(0xffffff); blueM.emissiveIntensity = 1.25; blueM.roughness = 0.42; blueM.metalness = 0.2; blueM.color = new THREE.Color(0xffffff);
+    }
     arcWall(H.mainWall.r, H.mainWall.h, H.mainWall.a0, H.mainWall.a1, blueM, 0);
 
     // ── 遠處不畫、光帶微微呼吸 ───────────────────────────────────
@@ -382,6 +387,7 @@
     // 樹藤拱柱（兩側）＋枝幹拱過主背牆上方
     var barkT = canvasTex(THREE, low ? 256 : 512, function (g2, n2) { wood(g2, n2, 57, false); var r3 = rng(58); for (var v = 0; v < 60; v++) { g2.fillStyle = "rgba(255,225,170," + (0.08 + r3() * 0.15) + ")"; g2.fillRect(0, r3() * n2, n2, 1 + r3() * 3); } }, true); barkT.wrapS = barkT.wrapT = THREE.RepeatWrapping; barkT.repeat.set(4, 1);
     var bark = new THREE.MeshStandardMaterial({ map: barkT, color: 0xd8b48a, roughness: 0.75, metalness: 0.05, emissive: 0x2a1a08, emissiveIntensity: 0.4 });   // 暖金色樹藤（程式木紋）
+    if (ctx.realTex) { var bkT = ctx.realTex("../hall/bark_ref.jpg", 1, 5, 1); bkT.wrapS = THREE.MirroredRepeatWrapping; bark.map = bkT; bark.color = new THREE.Color(0xffffff); bark.emissiveMap = bkT; bark.emissive = new THREE.Color(0x6a4a24); bark.emissiveIntensity = 0.55; bark.roughness = 0.7; }   // 樹皮：取自使用者效果圖（tex/hall/）
     M.bark = bark;
     var curves = [];
     [151.5, 208.5].forEach(function (deg, side) {
@@ -539,18 +545,21 @@
     // ── 1. 景觀大落地窗（右側 +X）：山水瀑布＋流動水幕 ────────────────
     var WIN = [[30, 80], [114, 150]], LW = low ? 1024 : 2048, lc = cv(LW, LW / 2); landscape(lc.getContext("2d"), LW, LW / 2, 5);
     var lt = flip(tex(lc)), winM = new THREE.MeshBasicMaterial({ map: lt, side: THREE.BackSide, toneMapped: false, color: 0xe8eef5 });
-    var fc = cv(64, 512), fgc = fc.getContext("2d"), rf = rng(8); fgc.clearRect(0, 0, 64, 512);
-    for (var s = 0; s < 40; s++) { fgc.fillStyle = "rgba(255,255,255," + (0.2 + rf() * 0.6) + ")"; fgc.fillRect(rf() * 64, rf() * 512, 2 + rf() * 4, 40 + rf() * 120); }
-    var fallT = new THREE.CanvasTexture(fc); fallT.wrapS = fallT.wrapT = THREE.RepeatWrapping; fallT.repeat.set(1, 3);
-    var fallM = new THREE.MeshBasicMaterial({ map: fallT, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.BackSide });
-    var mull = [], wy0 = 0.3, wh = H.sideWall.h - 0.55;
+    var fallT = { offset: { y: 0 } };
+    var mull = [], wy0 = 0.3, wh = H.sideWall.h - 0.55, photo = !!ctx.realTex;
+    var drape = new THREE.MeshStandardMaterial({ color: 0xcdbca4, roughness: 0.95, side: THREE.DoubleSide }), sheer = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.9, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    var curtain = function (deg, side, mat, wdt, z) {   // 有皺褶的窗簾（平面加正弦起伏）
+      var g = new THREE.PlaneGeometry(wdt, wh + 0.2, 28, 1), pp = g.attributes.position;
+      for (var k = 0; k < pp.count; k++) pp.setZ(k, Math.sin(pp.getX(k) * 6.5) * 0.12 + Math.sin(pp.getX(k) * 2.1) * 0.06);
+      g.computeVertexNormals(); var m = add(new THREE.Mesh(g, mat), false);
+      m.position.copy(at(deg + side * (wdt / 2 + 0.3) / wr / D2, wr - 0.55 - z, wy0 + wh / 2 + 0.05)); m.rotation.y = deg * D2 + Math.PI; return m;
+    };
     WIN.forEach(function (q) {
-      arcMesh(wr - 0.12, q[0], q[1], wy0, wh, winM);
-      [0.22, 0.5, 0.78].forEach(function (u, i) {   // 和畫面裡的瀑布對齊（貼圖左右翻過，所以 u 從右邊量）
-        var dg = q[1] - u * (q[1] - q[0]), wdt = (0.022 + i % 2 * 0.01) * (q[1] - q[0]);
-        arcMesh(wr - 0.16, dg - wdt / 2, dg + wdt / 2, wy0 + wh * 0.22, wh * 0.44, fallM);
-      });
+      var mat = winM;
+      if (photo) { var rep = Math.round((q[1] - q[0]) * D2 * wr / (wh * 970 / 730)), t = ctx.realTex("../hall/window_view.jpg", 1, -rep, 1); t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(-rep, 1); /* 每段窗各自一張貼圖（不能 clone 還沒載入的貼圖） */ mat = new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, toneMapped: false, color: 0xf2f2f2 }); }
+      arcMesh(wr - 0.12, q[0], q[1], wy0, wh, mat);
       for (var d = q[0]; d <= q[1] + 0.01; d += 3.2) mull.push(d);
+      curtain(q[0], 1, drape, 2.4, 0); curtain(q[0], 1, sheer, 1.6, -0.12); curtain(q[1], -1, drape, 2.4, 0); curtain(q[1], -1, sheer, 1.6, -0.12);
     });
     var mI = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, wh, 0.18), M.navy, mull.length), gI = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.08, 0.22), M.gold, mull.length * 2);
     mull.forEach(function (deg, i) { var p = at(deg, wr - 0.2, wy0 + wh / 2); dm.position.copy(p); dm.rotation.set(0, deg * D2, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); mI.setMatrixAt(i, dm.matrix);
@@ -559,7 +568,13 @@
 
     // ── 2. 藍光洞穴造景拱門（承諾牆旁，φ 104） ─────────────────────
     var cd = 104, cW = 7.4, cH = 7.2, ccv = cv(low ? 512 : 1024, low ? 512 : 1024); cave(ccv.getContext("2d"), ccv.width, ccv.height);
-    var ct = flip(tex(ccv)); arcMesh(wr - 0.14, cd - cW / wr / D2 / 2, cd + cW / wr / D2 / 2, 0.02, cH, new THREE.MeshBasicMaterial({ map: ct, side: THREE.BackSide, transparent: true, alphaTest: 0.1, toneMapped: false }));
+    var caveMat = new THREE.MeshBasicMaterial({ map: flip(tex(ccv)), side: THREE.BackSide, transparent: true, alphaTest: 0.1, toneMapped: false });
+    if (ctx.realTex) {   // 洞穴：使用者 2K 效果圖裡的藍光洞穴實景（tex/hall/），拱形以外透明
+      var am = cv(256, 256), ag2 = am.getContext("2d"); ag2.fillStyle = "#fff"; ag2.beginPath(); ag2.moveTo(0, 256); ag2.lineTo(0, 115); ag2.ellipse(128, 115, 128, 115, 0, Math.PI, 0); ag2.lineTo(256, 256); ag2.closePath(); ag2.fill();
+      var cp2 = ctx.realTex("../hall/cave_view.jpg", 1, 1, 1); cp2.wrapS = THREE.RepeatWrapping; cp2.repeat.x = -1; cp2.offset.x = 1;
+      caveMat = new THREE.MeshBasicMaterial({ map: cp2, alphaMap: new THREE.CanvasTexture(am), side: THREE.BackSide, transparent: true, alphaTest: 0.5, toneMapped: false, color: 0xffffff });
+    }
+    arcMesh(wr - 0.14, cd - cW / wr / D2 / 2, cd + cW / wr / D2 / 2, 0.02, cH, caveMat);
     var bark = M.bark, roots = [], rr0 = rng(77);
     for (var k = 0; k < 6; k++) {   // 拱門邊的樹根
       var pts = [], off = (k - 2.5) * 0.18;
