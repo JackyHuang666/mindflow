@@ -219,8 +219,9 @@
       var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / PL)), yaw = Math.atan2(-dz, dx), ha = a[2] != null ? a[2] : h, hb = b[2] != null ? b[2] : h, tilt = Math.atan2(hb - ha, L);
       for (var k = 0; k < n; k++) {
         var t0 = k / n, t1 = (k + 1) / n, x0 = a[0] + dx * t0, z0 = a[1] + dz * t0, x1 = a[0] + dx * t1, z1 = a[1] + dz * t1, xm = (x0 + x1) / 2, zm = (z0 + z1) / 2, sl = L / n;
-        if (!force && (ph.covered(x0, z0, owner, 0.35) || ph.covered(x1, z1, owner, 0.35))) { segs = 0; continue; }
         var s = sl / PL, hm = ha + (hb - ha) * (t0 + t1) / 2, h0 = ha + (hb - ha) * t0, sl2 = sl / Math.cos(tilt);
+        if (typeof force === "function") { if (!force(x0, z0, h0) || !force(x1, z1, ha + (hb - ha) * t1)) { segs = 0; continue; } }   // 自訂判斷（橋：只有橋面跟地面一樣高的地方才留缺口）
+        else if (!force && (ph.covered(x0, z0, owner, 0.35) || ph.covered(x1, z1, owner, 0.35))) { segs = 0; continue; }
         this.put(panelGeo, panelMat, xm, hm + 0.32, zm, yaw, s / Math.cos(tilt), 1, 1, {}, 0, tilt);
         this.put(G.box, M.white, xm, hm + 1.05, zm, yaw, sl2 + 0.04, 0.1, 0.3, {}, 0, tilt); this.put(G.box, M.white, xm, hm + 0.27, zm, yaw, sl2 + 0.04, 0.1, 0.26, {}, 0, tilt);
         this.put(G.box, M.gold, xm, hm + 1.0, zm, yaw, sl2 + 0.04, 0.02, 0.31, { cast: false }, 0, tilt);

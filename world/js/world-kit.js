@@ -991,7 +991,8 @@
           var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.sqrt(dx * dx + dz * dz) || 1;
           return [p[0] - dz / l * (wd / 2 + 0.05) * sd, p[1] + dx / l * (wd / 2 + 0.05) * sd, p[2]];
         });
-        if (o.real && self.realRail) self.realRail(side, reg, side[0][2], 16);   /* 每個點帶自己的高度：護欄順著拱橋起伏（原本整條用橋頭高度，拱橋時護欄懸空） */ else self.railLine(side, reg, false, o.lampEvery || 7);
+        var keepRail = function (x, z, y) { var R2 = self.phys.regions; for (var q = 0; q < R2.length; q++) { var g = R2[q]; if (g === reg) continue; var hh = self.phys.heightIn(g, x, z, 0); if (hh != null && Math.abs(hh - y) < 0.8) return false; } return true; };   // 橋面高過底下的地面（跨過島緣、河道）時護欄照樣接上
+        if (o.real && self.realRail) self.realRail(side, reg, side[0][2], 16, keepRail);   /* 每個點帶自己的高度：護欄順著拱橋起伏（原本整條用橋頭高度，拱橋時護欄懸空） */ else self.railLine(side, reg, false, o.lampEvery || 7);
       });
     });
     return reg;
@@ -1380,7 +1381,7 @@
   /** 瀑布材質（顯示卡運算）：一張固定的水紋貼圖，兩層不同速度疊加、越往下越快越拉長、左右扭動；兩側邊緣柔化、上緣白色水花、下段散成水霧。
    *  不再每幀重畫畫布上傳（手機省效能）。aF＝(橫向 0～1, 由上往下 0～1)。 */
   /** 島上的水：泉眼 → 河道（可多條）→ 島緣（瀑布由 island() 的 falls:{vert:true} 產生，角度要對上河道出口）。
-   *  o：{ x, z（島中心）, h, rivers:[{ pts:[[x,z],…]（島中心相對座標）, w0, w1 }], springs:[[x,z],…], pond:{ a, d, r }（可省略） }，單位＝配置單位（× S）。
+   *  o：{ x, z（島中心）, h, rivers:[{ pts:[[x,z],…]（島中心相對座標）, w0, w1 }], springs:[[x,z],…], ponds:[[x, z, r, 出水口方向]] }，單位＝配置單位（× S）。
    *  水面略高於草皮；河道登記成障礙（只擋到地面上 1.2 公尺，高過這個高度的橋可以從上面通過）；兩岸放石頭。 */
   P.pondStream = function (o) {
     var S = this.S, THREE = this.THREE, self = this, cx = o.x * S, cz = o.z * S, h = o.h * S, rr = rng(((o.x * 11 + o.z * 5) | 0) + 9);
@@ -1397,6 +1398,18 @@
       var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       var m = new THREE.Mesh(g, wM.flow); m.position.y = h + 0.07; m.renderOrder = 1; self.live.add(m);
     };
+    (o.ponds || []).forEach(function (pd) {   // 池塘（接上方瀑布的水潭）：不規則的圓＋深色池緣＋水霧＋池邊石頭
+      var px = cx + pd[0] * S, pz = cz + pd[1] * S, pr = pd[2] * S, NP = 36, f1 = rr() * 6, f2 = rr() * 6, rad = function (a) { return pr * (1 + 0.1 * Math.sin(a * 3 + f1) + 0.06 * Math.sin(a * 5 + f2)); };
+      var pp = [0, 0, 0], pi = [], puv = [0, 0];
+      for (var i = 0; i <= NP; i++) { var a = i / NP * Math.PI * 2, rd = rad(a); pp.push(Math.cos(a) * rd, 0, Math.sin(a) * rd); puv.push(Math.cos(a) * rd / 8, Math.sin(a) * rd / 8); if (i < NP) pi.push(0, i + 2, i + 1); }
+      var pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pp, 3)); pg.setAttribute("uv", new THREE.Float32BufferAttribute(puv, 2)); pg.setIndex(pi); pg.computeVertexNormals();
+      var pm = new THREE.Mesh(pg, wM.pond); pm.position.set(px, h + 0.075, pz); pm.renderOrder = 1; self.live.add(pm);
+      var bed = new THREE.Mesh(pg, self.mats.pondBed || (self.mats.pondBed = new THREE.MeshStandardMaterial({ color: self.lin("#2d3a33"), roughness: 1 }))); bed.position.set(px, h + 0.04, pz); bed.scale.set(1.08, 1, 1.08); self.live.add(bed);
+      self.phys.addCircleObstacle(px, pz, pr * 0.95, h - 0.5, h + 1.2);
+      self.glowSprite(px, h + 1.5 * (S > 1 ? 2 : 1), pz, pr * 1.6, "#f2fbff", 0.45);   // 瀑布落水處的水霧
+      if (!self.low) for (var e = 0; e < 18; e++) { var ea = e / 18 * Math.PI * 2 + rr() * 0.12, es = (0.5 + rr() * 0.9) * G, er = rad(ea) * 1.06 + es * 0.3; if (pd[3] && Math.abs(((ea - pd[3] + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < 0.5) continue;
+        self.put(stones, rockM, px + Math.cos(ea) * er, h + es * 0.2, pz + Math.sin(ea) * er, rr() * 6, es, es * 0.5, es, { cast: false }, rr() * 3, rr() * 3); }
+    });
     (o.rivers || []).forEach(function (rv) { ribbon(rv.pts.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; }), rv.w0 * S, (rv.w1 || rv.w0) * S); });
     (o.springs || []).forEach(function (q) {   // 泉眼：一圈岩石＋水氣光點
       var sx0 = cx + q[0] * S, sz0 = cz + q[1] * S;
