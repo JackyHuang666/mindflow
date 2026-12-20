@@ -253,7 +253,7 @@
       if (j < n) for (var c = 0; c < 4; c++) { var A = j * 5 + c, B = A + 5; idx.push(A, B, A + 1, A + 1, B, B + 1); } }
     var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("aW", new THREE.Float32BufferAttribute(aw, 2)); g.setIndex(idx); g.computeVertexNormals();
     var m = new THREE.Mesh(g, this.realWaterMat(false)); m.renderOrder = 1; this.live.add(m);
-    for (var k = 0; k <= 4; k++) { var pk = Pp[Math.round(k / 4 * n)]; this.waterSound({ x: pk.x, y: yAt(k / 4), z: pk.z, r: 26, vol: 0.28 }); }
+    this.waterSound({ seg: Pp.map(function (q, j) { return [q.x, yAt(j / n), q.z]; }), r: 30, vol: 0.3 });   // 整條河段一個聲源：依到河道的距離算音量（沿著河走不會忽大忽小）
     return Pp;
   };
   P.realPond = function (x, z, r, y, foamDir) {
@@ -269,21 +269,33 @@
     if (this._wSnd) return; this._wSnd = true;
     var self = this, Ctx = w.AudioContext || w.webkitAudioContext; if (!Ctx) return;
     var ac = null, gHi = null, gLo = null, QS = new URLSearchParams(location.search); if (QS.get("mute") === "1") return;
+    /** 一段可以無縫循環的粉紅雜訊：頭尾 0.6 秒交叉淡化，循環點聽不出來 */
+    var loopBuf = function (sec, seed) {
+      var sr = ac.sampleRate, fade = Math.floor(sr * 0.6), len = Math.floor(sr * sec) + fade, buf = ac.createBuffer(1, len - fade, sr), d = new Float32Array(len), o = buf.getChannelData(0), b0 = 0, b1 = 0, b2 = 0, r = rng(seed);
+      for (var i = 0; i < len; i++) { var wn = r() * 2 - 1; b0 = 0.99765 * b0 + wn * 0.099; b1 = 0.963 * b1 + wn * 0.2965; b2 = 0.57 * b2 + wn * 1.0526; d[i] = (b0 + b1 + b2 + wn * 0.1848) * 0.11; }
+      for (i = 0; i < len - fade; i++) o[i] = d[i];
+      for (i = 0; i < fade; i++) { var k = i / fade, kk = Math.sin(k * Math.PI / 2); o[i] = d[i] * kk + d[len - fade + i] * Math.cos(k * Math.PI / 2); }   // 等功率交叉淡化
+      return buf;
+    };
     var start = function () {
       if (ac) return; try { ac = new Ctx(); } catch (e) { return; }
-      var len = ac.sampleRate * 4, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0), b0 = 0, b1 = 0, b2 = 0;
-      for (var i = 0; i < len; i++) { var wn = Math.random() * 2 - 1; b0 = 0.99765 * b0 + wn * 0.099; b1 = 0.963 * b1 + wn * 0.2965; b2 = 0.57 * b2 + wn * 1.0526; d[i] = (b0 + b1 + b2 + wn * 0.1848) * 0.11; }
-      var fade = Math.floor(ac.sampleRate * 0.2); for (i = 0; i < fade; i++) { var k = i / fade; d[i] = d[i] * k + d[len - fade + i] * (1 - k); }   // 循環接縫淡入淡出
-      var mk = function (type, f, q) { var s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.loopEnd = (len - fade) / ac.sampleRate; var fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; var g = ac.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(ac.destination); s.start(0, Math.random() * 3); return g; };
-      gHi = mk("bandpass", 1400, 0.5); gLo = mk("lowpass", 520, 0.7);   // 高頻＝水花沙沙聲；低頻＝瀑布轟隆聲
+      var mk = function (buf, type, f, q) { var s = ac.createBufferSource(); s.buffer = buf; s.loop = true; var fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; var g = ac.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(ac.destination); s.start(0); return g; };
+      gHi = mk(loopBuf(6.7, 11), "bandpass", 1400, 0.5); gLo = mk(loopBuf(9.1, 23), "lowpass", 520, 0.7);   // 高頻＝水花沙沙聲、低頻＝瀑布轟隆聲；兩段長度不同，聽不出重複節奏
       removeEventListener("pointerdown", start, true); removeEventListener("keydown", start, true);
     };
     addEventListener("pointerdown", start, true); addEventListener("keydown", start, true);
+    var segD = function (pts, x, y, z) { var best = 1e9; for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], L2 = bx * bx + by * by + bz * bz, t = L2 ? Math.max(0, Math.min(1, ((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / L2)) : 0; best = Math.min(best, Math.hypot(x - a[0] - bx * t, (y - a[1] - by * t) * 0.6, z - a[2] - bz * t)); } return best; };
+    var tick = 0;
     this.anims.push(function () {
-      if (!ac || !self._camPos) return; var cp = self._camPos, hi = 0, lo = 0;
-      self._wSrc.forEach(function (s) { var dd = Math.hypot(cp.x - s.x, (cp.y - s.y) * 0.6, cp.z - s.z), k = Math.max(0, 1 - dd / s.r); k *= k; if (s.hi) { hi = Math.max(hi, k * s.vol); lo = Math.max(lo, k * s.vol * 0.9); } else { hi = Math.max(hi, k * s.vol); lo = Math.max(lo, k * s.vol * 0.35); } });
+      if (!ac || ++tick % 3) return;                                                  // 每 3 幀算一次就夠
+      var W = w.__world, pp = W && W.player && W.player.object ? W.player.object.position : self._camPos; if (!pp) return;   // 依「角色」位置（鏡頭繞著角色轉時音量不會跟著變）
+      var qHi = 1, qLo = 1;
+      self._wSrc.forEach(function (s) { var dd = s.seg ? segD(s.seg, pp.x, pp.y, pp.z) : Math.hypot(pp.x - s.x, (pp.y - s.y) * 0.6, pp.z - s.z), t = Math.max(0, Math.min(1, (dd - s.r * 0.12) / (s.r * 0.88))), k = 1 - t * t * (3 - 2 * t);
+        qHi *= 1 - k * s.vol; qLo *= 1 - k * s.vol * (s.hi ? 0.9 : 0.35); });          // 音源平順疊加（不是取最大值，交界不會有轉折）
       var vol = w.__mfWaterVol == null ? 0.5 : w.__mfWaterVol, tn = ac.currentTime;
-      gHi.gain.setTargetAtTime(hi * vol, tn, 0.25); gLo.gain.setTargetAtTime(lo * vol * 1.3, tn, 0.25);
+      self._wGain = [1 - qHi, 1 - qLo];
+      gHi.gain.setTargetAtTime((1 - qHi) * vol, tn, 0.6); gLo.gain.setTargetAtTime((1 - qLo) * vol * 1.3, tn, 0.6);
     });
   };
+
 })(window);
