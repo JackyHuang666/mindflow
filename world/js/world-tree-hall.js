@@ -5,6 +5,8 @@
  *   第 1 步：議事廳弧牆、深色石材地坪、金色同心圓光帶、生命樹徽章拼花（中央＝螺旋光梯）、C 形會議桌、委員椅、桌上平板、碰撞。
  *   第 2 步：主背牆（金色生命樹徽章、委員會字樣、樹藤拱柱、點點燈、發光蘑菇）、左側證書獎座牆（18 件證書／獎章、典藏櫃、獎座）、
  *          右側「我們的承諾」立柱牆與核心價值立柱；互動：坐委員席（c.interacts＋world.js 的 requestSit）、點證書看內容（c.clickables＋c.viewer）。
+ *   質感優化：發光材質 HDR 提亮（泛光）、事先畫好的接觸陰影與暗角、洗牆光、吊燈光錐、穹頂光柱、藍色光霧、室內環境反射（world.js 拍一次），
+ *            飾板牆面、地坪放射金線與菱形金飾、桌上名牌／資料夾／水杯、主背牆發光水晶、證書畫燈。
  *   第 3 步：右側景觀大落地窗（山水瀑布、流動水幕）、藍光洞穴造景拱門、生態植栽槽、天花（星空穹頂光圈、樹枝結構、點點燈）、金色光環吊燈。
  *   全部以程式生成（畫布貼圖），不需要外部素材。
  */
@@ -127,7 +129,7 @@
     // ── 委員椅＋桌上平板（InstancedMesh） ─────────────────────────
     var seats = [];
     for (var k = -Math.round(H.chairSpan / H.chairStep); k <= Math.round(H.chairSpan / H.chairStep); k++) seats.push(180 + k * H.chairStep);
-    var leather = new THREE.MeshStandardMaterial({ color: 0x2a2b30, roughness: 0.5, metalness: 0.05 });
+    var leather = new THREE.MeshStandardMaterial({ color: 0x141519, roughness: 0.6, metalness: 0.05, envMapIntensity: 0.15 });
     var chrome = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.25, metalness: 0.9 });
     var parts = [
       [new THREE.BoxGeometry(0.56, 0.09, 0.52), leather, [0, 0.48, 0.02], 0],
@@ -173,9 +175,10 @@
         var fb2 = Math.min(d1, fa2 + 3), fm2 = (fa2 + fb2) / 2 * D2R, wq = toW(Math.sin(fm2) * r, Math.cos(fm2) * r);
         self2.phys.addBoxObstacle(wq[0], wq[1], 2 * r * Math.sin((fb2 - fa2) / 2 * D2R) + 0.1, 0.6, fm2 + o.rot, o.y, o.y + h);
       }
+      m.userData.span = d1 - d0; return m;
     };
     var sideM = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.6, metalness: 0.05 });
-    H.sideWall.arcs.forEach(function (q) { arcWall(H.sideWall.r, H.sideWall.h, q[0], q[1], sideM, Math.round((q[1] - q[0]) / 6)); });
+    var sideMeshes = H.sideWall.arcs.map(function (q) { return arcWall(H.sideWall.r, H.sideWall.h, q[0], q[1], sideM, Math.round((q[1] - q[0]) / 6)); });
     // 側牆的深藍立柱（每 15°，金色頂蓋）
     var pil = [], capG = new THREE.BoxGeometry(1.0, 0.25, 1.0), pilG = new THREE.BoxGeometry(0.9, H.sideWall.h, 0.9);
     H.sideWall.arcs.forEach(function (q) { for (var d = q[0]; d <= q[1] + 0.01; d += 15.5) if (!(d > 54 && d < 126) && !(d > 234 && d < 306)) pil.push(d); });   // 左右主題牆區不放立柱
@@ -199,6 +202,8 @@
     var MM = { gold: goldM, navy: navyM, wood: sideM, woodTex: woodDark, low: low, N: N, seats: seats, add: add };
     hallStep2(this, G, o, toW, MM);
     hallStep3(this, G, o, toW, MM);
+    hallPolish(this, G, o, toW, MM, { led: ledM, rings: ringMs, glow: glowM, sideWalls: sideMeshes, lamps: MM.lamps, certSlots: MM.certSlots,
+      envMats: [floorM, topM, goldM, chrome, blueM, navyM, bodyM, tabM] });
     return G;
   };
 
@@ -433,6 +438,7 @@
     place.forEach(function (arr) { arr.forEach(function (d0) { var p = at(d0, wr - 0.5, 1.1); dm.position.copy(p); dm.rotation.set(0, d0 * D2, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); baseI.setMatrixAt(bi++, dm.matrix); }); });
     G.add(baseI);
     // 互動：點證書看內容；靠近展示牆按「查看證書」
+    M.certSlots = slots;
     var viewCert = function (i) { ctx.viewer && ctx.viewer({ n: ITEMS.length, i: i, draw: function (c2, k) { return drawCert(c2, 1000, 720, ITEMS[k]); } }); };
     var cpos = toW(Math.sin(270 * D2) * wr, Math.cos(270 * D2) * wr);
     clk.push({ mesh: faces, near: [cpos[0], cpos[1], 24], onClick: function (h) { viewCert(Math.floor(h.faceIndex / 2)); } });
@@ -592,6 +598,7 @@
     var lampDeg = [140, 165, 195, 220, 250, 110, 290, 70], lampG = new THREE.TorusGeometry(1.5, 0.11, 8, 48), diskG = new THREE.CircleGeometry(1.42, 40), rodG = new THREE.CylinderGeometry(0.025, 0.025, 1, 4);
     var lampM = new THREE.MeshStandardMaterial({ color: 0xd8b25e, metalness: 0.9, roughness: 0.25, emissive: 0xffc860, emissiveIntensity: 1.2 });
     var diskM = new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.55, toneMapped: false, side: THREE.DoubleSide, depthWrite: false });
+    M.lamps = lampDeg.map(function (deg, i) { return [deg, i < 5 ? 8.2 + (i % 2) * 0.7 : 9.2]; });
     var lI = new THREE.InstancedMesh(lampG, lampM, lampDeg.length), dI = new THREE.InstancedMesh(diskG, diskM, lampDeg.length), roI = new THREE.InstancedMesh(rodG, M.gold, lampDeg.length * 3);
     lampDeg.forEach(function (deg, i) {
       var y = i < 5 ? 8.2 + (i % 2) * 0.7 : 9.2, p = at(deg, 13.9, y);
@@ -600,5 +607,131 @@
     });
     lI.castShadow = false; G.add(lI); G.add(dI); G.add(roI);
     ctx.anims.push(function (t, dt) { fallT.offset.y = (fallT.offset.y - (dt || 0.016) * 0.9) % 1; flM.opacity = 0.7 + Math.sin(t * 2.6) * 0.2; capM.opacity = 0.8 + Math.sin(t * 2.2 + 1) * 0.12; lampM.emissiveIntensity = 1.1 + Math.sin(t * 1.2) * 0.15; });
+  }
+
+  // ═════════ 質感優化 A（燈光與光暈）＋E（細節） ═════════
+  // 漸層貼圖：radial＝圓環（環形扇區的平面 UV），vert＝上下漸層
+  function gradTex(THREE, kind, stops, N) {
+    N = N || 256; var c = document.createElement("canvas"); c.width = c.height = N; var g = c.getContext("2d"), gr;
+    if (kind === "vert") gr = g.createLinearGradient(0, 0, 0, N); else gr = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
+    stops.forEach(function (s) { gr.addColorStop(s[0], s[1]); }); g.fillStyle = gr; g.fillRect(0, 0, N, N);
+    var t = new THREE.CanvasTexture(c); return t;
+  }
+  function hallPolish(ctx, G, o, toW, M, S) {
+    var THREE = ctx.THREE, D2 = D2R, low = M.low, H = HALL, wr = H.sideWall.r, dm = new THREE.Object3D(), T = H.table;
+    var at = function (deg, r, y) { var a = deg * D2; return new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r); };
+    var gadd = function (m) { m.castShadow = m.receiveShadow = false; G.add(m); return m; };
+    var additive = function (map, col, op, extra) { return new THREE.MeshBasicMaterial(Object.assign({ color: col, alphaMap: map, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }, extra || {})); };
+    var shade = function (map, op) { return new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: map, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); };
+
+    // ── A1. 發光材質提亮（HDR）：燈帶、光帶、吊燈超過泛光門檻才會有光暈 ─────────
+    [S.led].concat(S.rings).forEach(function (m) { m.color.multiplyScalar(1.9); });
+    S.glow.color.multiplyScalar(1.6);
+
+    // ── A2. 接觸陰影（事先畫好的柔和陰影）：牆腳、會議桌、委員椅、主背牆、櫃子、植栽槽 ─────
+    var ringShadow = function (rIn, rOut, rPeak, a0, a1, op) {   // 地板上的環形陰影；a0..a1 是 φ 角度
+      var c = document.createElement("canvas"), N = 512; c.width = c.height = N; var g = c.getContext("2d");
+      var gr = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2), k = function (r) { return Math.max(0, Math.min(1, r / rOut)); };
+      gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(k(rIn), "rgba(255,255,255,0)"); gr.addColorStop(k(rPeak), "rgba(255,255,255,1)"); gr.addColorStop(1, rPeak >= rOut - 0.01 ? "rgba(255,255,255,1)" : "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, N, N); var t = new THREE.CanvasTexture(c);
+      var m = gadd(new THREE.Mesh(new THREE.RingGeometry(rIn, rOut, Math.max(48, Math.round((a1 - a0) / 1.5)), 1, (a0 - 90) * D2, (a1 - a0) * D2), shade(t, op)));
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.035; return m;
+    };
+    ringShadow(wr - 2.2, wr, wr, 0, 360, 0.55);                                  // 側牆牆腳
+    ringShadow(T.r0 - 0.9, T.r1 + 1.1, (T.r0 + T.r1) / 2, T.gap - 2, 360 - T.gap + 2, 0.5);   // 會議桌下
+    ringShadow(H.mainWall.r - 2.4, H.mainWall.r + 0.2, H.mainWall.r, H.mainWall.a0 - 3, H.mainWall.a1 + 3, 0.55);
+    var csT = gradTex(THREE, "radial", [[0, "rgba(255,255,255,1)"], [0.55, "rgba(255,255,255,.6)"], [1, "rgba(255,255,255,0)"]]);
+    var csI = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.1, 1.1), shade(csT, 0.45), M.seats.length);
+    M.seats.forEach(function (deg, i) { var p = at(deg, H.chairR, 0.04); dm.position.copy(p); dm.rotation.set(-Math.PI / 2, 0, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); csI.setMatrixAt(i, dm.matrix); });
+    gadd(csI);
+    // 牆面下緣的暗角（牆跟地板交界不再是一條硬線）
+    var aoV = gradTex(THREE, "vert", [[0, "rgba(255,255,255,0)"], [1, "rgba(255,255,255,1)"]]);
+    var aoWall = function (r, d0, d1, h, op) { var m = gadd(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, Math.max(16, Math.round((d1 - d0) / 1.5)), 1, true, d0 * D2, (d1 - d0) * D2), new THREE.MeshBasicMaterial({ color: 0, alphaMap: aoV, transparent: true, opacity: op, depthWrite: false, side: THREE.BackSide }))); m.position.y = h / 2 + 0.01; };
+    H.sideWall.arcs.forEach(function (q) { aoWall(wr - 0.06, q[0], q[1], 1.6, 0.5); });
+    aoWall(H.mainWall.r - 0.06, H.mainWall.a0, H.mainWall.a1, 2.2, 0.45);
+
+    // ── A3. 燈帶光暈：牆頂往下洗牆的暖光、牆腳往上的光、地板上的反光帶 ──────────
+    var washT = gradTex(THREE, "vert", [[0, "rgba(255,255,255,1)"], [0.25, "rgba(255,255,255,.45)"], [1, "rgba(255,255,255,0)"]]);
+    var upT = gradTex(THREE, "vert", [[0, "rgba(255,255,255,0)"], [0.7, "rgba(255,255,255,.35)"], [1, "rgba(255,255,255,1)"]]);
+    var band = function (r, d0, d1, y0, h, map, col, op) { var m = gadd(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, Math.max(16, Math.round((d1 - d0) / 1.5)), 1, true, d0 * D2, (d1 - d0) * D2), additive(map, col, op, { side: THREE.BackSide }))); m.position.y = y0 + h / 2; return m; };
+    H.sideWall.arcs.forEach(function (q) { band(wr - 0.08, q[0], q[1], H.sideWall.h - 2.2, 2.1, washT, 0xffc878, 0.32); band(wr - 0.08, q[0], q[1], 0.1, 0.9, upT, 0xffc878, 0.22); });
+    band(H.mainWall.r - 0.08, H.mainWall.a0, H.mainWall.a1, H.mainWall.h - 2.6, 2.5, washT, 0xffd59a, 0.26);
+    var floorGlowT = (function () { var c = document.createElement("canvas"), N = 512; c.width = c.height = N; var g = c.getContext("2d"), gr = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2), k = (wr - 1.4) / wr;
+      gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(k, "rgba(255,255,255,0)"); gr.addColorStop(0.985, "rgba(255,255,255,.9)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, N, N); return new THREE.CanvasTexture(c); })();
+    var fgm = gadd(new THREE.Mesh(new THREE.RingGeometry(wr - 1.4, wr, 160, 1), additive(floorGlowT, 0xffc878, 0.18))); fgm.rotation.x = -Math.PI / 2; fgm.position.y = 0.04;
+    // 光帶周圍的柔光（同心圓光帶外再加一圈寬的淡光）
+    var hT = gradTex(THREE, "vert", [[0, "rgba(255,255,255,0)"], [0.5, "rgba(255,255,255,1)"], [1, "rgba(255,255,255,0)"]]);
+    H.rings.forEach(function (q) {
+      var c = document.createElement("canvas"), N = 512; c.width = c.height = N; var g = c.getContext("2d"), R = q[0] + 0.7, gr = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2), k = function (r) { return r / R; };
+      gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(k(q[0] - 0.7), "rgba(255,255,255,0)"); gr.addColorStop(k(q[0]), "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, N, N);
+      var m = gadd(new THREE.Mesh(new THREE.RingGeometry(Math.max(0.1, q[0] - 0.7), R, Math.max(64, Math.round(q[0] * 8)), 1), additive(new THREE.CanvasTexture(c), q[2], 0.22))); m.rotation.x = -Math.PI / 2; m.position.y = 0.032;
+    });
+
+    // ── A4. 吊燈光錐、穹頂光柱、主背牆前的藍色光霧 ───────────────────────
+    var coneT = gradTex(THREE, "vert", [[0, "rgba(255,255,255,.9)"], [0.4, "rgba(255,255,255,.35)"], [1, "rgba(255,255,255,0)"]]);
+    var coneM = additive(coneT, 0xffc070, 0.05);
+    (S.lamps || []).forEach(function (q) { var hgt = q[1] - T.h, m = gadd(new THREE.Mesh(new THREE.CylinderGeometry(1.35, 2.6, hgt, 28, 1, true), coneM)); m.position.copy(at(q[0], 13.9, T.h + hgt / 2)); });
+    var shaft = gadd(new THREE.Mesh(new THREE.CylinderGeometry(16.2, 14.5, 9, 64, 1, true), additive(coneT, 0xbcd6ff, 0.07))); shaft.position.y = 14.4 - 4.5;
+    var fogT = gradTex(THREE, "radial", [[0, "rgba(255,255,255,1)"], [1, "rgba(255,255,255,0)"]]);
+    var fogM = new THREE.SpriteMaterial({ map: fogT, color: 0x4aa8ff, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    for (var f = 0; f < (low ? 4 : 8); f++) { var sp = new THREE.Sprite(fogM); sp.position.copy(at(158 + f * (44 / ((low ? 4 : 8) - 1)), H.mainWall.r - 1.5, 1.2)); sp.scale.set(7, 3.2, 1); G.add(sp); }
+
+    // ── E1. 牆面飾板：深色護牆板、金色腰線、上方鑲金框木板 ───────────────────
+    var panel = canvasTex(THREE, low ? 256 : 512, function (g, n) {
+      wood(g, n, 13, true);
+      g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, n * 0.7, n, n * 0.3);                    // 下方護牆板較深
+      g.fillStyle = "rgba(240,205,120,.95)"; g.fillRect(0, n * 0.695, n, n * 0.012); g.fillRect(0, n * 0.04, n, n * 0.008);   // 金色腰線、頂線
+      g.strokeStyle = "rgba(240,205,120,.85)"; g.lineWidth = n * 0.008; g.strokeRect(n * 0.1, n * 0.1, n * 0.8, n * 0.54);    // 上方鑲金框
+      g.strokeStyle = "rgba(0,0,0,.45)"; g.lineWidth = n * 0.012; g.strokeRect(n * 0.13, n * 0.13, n * 0.74, n * 0.48);
+      g.fillStyle = "rgba(255,220,160,.06)"; g.fillRect(n * 0.14, n * 0.14, n * 0.72, n * 0.46);
+      g.strokeStyle = "rgba(240,205,120,.6)"; g.lineWidth = n * 0.006; g.strokeRect(n * 0.12, n * 0.75, n * 0.76, n * 0.18);   // 護牆板框
+      g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(0, 0, n * 0.012, n); g.fillRect(n - n * 0.012, 0, n * 0.012, n);               // 板縫
+    }, true);
+    panel.wrapS = panel.wrapT = THREE.RepeatWrapping;
+    S.sideWalls.forEach(function (m) { var bays = Math.round(m.userData.span / 5.2); var t = panel.clone(); t.needsUpdate = true; t.repeat.set(bays, 1); m.material = m.material.clone(); m.material.map = t; m.material.roughness = 0.45; m.material.metalness = 0.08; });
+
+    // ── E2. 地坪：放射金線、菱形金飾 ─────────────────────────────────────
+    var lineM = new THREE.MeshBasicMaterial({ color: 0xe8c36a, transparent: true, opacity: 0.6, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    var spokes = []; for (var sd = 15; sd < 360; sd += 30) if (sd > 20 && sd < 340) spokes.push(sd);
+    var segs = [[9.6, 11.5], [11.7, 19.4], [19.6, 30.9], [31.1, 43.4]];
+    var sI = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.07, 1), lineM, spokes.length * segs.length), si = 0;
+    spokes.forEach(function (deg) { segs.forEach(function (sg) { var mid = (sg[0] + sg[1]) / 2, L = sg[1] - sg[0]; dm.position.copy(at(deg, mid, 0.031)); dm.rotation.set(-Math.PI / 2, deg * D2, 0, "YXZ"); dm.scale.set(1, L, 1); dm.updateMatrix(); sI.setMatrixAt(si++, dm.matrix); }); });
+    gadd(sI);
+    var dia = []; for (var dd = 5; dd < 360; dd += 10) if (dd > 12 && dd < 348) dia.push(dd);
+    var dI = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.55, 0.55), lineM, dia.length * 2), di = 0;
+    dia.forEach(function (deg) { [25.2, 37.2].forEach(function (rr) { dm.position.copy(at(deg, rr, 0.031)); dm.rotation.set(-Math.PI / 2, deg * D2, Math.PI / 4, "YXZ"); dm.scale.set(1, 1, 1); dm.updateMatrix(); dI.setMatrixAt(di++, dm.matrix); }); });
+    gadd(dI);
+
+    // ── E3. 會議桌桌面：名牌、資料夾、水杯 ─────────────────────────────────
+    var plateM = new THREE.MeshStandardMaterial({ color: 0x1b1b20, metalness: 0.5, roughness: 0.3 }), folderM = new THREE.MeshStandardMaterial({ color: 0xf4eee0, roughness: 0.7 });
+    var glassM = new THREE.MeshStandardMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.1 });
+    var n = M.seats.length, plI = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.09, 0.03), plateM, n), pgI = new THREE.InstancedMesh(new THREE.BoxGeometry(0.36, 0.015, 0.035), M.gold, n);
+    var foI = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.012, 0.23), folderM, n), glI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.03, 0.12, 10), glassM, n);
+    M.seats.forEach(function (deg, i) {
+      var a = deg * D2, rot = a + Math.PI;
+      dm.scale.set(1, 1, 1); dm.position.copy(at(deg, T.r0 + 0.2, T.h + 0.045)); dm.rotation.set(0, rot, 0); dm.updateMatrix(); plI.setMatrixAt(i, dm.matrix);
+      dm.position.y = T.h + 0.095; dm.updateMatrix(); pgI.setMatrixAt(i, dm.matrix);
+      dm.position.copy(at(deg + 1.3, T.r1 - 0.45, T.h + 0.008)); dm.rotation.set(0, rot + 0.15, 0); dm.updateMatrix(); foI.setMatrixAt(i, dm.matrix);
+      dm.position.copy(at(deg - 1.5, T.r1 - 0.55, T.h + 0.06)); dm.rotation.set(0, 0, 0); dm.updateMatrix(); glI.setMatrixAt(i, dm.matrix);
+    });
+    [plI, pgI, foI, glI].forEach(function (m) { G.add(m); });
+
+    // ── E4. 主背牆下的發光水晶座、證書畫燈、承諾牆光暈 ──────────────────────
+    var crysM = new THREE.MeshBasicMaterial({ color: 0x7fd6ff, toneMapped: false, transparent: true, opacity: 0.9 }); crysM.color.multiplyScalar(1.5);
+    var cr = rng(29), cl = []; for (var cc = 0; cc < (low ? 9 : 15); cc++) { var d0 = 160 + cc * (40 / ((low ? 9 : 15) - 1)); for (var k = 0; k < 3; k++) cl.push([d0 + (cr() - 0.5) * 1.2, H.mainWall.r - 0.7 - cr() * 0.5, 0.3 + cr() * 0.6, cr()]); }
+    var cI = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.22, 0), crysM, cl.length);
+    cl.forEach(function (q, i) { dm.position.copy(at(q[0], q[1], q[2] * 0.6)); dm.rotation.set((q[3] - 0.5) * 0.6, q[3] * 6, (q[3] - 0.5) * 0.5); dm.scale.set(q[2], q[2] * 2.6, q[2]); dm.updateMatrix(); cI.setMatrixAt(i, dm.matrix); });
+    gadd(cI);
+    var barI = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.07, 0.12), M.gold, S.certSlots.length), washM = additive(coneT, 0xffd9a0, 0.2), wI = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.3, 1.9), washM, S.certSlots.length);
+    S.certSlots.forEach(function (sl, i) { var rot = sl.deg * D2 + Math.PI; dm.scale.set(1, 1, 1);
+      dm.position.copy(at(sl.deg, wr - 0.35, sl.y + 0.98)); dm.rotation.set(0, rot, 0); dm.updateMatrix(); barI.setMatrixAt(i, dm.matrix);
+      dm.position.copy(at(sl.deg, wr - 0.22, sl.y + 0.1)); dm.updateMatrix(); wI.setMatrixAt(i, dm.matrix); });
+    G.add(barI); gadd(wI);
+    var haloT = gradTex(THREE, "radial", [[0, "rgba(255,255,255,.9)"], [0.6, "rgba(255,255,255,.35)"], [1, "rgba(255,255,255,0)"]]);
+    var ph = gadd(new THREE.Mesh(new THREE.PlaneGeometry(10, 12), additive(haloT, 0xffc070, 0.22))); ph.position.copy(at(90, wr - 0.95, 5)); ph.rotation.y = 90 * D2 + Math.PI;
+
+    // ── A5. 室內反射：第一次走進大廳時，從大廳中央拍一張環境貼圖給地板、桌面、金屬用（world.js） ──
+    (ctx.indoorEnvs || (ctx.indoorEnvs = [])).push({ pos: new THREE.Vector3().copy(G.position).add(new THREE.Vector3(0, 3, 0)), mats: S.envMats, low: low });
+    ctx.anims.push(function (t) { coneM.opacity = 0.045 + Math.sin(t * 1.2) * 0.012; fogM.opacity = 0.13 + Math.sin(t * 0.8) * 0.04; crysM.opacity = 0.8 + Math.sin(t * 2.4) * 0.15; });
   }
 })(window);

@@ -509,6 +509,20 @@
     if (todK < 1) { todK = Math.min(1, todK + dt / 1.6); var e = todK * todK * (3 - 2 * todK); todCur = mixT(todFrom, todTo, e); applyTod(todCur); if (todK >= 1) envDirty = true; }
     if (envDirty) updateEnv();
     c.update(clockT, dt, camera.position);
+    if (POST) {                                                               // 室內（世界樹裡）：泛光加強、門檻放低，燈帶與金飾才有光暈
+      var ins = !!c._inside, kb = 1 - Math.exp(-3 * dt), b = POST.bloom;
+      b.strength += ((ins ? Math.max(todCur.bloom, 0.85) : todCur.bloom) - b.strength) * kb;
+      b.threshold += ((ins ? 0.9 : todCur.thr) - b.threshold) * kb;
+      b.radius += ((ins ? 0.7 : FULL ? 0.55 : 0.45) - b.radius) * kb;
+    }
+    if (c._inside && c.indoorEnvs && pmrem) c.indoorEnvs.forEach(function (e) {   // 第一次走進室內：從室內中央拍環境貼圖，給地板、桌面、金屬反射
+      if (e.done) return; e.done = true;
+      var rt = new THREE.WebGLCubeRenderTarget(e.low ? 128 : 256, { format: THREE.RGBFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, encoding: THREE.sRGBEncoding });
+      var cc = new THREE.CubeCamera(0.3, 400, rt), pv = player.object.visible; cc.position.copy(e.pos); player.object.visible = false;
+      scene.add(cc); cc.update(renderer, scene); scene.remove(cc); player.object.visible = pv;
+      var env = pmrem.fromCubemap(rt.texture).texture; rt.dispose();
+      e.mats.forEach(function (m) { m.envMap = env; m.envMapIntensity = m.envMapIntensity == null ? 1 : Math.max(m.envMapIntensity, 0.9); m.needsUpdate = true; });
+    });
     if (c.grassAround) c.grassAround(C.pos.x, C.pos.z);                       // 大地圖：小草跟著玩家周圍重排
     FX.update(clockT, dt, { fx: FXSET, dusk: todCur.dusk, night: todCur.night, sunDir: SUN });
     effects(clockT);
@@ -556,7 +570,7 @@
   requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  window.__world = { sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
+  window.__world = { post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
     get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
     get shadowEvery() { return SHE; }, set shadowEvery(n) { setSHE(n); },
     toSpawn: toSpawn, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };
