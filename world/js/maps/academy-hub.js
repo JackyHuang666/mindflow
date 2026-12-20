@@ -125,17 +125,20 @@
       c.label(-39.2, 3.2 + 12.5, -26.2, "養生村・地學院", "覺察之門", "#c9ffb0");
       c.portal({ id: "gate", name: "養生村", sub: "覺察之門・地學院", x: life.door[0], z: life.door[1], r: 3.4 });
 
-      /* ---------- map_15 養生村・後山梯田藥圃（50 地圖總藍圖：中心 {−275, 22, −368}、半徑 42、L1；與養生村相鄰） ---------- */
-      // 島頂＝使用者提供的模型（中央岩峰＋草坡），島底＝浮島近景岩石；岩峰南面四層梯田（每層一種藥草）＋石階；一座拱橋從養生村西北緣過來
+      /* ---------- map_15 養生村・後山梯田藥圃（50 地圖總藍圖原訂：中心 {−275, 22, −368}、半徑 42、L1；與養生村相鄰） ---------- */
+      // 2026-12-20 面積加大為 5 倍（半徑 42 → 94）：沿藍圖原本的方向往外推，和養生村保持約 12.5 公尺的間距
+      // 島頂＝使用者提供的模型（中央岩峰＋草坡），島底＝浮島近景岩石；岩峰南面八層梯田（每層一種藥草）＋石階；一座拱橋從養生村西北緣過來
       if (c.terraceHill) {
-        var H15 = { x: -275, z: -200, y: 22, r: 42 };                                     // 公尺（引擎座標＝藍圖座標 z＋168）
-        var bh = c.terraceHill({ x: H15.x, z: H15.z, y: H15.y, r: H15.r, rot: 0, depth: 75, terr: { a0: 0.95, a1: 2.25, rIn: 13, rOut: 31, tiers: 4, stairA: PI * 0.5 } });
+        var R15 = 42 * Math.sqrt(5), K15 = R15 / 42, Lx = -35.5 * S, Lz = -26 * S, LR = 13.1 * S;            // 養生村中心與島緣半徑（公尺）
+        var d15 = Math.hypot(-275 - Lx, -200 - Lz), u15 = [(-275 - Lx) / d15, (-200 - Lz) / d15], D15 = LR + R15 + 12.5;
+        var H15 = { x: Lx + u15[0] * D15, z: Lz + u15[1] * D15, y: 22, r: R15 };          // 公尺（引擎座標）
+        var bh = c.terraceHill({ x: H15.x, z: H15.z, y: H15.y, r: H15.r, rot: 0, depth: 75 * K15, terr: { a0: 0.95, a1: 2.25, rIn: 13 * K15, rOut: 31 * K15, tiers: 8, stairA: PI * 0.5 } });
         if (bh) {
-          var aB = Math.atan2(-26 * S - H15.z, -35.5 * S - H15.x), L15 = [H15.x + Math.cos(aB) * 33, H15.z + Math.sin(aB) * 33], S15 = [-35.5 * S - Math.cos(aB) * 53, -26 * S - Math.sin(aB) * 53];
+          var aB = Math.atan2(Lz - H15.z, Lx - H15.x), L15 = [H15.x + Math.cos(aB) * (R15 - 9), H15.z + Math.sin(aB) * (R15 - 9)], S15 = [Lx - Math.cos(aB) * 53, Lz - Math.sin(aB) * 53];
           var yL = bh.ground(L15[0], L15[1]); if (yL == null) yL = H15.y;
           c.bridge({ pts: [[S15[0] / S, S15[1] / S, 3.2], [(S15[0] + L15[0]) / 2 / S, (S15[1] + L15[1]) / 2 / S, (3.2 * S + yL) / 2 / S + 0.25], [L15[0] / S, L15[1] / S, yL / S]], w: 2.6, lampEvery: 5, real: REAL });
-          c.label(H15.x / S, bh.tiers[3] / S + 6, (H15.z + 22) / S, "養生村・後山梯田藥圃", "藥草梯田", "#c9ffb0");
-          c.warp15 = [H15.x + Math.cos(aB) * 30, H15.z + Math.sin(aB) * 30, yL];        // GM 地圖傳送用：橋頭上島的地方
+          c.label(H15.x / S, bh.tiers[bh.tiers.length - 1] / S + 8, (H15.z + 22 * K15) / S, "養生村・後山梯田藥圃", "藥草梯田", "#c9ffb0");
+          c.warp15 = [H15.x + Math.cos(aB) * (R15 - 12), H15.z + Math.sin(aB) * (R15 - 12), yL, H15.x / S, (H15.z + (31 * K15 + 3.6)) / S];   // GM 地圖傳送：橋頭上島的地方；面向梯田石階的坡底
         }
       }
 
@@ -189,7 +192,7 @@
         ["map_10", "智慧村・靜心殿", WP - 0.6, WZ - WE - 0.1, mind.door[0] / S, mind.door[1] / S, WH],
         ["map_13", "養生橋", -20.6, -24.6, -35.5, -26, 2.8],
         ["map_14", "養生村・溫室殿", -25.6, -25, -39.2, -26.2, 3.2],
-        ["map_15", "養生村・後山梯田藥圃", c.warp15 ? c.warp15[0] / S : -52, c.warp15 ? c.warp15[1] / S : -37, -55, -33.2, c.warp15 ? c.warp15[2] / S : 4],
+        ["map_15", "養生村・後山梯田藥圃", c.warp15 ? c.warp15[0] / S : -52, c.warp15 ? c.warp15[1] / S : -37, c.warp15 ? c.warp15[3] : -55, c.warp15 ? c.warp15[4] : -33, c.warp15 ? c.warp15[2] / S : 4],
         ["map_17", "共創橋", 15, 3, 29.5, 4, 0.2],
         ["map_18", "共創村・紫穹宮", 20.5, 3.8, chess.door[0] / S, chess.door[1] / S, 0.4],
         ["map_21", "導師橋", 19.6, -21.5, 35, -20, 2.4],
