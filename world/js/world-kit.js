@@ -779,7 +779,13 @@
     if (NR) this.put(NR.g, NR.m, o.x, h - 0.35 * S, o.z, (seed % 7) * 0.9, R * sx * 1.02, depth + 0.8 * S, R * sz * 1.02, { cast: false });
     else this.put(under, o.dark ? "rockDark" : "rock", o.x, h - 1.15 * S, o.z, (seed % 7) * 0.4, R * sx, depth, R * sz, { cast: false });
     this.phys.solids.push({ x: o.x, z: o.z, rx: R * sx, rz: R * sz, top: h, bottom: h - 1.15 * S - depth });
-    (o.falls || []).forEach(function (f) { self.waterfall(o.x + Math.cos(f.a) * R * sx * 0.98, h - 0.15, o.z + Math.sin(f.a) * R * sz * 0.98, f.a, f.w, f.len || depth * 0.9); });
+    var hugO = null;
+    if (NR && (o.falls || []).length) {   // 瀑布沿著浮島模型的岩壁往下：用同樣的位置、角度、縮放擺一個探測用網格，水平打光線找岩面
+      var pm = new THREE.Mesh(NR.g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), rc = new THREE.Raycaster();
+      pm.matrixWorld.compose(new THREE.Vector3(o.x, h - 0.35 * S, o.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (seed % 7) * 0.9, 0, "YXZ")), new THREE.Vector3(R * sx * 1.02, depth + 0.8 * S, R * sz * 1.02));
+      hugO = function (a) { return { cx: o.x, cz: o.z, f: function (yw) { var far = R * Math.max(sx, sz) * 3; rc.set(new THREE.Vector3(o.x + Math.cos(a) * far, yw, o.z + Math.sin(a) * far), new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a))); rc.far = far; var hh = rc.intersectObject(pm, false)[0]; return hh ? far - hh.distance : null; } }; };
+    }
+    (o.falls || []).forEach(function (f) { self.waterfall(o.x + Math.cos(f.a) * R * sx * 0.98, h - 0.15, o.z + Math.sin(f.a) * R * sz * 0.98, f.a, f.w, f.len || depth * 0.9, hugO ? { hug: hugO(f.a) } : null); });
     if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || []); });
     if (reg && o.rail !== false) this.railJobs.push(function () { self.railCircle(reg, o.x, o.z, r + 0.1, h, o.lamps); });
     return reg;
@@ -1204,20 +1210,33 @@
   P.waterfall = function (x, y, z, ang, wd, len, opt) {
     var small = opt && opt.small;                                                   // 小瀑布（建築、水池）：不加雲霧與水霧粒子
     var THREE = this.THREE, self = this;
-    if (!this.fallMat) {
-      // 流動瀑布動態紋理：Canvas 每幀往下流（底圖用主畫面瀑布筆觸），沒有時改用捲動貼圖
-      var t = NS.FlowTexture ? NS.FlowTexture(THREE, this.art.fall) : (this.art.fall ? this.artTex("fall", 1, 1.5) : this.tex.fall()); if (!NS.FlowTexture && !this.art.fall) t.repeat.set(1, 2);
-      if (NS.FlowTexture) t.repeat.set(1, 1.5);
-      this.fallMat = new THREE.MeshBasicMaterial({ map: t, color: this.lin("#f4fcff"), transparent: true, opacity: this.art.fall ? 0.88 : 0.95, depthWrite: false, side: THREE.DoubleSide, fog: true });
-      this.anims.push(function (tt, dt) { var sp = self.waterSpeed == null ? 1 : self.waterSpeed; if (t.step) t.step(dt || 0.016, sp); else t.offset.y = (tt * sp * 0.9) % 1; });
+    if (!this.fallMat) this.fallMat = this.fallShaderMat();
+    // 形狀：一股或多股水流（寬的瀑布拆成 2～3 股），往下逐漸變寬；有 opt.hug 時沿著岩壁往下（不會穿進岩石、也不會離太遠）
+    var strands = [], rs = rng(((x * 7 + z * 13) | 0) + 5);
+    if (!small && wd > 7) { var nS = wd > 14 ? 3 : 2; for (var si = 0; si < nS; si++) { var w0 = wd / nS * (0.62 + rs() * 0.3); strands.push({ c: (-wd / 2 + wd / nS * (si + 0.5)) + (rs() - 0.5) * wd / nS * 0.25, w: w0, L: len * (0.82 + rs() * 0.18) }); } }
+    else strands.push({ c: 0, w: wd, L: len });
+    var hug = opt && opt.hug, N = small ? 6 : 24, W4 = Math.max(1, wd / 4), ca = Math.cos(ang), sa = Math.sin(ang);
+    var zOut = null;
+    if (hug) {   // 每一列的向外距離：貼著岩面（保留間隙），岩壁往內收時最多以 25° 斜度跟進，之後就直直落下
+      zOut = []; var clr = 0.6 + wd * 0.05, prev = 0.35, R0 = Math.hypot(x - hug.cx, z - hug.cz);
+      for (var r0 = 0; r0 <= N; r0++) { var yy = y - len * r0 / N, rr = hug.f(yy), dy = len / N;
+        var zz = rr == null ? prev : Math.max(rr + clr - R0, prev - 0.47 * dy); if (r0 === 0) zz = Math.max(zz, 0.35); zOut.push(zz); prev = zz; }
     }
-    var g = new THREE.PlaneGeometry(wd, len, 1, 6), p = g.attributes.position, uvA = g.attributes.uv, ku = Math.max(1, wd / 6), kv = Math.max(1, len / 24), W4 = Math.max(1, wd / 4);
-    for (var ui = 0; ui < uvA.count; ui++) uvA.setXY(ui, uvA.getX(ui) * ku, uvA.getY(ui) * kv);   // 大瀑布：水紋依尺寸重複，不會被拉粗
-    for (var i = 0; i < p.count; i++) { var k = (p.getY(i) + len / 2) / len; p.setZ(i, Math.pow(clamp(1 - k, 0, 1), 2.2) * 1.8 * W4); }   // 上緣往外拋出一點的弧線
-    g.translate(0, -len / 2, 0);
+    strands.forEach(function (st) {
+      var g = new THREE.PlaneGeometry(st.w, st.L, 1, N), p = g.attributes.position, uvA = g.attributes.uv, aF = new Float32Array(p.count * 2), ku = Math.max(1, st.w / 6), kv = Math.max(1, st.L / 24);
+      for (var i = 0; i < p.count; i++) {
+        var u = p.getX(i) / st.w + 0.5, k = 1 - (p.getY(i) / st.L + 0.5);                   // u：左→右，k：上 0 → 下 1
+        p.setX(i, (p.getX(i)) * (1 + 0.32 * k) + st.c);
+        p.setY(i, -k * st.L);
+        var zr = zOut ? zOut[Math.min(N, Math.round(k * N * st.L / len))] : Math.pow(k, 2.2) * 1.8 * W4;   // 沒有岩壁資料：原本往外拋的弧線
+        p.setZ(i, zr + Math.sin(u * 3.1 + k * 4) * 0.08 * W4);
+        uvA.setXY(i, u * ku, (1 - k + 0.42 * k * k) * kv); /* 越往下紋路越拉長（像在加速） */ aF[i * 2] = u; aF[i * 2 + 1] = k;
+      }
+      g.setAttribute("aF", new THREE.BufferAttribute(aF, 2)); g.computeVertexNormals();
+      var m = new THREE.Mesh(g, self.fallMat); m.position.set(x, y, z); m.rotation.y = Math.PI / 2 - ang; m.userData.live = true; m.renderOrder = 2; m.frustumCulled = true;
+      self.live.add(m);
+    });
     if (!small) (this.fallsList || (this.fallsList = [])).push({ x: x, y: y, z: z, ang: ang, wd: wd, len: len });
-    var m = new THREE.Mesh(g, this.fallMat); m.position.set(x, y, z); m.rotation.y = Math.PI / 2 - ang; m.userData.live = true; m.renderOrder = 2;
-    this.live.add(m);
     if (small) return;
     // 瀑布頂端的白色水花、底部的水霧雲團
     // 瀑布頂端的水花：柔和半透明的水霧（原本的實心雲團看起來像一坨坨黏土，已移除）
@@ -1226,6 +1245,39 @@
     if (this.art.cloudSprite) { var mm = this.mistSprMat || (this.mistSprMat = (function () { var t = new THREE.Texture(self.art.cloudSprite); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("cloudMist", "#ffffff", 0.9, t); })());
       for (var q = 0; q < (this.low ? 1 : 3); q++) { var ms = wd * (3.2 + q); var sp = new THREE.Sprite(mm); sp.position.set(x + Math.cos(ang) * (2 + q) * W4 + Math.sin(ang) * (q - 1) * wd * 0.5, y - len * 0.9 + q * 1.5 * W4, z + Math.sin(ang) * (2 + q) * W4 - Math.cos(ang) * (q - 1) * wd * 0.5); sp.scale.set(ms, ms * 0.55, 1); this.live.add(sp); } }
     else for (var q2 = 0; q2 < (this.low ? 2 : 5); q2++) { var ox = (q2 - 2) * wd * 0.35, sz = wd * (0.7 + q2 % 2 * 0.3); this.put(this.puff(q2 % 4), "cloud", x + Math.cos(ang) * (1.6 + q2 % 2) + Math.sin(ang) * ox, y - len * 0.93 + (q2 % 2) * 1.2, z + Math.sin(ang) * (1.6 + q2 % 2) - Math.cos(ang) * ox, q2, sz, sz * 0.6, sz, { cast: false }); }
+  };
+  /** 瀑布材質（顯示卡運算）：一張固定的水紋貼圖，兩層不同速度疊加、越往下越快越拉長、左右扭動；兩側邊緣柔化、上緣白色水花、下段散成水霧。
+   *  不再每幀重畫畫布上傳（手機省效能）。aF＝(橫向 0～1, 由上往下 0～1)。 */
+  P.fallShaderMat = function () {
+    var THREE = this.THREE, self = this, c = document.createElement("canvas"); c.width = 128; c.height = 512; var x = c.getContext("2d"), r = rng(55);
+    x.fillStyle = "rgba(210,236,255,0.35)"; x.fillRect(0, 0, 128, 512);
+    if (this.art.fall) { x.globalAlpha = 0.55; x.drawImage(this.art.fall, 0, 0, 128, 512); x.globalAlpha = 1; }
+    x.globalCompositeOperation = "lighter";
+    for (var i = 0; i < 70; i++) { var sx = r() * 128, w = 1 + r() * 4, L = 60 + r() * 260, sy = r() * 512, a = 0.18 + r() * 0.5;
+      for (var wrap = -1; wrap <= 1; wrap++) for (var wx = -1; wx <= 1; wx++) { var g2 = x.createLinearGradient(0, sy - L + wrap * 512, 0, sy + wrap * 512); g2.addColorStop(0, "rgba(255,255,255,0)"); g2.addColorStop(0.7, "rgba(255,255,255," + a + ")"); g2.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g2; x.fillRect(sx + wx * 128, sy - L + wrap * 512, w, L); } }
+    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.LinearEncoding;
+    var U = { uT: { value: 0 }, uTex: { value: t } }, m = new THREE.MeshBasicMaterial({ color: this.lin("#eef9ff"), transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide, fog: true });
+    m.onBeforeCompile = function (sh) {
+      sh.uniforms.uT = U.uT; sh.uniforms.uTex = U.uTex;
+      sh.vertexShader = "attribute vec2 aF;\nvarying vec2 vF;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvF = aF;");
+      sh.fragmentShader = "uniform float uT;\nuniform sampler2D uTex;\nvarying vec2 vF;\n" + sh.fragmentShader.replace("vec4 diffuseColor = vec4( diffuse, opacity );", [
+        "float k = vF.y, u = vF.x;",
+        "float wob = sin(k * 9.0 - uT * 2.1 + u * 5.0) * 0.018 + sin(k * 23.0 - uT * 3.7) * 0.006;",
+        "float A = texture2D(uTex, vec2(vUv.x + wob, vUv.y + uT)).r;",
+        "float B = texture2D(uTex, vec2(vUv.x * 0.5 + 0.37 - wob, vUv.y * 0.45 + uT * 0.48)).r;",
+        "float edge = smoothstep(0.0, 0.16 + 0.1 * B, u) * smoothstep(1.0, 0.84 - 0.1 * A, u);",   // 兩側柔化，邊緣不規則
+        "float top = smoothstep(0.0, 0.035, k), bot = 1.0 - smoothstep(0.58, 1.0, k);",            // 上緣淡入、下段散成水霧
+        "float body = 0.32 + 0.55 * A + 0.35 * B;",
+        "float foam = (1.0 - smoothstep(0.0, 0.14, k)) * (0.6 + 0.4 * A);",                        // 上緣白色水花
+        "float mist = smoothstep(0.45, 0.95, k);",
+        "vec3 col = mix(diffuse * vec3(0.80, 0.90, 1.0), vec3(1.0), clamp(0.35 * A + foam + mist * 0.55, 0.0, 1.0)) * (1.0 + foam * 0.45);",
+        "float al = clamp(body * edge * top * bot + foam * edge * 0.5, 0.0, 1.0) * mix(1.0, 0.55, mist);",
+        "vec4 diffuseColor = vec4( col, al * opacity );"].join("\n"));
+    };
+    m.defines = { USE_UV: "" };                                                  // 讓 three 宣告 uv／vUv（沒有貼圖時預設不宣告）
+    m.customProgramCacheKey = function () { return "mfFall2"; };
+    this.anims.push(function (tt, dt) { var sp = self.waterSpeed == null ? 1 : self.waterSpeed; U.uT.value += (dt || 0.016) * sp * 0.55; });
+    return m;
   };
   P.spriteMat = function (key, color, opacity, tex, additive) {
     var k = "spr" + key + color + opacity; if (this.mats[k]) return this.mats[k];
