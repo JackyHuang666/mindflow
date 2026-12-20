@@ -566,6 +566,7 @@
         self.warpGate({ x: a[0], z: a[1], y: wy, to: [b[0], wy, b[1]], yaw: out ? rot : rot + Math.PI, face: rot + (out ? 0 : Math.PI), msg: out ? "光門：前往樹冠頂層觀景台" : "光門：回到螺旋光梯" });
       });
     }
+    if (this.treeHall1F) this.treeHall1F({ x: x, z: z, y: y0, rot: rot, K: K });   // 1F 品質認證委員會室內裝潢（world-tree-hall.js）
     var dp = W(D.door[0] * K, D.door[1] * K);
     return { door: dp, lift: lift };
   };
