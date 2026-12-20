@@ -775,12 +775,31 @@
       }
       g.computeVertexNormals(); return g;
     });
-    this.put(under, o.dark ? "rockDark" : "rock", o.x, h - 1.15 * S, o.z, (seed % 7) * 0.4, R * sx, depth, R * sz, { cast: false });
+    var NR = tall > 1 && this.nearRock();                                         // 主要浮島（五村、智慧殿堂、世界樹…）：改用使用者提供的浮島近景模型當岩石底座
+    if (NR) this.put(NR.g, NR.m, o.x, h - 0.35 * S, o.z, (seed % 7) * 0.9, R * sx * 1.02, depth + 0.8 * S, R * sz * 1.02, { cast: false });
+    else this.put(under, o.dark ? "rockDark" : "rock", o.x, h - 1.15 * S, o.z, (seed % 7) * 0.4, R * sx, depth, R * sz, { cast: false });
     this.phys.solids.push({ x: o.x, z: o.z, rx: R * sx, rz: R * sz, top: h, bottom: h - 1.15 * S - depth });
     (o.falls || []).forEach(function (f) { self.waterfall(o.x + Math.cos(f.a) * R * sx * 0.98, h - 0.15, o.z + Math.sin(f.a) * R * sz * 0.98, f.a, f.w, f.len || depth * 0.9); });
     if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || []); });
     if (reg && o.rail !== false) this.railJobs.push(function () { self.railCircle(reg, o.x, o.z, r + 0.1, h, o.lamps); });
     return reg;
+  };
+  /** 浮島近景模型（models/near_island.glb，使用者提供）：整理成「原點＝島頂中央、島緣平均半徑 1、高度 1（往下）」的幾何，給 island() 縮放使用 */
+  P.nearRock = function () {
+    if (this._nearRock !== undefined) return this._nearRock;
+    var src = this.art && this.art.nearIsland, THREE = this.THREE, g = null, m = null; this._nearRock = null;
+    if (!src) return null;
+    src.updateMatrixWorld(true);
+    src.traverse(function (q) { if (q.isMesh && !g) { g = q.geometry.clone(); g.applyMatrix4(q.matrixWorld); m = q.material; } });
+    if (!g) return null;
+    g.computeBoundingBox(); var b = g.boundingBox, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, top = b.max.y, ht = b.max.y - b.min.y;
+    var p = g.attributes.position, sum = 0, n = 0;
+    for (var i = 0; i < p.count; i++) if (p.getY(i) > top - ht * 0.12) { sum += Math.hypot(p.getX(i) - cx, p.getZ(i) - cz); n++; }   // 島緣平均半徑
+    var rim = n ? sum / n : Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2;
+    g.translate(-cx, -top, -cz); g.scale(1 / rim, 1 / ht, 1 / rim); g.computeVertexNormals(); g.computeBoundingSphere();
+    if (m) { m = m.clone(); m.side = THREE.DoubleSide; m.roughness = 0.85; m.metalness = 0; }
+    this._nearRock = { g: g, m: m || this.mat("rock") };
+    return this._nearRock;
   };
   /** 方形平台（可以是坡道：h0 → h1 沿區域 +Z 方向） */
   P.terrace = function (o) {
