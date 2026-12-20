@@ -67,6 +67,18 @@
     }
     input.on("ui", syncActive); syncActive();
 
+    // 手機直式不提供移動、技能操作（2026-12-20）：統一用橫式；直式只顯示「請把手機橫放」
+    var rot = d.createElement("div"); rot.className = "mfs-portlock"; rot.innerHTML = "<b>📱↻</b>請把手機橫放<small>移動與技能施放只在橫式畫面操作</small>"; d.body.appendChild(rot);
+    function syncPort() {
+      var p = !active() && w.innerHeight > w.innerWidth;
+      if (p === html.classList.contains("mfs-port")) return;
+      html.classList.toggle("mfs-port", p);
+      if (input.joystick) { input.joystick.enabled = !p; if (p && input.joystick.value.active) input.joystick._end(true); }
+      if (p && sks && sks.cancel) try { sks.cancel(); } catch (e) {}
+    }
+    w.addEventListener("resize", syncPort); w.addEventListener("orientationchange", function () { setTimeout(syncPort, 250); });
+    input.on("ui", syncPort); syncPort();
+
     function mentorIdx() {
       var id = ""; if (!WORLD) try { id = w.localStorage.getItem("mf-lab-char") || ""; } catch (e) {}
       if (!id) { var m = /[?&]char=([a-z-]+)/.exec(w.location.search); id = m ? m[1] : ""; }

@@ -88,3 +88,12 @@ html.mfs-zen .hud-top, html.mfs-zen .whud, html.mfs-zen .wmap, html.mfs-zen .mfc
 .mfs-touchgame[data-layout="mobile"] .mfs-av span { font-size: 14px !important; }
 .mfs-touchgame[data-layout="mobile"] .mfs-en { width: 78px !important; height: 6px !important; }
 .mfs-touchgame[data-layout="mobile"] .mfs-en b { display: none; }
+
+/* ---------- 手機直式：不提供移動、技能操作（2026-12-20），統一用橫式 ---------- */
+.mfs-portlock { display: none; }
+html.mfs-port .mfc-joy, html.mfs-port .mfc-actions, html.mfs-port .mfc-book, html.mfs-port .mfs-skcancel { display: none !important; }
+html.mfs-port .mfs-portlock { display: flex; flex-direction: column; align-items: center; gap: 6px; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 60; padding: 16px 22px; border-radius: 14px; background: rgba(10, 18, 32, .72); border: 1px solid rgba(255, 255, 255, .25);
+  color: #fff; font-size: 16px; text-align: center; pointer-events: none; }
+html.mfs-port .mfs-portlock b { font-size: 30px; }
+html.mfs-port .mfs-portlock small { font-size: 12px; opacity: .75; }
