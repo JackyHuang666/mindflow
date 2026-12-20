@@ -98,12 +98,15 @@
       var WRd = 10.8, WRw = 2.0, WFa = PI * 0.5, WFw = 3.4;                          // 河道：離島中心 10.8、寬 2；瀑布在正南
       var WF = [{ a: WFa, w: WFw, vert: true }];
       var arc = function (a0, a1) { var pts = [], n = Math.max(3, Math.ceil(Math.abs(a1 - a0) / 0.18)); for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n, d = WRd + (i > 0 && i < n ? Math.sin(i * 1.3) * 0.35 : 0); pts.push([Math.cos(a) * d, Math.sin(a) * d]); } return pts; };
-      var wm = c.island({ x: WX, z: WZ, r: WR, rim: WRim, h: WH, pave: 6, depth: 16, seed: 11, lamps: 0, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6 * S) : undefined, falls: WF });
+      var wm = c.island({ x: WX, z: WZ, r: WR, rim: WRim, h: WH, noTop: REAL && !!c.realRiver, pave: 6, depth: 16, seed: 11, lamps: 0, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6 * S) : undefined, falls: WF });
       var WPx = -35.5 - WX, WPz = -26 + 11.5 + 1.6 - WZ + 1.1;                        // 水潭：在養生村南緣瀑布的正下方
-      c.pondStream({ x: WX, z: WZ, h: WH, ponds: [[WPx, WPz, 1.5, PI * 0.5]], rivers: [
-        { pts: [[WPx, WPz + 1.2], [WPx * 0.6, WPz + 2.4], [0, -WRd]], w0: WRw * 0.9, w1: WRw },   // 水潭 → 河道北端
-        { pts: arc(-PI * 0.5, WFa), w0: WRw, w1: WRw },                                  // 東支：北 → 東（橋下）→ 南
-        { pts: arc(-PI * 0.5, WFa - PI * 2), w0: WRw, w1: WRw },                          // 西支：北 → 西 → 南
+      // 寫實水最小示意（2026-12-20）：水潭、水潭到河道北端、東西兩支的前一段改成挖下去的寫實河道（real），其餘河段維持原樣；接縫處漸淺成小急流
+      var WA = 0.5, WS15 = c.pondStream({ x: WX, z: WZ, h: WH, ponds: [Object.assign([WPx, WPz, 1.9, PI * 0.5], { real: true, d: 1.3 })], rivers: [
+        { pts: [[WPx, WPz + 1.2], [WPx * 0.6, WPz + 2.4], [0, -WRd]], w0: WRw * 0.9, w1: WRw, real: true },   // 水潭 → 河道北端
+        { pts: arc(-PI * 0.5, -PI * 0.5 + WA), w0: WRw, w1: WRw, real: true, taper1: 0.3 },                     // 東支前段（寫實）
+        { pts: arc(-PI * 0.5, -PI * 0.5 - WA), w0: WRw, w1: WRw, real: true, taper1: 0.3 },                     // 西支前段（寫實）
+        { pts: arc(-PI * 0.5 + WA, WFa), w0: WRw, w1: WRw },                             // 東支：→ 東（橋下）→ 南
+        { pts: arc(-PI * 0.5 - WA, WFa - PI * 2), w0: WRw, w1: WRw },                     // 西支：→ 西 → 南
         { pts: [[0, WRd - 0.2], [0.15, WRd + 1.8], [0, WR + WRim - 0.15]], w0: WRw * 1.6, w1: WFw * 0.95 }   // 匯流後流到島緣
       ] });
       c.bridge({ pts: [[-10, 1.6, 0], [-16, 0.9, 0.55], [WB, WZ - WE, WH + 0.8], [WX + WRd - 0.3, WZ - WE - 0.05, WH + 0.55], [WP, WZ - WE - 0.1, WH]], w: 3.6, lampEvery: 6, real: REAL });   // 拱橋：中段拱起，往下跨過島緣與河道，接到主殿前的磁磚地面
@@ -111,13 +114,13 @@
       c.label(WX - 1.5, WH + 9.5, WZ + 0.5, "智慧村・水學院", "認知覺醒", "#9fe9ff");
       c.portal({ id: "mind", name: "智慧村", sub: "認知覺醒・水學院", x: mind.door[0], z: mind.door[1], r: 3.4 });
       // 智慧村周圍環境（寫實版）：大理石鋪面、寫實草皮與草葉、鏤空護欄與水晶燈、櫸木／柏樹、花叢
-      if (REAL) c.realVillage({ x: WX * S, z: WZ * S, r: WR * S, R: (WR + WRim) * S, h: WH * S, pave: 6 * S, reg: wm, kinds: ["zelkova", "cypress", "zelkova", "cypress"], trees: 7, seed: 111,
+      if (REAL) c.realVillage({ x: WX * S, z: WZ * S, r: WR * S, R: (WR + WRim) * S, h: WH * S, pave: 6 * S, reg: wm, carve: WS15, kinds: ["zelkova", "cypress", "zelkova", "cypress"], trees: 7, seed: 111,
         keep: [[WP * S, (WZ - WE - 0.1) * S, mind.door[0], mind.door[1]]] });
 
       /* ---------- 西北：養生村（地學院） ---------- */
       // 玻璃溫室圓頂殿（兩層白色拱廊）＋前方蓮花倒影池＋北側金頂涼亭＋南側玻璃長廊溫室；島緣多道瀑布
       var lf = c.island({ x: -35.5, z: -26, r: 11.5, h: 3.2, pave: 6.5, depth: 18, seed: 13, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6.5 * S) : undefined,
-        falls: [{ a: PI, w: 4, len: 24 }, { a: PI * 0.75, w: 3, len: 20 }, { a: PI * 1.3, w: 3.5, len: 22 }, { a: PI * 0.5, w: 2.6, len: 5.2, vert: true }, { a: PI * 1.5, w: 4, len: 26 }] });
+        falls: [{ a: PI, w: 4, len: 24 }, { a: PI * 0.75, w: 3, len: 20 }, { a: PI * 1.3, w: 3.5, len: 22 }, { a: PI * 0.5, w: 2.6, len: 5.2, vert: true, real: true, land: -1.2 - 0.09 }, { a: PI * 1.5, w: 4, len: 26 }] });
       c.bridge({ pts: [[-16, -24, 2.4], [-20.6, -24.6, 2.8], [-25.6, -25, 3.2]], w: 3.6, lampEvery: 5, real: REAL });
       c.pondStream({ x: -35.5, z: -26, h: 3.2, springs: [[2.4, 7.4]], rivers: [{ pts: [[2.4, 7.4], [1.2, 9.4], [0, 11.5 + 1.6 - 0.15]], w0: 1.2, w1: 2.4 }] });   // 南緣瀑布的水源：泉眼 → 小溪 → 島緣（落到下方智慧村的水潭）
       var life = c.wellnessHall({ x: -39.2, y: 3.2, z: -26.2, rot: PI / 2 });

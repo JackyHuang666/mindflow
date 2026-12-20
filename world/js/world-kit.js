@@ -750,13 +750,13 @@
   /** 浮島：可走半徑 r、地面高度 h；外觀包含草地、石板、岩石底座、瀑布 */
   P.island = function (o) {
     var S = this.S; o = Object.assign({}, o, { x: o.x * S, z: o.z * S, r: o.r * S, h: o.h * S, rim: (o.rim == null ? 1.6 : o.rim) * S, pave: (o.pave || 0) * S, depth: o.depth ? o.depth * S : 0,
-      falls: (o.falls || []).map(function (f) { return { a: f.a, w: (f.w || 3) * S, len: f.len ? f.len * S : 0, vert: !!f.vert }; }) });
+      falls: (o.falls || []).map(function (f) { return { a: f.a, w: (f.w || 3) * S, len: f.len ? f.len * S : 0, vert: !!f.vert, real: !!f.real, land: f.land != null ? f.land * S : null }; }) });
     var THREE = this.THREE, r = o.r, h = o.h, R = r + o.rim, sx = o.sx || 1, sz = o.sz || 1, self = this;
     var reg = o.walk === false ? null : this.phys.addCircle(o.x, o.z, r, h, o.tag);
     if (o.grass === true || (o.walk !== false && o.grass !== false)) (this.grassAreas || (this.grassAreas = [])).push({ x: o.x, z: o.z, R: R - 0.25, sx: o.sx, sz: o.sz, h: h - (o.grassDrop || 0.04), top: h, pave: o.pave || 0 });
     // 草地頂面
     var top = this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; });
-    this.put(top, "grass", o.x, h - (o.grassDrop || 0.04), o.z, 0, R * sx, 1, R * sz, { cast: false });
+    if (o.noTop !== true) this.put(top, "grass", o.x, h - (o.grassDrop || 0.04), o.z, 0, R * sx, 1, R * sz, { cast: false });   // noTop：島頂另外畫（例如挖了寫實河道的草地）
     if (o.pave) this.put(top, o.paveMat || "pave", o.x, h + 0.01, o.z, o.paveRot || 0, o.pave, 1, o.pave, { cast: false });
     // 側邊土層＋岩石底座（越往下越窄、邊緣不規則）
     var tall = o.walk === false && !o.grass ? 1 : 1.45;                             // 主要浮島：高聳的懸崖
@@ -792,7 +792,7 @@
       pm.matrixWorld.compose(new THREE.Vector3(o.x, h - 0.35 * S, o.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (seed % 7) * 0.9, 0, "YXZ")), new THREE.Vector3(R * sx * 1.02, depth + 0.8 * S, R * sz * 1.02));
       hugO = function (a) { return { cx: o.x, cz: o.z, f: function (yw) { var far = R * Math.max(sx, sz) * 3; rc.set(new THREE.Vector3(o.x + Math.cos(a) * far, yw, o.z + Math.sin(a) * far), new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a))); rc.far = far; var hh = rc.intersectObject(pm, false)[0]; return hh ? far - hh.distance : null; } }; };
     }
-    (o.falls || []).forEach(function (f) { var hv = hugO ? { hug: hugO(f.a), vert: !!f.vert } : null; self.waterfall(o.x + Math.cos(f.a) * R * sx * (f.vert ? (R - 0.15 * S) / R : 0.98), f.vert ? h + 0.03 : h - 0.15, o.z + Math.sin(f.a) * R * sz * (f.vert ? (R - 0.15 * S) / R : 0.98), f.a, f.w, f.len || depth * 0.9, hv); });
+    (o.falls || []).forEach(function (f) { var hv = hugO ? { hug: hugO(f.a), vert: !!f.vert, real: !!f.real, land: f.land } : null; self.waterfall(o.x + Math.cos(f.a) * R * sx * (f.vert ? (R - 0.15 * S) / R : 0.98), f.vert ? h + 0.03 : h - 0.15, o.z + Math.sin(f.a) * R * sz * (f.vert ? (R - 0.15 * S) / R : 0.98), f.a, f.w, f.len || depth * 0.9, hv); });
     if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || [], !!NR); });
     if (reg && o.rail !== false) this.railJobs.push(function () { self.railCircle(reg, o.x, o.z, r + 0.1, h, o.lamps); });
     return reg;
@@ -1336,7 +1336,8 @@
 
   P.waterfall = function (x, y, z, ang, wd, len, opt) {
     var small = opt && opt.small;                                                   // 小瀑布（建築、水池）：不加雲霧與水霧粒子
-    var THREE = this.THREE, self = this;
+    var THREE = this.THREE, self = this, real = opt && opt.real && this.realFallLayers, land = opt && opt.land != null ? opt.land : null;
+    if (land != null) len = y - land + 0.15;                                        // 落到地面的瀑布：剛好打進水面
     if (!this.fallMat) this.fallMat = this.fallShaderMat();
     // 形狀：一股或多股水流（寬的瀑布拆成 2～3 股），往下逐漸變寬；有 opt.hug 時沿著岩壁往下（不會穿進岩石、也不會離太遠）
     var strands = [], rs = rng(((x * 7 + z * 13) | 0) + 5);
@@ -1354,7 +1355,11 @@
       for (var r0 = 0; r0 <= N; r0++) { var yy = y - len * r0 / N, rr = hug.f(yy), dy = len / N;
         var zz = rr == null ? prev : Math.max(rr + clr - R0, prev - 0.47 * dy); if (r0 === 0) zz = Math.max(zz, 0.35); zOut.push(zz); prev = zz; }
     }
-    strands.forEach(function (st) {
+    if (real) {   // 寫實瀑布（world-water.js）：多層水幕；落到地面時加落水處的水花水霧，不放雲海用的霧片
+      this.realFallLayers(x, y, z, ang, wd, len, zOut, N, land, hug);
+      (this.fallsList || (this.fallsList = [])).push({ x: x, y: y, z: z, ang: ang, wd: wd, len: len });
+      if (land != null) return;
+    } else strands.forEach(function (st) {
       var g = new THREE.PlaneGeometry(st.w, st.L, 1, N), p = g.attributes.position, uvA = g.attributes.uv, aF = new Float32Array(p.count * 2), ku = Math.max(1, st.w / 6), kv = Math.max(1, st.L / 24);
       for (var i = 0; i < p.count; i++) {
         var u = p.getX(i) / st.w + 0.5, k = 1 - (p.getY(i) / st.L + 0.5);                   // u：左→右，k：上 0 → 下 1
@@ -1398,7 +1403,28 @@
       var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       var m = new THREE.Mesh(g, wM.flow); m.position.y = h + 0.07; m.renderOrder = 1; self.live.add(m);
     };
+    /* 寫實水（world-water.js）：real 的池塘與河段先收集成河道形狀 → 草地往下挖（realVillage 用 carve 畫草地）→ 寫實水面＋岸邊石頭 */
+    var carve = [], realOK = !!this.realRiver, field = null, dfn = null, WD = 0.9;
+    (o.ponds || []).forEach(function (pd) { if (pd.real && realOK) carve.push({ pond: [cx + pd[0] * S, cz + pd[1] * S, pd[2] * S], d: (pd.d || 1.2) }); });
+    (o.rivers || []).forEach(function (rv) { if (rv.real && realOK) carve.push({ pts: rv.pts.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; }), w: Math.max(rv.w0, rv.w1 || rv.w0) * S, d: rv.d || WD, taper0: rv.taper0, taper1: rv.taper1 }); });
+    if (carve.length) { field = this.carveField(carve); dfn = this.carveDepthFn(field); }
+    var bankStones = function (x0, z0) { if (self.low) return; for (var q9 = 0; q9 < 2; q9++) { var ps = (0.35 + rr() * 0.7) * G, ox = (rr() - 0.5) * 2, oz = (rr() - 0.5) * 2, D = dfn(x0 + ox, z0 + oz); self.put(stones, rockM, x0 + ox, h + D.y + ps * 0.12, z0 + oz, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3); } };
+    var WS = -0.45;                                                                // 寫實水面：比草地低 0.45 公尺
+    (o.ponds || []).forEach(function (pd) { if (!(pd.real && realOK)) return;
+      var px = cx + pd[0] * S, pz = cz + pd[1] * S, pr = pd[2] * S; self.realPond(px, pz, pr, h + WS);
+      self.phys.addCircleObstacle(px, pz, pr + 1.0, h - 0.5, h + 1.2);
+      for (var e9 = 0; e9 < 16; e9++) { var a9 = e9 / 16 * Math.PI * 2 + rr() * 0.2; if (pd[3] != null && Math.abs(((a9 - pd[3] + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < 0.45) continue; bankStones(px + Math.cos(a9) * (pr + 0.6), pz + Math.sin(a9) * (pr + 0.6)); }
+    });
+    (o.rivers || []).forEach(function (rv) { if (!(rv.real && realOK)) return;
+      var pts = rv.pts.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; }), t0 = rv.taper0 || 0, t1 = rv.taper1 || 0;
+      var kAt = function (t) { var k = 1; if (t0 && t < t0) k = t / t0; if (t1 && t > 1 - t1) k = Math.min(k, (1 - t) / t1); return k * k * (3 - 2 * k); };
+      var Pp = self.realRiver(pts, rv.w0 * S, (rv.w1 || rv.w0) * S, function (t) { var k = kAt(t); return h + WS * k + 0.07 * (1 - k); }, function (t) { var k = kAt(t); return (1 - k) * 0.9 + 0.08; });
+      for (var j9 = 0; j9 < Pp.length; j9 += 2) { var a0 = Pp[Math.max(0, j9 - 1)], b0 = Pp[Math.min(Pp.length - 1, j9 + 1)], dx = b0.x - a0.x, dz = b0.z - a0.z, l = Math.hypot(dx, dz) || 1, t9 = j9 / (Pp.length - 1), wj = ((rv.w0 + ((rv.w1 || rv.w0) - rv.w0) * t9) * S) / 2;
+        self.phys.addCircleObstacle(Pp[j9].x, Pp[j9].z, wj + 1.0 * kAt(t9) + 0.2, h - 0.5, h + 1.2);
+        if (j9 % 4 === 0) [-1, 1].forEach(function (sd) { bankStones(Pp[j9].x + dz / l * (wj + 0.9) * sd, Pp[j9].z - dx / l * (wj + 0.9) * sd); }); }
+    });
     (o.ponds || []).forEach(function (pd) {   // 池塘（接上方瀑布的水潭）：不規則的圓＋深色池緣＋水霧＋池邊石頭
+      if (pd.real && realOK) return;
       var px = cx + pd[0] * S, pz = cz + pd[1] * S, pr = pd[2] * S, NP = 36, f1 = rr() * 6, f2 = rr() * 6, rad = function (a) { return pr * (1 + 0.1 * Math.sin(a * 3 + f1) + 0.06 * Math.sin(a * 5 + f2)); };
       var pp = [0, 0, 0], pi = [], puv = [0, 0];
       for (var i = 0; i <= NP; i++) { var a = i / NP * Math.PI * 2, rd = rad(a); pp.push(Math.cos(a) * rd, 0, Math.sin(a) * rd); puv.push(Math.cos(a) * rd / 8, Math.sin(a) * rd / 8); if (i < NP) pi.push(0, i + 2, i + 1); }
@@ -1410,12 +1436,13 @@
       if (!self.low) for (var e = 0; e < 18; e++) { var ea = e / 18 * Math.PI * 2 + rr() * 0.12, es = (0.5 + rr() * 0.9) * G, er = rad(ea) * 1.06 + es * 0.3; if (pd[3] && Math.abs(((ea - pd[3] + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < 0.5) continue;
         self.put(stones, rockM, px + Math.cos(ea) * er, h + es * 0.2, pz + Math.sin(ea) * er, rr() * 6, es, es * 0.5, es, { cast: false }, rr() * 3, rr() * 3); }
     });
-    (o.rivers || []).forEach(function (rv) { ribbon(rv.pts.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; }), rv.w0 * S, (rv.w1 || rv.w0) * S); });
+    (o.rivers || []).forEach(function (rv) { if (rv.real && realOK) return; ribbon(rv.pts.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; }), rv.w0 * S, (rv.w1 || rv.w0) * S); });
     (o.springs || []).forEach(function (q) {   // 泉眼：一圈岩石＋水氣光點
       var sx0 = cx + q[0] * S, sz0 = cz + q[1] * S;
       for (var q2 = 0; q2 < 7; q2++) { var qa = q2 / 7 * Math.PI * 2, qs = (0.6 + rr() * 0.7) * (S > 1 ? 1.8 : 1); self.put(stones, rockM, sx0 + Math.cos(qa) * 0.55 * S, h + qs * 0.3, sz0 + Math.sin(qa) * 0.55 * S, rr() * 6, qs, qs * 0.8, qs, { cast: false }, rr() * 3, rr() * 3); }
       self.glowSprite(sx0, h + 1.2, sz0, 3 * (S > 1 ? 2 : 1), "#dff6ff", 0.35);
     });
+    return { carve: carve, field: field };
   };
   /** 河道的水面材質：順流捲動的水紋（pond：慢慢飄動的水光，保留給之後的池塘） */
   P.streamMat = function () {
@@ -1785,6 +1812,7 @@
 
   /** 每幀動畫 */
   P.update = function (t, dt, camPos) {
+    if (camPos) this._camPos = camPos;                            // 水聲等依鏡頭位置調整
     for (var i = 0; i < this.anims.length; i++) this.anims[i](t, dt);
     var inside = false;                                          // 鏡頭在室內（例如世界樹裡）：外面的地名牌全部隱藏（地名牌不會被牆擋住）
     if (camPos && this.indoors) for (var q = 0; q < this.indoors.length; q++) { var z0 = this.indoors[q]; if (camPos.y > z0.y0 && camPos.y < z0.y1 && Math.hypot(camPos.x - z0.x, camPos.z - z0.z) < z0.r) { inside = true; break; } }

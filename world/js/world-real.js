@@ -639,7 +639,8 @@
     if (o.reg) o.reg.realRim = true;   // 島緣灌叢改寫實（cliffGreen）
     var LR = Math.max(1, Math.round(o.R / 2.5)), lawn = this.mats["realLawn" + LR] || (this.mats["realLawn" + LR] = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, LR, LR); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, LR, LR); return m; })());
     var disc = this.geo("disc96", function () { var g = new THREE.CircleGeometry(1, 96); g.rotateX(-Math.PI / 2); return g; });
-    this.put(disc, lawn, X, h - 0.02, Z, 0, o.R, 1, o.R, { cast: false });
+    var carveD = o.carve && o.carve.field && this.carvedLawn ? this.carvedLawn(X, Z, o.R, h, o.carve.field, lawn) : null;   // 挖了寫實河道的草地（world-water.js）
+    if (!carveD) this.put(disc, lawn, X, h - 0.02, Z, 0, o.R, 1, o.R, { cast: false });
     function segD(px, pz, k) { var ax = k[0], az = k[1], bx = k[2] - ax, bz = k[3] - az, L2 = bx * bx + bz * bz, t = L2 ? Math.max(0, Math.min(1, ((px - ax) * bx + (pz - az) * bz) / L2)) : 0; return Math.hypot(px - ax - bx * t, pz - az - bz * t); }
     function clear(px, pz, need) {
       for (var i = 0; i < (o.keep || []).length; i++) if (segD(px, pz, o.keep[i]) < need + 3) return false;
@@ -679,7 +680,7 @@
         self.realBush(clumps, h, Math.round(clumps.length * 90 * Q), r);
         [[0xff6fae, 5, 0.05, 30], [0xffffff, 14, 0.055, 26], [0xd987ff, 5, 0.045, 16]].forEach(function (F) { self.realFlowers(clumps, h, Math.round(clumps.length * F[3] * Q), F[0], F[1], F[2], r, true); });
       }
-      if (o.pave < o.r - 1) self.realBlades(X, Z, o.r - 0.4, h, function (x, z) { if (Math.hypot(x - X, z - Z) < o.pave + 0.3) return 0; for (var i = 0; i < (o.keep || []).length; i++) if (segD(x, z, o.keep[i]) < (o.pathW || 6) / 2 + 0.2) return 0; return 0.5; }, 22000);
+      if (o.pave < o.r - 1) self.realBlades(X, Z, o.r - 0.4, h, function (x, z) { if (Math.hypot(x - X, z - Z) < o.pave + 0.3) return 0; if (carveD && carveD(x, z).e < 2.6) return 0; for (var i = 0; i < (o.keep || []).length; i++) if (segD(x, z, o.keep[i]) < (o.pathW || 6) / 2 + 0.2) return 0; return 0.5; }, 22000);
     });
   };
 
