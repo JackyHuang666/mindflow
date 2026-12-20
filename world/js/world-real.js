@@ -38,6 +38,31 @@
 
   /* ---------------- 程式貼圖：大理石板（金色細裂紋）、白大理石、金色鑲嵌圓紋、櫻花 ---------------- */
   function canvasTex(THREE, N, draw, srgb) { var c = document.createElement("canvas"); c.width = c.height = N; draw(c.getContext("2d"), N); var t = new THREE.CanvasTexture(c); if (srgb) t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+  /** 戶外鋪路磁磚（使用者提供的 ambientCG Travertine001）：一張貼圖＝3 m 見方，磁磚 1.5 × 0.75 m、交錯鋪；每塊磚取石材不同的位置（部分翻轉），紋路不會整片重複。
+   *  nor＝true 畫法線貼圖（每塊磚貼石材的法線，磚縫畫成往下凹的溝）。 */
+  function travertine(THREE, img, N, seed, nor) {
+    var r = rng(seed);
+    return canvasTex(THREE, N, function (g) {
+      g.fillStyle = nor ? "rgb(128,128,255)" : "#cbbfa8"; g.fillRect(0, 0, N, N);
+      var rows = 4, cols = 2, w0 = N / cols, h0 = N / rows, sw = img.width, sh = img.height;
+      for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
+        var off = y % 2 ? w0 / 2 : 0, sy = r() * (sh * 0.5), flip = r() < 0.5, sx = r() * sw * 0.15;
+        [0, -N].forEach(function (wrap) {
+          var X = x * w0 + off + (off ? wrap : 0); if (!off && wrap) return;
+          g.save(); g.beginPath(); g.rect(X, y * h0, w0, h0); g.clip();
+          if (flip && !nor) { g.translate(X + w0, y * h0 + h0); g.scale(-1, -1); g.drawImage(img, sx, sy, sw * 0.85, sh * 0.5, 0, 0, w0, h0); }
+          else g.drawImage(img, sx, sy, sw * 0.85, sh * 0.5, X, y * h0, w0, h0);
+          g.restore();
+          if (!nor) { g.fillStyle = "rgba(" + (r() < 0.5 ? "255,250,240," : "60,50,40,") + (r() * 0.07) + ")"; g.fillRect(X, y * h0, w0, h0); }   // 每塊磚深淺略有不同
+        });
+      }
+      // 磚縫
+      var gw = Math.max(2, 4 * N / 1024);
+      var line = function (x0, y0, x1, y1) { if (nor) { g.lineWidth = gw * 1.6; g.strokeStyle = "rgb(128,128,235)"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+        g.lineWidth = gw; g.strokeStyle = nor ? "rgb(128,128,200)" : "rgba(92,80,66,0.85)"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+      for (y = 0; y <= rows; y++) { line(0, y * h0, N, y * h0); if (y < rows) for (x = 0; x <= cols; x++) { var xx = (x * w0 + (y % 2 ? w0 / 2 : 0)) % N; line(xx, y * h0, xx, (y + 1) * h0); if (xx === 0) line(N, y * h0, N, (y + 1) * h0); } }
+    }, !nor);
+  }
   function marble(THREE, slab, N, seed) {
     var r = rng(seed);
     return canvasTex(THREE, N, function (g) {
@@ -97,7 +122,9 @@
     if (this._real) return this._real;
     var THREE = this.THREE, self = this, M = {}, hi = this.q === "high" || this.q === "ultra";
     var N = this.low || this.phone ? 512 : 1024;
-    M.slab = new THREE.MeshStandardMaterial({ map: marble(THREE, true, N, 11), normalMap: this.realTex("stone_tiles_nor_1k.jpg", 0, 3, 3), normalScale: new THREE.Vector2(0.15, 0.15), roughness: 0.3, envMapIntensity: 0.55, color: 0xf2e2cc });
+    var TV = this.art && this.art.travertine, TVN = this.art && this.art.travertineN;
+    if (TV) M.slab = new THREE.MeshStandardMaterial({ map: travertine(THREE, TV, N, 11, false), normalMap: TVN ? travertine(THREE, TVN, N, 11, true) : null, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.42, envMapIntensity: 0.5, color: 0xffffff });   // 戶外鋪路磁磚：石灰華（使用者提供）
+    else M.slab = new THREE.MeshStandardMaterial({ map: marble(THREE, true, N, 11), normalMap: this.realTex("stone_tiles_nor_1k.jpg", 0, 3, 3), normalScale: new THREE.Vector2(0.15, 0.15), roughness: 0.3, envMapIntensity: 0.55, color: 0xf2e2cc });
     M.white = new THREE.MeshStandardMaterial({ map: marble(THREE, false, N / 2, 23), color: 0xffffff, roughness: 0.28, envMapIntensity: 0.6 });
     M.white.onBeforeCompile = function (sh) { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb=mix(vec3(0.96,0.94,0.91),diffuseColor.rgb,0.5);"); };
     M.gold = this.mat("gold");
