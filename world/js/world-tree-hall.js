@@ -149,6 +149,10 @@
     for (var k = -Math.round(H.chairSpan / H.chairStep); k <= Math.round(H.chairSpan / H.chairStep); k++) seats.push(180 + k * H.chairStep);
     var leather = new THREE.MeshStandardMaterial({ color: 0x141519, roughness: 0.6, metalness: 0.05, envMapIntensity: 0.15 });
     var chrome = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.25, metalness: 0.9 });
+    if (this.realTex) {   // 椅子坐墊與椅背：使用者提供的材質球（ambientCG Leather023，CC0）
+      leather.map = this.realTex("leather023_diff_1k.jpg", 1, 1, 1); leather.normalMap = this.realTex("leather023_nor_1k.jpg", 0, 1, 1); leather.normalScale = new THREE.Vector2(0.8, 0.8);
+      leather.roughnessMap = this.realTex("leather023_rough_1k.jpg", 0, 1, 1); leather.roughness = 0.9; leather.color = new THREE.Color(0xffffff); leather.envMapIntensity = 0.35;
+    }
     var parts = [
       [new THREE.BoxGeometry(0.56, 0.09, 0.52), leather, [0, 0.48, 0.02], 0],
       [new THREE.BoxGeometry(0.54, 0.66, 0.08), leather, [0, 0.86, -0.25], -0.12],

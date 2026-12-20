@@ -7,6 +7,12 @@
 
 ## 2026-12-20
 
+### 3D 學院：世界樹 1F 委員椅坐墊、椅背改用使用者提供的材質球（Leather023）
+- **修改內容**：31 張委員椅（含主任委員席）的坐墊與椅背改用 ambientCG Leather023（CC0）的顏色、法線、粗糙度貼圖（棕色皮革紋理），扶手與椅腳的鍍鉻金屬不變。貼圖存成 `world/tex/cc0/leather023_*_1k.jpg`，來源記在 `CREDITS.md`。
+- **影響功能**：只有世界樹 1F 委員椅外觀。
+- **修改檔案**：`world/js/world-tree-hall.js`、`world/tex/cc0/leather023_diff_1k.jpg`、`leather023_nor_1k.jpg`、`leather023_rough_1k.jpg`、`world/tex/cc0/CREDITS.md`、`world/index.html`（`?v=` 更新）。
+- **測試結果**：含泛光截圖確認坐墊、椅背的皮革紋理與顏色；無 JS 錯誤。
+
 ### 3D 學院：世界樹 1F 中央圓桌改用使用者提供的材質球（Wood052）
 - **修改內容**：C 形會議桌桌面與桌身改用 ambientCG Wood052（CC0）的顏色、法線、粗糙度貼圖；木紋沿著圓桌弧線走（UV＝弧長），桌身顏色較深。貼圖存成 `world/tex/cc0/wood052_*_1k.jpg`，來源記在 `CREDITS.md`。
 - **影響功能**：只有世界樹 1F 會議桌外觀。
