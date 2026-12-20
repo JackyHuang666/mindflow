@@ -96,8 +96,11 @@
       var WX = -36, WZ = 0.5, WH = -1.2, WR = 14, WRim = 2.6, WE = 0.8, WB = WX + Math.sqrt(WR * WR - WE * WE) - 0.1, WP = WX + 5.9;   // WB：橋跨過島緣的位置；WP：橋接到磁磚地面的位置
       c.layoutMoves = (c.layoutMoves || []).concat([{ x0: -29.5 * S, z0: 6 * S, r: 13.1 * S, dx: -5.5 * S, dy: -1.6 * S, dz: 0 }, { x0: -35 * S, z0: 6 * S, r: 13.1 * S, dx: (WX + 35) * S, dy: 0, dz: (WZ - 6) * S }]);   // 佈置模式擺在舊島上的物件跟著島移動（兩次調整依序套用）
       // 2026-12-20 依參考圖：河面加寬（東支 16 公尺、西支 13 公尺），東西兩支各自流到島緣，形成兩道垂直落下的瀑布（東南緣、西南緣）
-      var WRd = 10.8, WRw = 2.0, WRe = 3.2, WRwst = 2.6, WFe = PI * 0.22, WFwst = PI * 0.64, WFw = 3.6, WFw2 = 3.0;
+      // 2026-12-20 依使用者標記：西支（北 → 西繞主殿 → 南，寬約 21 公尺）在南緣偏東流出；東支（北 → 東、經過拱橋下 → 東南，寬約 18 公尺）在東南緣流出；兩道瀑布都在南緣、中間隔一段陸地
+      var WRd = 10.8, WRw = 2.0, WRe = 3.6, WRwst = 4.2, WFe = PI * 0.25, WFwst = PI * 0.42, WFw = 4.0, WFw2 = 4.4;
       var WF = [{ a: WFe, w: WFw, vert: true, real: true }, { a: WFwst, w: WFw2, vert: true, real: true }];
+      var pol = function (a, r) { return [Math.cos(a) * r, Math.sin(a) * r]; };
+      var arcR = function (a0, a1, r0, r1) { var pts = [], n = Math.max(3, Math.ceil(Math.abs(a1 - a0) / 0.16)); for (var i = 0; i <= n; i++) { var t = i / n, a = a0 + (a1 - a0) * t, rr = r0 + (r1 - r0) * t + (i > 0 && i < n ? Math.sin(i * 1.3) * 0.3 : 0); pts.push(pol(a, rr)); } return pts; };
       var arc = function (a0, a1) { var pts = [], n = Math.max(3, Math.ceil(Math.abs(a1 - a0) / 0.18)); for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n, d = WRd + (i > 0 && i < n ? Math.sin(i * 1.3) * 0.35 : 0); pts.push([Math.cos(a) * d, Math.sin(a) * d]); } return pts; };
       var wm = c.island({ x: WX, z: WZ, r: WR, rim: WRim, h: WH, noTop: REAL && !!c.realRiver, pave: 6, depth: 16, seed: 11, lamps: 0, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6 * S) : undefined, falls: WF });
       var WPx = -35.5 - WX, WPz = -26 + 11.5 + 1.6 - WZ + 1.1;                        // 水潭：在養生村南緣瀑布的正下方
@@ -105,11 +108,11 @@
       var WA = 0.5, WS15 = c.pondStream({ x: WX, z: WZ, h: WH, ponds: [Object.assign([WPx, WPz, 1.9, PI * 0.5], { real: true, d: 1.3 })], rivers: [
         { pts: [[WPx, WPz + 1.2], [WPx * 0.6, WPz + 2.4], [0, -WRd]], w0: WRe * 0.85, w1: WRe, real: true },   // 水潭 → 河道北端
         { pts: arc(-PI * 0.5, -PI * 0.5 + WA), w0: WRe, w1: WRe, real: true, taper1: 0.3 },                     // 東支前段（寫實）
-        { pts: arc(-PI * 0.5, -PI * 0.5 - WA), w0: WRwst, w1: WRwst, real: true, taper1: 0.3 },                 // 西支前段（寫實）
-        { pts: arc(-PI * 0.5 + WA, WFe), w0: WRe, w1: WRe },                              // 東支：→ 東（拱橋下）→ 東南
-        { pts: arc(-PI * 0.5 - WA, WFwst - PI * 2), w0: WRwst, w1: WRwst },               // 西支：→ 西 → 西南
-        { pts: [[Math.cos(WFe) * (WRd - 0.3), Math.sin(WFe) * (WRd - 0.3)], [Math.cos(WFe) * (WRd + 2), Math.sin(WFe) * (WRd + 2)], [Math.cos(WFe) * (WR + WRim - 0.15), Math.sin(WFe) * (WR + WRim - 0.15)]], w0: WRe, w1: WFw * 0.95 },          // 東支流到東南緣（瀑布）
-        { pts: [[Math.cos(WFwst) * (WRd - 0.3), Math.sin(WFwst) * (WRd - 0.3)], [Math.cos(WFwst) * (WRd + 2), Math.sin(WFwst) * (WRd + 2)], [Math.cos(WFwst) * (WR + WRim - 0.15), Math.sin(WFwst) * (WR + WRim - 0.15)]], w0: WRwst, w1: WFw2 * 0.95 }   // 西支流到西南緣（瀑布）
+        { pts: arcR(-PI * 0.5, -PI * 0.5 - WA, WRd, WRd + 0.3), w0: WRe, w1: WRwst, real: true, taper1: 0.3 },     // 西支前段（寫實）
+        { pts: arcR(-PI * 0.5 + WA, PI * 0.12, WRd, 11.0), w0: WRe, w1: WRe },          // 東支：→ 東（拱橋下）
+        { pts: [pol(PI * 0.12, 11.0), pol(PI * 0.19, 12.8), pol(WFe, WR + WRim - 0.15)], w0: WRe, w1: WFw * 0.95 },   // 東支 → 東南緣（瀑布）
+        { pts: arcR(-PI * 0.5 - WA, -PI * 1.45, WRd + 0.3, 11.4), w0: WRwst, w1: WRwst },   // 西支：→ 西（繞主殿）→ 南
+        { pts: [pol(-PI * 1.45, 11.4), pol(PI * 0.48, 12.8), pol(WFwst, WR + WRim - 0.15)], w0: WRwst, w1: WFw2 * 0.95 }   // 西支 → 南緣偏東（瀑布）
       ] });
       c.bridge({ pts: [[-10, 1.6, 0], [-16, 0.9, 0.55], [WB, WZ - WE, WH + 0.8], [WX + WRd - 0.3, WZ - WE - 0.05, WH + 0.55], [WP, WZ - WE - 0.1, WH]], w: 3.6, lampEvery: 6, real: REAL });   // 拱橋：中段拱起，往下跨過島緣與河道，接到主殿前的磁磚地面
       var mind = c.mindHall({ x: WX - 1.5, y: WH, z: WZ + 0.5, rot: PI / 2 });
