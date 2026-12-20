@@ -991,7 +991,7 @@
           var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.sqrt(dx * dx + dz * dz) || 1;
           return [p[0] - dz / l * (wd / 2 + 0.05) * sd, p[1] + dx / l * (wd / 2 + 0.05) * sd, p[2]];
         });
-        if (o.real && self.realRail) self.realRail(side.map(function (p) { return [p[0], p[1]]; }), reg, side[0][2], 16); else self.railLine(side, reg, false, o.lampEvery || 7);
+        if (o.real && self.realRail) self.realRail(side, reg, side[0][2], 16);   /* 每個點帶自己的高度：護欄順著拱橋起伏（原本整條用橋頭高度，拱橋時護欄懸空） */ else self.railLine(side, reg, false, o.lampEvery || 7);
       });
     });
     return reg;
