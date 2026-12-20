@@ -32,6 +32,12 @@
   /* ---------- 原有植栽：建地圖時記下每一株（位置當 id），GM 刪除過的直接不建 ---------- */
   var SAVED = null; try { SAVED = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
   var REMOVED = new Set((SAVED && SAVED.removed) || []), NATIVE = [], CAPT = { on: false };
+  /** 地圖調整時島的位移（地圖檔的 c.layoutMoves）：back＝由新位置推回舊位置；否則舊位置 → 新位置（找不到回傳 null） */
+  function moved(c, x, z, back) {
+    var L = (c && c.layoutMoves) || [];
+    for (var i = 0; i < L.length; i++) { var m = L[i], ox = back ? x - m.dx : x, oz = back ? z - m.dz : z; if (Math.hypot(ox - m.x0, oz - m.z0) < m.r) return back ? [ox, oz] : [x + m.dx, z + m.dz, m.dy]; }
+    return null;
+  }
   function nid(kind, x, z) { return kind + "@" + (+x).toFixed(1) + "," + (+z).toFixed(1); }
   (function hook() {
     var NS = w.MFWorld; if (!NS || !NS.Ctx) return; var P = NS.Ctx.prototype;
@@ -41,6 +47,7 @@
         if (CAPT.on || this._nativeDepth) return f.apply(this, arguments);
         var o = info.apply(null, arguments); if (!o) return f.apply(this, arguments);
         o.id = nid(o.kind, o.x, o.z);
+        var mv = moved(this, o.x, o.z, true); if (mv && REMOVED.has(nid(o.kind, mv[0], mv[1]))) REMOVED.add(o.id);   // 島移動過：舊位置刪除過的植栽，新位置也不建
         if (REMOVED.has(o.id)) return { x: o.x, z: o.z };
         NATIVE.push(o); this._nativeDepth = 1;
         try { return f.apply(this, arguments); } finally { this._nativeDepth = 0; }
@@ -138,13 +145,16 @@
 
     /* ---------- 存檔（這台裝置） ---------- */
     function save() {
-      try { localStorage.setItem(KEY, JSON.stringify({ v: 1, map: MAP_ID, at: new Date().toISOString(), removed: Array.from(REMOVED), items: items.map(function (it) { var d = it.d; return { a: d.a, x: +d.x.toFixed(2), y: +d.y.toFixed(2), z: +d.z.toFixed(2), r: Math.round(d.r), s: +d.s.toFixed(2) }; }) })); dirty = false; toast("已儲存 " + items.length + " 個物件（這台裝置）"); if (reloadNeed) { reloadNeed = false; toast("已儲存，重新載入讓刪除的植栽消失…"); setTimeout(function () { location.reload(); }, 900); } }
+      try { localStorage.setItem(KEY, JSON.stringify({ v: 1, mv: (c.layoutMoves || []).length, map: MAP_ID, at: new Date().toISOString(), removed: Array.from(REMOVED), items: items.map(function (it) { var d = it.d; return { a: d.a, x: +d.x.toFixed(2), y: +d.y.toFixed(2), z: +d.z.toFixed(2), r: Math.round(d.r), s: +d.s.toFixed(2) }; }) })); dirty = false; toast("已儲存 " + items.length + " 個物件（這台裝置）"); if (reloadNeed) { reloadNeed = false; toast("已儲存，重新載入讓刪除的植栽消失…"); setTimeout(function () { location.reload(); }, 900); } }
       catch (e) { toast("儲存失敗：" + e.message); }
       ui();
     }
     function load() {
       var raw = SAVED;
-      if (raw && raw.items) raw.items.forEach(function (d) { if (BY_ID[d.a]) ready(d.a).then(function () { place({ a: d.a, x: d.x, y: d.y, z: d.z, r: d.r || 0, s: d.s || 1 }); ui(); }, function (e) { console.warn("[layout] 素材載入失敗", d.a, e); }); });
+      var MV = raw && raw.mv ? raw.mv : 0, nMv = ((c.layoutMoves || []).length);   // mv：存檔時已套用過幾筆島位移（舊存檔＝0）
+      if (raw && raw.items) raw.items.forEach(function (d) { if (!BY_ID[d.a]) return; var x = d.x, y = d.y, z = d.z;
+        if (MV < nMv) { c.layoutMoves.slice(MV).forEach(function (m) { if (Math.hypot(x - m.x0, z - m.z0) < m.r) { x += m.dx; y += m.dy; z += m.dz; } }); dirty = true; }
+        ready(d.a).then(function () { place({ a: d.a, x: x, y: y, z: z, r: d.r || 0, s: d.s || 1 }); ui(); }, function (e) { console.warn("[layout] 素材載入失敗", d.a, e); }); });
     }
     var dirty = false, reloadNeed = false, nsel = null, marks = [];
 

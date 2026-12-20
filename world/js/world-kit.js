@@ -750,7 +750,7 @@
   /** 浮島：可走半徑 r、地面高度 h；外觀包含草地、石板、岩石底座、瀑布 */
   P.island = function (o) {
     var S = this.S; o = Object.assign({}, o, { x: o.x * S, z: o.z * S, r: o.r * S, h: o.h * S, rim: (o.rim == null ? 1.6 : o.rim) * S, pave: (o.pave || 0) * S, depth: o.depth ? o.depth * S : 0,
-      falls: (o.falls || []).map(function (f) { return { a: f.a, w: (f.w || 3) * S, len: f.len ? f.len * S : 0 }; }) });
+      falls: (o.falls || []).map(function (f) { return { a: f.a, w: (f.w || 3) * S, len: f.len ? f.len * S : 0, vert: !!f.vert }; }) });
     var THREE = this.THREE, r = o.r, h = o.h, R = r + o.rim, sx = o.sx || 1, sz = o.sz || 1, self = this;
     var reg = o.walk === false ? null : this.phys.addCircle(o.x, o.z, r, h, o.tag);
     if (o.grass === true || (o.walk !== false && o.grass !== false)) (this.grassAreas || (this.grassAreas = [])).push({ x: o.x, z: o.z, R: R - 0.25, sx: o.sx, sz: o.sz, h: h - (o.grassDrop || 0.04), top: h, pave: o.pave || 0 });
@@ -762,7 +762,7 @@
     var tall = o.walk === false && !o.grass ? 1 : 1.45;                             // 主要浮島：高聳的懸崖
     var NR = tall > 1 && this.nearRock();                                         // 主要浮島（五村、智慧殿堂、世界樹…）：改用使用者提供的浮島近景模型當岩石底座
     var bSeed = o.seed || ((o.x * 31 + o.z * 17) | 0);
-    if (NR) this.nearRim(o.x, o.z, h, R, sx, sz, bSeed);                          // 不規則土層＋草唇（與岩石自然銜接）
+    if (NR) this.nearRim(o.x, o.z, h, R, sx, sz, bSeed, (o.falls || []).filter(function (f) { return f.vert; }));                          // 不規則土層＋草唇（與岩石自然銜接）
     else this.put(this.geo("band", function () { return new THREE.CylinderGeometry(1, 0.96, 1, 40, 1, true); }), "earth", o.x, h - 0.6 * S, o.z, 0, R * sx, 1.15 * S, R * sz, { cast: false });
     var depth = (o.depth || R * 1.4) * tall, seed = o.seed || ((o.x * 31 + o.z * 17) | 0);
     var key = "cliff" + seed;
@@ -792,7 +792,7 @@
       pm.matrixWorld.compose(new THREE.Vector3(o.x, h - 0.35 * S, o.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (seed % 7) * 0.9, 0, "YXZ")), new THREE.Vector3(R * sx * 1.02, depth + 0.8 * S, R * sz * 1.02));
       hugO = function (a) { return { cx: o.x, cz: o.z, f: function (yw) { var far = R * Math.max(sx, sz) * 3; rc.set(new THREE.Vector3(o.x + Math.cos(a) * far, yw, o.z + Math.sin(a) * far), new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a))); rc.far = far; var hh = rc.intersectObject(pm, false)[0]; return hh ? far - hh.distance : null; } }; };
     }
-    (o.falls || []).forEach(function (f) { self.waterfall(o.x + Math.cos(f.a) * R * sx * 0.98, h - 0.15, o.z + Math.sin(f.a) * R * sz * 0.98, f.a, f.w, f.len || depth * 0.9, hugO ? { hug: hugO(f.a) } : null); });
+    (o.falls || []).forEach(function (f) { var hv = hugO ? { hug: hugO(f.a), vert: !!f.vert } : null; self.waterfall(o.x + Math.cos(f.a) * R * sx * (f.vert ? (R - 0.15 * S) / R : 0.98), f.vert ? h + 0.03 : h - 0.15, o.z + Math.sin(f.a) * R * sz * (f.vert ? (R - 0.15 * S) / R : 0.98), f.a, f.w, f.len || depth * 0.9, hv); });
     if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || [], !!NR); });
     if (reg && o.rail !== false) this.railJobs.push(function () { self.railCircle(reg, o.x, o.z, r + 0.1, h, o.lamps); });
     return reg;
@@ -845,7 +845,9 @@
   /** 主要浮島的島緣（配合浮島近景模型）：
    *  土層＝低多邊形、平面著色，下緣高低起伏、一條條往下伸進岩石凹處（越往下越往內縮，自然沒入岩石）；
    *  草唇＝草皮邊緣往外凸一點再往下垂，蓋住草皮與土層的交界。 */
-  P.nearRim = function (x, z, h, R, sx, sz, seed) {
+  P.nearRim = function (x, z, h, R, sx, sz, seed, vf) {
+    vf = vf || [];
+    var notch = function (a) { for (var q = 0; q < vf.length; q++) { var d = Math.abs(((a - vf[q].a + Math.PI * 3) % (Math.PI * 2)) - Math.PI), hw = vf[q].w / 2 / R + 0.03; if (d < hw) return 1; if (d < hw + 0.05) return (hw + 0.05 - d) / 0.05; } return 0; };   // 溪流出口：草唇留缺口
     var THREE = this.THREE, S = this.S, self = this;
     var band = this.geo("nrBand" + seed, function () {
       var r = rng(seed * 3 + 1), NS2 = 56, rows = 4, pos = [], idx = [], ph = r() * 6.28, ph2 = r() * 6.28;
@@ -866,11 +868,11 @@
     });
     var mE = this.triRock({ moss: 1 }) || this.mats.nrEarth || (this.mats.nrEarth = new THREE.MeshStandardMaterial({ color: this.lin("#8a6a45"), roughness: 1, flatShading: true, side: THREE.DoubleSide }));   // 土層＝苔蘚岩
     this.put(band, mE, x, h, z, 0, R * sx, S, R * sz, { cast: false });
-    var lip = this.geo("nrLip" + seed, function () {
+    var lip = this.geo("nrLip" + seed + "_" + vf.map(function (f) { return f.a.toFixed(2); }).join(","), function () {
       var r = rng(seed * 7 + 5), NS2 = 72, pos = [], idx = [], prof = [[0.975, -0.03], [1.018, -0.12], [1.022, -0.34], [1.012, -0.62]];
       for (var i = 0; i <= NS2; i++) {
-        var a = i / NS2 * Math.PI * 2, drop = 0.75 + r() * 0.9;                    // 草往下垂的長度不一
-        for (var k = 0; k < prof.length; k++) { var P0 = prof[k], yy = k === prof.length - 1 ? -0.3 - drop * 0.55 : P0[1]; pos.push(Math.cos(a) * P0[0], yy, Math.sin(a) * P0[0]); }
+        var a = i / NS2 * Math.PI * 2, drop = 0.75 + r() * 0.9, nt = notch(a);       // 草往下垂的長度不一；溪流出口處收進去
+        for (var k = 0; k < prof.length; k++) { var P0 = prof[k], yy = k === prof.length - 1 ? -0.3 - drop * 0.55 : P0[1], rr0 = P0[0] - (P0[0] - 0.96) * nt; yy = yy * (1 - nt) - 0.2 * nt * (k > 0 ? 1 : 0.2); pos.push(Math.cos(a) * rr0, yy, Math.sin(a) * rr0); }
       }
       var nr = prof.length;
       for (i = 0; i < NS2; i++) for (var k2 = 0; k2 < nr - 1; k2++) { var A = i * nr + k2, B = A + nr; idx.push(A, B, A + 1, B, B + 1, A + 1); }
@@ -1341,7 +1343,12 @@
     else strands.push({ c: 0, w: wd, L: len });
     var hug = opt && opt.hug, N = small ? 6 : 24, W4 = Math.max(1, wd / 4), ca = Math.cos(ang), sa = Math.sin(ang);
     var zOut = null;
-    if (hug) {   // 每一列的向外距離：貼著岩面（保留間隙），岩壁往內收時最多以 25° 斜度跟進，之後就直直落下
+    if (hug && opt.vert) {   /* 垂直落下：水流出島緣先往外拋（水平距離∝√落差），之後受地心引力直直落下；離岩面保持間隙，避開下方外凸的岩石 */
+      zOut = []; var clrV = 0.8 + wd * 0.04, R0v = Math.hypot(x - hug.cx, z - hug.cz), need = [], zMax = 0.6;
+      for (var v0 = 0; v0 <= N; v0++) { var rv = hug.f(y - len * v0 / N), nd = rv == null ? 0 : rv + clrV - R0v; need.push(nd); zMax = Math.max(zMax, nd); }
+      var kc = 0.1, run = 0;
+      for (v0 = 0; v0 <= N; v0++) { var kk = v0 / N, zv = Math.max(zMax * Math.min(1, Math.sqrt(kk / kc)), need[v0]); run = Math.max(run, zv); zOut.push(run); }
+    } else if (hug) {   // 每一列的向外距離：貼著岩面（保留間隙），岩壁往內收時最多以 25° 斜度跟進，之後就直直落下
       zOut = []; var clr = 0.6 + wd * 0.05, prev = 0.35, R0 = Math.hypot(x - hug.cx, z - hug.cz);
       for (var r0 = 0; r0 <= N; r0++) { var yy = y - len * r0 / N, rr = hug.f(yy), dy = len / N;
         var zz = rr == null ? prev : Math.max(rr + clr - R0, prev - 0.47 * dy); if (r0 === 0) zz = Math.max(zz, 0.35); zOut.push(zz); prev = zz; }
@@ -1372,6 +1379,70 @@
   };
   /** 瀑布材質（顯示卡運算）：一張固定的水紋貼圖，兩層不同速度疊加、越往下越快越拉長、左右扭動；兩側邊緣柔化、上緣白色水花、下段散成水霧。
    *  不再每幀重畫畫布上傳（手機省效能）。aF＝(橫向 0～1, 由上往下 0～1)。 */
+  /** 島上的水源：泉眼 → 溪流 → 池塘 → 溢流口 → 島緣瀑布（垂直落下的瀑布由 island() 的 falls:{vert:true} 產生，角度要對上 outlets）。
+   *  o：{ x, z（島中心）, h, r（可走半徑）, pond:{ a, d, r }, inlet:[[x,z],…]（泉眼往池塘的折點，島中心相對座標）, outlets:[{ a, w }] }，單位＝配置單位（× S）。
+   *  水面略高於草皮；池塘與溪流登記成障礙（樹、草叢會避開，玩家不會走進水裡）。 */
+  P.pondStream = function (o) {
+    var S = this.S, THREE = this.THREE, self = this, cx = o.x * S, cz = o.z * S, h = o.h * S, r = o.r * S, rr = rng(((o.x * 11 + o.z * 5) | 0) + 9);
+    var pa = o.pond.a, px = cx + Math.cos(pa) * o.pond.d * S, pz = cz + Math.sin(pa) * o.pond.d * S, pr = o.pond.r * S;
+    var wM = this.streamMat();
+    var stones = this.geo("pebble", function () { return new THREE.IcosahedronGeometry(1, 0); }), rockM = this.triRock({}) || "rockDark";
+    // 池塘：不規則的圓（水面＋深色池底邊）
+    var NP = 40, ph1 = rr() * 6, ph2 = rr() * 6, rad = function (a) { return pr * (1 + 0.1 * Math.sin(a * 3 + ph1) + 0.06 * Math.sin(a * 5 + ph2)); };
+    var pp = [0, 0, 0], pi = [];
+    for (var i = 0; i <= NP; i++) { var a = i / NP * Math.PI * 2, rd = rad(a); pp.push(Math.cos(a) * rd, 0, Math.sin(a) * rd); if (i < NP) pi.push(0, i + 2, i + 1); }
+    var pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pp, 3)); pg.setIndex(pi);
+    var puv = []; for (i = 0; i < pp.length / 3; i++) puv.push(pp[i * 3] / 8, pp[i * 3 + 2] / 8); pg.setAttribute("uv", new THREE.Float32BufferAttribute(puv, 2)); pg.computeVertexNormals();
+    var pm = new THREE.Mesh(pg, wM.pond); pm.position.set(px, h + 0.05, pz); pm.renderOrder = 1; this.live.add(pm);
+    var edge = new THREE.Mesh(pg, this.mats.pondBed || (this.mats.pondBed = new THREE.MeshStandardMaterial({ color: this.lin("#2d3a33"), roughness: 1 })));
+    edge.position.set(px, h + 0.035, pz); edge.scale.set(1.08, 1, 1.08); this.live.add(edge);
+    this.phys.addCircleObstacle(px, pz, pr * 0.92, h - 0.5, h + 1.2);
+    // 溪流：寬度沿路變化的水帶，紋路順著流向捲動
+    var ribbon = function (pts, w0, w1) {
+      var curve = new THREE.CatmullRomCurve3(pts.map(function (q) { return new THREE.Vector3(q[0], 0, q[1]); }), false, "centripetal"), L = curve.getLength(), n = Math.max(8, Math.ceil(L / 2)), P = curve.getSpacedPoints(n), pos = [], uv = [], idx = [];
+      for (var j = 0; j <= n; j++) { var t = j / n, a0 = P[Math.max(0, j - 1)], b0 = P[Math.min(n, j + 1)], dx = b0.x - a0.x, dz = b0.z - a0.z, l = Math.hypot(dx, dz) || 1, wj = (w0 + (w1 - w0) * t) * (1 + 0.08 * Math.sin(j * 1.7)) / 2;
+        pos.push(P[j].x - dz / l * wj, 0, P[j].z + dx / l * wj, P[j].x + dz / l * wj, 0, P[j].z - dx / l * wj); uv.push(0, t * L / 6, 1, t * L / 6);
+        if (j < n) idx.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2);
+        if (j % 2 === 0) self.phys.addCircleObstacle(P[j].x, P[j].z, wj * 0.9, h - 0.5, h + 1.2);
+        if (!self.low && j % 3 === 1) [-1, 1].forEach(function (sd) { var ps = (0.35 + rr() * 0.6) * (S > 1 ? 1.6 : 1); self.put(stones, rockM, P[j].x - dz / l * (wj + ps * 0.5) * sd, h + ps * 0.15, P[j].z + dx / l * (wj + ps * 0.5) * sd, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3); });
+      }
+      var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      var m = new THREE.Mesh(g, wM.flow); m.position.y = h + 0.07; m.renderOrder = 1; self.live.add(m);
+    };
+    // 泉眼 → 池塘
+    if (o.inlet && o.inlet.length) {
+      var ip = o.inlet.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; }); ip.push([px + (ip[ip.length - 1][0] - px) * 0.1, pz + (ip[ip.length - 1][1] - pz) * 0.1]);
+      ribbon(ip, 0.9 * S, 1.3 * S);
+      var sx0 = ip[0][0], sz0 = ip[0][1];   // 泉眼：一圈岩石＋水氣光點
+      for (var q2 = 0; q2 < 7; q2++) { var qa = q2 / 7 * Math.PI * 2, qs = (0.6 + rr() * 0.7) * (S > 1 ? 1.8 : 1); this.put(stones, rockM, sx0 + Math.cos(qa) * 0.9 * S * 0.6, h + qs * 0.3, sz0 + Math.sin(qa) * 0.9 * S * 0.6, rr() * 6, qs, qs * 0.8, qs, { cast: false }, rr() * 3, rr() * 3); }
+      this.glowSprite(sx0, h + 1.2, sz0, 3 * (S > 1 ? 2 : 1), "#dff6ff", 0.35);
+    }
+    // 池塘 → 溢流口 → 島緣（瀑布從這裡往下）
+    (o.outlets || []).forEach(function (f) {
+      var ea = f.a, ex = cx + Math.cos(ea) * (r + 1.45 * S), ez = cz + Math.sin(ea) * (r + 1.45 * S), dirx = ex - px, dirz = ez - pz, dl = Math.hypot(dirx, dirz);
+      var sx1 = px + dirx / dl * rad(Math.atan2(dirz, dirx)) * 0.8, sz1 = pz + dirz / dl * rad(Math.atan2(dirz, dirx)) * 0.8;
+      ribbon([[sx1, sz1], [(sx1 + ex) / 2 + (rr() - 0.5) * S * 0.6, (sz1 + ez) / 2 + (rr() - 0.5) * S * 0.6], [ex, ez]], f.w * S * 0.7, f.w * S * 0.95);
+    });
+    // 池邊的石頭（避開溢流口與入水口）
+    if (!this.low) for (var e = 0; e < 26; e++) { var ea2 = e / 26 * Math.PI * 2 + rr() * 0.1, ox = Math.cos(ea2), oz = Math.sin(ea2);
+      var gap = (o.outlets || []).some(function (f) { var ex2 = cx + Math.cos(f.a) * r - px, ez2 = cz + Math.sin(f.a) * r - pz, aa = Math.atan2(ez2, ex2); return Math.abs(((ea2 - aa + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < f.w * S * 0.55 / pr; });
+      if (gap) continue; var es = (0.5 + rr() * 0.9) * (S > 1 ? 1.7 : 1), er = rad(ea2) * 1.06 + es * 0.3;
+      this.put(stones, rockM, px + ox * er, h + es * 0.2, pz + oz * er, rr() * 6, es, es * 0.5, es, { cast: false }, rr() * 3, rr() * 3); }
+    return { x: px, z: pz, r: pr };
+  };
+  /** 溪流與池塘的水面材質：溪流＝順流捲動的水紋；池塘＝慢慢飄動的水光 */
+  P.streamMat = function () {
+    if (this._streamMat) return this._streamMat;
+    var THREE = this.THREE, self = this, c = document.createElement("canvas"); c.width = 128; c.height = 256; var x = c.getContext("2d"), r = rng(31);
+    x.fillStyle = "#3d7486"; x.fillRect(0, 0, 128, 256);
+    for (var i = 0; i < 90; i++) { var sx = r() * 128, sy = r() * 256, L = 20 + r() * 70, a = 0.08 + r() * 0.25; for (var wy = -1; wy <= 1; wy++) { var g = x.createLinearGradient(0, sy + wy * 256, 0, sy + L + wy * 256); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,255,255," + a + ")"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(sx, sy + wy * 256, 1 + r() * 3, L); } }
+    var t1 = new THREE.CanvasTexture(c); t1.wrapS = t1.wrapT = THREE.RepeatWrapping; t1.encoding = THREE.sRGBEncoding;
+    var t2 = t1.clone(); t2.needsUpdate = true; t2.repeat.set(1.5, 0.75);
+    var mk = function (t, op) { return new THREE.MeshStandardMaterial({ map: t, color: self.lin("#a9d6e2"), roughness: 0.06, metalness: 0.5, envMapIntensity: 1.2, emissive: self.lin("#0e4a5e"), emissiveIntensity: 0.25, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide }); };
+    var M = { flow: mk(t1, 0.8), pond: mk(t2, 0.86) };
+    this.anims.push(function (tt, dt) { var sp = self.waterSpeed == null ? 1 : self.waterSpeed; t1.offset.y -= (dt || 0.016) * 0.5 * sp; t2.offset.x = Math.sin(tt * 0.1) * 0.08; t2.offset.y = tt * 0.01; });
+    return (this._streamMat = M);
+  };
   P.fallShaderMat = function () {
     var THREE = this.THREE, self = this, c = document.createElement("canvas"); c.width = 128; c.height = 512; var x = c.getContext("2d"), r = rng(55);
     x.fillStyle = "rgba(210,236,255,0.35)"; x.fillRect(0, 0, 128, 512);
