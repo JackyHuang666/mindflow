@@ -5,6 +5,7 @@
  *   第 1 步：議事廳弧牆、深色石材地坪、金色同心圓光帶、生命樹徽章拼花（中央＝螺旋光梯）、C 形會議桌、委員椅、桌上平板、碰撞。
  *   第 2 步：主背牆（金色生命樹徽章、委員會字樣、樹藤拱柱、點點燈、發光蘑菇）、左側證書獎座牆（18 件證書／獎章、典藏櫃、獎座）、
  *          右側「我們的承諾」立柱牆與核心價值立柱；互動：坐委員席（c.interacts＋world.js 的 requestSit）、點證書看內容（c.clickables＋c.viewer）。
+ *   第 3 步：右側景觀大落地窗（山水瀑布、流動水幕）、藍光洞穴造景拱門、生態植栽槽、天花（星空穹頂光圈、樹枝結構、點點燈）、金色光環吊燈。
  *   全部以程式生成（畫布貼圖），不需要外部素材。
  */
 (function (w) {
@@ -194,7 +195,9 @@
     (this._realLod || (this._realLod = [])).push({ im: G, c: new THREE.Vector3(o.x, o.y + 6, o.z), r: 50, d: 140 });
     this.anims.push(function (t) { var b = 0.78 + Math.sin(t * 1.6) * 0.12; for (var i = 0; i < ringMs.length; i++) ringMs[i].opacity = b; glowM.opacity = 0.28 + Math.sin(t * 2.2) * 0.08; });
     this.treeHall = { group: G, layout: H, seats: seats };
-    hallStep2(this, G, o, toW, { gold: goldM, navy: navyM, wood: sideM, woodTex: woodDark, low: low, N: N, seats: seats, add: add });
+    var MM = { gold: goldM, navy: navyM, wood: sideM, woodTex: woodDark, low: low, N: N, seats: seats, add: add };
+    hallStep2(this, G, o, toW, MM);
+    hallStep3(this, G, o, toW, MM);
     return G;
   };
 
@@ -351,6 +354,7 @@
     // 樹藤拱柱（兩側）＋枝幹拱過主背牆上方
     var barkT = canvasTex(THREE, low ? 256 : 512, function (g2, n2) { wood(g2, n2, 57, false); var r3 = rng(58); for (var v = 0; v < 60; v++) { g2.fillStyle = "rgba(255,225,170," + (0.08 + r3() * 0.15) + ")"; g2.fillRect(0, r3() * n2, n2, 1 + r3() * 3); } }, true); barkT.wrapS = barkT.wrapT = THREE.RepeatWrapping; barkT.repeat.set(4, 1);
     var bark = new THREE.MeshStandardMaterial({ map: barkT, color: 0xd8b48a, roughness: 0.75, metalness: 0.05, emissive: 0x2a1a08, emissiveIntensity: 0.4 });   // 暖金色樹藤（程式木紋）
+    M.bark = bark;
     var curves = [];
     [151.5, 208.5].forEach(function (deg, side) {
       var base = at(deg, mw.r + 0.3, 0), sgn = side ? -1 : 1;
@@ -467,5 +471,133 @@
       inter.push(it);
     });
     ctx.anims.push(function (t) { halo.material.opacity = 0.16 + Math.sin(t * 1.3) * 0.07; flM.opacity = 0.75 + Math.sin(t * 3.1) * 0.2; capM.opacity = 0.8 + Math.sin(t * 2) * 0.12; });
+  }
+
+  // ═════════ 第 3 步：景觀落地窗（瀑布動態）、藍光洞穴造景拱門、生態植栽槽、圓形穹頂光圈、樹枝天花、吊燈與燈光 ═════════
+  function landscape(g, W, H, seed) {
+    var r = rng(seed), sky = g.createLinearGradient(0, 0, 0, H * 0.6); sky.addColorStop(0, "#7fb6e8"); sky.addColorStop(1, "#e8f3fb"); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    var layer = function (base, amp, col, step) { g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (var x = 0; x <= W; x += step) g.lineTo(x, base - Math.abs(Math.sin(x * 0.004 + r() * 0.3)) * amp - r() * amp * 0.35); g.lineTo(W, H); g.fill(); };
+    layer(H * 0.5, H * 0.22, "rgba(120,150,190,.75)", W / 60); layer(H * 0.58, H * 0.2, "rgba(80,115,150,.85)", W / 80);
+    // 綠色峭壁＋三道瀑布
+    g.fillStyle = "#3f6b45"; g.beginPath(); g.moveTo(0, H); for (var x = 0; x <= W; x += W / 100) g.lineTo(x, H * 0.33 + Math.sin(x * 0.01) * H * 0.04 + r() * H * 0.03); g.lineTo(W, H); g.fill();
+    g.fillStyle = "rgba(30,60,35,.5)"; for (var k = 0; k < 120; k++) { g.beginPath(); g.ellipse(r() * W, H * (0.36 + r() * 0.4), 10 + r() * 30, 6 + r() * 14, 0, 0, 6.2832); g.fill(); }
+    [0.22, 0.5, 0.78].forEach(function (u, i) { var x = u * W, w = W * (0.018 + i % 2 * 0.01); var fg = g.createLinearGradient(0, H * 0.33, 0, H * 0.8); fg.addColorStop(0, "rgba(255,255,255,.95)"); fg.addColorStop(1, "rgba(230,245,255,.6)"); g.fillStyle = fg; g.fillRect(x - w / 2, H * 0.34, w, H * 0.44); });
+    var lake = g.createLinearGradient(0, H * 0.78, 0, H); lake.addColorStop(0, "#9fd4e8"); lake.addColorStop(1, "#4f8aa8"); g.fillStyle = lake; g.fillRect(0, H * 0.78, W, H * 0.22);
+    g.fillStyle = "rgba(255,255,255,.55)"; for (var m = 0; m < 30; m++) { g.beginPath(); g.ellipse(r() * W, H * (0.76 + r() * 0.05), 30 + r() * 60, 8 + r() * 10, 0, 0, 6.2832); g.fill(); }   // 霧
+    g.fillStyle = "#1f3a24"; for (var t = 0; t < 26; t++) { var tx = r() * W, th = H * (0.12 + r() * 0.12); g.beginPath(); g.moveTo(tx, H); g.lineTo(tx - 24, H); g.lineTo(tx - 2, H - th); g.lineTo(tx + 22, H); g.fill(); }
+  }
+  function cave(g, W, H) {
+    var bg = g.createRadialGradient(W / 2, H * 0.55, 10, W / 2, H * 0.55, W * 0.7); bg.addColorStop(0, "#3fa8e6"); bg.addColorStop(0.5, "#10427a"); bg.addColorStop(1, "#04122a"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    var r = rng(91);
+    g.fillStyle = "rgba(8,28,55,.85)"; for (var k = 0; k < 40; k++) { g.beginPath(); g.ellipse(r() * W, r() * H * 0.5, 30 + r() * 80, 20 + r() * 60, r(), 0, 6.2832); g.fill(); }   // 洞頂岩
+    g.strokeStyle = "rgba(60,140,80,.7)"; g.lineWidth = 3; for (var v = 0; v < 26; v++) { var x = r() * W; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 20, H * 0.2, x - 20, H * 0.3, x + (r() - 0.5) * 40, H * (0.25 + r() * 0.3)); g.stroke(); }   // 藤
+    g.fillStyle = "#0b2a3a"; g.fillRect(0, H * 0.8, W, H * 0.2); g.fillStyle = "rgba(120,220,255,.35)"; g.fillRect(W * 0.2, H * 0.83, W * 0.6, H * 0.05);   // 水面
+    for (var m = 0; m < 34; m++) { var mx = r() * W, my = H * (0.6 + r() * 0.3), s = 8 + r() * 22;   // 發光蘑菇
+      g.fillStyle = "rgba(160,240,255,.9)"; g.fillRect(mx - 2, my, 4, s * 1.2); var cg = g.createRadialGradient(mx, my, 0, mx, my, s * 1.6); cg.addColorStop(0, "rgba(150,235,255,.9)"); cg.addColorStop(1, "rgba(60,160,255,0)"); g.fillStyle = cg; g.beginPath(); g.arc(mx, my, s * 1.6, 0, 6.2832); g.fill();
+      g.fillStyle = "#6fd8ff"; g.beginPath(); g.ellipse(mx, my, s, s * 0.5, 0, Math.PI, 0); g.fill(); }
+    // 拱形以外透明
+    g.globalCompositeOperation = "destination-in"; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * 0.45); g.ellipse(W / 2, H * 0.45, W / 2, H * 0.45, 0, Math.PI, 0); g.lineTo(W, H); g.closePath(); g.fill(); g.globalCompositeOperation = "source-over";
+  }
+
+  function hallStep3(ctx, G, o, toW, M) {
+    var THREE = ctx.THREE, D2 = D2R, low = M.low, add = M.add, H = HALL, wr = H.sideWall.r, dm = new THREE.Object3D();
+    var cv = function (w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+    var tex = function (c) { var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; };
+    var at = function (deg, r, y) { var a = deg * D2; return new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r); };
+    var arcMesh = function (r, d0, d1, y0, h, mat) { var m = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, Math.max(12, Math.round((d1 - d0) / 1.2)), 1, true, d0 * D2, (d1 - d0) * D2), mat)); m.position.y = y0 + h / 2; m.receiveShadow = false; return m; };
+    var flip = function (t) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; return t; };
+
+    // ── 1. 景觀大落地窗（右側 +X）：山水瀑布＋流動水幕 ────────────────
+    var WIN = [[30, 80], [114, 150]], LW = low ? 1024 : 2048, lc = cv(LW, LW / 2); landscape(lc.getContext("2d"), LW, LW / 2, 5);
+    var lt = flip(tex(lc)), winM = new THREE.MeshBasicMaterial({ map: lt, side: THREE.BackSide, toneMapped: false, color: 0xe8eef5 });
+    var fc = cv(64, 512), fgc = fc.getContext("2d"), rf = rng(8); fgc.clearRect(0, 0, 64, 512);
+    for (var s = 0; s < 40; s++) { fgc.fillStyle = "rgba(255,255,255," + (0.2 + rf() * 0.6) + ")"; fgc.fillRect(rf() * 64, rf() * 512, 2 + rf() * 4, 40 + rf() * 120); }
+    var fallT = new THREE.CanvasTexture(fc); fallT.wrapS = fallT.wrapT = THREE.RepeatWrapping; fallT.repeat.set(1, 3);
+    var fallM = new THREE.MeshBasicMaterial({ map: fallT, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.BackSide });
+    var mull = [], wy0 = 0.3, wh = H.sideWall.h - 0.55;
+    WIN.forEach(function (q) {
+      arcMesh(wr - 0.12, q[0], q[1], wy0, wh, winM);
+      [0.22, 0.5, 0.78].forEach(function (u, i) {   // 和畫面裡的瀑布對齊（貼圖左右翻過，所以 u 從右邊量）
+        var dg = q[1] - u * (q[1] - q[0]), wdt = (0.022 + i % 2 * 0.01) * (q[1] - q[0]);
+        arcMesh(wr - 0.16, dg - wdt / 2, dg + wdt / 2, wy0 + wh * 0.22, wh * 0.44, fallM);
+      });
+      for (var d = q[0]; d <= q[1] + 0.01; d += 3.2) mull.push(d);
+    });
+    var mI = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, wh, 0.18), M.navy, mull.length), gI = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.08, 0.22), M.gold, mull.length * 2);
+    mull.forEach(function (deg, i) { var p = at(deg, wr - 0.2, wy0 + wh / 2); dm.position.copy(p); dm.rotation.set(0, deg * D2, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); mI.setMatrixAt(i, dm.matrix);
+      [wy0 + 0.04, wy0 + wh - 0.04].forEach(function (y, k) { dm.position.y = y; dm.updateMatrix(); gI.setMatrixAt(i * 2 + k, dm.matrix); }); });
+    G.add(mI); G.add(gI);
+
+    // ── 2. 藍光洞穴造景拱門（承諾牆旁，φ 104） ─────────────────────
+    var cd = 104, cW = 7.4, cH = 7.2, ccv = cv(low ? 512 : 1024, low ? 512 : 1024); cave(ccv.getContext("2d"), ccv.width, ccv.height);
+    var ct = flip(tex(ccv)); arcMesh(wr - 0.14, cd - cW / wr / D2 / 2, cd + cW / wr / D2 / 2, 0.02, cH, new THREE.MeshBasicMaterial({ map: ct, side: THREE.BackSide, transparent: true, alphaTest: 0.1, toneMapped: false }));
+    var bark = M.bark, roots = [], rr0 = rng(77);
+    for (var k = 0; k < 6; k++) {   // 拱門邊的樹根
+      var pts = [], off = (k - 2.5) * 0.18;
+      for (var t = 0; t <= 24; t++) { var a = Math.PI * t / 24, x = Math.cos(a) * (cW / 2 + 0.2 + off), y = cH * 0.45 + Math.sin(a) * (cH * 0.55 + off) - (t === 0 || t === 24 ? cH * 0.45 : 0);
+        pts.push(new THREE.Vector3(x + (rr0() - 0.5) * 0.25, Math.max(0, y + (rr0() - 0.5) * 0.25), (rr0() - 0.5) * 0.3)); }
+      roots.push(new THREE.CatmullRomCurve3(pts));
+    }
+    var archG = new THREE.Group(); archG.position.copy(at(cd, wr - 0.6, 0)); archG.rotation.y = cd * D2 + Math.PI; G.add(archG);
+    roots.forEach(function (c, i) { var m = new THREE.Mesh(new THREE.TubeGeometry(c, low ? 30 : 60, 0.18 + (i % 3) * 0.06, 6, false), bark); m.castShadow = !low; archG.add(m); });
+
+    // ── 3. 室內生態植栽槽（右側窗下、左側角落）＋苔蘚岩石、蕨類、藍蘑菇 ───
+    var PL = [[30, 80], [114, 150], [212, 236], [304, 328]], stoneM = new THREE.MeshStandardMaterial({ color: 0x4b5560, roughness: 0.8 }), soilM = new THREE.MeshStandardMaterial({ color: 0x2b2416, roughness: 1 });
+    var plants = [], rocks = [], shrooms = [], rp = rng(63);
+    PL.forEach(function (q) {
+      var r0 = wr - 1.9, r1 = wr - 0.3, box = add(new THREE.Mesh(sector(THREE, r0, r1, q[0], q[1], 0.55), stoneM), true);
+      var soil = add(new THREE.Mesh(sector(THREE, r0 + 0.12, r1 - 0.12, q[0] + 0.3, q[1] - 0.3, 0.02), soilM)); soil.position.y = 0.53;
+      var trim = add(new THREE.Mesh(sector(THREE, r0 - 0.02, r0 + 0.06, q[0], q[1], 0.03), M.gold)); trim.position.y = 0.55;
+      for (var fa = q[0]; fa < q[1] - 0.01; fa += 3) { var fm = (fa + 1.5) * D2, wq = toW(Math.sin(fm) * (r0 + r1) / 2, Math.cos(fm) * (r0 + r1) / 2); ctx.phys.addBoxObstacle(wq[0], wq[1], 2 * r1 * Math.sin(1.5 * D2) + 0.05, r1 - r0, fm + o.rot, o.y, o.y + 0.6); }
+      for (var d = q[0] + 0.6; d < q[1] - 0.4; d += low ? 1.4 : 0.8) {
+        plants.push([d + (rp() - 0.5) * 0.5, r0 + 0.4 + rp() * (r1 - r0 - 0.8), 0.5 + rp() * 0.9]);
+        if (rp() < 0.35) rocks.push([d + (rp() - 0.5) * 0.6, r0 + 0.3 + rp() * 0.6, 0.25 + rp() * 0.35]);
+        if (rp() < 0.4) shrooms.push([d + (rp() - 0.5) * 0.6, r0 + 0.3 + rp() * 0.5, 0.2 + rp() * 0.35]);
+      }
+    });
+    // 洞穴拱門前也放一些
+    for (var c2 = 0; c2 < (low ? 10 : 22); c2++) { var dd = cd + (rp() - 0.5) * 9, rr = wr - 0.8 - rp() * 2.2; shrooms.push([dd, rr, 0.25 + rp() * 0.6, 1]); if (c2 % 3 === 0) rocks.push([dd, rr - 0.3, 0.3 + rp() * 0.4, 1]); }
+    var leafM = new THREE.MeshStandardMaterial({ color: 0x2f6d33, roughness: 0.8, flatShading: true }), leaf2 = new THREE.MeshStandardMaterial({ color: 0x4f9a43, roughness: 0.8, flatShading: true });
+    var fernG = new THREE.IcosahedronGeometry(0.5, 1), bushG = new THREE.DodecahedronGeometry(0.5, 0);   // 葉叢（低多邊形）
+    var fI = new THREE.InstancedMesh(fernG, leafM, plants.length), bI = new THREE.InstancedMesh(bushG, leaf2, plants.length);
+    plants.forEach(function (q, i) { var p = at(q[0], q[1], 0.55); dm.position.set(p.x, 0.55 + q[2] * 0.4, p.z); dm.rotation.set(q[1], q[0] * 7, 0); dm.scale.set(q[2] * 1.1, q[2] * 0.85, q[2] * 1.1); dm.updateMatrix(); fI.setMatrixAt(i, dm.matrix);
+      dm.position.y = 0.55 + q[2] * 0.25; dm.rotation.set(0, q[0] * 3, 0); dm.scale.set(q[2] * 0.7, q[2] * 0.5, q[2] * 0.7); dm.updateMatrix(); bI.setMatrixAt(i, dm.matrix); });
+    var rI = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ color: 0x5f6f58, roughness: 0.9, flatShading: true }), rocks.length);
+    rocks.forEach(function (q, i) { var y = q[3] ? 0 : 0.55, p = at(q[0], q[1], y + q[2] * 0.3); dm.position.copy(p); dm.rotation.set(q[0], q[1], 0); dm.scale.set(q[2] * 1.3, q[2] * 0.8, q[2]); dm.updateMatrix(); rI.setMatrixAt(i, dm.matrix); });
+    var stM = new THREE.MeshBasicMaterial({ color: 0x9fe8ff, toneMapped: false }), capM = new THREE.MeshBasicMaterial({ color: 0x46b8ff, toneMapped: false, transparent: true, opacity: 0.9 });
+    var sI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.06, 1, 6), stM, shrooms.length), kI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 12, 6, 0, 6.2832, 0, Math.PI / 2), capM, shrooms.length);
+    shrooms.forEach(function (q, i) { var y = q[3] ? 0 : 0.55, p = at(q[0], q[1], 0); dm.rotation.set(0, 0, 0); dm.position.set(p.x, y + q[2] / 2, p.z); dm.scale.set(q[2], q[2], q[2]); dm.updateMatrix(); sI.setMatrixAt(i, dm.matrix); dm.position.y = y + q[2] * 0.95; dm.scale.set(q[2] * 0.6, q[2] * 0.4, q[2] * 0.6); dm.updateMatrix(); kI.setMatrixAt(i, dm.matrix); });
+    [fI, bI, rI].forEach(function (m) { m.castShadow = false; m.receiveShadow = true; G.add(m); }); G.add(sI); G.add(kI);
+    var cp = toW(Math.sin(cd * D2) * (wr - 2), Math.cos(cd * D2) * (wr - 2)); ctx.phys.addBoxObstacle(cp[0], cp[1], cW, 2.6, cd * D2 + o.rot, o.y, o.y + 1);   // 洞穴前的蘑菇、岩石區
+
+    // ── 4. 天花：深色天花板、圓形穹頂光圈（星空藍石）、樹枝結構、點點燈 ─────
+    var CY = 14.6, ceilM = new THREE.MeshStandardMaterial({ map: M.woodTex, color: 0x6a5a4a, roughness: 0.7, side: THREE.DoubleSide });
+    var ceil = add(new THREE.Mesh(new THREE.RingGeometry(16.4, wr + 1, 96, 1), ceilM)); ceil.rotation.x = Math.PI / 2; ceil.position.y = CY;
+    var dc = cv(low ? 512 : 1024, low ? 512 : 1024), dg = dc.getContext("2d"); darkStone(dg, dc.width, 101, "#0c1a33");
+    var rs = rng(5); for (var st = 0; st < 260; st++) { var x = rs() * dc.width, y = rs() * dc.height, sz = rs() * 2.4 + 0.4; dg.fillStyle = "rgba(255,240,200," + (0.4 + rs() * 0.6) + ")"; dg.beginPath(); dg.arc(x, y, sz, 0, 6.2832); dg.fill(); }
+    var domeT = tex(dc), dome = add(new THREE.Mesh(new THREE.CircleGeometry(16.4, 96), new THREE.MeshBasicMaterial({ map: domeT, toneMapped: false, color: 0xbfd2ff, side: THREE.DoubleSide }))); dome.rotation.x = Math.PI / 2; dome.position.y = CY + 0.05;
+    var ringL = new THREE.MeshBasicMaterial({ color: 0xffd98a, toneMapped: false });
+    [[16.3, 0.22, CY - 0.1], [12.4, 0.1, CY - 0.05], [20.5, 0.12, CY - 0.12]].forEach(function (q) { var t = add(new THREE.Mesh(new THREE.TorusGeometry(q[0], q[1], 8, 160), ringL)); t.rotation.x = Math.PI / 2; t.position.y = q[2]; t.receiveShadow = false; });
+    var branches = [], fl = [];
+    for (var bI2 = 0; bI2 < 10; bI2++) {
+      var bd = bI2 * 36 + 18, mid = bd + (bI2 % 2 ? 8 : -8), c3 = new THREE.CatmullRomCurve3([at(bd, 16.3, CY - 0.2), at(mid, 30, CY - 1.1), at(bd + (bI2 % 2 ? 4 : -4), wr - 1.2, H.sideWall.h + 0.4)]);
+      branches.push(c3); var m2 = add(new THREE.Mesh(new THREE.TubeGeometry(c3, low ? 20 : 40, 0.32, 6, false), bark)); m2.castShadow = false;
+      for (var q2 = 0; q2 < 20; q2++) { var pp = c3.getPointAt((q2 + 0.5) / 20); fl.push(pp.x + (rs() - 0.5) * 0.5, pp.y - 0.25 - rs() * 0.2, pp.z + (rs() - 0.5) * 0.5); }
+    }
+    var flG = new THREE.BufferGeometry(); flG.setAttribute("position", new THREE.Float32BufferAttribute(fl, 3));
+    var flM = new THREE.PointsMaterial({ color: 0xffd98a, size: 0.2, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }); G.add(new THREE.Points(flG, flM));
+
+    // ── 5. 吊燈：會議桌上方的金色光環吊燈（主背牆側較密） ─────────────────
+    var lampDeg = [140, 165, 195, 220, 250, 110, 290, 70], lampG = new THREE.TorusGeometry(1.5, 0.11, 8, 48), diskG = new THREE.CircleGeometry(1.42, 40), rodG = new THREE.CylinderGeometry(0.025, 0.025, 1, 4);
+    var lampM = new THREE.MeshStandardMaterial({ color: 0xd8b25e, metalness: 0.9, roughness: 0.25, emissive: 0xffc860, emissiveIntensity: 1.2 });
+    var diskM = new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.55, toneMapped: false, side: THREE.DoubleSide, depthWrite: false });
+    var lI = new THREE.InstancedMesh(lampG, lampM, lampDeg.length), dI = new THREE.InstancedMesh(diskG, diskM, lampDeg.length), roI = new THREE.InstancedMesh(rodG, M.gold, lampDeg.length * 3);
+    lampDeg.forEach(function (deg, i) {
+      var y = i < 5 ? 8.2 + (i % 2) * 0.7 : 9.2, p = at(deg, 13.9, y);
+      dm.position.copy(p); dm.rotation.set(Math.PI / 2, 0, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); lI.setMatrixAt(i, dm.matrix); dm.position.y = y - 0.02; dm.updateMatrix(); dI.setMatrixAt(i, dm.matrix);
+      for (var k2 = 0; k2 < 3; k2++) { var a2 = k2 / 3 * 6.2832, L = CY - y; dm.position.set(p.x + Math.cos(a2) * 1.3, y + L / 2, p.z + Math.sin(a2) * 1.3); dm.rotation.set(0, 0, 0); dm.scale.set(1, L, 1); dm.updateMatrix(); roI.setMatrixAt(i * 3 + k2, dm.matrix); }
+    });
+    lI.castShadow = false; G.add(lI); G.add(dI); G.add(roI);
+    ctx.anims.push(function (t, dt) { fallT.offset.y = (fallT.offset.y - (dt || 0.016) * 0.9) % 1; flM.opacity = 0.7 + Math.sin(t * 2.6) * 0.2; capM.opacity = 0.8 + Math.sin(t * 2.2 + 1) * 0.12; lampM.emissiveIntensity = 1.1 + Math.sin(t * 1.2) * 0.15; });
   }
 })(window);
