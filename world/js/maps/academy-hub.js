@@ -117,13 +117,26 @@
       /* ---------- 西北：養生村（地學院） ---------- */
       // 玻璃溫室圓頂殿（兩層白色拱廊）＋前方蓮花倒影池＋北側金頂涼亭＋南側玻璃長廊溫室；島緣多道瀑布
       var lf = c.island({ x: -35.5, z: -26, r: 11.5, h: 3.2, pave: 6.5, depth: 18, seed: 13, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6.5 * S) : undefined,
-        falls: [{ a: PI, w: 4, len: 24 }, { a: PI * 0.75, w: 3, len: 20 }, { a: PI * 1.3, w: 3.5, len: 22 }, { a: PI * 0.5, w: 2.6, len: 5.2, vert: true }, { a: PI * 1.5, w: 4, len: 26 }, { a: PI * 1.15, w: 2.4, len: 18 }] });
+        falls: [{ a: PI, w: 4, len: 24 }, { a: PI * 0.75, w: 3, len: 20 }, { a: PI * 1.3, w: 3.5, len: 22 }, { a: PI * 0.5, w: 2.6, len: 5.2, vert: true }, { a: PI * 1.5, w: 4, len: 26 }] });
       c.bridge({ pts: [[-16, -24, 2.4], [-20.6, -24.6, 2.8], [-25.6, -25, 3.2]], w: 3.6, lampEvery: 5, real: REAL });
       c.pondStream({ x: -35.5, z: -26, h: 3.2, springs: [[2.4, 7.4]], rivers: [{ pts: [[2.4, 7.4], [1.2, 9.4], [0, 11.5 + 1.6 - 0.15]], w0: 1.2, w1: 2.4 }] });   // 南緣瀑布的水源：泉眼 → 小溪 → 島緣（落到下方智慧村的水潭）
       var life = c.wellnessHall({ x: -39.2, y: 3.2, z: -26.2, rot: PI / 2 });
       c.lotusPool({ x: -29.8, y: 3.2, z: -26.2, r: 1.75 });
       c.label(-39.2, 3.2 + 12.5, -26.2, "養生村・地學院", "覺察之門", "#c9ffb0");
       c.portal({ id: "gate", name: "養生村", sub: "覺察之門・地學院", x: life.door[0], z: life.door[1], r: 3.4 });
+
+      /* ---------- map_15 養生村・後山梯田藥圃（50 地圖總藍圖：中心 {−275, 22, −368}、半徑 42、L1；與養生村相鄰） ---------- */
+      // 島頂＝使用者提供的模型（中央岩峰＋草坡），島底＝浮島近景岩石；岩峰南面四層梯田（每層一種藥草）＋石階；一座拱橋從養生村西北緣過來
+      if (c.terraceHill) {
+        var H15 = { x: -275, z: -200, y: 22, r: 42 };                                     // 公尺（引擎座標＝藍圖座標 z＋168）
+        var bh = c.terraceHill({ x: H15.x, z: H15.z, y: H15.y, r: H15.r, rot: 0, depth: 75, terr: { a0: 0.95, a1: 2.25, rIn: 13, rOut: 31, tiers: 4, stairA: PI * 0.5 } });
+        if (bh) {
+          var aB = Math.atan2(-26 * S - H15.z, -35.5 * S - H15.x), L15 = [H15.x + Math.cos(aB) * 33, H15.z + Math.sin(aB) * 33], S15 = [-35.5 * S - Math.cos(aB) * 53, -26 * S - Math.sin(aB) * 53];
+          var yL = bh.ground(L15[0], L15[1]); if (yL == null) yL = H15.y;
+          c.bridge({ pts: [[S15[0] / S, S15[1] / S, 3.2], [(S15[0] + L15[0]) / 2 / S, (S15[1] + L15[1]) / 2 / S, (3.2 * S + yL) / 2 / S + 0.25], [L15[0] / S, L15[1] / S, yL / S]], w: 2.6, lampEvery: 5, real: REAL });
+          c.label(H15.x / S, bh.tiers[3] / S + 6, (H15.z + 22) / S, "養生村・後山梯田藥圃", "藥草梯田", "#c9ffb0");
+        }
+      }
 
       /* ---------- 東：共創村（風學院，紫色圓頂） ---------- */
       // 紫色玻璃大穹頂宮殿（兩層白色拱廊、三拱門廊）＋列柱翼廊與紫頂八角涼亭＋水晶燈座、蓮花池、紫色法陣；島緣多道瀑布
