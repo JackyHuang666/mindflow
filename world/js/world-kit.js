@@ -1533,7 +1533,10 @@
   /** 每幀動畫 */
   P.update = function (t, dt, camPos) {
     for (var i = 0; i < this.anims.length; i++) this.anims[i](t, dt);
-    if (camPos) for (var j = 0; j < this.labels.length; j++) {   // 地名牌：近看清楚、遠看淡
+    var inside = false;                                          // 鏡頭在室內（例如世界樹裡）：外面的地名牌全部隱藏（地名牌不會被牆擋住）
+    if (camPos && this.indoors) for (var q = 0; q < this.indoors.length; q++) { var z0 = this.indoors[q]; if (camPos.y > z0.y0 && camPos.y < z0.y1 && Math.hypot(camPos.x - z0.x, camPos.z - z0.z) < z0.r) { inside = true; break; } }
+    if (inside !== this._inside) { this._inside = inside; for (var j2 = 0; j2 < this.labels.length; j2++) this.labels[j2].visible = !inside; }
+    if (camPos && !inside) for (var j = 0; j < this.labels.length; j++) {   // 地名牌：近看清楚、遠看淡
       var LS = Math.max(1, this.S * 0.4), s = this.labels[j], d = s.position.distanceTo(camPos), k = clamp(1.25 - d / (70 * LS * 1.2), 0.15, 1);
       s.material.opacity = k; var sc = clamp(d / (14 * LS), 1, 2.6) * LS; s.scale.set(6.4 * sc, 2 * sc, 1);
     }

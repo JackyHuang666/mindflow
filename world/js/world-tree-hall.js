@@ -193,6 +193,7 @@
 
     // ── 遠處不畫、光帶微微呼吸 ───────────────────────────────────
     (this._realLod || (this._realLod = [])).push({ im: G, c: new THREE.Vector3(o.x, o.y + 6, o.z), r: 50, d: 140 });
+    (this.indoors || (this.indoors = [])).push({ x: o.x, z: o.z, r: 47, y0: o.y - 2, y1: o.y + 100 });   // 鏡頭在世界樹裡：隱藏外面的地名牌
     this.anims.push(function (t) { var b = 0.78 + Math.sin(t * 1.6) * 0.12; for (var i = 0; i < ringMs.length; i++) ringMs[i].opacity = b; glowM.opacity = 0.28 + Math.sin(t * 2.2) * 0.08; });
     this.treeHall = { group: G, layout: H, seats: seats };
     var MM = { gold: goldM, navy: navyM, wood: sideM, woodTex: woodDark, low: low, N: N, seats: seats, add: add };
