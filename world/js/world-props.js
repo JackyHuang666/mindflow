@@ -528,8 +528,18 @@
     if (D.shaft && D.shaft.rooms) {
       var RM = D.shaft.rooms, b64r = function (t) { var bb = atob(t), u = new Uint8Array(bb.length); for (var q = 0; q < bb.length; q++) u[q] = bb.charCodeAt(q); return u; };
       RM.list.forEach(function (fl, fi) {
-        var fy = oy + fl.y * K, wk = b64r(fl.walk), fh = new Float32Array(RM.n * RM.n); fh.fill(NaN);
-        for (var q = 0; q < RM.n * RM.n; q++) if (wk[q >> 3] & (1 << (q & 7))) fh[q] = fy;
+        var fy = oy + fl.y * K, wk = b64r(fl.walk), fh = new Float32Array(RM.n * RM.n), dh = fl.dh ? b64r(fl.dh) : null, nw = 0; fh.fill(NaN);
+        for (var q = 0; q < RM.n * RM.n; q++) if (wk[q >> 3] & (1 << (q & 7))) fh[q] = dh ? oy + (fl.base + dh[nw++] * 0.005) * K : fy;   // dh：高低起伏的樓層（5F 樹樁平台）
+        if (fl.glass) {                                                       // 墊高的地方蓋一層光玻璃地板
+          var gb = b64r(fl.glass), pos = [];
+          for (var q2 = 0; q2 < RM.n * RM.n; q2++) if (gb[q2 >> 3] & (1 << (q2 & 7))) {
+            var mx = -RM.half + (q2 % RM.n) * RM.cell, mz = -RM.half + Math.floor(q2 / RM.n) * RM.cell, c0 = W(mx * K, mz * K), c1 = W((mx + RM.cell) * K, mz * K), c2 = W((mx + RM.cell) * K, (mz + RM.cell) * K), c3 = W(mx * K, (mz + RM.cell) * K);
+            pos.push(c0[0], 0, c0[1], c1[0], 0, c1[1], c2[0], 0, c2[1], c0[0], 0, c0[1], c2[0], 0, c2[1], c3[0], 0, c3[1]);
+          }
+          var gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+          var gm = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
+          gm.position.y = fy + 0.03; self.live.add(gm);
+        }
         self.phys.addGridObstacle({ x: x, z: z, rot: rot, n: RM.n, cell: RM.cell * K, half: RM.half * K, bits: b64r(fl.bits), hts: fh, floor: fy, base: fy, top: fy + 2.2, tag: "treeFloor" + (fi + 2) });
       });
     }
