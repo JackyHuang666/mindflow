@@ -1,6 +1,6 @@
 # 寫實素材來源（CC0）
 
-本資料夾的貼圖全部來自 [Poly Haven](https://polyhaven.com)，授權為 **CC0 1.0（公眾領域）**，可自由商用、修改，不需署名；以下仍保留作者資訊以示尊重。
+本資料夾的貼圖來自 [Poly Haven](https://polyhaven.com) 與 [ambientCG](https://ambientcg.com)，授權為 **CC0 1.0（公眾領域）**，可自由商用、修改，不需署名；以下仍保留作者資訊以示尊重。
 檔案已轉存為 JPG、部分縮小為 1K（`_1k`）以減輕手機負擔，內容未做其他變更（除 `leaves_*` 只取用原圖中的葉片區塊）。
 
 | 檔案 | Poly Haven 素材 | 作者 |
@@ -11,5 +11,6 @@
 | grass_* | [Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni |
 | stone_tiles_nor_1k | [Stone Tiles 02](https://polyhaven.com/a/stone_tiles_02)（法線貼圖，用於大理石凹凸） | Charlotte Baglioni |
 | rock_* | [Rock Face](https://polyhaven.com/a/rock_face) | Greg Zaal、Dario Barresi |
+| onyx011_*（世界樹 1F 大理石地板） | [ambientCG Onyx011](https://ambientcg.com/view?id=Onyx011)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 
 授權全文：https://creativecommons.org/publicdomain/zero/1.0/

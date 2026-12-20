@@ -94,6 +94,11 @@
     // ── 地坪：深色石材＋金色同心圓光帶＋生命樹拼花 ──────────────────
     var stoneTex = canvasTex(THREE, N, function (g, n) { darkStone(g, n, 31); }, true, 7);
     var floorM = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.22, metalness: 0.1, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    if (this.realTex) {   // 大理石地板：使用者提供的材質球（ambientCG Onyx011，CC0）；藍綠與古銅流紋，大片石材（每片約 9 m）
+      var FR = 10;
+      floorM.map = this.realTex("onyx011_diff_1k.jpg", 1, FR, FR); floorM.normalMap = this.realTex("onyx011_nor_1k.jpg", 0, FR, FR); floorM.normalScale = new THREE.Vector2(0.6, 0.6);
+      floorM.roughnessMap = this.realTex("onyx011_rough_1k.jpg", 0, FR, FR); floorM.roughness = 0.55; floorM.metalness = 0.08; floorM.color = new THREE.Color(0x8c97a6); floorM.envMapIntensity = 1.1;
+    }
     var floor = add(new THREE.Mesh(new THREE.RingGeometry(3.25, H.floorR, 96, 1), floorM)); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.015;
     var ringMs = [];
     H.rings.forEach(function (q) {
@@ -625,7 +630,7 @@
     var shade = function (map, op) { return new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: map, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); };
 
     // ── A1. 發光材質提亮（HDR）：燈帶、光帶、吊燈超過泛光門檻才會有光暈 ─────────
-    [S.led].concat(S.rings).forEach(function (m) { m.color.multiplyScalar(1.9); });
+    [S.led].concat(S.rings).forEach(function (m) { var cyan = m.color.b > m.color.r; m.color.setHex(cyan ? 0x38c8ff : 0xffb040).multiplyScalar(1.35); });   // 提亮但保留金色／青色（不會過曝成白色）
     S.glow.color.multiplyScalar(1.6);
 
     // ── A2. 接觸陰影（事先畫好的柔和陰影）：牆腳、會議桌、委員椅、主背牆、櫃子、植栽槽 ─────
