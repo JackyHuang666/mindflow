@@ -1377,7 +1377,7 @@
     if (small) return;
     // 瀑布頂端的白色水花、底部的水霧雲團
     // 瀑布頂端的水花：柔和半透明的水霧（原本的實心雲團看起來像一坨坨黏土，已移除）
-    if (this.art.cloudSprite) { var tm = this.topMistMat || (this.topMistMat = (function () { var t = new THREE.Texture(self.art.cloudSprite); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("topMist", "#ffffff", 0.55, t); })());
+    if (this.art.cloudSprite && !real) { var tm = this.topMistMat || (this.topMistMat = (function () { var t = new THREE.Texture(self.art.cloudSprite); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("topMist", "#ffffff", 0.55, t); })());
       for (var k = 0; k < (this.low ? 1 : 2); k++) { var tsp = new THREE.Sprite(tm), ts = wd * (1.3 + k * 0.4); tsp.position.set(x + Math.cos(ang) * (1.2 + k) * W4 + Math.sin(ang) * (k - 0.5) * wd * 0.3, y - 0.4 * W4 - k * 0.8 * W4, z + Math.sin(ang) * (1.2 + k) * W4 - Math.cos(ang) * (k - 0.5) * wd * 0.3); tsp.scale.set(ts, ts * 0.45, 1); tsp.renderOrder = 3; this.live.add(tsp); } }
     if (this.art.cloudSprite) { var mm = this.mistSprMat || (this.mistSprMat = (function () { var t = new THREE.Texture(self.art.cloudSprite); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("cloudMist", "#ffffff", 0.9, t); })());
       for (var q = 0; q < (this.low ? 1 : 3); q++) { var ms = wd * (3.2 + q); var sp = new THREE.Sprite(mm); sp.position.set(x + Math.cos(ang) * (2 + q) * W4 + Math.sin(ang) * (q - 1) * wd * 0.5, y - len * 0.9 + q * 1.5 * W4, z + Math.sin(ang) * (2 + q) * W4 - Math.cos(ang) * (q - 1) * wd * 0.5); sp.scale.set(ms, ms * 0.55, 1); this.live.add(sp); } }
