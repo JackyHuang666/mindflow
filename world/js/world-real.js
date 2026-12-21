@@ -264,6 +264,7 @@
 
   /* ---------------- 樹 ---------------- */
   // 樹枝管（粗細由 rf(t) 決定；表面有起伏、縫隙較暗；sq＝板根壓扁）
+  var PLQ = (function () { var v = parseFloat(new URLSearchParams(location.search).get("lq")); return v >= 0.2 && v <= 1 ? v : 0.4; })();   // 手機樹幹細節（?lq=0.4 可試）
   var LQ = 1;   // 樹幹細節倍率（手機／低畫質 0.55，在 realTree / realCypress 開頭設定）
   function limbGeo(THREE, pts, rf, rs, seg, bump, center, sq) {
     if (LQ < 1) { rs = Math.max(3, Math.round(rs * LQ)); seg = Math.max(2, Math.round(seg * 0.6)); }
@@ -290,7 +291,7 @@
    * 枝條逐層分岔、粗細連續變細（子枝合起來接上母枝）。
    */
   P.realTree = function (o) {
-    LQ = this.low || this.phone ? 0.55 : 1;
+    LQ = this.low || this.phone ? PLQ : 1;
     var THREE = this.THREE, M = this.realMats(), self = this, r = rng(o.seed || 7), X = o.x, Y = o.y || 0, Z = o.z, K = o.kind || "zelkova", cherry = K === "cherry";
     var SC = o.scale || 1, bark = cherry ? M.sakura : o.dome ? (M.zelkovaWarm || (M.zelkovaWarm = (function () { var m = M.zelkova.clone(); m.color = new THREE.Color(0xb98a5c); return m; })())) : M.zelkova, Q = this.realQ() * SC * SC, maxD = o.dome ? 4 : o.small ? 4 : this.low || this.phone || o.lite || (o.scale || 1) < 0.8 ? 4 : 5, spots = [], tips = [], UP = new THREE.Vector3(0, 1, 0), mat4 = new THREE.Matrix4();
     function add(res) { mat4.makeScale(SC, SC, SC).setPosition(X, Y, Z); self.batch.add(res.g, bark, mat4, {}); return res.cv; }
@@ -419,7 +420,7 @@
 
   /** 寫實義大利柏樹（細長紡錘形、深綠色密葉）：H 高度、R 最大半徑（公尺） */
   P.realCypress = function (x, y, z, H, R, seed) {
-    LQ = this.low || this.phone ? 0.55 : 1;
+    LQ = this.low || this.phone ? PLQ : 1;
     var THREE = this.THREE, M = this.realMats(), r = rng(seed || 61), Q = this.realQ(), mat4 = new THREE.Matrix4().makeTranslation(x, y, z);
     var tr = limbGeo(THREE, [new THREE.Vector3(0, -0.2, 0), new THREE.Vector3(0.05, H * 0.3, 0), new THREE.Vector3(0, H * 0.85, 0.03)], function (t) { return 0.32 * (1 - t) + 0.04; }, 8, 10, 0.1);
     this.batch.add(tr.g, M.zelkova, mat4, {});
