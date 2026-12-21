@@ -181,13 +181,13 @@
   function nz(x, y, z) { return Math.sin(x * 2.3 + y * 1.1) * 0.5 + Math.sin(y * 3.7 + z * 2.9) * 0.3 + Math.sin(z * 5.3 + x * 4.1 + y * 2.2) * 0.2 + Math.sin(x * 9.1 - y * 7.3 + z * 8.7) * 0.1; }
   P.realGeo = function () {
     if (this._rg) return this._rg;
-    var THREE = this.THREE, G = {};
+    var THREE = this.THREE, G = {}, LITE = !!(this.low || this.phone);   // 手機／低畫質：燈柱金杯與心形降分段（約 800→490 面／盞）
     var hex = new THREE.LatheGeometry([[0, -0.1], [0.12, 0.04], [0.135, 0.42], [0, 0.78]].map(function (a) { return new THREE.Vector2(a[0], a[1]); }), 6);
     G.hex = hex.toNonIndexed(); G.hex.computeVertexNormals(); G.hexEdges = new THREE.EdgesGeometry(G.hex, 1);
     G.inner = new THREE.LatheGeometry([[0, -0.02], [0.06, 0.06], [0.05, 0.35], [0, 0.6]].map(function (a) { return new THREE.Vector2(a[0], a[1]); }), 6);
-    G.cup = new THREE.LatheGeometry([[0, 0], [0.13, 0], [0.12, 0.03], [0.05, 0.07], [0.04, 0.14], [0.09, 0.17], [0.15, 0.24], [0.16, 0.27], [0.05, 0.27]].map(function (a) { return new THREE.Vector2(a[0], a[1]); }), 24);
+    G.cup = new THREE.LatheGeometry([[0, 0], [0.13, 0], [0.12, 0.03], [0.05, 0.07], [0.04, 0.14], [0.09, 0.17], [0.15, 0.24], [0.16, 0.27], [0.05, 0.27]].map(function (a) { return new THREE.Vector2(a[0], a[1]); }), LITE ? 10 : 24);
     G.prong = new THREE.ConeGeometry(0.045, 0.17, 3); G.prong.scale(1, 1, 0.4); G.prong.translate(0, 0.085, 0);
-    G.heart = new THREE.SphereGeometry(0.06, 10, 8); G.heart.scale(1, 2.4, 1);
+    G.heart = new THREE.SphereGeometry(0.06, LITE ? 6 : 10, LITE ? 4 : 8); G.heart.scale(1, 2.4, 1);
     G.box = new THREE.BoxGeometry(1, 1, 1);
     G.gem = new THREE.OctahedronGeometry(0.065, 0); G.gem.scale(0.35, 1.25, 0.7);
     G.gemRing = new THREE.TorusGeometry(0.075, 0.008, 3, 12); G.gemRing.scale(1, 1.2, 0.75); G.gemRing.rotateY(Math.PI / 2);
@@ -252,7 +252,8 @@
         this.put(panelGeo, panelMat, xm, hm + 0.32, zm, yaw, s / Math.cos(tilt), 1, 1, {}, 0, tilt);
         this.put(G.box, M.white, xm, hm + 1.05, zm, yaw, sl2 + 0.04, 0.1, 0.3, {}, 0, tilt); this.put(G.box, M.white, xm, hm + 0.27, zm, yaw, sl2 + 0.04, 0.1, 0.26, {}, 0, tilt);
         this.put(G.box, M.gold, xm, hm + 1.0, zm, yaw, sl2 + 0.04, 0.02, 0.31, { cast: false }, 0, tilt);
-        for (var q = 0; q < 4; q++) { var tq = (q + 0.5) / 4, gx = x0 + (x1 - x0) * tq, gz = z0 + (z1 - z0) * tq, gh = ha + (hb - ha) * (t0 + (t1 - t0) * tq); this.put(G.gem, M.gem, gx, gh + 0.66, gz, yaw, 1, 1, 1, { cast: false }); if (hiQ) this.put(G.gemRing, M.gold, gx, gh + 0.66, gz, yaw, 1, 1, 1, { cast: false }); }
+        var NG = this.low || this.phone ? 2 : 4;   // 手機：每片護欄寶石 4→2
+        for (var q = 0; q < NG; q++) { var tq = (q + 0.5) / NG, gx = x0 + (x1 - x0) * tq, gz = z0 + (z1 - z0) * tq, gh = ha + (hb - ha) * (t0 + (t1 - t0) * tq); this.put(G.gem, M.gem, gx, gh + 0.66, gz, yaw, 1, 1, 1, { cast: false }); if (hiQ) this.put(G.gemRing, M.gold, gx, gh + 0.66, gz, yaw, 1, 1, 1, { cast: false }); }
         acc += sl; segs++;
         if (segs % 4 === 1) {
           if (acc >= nextLamp) { nextLamp += lampEvery; this.realLamp(x0, h0, z0); }
