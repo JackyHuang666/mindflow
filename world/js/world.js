@@ -75,8 +75,8 @@
   var stats = c.finish();
   c.realism();                                                            // 寫實細節：石材、地磚、屋瓦、岩層的凹凸與粗糙度、水波
   // 實例化物件分區塊（P3 實驗，預設關閉）：?ic=N 開啟，N=格子邊長（公尺）。實測 draw calls 增加 2～3 倍、三角面幾乎不減，故預設不用
-  var icM = /[?&]ic=(\d+)/.exec(location.search);
-  if (MW.chunkInstanced && icM && +icM[1] > 0) stats.instChunk = MW.chunkInstanced(THREE, c, { cell: +icM[1], skip: [c.grass] });
+  var icM = /[?&]ic=(\d+)/.exec(location.search), icS = /[?&]ics=(\d+)/.exec(location.search);
+  if (MW.chunkInstanced && icM && +icM[1] > 0) stats.instChunk = MW.chunkInstanced(THREE, c, { cell: +icM[1], skip: [c.grass], shadowR: icS ? +icS[1] : 70 });
   stats.buildMs = Math.round(performance.now() - t0b);
   var phys = c.phys;
   // 反射：金色、玻璃、水面會映出天空（材質依種類設定反射強度）
@@ -542,7 +542,7 @@
     effects(clockT);
     if (intro) { if (intro.update(rawDt)) endIntro(); } else updateCamera(dt, warped, s.mag > 0.05, s);
     drawMap(now);
-    if (stream && now - streamT > 250) { streamT = now; stream.update(C.pos.x, C.pos.z); }
+    if (now - streamT > 250) { streamT = now; if (stream) stream.update(C.pos.x, C.pos.z); if (stats.instChunk) stats.instChunk.update(C.pos.x, C.pos.z); }
     if (toastT > 0 && (toastT -= dt) <= 0) $("wToast").classList.remove("on");
     if (SHE > 1 && renderer.shadowMap.enabled) { if (shN++ % SHE === 0) renderer.shadowMap.needsUpdate = true; }   // 隔幀更新陰影圖
     if (WSK && WSK.preRender) WSK.preRender(camera);                          // 範圍魔法的鏡頭震動

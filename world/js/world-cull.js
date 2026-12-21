@@ -16,7 +16,7 @@
   /** @returns {{meshes:number, chunks:number, instances:number, ms:number}} */
   MW.chunkInstanced = function (THREE, ctx, opt) {
     opt = opt || {};
-    var t0 = performance.now(), MIN = opt.min || 1500, CELL = opt.cell || 80, MAXC = opt.maxChunksPerMesh || 48, skip = opt.skip || [];
+    var t0 = performance.now(), MIN = opt.min || 1500, CELL = opt.cell || 120, MAXC = opt.maxChunksPerMesh || 48, skip = opt.skip || [];
     var targets = [];
     [ctx.root, ctx.live].forEach(function (g) {
       g.traverse(function (o) {
@@ -24,6 +24,7 @@
         targets.push(o);
       });
     });
+    var lods = [], SHR = opt.shadowR != null ? opt.shadowR : 70, B1 = opt.far1 || 150, B2 = opt.far2 || 260, F1 = opt.frac1 || 0.6, F2 = opt.frac2 || 0.35;
     var stat = { meshes: 0, chunks: 0, instances: 0, ms: 0, cell: CELL }, v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
     targets.forEach(function (m) {
       var geo = m.geometry, n = m.count, im = m.instanceMatrix.array, ic = m.instanceColor ? m.instanceColor.array : null;
@@ -42,7 +43,9 @@
       }
       if (cells.size <= 1) return;                                    // 全部擠在一格：切了沒有意義
       var parent = m.parent, idx = parent.children.indexOf(m);
+      var seed = 12345;
       cells.forEach(function (list) {
+        for (var si = list.length - 1; si > 0; si--) { seed = (seed * 1664525 + 1013904223) >>> 0; var sj = seed % (si + 1), st = list[si]; list[si] = list[sj]; list[sj] = st; }   // 打散順序：遠處只畫前面一部分時，疏密才會均勻
         var cn = list.length, geoC = new THREE.BufferGeometry();
         geoC.index = geo.index; geoC.attributes = geo.attributes; geoC.morphAttributes = geo.morphAttributes; geoC.groups = geo.groups.slice(); geoC.drawRange = geo.drawRange;   // 共用同一份 GPU 緩衝
         var x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18, z0 = 1e18, z1 = -1e18, i, r;
@@ -59,10 +62,23 @@
         c.layers.mask = m.layers.mask; c.frustumCulled = true;
         c.position.copy(m.position); c.quaternion.copy(m.quaternion); c.scale.copy(m.scale); c.updateMatrix(); c.matrixAutoUpdate = m.matrixAutoUpdate;
         parent.add(c); stat.chunks++;
+        var wc = new THREE.Vector3(cx, cy, cz).applyMatrix4(c.matrixWorld.copy(c.matrix)); lods.push({ m: c, x: wc.x, z: wc.z, r: cr, n: cn, sh: m.castShadow });
       });
       parent.remove(m);                                               // 原本的整張地圖大網格拿掉（共用的幾何體與材質留給分塊用，所以不 dispose）
       stat.meshes++; stat.instances += n;
     });
+    // 依玩家距離：①超過 SHR 公尺的區塊不進陰影 pass（陰影相機本來就只照玩家周圍）；②遠處只畫部分實例（順序已打散，疏密均勻，霧會蓋掉差異）
+    stat.update = function (px0, pz0) {
+      var drawn = 0, total = 0;
+      for (var i = 0; i < lods.length; i++) {
+        var L = lods[i], dx = L.x - px0, dz = L.z - pz0, d = Math.sqrt(dx * dx + dz * dz) - L.r, m = L.m;
+        if (L.sh) { var s = d < SHR; if (m.castShadow !== s) m.castShadow = s; }
+        var cnt = d < B1 ? L.n : Math.max(1, Math.ceil(L.n * (d < B2 ? F1 : F2)));
+        if (m.count !== cnt) m.count = cnt;
+        total += L.n; drawn += cnt;
+      }
+      stat.drawn = drawn; stat.total = total;
+    };
     stat.ms = Math.round(performance.now() - t0);
     return stat;
   };
