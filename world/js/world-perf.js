@@ -233,6 +233,13 @@
     function combo(list) { var undos = list.map(function (f) { return f(); }); return function () { for (var i = undos.length - 1; i >= 0; i--) undos[i](); }; }
     function xShadow() { var was = w.shadowEvery; w.shadowEvery = 1e9; return function () { w.shadowEvery = was; }; }
     function xInst() { return hideWhere(function (o) { return o.isInstancedMesh; }); }
+    function instKind(o) {   // 實例化植栽分類：草葉／樹葉片(2 面方片)／花與其他
+      if (!o.isInstancedMesh) return null; var g = o.geometry, t = (g.index ? g.index.count : g.attributes.position.count) / 3;
+      if (/blade/i.test(g.name || "")) return "grass"; if (!g.name && t === 2) return "leaf"; return "other";
+    }
+    function xGrass() { return hideWhere(function (o) { return instKind(o) === "grass"; }); }
+    function xLeaf() { return hideWhere(function (o) { return instKind(o) === "leaf"; }); }
+    function xFlower() { return hideWhere(function (o) { return instKind(o) === "other"; }); }
     function xTrans() { return hideWhere(function (o) { return o.isSprite || o.isPoints || (o.isMesh && o.material && !Array.isArray(o.material) && o.material.transparent); }); }
     function xRes() { var pr = r.getPixelRatio(); setRes(0.6); return function () { setRes(pr); }; }
     function xNoPost() {
@@ -246,6 +253,9 @@
       { id: "empty", name: "空場景(保留後製)", on: function () { return combo([xEmpty]); } },
       { id: "x_shadow", name: "只關陰影", on: function () { return xShadow(); } },
       { id: "x_inst", name: "只隱藏草樹花(實例化)", on: function () { return xInst(); } },
+      { id: "x_grass", name: "只隱藏草葉(realBlade)", on: function () { return xGrass(); } },
+      { id: "x_leaf", name: "只隱藏樹葉片(2面方片)", on: function () { return xLeaf(); } },
+      { id: "x_flower", name: "只隱藏花與其他實例化", on: function () { return xFlower(); } },
       { id: "x_trans", name: "只隱藏透明特效/Sprite", on: function () { return xTrans(); } },
       { id: "x_post", name: "只關後製", on: function () { return xNoPost(); } },
       { id: "alloff", name: "全部降載(陰影+草樹花+透明特效+解析度0.6)", on: function () { return combo([xShadow, xInst, xTrans, xRes]); } },
