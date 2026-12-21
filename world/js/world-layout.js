@@ -72,6 +72,7 @@
     wrap("realBamboo", function (x, y, z, R) { return { kind: "bamboo", name: "竹林", x: x, y: y, z: z, pick: Math.max(1.2, R * 0.8), ring: R * 1.2 }; });
     wrap("realCypress", function (x, y, z, H, R) { return { kind: "cypress", name: "柏樹", x: x, y: y, z: z, pick: Math.max(0.9, R * 1.2), ring: R * 1.4 }; });
     wrap("realUnderstory", function (x, y, z) { return { kind: "understory", name: "樹下植被", x: x, y: y, z: z, pick: 2.6, ring: 4 }; });
+    wrap("realLamp", function (x, y, z) { return { kind: "lamp", name: "水晶燈柱", x: x, y: y, z: z, pick: 0.9, ring: 0.7 }; });   // 護欄／橋邊的水晶燈柱（連石柱一起刪）
     wrap("bush", function (x, y, z, s) { if (s == null) s = 1; return { kind: "bush", name: "灌叢", x: x, y: y, z: z, pick: Math.max(0.8, 0.9 * s), ring: 0.95 * s }; });
   })();
 
@@ -217,7 +218,7 @@
     }
     function restoreAll() {
       var cnt = REMOVED.size; REMOVED.clear(); marks.forEach(function (k) { scene.remove(k.m); }); marks = []; reloadNeed = true; dirty = true; ui();
-      toast("已復原 " + cnt + " 株原有植栽（儲存後重新載入）");
+      toast("已復原 " + cnt + " 個原有植栽／燈柱（儲存後重新載入）");
     }
 
     /* ---------- 點地面：沿著鏡頭射線往前走，碰到可走的地面就停（用碰撞地形，不用逐面射線，比較省） ---------- */
@@ -293,8 +294,8 @@
       h += '<div class="row"><button data-k="rl"' + on + '>⟲ 左轉</button><button data-k="rr"' + on + '>⟳ 右轉</button></div>';
       h += '<div class="row"><button data-k="sd"' + on + '>－ 縮小</button><button data-k="su"' + on + '>＋ 放大</button></div>';
       h += '<div class="row"><button data-k="mv"' + on + (mode === "move" ? ' class="on"' : "") + '>✥ 移動</button><button data-k="cp"' + on + '>⧉ 複製</button><button data-k="del"' + on + '>🗑 刪除</button></div>';
-      if (nsel) h += "<h5>原有植栽：" + nsel.name + '</h5><div class="row"><button data-k="ndel">🗑 刪除這株</button></div><div class="info">刪除後要儲存並重新載入才會消失</div>';
-      h += '<div class="info">已刪除原有植栽 ' + REMOVED.size + ' 株' + (REMOVED.size ? '　<button data-k="nres" style="padding:2px 6px">復原全部</button>' : "") + "</div>";
+      if (nsel) h += "<h5>原有物件：" + nsel.name + '</h5><div class="row"><button data-k="ndel">🗑 刪除這個</button></div><div class="info">刪除後要儲存並重新載入才會消失</div>';
+      h += '<div class="info">已刪除原有植栽／燈柱 ' + REMOVED.size + ' 個' + (REMOVED.size ? '　<button data-k="nres" style="padding:2px 6px">復原全部</button>' : "") + "</div>";
       if (sel && sel.plant) h += '<div class="info">一片植栽：半徑 ' + (sel.plant.pr * sel.d.s).toFixed(1) + " m（縮放＝改半徑與數量；旋轉不適用）</div>";
       if (sel) { var st = itemTris(sel); h += '<div class="info">這個物件：' + (st == null ? "面數待量測" : fmtN(st) + " 三角面・" + itemCalls(sel) + " 次 call" + (sel.plant ? "（" + sel.g.children.reduce(function (a, m) { return a + (m.isInstancedMesh ? m.count : 0); }, 0) + " 株）" : "")) + "</div>"; }
       if (sel && !sel.plant) h += '<div class="info">方向 ' + Math.round(sel.d.r) + "°・大小 " + sel.d.s.toFixed(2) + " 倍・高度 " + sel.d.y.toFixed(1) + " m</div>";
@@ -307,7 +308,7 @@
       }
       var pr = plantRep();
       if (pr && pr.total.instances) h += '<div class="info" style="color:' + (pr.over.length ? "#ff8a8a" : "#c9d6ea") + '">🌿 植栽 ' + pr.total.instances + ' 株・' + Math.round(pr.total.tris / 1000) + 'k 三角面（預算 ' + Math.round(pr.budget.tris / 1000) + 'k）・手機約 +' + pr.roughMs + ' ms' + (pr.over.length ? "<br>⚠ " + pr.over.join("；") : "") + "</div>";
-      h += '<div class="info">' + (armed ? "點地面放置；再點一次素材取消" : mode === "move" ? "移動滑鼠（或手指）到新位置，點一下放下" : "點素材開始放置，或點物件選取（原有植栽點樹幹附近）") + "</div>";
+      h += '<div class="info">' + (armed ? "點地面放置；再點一次素材取消" : mode === "move" ? "移動滑鼠（或手指）到新位置，點一下放下" : "點素材開始放置，或點物件選取（原有植栽點樹幹附近、水晶燈柱點柱子）") + "</div>";
       h += '<button class="sv' + (dirty ? " d" : "") + '" data-k="save">💾 儲存' + (reloadNeed ? "並重新載入" : dirty ? "（有未儲存的修改）" : "") + "</button>";
       pan.innerHTML = h;
     }
