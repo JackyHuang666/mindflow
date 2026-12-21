@@ -45,7 +45,7 @@
 
   /* ---------- 原有植栽：建地圖時記下每一株（位置當 id），GM 刪除過的直接不建 ---------- */
   var SAVED = null; try { SAVED = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
-  var REMOVED = new Set((SAVED && SAVED.removed) || []), NATIVE = [], CAPT = { on: false };
+  var REMOVED = new Set((SAVED && SAVED.removed) || []), NATIVE = [], CAPT = { on: false }, BUSHXZ = {};
   /** 地圖調整時島的位移（地圖檔的 c.layoutMoves）：back＝由新位置推回舊位置；否則舊位置 → 新位置（找不到回傳 null） */
   function moved(c, x, z, back) {
     var L = (c && c.layoutMoves) || [];
@@ -73,7 +73,35 @@
     wrap("realCypress", function (x, y, z, H, R) { return { kind: "cypress", name: "柏樹", x: x, y: y, z: z, pick: Math.max(0.9, R * 1.2), ring: R * 1.4, h: H * 1.07 }; });
     wrap("realUnderstory", function (x, y, z) { return { kind: "understory", name: "樹下植被", x: x, y: y, z: z, pick: 2.6, ring: 4, h: 0.9 }; });
     wrap("realLamp", function (x, y, z) { return { kind: "lamp", name: "水晶燈柱", x: x, y: y, z: z, pick: 0.9, ring: 0.7, h: 2.6 }; });   // 護欄／橋邊的水晶燈柱（連石柱一起刪）
-    wrap("bush", function (x, y, z, s) { if (s == null) s = 1; return { kind: "bush", name: "灌叢", x: x, y: y, z: z, pick: Math.max(0.8, 0.9 * s), ring: 0.95 * s, h: 1.1 * s }; });
+    wrap("tree", function (x, y, z, s, kind) { if (kind !== "gold") return null; s = s || 1; return { kind: "goldtree", name: "金葉樹", x: x, y: y, z: z, pick: Math.max(0.8, 1.2 * s), ring: 1.4 * s, h: 3.6 * s }; });   // 只有金葉盆景走卡通樹，其他樹由 realTree／realCypress 登記
+    /* 成片種的花叢、草地灌木、島緣灌叢：一次呼叫種一整批（合成一個網格），改成每一叢各自登記，刪掉的叢在建之前從清單拿掉 */
+    (function () {
+      var fB = P.realBush, fF = P.realFlowers; if (!fB || !fF) return;
+      var seen = typeof WeakSet === "function" ? new WeakSet() : null, remC = null;
+      function remNear(x, z, r) {   // 島緣灌叢的間距跟畫質有關（高 1.5、中／手機 2.2），各裝置位置不完全一樣：附近有刪過的叢就算同一叢
+        if (!remC) { remC = []; REMOVED.forEach(function (id) { var m = /^clump@(-?[\d.]+),(-?[\d.]+)$/.exec(id); if (m) remC.push([+m[1], +m[2]]); }); }
+        var tol = Math.max(0.6, r * 1.5); for (var i = 0; i < remC.length; i++) if (Math.hypot(remC[i][0] - x, remC[i][1] - z) <= tol) return true; return false;
+      }
+      P.realBush = function (clumps, Y) {
+        if (!CAPT.on && !this._nativeDepth && Array.isArray(clumps) && (!seen || !seen.has(clumps))) {
+          if (seen) seen.add(clumps);
+          var self = this, keep = [];
+          clumps.forEach(function (cl) {
+            var x = cl[0], z = cl[1], r = cl[2] || 0.3, id = nid("clump", x, z);
+            if (BUSHXZ[(+x).toFixed(1) + "," + (+z).toFixed(1)]) { keep.push(cl); return; }   // P.bush 已經單獨登記過
+            var mv = moved(self, x, z, true); if (mv && REMOVED.has(nid("clump", mv[0], mv[1]))) REMOVED.add(id);
+            if (REMOVED.has(id) || remNear(x, z, r)) return;
+            NATIVE.push({ kind: "clump", name: r >= 0.9 ? "灌叢" : "花叢", id: id, x: x, y: Y || 0, z: z, pick: Math.max(0.5, r * 1.3), ring: Math.max(0.5, r * 1.25), h: Math.max(0.5, r * 1.3) });
+            keep.push(cl);
+          });
+          if (keep.length !== clumps.length) { clumps.length = 0; keep.forEach(function (cl) { clumps.push(cl); }); }   // 原地改：同一批後面的花朵（realFlowers）也一起少掉
+        }
+        if (Array.isArray(clumps) && !clumps.length) return;
+        return fB.apply(this, arguments);
+      };
+      P.realFlowers = function (clumps) { if (Array.isArray(clumps) && !clumps.length) return; return fF.apply(this, arguments); };
+    })();
+    wrap("bush", function (x, y, z, s) { if (s == null) s = 1; BUSHXZ[(+x).toFixed(1) + "," + (+z).toFixed(1)] = 1; return { kind: "bush", name: "灌叢", x: x, y: y, z: z, pick: Math.max(0.8, 0.9 * s), ring: 0.95 * s, h: 1.1 * s }; });
   })();
 
   function start(W) {
@@ -246,9 +274,21 @@
 
 
     /* ---------- 原有植栽：選取、刪除（標記紅圈，儲存後重新載入才會消失） ---------- */
-    function pickNative(hit) {
+    var pa = new THREE.Vector3(), pb = new THREE.Vector3();
+    function scr(v, r) { v.project(camera); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, z: v.z }; }
+    function pickNative(hit, e) {   // e（點擊位置）有給：用畫面上的距離挑（遠處、小叢也點得到）；沒給：用地面點（舊方式，測試用）
       var best = null, bd = 1e9;
-      NATIVE.forEach(function (o) { if (Math.abs(o.y - hit.y) > 4) return; var d = Math.hypot(o.x - hit.x, o.z - hit.z); if (d < o.pick && d < bd) { bd = d; best = o; } });
+      if (e) {
+        var R = cv.getBoundingClientRect(), fy = R.height / 2 / Math.tan(camera.fov * Math.PI / 360), cam = camera.position;
+        NATIVE.forEach(function (o) {
+          if (REMOVED.has(o.id)) return;
+          var dist = Math.hypot(o.x - cam.x, o.y - cam.y, o.z - cam.z); if (dist > 180) return;
+          var A = scr(pa.set(o.x, o.y, o.z), R), B = scr(pb.set(o.x, o.y + (o.h || 1), o.z), R); if (A.z > 1 || B.z > 1) return;
+          var vx = B.x - A.x, vy = B.y - A.y, L2 = vx * vx + vy * vy, t = L2 ? Math.max(0, Math.min(1, ((e.clientX - A.x) * vx + (e.clientY - A.y) * vy) / L2)) : 0;
+          var d = Math.hypot(e.clientX - (A.x + vx * t), e.clientY - (A.y + vy * t)), tol = Math.max(14, o.pick * fy / Math.max(1, dist));   // 物件在畫面上的寬度，至少 14 px
+          var sc = d + dist * 0.05; if (d < tol && sc < bd) { bd = sc; best = o; }   // 以點擊位置在畫面上的距離為主，近的物件稍微優先
+        });
+      } else NATIVE.forEach(function (o) { if (Math.abs(o.y - hit.y) > 4) return; var d = Math.hypot(o.x - hit.x, o.z - hit.z); if (d < o.pick && d < bd) { bd = d; best = o; } });
       if (best && best.kind === "understory") { var t = NATIVE.filter(function (o) { return o !== best && o.kind !== "understory" && Math.hypot(o.x - best.x, o.z - best.z) < 0.2; })[0]; if (t) best = t; }
       return best;
     }
@@ -263,7 +303,8 @@
       g.position.set(o.x, o.y, o.z); g.visible = open; scene.add(g); return g;
     }
     function removeNative(o) {
-      var group = [o].concat(o.kind === "understory" ? [] : NATIVE.filter(function (u) { return u.kind === "understory" && Math.hypot(u.x - o.x, u.z - o.z) < 0.2; }));   // 樹下植被跟著樹一起刪
+      var group = [o].concat(o.kind === "clump" ? NATIVE.filter(function (u) { return u !== o && u.kind === "clump" && !REMOVED.has(u.id) && Math.abs(u.y - o.y) < 1 && Math.hypot(u.x - o.x, u.z - o.z) < Math.max(0.6, (u.ring + o.ring) * 0.7); })   // 一片花叢常是好幾叢疊在一起：重疊的一起刪
+      : o.kind === "understory" ? [] : NATIVE.filter(function (u) { return u.kind === "understory" && Math.hypot(u.x - o.x, u.z - o.z) < 0.2; }));   // 樹下植被跟著樹一起刪
       var added = [];
       group.forEach(function (u) { if (!REMOVED.has(u.id)) { REMOVED.add(u.id); var mk = { o: u, m: markOf(u) }; marks.push(mk); added.push(mk); } });
       rec("刪除原有 " + o.name, function () { added.forEach(function (mk) { REMOVED.delete(mk.o.id); scene.remove(mk.m); var i = marks.indexOf(mk); if (i >= 0) marks.splice(i, 1); }); });
@@ -329,7 +370,7 @@
       if (mode === "move" && sel) { mode = null; dirty = true; if (sel.plant) sync(sel); if (moveBefore) recEdit(sel, moveBefore, "移動 " + BY_ID[sel.d.a].name); moveBefore = null; ui(); e.stopPropagation(); return; }
       if (armed) { putAt(armed, groundHit(ray)); e.stopPropagation(); return; }
       var p = pickItem(ray); if (p) { nselect(null); select(p); e.stopPropagation(); return; }
-      var gh = groundHit(ray), nv = gh ? pickNative(gh) : null; select(null); nselect(nv); if (nv) e.stopPropagation();
+      var nv = pickNative(null, e); select(null); nselect(nv); if (nv) e.stopPropagation();
     }, true);
 
     /* ---------- 放置：檢查能不能放、預覽變色、放下（拖曳放置、連續放置、手機準星共用） ---------- */
@@ -735,7 +776,7 @@
 
 
     load(); ui();
-    w.__layout = { assets: ASSETS, items: items, native: NATIVE, removed: REMOVED, pickNative: function (h) { return pickNative(h); }, nselect: function (o) { nselect(o); }, removeNative: function (o) { removeNative(o); }, toggle: toggle, place: place, save: save, undo: undo, hist: hist, arm: arm, act: act, handle: handle, setTop: setTop, pendingDraft: pendingDraft, DKEY: DKEY, get topView() { return topView; }, get details() { return details; }, putAt: putAt, why: why, select: select, remove: remove, groundHit: groundHit, get open() { return open; }, KEY: KEY };
+    w.__layout = { assets: ASSETS, items: items, native: NATIVE, removed: REMOVED, pickNative: function (h, e) { return pickNative(h, e); }, nselect: function (o) { nselect(o); }, removeNative: function (o) { removeNative(o); }, toggle: toggle, place: place, save: save, undo: undo, hist: hist, arm: arm, act: act, handle: handle, setTop: setTop, pendingDraft: pendingDraft, DKEY: DKEY, get topView() { return topView; }, get details() { return details; }, putAt: putAt, why: why, select: select, remove: remove, groundHit: groundHit, get open() { return open; }, KEY: KEY };
   }
 
   (function wait() { var W = w.__world; if (W && W.ready && W.ctx && W.phys) start(W); else setTimeout(wait, 400); })();
