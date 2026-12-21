@@ -391,7 +391,21 @@
   P.riverValley = function (o) {
     var THREE = this.THREE, self = this, M = this.realMats(), ph = this.phys, r = rng(o.seed || 91), lowq = this.low || this.phone;
     var curve = new THREE.CatmullRomCurve3(o.pts.map(function (q) { return new THREE.Vector3(q[0], 0, q[1]); }), false, "centripetal"), L = curve.getLength(), NS = Math.max(8, Math.ceil(L / 2)), Pp = curve.getSpacedPoints(NS);
-    var lv = o.levels, lvAt = function (t) { var h = lv[0][1]; for (var k = 0; k < lv.length; k++) if (t >= lv[k][0] - 1e-6) h = lv[k][1]; return h; };
+    var lv = o.levels;
+    if (o.auto) {   // 河面要低於兩側平地：每個斷面量兩側地面（取低的一側）往下 margin，沿河只降不升，分成幾層（每層之間一道瀑布）
+      var A = o.auto, gs = [], kk0;
+      for (kk0 = 0; kk0 <= NS; kk0++) {
+        var a0 = Pp[Math.max(0, kk0 - 1)], b0 = Pp[Math.min(NS, kk0 + 1)], dx0 = b0.x - a0.x, dz0 = b0.z - a0.z, l0 = Math.hypot(dx0, dz0) || 1, gm = null;
+        [o.hw + 3, o.hw + 6, -o.hw - 3, -o.hw - 6].forEach(function (sOff) { var g = ph.groundAt(Pp[kk0].x - dz0 / l0 * sOff, Pp[kk0].z + dx0 / l0 * sOff, 400); if (g != null) gm = gm == null ? g : Math.min(gm, g); });
+        gs.push(gm);
+      }
+      for (kk0 = 1; kk0 <= NS; kk0++) if (gs[kk0] == null) gs[kk0] = gs[kk0 - 1]; for (kk0 = NS - 1; kk0 >= 0; kk0--) if (gs[kk0] == null) gs[kk0] = gs[kk0 + 1];
+      var floorH = o.end && o.end.land != null ? o.end.land + 3 : -1e9, cur = Math.max(floorH, Math.min(A.start - 3, (gs[0] == null ? A.start : gs[0]) - A.margin)), run = cur;
+      lv = [[0, A.start], [2 / NS, cur]];
+      for (kk0 = 3; kk0 <= NS; kk0++) { var tg = Math.max(floorH, (gs[kk0] == null ? cur : gs[kk0]) - A.margin); run = Math.min(run, tg); if (run < cur - 0.01 && kk0 < NS - 2) { cur = Math.max(floorH, run - (A.step || 2.5)); if (kk0 / NS - lv[lv.length - 1][0] < 4 / NS) lv[lv.length - 1][1] = cur; else lv.push([kk0 / NS, cur]); run = cur; } }   // 太近的兩次下降合成一道瀑布
+      this.valleyLevels = (this.valleyLevels || []).concat([lv.map(function (q) { return [+q[0].toFixed(2), +q[1].toFixed(1)]; })]);
+    }
+    var lvAt = function (t) { var h = lv[0][1]; for (var k = 0; k < lv.length; k++) if (t >= lv[k][0] - 1e-6) h = lv[k][1]; return h; };
     var WW = o.ww, HW = o.hw, D0 = 1.2, J = 14, U = []; for (var j = 0; j <= J; j++) { var f = j / J * 2 - 1; U.push(Math.sign(f) * Math.pow(Math.abs(f), 1.35)); }   // 橫向取樣（中間密）
     var S = [];   // 每個斷面：中心、法線、半寬、層高
     for (var k = 0; k <= NS; k++) {
@@ -457,7 +471,9 @@
     // ── 護欄（兩側，遇到層高變化就斷開）＋河岸灌木與幾棵樹 ──
     this.railJobs.push(function () {
       [-1, 1].forEach(function (sd) { var run = [], hNow = null, flush = function () { if (run.length > 1) self.realRail(run, null, run[0][2], 12, function () { return true; }); run = []; };
-        for (var kk = 1; kk <= NS; kk++) { var c = S[kk]; if (hNow != null && c.h !== hNow) flush(); hNow = c.h; var u = (c.hw - 0.9) * sd, x = c.x + c.nx * u, z = c.z + c.nz * u; if (kk < 4) continue; run.push([x, z, prof(c, u)]); }
+        for (var kk = 1; kk <= NS; kk++) { var c = S[kk]; if (hNow != null && c.h !== hNow) flush(); hNow = c.h; var u = (c.hw - 0.9) * sd, x = c.x + c.nx * u, z = c.z + c.nz * u; if (kk < 4) continue;
+          if (o.auto && ph.groundAt(c.x + c.nx * (c.hw + 3) * sd, c.z + c.nz * (c.hw + 3) * sd, 400) != null) { flush(); continue; }   // 旁邊是別的島（岩壁比河谷高）：不用護欄
+          run.push([x, z, prof(c, u)]); }
         flush(); });
       var clumps = [], Q = self.realQ();
       for (var kk3 = 3; kk3 < NS - 2; kk3 += 2) [-1, 1].forEach(function (sd) { var c = S[kk3], u = (WW / 2 + 3 + r() * Math.max(0.5, c.hw - WW / 2 - 6)) * sd, x = c.x + c.nx * u, z = c.z + c.nz * u; if (r() < 0.35) return;
