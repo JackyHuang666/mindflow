@@ -37,7 +37,7 @@
 | `character/anims/` | `library.js` 動作庫清單；`mixamo/` 82 個 Mixamo 動作 | — |
 | `character/tools/` | Python 模型修補工具（`neckfix.py` 權重／貼圖補色、`face_export.py`、`fix_neck.py`、`gltfmesh.py`） | 離線使用 |
 | `world/` | **3D 學院全景**（MFWorld，free-roam） | `world/index.html?map=academy-hub&char=…&embed=1&q=…`（`?perf=1` 效能面板） |
-| `world/js/` | `world.js` 執行頁、`world-kit.js` 地圖工具、`world-props.js` 大型景物、`world-real.js` 寫實景物、`world-water.js` 寫實瀑布與河流（多層水幕、落水水花水霧、挖下去的河道與寫實水面、程式產生的水聲；目前只用在養生村落到智慧村那一段）、`world-backhill.js` 各村後山（map_15 養生村後山梯田藥圃 `terraceHill()`）、`world-tree-hall.js` 世界樹 1F 品質認證委員會室內裝潢、`world-layout.js` GM 佈置模式（設定選單「🛠 佈置模式」，存 localStorage `swt-layout-<地圖>`；GLB 植栽素材放 `world/models/plants/`）、`world-fx.js` 畫面效果、`world-tex.js` 程式貼圖、`world-skills.js` 導師技能、`world-perf.js` 效能統計、`maps/academy-hub.js` 地圖 | —、`world-pcg.js` Vision PCG 資料佈置（養生村新土地、地形起伏、河谷、紅楓／松樹／竹林） |
+| `world/js/` | `world.js` 執行頁、`world-kit.js` 地圖工具、`world-stream.js` 地圖模組串流載入（依距離載入／卸載，`maps/demo-bridge-isle.js` 是示範模組）、`world-props.js` 大型景物、`world-real.js` 寫實景物、`world-water.js` 寫實瀑布與河流（多層水幕、落水水花水霧、挖下去的河道與寫實水面、程式產生的水聲；目前只用在養生村落到智慧村那一段）、`world-backhill.js` 各村後山（map_15 養生村後山梯田藥圃 `terraceHill()`）、`world-tree-hall.js` 世界樹 1F 品質認證委員會室內裝潢、`world-layout.js` GM 佈置模式（設定選單「🛠 佈置模式」，存 localStorage `swt-layout-<地圖>`；GLB 植栽素材放 `world/models/plants/`）、`world-fx.js` 畫面效果、`world-tex.js` 程式貼圖、`world-skills.js` 導師技能、`world-perf.js` 效能統計、`maps/academy-hub.js` 地圖 | —、`world-pcg.js` Vision PCG 資料佈置（養生村新土地、地形起伏、河谷、紅楓／松樹／竹林） |
 | `world/tex/` | 貼圖；`cc0/` 為 Poly Haven／ambientCG CC0（見 `CREDITS.md`；`rock030/063/064_*` 是主要浮島岩石的三向投影材質，`world-kit.js` 的 `triRock()`） | — |
 | `world/tex/hall/` | 世界樹 1F 室內貼圖（主背牆板岩、窗景、洞穴、樹皮），由使用者參考效果圖延伸，說明見 `README.md` |
 | `world/models/` | 3D 學院用的外部模型（使用者提供）：`far_island.glb` 遠景浮島（`world-kit.js` 的 `farIslands()`）、`backhill_terrace.glb` map_15 後山梯田藥圃的島頂（`world-backhill.js`）、`near_island.glb` 主要浮島的岩石底座（`island()` 透過 `nearRock()`）、`world_tree.glb` 世界樹＋`world_tree_grid.js` 一樓與頂層觀景台碰撞格、電梯通道、光門位置（`world-props.js` 的 `worldTreeGLB()`） | — |
@@ -69,7 +69,8 @@
 | `?x=nointro,nopet,nomusic,no3d,notod,still,smalltex` | 主畫面測試開關（可組合） |
 | `?test=main｜lite｜pet｜intro｜video` | 只開一種 3D |
 | `?safe=0`／`?safe=1` | 解除／強制安全模式 |
-| `world/?perf=1&q=low｜mid｜high｜ultra&sh=N&idx=0` | 3D 學院效能面板與實驗開關 |
+| `world/?perf=1&q=low｜mid｜high｜ultra&sh=N&idx=0` | 3D 學院效能面板與實驗開關（面板「分區成本」按鈕＝逐區三角面盤點，電腦用） |
+| `world/?demo=1`（`&stream=0` 關閉串流） | 串流載入示範模組（`world-stream.js`、`maps/demo-bridge-isle.js`）：靠近東邊約 700 m 外的示範橋島才載入 |
 
 ## 五、授權規則
 

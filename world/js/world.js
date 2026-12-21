@@ -539,6 +539,7 @@
     effects(clockT);
     if (intro) { if (intro.update(rawDt)) endIntro(); } else updateCamera(dt, warped, s.mag > 0.05, s);
     drawMap(now);
+    if (stream && now - streamT > 250) { streamT = now; stream.update(C.pos.x, C.pos.z); }
     if (toastT > 0 && (toastT -= dt) <= 0) $("wToast").classList.remove("on");
     if (SHE > 1 && renderer.shadowMap.enabled) { if (shN++ % SHE === 0) renderer.shadowMap.needsUpdate = true; }   // 隔幀更新陰影圖
     if (WSK && WSK.preRender) WSK.preRender(camera);                          // 範圍魔法的鏡頭震動
@@ -578,10 +579,16 @@
     addEventListener("keydown", function k() { if (intro && intro.t > 0.4) endIntro(); removeEventListener("keydown", k); });
     stage.addEventListener("pointerdown", function p() { if (intro && intro.t > 0.4) endIntro(); }, { once: false });
   }
+  /* ===== 串流載入（P1）：地圖模組依距離載入／卸載；沒有登錄模組時什麼都不做。?stream=0 關閉 ===== */
+  var stream = null, streamT = 0;
+  if (MW.createStreamer && !/[?&]stream=0(&|$)/.test(location.search)) {
+    stream = MW.createStreamer(THREE, scene, c, { onLoad: function () { applyTod(todCur); } });
+    Object.keys(MW.modules || {}).forEach(function (id) { stream.register(MW.modules[id]); });
+  }
   requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  window.__world = { post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
+  window.__world = { stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
     get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
     get shadowEvery() { return SHE; }, set shadowEvery(n) { setSHE(n); },
     toSpawn: toSpawn, warp: warp, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };

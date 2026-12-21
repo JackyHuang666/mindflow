@@ -584,8 +584,10 @@
     this.q = opt.quality || "mid"; this.low = this.q === "low"; this.phone = !!opt.phone;
     this.phys = new Physics();
     this.batch = new Batcher(THREE);
-    this.tex = makeTextures(THREE, opt.aniso || 1); this.tex.art = opt.art || {}; this.tex.S = opt.scale || 1;
-    this.mats = {}; this.geos = {};
+    // 串流模組（world-stream.js）：opt.shareFrom = 主 ctx，共用貼圖、材質、幾何快取（不重複建立），自己有碰撞、合併網格與根群組
+    var sf = opt.shareFrom; this.shared = !!sf;
+    if (sf) { this.tex = sf.tex; this.mats = sf.mats; this.geos = sf.geos; }
+    else { this.tex = makeTextures(THREE, opt.aniso || 1); this.tex.art = opt.art || {}; this.tex.S = opt.scale || 1; this.mats = {}; this.geos = {}; }
     this.anims = []; this.labels = []; this.portals = []; this.railJobs = []; this.lights = [];
     this.glowables = []; this.glowSprites = []; this.glow = 1;   // 時段切換時調整：發光材質、光暈、點光源的強度
     this.root = new THREE.Group(); this.root.name = "World"; scene.add(this.root);
@@ -1837,7 +1839,8 @@
   };
   P.dispose = function () {
     var THREE = this.THREE;
-    [this.root, this.live].forEach(function (g) { g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); });
+    [this.root, this.live].forEach(function (g) { g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh && o.dispose) o.dispose(); }); });
+    if (this.shared) { [this.root, this.live].forEach(function (g) { if (g.parent) g.parent.remove(g); }); return; }   // 串流模組：材質、貼圖、幾何快取是主 ctx 的，不能釋放
     Object.keys(this.mats).forEach(function (k) { this.mats[k].dispose(); }, this);
     Object.keys(this.geos).forEach(function (k) { this.geos[k].dispose(); }, this);
     this.tex.dispose();

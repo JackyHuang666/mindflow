@@ -7,6 +7,12 @@
 
 ## 2026-12-21
 
+### 3D 學院效能 P1：地圖模組串流載入管理員（最小樣本，學院本體沒動）
+- **修改內容**：新增 `world/js/world-stream.js`（`MFWorld.createStreamer`）：地圖模組依玩家距離載入（到邊緣 <450 m）、卸載（>520 m，有進出門檻差），同時載入上限手機 3／中 4／高 5，每次 update 最多載一個；卸載時把模組的碰撞、動畫、傳送入口、光暈等從主清單移除，釋放自己的幾何並移出場景。`world-kit.js` 的 Ctx 新增 `opt.shareFrom`（模組共用主 ctx 的貼圖、材質、幾何快取）與 `dispose()` 的共用分支。`world.js` 建立管理員、每 0.25 秒依玩家位置更新、`__world.stream`。新增示範模組 `maps/demo-bridge-isle.js`（一座小島＋一座橋，主地圖東邊約 700 m 外，只有網址帶 `?demo=1` 才登錄）。`?stream=0` 可關閉。
+- **影響功能**：沒有登錄模組時什麼都不做（正式站預設就是這樣），學院本體、畫面、效能不變；`world-kit.js` v=49、`world.js` v=44、`world-stream.js` v=1。
+- **修改檔案**：`world/js/world-stream.js`（新）、`world/js/maps/demo-bridge-isle.js`（新）、`world/js/world-kit.js`、`world/js/world.js`、`world/index.html`。
+- **測試結果**（本機無頭 Chrome＋three r128，`?demo=1`，連續 3 次載入／卸載）：載入時示範島與橋可走、卸載後 `groundAt` 回到 null；場景子物件、regions、circles、boxes、solids、anims、portals、labels、lights、glowables、glowSprites 卸載後全部回到原值；第 2、3 次循環之間 GPU 幾何數（699）與貼圖數（174）完全相同，沒有累積；模組建構時間 18～42 ms；不帶 `?demo=1`（mid／low）幾何數 623／489 與改前相同、無 JS 錯誤。已知限制：共用材質快取會因模組新增而多 6 組材質／6 張貼圖（不會釋放，之後同類模組會重用）；模組內不要用小草；建構目前是同步的。
+
 ### 3D 學院 GM 佈置模式：素材庫新增紅楓、松樹、竹林
 - **修改內容**：佈置模式「花卉植栽」新增三種素材：🍁 紅楓、🌲 松樹、🎋 竹林（和養生村新土地同一套寫實樹種）；地圖原本種的紅楓、松樹、竹林也能在佈置模式點選刪除（之前紅楓會被當成櫸木）。
 - **影響功能**：只有 GM 佈置模式（網址帶 `gm=1`）；一般玩家畫面不變。
