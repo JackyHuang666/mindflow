@@ -214,6 +214,10 @@
       { id: "base", name: "基準", on: function () { return function () { }; } },
       { id: "empty_nopost", name: "空場景＋不用後製(速度上限)", on: function () { return combo([xEmpty, xNoPost]); } },
       { id: "empty", name: "空場景(保留後製)", on: function () { return combo([xEmpty]); } },
+      { id: "x_shadow", name: "只關陰影", on: function () { return xShadow(); } },
+      { id: "x_inst", name: "只隱藏草樹花(實例化)", on: function () { return xInst(); } },
+      { id: "x_trans", name: "只隱藏透明特效/Sprite", on: function () { return xTrans(); } },
+      { id: "x_post", name: "只關後製", on: function () { return xNoPost(); } },
       { id: "alloff", name: "全部降載(陰影+草樹花+透明特效+解析度0.6)", on: function () { return combo([xShadow, xInst, xTrans, xRes]); } },
       { id: "base2", name: "基準(複測)", on: function () { return function () { }; } }
     ];
