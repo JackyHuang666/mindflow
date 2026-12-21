@@ -30,7 +30,8 @@
 
   /* ===== 繪圖器與場景 ===== */
   var renderer = new THREE.WebGLRenderer({ canvas: $("cv"), antialias: Q !== "low", powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QS_CAP, phone ? 1.5 : 2));
+  var PRQ = parseFloat(QS.get("pr"));                                                  // 測試用：?pr=1 強制繪圖解析度倍率（0.5～2），後製緩衝跟著走
+  renderer.setPixelRatio(PRQ >= 0.5 && PRQ <= 2 ? PRQ : Math.min(window.devicePixelRatio || 1, QS_CAP, phone ? 1.5 : 2));
   if (window.MFGLGuard) MFGLGuard.watch(renderer);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.88;
