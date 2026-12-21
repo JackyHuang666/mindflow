@@ -275,7 +275,8 @@
       syncPlantAssets();
       var cats = {}; ASSETS.forEach(function (a) { (cats[a.cat] = cats[a.cat] || []).push(a); });
       var h = '<h4>🛠 佈置模式 <button class="x" data-k="close">✕</button></h4>';
-      Object.keys(cats).forEach(function (k) { h += "<h5>" + k + '</h5><div class="grid">' + cats[k].map(function (a) { return '<button data-a="' + a.id + '"' + (armed === a.id ? ' class="on"' : "") + ">" + a.icon + " " + a.name + "</button>"; }).join("") + "</div>"; });
+      Object.keys(cats).forEach(function (k) { h += "<h5>" + k + '</h5><div class="grid">' + cats[k].map(function (a) { var tt = assetTris(a); return '<button data-a="' + a.id + '"' + (armed === a.id ? ' class="on"' : "") + ">" + a.icon + " " + a.name + '<br><small style="opacity:.7">' + (tt == null ? "面數待量測" : fmtN(tt) + (a.plant ? " 面/株" : " 面/個")) + "</small></button>"; }).join("") + "</div>"; });
+      h += '<div class="row"><button data-k="meas">📊 量測全部素材面數</button></div>';
       h += '<h5>怪獸、家具</h5><div class="info">下一步開放</div>';
       var on = sel ? "" : " disabled";
       h += "<h5>選取的物件" + (sel ? "：" + BY_ID[sel.d.a].name : "") + "</h5>";
@@ -285,8 +286,16 @@
       if (nsel) h += "<h5>原有植栽：" + nsel.name + '</h5><div class="row"><button data-k="ndel">🗑 刪除這株</button></div><div class="info">刪除後要儲存並重新載入才會消失</div>';
       h += '<div class="info">已刪除原有植栽 ' + REMOVED.size + ' 株' + (REMOVED.size ? '　<button data-k="nres" style="padding:2px 6px">復原全部</button>' : "") + "</div>";
       if (sel && sel.plant) h += '<div class="info">一片植栽：半徑 ' + (sel.plant.pr * sel.d.s).toFixed(1) + " m（縮放＝改半徑與數量；旋轉不適用）</div>";
-      else if (sel) h += '<div class="info">方向 ' + Math.round(sel.d.r) + "°・大小 " + sel.d.s.toFixed(2) + " 倍・高度 " + sel.d.y.toFixed(1) + " m</div>";
+      if (sel) { var st = itemTris(sel); h += '<div class="info">這個物件：' + (st == null ? "面數待量測" : fmtN(st) + " 三角面" + (sel.plant ? "（" + sel.g.children.reduce(function (a, m) { return a + (m.isInstancedMesh ? m.count : 0); }, 0) + " 株）" : "")) + "</div>"; }
+      if (sel && !sel.plant) h += '<div class="info">方向 ' + Math.round(sel.d.r) + "°・大小 " + sel.d.s.toFixed(2) + " 倍・高度 " + sel.d.y.toFixed(1) + " m</div>";
       h += '<div class="info">物件 ' + items.length + " / " + MAX + "</div>";
+      var inv = inventory();
+      if (inv.rows.length) {
+        h += "<h5>佈置清單（三角面）</h5>" + inv.rows.map(function (r) {
+          var per = r.n ? r.t / r.n : 0;
+          return '<div class="info" style="margin-top:2px">' + r.a.icon + " " + r.a.name + " ×" + r.n + (r.a.plant ? "（共 " + r.inst + " 株）" : "") + "　" + (r.t || !r.a.plant && assetTris(r.a) != null ? fmtN(r.t) + " 面" : "面數待量測") + (r.n > 1 && r.t ? "（每" + (r.a.plant ? "片" : "個") + "約 " + fmtN(per) + "）" : "") + "</div>";
+        }).join("") + '<div class="info" style="margin-top:4px"><b>佈置合計 ' + fmtN(inv.total) + ' 面</b>' + (inv.unknown ? "（另有 " + inv.unknown + " 個待量測）" : "") + "</div>";
+      }
       var pr = plantRep();
       if (pr && pr.total.instances) h += '<div class="info" style="color:' + (pr.over.length ? "#ff8a8a" : "#c9d6ea") + '">🌿 植栽 ' + pr.total.instances + ' 株・' + Math.round(pr.total.tris / 1000) + 'k 三角面（預算 ' + Math.round(pr.budget.tris / 1000) + 'k）・手機約 +' + pr.roughMs + ' ms' + (pr.over.length ? "<br>⚠ " + pr.over.join("；") : "") + "</div>";
       h += '<div class="info">' + (armed ? "點地面放置；再點一次素材取消" : mode === "move" ? "移動滑鼠（或手指）到新位置，點一下放下" : "點素材開始放置，或點物件選取（原有植栽點樹幹附近）") + "</div>";
@@ -304,6 +313,14 @@
       var k = b.dataset.k;
       if (k === "close") return toggle(false);
       if (k === "save") return save();
+      if (k === "meas") {
+        toast("量測中…（模型素材要先下載）"); var todo = ASSETS.filter(function (a) { return !a.plant && !proto[a.id]; }), left = todo.length;
+        if (!left) { toast("全部素材都已量測"); return; }
+        todo.forEach(function (a) {   // 每一種各自完成就更新面板，某一個載入失敗不影響其他
+          ready(a.id).then(function () { if (!proto[a.id]) proto[a.id] = capture(a); }, function () { }).then(function () { ui(); if (--left === 0) toast("量測完成"); });
+        });
+        return;
+      }
       if (k === "ndel" && nsel) { removeNative(nsel); return; }
       if (k === "nres") return restoreAll();
       if (!sel) return;
@@ -325,6 +342,34 @@
       ghost = instance(armed).group; ghost.visible = false;
       ghost.traverse(function (o) { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.45; o.material.depthWrite = false; o.castShadow = false; } });
       root.add(ghost);
+    }
+    /* ---------- 面數統計：每種素材每個多少面、佈置清單與合計（讓 GM 控制資源與數量） ---------- */
+    function fmtN(n) { return n >= 10000 ? (n / 1000).toFixed(1) + "k" : String(Math.round(n)); }
+    function trisOf(g) {
+      var t = 0; g.traverse(function (o) { if (!o.isMesh || !o.geometry) return; var gg = o.geometry, n = (gg.index ? gg.index.count : gg.attributes.position.count) / 3; t += o.isInstancedMesh ? n * o.count : n; });
+      return Math.round(t);
+    }
+    function plantPer(a) {   // 植栽每株面數：用登記的幾何體量（共用快取，不重複建）
+      var q = w.MFWorld.plants.defs[a.plant]; if (!q) return null;
+      c._plantGeo = c._plantGeo || {}; var g = c._plantGeo[a.plant] || (c._plantGeo[a.plant] = q.geometry(THREE, c));
+      return Math.round((g.index ? g.index.count : g.attributes.position.count) / 3);
+    }
+    function assetTris(a) {   // 單一個素材的面數（一棵樹、一叢花…）；還沒建過的素材回傳 null
+      if (a.plant) return plantPer(a);
+      return proto[a.id] ? (a.tris != null ? a.tris : (a.tris = trisOf(proto[a.id].group))) : null;
+    }
+    function itemTris(it) {   // 已放的一個物件：植栽＝這一片所有株的面數
+      if (it.plant) { var t = 0; it.g.children.forEach(function (m) { if (m.isInstancedMesh) t += m.count * (m.userData.triPer || 0); }); return Math.round(t); }
+      return assetTris(BY_ID[it.d.a]);
+    }
+    function inventory() {
+      var rows = {}, tot = 0, unk = 0;
+      items.forEach(function (it) {
+        var a = BY_ID[it.d.a], t = itemTris(it), r = rows[a.id] || (rows[a.id] = { a: a, n: 0, t: 0, inst: 0 });
+        r.n++; if (t == null) unk++; else { r.t += t; tot += t; }
+        if (it.plant) it.g.children.forEach(function (m) { if (m.isInstancedMesh) r.inst += m.count; });
+      });
+      return { rows: Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (x, y) { return y.t - x.t; }), total: tot, unknown: unk };
     }
     function plantRep() { return w.MFWorld && w.MFWorld.plants ? w.MFWorld.plants.report(scene) : null; }
     function plantOver() { var r = plantRep(); return !!(r && r.over.length); }
