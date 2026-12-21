@@ -32,6 +32,9 @@
   /** 網址覆寫（測試用）：?vd=0.5 密度；?ish=0 全部不投射陰影 */
   P.overrides = function () { var vd = parseFloat(qs("vd")); return { density: vd > 0 && vd <= 1 ? vd : null, noShadow: qs("ish") === "0" }; };
 
+  /** 某種植栽在這個畫質的實際密度（含網址覆寫）。 */
+  P.densityOf = function (id, q) { var d = P.defs[id]; return d ? densityFor(d, q || "mid", P.overrides()) : 1; };
+
   /** 登記一種植栽（不建立任何物件）。 */
   P.define = function (def) {
     if (!def || !def.id) throw new Error("plants.define 需要 id");

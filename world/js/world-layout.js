@@ -12,7 +12,7 @@
 (function (w) {
   "use strict";
   var QS = new URLSearchParams(location.search), GM = QS.get("gm") === "1";
-  var MAP_ID = QS.get("map") || "academy-hub", KEY = "swt-layout-" + MAP_ID, MAX = 150;
+  var MAP_ID = QS.get("map") || "academy-hub", KEY = "swt-layout-" + MAP_ID, MAX = 150, BUDGET = (w.MFWorld && w.MFWorld.layoutBudget) || 300000;   // BUDGET：GM 佈置總三角面上限（含植栽；手機約 +3 ms 的量級，要調整改 MFWorld.layoutBudget）
 
   // ── 素材庫（id、名稱、分類、建立方式；建立時原點在 (0,0,0)、朝 +Z） ──────────
   var ASSETS = [
@@ -252,6 +252,7 @@
       if (mode === "move" && sel) { mode = null; dirty = true; if (sel.plant) sync(sel); ui(); e.stopPropagation(); return; }
       if (armed) {
         if (items.length >= MAX) { toast("已達上限 " + MAX + " 個物件（手機效能）"); return; }
+        if (overBudget(addCost(BY_ID[armed]))) { toast("超過佈置總預算 " + fmtN(BUDGET) + " 面，請先刪除一些再放"); return; }
         if (BY_ID[armed].plant && plantOver()) { toast("植栽已超過預算，請先刪除一些再放"); return; }
         var hit = groundHit(ray); if (!hit) { toast("這裡不是可以放東西的地面"); return; }
         var it = place({ a: armed, x: hit.x, y: hit.y, z: hit.z, r: Math.round(Math.random() * 12) * 30, s: 1 }); dirty = true; select(it); e.stopPropagation(); return;
@@ -274,7 +275,12 @@
     function ui() {
       syncPlantAssets();
       var cats = {}; ASSETS.forEach(function (a) { (cats[a.cat] = cats[a.cat] || []).push(a); });
+      var inv = inventory(), pct = Math.round(inv.total / BUDGET * 100), bc = pct >= 100 ? "#ff6a6a" : pct >= 80 ? "#ffc94a" : "#5fd48a";
       var h = '<h4>🛠 佈置模式 <button class="x" data-k="close">✕</button></h4>';
+      h += '<div class="info" style="margin:0 0 6px"><b>佈置總預算　現在 ' + fmtN(inv.total) + ' 面／上限 ' + fmtN(BUDGET) + ' 面（' + pct + '%）</b>'
+        + '<div style="height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:3px"><div style="height:6px;border-radius:3px;width:' + Math.min(100, pct) + '%;background:' + bc + '"></div></div>'
+        + (pct >= 100 ? '<span style="color:#ff8a8a">已達上限，不能再放或複製</span>' : "剩 " + fmtN(Math.max(0, BUDGET - inv.total)) + " 面可用")
+        + (inv.unknown ? "（另有 " + inv.unknown + " 個面數待量測）" : "") + "</div>";
       Object.keys(cats).forEach(function (k) { h += "<h5>" + k + '</h5><div class="grid">' + cats[k].map(function (a) { var tt = assetTris(a); return '<button data-a="' + a.id + '"' + (armed === a.id ? ' class="on"' : "") + ">" + a.icon + " " + a.name + '<br><small style="opacity:.7">' + (tt == null ? "面數待量測" : fmtN(tt) + (a.plant ? " 面/株" : " 面/個")) + "</small></button>"; }).join("") + "</div>"; });
       h += '<div class="row"><button data-k="meas">📊 量測全部素材面數</button></div>';
       h += '<h5>怪獸、家具</h5><div class="info">下一步開放</div>';
@@ -289,7 +295,6 @@
       if (sel) { var st = itemTris(sel); h += '<div class="info">這個物件：' + (st == null ? "面數待量測" : fmtN(st) + " 三角面" + (sel.plant ? "（" + sel.g.children.reduce(function (a, m) { return a + (m.isInstancedMesh ? m.count : 0); }, 0) + " 株）" : "")) + "</div>"; }
       if (sel && !sel.plant) h += '<div class="info">方向 ' + Math.round(sel.d.r) + "°・大小 " + sel.d.s.toFixed(2) + " 倍・高度 " + sel.d.y.toFixed(1) + " m</div>";
       h += '<div class="info">物件 ' + items.length + " / " + MAX + "</div>";
-      var inv = inventory();
       if (inv.rows.length) {
         h += "<h5>佈置清單（三角面）</h5>" + inv.rows.map(function (r) {
           var per = r.n ? r.t / r.n : 0;
@@ -328,7 +333,7 @@
       if (k === "rl" || k === "rr") { sel.d.r = (sel.d.r + (k === "rr" ? -15 : 15) + 360) % 360; sync(sel); }
       if (k === "sd" || k === "su") { sel.d.s = Math.min(3, Math.max(0.3, sel.d.s * (k === "su" ? 1.1 : 1 / 1.1))); sync(sel); }
       if (k === "mv") { mode = mode === "move" ? null : "move"; armed = null; setGhost(); }
-      if (k === "cp") { if (items.length >= MAX) return toast("已達上限 " + MAX + " 個物件"); var d = sel.d, n = place({ a: d.a, x: d.x + 2, y: d.y, z: d.z + 2, r: d.r, s: d.s, sd: d.sd != null ? d.sd + 1 : null }); n.d.y = ground(n.d.x, n.d.z, d.y) == null ? d.y : ground(n.d.x, n.d.z, d.y); sync(n); select(n); }
+      if (k === "cp") { if (items.length >= MAX) return toast("已達上限 " + MAX + " 個物件"); if (overBudget(itemTris(sel))) return toast("超過佈置總預算 " + fmtN(BUDGET) + " 面，不能再複製"); var d = sel.d, n = place({ a: d.a, x: d.x + 2, y: d.y, z: d.z + 2, r: d.r, s: d.s, sd: d.sd != null ? d.sd + 1 : null }); n.d.y = ground(n.d.x, n.d.z, d.y) == null ? d.y : ground(n.d.x, n.d.z, d.y); sync(n); select(n); }
       if (k === "del") remove(sel);
       dirty = true; ui();
     });
@@ -371,6 +376,12 @@
       });
       return { rows: Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (x, y) { return y.t - x.t; }), total: tot, unknown: unk };
     }
+    function addCost(a, sc) {   // 再放一個這種素材會增加多少面（植栽＝一片的株數×每株面數，含畫質密度）；還沒量測回傳 null
+      var t = assetTris(a); if (t == null) return null;
+      if (!a.plant) return t;
+      sc = sc || 1; return Math.round(a.n * sc * sc * w.MFWorld.plants.densityOf(a.plant, c.q)) * t;
+    }
+    function overBudget(add) { return add != null && inventory().total + add > BUDGET; }
     function plantRep() { return w.MFWorld && w.MFWorld.plants ? w.MFWorld.plants.report(scene) : null; }
     function plantOver() { var r = plantRep(); return !!(r && r.over.length); }
     function toast(t) { var el = document.getElementById("wToast"); if (!el) return; el.textContent = t; el.classList.add("on"); clearTimeout(toast.k); toast.k = setTimeout(function () { el.classList.remove("on"); }, 2200); }
