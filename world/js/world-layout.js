@@ -19,6 +19,10 @@
     { id: "cherry_tree", name: "櫻花樹", cat: "花卉植栽", icon: "🌸", build: function (c, s) { c.realTree({ x: 0, y: 0, z: 0, kind: "cherry", seed: s, scale: 0.7, lite: true, noPetals: true }); } },
     { id: "zelkova_tree", name: "櫸木", cat: "花卉植栽", icon: "🌳", build: function (c, s) { c.realTree({ x: 0, y: 0, z: 0, kind: "zelkova", seed: s, scale: 0.7, lite: true }); } },
     { id: "cypress", name: "柏樹", cat: "花卉植栽", icon: "🌲", build: function (c, s) { c.realCypress(0, 0, 0, 8, 1.1, s); } },
+    // 2026-12-21 養生村新土地新增的樹種（world-pcg.js）
+    { id: "maple_tree", name: "紅楓", cat: "花卉植栽", icon: "🍁", build: function (c, s) { c.realTree({ x: 0, y: 0, z: 0, kind: "zelkova", seed: s, scale: 0.7, lite: true, leafMat: c.mapleLeafMat() }); } },
+    { id: "pine_tree", name: "松樹", cat: "花卉植栽", icon: "🌲", build: function (c, s) { c.realPine(0, 0, 0, 10, 2.6, s); } },
+    { id: "bamboo_grove", name: "竹林", cat: "花卉植栽", icon: "🎋", build: function (c, s) { c.realBamboo(0, 0, 0, 2.4, s); } },
     { id: "birch_trio", name: "白樺樹叢", cat: "花卉植栽", icon: "🌿", glb: "models/plants/plant001.glb" },   // 植物001（使用者提供，Tripo）：三棵白樺，寬 5.2、深 1.7、高 6.0 m，約 4,360 面
     { id: "flower_bush", name: "花叢", cat: "花卉植栽", icon: "💐", build: function (c, s) {
         var r = w.MFWorld.util.rng(s), cl = [[0, 0, 0.45], [0.5, 0.25, 0.32], [-0.45, 0.3, 0.3], [0.1, -0.5, 0.34]];
@@ -53,7 +57,9 @@
         try { return f.apply(this, arguments); } finally { this._nativeDepth = 0; }
       };
     }
-    wrap("realTree", function (o) { var sc = o.scale || 1, ch = o.kind === "cherry"; if (o.dome) return null; return { kind: ch ? "cherry" : "zelkova", name: ch ? "櫻花樹" : "櫸木", x: o.x, y: o.y || 0, z: o.z, pick: Math.max(1.2, 2.2 * sc), ring: (ch ? 8.5 : 7.5) * sc }; });
+    wrap("realTree", function (o) { var sc = o.scale || 1, ch = o.kind === "cherry", mp = !!o.leafMat; if (o.dome) return null; return { kind: ch ? "cherry" : mp ? "maple" : "zelkova", name: ch ? "櫻花樹" : mp ? "紅楓" : "櫸木", x: o.x, y: o.y || 0, z: o.z, pick: Math.max(1.2, 2.2 * sc), ring: (ch ? 8.5 : 7.5) * sc }; });
+    wrap("realPine", function (x, y, z, H, R) { return { kind: "pine", name: "松樹", x: x, y: y, z: z, pick: Math.max(1, R * 0.6), ring: R * 1.1 }; });
+    wrap("realBamboo", function (x, y, z, R) { return { kind: "bamboo", name: "竹林", x: x, y: y, z: z, pick: Math.max(1.2, R * 0.8), ring: R * 1.2 }; });
     wrap("realCypress", function (x, y, z, H, R) { return { kind: "cypress", name: "柏樹", x: x, y: y, z: z, pick: Math.max(0.9, R * 1.2), ring: R * 1.4 }; });
     wrap("realUnderstory", function (x, y, z) { return { kind: "understory", name: "樹下植被", x: x, y: y, z: z, pick: 2.6, ring: 4 }; });
     wrap("bush", function (x, y, z, s) { if (s == null) s = 1; return { kind: "bush", name: "灌叢", x: x, y: y, z: z, pick: Math.max(0.8, 0.9 * s), ring: 0.95 * s }; });
