@@ -25,16 +25,25 @@
   var baseUpdate = P.update;
   P.update = function (t, dt, camPos) {
     if (baseUpdate) baseUpdate.apply(this, arguments);
-    var L = this._realLod, now = performance.now(); if (!L || !camPos || now - (this._lodT || 0) < 250) return; this._lodT = now;
+    var L = this._realLod, T = this._realThin, now = performance.now(); if ((!L && !T) || !camPos || now - (this._lodT || 0) < 250) return; this._lodT = now;
     var k = this.phone || this.low ? 0.75 : 1;
-    for (var i = 0; i < L.length; i++) { var e = L[i]; e.im.visible = camPos.distanceTo(e.c) - e.r < e.d * k; }
+    if (L) for (var i = 0; i < L.length; i++) { var e = L[i]; e.im.visible = camPos.distanceTo(e.c) - e.r < e.d * k; }
+    // 樹葉片距離分級（只在手機／低畫質）：離樹冠邊緣越遠，只畫前面一部分葉片（實例順序本來就隨機散布，截斷後仍均勻）。檔位切換有 6 m 緩衝避免閃動。
+    if (T) for (var j = 0; j < T.length; j++) {
+      var t2 = T[j], d = camPos.distanceTo(t2.c) - t2.r, lv = t2.lv;
+      while (lv < LEAF_T.length && d > LEAF_T[lv] + 6) lv++; while (lv > 0 && d < LEAF_T[lv - 1] - 6) lv--;
+      if (lv !== t2.lv) { t2.lv = lv; t2.im.count = Math.max(1, Math.ceil(t2.n * LEAF_F[lv])); }
+    }
   };
-  P.realAdd = function (im, lod) {
+  var LEAF_T = [35, 70, 120], LEAF_F = [1, 0.75, 0.55, 0.4];   // 樹冠邊緣距離（m）→ 保留的葉片比例
+  P.realAdd = function (im, lod, thin) {
     var THREE = this.THREE, n = im.count, m = new THREE.Matrix4(), p = new THREE.Vector3(), box = new THREE.Box3();
     var mxS = 2; for (var i = 0; i < n; i++) { im.getMatrixAt(i, m); p.setFromMatrixPosition(m); box.expandByPoint(p); var e = m.elements; mxS = Math.max(mxS, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); }   // mxS＝實例最大縮放（包圍球邊界要夠大，視錐裁切才不會誤裁邊緣）
     var g = im.geometry.clone(), sp = new THREE.Sphere(); if (!g.boundingSphere) g.computeBoundingSphere(); box.getBoundingSphere(sp); sp.radius += (g.boundingSphere.radius + g.boundingSphere.center.length()) * mxS + 1; g.boundingSphere = sp; im.geometry = g;
     if (!/[?&]fc=0(&|$)/.test(location.search)) im.frustumCulled = true;   // three r128 的 InstancedMesh 預設不做視錐裁切；這裡包圍球已設成整批實例的範圍，可以安全開啟（?fc=0 關閉做對照）
-    this.live.add(im); if (lod) (this._realLod || (this._realLod = [])).push({ im: im, c: sp.center.clone(), r: sp.radius, d: lod }); return im;
+    this.live.add(im); if (lod) (this._realLod || (this._realLod = [])).push({ im: im, c: sp.center.clone(), r: sp.radius, d: lod });
+    if (thin && (this.phone || this.low) && !/[?&]lf=0(&|$)/.test(location.search) && n > 300 && sp.radius < 60) (this._realThin || (this._realThin = [])).push({ im: im, c: sp.center.clone(), r: sp.radius, n: n, lv: 0 });   // 葉片距離分級；?lf=0 關閉做對照
+    return im;
   };
 
   /* ---------------- 程式貼圖：大理石板（金色細裂紋）、白大理石、金色鑲嵌圓紋、櫻花 ---------------- */
@@ -414,7 +423,7 @@
     card.setAttribute("uvOff", new THREE.InstancedBufferAttribute(offs, 2));
     lv.castShadow = !this.low; lv.receiveShadow = true;
     lv.customDepthMaterial = new THREE.MeshDepthMaterial(cherry ? { depthPacking: THREE.RGBADepthPacking, map: M.blossomTex, alphaTest: 0.22 } : { depthPacking: THREE.RGBADepthPacking, alphaMap: M.leafA, alphaTest: 0.42 });
-    this.realAdd(lv);
+    this.realAdd(lv, null, true);
     if (cherry && !o.noPetals && !o.small) this.realPetals(X, Y, Z, 6 * SC, Math.round((o.lite ? 1500 : 4200) * Q), r);
     return { x: X, z: Z };
   };
@@ -440,7 +449,7 @@
       var oo = OF[Math.floor(r() * OF.length)]; offs[i * 2] = oo[0]; offs[i * 2 + 1] = oo[1];
     }
     card.setAttribute("uvOff", new THREE.InstancedBufferAttribute(offs, 2)); lv.castShadow = !this.low; lv.receiveShadow = true;
-    lv.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: M.leafA, alphaTest: 0.42 }); this.realAdd(lv);
+    lv.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: M.leafA, alphaTest: 0.42 }); this.realAdd(lv, null, true);
     this.phys.addCircleObstacle(x, z, R * 0.7, y - 0.5, y + H);
   };
 
