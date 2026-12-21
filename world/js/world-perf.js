@@ -118,7 +118,46 @@
       var s = source || summarize(ring, ringB);
       return { env: env(), perf: s, scene: lastScan, reliable: d.hasFocus() && d.visibilityState === "visible", ab: lastAB };
     }
-    window.__perf = { report: function () { return report(); }, record: function (ms) { startRec(ms); }, last: function () { return lastReport; } };
+
+    /* ---- 分區成本盤點（地圖規劃用；只在電腦上有意義：手機上傳後會釋放 CPU 端頂點資料）----
+       把靜態網格逐三角形、實例化物件逐實例，依位置分到最近的地圖中心，回報每區的三角面／實例／網格數。 */
+    var REGIONS = [   // 中心（公尺 = 配置單位 × 5），名稱對應 academy-hub.js 的島與入口
+      ["智慧殿堂區", 0, -60], ["入口觀景台", 0, 170], ["智慧村", -180, 2.5], ["養生村", -177, -130],
+      ["共創村", 147, 20], ["導師村", 175, -100], ["後山瀑布島", 160, -225], ["圓滿村", 117, 130]];
+    function regionOf(x, z) {
+      var best = -1, bd = 1e18, i, dx, dz, d;
+      for (i = 0; i < REGIONS.length; i++) { dx = x - REGIONS[i][1]; dz = z - REGIONS[i][2]; d = dx * dx + dz * dz; if (d < bd) { bd = d; best = i; } }
+      return Math.sqrt(bd) > 260 ? REGIONS.length : best;
+    }
+    function regions() {
+      var names = REGIONS.map(function (q) { return q[0]; }).concat(["其他／遠景"]), out = names.map(function (n) { return { name: n, staticTris: 0, instTris: 0, instances: 0, staticMeshes: 0, instMeshes: 0, otherMeshes: 0, sprites: 0, shadowCastTris: 0 }; });
+      var v = new THREE.Vector3(), m4 = new THREE.Matrix4(), skipped = 0;
+      w.scene.updateMatrixWorld(true);
+      w.scene.traverse(function (o) {
+        if (o.isSprite) { o.getWorldPosition(v); out[regionOf(v.x, v.z)].sprites++; return; }
+        if (!o.isMesh || !o.geometry) return;
+        var g = o.geometry, pos = g.attributes && g.attributes.position;
+        if (!pos || !pos.array) { skipped++; return; }
+        var idx = g.index ? g.index.array : null, triN = (idx ? idx.length : pos.count) / 3, i, a, b, c, ar = pos.array, e = o.matrixWorld.elements;
+        if (o.isInstancedMesh) {
+          var R = out[0], n = o.count, im = o.instanceMatrix.array, k;
+          for (k = 0; k < n; k++) { var tx = im[k * 16 + 12], ty = im[k * 16 + 13], tz = im[k * 16 + 14]; v.set(tx, ty, tz).applyMatrix4(o.matrixWorld); R = out[regionOf(v.x, v.z)]; R.instTris += triN; R.instances++; if (k === 0) R.instMeshes++; if (o.castShadow) R.shadowCastTris += triN; }
+          return;
+        }
+        // 靜態網格：每 N 個三角形抽一個，估算分區比例（N 隨大小調整，避免卡住）
+        var step = triN > 400000 ? 7 : triN > 100000 ? 3 : 1, cnt = [], r0;
+        for (r0 = 0; r0 < out.length; r0++) cnt[r0] = 0;
+        for (i = 0; i < triN; i += step) {
+          a = idx ? idx[i * 3] : i * 3; b = idx ? idx[i * 3 + 1] : i * 3 + 1; c = idx ? idx[i * 3 + 2] : i * 3 + 2;
+          var x = (ar[a * 3] + ar[b * 3] + ar[c * 3]) / 3, y = (ar[a * 3 + 1] + ar[b * 3 + 1] + ar[c * 3 + 1]) / 3, z = (ar[a * 3 + 2] + ar[b * 3 + 2] + ar[c * 3 + 2]) / 3;
+          v.set(x, y, z).applyMatrix4(o.matrixWorld); cnt[regionOf(v.x, v.z)]++;
+        }
+        for (r0 = 0; r0 < out.length; r0++) if (cnt[r0]) { var t = cnt[r0] * step; out[r0].staticTris += t; if (o.castShadow) out[r0].shadowCastTris += t; out[r0].staticMeshes++; }
+      });
+      out.forEach(function (q) { q.staticTris = Math.round(q.staticTris); q.shadowCastTris = Math.round(q.shadowCastTris); q.totalTris = q.staticTris + q.instTris; });
+      return { quality: w.quality, buildMs: w.ctx && w.ctx.stats && w.ctx.stats.buildMs || null, skippedMeshesNoCpuData: skipped, regions: out };
+    }
+    window.__perf = { report: function () { return report(); }, record: function (ms) { startRec(ms); }, last: function () { return lastReport; }, regions: regions };
 
     /* ---- 面板 ---- */
     var box = d.createElement("div");
