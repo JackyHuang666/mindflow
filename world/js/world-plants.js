@@ -10,6 +10,8 @@
  *     castShadow:false, maxTris:40, maxInstances:12000, density:{ low:0.4, mid:0.6, high:1 } });
  *   MFWorld.plants.scatter(c, "fern", { x:700, z:0, r:30, n:1500, seed:3, scale:[0.7,1.3] });   // 圓形範圍亂數撒
  *   MFWorld.plants.scatter(c, "fern", { items:[{x,y,z,s,ry}, ...] });                           // 或指定位置
+ *   登記時加 gm:{ icon:"🌿", cat:"花卉植栽", n:300, r:6 } → GM 佈置模式的素材庫會出現這一種（一次放一片：半徑 r 公尺、基礎數量 n，實際數量仍乘畫質密度）。
+ *   scatter 的 opt.parent 可指定掛到哪個 Object3D（GM 佈置用；預設掛 ctx.live）；opt.y(x,z) 可指定取地面高度的函式。
  *
  * 規則：
  *   ① 密度＝登記的 density[畫質]（預設 低0.4／中0.6／高1／極高1）；實際實例數 = 基礎數 × 密度。網址 ?vd=0.5 可強制全部植栽改用 0.5（測試）。
@@ -34,7 +36,7 @@
   P.define = function (def) {
     if (!def || !def.id) throw new Error("plants.define 需要 id");
     if (!def.geometry) throw new Error("plants.define(" + def.id + ") 需要 geometry(THREE) 函式");
-    P.defs[def.id] = Object.assign({ name: def.id, matKey: "leaf", castShadow: false, maxTris: 60, maxInstances: 20000, cell: 60, maxPatches: 12, density: null, scale: [0.8, 1.2] }, def);
+    P.defs[def.id] = Object.assign({ name: def.id, matKey: "leaf", castShadow: false, maxTris: 60, maxInstances: 20000, cell: 60, maxPatches: 12, density: null, scale: [0.8, 1.2], gm: null }, def);
     return P.defs[def.id];
   };
 
@@ -87,9 +89,17 @@
       geoC.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(hx * hx + hy * hy + hz * hz) + gR + Math.hypot(gC.x, gC.y, gC.z));   // 網格在世界原點，包圍球即世界座標
       im.instanceMatrix.needsUpdate = true; im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = true;
       im.name = "plant:" + id; im.userData.plant = id; im.userData.noChunk = true; im.userData.triPer = triPer; im.userData.density = dens;
-      ctx.live.add(im); patches++;
+      (opt.parent || ctx.live).add(im); patches++;
     });
     return { id: id, instances: items.length, patches: patches, tris: Math.round(items.length * triPer), density: dens, truncated: truncated };
+  };
+
+  /** 移除一片植栽（GM 佈置用）：釋放片區的實例緩衝與包裝幾何，共用的頂點緩衝留給同一個基礎幾何體。 */
+  P.disposePatch = function (parent) {
+    parent.children.slice().forEach(function (im) {
+      parent.remove(im); if (im.dispose) im.dispose();
+      var g = im.geometry; if (g) { g.index = null; g.attributes = {}; g.dispose(); }
+    });
   };
 
   /** 成本報告：掃描場景裡的登記植栽。 */

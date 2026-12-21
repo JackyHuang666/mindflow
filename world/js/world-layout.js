@@ -32,6 +32,16 @@
     { id: "crystal_lamp", name: "水晶燈", cat: "道具", icon: "💡", build: function (c) { c.realLamp(0, 0, 0); } }
   ];
   var BY_ID = {}; ASSETS.forEach(function (a) { BY_ID[a.id] = a; });
+  // 植栽登記工具（world-plants.js）：登記時帶 gm 欄位的種類自動進素材庫；一次放一片（半徑 pr 公尺、基礎數量 n）
+  function syncPlantAssets() {
+    var D = (w.MFWorld && w.MFWorld.plants && w.MFWorld.plants.defs) || {};
+    Object.keys(D).forEach(function (id) {
+      var q = D[id]; if (!q.gm || BY_ID["plant:" + id]) return;
+      var a = { id: "plant:" + id, name: q.name, cat: q.gm.cat || "花卉植栽", icon: q.gm.icon || "🌱", plant: id, n: q.gm.n || 200, pr: q.gm.r || 6 };
+      ASSETS.push(a); BY_ID[a.id] = a;
+    });
+  }
+  syncPlantAssets();
 
   /* ---------- 原有植栽：建地圖時記下每一株（位置當 id），GM 刪除過的直接不建 ---------- */
   var SAVED = null; try { SAVED = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
@@ -133,10 +143,18 @@
     /* ---------- 物件 ---------- */
     function ground(x, z, y) { var g = ph.groundAt(x, z, y == null ? 999 : y + 1.5); return g == null ? null : g; }
     function place(d) {   // d = { a:素材, x, z, y, r:旋轉(度), s:大小 }
-      var inst = instance(d.a), it = { d: d, g: inst.group, base: inst.circles, phys: [] };
+      var A = BY_ID[d.a], inst = A && A.plant ? { group: new THREE.Group(), circles: [] } : instance(d.a), it = { d: d, g: inst.group, base: inst.circles, phys: [], plant: A && A.plant ? A : null };
+      if (it.plant) { if (d.sd == null) d.sd = Math.floor(Math.random() * 1e6); it.g.name = "GMPlant:" + it.plant.plant; }
       it.g.userData.layoutItem = it; root.add(it.g); items.push(it); sync(it); return it;
     }
+    function buildPlant(it) {   // 一片植栽：依位置、半徑、數量、種子，用植栽登記工具重建（密度、陰影、預算照登記規則）
+      var P = w.MFWorld.plants, d = it.d, A = it.plant, sc = d.s || 1;
+      P.disposePatch(it.g);
+      try { P.scatter(c, A.plant, { x: d.x, z: d.z, r: A.pr * sc, n: Math.round(A.n * sc * sc), seed: d.sd, parent: it.g, y: function (x, z) { return ph.groundAt(x, z, d.y + 1.5); } }); }
+      catch (e) { console.warn("[layout] 植栽建立失敗", e); }
+    }
     function sync(it) {
+      if (it.plant) { buildPlant(it); if (it === sel) outline(); return; }
       var d = it.d, g = it.g; g.position.set(d.x, d.y, d.z); g.rotation.set(0, d.r * Math.PI / 180, 0); g.scale.setScalar(d.s); g.updateMatrixWorld(true);
       it.phys.forEach(function (o) { var k = ph.circles.indexOf(o); if (k >= 0) ph.circles.splice(k, 1); });
       var cs = Math.cos(d.r * Math.PI / 180), sn = Math.sin(d.r * Math.PI / 180);
@@ -146,21 +164,23 @@
     }
     function remove(it) {
       it.phys.forEach(function (o) { var k = ph.circles.indexOf(o); if (k >= 0) ph.circles.splice(k, 1); });
+      if (it.plant) w.MFWorld.plants.disposePatch(it.g);
       root.remove(it.g); items.splice(items.indexOf(it), 1); if (sel === it) select(null);
     }
 
     /* ---------- 存檔（這台裝置） ---------- */
     function save() {
-      try { localStorage.setItem(KEY, JSON.stringify({ v: 1, mv: (c.layoutMoves || []).length, map: MAP_ID, at: new Date().toISOString(), removed: Array.from(REMOVED), items: items.map(function (it) { var d = it.d; return { a: d.a, x: +d.x.toFixed(2), y: +d.y.toFixed(2), z: +d.z.toFixed(2), r: Math.round(d.r), s: +d.s.toFixed(2) }; }) })); dirty = false; toast("已儲存 " + items.length + " 個物件（這台裝置）"); if (reloadNeed) { reloadNeed = false; toast("已儲存，重新載入讓刪除的植栽消失…"); setTimeout(function () { location.reload(); }, 900); } }
+      try { localStorage.setItem(KEY, JSON.stringify({ v: 1, mv: (c.layoutMoves || []).length, map: MAP_ID, at: new Date().toISOString(), removed: Array.from(REMOVED), items: items.map(function (it) { var d = it.d; return { a: d.a, x: +d.x.toFixed(2), y: +d.y.toFixed(2), z: +d.z.toFixed(2), r: Math.round(d.r), s: +d.s.toFixed(2), sd: d.sd }; }) })); dirty = false; toast("已儲存 " + items.length + " 個物件（這台裝置）"); if (reloadNeed) { reloadNeed = false; toast("已儲存，重新載入讓刪除的植栽消失…"); setTimeout(function () { location.reload(); }, 900); } }
       catch (e) { toast("儲存失敗：" + e.message); }
       ui();
     }
     function load() {
+      syncPlantAssets();
       var raw = SAVED;
       var MV = raw && raw.mv ? raw.mv : 0, nMv = ((c.layoutMoves || []).length);   // mv：存檔時已套用過幾筆島位移（舊存檔＝0）
       if (raw && raw.items) raw.items.forEach(function (d) { if (!BY_ID[d.a]) return; var x = d.x, y = d.y, z = d.z;
         if (MV < nMv) { c.layoutMoves.slice(MV).forEach(function (m) { if (Math.hypot(x - m.x0, z - m.z0) < m.r) { x += m.dx; y += m.dy; z += m.dz; } }); dirty = true; }
-        ready(d.a).then(function () { place({ a: d.a, x: x, y: y, z: z, r: d.r || 0, s: d.s || 1 }); ui(); }, function (e) { console.warn("[layout] 素材載入失敗", d.a, e); }); });
+        ready(d.a).then(function () { place({ a: d.a, x: x, y: y, z: z, r: d.r || 0, s: d.s || 1, sd: d.sd }); ui(); }, function (e) { console.warn("[layout] 素材載入失敗", d.a, e); }); });
     }
     var dirty = false, reloadNeed = false, nsel = null, marks = [];
 
@@ -169,7 +189,9 @@
     ring.rotation.x = -Math.PI / 2; ring.renderOrder = 999; ring.visible = false; scene.add(ring);
     function outline() {
       if (!sel) { ring.visible = false; return; }
-      var b = new THREE.Box3().setFromObject(sel.g), r = Math.max(0.6, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.5);
+      var b, r;
+      if (sel.plant) r = Math.max(1, sel.plant.pr * (sel.d.s || 1));
+      else { b = new THREE.Box3().setFromObject(sel.g); r = Math.max(0.6, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.5); }
       ring.position.set(sel.d.x, sel.d.y + 0.08, sel.d.z); ring.scale.setScalar(r); ring.visible = open;
     }
     function select(it) { sel = it; if (it && nsel) { nsel = null; nring.visible = false; } mode = null; outline(); ui(); }
@@ -221,15 +243,16 @@
       if (!open || !(armed || mode === "move") || e.target !== cv) return;
       var hit = groundHit(rayAt(e)); if (!hit) return;
       if (armed && ghost) { ghost.position.set(hit.x, hit.y, hit.z); ghost.visible = true; }
-      if (mode === "move" && sel) { sel.d.x = hit.x; sel.d.z = hit.z; sel.d.y = hit.y; sync(sel); }
+      if (mode === "move" && sel) { sel.d.x = hit.x; sel.d.z = hit.z; sel.d.y = hit.y; if (sel.plant) { ring.position.set(hit.x, hit.y + 0.08, hit.z); } else sync(sel); }
     }, true);
     addEventListener("pointerup", function (e) {   // 放在 window：搖桿／鏡頭拖曳可能會攔截 canvas 的 pointerup
       var st = d0; d0 = null;
       if (!open || !st || Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8 || performance.now() - st.t > 600) return;
       var ray = rayAt(e);
-      if (mode === "move" && sel) { mode = null; dirty = true; ui(); e.stopPropagation(); return; }
+      if (mode === "move" && sel) { mode = null; dirty = true; if (sel.plant) sync(sel); ui(); e.stopPropagation(); return; }
       if (armed) {
         if (items.length >= MAX) { toast("已達上限 " + MAX + " 個物件（手機效能）"); return; }
+        if (BY_ID[armed].plant && plantOver()) { toast("植栽已超過預算，請先刪除一些再放"); return; }
         var hit = groundHit(ray); if (!hit) { toast("這裡不是可以放東西的地面"); return; }
         var it = place({ a: armed, x: hit.x, y: hit.y, z: hit.z, r: Math.round(Math.random() * 12) * 30, s: 1 }); dirty = true; select(it); e.stopPropagation(); return;
       }
@@ -249,6 +272,7 @@
     document.body.appendChild(pan);
     ["pointerdown", "pointerup", "touchstart", "wheel"].forEach(function (ev) { pan.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); });
     function ui() {
+      syncPlantAssets();
       var cats = {}; ASSETS.forEach(function (a) { (cats[a.cat] = cats[a.cat] || []).push(a); });
       var h = '<h4>🛠 佈置模式 <button class="x" data-k="close">✕</button></h4>';
       Object.keys(cats).forEach(function (k) { h += "<h5>" + k + '</h5><div class="grid">' + cats[k].map(function (a) { return '<button data-a="' + a.id + '"' + (armed === a.id ? ' class="on"' : "") + ">" + a.icon + " " + a.name + "</button>"; }).join("") + "</div>"; });
@@ -260,8 +284,11 @@
       h += '<div class="row"><button data-k="mv"' + on + (mode === "move" ? ' class="on"' : "") + '>✥ 移動</button><button data-k="cp"' + on + '>⧉ 複製</button><button data-k="del"' + on + '>🗑 刪除</button></div>';
       if (nsel) h += "<h5>原有植栽：" + nsel.name + '</h5><div class="row"><button data-k="ndel">🗑 刪除這株</button></div><div class="info">刪除後要儲存並重新載入才會消失</div>';
       h += '<div class="info">已刪除原有植栽 ' + REMOVED.size + ' 株' + (REMOVED.size ? '　<button data-k="nres" style="padding:2px 6px">復原全部</button>' : "") + "</div>";
-      if (sel) h += '<div class="info">方向 ' + Math.round(sel.d.r) + "°・大小 " + sel.d.s.toFixed(2) + " 倍・高度 " + sel.d.y.toFixed(1) + " m</div>";
+      if (sel && sel.plant) h += '<div class="info">一片植栽：半徑 ' + (sel.plant.pr * sel.d.s).toFixed(1) + " m（縮放＝改半徑與數量；旋轉不適用）</div>";
+      else if (sel) h += '<div class="info">方向 ' + Math.round(sel.d.r) + "°・大小 " + sel.d.s.toFixed(2) + " 倍・高度 " + sel.d.y.toFixed(1) + " m</div>";
       h += '<div class="info">物件 ' + items.length + " / " + MAX + "</div>";
+      var pr = plantRep();
+      if (pr && pr.total.instances) h += '<div class="info" style="color:' + (pr.over.length ? "#ff8a8a" : "#c9d6ea") + '">🌿 植栽 ' + pr.total.instances + ' 株・' + Math.round(pr.total.tris / 1000) + 'k 三角面（預算 ' + Math.round(pr.budget.tris / 1000) + 'k）・手機約 +' + pr.roughMs + ' ms' + (pr.over.length ? "<br>⚠ " + pr.over.join("；") : "") + "</div>";
       h += '<div class="info">' + (armed ? "點地面放置；再點一次素材取消" : mode === "move" ? "移動滑鼠（或手指）到新位置，點一下放下" : "點素材開始放置，或點物件選取（原有植栽點樹幹附近）") + "</div>";
       h += '<button class="sv' + (dirty ? " d" : "") + '" data-k="save">💾 儲存' + (reloadNeed ? "並重新載入" : dirty ? "（有未儲存的修改）" : "") + "</button>";
       pan.innerHTML = h;
@@ -280,20 +307,27 @@
       if (k === "ndel" && nsel) { removeNative(nsel); return; }
       if (k === "nres") return restoreAll();
       if (!sel) return;
+      if ((k === "rl" || k === "rr") && sel.plant) { toast("植栽不能旋轉"); return; }
       if (k === "rl" || k === "rr") { sel.d.r = (sel.d.r + (k === "rr" ? -15 : 15) + 360) % 360; sync(sel); }
       if (k === "sd" || k === "su") { sel.d.s = Math.min(3, Math.max(0.3, sel.d.s * (k === "su" ? 1.1 : 1 / 1.1))); sync(sel); }
       if (k === "mv") { mode = mode === "move" ? null : "move"; armed = null; setGhost(); }
-      if (k === "cp") { if (items.length >= MAX) return toast("已達上限 " + MAX + " 個物件"); var d = sel.d, n = place({ a: d.a, x: d.x + 2, y: d.y, z: d.z + 2, r: d.r, s: d.s }); n.d.y = ground(n.d.x, n.d.z, d.y) == null ? d.y : ground(n.d.x, n.d.z, d.y); sync(n); select(n); }
+      if (k === "cp") { if (items.length >= MAX) return toast("已達上限 " + MAX + " 個物件"); var d = sel.d, n = place({ a: d.a, x: d.x + 2, y: d.y, z: d.z + 2, r: d.r, s: d.s, sd: d.sd != null ? d.sd + 1 : null }); n.d.y = ground(n.d.x, n.d.z, d.y) == null ? d.y : ground(n.d.x, n.d.z, d.y); sync(n); select(n); }
       if (k === "del") remove(sel);
       dirty = true; ui();
     });
     function setGhost() {
       if (ghost) { root.remove(ghost); ghost = null; }
       if (!armed) return;
+      if (BY_ID[armed].plant) {   // 植栽：預覽用半透明綠圈（半徑＝一片的範圍）
+        ghost = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 48), new THREE.MeshBasicMaterial({ color: 0x7be3a6, transparent: true, opacity: 0.8, depthTest: false, side: THREE.DoubleSide }));
+        ghost.rotation.x = -Math.PI / 2; ghost.scale.setScalar(BY_ID[armed].pr); ghost.renderOrder = 997; ghost.visible = false; root.add(ghost); return;
+      }
       ghost = instance(armed).group; ghost.visible = false;
       ghost.traverse(function (o) { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.45; o.material.depthWrite = false; o.castShadow = false; } });
       root.add(ghost);
     }
+    function plantRep() { return w.MFWorld && w.MFWorld.plants ? w.MFWorld.plants.report(scene) : null; }
+    function plantOver() { var r = plantRep(); return !!(r && r.over.length); }
     function toast(t) { var el = document.getElementById("wToast"); if (!el) return; el.textContent = t; el.classList.add("on"); clearTimeout(toast.k); toast.k = setTimeout(function () { el.classList.remove("on"); }, 2200); }
     function toggle(v) {
       open = v == null ? !open : v; pan.hidden = !open; if (!open) { armed = null; mode = null; setGhost(); }
