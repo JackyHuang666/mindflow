@@ -1862,7 +1862,7 @@
   (function () { var g = (DB.games || []).filter(function (x) { return x.num === 3; })[0]; if (g && (!g.url || !/weather\/index\.html$/.test(g.url))) { g.url = "weather/index.html"; try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} } })();
   function saveDB() { try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} if (window.MFOrg) MFOrg.changed(); }
   window.MFAppBridge = { setCloudName: function (n) { try { var cp = PDB.profiles.cloud; if (cp && cp.autoName && n) { cp.name = n; delete cp.autoName; saveP(); renderPlayerHud(false); } } catch (e) {} }, db: function () { return DB; }, saveRaw: function () { try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} }, toast: function (m) { toast(m); },
-    refresh: function () { [function () { rwApply(); }, function () { var g3 = gameByNum(3); if (g3 && g3.url !== "weather/index.html") g3.url = "weather/index.html"; }, function () { if (typeof qfApply === "function") qfApply(); }, function () { if (typeof monApply === "function") monApply(); }, function () { if (typeof shopExtApply === "function" && FIGS) shopExtApply(); }, function () { refreshGameWorld(); }, function () { renderPlayerHud(false); }, function () { if (!authEl.hidden) renderAuth(); }, function () { renderLoginPane(); updateLoginSub(); }].forEach(function (f) { try { f(); } catch (e) {} }); } };
+    refresh: function () { [function () { rwApply(); }, function () { var g3 = gameByNum(3); if (g3 && g3.url !== "weather/index.html") g3.url = "weather/index.html"; }, function () { if (typeof qfApply === "function") qfApply(); }, function () { if (typeof monApply === "function") monApply(); }, function () { if (typeof layApply === "function") layApply(); }, function () { if (typeof shopExtApply === "function" && FIGS) shopExtApply(); }, function () { refreshGameWorld(); }, function () { renderPlayerHud(false); }, function () { if (!authEl.hidden) renderAuth(); }, function () { renderLoginPane(); updateLoginSub(); }].forEach(function (f) { try { f(); } catch (e) {} }); } };
 
   function gameByNum(n) { for (var i = 0; i < DB.games.length; i++) if (DB.games[i].num === n) return DB.games[i]; return null; }
   function adminById(id) { for (var i = 0; i < DB.admins.length; i++) if (DB.admins[i].id === id) return DB.admins[i]; return null; }
@@ -3029,6 +3029,32 @@
   //      再寫進本機 swt-mon 給練習場讀取（下次開啟練習場生效）。預設資料在 character/monsters/monsters.js ----
   function monOv() { var o = DB.rw && DB.rw.mon; return o && typeof o === "object" ? o : {}; }
   function monApply() { if (window.MF_MONSTERS) MF_MONSTERS.save(monOv()); }
+  // ---- 🛠 3D 學院佈置（GM）：佈置資料存在 DB.rw.lay[地圖 id]（跟著雲端同步給所有玩家），
+  //      再寫進本機 swt-layout-<地圖> 給 3D 學院讀取（下次進入 3D 學院生效）。佈置模式在 world/js/world-layout.js ----
+  function layAll() { var o = DB.rw && DB.rw.lay; return o && typeof o === "object" ? o : {}; }
+  function layApply() {
+    var L = layAll();
+    Object.keys(L).forEach(function (map) {
+      var d = L[map], k = "swt-layout-" + map, cur = null; if (!d || !Array.isArray(d.items)) return;
+      try { cur = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) {}
+      if (cur && cur.at && d.at && cur.at > d.at && cur.cloud !== d.at) return;   // 這台有比雲端新、還沒上傳成功的佈置：先保留
+      try { localStorage.setItem(k, JSON.stringify(Object.assign({}, d, { cloud: d.at }))); } catch (e) {}
+    });
+  }
+  window.addEventListener("message", function (e) {   // 3D 學院按「✓ 套用」→ 上傳佈置
+    var m = e.data, box = document.getElementById("mfc-lab"), f = box && box.querySelector("iframe");
+    if (!m || m.type !== "mf-layout-save" || !f || e.source !== f.contentWindow || (e.origin !== location.origin && location.origin !== "null")) return;
+    function reply(ok, msg) { try { f.contentWindow.postMessage({ type: "mf-layout-saved", ok: ok, msg: msg }, location.origin === "null" ? "*" : location.origin); } catch (er) {} }
+    var a = me(), d = m.data;
+    if (!isSuper(a)) return reply(false, "只有GM帳號能同步到雲端；這次只存在這台裝置");
+    if (!/^[a-z0-9-]{1,40}$/.test(m.map || "") || !d || !Array.isArray(d.items) || d.items.length > 300 || JSON.stringify(d).length > 200000) return reply(false, "佈置資料格式不對，沒有上傳");
+    var rec = { v: 1, mv: d.mv, map: m.map, at: d.at || new Date().toISOString(), by: a.name, removed: Array.isArray(d.removed) ? d.removed.slice(0, 2000) : [],
+      items: d.items.map(function (x) { return { a: String(x.a).slice(0, 40), x: +x.x || 0, y: +x.y || 0, z: +x.z || 0, r: +x.r || 0, s: +x.s || 1, sd: x.sd == null ? undefined : +x.sd }; }) };
+    DB.rw = DB.rw || { v: {}, ev: {} }; DB.rw.lay = Object.assign({}, layAll()); DB.rw.lay[m.map] = rec;
+    try { localStorage.setItem("swt-layout-" + m.map, JSON.stringify(Object.assign({}, rec, { cloud: rec.at }))); } catch (er) {}
+    log("更新 3D 學院佈置", null, m.map + "：" + rec.items.length + " 個物件、刪除原有 " + rec.removed.length + " 個"); saveDB();
+    reply(true, window.MFOrg && MFOrg.me() ? "已同步到雲端，所有玩家下次進入 3D 學院生效" : "已存在這台裝置（沒有登入雲端 GM 帳號，沒有上傳）");
+  });
   var monOpen = {};
   authEl.addEventListener("toggle", function (e) { var t = e.target; if (t.dataset && t.dataset.monCard) monOpen[t.dataset.monCard] = t.open; }, true);   // toggle 不會冒泡，用捕獲
   function monNum(x) { return String(+(+x).toFixed(2)); }
@@ -3695,7 +3721,7 @@
   authEl.addEventListener("click", function (e) {
     var t = e.target.closest("[data-rw-save],[data-rw-reset],[data-rw-pre]"); if (!t) return; var a = me(); if (!isSuper(a)) return;
     if (t.dataset.rwPre) { var pr = RW_PRESET[+t.dataset.rwPre]; authEl.querySelector("#rw-ev-on").checked = true; authEl.querySelector("#rw-ev-name").value = pr[0] + "活動"; authEl.querySelector("#rw-ev-xm").value = pr[1]; authEl.querySelector("#rw-ev-cm").value = pr[2]; authEl.querySelector("#rw-ev-lm").value = pr[3]; toast("已填入「" + pr[0] + "」範本，記得設定日期並按儲存。"); return; }
-    if (t.dataset.rwReset) { DB.rw = { v: {}, ev: (DB.rw && DB.rw.ev) || {}, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined, mon: (DB.rw && DB.rw.mon) || undefined }; rwApply(); log("獎勵設定恢復預設", null, a.name); saveDB(); toast("已恢復全部預設數值（活動設定保留）。"); renderPlayerHud(false); return renderAuth(); }
+    if (t.dataset.rwReset) { DB.rw = { v: {}, ev: (DB.rw && DB.rw.ev) || {}, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined, mon: (DB.rw && DB.rw.mon) || undefined, lay: (DB.rw && DB.rw.lay) || undefined }; rwApply(); log("獎勵設定恢復預設", null, a.name); saveDB(); toast("已恢復全部預設數值（活動設定保留）。"); renderPlayerHud(false); return renderAuth(); }
     var v = {}, bad = 0;
     authEl.querySelectorAll("[data-rw]").forEach(function (el) { var k = el.dataset.rw, x = parseFloat(el.value); if (!isFinite(x) || x < 0) { bad++; return; } if (!/X$|_per$/.test(k)) x = Math.round(x); if (x !== RW_DEF[k]) v[k] = x; });
     if (v.feedCap === 0 || v.adoptLv === 0 || v.lvBase === 0) bad++;
@@ -3703,7 +3729,7 @@
     var gv = function (id) { return authEl.querySelector("#" + id).value; };
     var ev = { on: authEl.querySelector("#rw-ev-on").checked, name: gv("rw-ev-name").trim().slice(0, 16), xm: Math.min(5, Math.max(1, +gv("rw-ev-xm") || 1)), cm: Math.min(5, Math.max(1, +gv("rw-ev-cm") || 1)), lm: Math.min(5, Math.max(1, +gv("rw-ev-lm") || 1)), start: gv("rw-ev-start"), end: gv("rw-ev-end") };
     if (ev.start && ev.end && ev.end < ev.start) return toast("活動結束日期不能早於開始日期。");
-    DB.rw = { v: v, ev: ev, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined, mon: (DB.rw && DB.rw.mon) || undefined }; rwApply(); log("更新獎勵設定", null, Object.keys(v).length + " 項自訂數值" + (ev.on ? "・活動：" + (ev.name || "活動加成") + " 經驗×" + ev.xm + " 幣×" + ev.cm : "")); saveDB();
+    DB.rw = { v: v, ev: ev, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined, mon: (DB.rw && DB.rw.mon) || undefined, lay: (DB.rw && DB.rw.lay) || undefined }; rwApply(); log("更新獎勵設定", null, Object.keys(v).length + " 項自訂數值" + (ev.on ? "・活動：" + (ev.name || "活動加成") + " 經驗×" + ev.xm + " 幣×" + ev.cm : "")); saveDB();
     toast("獎勵設定已儲存，立即生效。"); renderPlayerHud(false); renderAuth();
   });
   function skList(pt) {
@@ -5267,6 +5293,7 @@
     });
     qfApply();
     monApply();
+    layApply();
     var mfqOpen = MFQ.open; MFQ.open = function () { if (navGate("nav-map")) return; return mfqOpen.apply(MFQ, arguments); };   // 任何入口打開學習地圖都要先達到 Lv.21
     document.getElementById("nav-map").addEventListener("click", function (e) { e.stopPropagation(); MFQ.open(); });
   }

@@ -95,6 +95,7 @@
 | `grants`、`org`、`game_status`、`rpc/set_status` | 遊戲授權中心（GM）：授權、組織、遊戲開放狀態 |
 | `logs`、`comments` | 紀錄、留言 |
 | `org` 的 `rw.mon` | GM「👾 怪獸資訊」調整的怪獸參數（只存和預設不同的）；主程式寫進本機 `swt-mon`，練習場的 `MonsterSystem` 讀取 |
+| `org` 的 `rw.lay` | GM 在 3D 學院「🛠 佈置模式」按「✓ 套用」的佈置，依地圖 id 存（`rw.lay["academy-hub"]` = `{ at, by, items, removed, mv }`）；3D 學院用 postMessage `mf-layout-save` 交給主程式（只收 GM），主程式寫進 DB.rw 並同步雲端；每台裝置 `layApply()` 寫進本機 `swt-layout-<地圖>` 給 `world-layout.js` 讀取（下次進入 3D 學院生效；這台有比雲端新、還沒上傳成功的佈置時先保留） |
 | `crash_logs` | 閃退紀錄（diag.js 上傳；授權中心「🩺 閃退紀錄」查看） |
 
 - 帳號：訪客（不連雲端）／學員（Email 或 Google 登入，Email 免驗證）。權限 L1 = GM。

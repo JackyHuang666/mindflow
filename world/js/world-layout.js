@@ -183,6 +183,13 @@
 
     /* ---------- 存檔（這台裝置）：「套用」＝正式存檔；每次修改另外自動存草稿（DKEY），當機或關錯頁可以恢復 ---------- */
     var DKEY = KEY + "-draft", draftT = 0;
+    /* 雲端同步：嵌在主畫面裡時，把套用的佈置交給主畫面存進 DB.rw.lay（GM 帳號才會上傳，所有玩家下次進入生效） */
+    var EMB = w.parent && w.parent !== w;
+    function upload(P) { if (!EMB) return; try { w.parent.postMessage({ type: "mf-layout-save", map: MAP_ID, data: P }, location.origin === "null" ? "*" : location.origin); } catch (e) {} }
+    addEventListener("message", function (e) {
+      var m = e.data; if (!m || m.type !== "mf-layout-saved" || e.source !== w.parent) return;
+      setTimeout(function () { toast((m.ok ? "☁️ " : "⚠️ ") + m.msg); }, 700);   // 等「已套用」的提示先出現，再顯示雲端結果
+    });
     function payload() { return { v: 1, mv: (c.layoutMoves || []).length, map: MAP_ID, at: new Date().toISOString(), removed: Array.from(REMOVED), items: items.map(function (it) { var d = it.d; return { a: d.a, x: +d.x.toFixed(2), y: +d.y.toFixed(2), z: +d.z.toFixed(2), r: Math.round(d.r), s: +d.s.toFixed(2), sd: d.sd }; }) }; }
     var lastDraft = "";
     function draftSoon() { clearTimeout(draftT); draftT = setTimeout(function () {
@@ -192,7 +199,7 @@
     var draftAt = 0;
     function save() {
       clearTimeout(draftT); try { localStorage.removeItem(DKEY); } catch (e) {} draftAt = 0; lastDraft = "";
-      try { localStorage.setItem(KEY, JSON.stringify(payload())); dirty = false; toast("已套用 " + items.length + " 個物件（這台裝置）"); if (reloadNeed) { reloadNeed = false; toast("已套用，重新載入讓刪除的植栽消失…"); setTimeout(function () { location.reload(); }, 900); } }
+      try { var P0 = payload(); localStorage.setItem(KEY, JSON.stringify(P0)); upload(P0); dirty = false; toast("已套用 " + items.length + " 個物件（這台裝置）"); if (reloadNeed) { reloadNeed = false; toast("已套用，重新載入讓刪除的植栽消失…"); setTimeout(function () { location.reload(); }, 900); } }
       catch (e) { toast("儲存失敗：" + e.message); }
       ui();
     }
