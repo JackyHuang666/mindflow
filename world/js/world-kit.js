@@ -1760,7 +1760,8 @@
     }
     // 漂浮小島（有的帶小瀑布）
     var nI = this.low ? 8 : 18;
-    if (this.art.farIsland) { this.farIslands(nI, r); nI = 0; }   // 有模型：改用遠景浮島模型（亂數用量不變，後面的景物位置不受影響）
+    if (o.floatIslands !== true) { for (var qr = 0; qr < nI * 4; qr++) r(); nI = 0; }   // 2026-12-21 使用者要求刪除天空中帶樹的浮島（亂數照樣用掉，後面的景物位置不變）；地圖設 floatIslands: true 才有
+    else if (this.art.farIsland) { this.farIslands(nI, r); nI = 0; }   // 有模型：改用浮島模型
     for (var q = 0; q < nI; q++) {
       var ai = r() * Math.PI * 2, di = 75 + r() * 170, yi = 8 + r() * 55, si = 2 + r() * 6;
       this.island({ x: Math.cos(ai) * di, z: Math.sin(ai) * di, r: si, h: yi, rim: 0.4, walk: false, rail: false, depth: si * 2.2, seed: 500 + q, dark: q % 2, falls: q % 3 === 0 && !this.low ? [{ a: ai + Math.PI, w: si * 0.35, len: si * 3 }] : [] });

@@ -57,11 +57,10 @@
   var ART = { foliage: "foliage.jpg", blossom: "blossom.jpg", cliff: "cliff.jpg", fall: "fall.jpg", bark: "bark.jpg", marble: "marble.jpg", cloud: "cloud.jpg", cloudSprite: "cloud_sprite.png", cloudSprite2: "cloud_sprite2.png", cloudSprite3: "cloud_sprite3.png", horizon: "horizon.png" };
   var art = {}, artBase = window.WORLD_TEX_BASE || "tex/";
   var artJobs = Object.keys(ART).map(function (k) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { art[k] = im; ok(); }; im.onerror = function () { ok(); }; im.src = artBase + ART[k] + "?v=2"; }); });
-  // 遠景浮島模型（使用者提供，models/far_island.glb）：載入失敗時改用程式產生的漂浮小島
   if (THREE.GLTFLoader) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/near_island.glb?v=1", function (g) { art.nearIsland = g.scene; ok(); }, undefined, function () { ok(); }); }));   // 主要浮島的岩石底座（使用者提供，models/near_island.glb）
   [["travertine", "tex/cc0/travertine001_diff_1k.jpg?v=1"], ["travertineN", "tex/cc0/travertine001_nor_1k.jpg?v=1"]].forEach(function (q) { artJobs.push(new Promise(function (ok) { var im = new Image(); im.onload = function () { art[q[0]] = im; ok(); }; im.onerror = function () { ok(); }; im.src = q[1]; })); });   // 戶外鋪路磁磚（使用者提供的 ambientCG Travertine001）
   if (THREE.GLTFLoader) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/backhill_terrace.glb?v=1", function (g) { art.backHill = g.scene; ok(); }, undefined, function () { ok(); }); }));   // map_15 養生村後山的島頂（使用者提供，models/backhill_terrace.glb）
-  if (THREE.GLTFLoader) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/far_island.glb?v=1", function (g) { art.farIsland = g.scene; ok(); }, undefined, function () { ok(); }); }));
+  // （2026-12-21 使用者要求刪除天空中帶樹的浮島：不再載入 models/far_island.glb）
   // 世界樹模型（使用者提供，models/world_tree.glb）＋碰撞格（models/world_tree_grid.js）：任一個載入失敗就用原本程式產生的世界樹
   if (THREE.GLTFLoader && window.MFWorldTreeData) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/world_tree.glb?v=1", function (g) { art.worldTree = g.scene; ok(); }, undefined, function () { ok(); }); }));
   if (!/[?&]pcg=0/.test(location.search) && window.fetch) artJobs.push(fetch("scenes/pcg/forest_valley_lite.json?v=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) art.pcgValley = d; }).catch(function () {}));   // 養生村：Vision PCG 森林河谷資料（地形、樹木岩石位置；?pcg=0 可關掉比對）
