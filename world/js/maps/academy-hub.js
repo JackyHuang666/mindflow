@@ -105,7 +105,7 @@
       var wm = c.island({ x: WX, z: WZ, r: WR, rim: WRim, h: WH, noTop: REAL && !!c.realRiver, pave: 6, depth: 16, seed: 11, lamps: 0, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6 * S) : undefined, falls: WF });
       var WPx = -35.5 - WX, WPz = -26 + 11.5 + 1.6 - WZ + 1.1;                        // 水潭：在養生村南緣瀑布的正下方
       // 寫實水最小示意（2026-12-20）：水潭、水潭到河道北端、東西兩支的前一段改成挖下去的寫實河道（real），其餘河段維持原樣；接縫處漸淺成小急流
-      var WA = 0.5, WS15 = c.pondStream({ x: WX, z: WZ, h: WH, ponds: [Object.assign([WPx, WPz, 1.9, PI * 0.5], { real: true, d: 1.3 })], rivers: [
+      var WA = 0.5, WS15 = c.pondStream({ x: WX, z: WZ, h: WH, ponds: [Object.assign([WPx, WPz, 1.9, PI * 0.5], { real: true, d: 1.3 })].concat(REAL && c.realRiver && c.art.pcgValley ? [Object.assign([12.8, -7.3, 1.0, PI * 1.35], { real: true, d: 1.2 })] : []), rivers: [
         { pts: [[WPx, WPz + 1.2], [WPx * 0.6, WPz + 2.4], [0, -WRd]], w0: WRe * 0.85, w1: WRe, real: true },   // 水潭 → 河道北端
         { pts: arc(-PI * 0.5, -PI * 0.5 + WA), w0: WRe, w1: WRe, real: true, taper1: 0.3 },                     // 東支前段（寫實）
         { pts: arcR(-PI * 0.5, -PI * 0.5 - WA, WRd, WRd + 0.3), w0: WRe, w1: WRwst, real: true, taper1: 0.3 },     // 西支前段（寫實）
@@ -113,7 +113,7 @@
         { pts: [pol(PI * 0.12, 11.0), pol(PI * 0.19, 12.8), pol(WFe, WR + WRim - 0.15)], w0: WRe, w1: WFw * 0.95 },   // 東支 → 東南緣（瀑布）
         { pts: arcR(-PI * 0.5 - WA, -PI * 1.45, WRd + 0.3, 11.4), w0: WRwst, w1: WRwst },   // 西支：→ 西（繞主殿）→ 南
         { pts: [pol(-PI * 1.45, 11.4), pol(PI * 0.48, 12.8), pol(WFwst, WR + WRim - 0.15)], w0: WRwst, w1: WFw2 * 0.95 }   // 西支 → 南緣偏東（瀑布）
-      ] });
+      ].concat(REAL && c.realRiver && c.art.pcgValley ? [{ pts: [[12, -6.7], [10.8, -6.1], [9.56, -5.44]], w0: 0.8, w1: 0.9, real: true, taper1: 0.35 }] : []) });   // 東北角水潭（西河谷的瀑布）→ 東支
       c.bridge({ pts: [[-10, 1.6, 0], [-16, 0.9, 0.55], [WB, WZ - WE, WH + 0.8], [WX + WRd - 0.3, WZ - WE - 0.05, WH + 0.55], [WP, WZ - WE - 0.1, WH]], w: 3.6, lampEvery: 6, real: REAL });   // 拱橋：中段拱起，往下跨過島緣與河道，接到主殿前的磁磚地面
       var mind = c.mindHall({ x: WX - 1.5, y: WH, z: WZ + 0.5, rot: PI / 2 });
       c.label(WX - 1.5, WH + 9.5, WZ + 0.5, "智慧村・水學院", "認知覺醒", "#9fe9ff");
@@ -124,10 +124,36 @@
 
       /* ---------- 西北：養生村（地學院） ---------- */
       // 玻璃溫室圓頂殿（兩層白色拱廊）＋前方蓮花倒影池＋北側金頂涼亭＋南側玻璃長廊溫室；島緣多道瀑布
-      var lf = c.island({ x: -35.5, z: -26, r: 11.5, h: 3.2, pave: 6.5, depth: 18, seed: 13, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6.5 * S) : undefined,
-        falls: [{ a: PI, w: 4, len: 24 }, { a: PI * 0.75, w: 3, len: 20 }, { a: PI * 1.3, w: 3.5, len: 22 }, { a: PI * 0.5, w: 2.6, len: 5.2, vert: true, real: true, land: -1.2 - 0.09 }, { a: PI * 1.5, w: 4, len: 26 }] });
+      var PCGV = REAL && c.realRiver && c.pcgValley && c.art.pcgValley, LFS = null, LFR = null;   // 養生村試做 Vision PCG 森林河谷（資料載入失敗時維持原樣）
+      var lf = c.island({ x: -35.5, z: -26, r: 11.5, h: 3.2, pave: 6.5, depth: 18, seed: 13, rail: !REAL, grass: !REAL, noTop: !!PCGV, paveMat: REAL ? c.realPaveMat(6.5 * S) : undefined,
+        falls: PCGV ? [{ a: PI * 0.5, w: 2.6, len: 5.2, vert: true, real: true, land: -1.2 - 0.09 }]   // 新土地：只留南緣接智慧村的瀑布（其他島緣瀑布變成陸地內側）
+          : [{ a: PI, w: 4, len: 24 }, { a: PI * 0.75, w: 3, len: 20 }, { a: PI * 1.3, w: 3.5, len: 22 }, { a: PI * 0.5, w: 2.6, len: 5.2, vert: true, real: true, land: -1.2 - 0.09 }, { a: PI * 1.5, w: 4, len: 26 }] });
       c.bridge({ pts: [[-16, -24, 2.4], [-20.6, -24.6, 2.8], [-25.6, -25, 3.2]], w: 3.6, lampEvery: 5, real: REAL });
-      c.pondStream({ x: -35.5, z: -26, h: 3.2, springs: [[2.4, 7.4]], rivers: [{ pts: [[2.4, 7.4], [1.2, 9.4], [0, 11.5 + 1.6 - 0.15]], w0: 1.2, w1: 2.4 }] });   // 南緣瀑布的水源：泉眼 → 小溪 → 島緣（落到下方智慧村的水潭）
+      var LFW = [-279, -185];   // 新土地西緣：通往後山梯田藥圃的橋頭（公尺）
+      if (PCGV) {
+        /* 2026-12-21 養生村新土地（Vision PCG 森林河谷資料）：土地往西、往北延伸到智慧殿堂後方，分兩層——
+         *   中層（和村莊同高 16 m）＋後山森林高台（26 m）；水從高台泉源 → 高台邊緣瀑布 → 中層池塘 → 蜿蜒河繞過主殿西側 → 南緣瀑布 → 智慧村水潭 */
+        var MD = PCGV.riverMeander, LFp = function (a, rr) { return [Math.cos(a) * rr, Math.sin(a) * rr]; }, LU = function (q) { return [q[0] / S + 35.5, q[1] / S + 26]; };
+        var LRM = [[-212, -233], [-228, -222], [-243, -205], [-252, -182], [-251, -158], [-241, -140]];   // 中層河道（公尺）：池塘 → 主殿西側
+        LFR = LRM.map(LU); for (var lq = 0; lq <= 10; lq++) { var lt = lq / 10, la = PI * (0.985 - 0.425 * lt), lm = MD[Math.min(MD.length - 1, Math.round(lt * (MD.length - 1)))]; LFR.push(LFp(la, 10.5 + (lq > 0 && lq < 10 ? lm * 0.5 : 0) + lt * 0.2)); }
+        LFR.push(LFp(PI * 0.52, 11.9), [0, 11.5 + 1.6 - 0.15]);
+        var LPd = LU([-205, -240]);
+        // 殿堂後方（依使用者標記 2026-12-21）：高台第二道瀑布 → 殿堂後方池塘 → 分成東、西兩支，各自接到河谷往下流
+        var LPn = LU([-20, -228]), LNW = [[-28, -222], [-50, -208], [-72, -190], [-88, -170], [-96, -150]], LNE = [[-12, -222], [15, -212], [40, -205], [62, -200], [80, -186]];
+        LFS = c.pondStream({ x: -35.5, z: -26, h: 3.2, ponds: [Object.assign([LPd[0], LPd[1], 1.6, 2.43], { real: true, d: 1.4 }), Object.assign([LPn[0], LPn[1], 1.6, PI * 1.5], { real: true, d: 1.4 })],
+          rivers: [{ pts: LFR, w0: 1.0, w1: 2.2, real: true, taper1: 0.06 }, { pts: LNW.map(LU), w0: 1.0, w1: 1.0, real: true }, { pts: LNE.map(LU), w0: 1.0, w1: 1.0, real: true }] });
+        var LHR = [[-165, -305], [-178, -290], [-192, -273], [-201, -261], [-205, -252.5]], LHs = LU(LHR[0]);   // 高台小溪（公尺）：泉源 → 高台邊緣
+        var LFP = c.pondStream({ x: -35.5, z: -26, h: 5.2, springs: [LHs], ponds: [Object.assign([LHs[0], LHs[1], 1.0, 0.9], { real: true, d: 0.9 })], rivers: [{ pts: LHR.map(LU), w0: 0.8, w1: 1.3, real: true }] });
+        c.pcgLand({ data: PCGV, h0: 3.2 * S, h1: 5.2 * S, core: { x: -35.5 * S, z: -26 * S, R: 13.1 * S }, ramp: [-118, -212, -112, -266, 9], seed: 2121,
+          outline: [[-238, -112], [-262, -122], [-272, -140], [-282, -170], [-276, -200], [-262, -226], [-246, -246], [-240, -275], [-228, -305], [-202, -326], [-160, -336], [-115, -332], [-75, -326], [-20, -318], [25, -300], [40, -275], [60, -262], [86, -245], [88, -222], [90, -190.6], [70, -181.4], [50, -172], [25, -180], [0, -190], [-25, -189], [-45, -178], [-62, -163], [-85, -150.3], [-107, -149.7], [-120, -162], [-128, -170]],   // 東段：延伸到智慧殿堂正後方；(90,-190.6)–(70,-181.4)、(-85,-150.3)–(-107,-149.7) 是東、西河谷的入口
+          plateau: [[-246, -246], [-240, -275], [-228, -305], [-202, -326], [-160, -336], [-115, -332], [-75, -326], [-20, -318], [25, -300], [40, -275], [30, -252], [0, -240], [-40, -236], [-70, -238], [-92, -240], [-140, -250], [-190, -252]],
+          fields: [LFS.field, LFP.field].filter(Boolean), falls: [{ x: -205, y: 5.2 * S + 0.03, z: -252.6, a: PI * 0.5, w: 6.5, land: 3.2 * S - 0.45 }, { x: -20, y: 5.2 * S + 0.03, z: -240.2, a: PI * 0.5, w: 7, land: 3.2 * S - 0.45 }],
+          river: LRM, riverW: 5, gaps: [[LFW[0], LFW[1], 4.5], [-96, -150, 12], [80, -186, 12]], trees: 32, rocks: 50, bushes: 70, bamboo: 3 });
+        if (c.riverValley) {   // 東、西兩條河谷：夾在中央本島和兩側村莊之間，一層層往下
+          c.riverValley({ pts: [[-96, -150], [-96, -125], [-101, -98], [-107, -72], [-111, -55], [-114, -41]], hw: 10, ww: 5, levels: [[0, 16], [0.3, 10.5], [0.64, 5]], end: { land: -1.2 * S - 0.45 }, seed: 31 });   // 西：落進智慧村東北角的水潭
+          c.riverValley({ pts: [[80, -186], [92, -160], [98, -125], [101, -92], [103, -55], [99, -20], [85, 15], [73, 45], [66, 64]], hw: 10, ww: 5, levels: [[0, 16], [0.22, 12], [0.45, 8], [0.7, 4]], end: {}, seed: 47 });   // 東：沿本島東側到東南，落進雲海
+        }
+      } else c.pondStream({ x: -35.5, z: -26, h: 3.2, springs: [[2.4, 7.4]], rivers: [{ pts: [[2.4, 7.4], [1.2, 9.4], [0, 11.5 + 1.6 - 0.15]], w0: 1.2, w1: 2.4 }] });   // 南緣瀑布的水源：泉眼 → 小溪 → 島緣（落到下方智慧村的水潭）
       var life = c.wellnessHall({ x: -39.2, y: 3.2, z: -26.2, rot: PI / 2 });
       c.lotusPool({ x: -29.8, y: 3.2, z: -26.2, r: 1.75 });
       c.label(-39.2, 3.2 + 12.5, -26.2, "養生村・地學院", "覺察之門", "#c9ffb0");
@@ -138,11 +164,11 @@
       // 島頂＝使用者提供的模型（中央岩峰＋草坡），島底＝浮島近景岩石；岩峰南面八層梯田（每層一種藥草）＋石階；一座拱橋從養生村西北緣過來
       if (c.terraceHill) {
         var R15 = 42 * Math.sqrt(5), K15 = R15 / 42, Lx = -35.5 * S, Lz = -26 * S, LR = 13.1 * S;            // 養生村中心與島緣半徑（公尺）
-        var d15 = Math.hypot(-275 - Lx, -200 - Lz), u15 = [(-275 - Lx) / d15, (-200 - Lz) / d15], D15 = LR + R15 + 12.5;
+        var d15 = Math.hypot(-275 - Lx, -200 - Lz), u15 = [(-275 - Lx) / d15, (-200 - Lz) / d15], D15 = LR + R15 + 12.5 + (PCGV ? 65 : 0);   // 養生村新土地往西北延伸：藥圃跟著外移 65 公尺
         var H15 = { x: Lx + u15[0] * D15, z: Lz + u15[1] * D15, y: 22, r: R15 };          // 公尺（引擎座標）
         var bh = c.terraceHill({ x: H15.x, z: H15.z, y: H15.y, r: H15.r, rot: 0, depth: 75 * K15, terr: { a0: 0.95, a1: 2.25, rIn: 13 * K15, rOut: 31 * K15, tiers: 8, stairA: PI * 0.5 } });
         if (bh) {
-          var aB = Math.atan2(Lz - H15.z, Lx - H15.x), L15 = [H15.x + Math.cos(aB) * (R15 - 9), H15.z + Math.sin(aB) * (R15 - 9)], S15 = [Lx - Math.cos(aB) * 53, Lz - Math.sin(aB) * 53];
+          var aB = PCGV ? Math.atan2(LFW[1] - H15.z, LFW[0] - H15.x) : Math.atan2(Lz - H15.z, Lx - H15.x), L15 = [H15.x + Math.cos(aB) * (R15 - 9), H15.z + Math.sin(aB) * (R15 - 9)], S15 = PCGV ? [LFW[0] + Math.cos(aB) * 3, LFW[1] + Math.sin(aB) * 3] : [Lx - Math.cos(aB) * 53, Lz - Math.sin(aB) * 53];
           var yL = bh.ground(L15[0], L15[1]); if (yL == null) yL = H15.y;
           c.bridge({ pts: [[S15[0] / S, S15[1] / S, 3.2], [(S15[0] + L15[0]) / 2 / S, (S15[1] + L15[1]) / 2 / S, (3.2 * S + yL) / 2 / S + 0.25], [L15[0] / S, L15[1] / S, yL / S]], w: 2.6, lampEvery: 5, real: REAL });
           c.label(H15.x / S, bh.tiers[bh.tiers.length - 1] / S + 8, (H15.z + 22 * K15) / S, "養生村・後山梯田藥圃", "藥草梯田", "#c9ffb0");
@@ -201,6 +227,7 @@
         ["map_13", "養生橋", -20.6, -24.6, -35.5, -26, 2.8],
         ["map_14", "養生村・溫室殿", -25.6, -25, -39.2, -26.2, 3.2],
         ["map_15", "養生村・後山梯田藥圃", c.warp15 ? c.warp15[0] / S : -52, c.warp15 ? c.warp15[1] / S : -37, c.warp15 ? c.warp15[3] : -55, c.warp15 ? c.warp15[4] : -33, c.warp15 ? c.warp15[2] / S : 4],
+        PCGV ? ["pcg", "養生村・後山森林高台", -150 / S, -292 / S, -205 / S, -252 / S, 5.2] : null,
         ["map_17", "共創橋", 15, 3, 29.5, 4, 0.2],
         ["map_18", "共創村・紫穹宮", 20.5, 3.8, chess.door[0] / S, chess.door[1] / S, 0.4],
         ["map_21", "導師橋", 19.6, -21.5, 35, -20, 2.4],
@@ -210,7 +237,7 @@
         ["map_29", "圓滿橋", 7, 24, 23.5, 26, 0],
         ["map_30", "圓滿村・白金神殿", 14.6, 25.6, lifeV.door[0] / S, lifeV.door[1] / S, 0]
       ];
-      c.warps = WARP.map(function (q) { return { id: q[0], name: q[1], x: q[2] * S, z: q[3] * S, yaw: Math.atan2((q[4] - q[2]) * S, (q[5] - q[3]) * S), y: q[6] * S }; });
+      c.warps = WARP.filter(Boolean).map(function (q) { return { id: q[0], name: q[1], x: q[2] * S, z: q[3] * S, yaw: Math.atan2((q[4] - q[2]) * S, (q[5] - q[3]) * S), y: q[6] * S }; });
 
       /* ---------- 花草樹木（村莊內的樹有碰撞；中央浮島外圍只是景觀） ---------- */
       var vil = [
@@ -225,7 +252,9 @@
         if (REAL && v[0] !== wm) {   // 其他村莊周圍環境（寫實版）：照智慧村的做法；樹種配合村莊主題，世界樹島只換鋪面與護欄
           var RV = { lf: [["cherry", "zelkova"], 6, 6.5], co: [["zelkova", "cypress"], 6, 6], mt: [["zelkova", "cherry"], 6, 6], wt: [[], 0, 13], yv: [["cherry", "cherry", "zelkova"], 6, 5.5] }[["lf", "co", "mt", "wt", "yv"][[lf, co, mt, wt, yv].indexOf(v[0])]];
           c.realVillage({ x: v[1] * S, z: v[2] * S, r: v[3] * S, R: (v[3] + 1.6) * S, h: v[4] * S, pave: RV[2] * S, reg: v[0], kinds: RV[0], trees: RV[1], seed: 120 + i * 11, flowers: RV[1] > 0,
-            keep: v[6].map(function (k) { return [k[0] * S, k[1] * S, k[2] * S, k[3] * S]; }) });
+            keep: v[6].map(function (k) { return [k[0] * S, k[1] * S, k[2] * S, k[3] * S]; }),
+            carve: v[0] === lf && LFS ? LFS : undefined,
+            pcg: v[0] === lf && LFS ? { noLandmarks: true, data: PCGV, rot: PI / 3, zoom: 0.65, amp: 0.9, maxH: 4.5, river: LFR.map(function (q) { return [(-35.5 + q[0]) * S, (-26 + q[1]) * S]; }), riverW: [1.0 * S, 2.2 * S], trees: 14, rocks: 40, bushes: 46, seed: 1521 } : undefined });
         }
         if (REAL) return;   // 已改寫實版（c.realVillage）
         c.scatter({ x: v[1], z: v[2], rMin: v[3] * 0.45, rMax: v[3] - 1.1, y: v[4], count: 22, kinds: v[5], keep: v[6].map(function (k) { return k.concat([2.8]); }), owner: v[0], avoidWalk: false, solid: true, pad: 1.1, flower: v[7], seed: 100 + i });

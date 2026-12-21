@@ -63,6 +63,7 @@
   if (THREE.GLTFLoader) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/far_island.glb?v=1", function (g) { art.farIsland = g.scene; ok(); }, undefined, function () { ok(); }); }));
   // 世界樹模型（使用者提供，models/world_tree.glb）＋碰撞格（models/world_tree_grid.js）：任一個載入失敗就用原本程式產生的世界樹
   if (THREE.GLTFLoader && window.MFWorldTreeData) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/world_tree.glb?v=1", function (g) { art.worldTree = g.scene; ok(); }, undefined, function () { ok(); }); }));
+  if (!/[?&]pcg=0/.test(location.search) && window.fetch) artJobs.push(fetch("scenes/pcg/forest_valley_lite.json?v=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) art.pcgValley = d; }).catch(function () {}));   // 養生村：Vision PCG 森林河谷資料（地形、樹木岩石位置；?pcg=0 可關掉比對）
   Promise.all(artJobs).then(start);
   function start() {
   // 程式化 PBR 細節貼圖：用 Canvas 在執行時畫出大理石磚紋、石牆、屋瓦、凹凸岩石、金邊雕花、水波法線、葉片（world-tex.js）

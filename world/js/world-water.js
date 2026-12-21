@@ -98,7 +98,7 @@
     return (this.mats[key] = m);
   };
   /** 多層水幕：由 waterfall(..., { real: true }) 呼叫。zOut＝每一列往外的距離（垂直落下的形狀）；land＝水面高度（落到地面時） */
-  P.realFallLayers = function (x, y, z, ang, wd, len, zOut, N, land, hug) {
+  P.realFallLayers = function (x, y, z, ang, wd, len, zOut, N, land, hug, splashK) {   // splashK：落水處水花的規模（選填）
     var THREE = this.THREE, self = this, W4 = Math.max(1, wd / 4), lq = LOWQ(this);
     var LAY = [
       { w: 1.0, c: 0, dz: 0, Lk: 1, sp: 0.14, L: { alpha: 1.0, speed: 1.0, scale: 1.0, foam: 0 } },          // 水芯
@@ -135,11 +135,12 @@
       })());
       var wm = new THREE.Mesh(g2, wet); wm.position.set(x, y, z); wm.rotation.y = Math.PI / 2 - ang; wm.renderOrder = 1; this.live.add(wm);
     }
-    if (land != null && zOut) this.fallSplash(x + Math.cos(ang) * zOut[N], land, z + Math.sin(ang) * zOut[N], ang, wd);
+    if (land != null && zOut) this.fallSplash(x + Math.cos(ang) * zOut[N], land, z + Math.sin(ang) * zOut[N], ang, wd, splashK);
   };
 
   // ── 落水處：泡沫環、漣漪、水花、水霧 ─────────────────────────────
-  P.fallSplash = function (x, y, z, ang, wd) {
+  P.fallSplash = function (x, y, z, ang, wd, k) {   // k：規模（選填，小瀑布用 0.2～0.4；預設 1）
+    k = k || 1;
     var THREE = this.THREE, self = this, uT = this.waterClock(), lq = LOWQ(this), dot = this.softDotTex(), foam = this.foamTex();
     // 泡沫斑（落水處）＋三圈擴散的泡沫環
     var fm = new THREE.MeshBasicMaterial({ map: foam, color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, fog: true });
@@ -159,7 +160,7 @@
       var g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), sd = new Float32Array(n * 4), r = rng(kind === 0 ? 5 : 9);
       for (var q = 0; q < n; q++) { pos[q * 3] = (r() - 0.5) * wd; pos[q * 3 + 1] = 0; pos[q * 3 + 2] = (r() - 0.5) * wd * 0.35; sd[q * 4] = r(); sd[q * 4 + 1] = r(); sd[q * 4 + 2] = r(); sd[q * 4 + 3] = r(); }
       g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("aSd", new THREE.BufferAttribute(sd, 4));
-      var S = Math.max(1, wd / 6), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
+      var S = Math.max(1, wd / 6) * k, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
         uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uTex: { value: dot }, uS: { value: S }, uPx: { value: 1 } }]),
         vertexShader: ["uniform float uT, uS, uPx; attribute vec4 aSd; varying float vA;", "#include <fog_pars_vertex>", "void main(){",
           kind === 0 ? "float life = fract(uT * (0.55 + aSd.x * 0.5) + aSd.y); vec3 p = position; p.x += (aSd.z - 0.5) * 3.0 * life * uS; p.z += (0.6 + aSd.w * 1.6) * life * uS; p.y += (4.5 + aSd.w * 4.0) * life * uS - 9.0 * life * life * uS; vA = (1.0 - life) * smoothstep(0.0, 0.08, life) * 0.38; float sz = (0.06 + aSd.x * 0.16) * uS;"
@@ -168,13 +169,13 @@
         fragmentShader: ["uniform sampler2D uTex; varying float vA;", "#include <fog_pars_fragment>", "void main(){ float a = texture2D(uTex, gl_PointCoord).a; gl_FragColor = vec4(vec3(0.96, 0.98, 1.0), a * vA);", "#include <fog_fragment>", "}"].join("\n") });
       m.extensions = {}; var pts = new THREE.Points(g, m); pts.position.set(x, y, z); pts.rotation.y = Math.PI / 2 - ang; pts.frustumCulled = false; pts.renderOrder = 4; self.live.add(pts); return m;
     };
-    var spray = mkPts(lq ? 60 : 480, 0), mist = mkPts(lq ? 8 : 30, 1);
+    var spray = mkPts(Math.max(12, Math.round((lq ? 60 : 480) * k)), 0), mist = mkPts(Math.max(3, Math.round((lq ? 8 : 30) * k)), 1);
     this.anims.push(function (t) {
       var T = uT.value, px = (self.renderer ? self.renderer.getPixelRatio() : 1) * (self.vh || innerHeight) * 0.8;
       spray.uniforms.uT.value = T; mist.uniforms.uT.value = T; spray.uniforms.uPx.value = px; mist.uniforms.uPx.value = px;
       rings.forEach(function (rg, i) { var f = (T * 0.32 + i / rings.length) % 1, s = wd * (0.45 + f * 1.25); rg.scale.set(s, s, 1); rg.material.opacity = (1 - f) * 0.55 * Math.min(1, f * 6); });
     });
-    this.waterSound({ x: x, y: y, z: z, r: wd * 9 + 40, vol: 0.9, hi: 1 });
+    this.waterSound({ x: x, y: y, z: z, r: (wd * 9 + 40) * Math.sqrt(k), vol: 0.9 * Math.sqrt(k), hi: 1 });
   };
 
   // ── 河道：草地往下挖、寫實水面 ───────────────────────────────────

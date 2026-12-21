@@ -37,10 +37,11 @@
 | `character/anims/` | `library.js` 動作庫清單；`mixamo/` 82 個 Mixamo 動作 | — |
 | `character/tools/` | Python 模型修補工具（`neckfix.py` 權重／貼圖補色、`face_export.py`、`fix_neck.py`、`gltfmesh.py`） | 離線使用 |
 | `world/` | **3D 學院全景**（MFWorld，free-roam） | `world/index.html?map=academy-hub&char=…&embed=1&q=…`（`?perf=1` 效能面板） |
-| `world/js/` | `world.js` 執行頁、`world-kit.js` 地圖工具、`world-props.js` 大型景物、`world-real.js` 寫實景物、`world-water.js` 寫實瀑布與河流（多層水幕、落水水花水霧、挖下去的河道與寫實水面、程式產生的水聲；目前只用在養生村落到智慧村那一段）、`world-backhill.js` 各村後山（map_15 養生村後山梯田藥圃 `terraceHill()`）、`world-tree-hall.js` 世界樹 1F 品質認證委員會室內裝潢、`world-layout.js` GM 佈置模式（設定選單「🛠 佈置模式」，存 localStorage `swt-layout-<地圖>`；GLB 植栽素材放 `world/models/plants/`）、`world-fx.js` 畫面效果、`world-tex.js` 程式貼圖、`world-skills.js` 導師技能、`world-perf.js` 效能統計、`maps/academy-hub.js` 地圖 | — |
+| `world/js/` | `world.js` 執行頁、`world-kit.js` 地圖工具、`world-props.js` 大型景物、`world-real.js` 寫實景物、`world-water.js` 寫實瀑布與河流（多層水幕、落水水花水霧、挖下去的河道與寫實水面、程式產生的水聲；目前只用在養生村落到智慧村那一段）、`world-backhill.js` 各村後山（map_15 養生村後山梯田藥圃 `terraceHill()`）、`world-tree-hall.js` 世界樹 1F 品質認證委員會室內裝潢、`world-layout.js` GM 佈置模式（設定選單「🛠 佈置模式」，存 localStorage `swt-layout-<地圖>`；GLB 植栽素材放 `world/models/plants/`）、`world-fx.js` 畫面效果、`world-tex.js` 程式貼圖、`world-skills.js` 導師技能、`world-perf.js` 效能統計、`maps/academy-hub.js` 地圖 | —、`world-pcg.js` Vision PCG 資料佈置（養生村新土地、地形起伏、河谷、紅楓／松樹／竹林） |
 | `world/tex/` | 貼圖；`cc0/` 為 Poly Haven／ambientCG CC0（見 `CREDITS.md`；`rock030/063/064_*` 是主要浮島岩石的三向投影材質，`world-kit.js` 的 `triRock()`） | — |
 | `world/tex/hall/` | 世界樹 1F 室內貼圖（主背牆板岩、窗景、洞穴、樹皮），由使用者參考效果圖延伸，說明見 `README.md` |
 | `world/models/` | 3D 學院用的外部模型（使用者提供）：`far_island.glb` 遠景浮島（`world-kit.js` 的 `farIslands()`）、`backhill_terrace.glb` map_15 後山梯田藥圃的島頂（`world-backhill.js`）、`near_island.glb` 主要浮島的岩石底座（`island()` 透過 `nearRock()`）、`world_tree.glb` 世界樹＋`world_tree_grid.js` 一樓與頂層觀景台碰撞格、電梯通道、光門位置（`world-props.js` 的 `worldTreeGLB()`） | — |
+| `world/scenes/pcg/` | 使用者提供的 Vision PCG「森林河谷」匯出資料精簡版 `forest_valley_lite.json`（地形高度、樹木灌木岩石位置、地標；由 world.js 載入、`world-pcg.js` 使用）與授權 `LICENSE-VisionPCG.txt`；不含 Vision PCG 程式 |
 | `maze/` | **迷宮尋寶・角色冒險**（養生村第 1 款，2.5D，36 關） | `maze/index.html`（選單）→ `maze/play.html` |
 | `memory/` | **記憶星球**（養生村第 2 款，9 星球 × 5 關，單檔） | `memory/index.html` |
 | `weather/` | **情緒氣象站**（養生村第 3 款，2.5D，27 關、3 座空中島） | `weather/index.html` → `weather/play.html` |
