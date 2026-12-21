@@ -129,6 +129,28 @@
       for (i = 0; i < REGIONS.length; i++) { dx = x - REGIONS[i][1]; dz = z - REGIONS[i][2]; d = dx * dx + dz * dz; if (d < bd) { bd = d; best = i; } }
       return Math.sqrt(bd) > 260 ? REGIONS.length : best;
     }
+    /* ---- 靜態面數排行：建地圖時記下每個零件（名稱、面數、位置、材質），回報最重的零件、各區最重的零件、熱點格子。手機也能用 ---- */
+    function statics() {
+      var st = w.ctx && w.ctx.batchStat; if (!st) return { error: "沒有記錄：網址要帶 ?perf=1 或 ?bstat=1" };
+      var byL = {}, byR = {}, cells = {}, byM = {}, total = 0, i, p, matName = {};
+      Object.keys(w.ctx.mats || {}).forEach(function (k) { matName[w.ctx.mats[k].uuid] = k; });
+      for (i = 0; i < st.length; i++) {
+        p = st[i]; total += p[1];
+        var L = byL[p[0]] || (byL[p[0]] = { name: p[0], uses: 0, triEach: p[1], tris: 0 }); L.uses++; L.tris += p[1];
+        var ri = regionOf(p[2], p[3]), rn = ri < REGIONS.length ? REGIONS[ri][0] : "其他／遠景", R = byR[rn] || (byR[rn] = { name: rn, tris: 0, parts: 0, labels: {} });
+        R.tris += p[1]; R.parts++; R.labels[p[0]] = (R.labels[p[0]] || 0) + p[1];
+        var ck = Math.floor(p[2] / 100) * 100 + "," + Math.floor(p[3] / 100) * 100, C = cells[ck] || (cells[ck] = { cell: "x" + ck.split(",")[0] + "~+100,z" + ck.split(",")[1] + "~+100", tris: 0, labels: {} });
+        C.tris += p[1]; C.labels[p[0]] = (C.labels[p[0]] || 0) + p[1];
+        var mn = matName[p[4]] || p[4].slice(0, 6), M = byM[mn] || (byM[mn] = { material: mn, tris: 0, parts: 0 }); M.tris += p[1]; M.parts++;
+      }
+      function top(o, n) { return Object.keys(o).map(function (k) { return { name: k, tris: Math.round(o[k]), pct: +(o[k] / total * 100).toFixed(1) }; }).sort(function (a, b) { return b.tris - a.tris; }).slice(0, n); }
+      var out = { totalPartTris: Math.round(total), parts: st.length, note: "這是合併前的零件三角面總數（含手機降級前），用來找最重的零件；各項占比為占總零件面數的百分比",
+        topParts: Object.keys(byL).map(function (k) { return byL[k]; }).sort(function (a, b) { return b.tris - a.tris; }).slice(0, 30).map(function (l) { return { part: l.name, uses: l.uses, triEach: Math.round(l.triEach), tris: Math.round(l.tris), pct: +(l.tris / total * 100).toFixed(1) }; }),
+        regions: Object.keys(byR).map(function (k) { var r = byR[k]; return { name: r.name, tris: Math.round(r.tris), pct: +(r.tris / total * 100).toFixed(1), parts: r.parts, top: top(r.labels, 6) }; }).sort(function (a, b) { return b.tris - a.tris; }),
+        hotCells: Object.keys(cells).map(function (k) { var c = cells[k]; return { cell: c.cell, tris: Math.round(c.tris), pct: +(c.tris / total * 100).toFixed(1), top: top(c.labels, 3) }; }).sort(function (a, b) { return b.tris - a.tris; }).slice(0, 12),
+        materials: Object.keys(byM).map(function (k) { return byM[k]; }).sort(function (a, b) { return b.tris - a.tris; }).slice(0, 15).map(function (m) { return { material: m.material, tris: Math.round(m.tris), pct: +(m.tris / total * 100).toFixed(1), parts: m.parts }; }) };
+      return out;
+    }
     function regions() {
       var names = REGIONS.map(function (q) { return q[0]; }).concat(["其他／遠景"]), out = names.map(function (n) { return { name: n, staticTris: 0, instTris: 0, instances: 0, staticMeshes: 0, instMeshes: 0, otherMeshes: 0, sprites: 0, shadowCastTris: 0 }; });
       var v = new THREE.Vector3(), m4 = new THREE.Matrix4(), skipped = 0;
@@ -157,7 +179,7 @@
       out.forEach(function (q) { q.staticTris = Math.round(q.staticTris); q.shadowCastTris = Math.round(q.shadowCastTris); q.totalTris = q.staticTris + q.instTris; });
       return { quality: w.quality, buildMs: w.ctx && w.ctx.stats && w.ctx.stats.buildMs || null, skippedMeshesNoCpuData: skipped, regions: out };
     }
-    window.__perf = { report: function () { return report(); }, record: function (ms) { startRec(ms); }, last: function () { return lastReport; }, regions: regions };
+    window.__perf = { statics: function () { return statics(); }, report: function () { return report(); }, record: function (ms) { startRec(ms); }, last: function () { return lastReport; }, regions: regions };
 
     /* ---- 面板 ---- */
     var box = d.createElement("div");
@@ -183,7 +205,11 @@
       if (!window.MFWorld || !window.MFWorld.plants) { setNote("沒有載入植栽登記工具", 5000); return; }
       lastReport = lastReport || report(); lastReport.plants = window.MFWorld.plants.report(w.scene); copy(); setNote("植栽成本已放進報告並複製（" + lastReport.plants.species.length + " 種）", 6000);
     });
-    bar.appendChild(bRec); bar.appendChild(bAB); bar.appendChild(bReg); bar.appendChild(bPl); bar.appendChild(bCopy); bar.appendChild(bMin);
+    var bSt = btn("靜態面數排行", function () {
+      var r = statics(); if (r.error) { setNote(r.error, 6000); return; }
+      lastReport = lastReport || report(); lastReport.statics = r; copy(); setNote("靜態面數排行已放進報告並複製", 6000);
+    });
+    bar.appendChild(bRec); bar.appendChild(bAB); bar.appendChild(bReg); bar.appendChild(bPl); bar.appendChild(bSt); bar.appendChild(bCopy); bar.appendChild(bMin);
     box.appendChild(txt); box.appendChild(bar); d.body.appendChild(box);
     var mini = false, note = "", noteT = 0;
 

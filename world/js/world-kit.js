@@ -169,12 +169,13 @@
    * 現在保留來源幾何的索引，合併時只做索引位移；位置、法線、uv、顏色與三角形順序完全不變，畫面相同，
    * 但頂點資料與頂點著色工作大幅減少。網址 ?idx=0 可關閉（回到舊的非索引），方便比對。 */
   function idxOn() { try { if (new URLSearchParams(location.search).get("idx") === "0") return false; } catch (e) { } return true; }
-  function Batcher(THREE) { this.THREE = THREE; this.groups = new Map(); }
+  function Batcher(THREE) { this.THREE = THREE; this.groups = new Map(); this.stat = /[?&](bstat|perf)=1(&|$)/.test(location.search) ? [] : null; }   // stat：只在 ?perf=1／?bstat=1 時記錄每個零件（名稱、面數、位置、材質），給「靜態面數排行」用
   Batcher.prototype.add = function (geom, mat, matrix, opt) {
     opt = opt || {};
     var key = mat.uuid + (opt.cast === false ? "" : "|c") + (opt.receive === false ? "" : "|r");
     var g = this.groups.get(key);
     if (!g) { g = { mat: mat, parts: [], cast: opt.cast !== false, receive: opt.receive !== false }; this.groups.set(key, g); }
+    if (this.stat) { var tr = (geom.index ? geom.index.count : geom.attributes.position.count) / 3; this.stat.push([(geom.name || geom.type || "geo") + "#" + Math.round(tr), tr, matrix.elements[12], matrix.elements[14], mat.uuid]); }
     var gg = geom.clone();
     if (gg.index && !idxOn()) gg = gg.toNonIndexed();
     gg.applyMatrix4(matrix);
@@ -732,7 +733,7 @@
     m.name = key; this.mats[key] = m; return m;
   };
   /** 共用幾何（同參數只建立一次） */
-  P.geo = function (key, make) { return this.geos[key] || (this.geos[key] = make()); };
+  P.geo = function (key, make) { var g = this.geos[key] || (this.geos[key] = make()); if (g && !g.name) g.name = key; return g; };
 
   /** 把幾何以位置、旋轉、縮放加入靜態合併 */
   P.put = function (geom, matKey, x, y, z, ry, sx, sy, sz, opt, rx, rz) {
@@ -1831,6 +1832,7 @@
     (this.lateJobs || []).forEach(function (f) { f(); }); this.lateJobs = [];   // 最後才跑（例如把散布的寫實樹葉、灌木合成一個 InstancedMesh）
     this._lampGlows();
     this.grassField();
+    this.batchStat = this.batch.stat;   // 只有 ?perf=1／?bstat=1 才有
     this.meshes = this.batch.build(this.root, this.phone || this.low);
     var THREE = this.THREE;
     this.meshes.forEach(function (m) { if (m.material.userData.alphaCard) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.material.map, alphaTest: 0.45 }); });
