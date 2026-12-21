@@ -172,7 +172,14 @@
     }
     var bRec = btn("錄 15 秒", function () { startRec(15000); }), bCopy = btn("複製", copy), bMin = btn("－", function () { mini = !mini; bMin.textContent = mini ? "＋" : "－"; bar.style.display = mini ? "none" : "flex"; draw(); });
     var bAB = btn("自動比對", function () { runAB(); });
-    bar.appendChild(bRec); bar.appendChild(bAB); bar.appendChild(bCopy); bar.appendChild(bMin);
+    var bReg = btn("分區成本", function () {            // 電腦上用：逐區統計三角面／實例（手機上傳後 CPU 端頂點已釋放，不適用）
+      setNote("計算中…", 20000);
+      setTimeout(function () {
+        var rr; try { rr = regions(); } catch (e) { setNote("分區成本失敗：" + e.message, 8000); return; }
+        lastReport = lastReport || report(); lastReport.regions = rr; copy(); setNote("分區成本已放進報告並複製", 6000);
+      }, 50);
+    });
+    bar.appendChild(bRec); bar.appendChild(bAB); bar.appendChild(bReg); bar.appendChild(bCopy); bar.appendChild(bMin);
     box.appendChild(txt); box.appendChild(bar); d.body.appendChild(box);
     var mini = false, note = "", noteT = 0;
 
