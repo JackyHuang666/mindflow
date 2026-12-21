@@ -26,7 +26,7 @@
   var Q = QS.get("q");
   if (!/^(low|mid|high|ultra)$/.test(Q || "")) { try { Q = (JSON.parse(localStorage.getItem("mf-gfx") || "null") || {}).quality; } catch (e) { Q = null; } }
   if (!/^(low|mid|high|ultra)$/.test(Q || "")) Q = device.kind === "desktop" ? "high" : "mid";
-  var QS_CAP = { low: 1, mid: 1.25, high: 1.5, ultra: 2 }[Q], phone = device.kind === "phone";
+  var QS_CAP = { low: 1, mid: 1.25, high: 1.5, ultra: 2 }[Q], phone = device.kind === "phone" || device.kind === "tablet";   // 平板記憶體和手機一樣有限（B-23）：一起用省記憶體模式（貼圖、葉片、陰影、解析度）
 
   /* ===== 繪圖器與場景 ===== */
   var renderer = new THREE.WebGLRenderer({ canvas: $("cv"), antialias: Q !== "low", powerPreference: "high-performance" });
