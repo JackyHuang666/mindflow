@@ -31,8 +31,9 @@
   };
   P.realAdd = function (im, lod) {
     var THREE = this.THREE, n = im.count, m = new THREE.Matrix4(), p = new THREE.Vector3(), box = new THREE.Box3();
-    for (var i = 0; i < n; i++) { im.getMatrixAt(i, m); p.setFromMatrixPosition(m); box.expandByPoint(p); }
-    var g = im.geometry.clone(), sp = new THREE.Sphere(); if (!g.boundingSphere) g.computeBoundingSphere(); box.getBoundingSphere(sp); sp.radius += g.boundingSphere.radius * 2 + 1; g.boundingSphere = sp; im.geometry = g;
+    var mxS = 2; for (var i = 0; i < n; i++) { im.getMatrixAt(i, m); p.setFromMatrixPosition(m); box.expandByPoint(p); var e = m.elements; mxS = Math.max(mxS, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); }   // mxS＝實例最大縮放（包圍球邊界要夠大，視錐裁切才不會誤裁邊緣）
+    var g = im.geometry.clone(), sp = new THREE.Sphere(); if (!g.boundingSphere) g.computeBoundingSphere(); box.getBoundingSphere(sp); sp.radius += (g.boundingSphere.radius + g.boundingSphere.center.length()) * mxS + 1; g.boundingSphere = sp; im.geometry = g;
+    if (!/[?&]fc=0(&|$)/.test(location.search)) im.frustumCulled = true;   // three r128 的 InstancedMesh 預設不做視錐裁切；這裡包圍球已設成整批實例的範圍，可以安全開啟（?fc=0 關閉做對照）
     this.live.add(im); if (lod) (this._realLod || (this._realLod = [])).push({ im: im, c: sp.center.clone(), r: sp.radius, d: lod }); return im;
   };
 
