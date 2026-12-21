@@ -13,6 +13,19 @@
       var isl = c.island({ x: 140, z: 0, r: 8, h: 0, pave: 5, depth: 12, seed: 5, lamps: 4, grass: false, rail: true });
       c.bridge({ pts: [[132, 0, 0], [116, 0, 0]], w: 3, lampEvery: 6, tag: "demo-bridge" });
       c.portal({ id: null, name: "示範橋島", x: 140 * c.S, z: 0, r: 3.4 });
+      // 植栽登記工具示範（world-plants.js）：三種低面數植栽，實例數故意放大，用來看成本報告與密度倍率
+      var P = MW.plants;
+      if (P) {
+        if (!P.defs["demo-fern"]) {
+          P.define({ id: "demo-fern", name: "示範蕨叢", matKey: "leaf", maxTris: 16, maxInstances: 8000, cell: 40, geometry: function (T) { var g = new T.ConeGeometry(0.35, 0.9, 5); g.translate(0, 0.45, 0); return g; } });
+          P.define({ id: "demo-grassTuft", name: "示範草叢", matKey: "leafDark", maxTris: 8, maxInstances: 20000, cell: 40, density: { low: 0.3, mid: 0.5, high: 1 }, geometry: function (T) { var g = new T.PlaneGeometry(0.5, 0.6, 1, 1); g.translate(0, 0.3, 0); return g; } });
+          P.define({ id: "demo-tree", name: "示範小樹", matKey: "leaf", castShadow: true, maxTris: 80, maxInstances: 300, cell: 60, geometry: function (T) { var g = new T.IcosahedronGeometry(1.1, 1); g.translate(0, 2.2, 0); return g; } });
+        }
+        var cx = 700, cz = 0;
+        P.scatter(c, "demo-fern", { x: cx, z: cz, r: 36, n: 1200, seed: 11 });
+        P.scatter(c, "demo-grassTuft", { x: cx, z: cz, r: 36, n: 3000, seed: 12 });
+        P.scatter(c, "demo-tree", { x: cx, z: cz, r: 34, n: 60, seed: 13, scale: [0.8, 1.5] });
+      }
     }
   };
 })(window);

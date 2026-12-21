@@ -179,7 +179,11 @@
         lastReport = lastReport || report(); lastReport.regions = rr; copy(); setNote("分區成本已放進報告並複製", 6000);
       }, 50);
     });
-    bar.appendChild(bRec); bar.appendChild(bAB); bar.appendChild(bReg); bar.appendChild(bCopy); bar.appendChild(bMin);
+    var bPl = btn("植栽成本", function () {            // 新登記植栽（world-plants.js）：每種的實例數、三角面、繪製呼叫、是否超標
+      if (!window.MFWorld || !window.MFWorld.plants) { setNote("沒有載入植栽登記工具", 5000); return; }
+      lastReport = lastReport || report(); lastReport.plants = window.MFWorld.plants.report(w.scene); copy(); setNote("植栽成本已放進報告並複製（" + lastReport.plants.species.length + " 種）", 6000);
+    });
+    bar.appendChild(bRec); bar.appendChild(bAB); bar.appendChild(bReg); bar.appendChild(bPl); bar.appendChild(bCopy); bar.appendChild(bMin);
     box.appendChild(txt); box.appendChild(bar); d.body.appendChild(box);
     var mini = false, note = "", noteT = 0;
 

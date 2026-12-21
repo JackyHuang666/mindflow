@@ -78,6 +78,9 @@
   // 實例化物件分區塊（P3 實驗，預設關閉）：?ic=N 開啟，N=格子邊長（公尺）。實測 draw calls 增加 2～3 倍、三角面幾乎不減，故預設不用
   var icM = /[?&]ic=(\d+)/.exec(location.search), icS = /[?&]ics=(\d+)/.exec(location.search);
   if (MW.chunkInstanced && icM && +icM[1] > 0) stats.instChunk = MW.chunkInstanced(THREE, c, { cell: +icM[1], skip: [c.grass], shadowR: icS ? +icS[1] : 70 });
+  // 手機效能測試（學院本體既有植栽；新登記植栽見 world-plants.js 自動套用同名參數）：?vd=0.5 只畫 50%；?ish=0 不進陰影 pass。未帶參數時不動
+  var vdM = /[?&]vd=([0-9.]+)/.exec(location.search), ishM = /[?&]ish=0(&|$)/.test(location.search);
+  if (MW.plants && ((vdM && +vdM[1] > 0 && +vdM[1] < 1) || ishM)) stats.thin = MW.plants.thinLegacy(THREE, c, { frac: vdM ? Math.min(1, +vdM[1]) : 1, noShadow: ishM, skip: [c.grass] });
   stats.buildMs = Math.round(performance.now() - t0b);
   var phys = c.phys;
   // 反射：金色、玻璃、水面會映出天空（材質依種類設定反射強度）
