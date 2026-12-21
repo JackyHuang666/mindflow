@@ -165,8 +165,20 @@
     }
     function remove(it) {
       it.phys.forEach(function (o) { var k = ph.circles.indexOf(o); if (k >= 0) ph.circles.splice(k, 1); });
+      it.phys = [];
       if (it.plant) w.MFWorld.plants.disposePatch(it.g);
-      root.remove(it.g); items.splice(items.indexOf(it), 1); if (sel === it) select(null);
+      root.remove(it.g); var k = items.indexOf(it); if (k >= 0) items.splice(k, 1); if (sel === it) select(null);
+    }
+    function restore(it) { if (items.indexOf(it) >= 0) return; root.add(it.g); items.push(it); sync(it); }   // 還原：把刪掉的同一個物件放回去
+
+    /* ---------- 還原（↶）：每個動作記一筆反向操作，最多 50 筆 ---------- */
+    var hist = [];
+    function rec(label, undo) { hist.push({ label: label, undo: undo }); if (hist.length > 50) hist.shift(); }
+    function snap(d) { return { x: d.x, y: d.y, z: d.z, r: d.r, s: d.s, sd: d.sd }; }
+    function recEdit(it, before, label) { rec(label, function () { Object.assign(it.d, before); if (items.indexOf(it) >= 0) sync(it); }); }
+    function undo() {
+      var h = hist.pop(); if (!h) { toast("沒有可以還原的動作"); return; }
+      h.undo(); dirty = true; outline(); ui(); toast("已還原：" + h.label);
     }
 
     /* ---------- 存檔（這台裝置） ---------- */
@@ -213,7 +225,9 @@
     }
     function removeNative(o) {
       var group = [o].concat(o.kind === "understory" ? [] : NATIVE.filter(function (u) { return u.kind === "understory" && Math.hypot(u.x - o.x, u.z - o.z) < 0.2; }));   // 樹下植被跟著樹一起刪
-      group.forEach(function (u) { if (!REMOVED.has(u.id)) { REMOVED.add(u.id); marks.push({ o: u, m: markOf(u) }); } });
+      var added = [];
+      group.forEach(function (u) { if (!REMOVED.has(u.id)) { REMOVED.add(u.id); var mk = { o: u, m: markOf(u) }; marks.push(mk); added.push(mk); } });
+      rec("刪除原有 " + o.name, function () { added.forEach(function (mk) { REMOVED.delete(mk.o.id); scene.remove(mk.m); var i = marks.indexOf(mk); if (i >= 0) marks.splice(i, 1); }); });
       reloadNeed = true; dirty = true; nselect(null);
     }
     function restoreAll() {
@@ -238,29 +252,145 @@
       for (var o = h.object; o; o = o.parent) if (o.userData.layoutItem) return o.userData.layoutItem;
       return null;
     }
-    var d0 = null;
-    cv.addEventListener("pointerdown", function (e) { if (open) d0 = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+    var d0 = null, drag = null;   // drag：按住已放的物件拖曳移動 { it, before, x, y, moved }
+    cv.addEventListener("pointerdown", function (e) {
+      if (!open) return; d0 = { x: e.clientX, y: e.clientY, t: performance.now() };
+      if (armed || mode === "move" || e.button > 0) return;
+      var it = pickItem(rayAt(e)); if (!it) return;
+      drag = { it: it, before: snap(it.d), x: e.clientX, y: e.clientY, moved: false };
+      nselect(null); if (sel !== it) select(it);
+      e.stopPropagation(); e.preventDefault();   // 不讓鏡頭跟著轉
+    }, true);
     addEventListener("pointermove", function (e) {
+      if (drag) {
+        if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+        drag.moved = true; var hh = groundHit(rayAt(e)); if (!hh) return;
+        var dd = drag.it.d; dd.x = hh.x; dd.z = hh.z; dd.y = hh.y;
+        if (drag.it.plant) ring.position.set(hh.x, hh.y + 0.08, hh.z); else sync(drag.it);
+        e.stopPropagation(); return;
+      }
       if (!open || !(armed || mode === "move") || e.target !== cv) return;
       var hit = groundHit(rayAt(e)); if (!hit) return;
-      if (armed && ghost) { ghost.position.set(hit.x, hit.y, hit.z); ghost.visible = true; }
-      if (mode === "move" && sel) { sel.d.x = hit.x; sel.d.z = hit.z; sel.d.y = hit.y; if (sel.plant) { ring.position.set(hit.x, hit.y + 0.08, hit.z); } else sync(sel); }
+      if (armed && ghost && !touchUI) showGhostAt(hit);
+      if (mode === "move" && sel) { if (!moveBefore) moveBefore = snap(sel.d); sel.d.x = hit.x; sel.d.z = hit.z; sel.d.y = hit.y; if (sel.plant) { ring.position.set(hit.x, hit.y + 0.08, hit.z); } else sync(sel); }
     }, true);
     addEventListener("pointerup", function (e) {   // 放在 window：搖桿／鏡頭拖曳可能會攔截 canvas 的 pointerup
       var st = d0; d0 = null;
+      if (drag) {
+        var dg = drag; drag = null;
+        if (dg.moved) { if (dg.it.plant) sync(dg.it); recEdit(dg.it, dg.before, "移動 " + BY_ID[dg.it.d.a].name); dirty = true; ui(); }
+        e.stopPropagation(); return;
+      }
       if (!open || !st || Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8 || performance.now() - st.t > 600) return;
       var ray = rayAt(e);
-      if (mode === "move" && sel) { mode = null; dirty = true; if (sel.plant) sync(sel); ui(); e.stopPropagation(); return; }
-      if (armed) {
-        if (items.length >= MAX) { toast("已達上限 " + MAX + " 個物件（手機效能）"); return; }
-        var ob = overBudget(addCost(BY_ID[armed]), assetCalls(BY_ID[armed])); if (ob) { toast(ob + "，請先刪除一些再放"); return; }
-        if (BY_ID[armed].plant && plantOver()) { toast("植栽已超過預算，請先刪除一些再放"); return; }
-        var hit = groundHit(ray); if (!hit) { toast("這裡不是可以放東西的地面"); return; }
-        var it = place({ a: armed, x: hit.x, y: hit.y, z: hit.z, r: Math.round(Math.random() * 12) * 30, s: 1 }); dirty = true; select(it); e.stopPropagation(); return;
-      }
+      if (mode === "move" && sel) { mode = null; dirty = true; if (sel.plant) sync(sel); if (moveBefore) recEdit(sel, moveBefore, "移動 " + BY_ID[sel.d.a].name); moveBefore = null; ui(); e.stopPropagation(); return; }
+      if (armed) { putAt(armed, groundHit(ray)); e.stopPropagation(); return; }
       var p = pickItem(ray); if (p) { nselect(null); select(p); e.stopPropagation(); return; }
       var gh = groundHit(ray), nv = gh ? pickNative(gh) : null; select(null); nselect(nv); if (nv) e.stopPropagation();
     }, true);
+
+    /* ---------- 放置：檢查能不能放、預覽變色、放下（拖曳放置、連續放置、手機準星共用） ---------- */
+    var moveBefore = null, touchUI = !!(w.matchMedia && matchMedia("(pointer: coarse)").matches), ghostOk = null;
+    function why(id, hit) {   // 不能放的原因；可以放回傳 null
+      if (!hit) return "這裡不是可以放東西的地面";
+      if (items.length >= MAX) return "已達上限 " + MAX + " 個物件（手機效能）";
+      var A = BY_ID[id], ob = overBudget(addCost(A), assetCalls(A)); if (ob) return ob;
+      if (A.plant && plantOver()) return "植栽已超過預算";
+      if (!A.plant && ph.blocked(hit.x, hit.z, hit.y + 0.5)) return "和其他物件重疊";
+      return null;
+    }
+    function tintGhost(ok) {
+      if (!ghost || ghostOk === ok) return; ghostOk = ok;
+      var col = ok ? 0x2fd36b : 0xff3b3b;
+      ghost.traverse(function (o) {
+        if (!o.isMesh || !o.material) return; var m = o.material;
+        if (m.emissive) { m.emissive.setHex(col); m.emissiveIntensity = 0.55; } else if (m.color) m.color.setHex(ok ? 0x7be3a6 : 0xff6a6a);
+      });
+    }
+    function showGhostAt(hit) {
+      if (!ghost) return;
+      if (!hit) { ghost.visible = false; return; }
+      ghost.position.set(hit.x, hit.y, hit.z); ghost.visible = true; tintGhost(!why(armed, hit));
+    }
+    function putAt(id, hit) {   // 放一個；成功回傳物件
+      var bad = why(id, hit); if (bad) { toast(bad); return null; }
+      var it = place({ a: id, x: hit.x, y: hit.y, z: hit.z, r: Math.round(Math.random() * 12) * 30, s: 1 });
+      rec("放置 " + BY_ID[id].name, function () { remove(it); }); dirty = true; select(it); return it;
+    }
+    function centerHit() { var r = cv.getBoundingClientRect(); return groundHit(rayAt({ clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.55 })); }
+    (function tick() {   // 手機：預覽固定在準星位置
+      if (open && armed && touchUI && !cardDrag) showGhostAt(centerHit());
+      setTimeout(tick, 120);
+    })();
+
+    /* ---------- 下方素材列：分類頁籤＋素材卡；拖到場景放下、拖回素材列取消；點一下＝連續放置 ---------- */
+    var curCat = null, cardDrag = null;
+    var bar = document.createElement("div"); bar.className = "gmb"; bar.hidden = true; bar.setAttribute("data-mfc-pass", "");
+    var bn = document.createElement("div"); bn.className = "gmbn"; bn.hidden = true; bn.setAttribute("data-mfc-pass", "");
+    var xh = document.createElement("div"); xh.className = "gmx"; xh.hidden = true; xh.innerHTML = "<i></i>";
+    document.body.appendChild(bar); document.body.appendChild(bn); document.body.appendChild(xh);
+    ["pointerdown", "pointerup", "touchstart", "wheel"].forEach(function (ev) { bn.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); });
+    function strip() {
+      var cats = []; ASSETS.forEach(function (a) { if (cats.indexOf(a.cat) < 0) cats.push(a.cat); });
+      if (cats.indexOf("怪獸") < 0) cats.push("怪獸"); if (cats.indexOf("家具") < 0) cats.push("家具");
+      if (!curCat || cats.indexOf(curCat) < 0) curCat = cats[0];
+      var h = '<div class="tabs">' + cats.map(function (k) { return '<button data-cat="' + k + '"' + (k === curCat ? ' class="on"' : "") + ">" + k + "</button>"; }).join("")
+        + '<span class="sp"></span><button data-k="undo"' + (hist.length ? "" : ' class="dim"') + '>↶ 還原' + (hist.length ? "（" + hist.length + "）" : "") + '</button><button data-k="save" class="' + (dirty ? "sv d" : "sv") + '">💾 ' + (reloadNeed ? "儲存並重新載入" : "儲存") + "</button></div>";
+      var list = ASSETS.filter(function (a) { return a.cat === curCat; });
+      h += '<div class="cards">' + (list.length ? list.map(function (a) { var tt = assetTris(a);
+        return '<div class="card' + (armed === a.id ? " on" : "") + '" data-a="' + a.id + '"><b>' + a.icon + "</b><span>" + a.name + "</span><small>" + (tt == null ? "面數待量測" : fmtN(tt) + (a.plant ? " 面/株" : " 面")) + "</small></div>"; }).join("")
+        : '<div class="none">下一步開放</div>') + "</div>";
+      bar.innerHTML = h;
+      if (armed) {
+        bn.innerHTML = "<span>放置中：" + BY_ID[armed].icon + " " + BY_ID[armed].name + "（" + (touchUI ? "準星對準地面後按「放在這裡」，或直接點地面" : "點地面放下，可以連續放") + "）</span>" + (touchUI ? '<button data-k="here">✓ 放在這裡</button>' : "") + '<button data-k="end">✕ 結束</button>';
+        bn.hidden = !open;
+      } else bn.hidden = true;
+      xh.hidden = !(open && armed && touchUI && !cardDrag);
+    }
+    function arm(id) {
+      if (armed === id || id == null) { armed = null; setGhost(); ui(); return; }
+      if (BY_ID[id].glb && !proto[id]) toast("載入素材中…");
+      ready(id).then(function () { armed = id; mode = null; setGhost(); ui(); }, function () { toast("素材載入失敗"); });
+    }
+    bn.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.k === "end") arm(null);
+      if (b.dataset.k === "here" && armed) { putAt(armed, centerHit()); ui(); }
+    });
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.cat) { curCat = b.dataset.cat; ui(); return; }
+      if (b.dataset.k === "undo") return undo();
+      if (b.dataset.k === "save") return save();
+    });
+    bar.addEventListener("pointerdown", function (e) {
+      e.stopPropagation();
+      var cd = e.target.closest(".card"); if (!cd) return;
+      e.preventDefault(); try { cd.setPointerCapture(e.pointerId); } catch (er) {}
+      var id = cd.dataset.a; cardDrag = { id: id, x: e.clientX, y: e.clientY, moved: false, ok: false, el: cd };
+      ready(id).then(function () { if (cardDrag && cardDrag.id === id) cardDrag.ok = true; }, function () { toast("素材載入失敗"); cardDrag = null; });
+      if (BY_ID[id].glb && !proto[id]) toast("載入素材中…");
+    });
+    function overBar(e) { var r = bar.getBoundingClientRect(); return e.clientY >= r.top - 4; }
+    bar.addEventListener("pointermove", function (e) {
+      if (!cardDrag) return;
+      if (!cardDrag.moved && Math.hypot(e.clientX - cardDrag.x, e.clientY - cardDrag.y) < 8) return;
+      if (!cardDrag.ok) return;
+      if (!cardDrag.moved) { cardDrag.moved = true; armed = cardDrag.id; mode = null; setGhost(); document.body.classList.add("gm-dragging"); }
+      if (overBar(e)) { if (ghost) ghost.visible = false; bar.classList.add("drop-cancel"); return; }
+      bar.classList.remove("drop-cancel"); showGhostAt(groundHit(rayAt(e)));
+    });
+    function endCard(e, cancel) {
+      var cd = cardDrag; cardDrag = null; if (!cd) return;
+      document.body.classList.remove("gm-dragging"); bar.classList.remove("drop-cancel");
+      if (!cd.moved) { arm(cd.id); return; }   // 點一下：連續放置
+      var keep = null;
+      if (!cancel && !overBar(e)) keep = putAt(cd.id, groundHit(rayAt(e)));
+      else toast("已取消放置");
+      armed = null; setGhost(); ui();
+    }
+    bar.addEventListener("pointerup", function (e) { endCard(e, false); });
+    bar.addEventListener("pointercancel", function (e) { endCard(e, true); });
 
     /* ---------- 面板 ---------- */
     var css = document.createElement("style");
@@ -269,6 +399,13 @@
       ".gml .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}.gml button{background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:6px 4px;font:inherit;cursor:pointer}" +
       ".gml button:hover{background:rgba(120,200,255,.2)}.gml button.on{background:#2a7fd4;border-color:#7fd0ff}.gml button[disabled]{opacity:.35;cursor:default}.gml .row{display:flex;gap:5px;margin-top:5px}.gml .row button{flex:1}" +
       ".gml .info{font-size:12px;color:#c9d6ea;margin-top:6px}.gml .x{padding:2px 8px}.gml .sv{width:100%;margin-top:8px;background:#2f9e5b;border-color:#7be3a6}.gml .sv.d{background:#d08a1c;border-color:#ffd27a}";
+    css.textContent += ".gmb{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:61;width:min(760px,calc(100% - 20px));background:rgba(14,20,34,.92);color:#eef4ff;border:1px solid rgba(120,200,255,.45);border-radius:12px;padding:6px 8px 8px;font:13px/1.35 system-ui,'Noto Sans TC',sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4);user-select:none;-webkit-user-select:none;touch-action:none}" +
+      ".gmb .tabs{display:flex;gap:4px;align-items:center;margin-bottom:6px}.gmb .sp{flex:1}.gmb button{background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}.gmb button.on{background:#2a7fd4;border-color:#7fd0ff}.gmb button.dim{opacity:.45}.gmb button.sv{background:#2f9e5b;border-color:#7be3a6}.gmb button.sv.d{background:#d08a1c;border-color:#ffd27a}" +
+      ".gmb .cards{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.gmb .card{flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.06);cursor:grab;touch-action:none}" +
+      ".gmb .card b{font-size:22px;line-height:1.2}.gmb .card small{opacity:.7;font-size:11px}.gmb .card.on{border-color:#7fd0ff;background:rgba(42,127,212,.45)}.gmb .none{opacity:.7;padding:10px}.gmb.drop-cancel{border-color:#ff8a8a;background:rgba(80,20,20,.92)}" +
+      ".gmbn{position:fixed;left:50%;transform:translateX(-50%);top:12px;z-index:62;display:flex;gap:8px;align-items:center;background:rgba(42,127,212,.95);color:#fff;border-radius:10px;padding:6px 8px 6px 12px;font:13px/1.35 system-ui,'Noto Sans TC',sans-serif;max-width:calc(100% - 180px)}.gmbn button{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer;white-space:nowrap}" +
+      ".gmx{position:fixed;left:50%;top:55%;z-index:59;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none}.gmx:before,.gmx:after{content:'';position:absolute;background:#fff;box-shadow:0 0 3px #000}.gmx:before{left:16px;top:0;width:2px;height:34px}.gmx:after{top:16px;left:0;height:2px;width:34px}" +
+      "body.gm-dragging,body.gm-dragging *{cursor:grabbing!important}body.gm-layout-open .mfs-root{display:none!important}";   // 佈置模式開著時收起技能列（素材列在同一個位置）
     document.head.appendChild(css);
     var pan = document.createElement("div"); pan.className = "gml"; pan.hidden = true; pan.setAttribute("data-mfc-pass", ""); pan.setAttribute("data-mfc-scroll", "");
     document.body.appendChild(pan);
@@ -286,9 +423,7 @@
         + (pct >= 100 || pc >= 100 ? '<span style="color:#ff8a8a">已達上限，不能再放或複製</span><br>' : "")
         + "手機約 +" + inv.ms + " ms／幀（粗估）"
         + (inv.unknown ? "　另有 " + inv.unknown + " 個面數待量測" : "") + "</div>";
-      Object.keys(cats).forEach(function (k) { h += "<h5>" + k + '</h5><div class="grid">' + cats[k].map(function (a) { var tt = assetTris(a); return '<button data-a="' + a.id + '"' + (armed === a.id ? ' class="on"' : "") + ">" + a.icon + " " + a.name + '<br><small style="opacity:.7">' + (tt == null ? "面數待量測" : fmtN(tt) + (a.plant ? " 面/株" : " 面/個" + (assetCalls(a) != null ? "・" + assetCalls(a) + " call" : ""))) + "</small></button>"; }).join("") + "</div>"; });
-      h += '<div class="row"><button data-k="meas">📊 量測全部素材面數</button></div>';
-      h += '<h5>怪獸、家具</h5><div class="info">下一步開放</div>';
+      h += '<div class="info">素材在畫面下方：拖到場景放下，拖回素材列取消；點一下可以連續放</div><div class="row"><button data-k="meas">📊 量測全部素材面數</button></div>';
       var on = sel ? "" : " disabled";
       h += "<h5>選取的物件" + (sel ? "：" + BY_ID[sel.d.a].name : "") + "</h5>";
       h += '<div class="row"><button data-k="rl"' + on + '>⟲ 左轉</button><button data-k="rr"' + on + '>⟳ 右轉</button></div>';
@@ -308,9 +443,9 @@
       }
       var pr = plantRep();
       if (pr && pr.total.instances) h += '<div class="info" style="color:' + (pr.over.length ? "#ff8a8a" : "#c9d6ea") + '">🌿 植栽 ' + pr.total.instances + ' 株・' + Math.round(pr.total.tris / 1000) + 'k 三角面（預算 ' + Math.round(pr.budget.tris / 1000) + 'k）・手機約 +' + pr.roughMs + ' ms' + (pr.over.length ? "<br>⚠ " + pr.over.join("；") : "") + "</div>";
-      h += '<div class="info">' + (armed ? "點地面放置；再點一次素材取消" : mode === "move" ? "移動滑鼠（或手指）到新位置，點一下放下" : "點素材開始放置，或點物件選取（原有植栽點樹幹附近、水晶燈柱點柱子）") + "</div>";
+      h += '<div class="info">' + (armed ? "放置中：點地面放下；按上方「✕ 結束」或 Esc 停止" : mode === "move" ? "移動到新位置，點一下放下；Esc 取消" : "按住物件拖曳就能移動；點物件選取（原有植栽點樹幹附近、水晶燈柱點柱子）") + "</div>";
       h += '<button class="sv' + (dirty ? " d" : "") + '" data-k="save">💾 儲存' + (reloadNeed ? "並重新載入" : dirty ? "（有未儲存的修改）" : "") + "</button>";
-      pan.innerHTML = h;
+      pan.innerHTML = h; strip();
     }
     pan.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b || b.disabled) return;
@@ -335,14 +470,15 @@
       if (k === "nres") return restoreAll();
       if (!sel) return;
       if ((k === "rl" || k === "rr") && sel.plant) { toast("植栽不能旋轉"); return; }
-      if (k === "rl" || k === "rr") { sel.d.r = (sel.d.r + (k === "rr" ? -15 : 15) + 360) % 360; sync(sel); }
-      if (k === "sd" || k === "su") { sel.d.s = Math.min(3, Math.max(0.3, sel.d.s * (k === "su" ? 1.1 : 1 / 1.1))); sync(sel); }
-      if (k === "mv") { mode = mode === "move" ? null : "move"; armed = null; setGhost(); }
-      if (k === "cp") { if (items.length >= MAX) return toast("已達上限 " + MAX + " 個物件"); var ob2 = overBudget(itemTris(sel), itemCalls(sel)); if (ob2) return toast(ob2 + "，不能再複製"); var d = sel.d, n = place({ a: d.a, x: d.x + 2, y: d.y, z: d.z + 2, r: d.r, s: d.s, sd: d.sd != null ? d.sd + 1 : null }); n.d.y = ground(n.d.x, n.d.z, d.y) == null ? d.y : ground(n.d.x, n.d.z, d.y); sync(n); select(n); }
-      if (k === "del") remove(sel);
+      if (k === "rl" || k === "rr") { recEdit(sel, snap(sel.d), "旋轉"); sel.d.r = (sel.d.r + (k === "rr" ? -15 : 15) + 360) % 360; sync(sel); }
+      if (k === "sd" || k === "su") { recEdit(sel, snap(sel.d), "縮放"); sel.d.s = Math.min(3, Math.max(0.3, sel.d.s * (k === "su" ? 1.1 : 1 / 1.1))); sync(sel); }
+      if (k === "mv") { if (mode === "move" && moveBefore) { Object.assign(sel.d, moveBefore); sync(sel); } moveBefore = null; mode = mode === "move" ? null : "move"; armed = null; setGhost(); }
+      if (k === "cp") { if (items.length >= MAX) return toast("已達上限 " + MAX + " 個物件"); var ob2 = overBudget(itemTris(sel), itemCalls(sel)); if (ob2) return toast(ob2 + "，不能再複製"); var d = sel.d, n = place({ a: d.a, x: d.x + 2, y: d.y, z: d.z + 2, r: d.r, s: d.s, sd: d.sd != null ? d.sd + 1 : null }); n.d.y = ground(n.d.x, n.d.z, d.y) == null ? d.y : ground(n.d.x, n.d.z, d.y); sync(n); rec("複製", function () { remove(n); }); select(n); }
+      if (k === "del") { var gone = sel; remove(gone); rec("刪除 " + BY_ID[gone.d.a].name, function () { restore(gone); }); }
       dirty = true; ui();
     });
     function setGhost() {
+      ghostOk = null;
       if (ghost) { root.remove(ghost); ghost = null; }
       if (!armed) return;
       if (BY_ID[armed].plant) {   // 植栽：預覽用半透明綠圈（半徑＝一片的範圍）
@@ -403,14 +539,21 @@
     function plantOver() { var r = plantRep(); return !!(r && r.over.length); }
     function toast(t) { var el = document.getElementById("wToast"); if (!el) return; el.textContent = t; el.classList.add("on"); clearTimeout(toast.k); toast.k = setTimeout(function () { el.classList.remove("on"); }, 2200); }
     function toggle(v) {
-      open = v == null ? !open : v; pan.hidden = !open; if (!open) { armed = null; mode = null; setGhost(); }
+      open = v == null ? !open : v; pan.hidden = !open; bar.hidden = !open; document.body.classList.toggle("gm-layout-open", open); if (!open) { if (mode === "move" && moveBefore && sel) { Object.assign(sel.d, moveBefore); sync(sel); } moveBefore = null; armed = null; mode = null; setGhost(); }
       outline(); nring.visible = open && !!nsel; marks.forEach(function (k) { k.m.visible = open; }); ui();
     }
     addEventListener("keydown", function (e) {
       if (!open) return;
-      if (e.code === "Escape") { if (armed || mode) { armed = null; mode = null; setGhost(); ui(); } else toggle(false); e.stopPropagation(); }
+      if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") { undo(); e.preventDefault(); e.stopPropagation(); return; }
+      if (e.code === "Escape") {
+        if (drag) { Object.assign(drag.it.d, drag.before); sync(drag.it); drag = null; toast("已取消移動"); ui(); }
+        else if (mode === "move" && sel) { if (moveBefore) { Object.assign(sel.d, moveBefore); sync(sel); } moveBefore = null; mode = null; toast("已取消移動"); ui(); }
+        else if (armed) { armed = null; setGhost(); ui(); }
+        else toggle(false);
+        e.stopPropagation();
+      }
       if ((e.code === "Delete" || e.code === "Backspace") && nsel && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || "")) { removeNative(nsel); e.stopPropagation(); return; }
-      if ((e.code === "Delete" || e.code === "Backspace") && sel && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || "")) { remove(sel); dirty = true; ui(); e.stopPropagation(); }
+      if ((e.code === "Delete" || e.code === "Backspace") && sel && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || "")) { var gone = sel; remove(gone); rec("刪除 " + BY_ID[gone.d.a].name, function () { restore(gone); }); dirty = true; ui(); e.stopPropagation(); }
     }, true);
     if (GM) {   // 設定選單裡加按鈕
       var list = document.getElementById("wMenuList");
@@ -440,7 +583,7 @@
 
 
     load(); ui();
-    w.__layout = { assets: ASSETS, items: items, native: NATIVE, removed: REMOVED, pickNative: function (h) { return pickNative(h); }, nselect: function (o) { nselect(o); }, removeNative: function (o) { removeNative(o); }, toggle: toggle, place: place, save: save, select: select, remove: remove, groundHit: groundHit, get open() { return open; }, KEY: KEY };
+    w.__layout = { assets: ASSETS, items: items, native: NATIVE, removed: REMOVED, pickNative: function (h) { return pickNative(h); }, nselect: function (o) { nselect(o); }, removeNative: function (o) { removeNative(o); }, toggle: toggle, place: place, save: save, undo: undo, hist: hist, arm: arm, putAt: putAt, why: why, select: select, remove: remove, groundHit: groundHit, get open() { return open; }, KEY: KEY };
   }
 
   (function wait() { var W = w.__world; if (W && W.ready && W.ctx && W.phys) start(W); else setTimeout(wait, 400); })();
