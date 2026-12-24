@@ -54,7 +54,7 @@
     const m = AI[charIdx]; $('aChar').textContent = m ? m.label : '🧑 背包客';
     if (!m) return done && done();
     if (glb[m.id]) { player.setCharacter({ rig: glb[m.id] }); return done && done(); }
-    NS.GLBCharacterLoader.load(THREE, m.url, Object.assign({ height: 1 }, m, { name: m.label })).then(rig => { rig.keep = true; glb[m.id] = rig; if (AI[charIdx] === m) player.setCharacter({ rig }); done && done(); },
+    NS.GLBCharacterLoader.load(THREE, m.url, Object.assign({ height: 1 }, m, { name: m.label })).then(rig => { rig.keep = true; glb[m.id] = rig; if (NS.Hair) NS.Hair.apply(THREE, rig, m.url, BASE + 'models/hair/'); if (AI[charIdx] === m) player.setCharacter({ rig }); done && done(); },
       () => { toast('角色模型載入失敗，先用備用角色'); done && done(); });
   }
   $('aChar').onclick = () => { if (!AI.length) return; charIdx = (charIdx + 1) % AI.length; try { localStorage.setItem('swt-wx-char', AI[charIdx].id); } catch (e) { /* ignore */ } applyChar(); };

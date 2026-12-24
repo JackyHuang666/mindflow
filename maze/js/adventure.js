@@ -148,7 +148,7 @@
     if (!m) { if (done) done(); return; }
     if (glbCache[m.id]) { player.setCharacter({ rig: glbCache[m.id] }); if (done) done(); return; }
     NS.GLBCharacterLoader.load(THREE, m.url, Object.assign({ height: 1 }, m, { name: m.label })).then(rig => {
-      rig.keep = true; glbCache[m.id] = rig; if (AI[charIdx] === m) player.setCharacter({ rig }); if (done) done();
+      rig.keep = true; glbCache[m.id] = rig; if (NS.Hair) NS.Hair.apply(THREE, rig, m.url, BASE + 'models/hair/'); if (AI[charIdx] === m) player.setCharacter({ rig }); if (done) done();
     }, err => { console.error(err); toast('角色模型載入失敗，先用備用角色'); if (done) done(); });
   }
   if (AI.length) { player.object.visible = false; applyChar(() => { player.object.visible = true; ready(); }); } else ready();
