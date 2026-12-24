@@ -17,7 +17,7 @@
  */
 (function (global) {
   "use strict";
-  var VER = "19";
+  var VER = "20";
   var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, "") : "wardrobe/"; })();
 
   // 套裝：id、名稱、分類、價格（智慧星星）、g：MF＝分男女版、U＝男女共用；d：男／女的［斜側、側面］臉朝右＝1、朝左＝-1
@@ -128,22 +128,22 @@
 
   // ---- 髮型、髮色（免費）：存在 p.wd.hair = { m: "款式.顏色", f: … }，款式 0＝原本髮型；套用在 3D 角色（character/js/Hair.js）
   var HAIR = { m: ["原本髮型", "側分油頭", "尖刺短髮", "俐落短髮", "波浪中長髮"], f: ["原本髮型", "馬尾", "瀏海鮑伯", "雙丸子", "側邊低丸子"] };
-  var HCOL = [["青綠", "#2f7d66"], ["橘紅", "#c65d33"], ["紫色", "#a566b8"], ["黑色", "#2e2826"], ["藍色", "#4a86c2"], ["淺青", "#8fc7cc"]];
+  var HCOL = [["青綠", "#2f7d66"], ["橘紅", "#c65d33"], ["紫色", "#a566b8"], ["黑色", "#2e2826"], ["藍色", "#4a86c2"], ["淺青", "#8fc7cc"], ["原棕", "#8d6c56"]], HORD = [7, 4, 2, 3, 5, 1, 6];   // 顯示順序（編號是存檔用，不能改）;
   function hairOf(p, g) {
-    var h = wd(p).hair, a = String(h && typeof h === "object" && h[g] || "0.4").split("."), s = +a[0], c = +a[1];
-    return { s: s >= 0 && s <= 4 ? Math.floor(s) : 0, c: c >= 1 && c <= 6 ? Math.floor(c) : 4 };
+    var h = wd(p).hair, a = String(h && typeof h === "object" && h[g] || "0.7").split("."), s = +a[0], c = +a[1];
+    return { s: s >= 0 && s <= 4 ? Math.floor(s) : 0, c: c >= 1 && c <= 7 ? Math.floor(c) : 7 };
   }
   function setHair(p, s, c) {
     var w = wd(p); if (!w.hair || typeof w.hair !== "object") w.hair = {};
     w.hair[w.g] = s + "." + c; H.save();
   }
   function hairQS(p) { var m = hairOf(p, "m"), f = hairOf(p, "f"); return m.s || f.s ? "m" + m.s + "." + m.c + "_f" + f.s + "." + f.c : ""; }
-  function hairImg(g, s, c) { return '<i class="wd-hi" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hair_" + g + ".webp?v=" + VER + "');background-position:" + (s ? (c - 1) * 20 : 0) + "% " + s * 25 + '%"></i>'; }
+  function hairImg(g, s, c) { return '<i class="wd-hi" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hair_" + g + ".webp?v=" + VER + "');background-position:" + (s ? ((c - 1) * 100 / 6).toFixed(3) : 0) + "% " + s * 25 + '%"></i>'; }
   function hairHtml(p, g) {
     var h = hairOf(p, g), open = S.hair;
     return '<button type="button" class="wd-fold' + (open ? " open" : "") + '" data-wd="hfold" aria-expanded="' + !!open + '" aria-controls="wd-hair"><b>髮型・髮色</b><small>' + HAIR[g][h.s] + (h.s ? "・" + HCOL[h.c - 1][0] : "") + "</small><span>" + (open ? "收起" : "展開") + '<i aria-hidden="true"></i></span></button>' +
       '<div id="wd-hair"' + (open ? "" : " hidden") + ">" + (!open ? "" :
-        '<div class="wd-hc" role="group" aria-label="髮色">' + HCOL.map(function (c, i) { var on = h.s && h.c === i + 1; return '<button type="button" data-wd="hcol" data-v="' + (i + 1) + '" aria-pressed="' + !!on + '"' + (on ? ' class="on"' : "") + (h.s ? "" : " disabled") + '><i style="background:' + c[1] + '"></i>' + c[0] + "</button>"; }).join("") + "</div>" +
+        '<div class="wd-hc" role="group" aria-label="髮色">' + HORD.map(function (n) { var i = n - 1, c = HCOL[i], on = h.s && h.c === n; return '<button type="button" data-wd="hcol" data-v="' + (i + 1) + '" aria-pressed="' + !!on + '"' + (on ? ' class="on"' : "") + (h.s ? "" : " disabled") + '><i style="background:' + c[1] + '"></i>' + c[0] + "</button>"; }).join("") + "</div>" +
         '<div class="wd-grid">' + HAIR[g].map(function (z, i) { var on = h.s === i; return '<button type="button" class="wd-it wd-hit' + (on ? " on" : "") + '" data-wd="hair" data-v="' + i + '" aria-pressed="' + on + '">' + hairImg(g, i, h.c) + "<b>" + z + "</b><small>" + (on ? "使用中" : "免費") + "</small></button>"; }).join("") + "</div>" +
         '<p class="wd-note">' + (h.s ? "" : "先選一款新髮型，就可以換髮色。") + "髮型會套用到 3D 學院、練習場和遊戲裡的角色，所有造型都適用；上方的試衣間圖片維持原本髮型。</p>") + "</div>";
   }
