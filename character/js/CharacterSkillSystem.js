@@ -795,7 +795,7 @@
     for (var i = 1; i <= n; i++) {
       var d = i * st, x = C.pos.x + dx * d, z = C.pos.z + dz * d, g = C.groundAt ? C.groundAt(x, z, y) : 0, land = true, wall = false;
       if (Math.hypot(x, z) > C.p.bounds) break;
-      if (g == null || g < y0 - B.drop) { if (this.o.blinkNoGap) break; y = y0; continue; }   // 坑洞、沒有地面：可以越過，不能停；3D 學院（blinkNoGap）：欄杆、浮島邊緣一律擋住
+      if (g == null || g < y - B.drop) { if (this.o.blinkNoGap) break; continue; }   // 和前一步比：長下坡不算坑洞。   // 坑洞、沒有地面：可以越過，不能停；3D 學院（blinkNoGap）：欄杆、浮島邊緣一律擋住
       if (g > y + B.up) break;                                                // 牆、岩壁、高台
       for (var k = 0; k < C.obstacles.length; k++) {
         var o = C.obstacles[k]; if (o.h != null && g > o.h - 0.02) continue;
