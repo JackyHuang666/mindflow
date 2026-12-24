@@ -49,7 +49,7 @@
     this.o = o; this.player = o.player; this.vfx = o.vfx; this.act = o.input.actions;
     this.cfg = o.config || w.MFCHAR_SKILLS || { skills: [], elements: {} };
     var ids = o.skills || [];                                   // "ready"＝技能設定檔裡所有已完成的技能（技能樹上的技能練習場、3D 學院自動同步）
-    this.list = this.cfg.skills.filter(function (s) { return s.ready && (ids === "ready" || ids.indexOf(s.id) >= 0); });
+    this.list = this.cfg.skills.filter(function (s) { return (s.ready === true || (s.ready === "lab" && o.labSkills)) && (ids === "ready" || ids.indexOf(s.id) >= 0); });
     this.state = S.IDLE; this.sk = null; this.t = 0; this.chg = 0;
     this.cdEnd = {}; this.projectiles = [];
     this.tip = new THREE.Vector3(); this.tmp = new THREE.Vector3(); this.tmp2 = new THREE.Vector3();
@@ -66,6 +66,8 @@
     if (this.lvfx) this.lvfx.groundAt = function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; };
     // 地形技（type: "terrain"，地元素特殊技能 1「大地藍圖」）：1 公尺方格高度圖，由 EarthTerrain 處理（外部可用 o.terrain 共用同一份）
     this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
+    // 瞬移（type: "blink"，基礎技能 2）：規則在這裡，特效在 BlinkFX
+    this.blinkFx = NS.BlinkFX && this.list.some(function (s) { return s.type === "blink"; }) ? new NS.BlinkFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     this.tz = 0; this.availKey = "";
     // 搬運技（type: "lift"，地元素特殊技能 2「巨岩搬運」）：場景裡可以舉起的物體與機關壓板由外部提供（o.liftObjects、o.plates）
     this.lift = NS.GravityLift && this.list.some(function (s) { return s.type === "lift"; }) ? new NS.GravityLift({ THREE: THREE, scene: o.scene, vfx: o.vfx, objects: o.liftObjects || [], plates: o.plates || [],
@@ -111,7 +113,7 @@
         if (self.sk && self.sk.type === "lift") { if (self.lSel) self.lSelectTo(r.aim); else if (self.lThrow) self.lThrow.drag = self.lDragPt(r.aim); }
         else if (self.sk && self.sk.type === "terrain") { if (self.tZtouch) self.tZtouchTo(r.aim); else self.tDragTo(r.aim); }   // 地形技：第一次拖曳＝指向 XY 位置；第二次上下拖＝Z
         else if (self.sk && self.sk.type === "aoe") self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
-        else if (self.sk && self.sk.type === "scan") self.aimTo = self.aimYaw(r.aim);   // 潮汐之眼：拖曳＝轉向照射方向
+        else if (self.sk && (self.sk.type === "scan" || self.sk.type === "blink")) self.aimTo = self.aimYaw(r.aim);   // 瞬移、 潮汐之眼：拖曳＝轉向照射方向
         else if (self.sk && self.sk.type === "sonar") { /* 全向聲納：不需要方向 */ }
         else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
       }
@@ -121,6 +123,7 @@
     });
     this.act.on("release", function (r) {
       var sk = self.byBtn(r.id); if (!sk || self.sk !== sk) return;
+      if (sk.type === "blink" && self.state !== S.CHARGING) return;   // 已經瞬移出去了
       if (sk.type === "lift") {                                  // 選擇時的放開＝舉起；投擲時的放開＝投到拖曳指向的地方（直接點一下＝自動選落點）
         if (self.lSel && self.state === S.CHARGING) {
           if (r.cancelled) { self.cancel("已取消"); return; }
@@ -139,7 +142,7 @@
         self.tCell = self.terrainCell(); self.tLock = true; return;   // 第一次放開＝鎖定位置（直接點一下＝正前方）
       }
       if (r.cancelled || (r.aimCancel && !self.mouseMode())) { self.cancel("已取消"); return; }   // 滑鼠移回按鈕上不算取消（滑鼠是指向目標）
-      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe") self.aoeDragTo(r.aim); else if (sk.type === "scan") self.aimTo = self.aimYaw(r.aim); else if (sk.type === "sonar") {} else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
+      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe") self.aoeDragTo(r.aim); else if (sk.type === "scan" || sk.type === "blink") self.aimTo = self.aimYaw(r.aim); else if (sk.type === "sonar") {} else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
       self.release();
     });
     this.keyDown = function (e) {
@@ -162,7 +165,8 @@
       self.ptrType = e.pointerType || "mouse";                 // 最後一次操作是滑鼠還是手指
       if (self.ptrType !== "mouse") return;
       var el = self.o.dom; if (!el) return;
-      var r = el.getBoundingClientRect(); self.mouse = { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
+      var ui = e.target && e.target.closest && !!e.target.closest("button,select,[data-mfc-pass],.mfc-btn");   // 游標在按鈕上（瞬移就不用游標當方向）
+      var r = el.getBoundingClientRect(); self.mouse = { ui: ui, x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
     };
     this.onWheel = function (e) { if (self.tMode()) self.tz += e.deltaY < 0 ? 0.25 : -0.25; };   // 電腦：大地藍圖中滾輪也能調 Z
     w.addEventListener("wheel", this.onWheel, { passive: true });
@@ -177,7 +181,7 @@
     return String(code || "").replace(/^Key/, "").replace(/^Digit/, "");
   }
   /** 設定檔裡已完成技能佔用的鍵盤按鍵（KeyF 能量球、KeyG 範圍魔法…；數字鍵是技能欄位，不算） */
-  CharacterSkillSystem.fixedKeys = function (cfg) { var f = {}; ((cfg && cfg.skills) || []).forEach(function (k) { if (k.ready && k.key && !/^Digit/.test(k.key)) f[k.key] = k.label; }); return f; };
+  CharacterSkillSystem.fixedKeys = function (cfg) { var f = {}; ((cfg && cfg.skills) || []).forEach(function (k) { if (k.ready === true && k.key && !/^Digit/.test(k.key)) f[k.key] = k.label; }); return f; };
   P.S = S;
   P.byBtn = function (id) { var m = /^sk_(.+)$/.exec(id || ""); return m ? this.list.filter(function (s) { return s.id === m[1]; })[0] : null; };
   P.btn = function (sk) { return this.act.buttons["sk_" + sk.id]; };
@@ -205,7 +209,7 @@
   /** 技能鈕佔用的鍵盤按鍵（給 SkillSlots 的 fixed：這些鍵不能再指定給技能格） */
   P.fixedKeys = function () { var f = {}; this.list.forEach(function (k) { if (k.key && !/^Digit/.test(k.key)) f[k.key] = k.label; }); return f; };
   /** 只限某元素的技能（sk.only，例如地元素特殊技能）：目前法杖水晶是那個元素才顯示 */
-  P.avail = function (sk) { return !sk.only || this.elementNow() === sk.only; };
+  P.avail = function (sk) { var e = sk.only || sk.els ? this.elementNow() : null; return (!sk.only || e === sk.only) && (!sk.els || sk.els.indexOf(e) >= 0); };   // els＝已做好的元素（瞬移）
   P.availList = function () { var self = this, on = !this.o.enabled || this.o.enabled(); return this.list.filter(function (sk) { return on && self.avail(sk); }).map(function (sk) { return sk.id; }); };
   P.say = function (sk, text, kind) {
     this.act.bubble("sk_" + sk.id, text, kind);
@@ -226,6 +230,7 @@
   };
   function moving(pl) { var st = pl.sm && pl.sm.state; return !!st && st !== "IDLE"; }
   P.begin = function (sk) {
+    if (sk.type === "blink") return this.beginBlink(sk);
     var why = this.reason(sk);
     if (why) { this.say(sk, why, "no"); return false; }
     var self = this, el = this.cfg.elements[sk.element] || {};
@@ -348,6 +353,7 @@
     if (sk.type === "terrain") return this.castTerrain();
     if (sk.type === "scan") return this.castScan();
     if (sk.type === "sonar") return this.castSonar();
+    if (sk.type === "blink") return this.castBlink();
     if (this.t < sk.charge.min) this.chg = 0;                   // 點一下＝最小火球
     var q0 = this.lvOf(sk); if (q0 && q0.L.circle) this.lvfx.castCircle(this.player.controller.pos, q0.el, q0.lv);   // Lv.4／5：起手法陣
     this.state = S.CASTING; this.t = 0; this.launched = false; this.note("CASTING chg=" + this.chg.toFixed(2));
@@ -361,6 +367,7 @@
   };
   P.cancel = function (msg) {
     var sk = this.sk;
+    if (this.bl) this.endBlink();
     if (this.orb) {
       var fz = (this.vx || (sk && sk.vfx) || {}).fizzle;
       if (sk && fz) this.vfx.burst({ pos: this.orb.obj.position, count: fz.count, speed: [0.4, 1.4], life: [0.25, 0.5], size: [0.1, 0.02], color: fz.color, up: 0.6, drag: 2 });
@@ -557,7 +564,9 @@
     if (this.bulwark) this.updateBulwark(dt);
     if (this.sonar) this.sonar.update(dt, this.player.controller.pos);
     if (this.scan) { if (!(sk && sk.type === "scan" && this.state === S.CHARGING)) this.scan.hideAim(); this.scan.update(dt); if (this.elementNow() === "water") this.scan.touch(this.player.controller.pos); }   // 只有水元素導師碰到顯形中的物件才會解除隱藏
-    if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
+    if (this.blinkFx) this.blinkFx.update(dt);
+    if (sk && sk.type === "blink") this.updateBlink(dt);
+    else if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
     else if (sk && sk.type === "ward") this.updateWard(dt);
     else if (sk && sk.type === "pulse") this.updatePulse(dt);
     else if (sk && sk.type === "bulwark") this.updateBulwarkCast(dt);
@@ -751,6 +760,76 @@
     var C = this.player.controller, self = this, sk = this.list.filter(function (s) { return s.type === "bulwark"; })[0];
     var members = [{ id: "me", pos: C.pos }].concat(this.o.allies ? this.o.allies() : []);
     this.bulwark.update(dt, members, function (mb) { if (self.o.heal) self.o.heal(mb, (sk && sk.bulwark.healPct || 5) / 100); });
+  };
+  /* ---------- 瞬移（基礎技能 2）----------
+   *   電腦：按一下，往游標方向（游標在按鈕上時＝移動方向或面向）；手機、平板：點一下＝搖桿方向或面向，按住拖曳＝指定方向，放開施放
+   *   路徑每 0.1 m 檢查一次：牆壁、比較高的地面擋住；坑洞可以越過，但落點要有地面、低不超過 drop；怪獸與矮物可以穿過，不能停在裡面 */
+  P.beginBlink = function (sk) {
+    var why = this.reason(sk); if (why) { this.say(sk, why, "no"); return false; }
+    var C = this.player.controller, I = C.inputDir;
+    this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.lock = null; this.aimPt = null; this.dragYaw = null;
+    this.elem = this.elementNow();
+    this.aimTo = null; this.blYaw = I && I.mag > 0.15 ? Math.atan2(I.x, I.z) : C.yaw;
+    this.note("AIM blink");
+    var pc = this.ptrType !== "touch" && !(this.o.input && this.o.input.touchUI);
+    if (pc) { if (this.mouseMode() && !this.mouse.ui) this.mouseAim(true); this.castBlink(); }   // 電腦：按下立刻瞬移
+    return true;
+  };
+  /** 沿方向找落點：回傳 { x, y, z, d }，被擋住時 d 較短 */
+  P.blinkPath = function (yaw, B) {
+    var C = this.player.controller, dx = Math.sin(yaw), dz = Math.cos(yaw), st = 0.1, n = Math.round(B.dist / st), y0 = C.pos.y, y = y0, r = C.p.radius, best = { x: C.pos.x, y: y0, z: C.pos.z, d: 0 };
+    for (var i = 1; i <= n; i++) {
+      var d = i * st, x = C.pos.x + dx * d, z = C.pos.z + dz * d, g = C.groundAt ? C.groundAt(x, z, y) : 0, land = true, wall = false;
+      if (Math.hypot(x, z) > C.p.bounds) break;
+      if (g == null || g < y0 - B.drop) { y = y0; continue; }                 // 坑洞、沒有地面：可以越過，不能停
+      if (g > y + B.up) break;                                                // 牆、岩壁、高台
+      for (var k = 0; k < C.obstacles.length; k++) {
+        var o = C.obstacles[k]; if (o.h != null && g > o.h - 0.02) continue;
+        if (Math.hypot(x - o.x, z - o.z) < r + o.r - 0.02) { if (/^dummy|^mon/.test(o.id || "") || (o.h != null && o.h - g < 0.7)) land = false; else { wall = true; break; } }
+      }
+      if (wall) break;
+      if (C.collider) {
+        var q = { x: x, y: g, z: z }; C.collider(q, { x: 0, y: 0, z: 0 }, r, null);
+        var bx = q.x - x, bz = q.z - z; if (Math.hypot(bx, bz) > 0.04) { if (bx * dx + bz * dz < -0.02) break; land = false; }   // 往回推＝正面撞牆；往旁邊推＝擦過，不停在這裡
+      }
+      y = g; if (land) best = { x: x, y: g, z: z, d: d };
+    }
+    return best;
+  };
+  P.castBlink = function () {
+    var sk = this.sk, B = sk.blink, C = this.player.controller, yaw = this.aimTo != null ? this.aimTo : this.blYaw, to = this.blinkPath(yaw, B), ob = this.player.object;
+    if (to.d < B.min) { this.say(sk, "前面被擋住了", "no"); this.state = S.IDLE; this.sk = null; this.aimTo = null; this.note("BLINK blocked"); return; }   // 沒有移動：不進冷卻
+    C.yaw = C.targetYaw = yaw; C.faceOverride = null; this.aimTo = yaw;
+    this.bl = { from: { x: C.pos.x, y: C.pos.y, z: C.pos.z }, to: to, vis: ob ? ob.visible : true, landed: false };
+    C.kinematic = true; if (this.status) this.status.immune = true;           // 起步到落地：免疫傷害
+    this.state = S.CASTING; this.t = 0; this.cdEnd[sk.id] = now() + sk.cooldown;
+    if (this.blinkFx) this.blinkFx.start(this.elem, this.bl.from, to, B);
+    this.act.vibrate(10); this.note("BLINK " + to.d.toFixed(1) + "m");
+  };
+  P.updateBlink = function (dt) {
+    if (this.state === S.CHARGING) { this.t += dt; if (this.player.sm.state === "JUMP" || this.player.sm.state === "CLIMB" || this.player.sm.state === "HURT") this.cancel(); return; }
+    var b = this.bl, B = this.sk.blink, C = this.player.controller, ob = this.player.object, t = (this.t += dt), k, e;
+    if (!b) return this.finish();
+    if (t < B.out) { k = t / B.out; if (ob) ob.scale.set(1 - 0.6 * k * k, 1 + 0.25 * k, 1 - 0.6 * k * k); return; }   // 身體收成一束
+    if (t < B.out + B.go) {
+      k = (t - B.out) / B.go; e = k * k * (3 - 2 * k); if (ob) ob.visible = false;
+      C.pos.x = b.from.x + (b.to.x - b.from.x) * e; C.pos.y = b.from.y + (b.to.y - b.from.y) * e; C.pos.z = b.from.z + (b.to.z - b.from.z) * e; return;
+    }
+    if (!b.landed) {
+      b.landed = true; C.pos.x = b.to.x; C.pos.y = b.to.y; C.pos.z = b.to.z; C.kinematic = false; C.grounded = true;
+      if (ob) ob.visible = b.vis; this.state = S.RECOVERY;
+    }
+    if (t > B.out + B.go + 0.04 && this.status) this.status.immune = false;
+    k = Math.min(1, (t - B.out - B.go) / B.in); e = 1 - Math.pow(1 - k, 3); var ov = Math.sin(k * Math.PI) * 0.07;   // 由一束展開，略微回彈
+    if (ob) ob.scale.set(0.4 + 0.6 * e + ov, 1.25 - 0.25 * e - ov, 0.4 + 0.6 * e + ov);
+    if (k >= 1) { this.endBlink(); this.aimTo = null; this.finish(); }
+  };
+  /** 結束或中斷：角色恢復原狀（中斷時停在落點，不會卡在牆裡） */
+  P.endBlink = function () {
+    var b = this.bl, C = this.player.controller, ob = this.player.object; if (!b) return; this.bl = null;
+    if (!b.landed) { C.pos.x = b.to.x; C.pos.y = b.to.y; C.pos.z = b.to.z; C.kinematic = false; C.grounded = true; }
+    if (ob) { ob.visible = b.vis; ob.scale.set(1, 1, 1); }
+    if (this.status) this.status.immune = false;
   };
   /* ---------- 震地脈衝（地元素特殊技能 4「大地脈衝」）---------- */
   P.updatePulse = function (dt) {
@@ -1120,6 +1199,7 @@
   P.dispose = function () {
     this.cancel(); this.projectiles.forEach(function (p) { p.orb.release(); if (p.lx) p.lx.release(); }); this.projectiles = [];
     if (this.lvfx) this.lvfx.dispose();
+    if (this.blinkFx) this.blinkFx.dispose();
     w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("wheel", this.onWheel);
     if (this.onTPDown) { w.removeEventListener("pointerdown", this.onTPDown, true); w.removeEventListener("pointermove", this.onTPMove); w.removeEventListener("pointerup", this.onTPUp, true); w.removeEventListener("contextmenu", this.onCtx, true); if (this.tPanel.parentNode) this.tPanel.parentNode.removeChild(this.tPanel); } w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);

@@ -706,7 +706,7 @@
     if (on) { toast("機關啟動！（" + pl.id.replace("plate", "壓板 ") + "）"); if (vfx) vfx.shockwave({ pos: new THREE.Vector3(pl.x, 0.12, pl.z), color: 0x2fe39a, r0: 0.4, r1: 1.6, dur: 0.6, opacity: 0.9 }); }
   }
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
-    THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
+    THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready", labSkills: true,   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
     levels: true,                                               // 技能等級 Lv.1～5（和 3D 學院同步）
     onSkillHit: function (r, t) { if (r.crit) popNum(new THREE.Vector3(t.x, (t.h || 1.6) + 0.75, t.z), "暴擊！", false, "crit"); },
     ground: ground, onAvail: function () { placeSpecial(); },

@@ -281,6 +281,7 @@
    *  不播受擊動作（持續傷害）；護盾先吸收；生命歸零照常倒地、2 秒後復活。 */
   P.burn = function (dt, dps) {
     if (!dps || this.dead) { this.burnT = 0; return; }
+    if (this.o.player.status && this.o.player.status.immune) return;   // 瞬移的瞬間免疫傷害
     var THREE = this.THREE, C = this.o.player.controller, vfx = this.o.vfx;
     if (vfx && Math.random() < dt * 14) vfx.burst({ pos: new THREE.Vector3(C.pos.x, C.pos.y + 0.15, C.pos.z), count: 2, speed: [0.3, 1], life: [0.3, 0.6], size: [0.09, 0.02], color: [0xffd27a, 0xff4a1a], up: 2.2, drag: 1.5, alpha: 1 });   // 腳下火焰
     this.burnT = (this.burnT || 0) - dt; if (this.burnT > 0) return;
@@ -302,6 +303,7 @@
     if (this.dead) return;
     if (this.o.blockHit && this.o.blockHit(m)) return;       // 攻擊被屏障擋下（例如厚土庇護壁）
     var dmg = m.def.damage, st = this.o.player.status, C = this.o.player.controller, THREE = this.THREE;
+    if (st && st.immune) { if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), "閃避", false); return; }   // 瞬移的瞬間免疫傷害
     var guarded = !!(st && (st.shield > 0.5 || st.armor));               // 護盾保護中（或霸體）：不會被擊飛
     if (st && st.shield > 0) {                               // 護盾先吸收：以畫面上顯示的整數計算（護盾結束時逐漸衰減成小數，不能拿小數去扣）
       var a = Math.min(Math.round(st.shield), dmg);

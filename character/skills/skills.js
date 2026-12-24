@@ -8,9 +8,9 @@
  *   charge：蓄力時循環播放；cast：放開後播一次，releaseAt＝動作進行到幾成時發射
  *   目前動作庫沒有專用的「蓄力」「防禦」動作：蓄力暫用「雙手施咒」循環；防禦尚無對應動作（待補 Mixamo 動作）。
  *
- * 狀態：ready＝已完成可施放；planned＝架構已預留，尚未實作。
+ * 狀態：ready＝已完成可施放；ready: "lab"＝試做中，只在練習場出現（等確認後改成 true）；planned＝架構已預留，尚未實作。
  * 同步：ready 的技能會自動出現在技能樹（角色檔案 → 技能樹）、練習場、3D 學院（三處都讀這個檔案）。
- *   pos＝技能欄位位置編號（1 能量球、3 範圍魔法、4～8＝元素導師特殊技能 1～5）；special＋element＝技能樹「使命傳承」該屬性的第幾個特殊技能。
+ *   pos＝技能欄位位置編號（1 能量球、2 瞬移、3 範圍魔法、4～8＝元素導師特殊技能 1～5）；special＋element＝技能樹「使命傳承」該屬性的第幾個特殊技能。
  */
 (function (w) {
   "use strict";
@@ -91,6 +91,20 @@
         names: { earth: "大地脈動", water: "潮汐漩渦", fire: "烈焰新星", wind: "疾風領域", light: "聖光審判" }
       },
       // ---- 以下為預留架構 ----
+      {
+        // 基礎技能 2「瞬移」（技能欄位 2）：五元素導師共用規則，特效依元素（character/js/BlinkFX.js）；els＝已做好特效的元素
+        id: "blink_step", type: "blink", ready: "lab", els: ["wind"],
+        label: "瞬移", short: "瞬移", icon: "💨", key: "Digit5", pos: 2,   // 技能欄 2 的按鍵（電腦的 LoL 操作介面＝W）
+        names: { earth: "遁地行", water: "流影步", fire: "焰閃", wind: "乘風步", light: "光躍" },
+        cooldown: 2,
+        blink: { dist: 3, min: 0.4, up: 0.45, drop: 1.5, out: 0.08, go: 0.1, in: 0.18 },   // 公尺：距離、最短、可上的高度、可下的高度；秒：起步、移動、現身（起步＋移動期間免疫傷害）
+        tree: {
+          brief: "瞬間移動一小段距離，移動的瞬間不會受到傷害。",
+          rows: [["距離", "3 m"], ["免疫", "移動的瞬間"]],
+          pc: "按 W，往滑鼠方向瞬移", mobile: "點 2 往搖桿方向瞬移；按住拖曳可指定方向"
+        },
+        desc: "往指定方向瞬間移動 3 公尺，移動的瞬間免疫傷害；不能穿過牆壁，路徑不會造成傷害。"
+      },
       {
         // 地元素特殊技能 1（技能欄位 4）：技能欄位 4～8＝元素導師特殊技能 1～5
         id: "earth_terra_blueprint", element: "earth", only: "earth", type: "terrain", special: 1, ready: true,
