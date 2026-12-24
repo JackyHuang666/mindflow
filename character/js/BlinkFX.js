@@ -14,7 +14,7 @@
   var NS = w.MFChar = w.MFChar || {}, E = NS.EarthCataclysm; if (!E) return;
   function c01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function smooth(a, b, x) { x = c01((x - a) / (b - a)); return x * x * (3 - 2 * x); }
-  var GOLD = 2.39996, THEMES = {};
+  var THEMES = {};
 
   function BlinkFX(o) { this.o = o; this.units = {}; }
   var P = BlinkFX.prototype;
@@ -47,9 +47,6 @@
   var G_VS = "varying vec2 vP; void main(){ vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
   var G_MAIN = "uniform float uT, uK, uA; varying vec2 vP; void main(){ float r = length(vP), th = atan(vP.y, vP.x); if (r > 1.0) discard; float dk = 0.26 * (1.0 - smoothstep(0.15, 0.95, r)) * uA; vec3 col = vec3(0.038, 0.093, 0.123) * dk; float al = dk;" +
     " for (int i = 0; i < 4; i++) { float fi = float(i); float k = max(0.0, fract((th + uT * (6.0 - fi * 0.8)) / 6.28318 + fi * 0.41) * 1.9 - 0.9); float R = (0.22 + 0.17 * fi) * (0.45 + 0.75 * uK) + 0.16 * k; float w_ = 0.040 * k * (1.0 - k * 0.75) * 2.2 + 0.0005; float l = (1.0 - smoothstep(w_ * 0.4, w_, abs(r - R))) * smoothstep(0.0, 0.25, k) * uA * (1.0 - smoothstep(0.85, 1.0, r)); col = mix(col, air(0.35 + 0.65 * k), l); al = max(al, l * 0.85); } gl_FragColor = vec4(col, al); }";
-  // 落葉：起點被捲起、沿途帶走、終點飄落
-  var L_VS = "attribute vec4 aL; attribute vec3 aM; uniform vec3 uP0, uP1; uniform float uTI, uT, uGo; varying vec2 vU; varying float vS; varying float vL; void main(){ vU = uv * 2.0 - 1.0; vS = aL.w; float k = clamp(uTI / 1.05, 0.0, 1.0); float s = aL.y * smoothstep(0.0, uGo, uTI) + 0.10 * k; vec3 d = uP1 - uP0; float a = aL.x + uT * (5.0 - 3.6 * k); float r = 0.18 + (0.30 + 0.45 * aL.z) * sqrt(k); float h = 0.15 + (0.55 + 0.75 * aL.z) * sin(3.14159 * pow(k, 0.62)); vec3 c = uP0 + d * s + vec3(cos(a) * r, max(h, 0.04), sin(a) * r);" +
-    " float u = uT * aM.x + aL.x * 7.0, v = uT * aM.y + aL.w * 9.0; vec3 ax = vec3(cos(u), sin(u) * 0.6, sin(u) * 0.8), ay = vec3(-sin(u) * cos(v), cos(u) * 0.8, sin(v)); vL = 0.65 + 0.35 * abs(normalize(cross(ax, ay)).y); float sz = (0.030 + 0.022 * aL.w) * smoothstep(0.0, 0.06, uTI) * (1.0 - smoothstep(0.82, 1.0, k)); gl_Position = projectionMatrix * modelViewMatrix * vec4(c + ax * position.x * sz * 1.7 + ay * position.y * sz * 0.8, 1.0); }";
   THEMES.wind = function (o) {
     var THREE = o.THREE, low = !!o.low, SH = NS.GaleBurst.SH, G = new THREE.Group(), i, tm = { value: 0 }, p0 = { value: new THREE.Vector3() }, p1 = { value: new THREE.Vector3() };
     G.name = "BlinkWind";
@@ -68,21 +65,13 @@
     function twist(seed) { var u = { uT: tm, uS: { value: new THREE.Vector2(1, 1) }, uK: { value: 0 }, uSeed: { value: seed } }; return { m: add(new THREE.Mesh(quad, E.glowMaterial(THREE, T_VS, SH.twistF, u)), 20), u: u }; }
     function gust() { var u = { uT: tm, uK: { value: 0 }, uA: { value: 0 } }, m = add(new THREE.Mesh(flat, E.glowMaterial(THREE, G_VS, SH.air + G_MAIN, u)), 14); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -4; m.material.polygonOffsetUnits = -4; return { m: m, u: u }; }
     var t0 = twist(0.21), t1 = twist(0.67), g0 = gust(), g1 = gust();
-    // 落葉
-    var nL = low ? 9 : 16, aL = new Float32Array(nL * 4), aM = new Float32Array(nL * 3), lg = new THREE.InstancedBufferGeometry();
-    for (i = 0; i < nL; i++) { aL.set([i * GOLD, i % 3 ? Math.random() : 0, Math.random(), Math.random()], i * 4); aM.set([3 + Math.random() * 5, 2 + Math.random() * 4, 0], i * 3); }
-    lg.index = quad.index; lg.setAttribute("position", quad.attributes.position); lg.setAttribute("uv", quad.attributes.uv); lg.instanceCount = nL;
-    lg.setAttribute("aL", new THREE.InstancedBufferAttribute(aL, 4)); lg.setAttribute("aM", new THREE.InstancedBufferAttribute(aM, 3));
-    var lu = { uT: tm, uTI: { value: 0 }, uP0: p0, uP1: p1, uGo: { value: 0.2 } };
-    add(new THREE.Mesh(lg, E.out(new THREE.ShaderMaterial({ vertexShader: L_VS, fragmentShader: SH.leafF, uniforms: lu, side: THREE.DoubleSide }))), 2);
     var T = { out: 0.08, go: 0.1, in: 0.18 }, seen = false, last = 0;
     return {
       group: G,
       start: function (a, b, tt) {
-        T = tt; seen = false; last = 0; tm.value = Math.random() * 20;
+        T = tt; seen = false; last = 0; tm.value = Math.floor(Math.random() * 4) * 7.854;   // 7.854＝地面四道弧線相對位置重複的週期：每次都平均分布，不會擠在同一側
         p0.value.set(a.x, a.y, a.z); p1.value.set(b.x, b.y, b.z);
         t0.m.position.copy(p0.value); t1.m.position.copy(p1.value); g0.m.position.set(a.x, a.y + 0.03, a.z); g1.m.position.set(b.x, b.y + 0.03, b.z);
-        lu.uGo.value = T.out + T.go + 0.12;
       },
       update: function (t) {
         tm.value += t - last; last = t;
@@ -96,9 +85,8 @@
         // 終點：旋風由窄變寬散開，地面氣流往外推
         q = t - B + 0.02; k = c01(q / 0.55); t1.u.uK.value = q < 0 ? 0 : smooth(0, 0.04, q) * (1 - smooth(0.12, 0.5, q)); t1.u.uS.value.set(0.5 + 0.75 * k, 1.5 - 0.45 * k); t1.m.visible = t1.u.uK.value > 0.01;
         k = c01(q / 0.7); g1.u.uK.value = 1 - Math.pow(1 - k, 2.4); g1.u.uA.value = q < 0 ? 0 : smooth(0, 0.03, q) * (1 - smooth(0.25, 0.7, q)); g1.m.scale.setScalar(1.25); g1.m.visible = g1.u.uA.value > 0.01;
-        lu.uTI.value = t;
         if (!seen && q >= 0) { seen = true; if (o.vfx) o.vfx.burst({ pos: new THREE.Vector3(p1.value.x, p1.value.y + 0.6, p1.value.z), count: low ? 6 : 12, speed: [0.8, 2.2], life: [0.25, 0.5], size: [0.07, 0.015], color: [0xf6fdff, 0x6fcfea], up: 0.6, drag: 3 }); }
-        return t < 1.1;
+        return t < 0.95;
       }
     };
   };

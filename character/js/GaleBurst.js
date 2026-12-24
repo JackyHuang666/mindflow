@@ -105,7 +105,7 @@
   };
   NS.GaleBurst = function (o) { o.theme = THEME; return new F(o); };
   NS.GaleBurst.PRESETS = PRESETS;
-  NS.GaleBurst.SH = { air: AIR, twistF: J_FS, leafF: L_FS };      // 給瞬移「乘風步」（BlinkFX）共用
+  NS.GaleBurst.SH = { air: AIR, twistF: J_FS };      // 給瞬移「乘風步」（BlinkFX）共用
 
   /* ======================= 風元素能量球外觀 ======================= */
   var O_VS = "uniform float uT; varying vec3 vL; varying vec3 vN; varying vec3 vV; void main(){ vec3 n = normalize(position); vec4 q = vec4(n * (0.95 + 0.05 * sin(n.y * 9.0 + atan(n.z, n.x) * 3.0 - uT * 16.0)), 1.0); vL = n;\n#ifdef USE_INSTANCING\n q = instanceMatrix * vec4(position, 1.0); vN = vec3(0.0, 0.0, 1.0);\n#else\n vN = normalize(normalMatrix * n);\n#endif\n vec4 m = modelViewMatrix * q; vV = normalize(-m.xyz); gl_Position = projectionMatrix * m; }";
