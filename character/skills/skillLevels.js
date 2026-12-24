@@ -1,7 +1,7 @@
 /*!
  * 技能等級配置（五元素 × 雙招式 × Lv.1～5）— 純資料，程式在 character/js/ElementalSkillVFX.js
  *
- *   elements[元素]：主色、發光色、粒子運動、幾何形態、元素傷害倍率、暴擊率、附加效果；fx: true＝已經做好等級特效（其他元素先維持原本特效）
+ *   elements[元素]：主色、發光色、粒子運動、幾何形態、元素傷害倍率、暴擊率、附加效果；fx: true＝全部等級已做好；[5]＝只有 Lv.5 做好；false＝維持原本特效
  *   orb[等級]：能量球（技能 1）；aoe[等級]：範圍魔法（技能 3）
  *     mult＝傷害倍率（乘在原本的基礎傷害上：能量球 10～30 依蓄力、範圍魔法 25）；critAdd＝暴擊率加成
  *   等級來源：之後由技能樹「技能點」升級，存在玩家資料；目前練習場測試台寫在 localStorage（storageKey）
@@ -16,12 +16,20 @@
     skills: { orb: "fire_charge_ball", aoe: "aoe_area_magic" },     // 招式 ↔ 技能設定檔的 id
     crit: { mult: 1.5 },
 
+    /* 各元素自己的等級名稱與說明（沒列的用下面 orb／aoe 的通用名稱＝地元素） */
+    names: {
+      fire: {
+        orb: { 5: ["炎隕", "火焰法陣起手；翻騰的火球拖著三股烈焰、兩顆伴隨火彈；命中火漩渦沖天、火浪推開，地面留下焦土與餘火"] },
+        aoe: { 5: ["焚天", "三角火陣點亮、火星往中心捲；停頓一瞬後火漩渦沖天，火浪往外推、周圍火柱接連噴發，留下焦土、餘火與黑煙"] }
+      }
+    },
+
     elements: {
       earth: { zh: "地", fx: true, primary: 0xc27a12, emissive: 0xffcf6a, deep: 0x7a4410, rock: 0x8a6a48,
         motion: "下墜", form: "低面數多面體岩石、尖刺", dmg: 1.0, crit: 0.05, effect: "沉重震波（命中時鏡頭震動較明顯）" },
       water: { zh: "水", fx: false, primary: 0x2f8fe0, emissive: 0x7fe8ff, deep: 0x0d3d7a,
         motion: "螺旋上升", form: "流體波紋、水柱、半透明水珠", dmg: 1.0, crit: 0.05, effect: "柔和折射擴散" },
-      fire: { zh: "火", fx: false, primary: 0xe8340a, emissive: 0xffa21a, deep: 0x7a1a04,
+      fire: { zh: "火", fx: [5], primary: 0xe8340a, emissive: 0xffa21a, deep: 0x7a1a04,
         motion: "快速竄升", form: "火柱、火星餘燼", dmg: 1.1, crit: 0.08, effect: "爆裂閃光" },
       wind: { zh: "風", fx: false, primary: 0x3fd08a, emissive: 0xd8fff0, deep: 0x1a6a4a,
         motion: "高速旋轉", form: "螺旋氣流帶、弧形風刃", dmg: 0.95, crit: 0.12, effect: "切割軌跡" },

@@ -7,7 +7,7 @@
  *   MFChar.SkillLevels.calc(招式, 元素, 等級, 基礎傷害) → { damage, crit, level, element, skill, mult, base, info }
  *
  *   var lx = new MFChar.ElementalSkillVFX({ THREE, scene, vfx, low, aoe });   // aoe＝ElementalAoEManager（共用法陣貼圖、鏡頭震動）
- *   lx.enabled(元素)                       這個元素已經做好等級特效
+ *   lx.enabled(元素, 等級)                 這個元素已經做好等級特效
  *   lx.castCircle(位置, 元素, 等級)        能量球 Lv.4／5 的起手法陣
  *   lx.orbAttach(火球, 元素, 等級) → h     h.update(火球, dt)／h.hit(位置, 爆炸半徑)／h.release()
  *   lx.aoeAttach(範圍事件, 元素, 等級)      依 ElementalAoEManager 事件的時間軸（前搖→爆發→消散）加上等級層
@@ -31,6 +31,8 @@
       var C = cfg(); if (!C) return; var d = this.load(); d[type] = d[type] || {}; d[type][el] = Math.max(1, Math.min(C.maxLevel, lv | 0));
       try { w.localStorage.setItem(C.storageKey, JSON.stringify(d)); } catch (e) { /* 無痕模式 */ }
     },
+    /** 這個元素（的這一級）是否已做好等級特效；沒做好的照原本的特效與傷害 */
+    ready: function (el, lv) { var C = cfg(), f = C && C.elements[el] && C.elements[el].fx; return Array.isArray(f) ? (lv ? f.indexOf(lv) >= 0 : true) : !!f; },
     info: function (type, lv) { var C = cfg(); return C && C[type] && C[type][lv] || null; },
     calc: function (type, el, lv, base) {
       var C = cfg(), L = this.info(type, lv) || { mult: 1, critAdd: 0 }, E = (C && C.elements[el]) || { dmg: 1, crit: 0 };
@@ -50,6 +52,7 @@
 
   function ElementalSkillVFX(o) {
     this.THREE = o.THREE; this.scene = o.scene; this.vfx = o.vfx; this.low = !!o.low; this.aoe = o.aoe || null;
+    this.mine = {};                                                // 各元素的專屬特效（own() 建立）
     this.fx = [];                                                  // 進行中的時間軸特效（法陣、殘留場域、範圍魔法的等級層）
     this.pool = { ribbon: [], ring: [], shard: [], circle: [], pillar: [] };
     this.hs = 0;                                                   // 頓幀剩餘秒數
@@ -57,7 +60,8 @@
     this.c = {};
   }
   var P = ElementalSkillVFX.prototype;
-  P.enabled = function (el) { var C = cfg(); return !!(C && C.elements[el] && C.elements[el].fx); };
+  /** fx：true＝全部等級、陣列＝只有列出的等級已完成 */
+  P.enabled = function (el, lv) { return SkillLevels.ready(el, lv); };
   P.raw = function (hex) { var r = this.r || (this.r = {}); return r[hex] || (r[hex] = new this.THREE.Color(hex)); };   // 法陣 shader 用未轉換的顏色（和範圍魔法本體一致）
   P.col = function (hex) { return this.c[hex] || (this.c[hex] = new this.THREE.Color(hex).convertSRGBToLinear()); };
   P.E = function (el) { return cfg().elements[el]; };
@@ -210,30 +214,34 @@
   };
 
   /* ======================= 範圍魔法 ======================= */
-  /** 地元素專屬特效：範圍魔法＝EarthCataclysm、能量球＝EarthOrb（命中另用一組 EarthCataclysm）；其他元素回傳 null，照疊層做法 */
-  P.mkCata = function () {
-    var self = this;
-    return new NS.EarthCataclysm({ THREE: this.THREE, scene: this.scene, vfx: this.vfx, low: this.low,
-      shake: function (a, d) { self.shake(a, d); }, dim: function (k) { self.dim(k); }, hitStop: function (s) { self.hs = s; } });
+  /** 各元素的專屬特效：nova＝範圍魔法與能量球命中、skin／vx＝能量球外觀與配色（沒列的元素回傳 null，照疊層做法） */
+  function pack(el) {
+    if (el === "earth" && NS.EarthCataclysm && NS.EarthOrb) return { nova: NS.EarthCataclysm, skin: NS.EarthOrb.SKIN, vx: NS.EarthOrb.VX };
+    if (el === "fire" && NS.FireNova && NS.EarthOrb) return { nova: NS.FireNova, skin: NS.FireOrb.SKIN, vx: NS.FireOrb.VX };
+    return null;
+  }
+  /** 取得（第一次才建立）某元素的特效物件；kind：aoe 範圍魔法、hit 能量球命中、orb 能量球飛行 */
+  P.own = function (el, kind) {
+    var K = pack(el), key = el + "_" + kind, self = this; if (!K) return null;
+    if (this.mine[key]) return this.mine[key];
+    var o = { THREE: this.THREE, scene: this.scene, vfx: this.vfx, low: this.low };
+    if (kind === "orb") {
+      o.skin = K.skin;
+      o.burst = function (pos, R, lv) {
+        var g = self.groundAt ? self.groundAt(pos.x, pos.z, pos.y) : 0; if (g == null || pos.y - g > 2.2) g = pos.y - 0.4;   // 半空中爆開：以爆點下方為準
+        self.own(el, "hit").fire({ x: pos.x, y: g, z: pos.z }, R, { preset: "orb" + lv, cast: 0 });
+      };
+      return (this.mine[key] = new NS.EarthOrb(o));
+    }
+    o.shake = function (a, d) { self.shake(a, d); }; o.dim = function (k) { self.dim(k); }; o.hitStop = function (s) { self.hs = s; };
+    return (this.mine[key] = new K.nova(o));
   };
-  P.special = function (el, lv) {
-    if (el !== "earth" || !lv || !NS.EarthCataclysm) return null;
-    return this.cata || (this.cata = this.mkCata());
-  };
-  P.orbFx = function (el) {
-    if (el !== "earth" || !NS.EarthOrb || !NS.EarthCataclysm) return null;
-    var self = this;
-    return this.eorb || (this.eorb = new NS.EarthOrb({ THREE: this.THREE, scene: this.scene, vfx: this.vfx, low: this.low, burst: function (pos, R, lv) {
-      var c = self.cataHit || (self.cataHit = self.mkCata()), g = self.groundAt ? self.groundAt(pos.x, pos.z, pos.y) : 0; if (g == null || pos.y - g > 2.2) g = pos.y - 0.4;   // 半空中爆開：以爆點下方為準
-      c.fire({ x: pos.x, y: g, z: pos.z }, R, { preset: "orb" + lv, cast: 0 });
-    } }));
-  };
+  P.special = function (el, lv) { return lv ? this.own(el, "aoe") : null; };
+  P.orbFx = function (el) { return this.own(el, "orb"); };
   /** 蓄力與尾跡的配色（沒有專屬特效時回傳 null） */
-  P.orbVx = function (el) { return this.orbFx(el) ? NS.EarthOrb.VX : null; };
-  P.warm = function (el, lv, type) {
-    if (type === "orb") { if (this.orbFx(el)) { if (!this.cataHit) this.cataHit = this.mkCata(); this.cataHit.warm(); } return; }
-    var c = this.special(el, lv); if (c) c.warm();
-  };
+  P.orbVx = function (el) { var K = pack(el); return K && K.vx; };
+  /** 瞄準、蓄力時先編譯 shader，避免施放瞬間卡頓 */
+  P.warm = function (el, lv, type) { var c = this.own(el, type === "orb" ? "hit" : "aoe"); if (c) c.warm(); };
   P.aoeAttach = function (e, el, lv) {
     var L = SkillLevels.info("aoe", lv); if (!L || !e) return;
     var E = this.E(el), self = this, v = this.vfx, THREE = this.THREE, R = e.R;
@@ -282,9 +290,7 @@
   };
 
   P.update = function (dt) {
-    if (this.cata) this.cata.update(dt);
-    if (this.cataHit) this.cataHit.update(dt);
-    if (this.eorb) this.eorb.update(dt);
+    for (var key in this.mine) this.mine[key].update(dt);
     for (var i = this.fx.length - 1; i >= 0; i--) {
       var f = this.fx[i]; f.t += dt; var k = Math.min(1, f.t / f.dur);
       f.step(k, dt);
@@ -294,7 +300,7 @@
   P.dispose = function () {
     var self = this;
     this.fx.slice().forEach(function (f) { f.end(); }); this.fx = [];
-    ["cata", "cataHit", "eorb"].forEach(function (k) { if (self[k]) { self[k].dispose(); self[k] = null; } });
+    Object.keys(this.mine).forEach(function (k) { self.mine[k].dispose(); }); this.mine = {};
     this.dim(0);
     Object.keys(this.pool).forEach(function (k) { self.pool[k].forEach(function (o) { if (o.obj) { if (o.obj.parent) o.obj.parent.remove(o.obj); o.obj.traverse(function (m) { if (m.material && m.material.dispose && m.material !== self.shardMat) m.material.dispose(); if (m.geometry && k === "ribbon") m.geometry.dispose(); }); } }); self.pool[k] = []; });
     [this.ringGeo, this.shardGeo, this.pilGeo, this.shardMat].forEach(function (x) { if (x) x.dispose(); });

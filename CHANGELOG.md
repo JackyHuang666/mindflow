@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-24 火元素 Lv.5 特效：能量球「炎隕」、範圍魔法「焚天」（練習場）
+- **修改內容**：新增 `character/js/FireNova.js`（火焰法陣、火漩渦、火浪、火柱、焦土餘火、黑煙；含火元素能量球外觀 `FireOrb`）。`EarthOrb` 改成可換外觀（skin），飛行邏輯共用；`ElementalSkillVFX` 改用 `own(元素, 種類)` 統一管理各元素專屬特效；`skillLevels.js` 的 `fx` 可用陣列表示「只有這些等級做好」，火元素＝`[5]`，並可為各元素設定自己的等級名稱（`names`）。測試台開放火元素 Lv.5，打開時自動選目前角色的元素。
+- **影響功能**：只有練習場、火元素導師、且等級設為 Lv.5 時；沒設定的玩家仍是原本的火球與烈焰新星。火元素傷害倍率 1.1、基礎暴擊 8%（原本就在配置檔）。
+- **修改檔案**：`character/js/FireNova.js`（新）、`EarthOrb.js`（v2）、`EarthCataclysm.js`（v3）、`ElementalSkillVFX.js`（v4）、`CharacterSkillSystem.js`（v39）、`SkillLevelPanel.js`（v3）、`character/skills/skillLevels.js`（v4）、`character/lab.html`、`world/index.html`（版本號）、`ARCHITECTURE.md`、`PROJECT_MAP.md`。
+- **測試結果**：無頭瀏覽器練習場：火元素兩招 Lv.5（電腦、手機尺寸）都命中，特效清除、燈光恢復；火元素 Lv.1 走原本特效；地元素範圍魔法 Lv.3／5、能量球 Lv.4 回歸正常；無 JS 錯誤。實機幀率未測。
+
 ## 2026-12-24 地元素等級特效全面重做：範圍魔法 Lv.1～4、能量球 Lv.1～5
 - **修改內容**：`EarthCataclysm.js` 改成依等級調整規模（PRESETS），範圍魔法 Lv.1～5 與能量球命中共用；新增 `EarthOrb.js`：熔岩裂紋岩球、流動碎散的能量拖尾、環繞碎岩、伴隨岩彈、符文環、起手法陣。能量球蓄力與飛行改為琥珀金（原本翠綠），設定在 `EarthOrb.VX`。等級名稱與說明同步更新。
 - **影響功能**：只有練習場、地元素導師的能量球與範圍魔法；傷害、範圍、冷卻不變；其他元素與 3D 學院不變。

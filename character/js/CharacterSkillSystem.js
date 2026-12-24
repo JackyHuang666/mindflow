@@ -329,8 +329,8 @@
   P.lvOf = function (sk) {
     var C = w.MFCHAR_SKILL_LEVELS; if (!this.lvfx || !C || !sk) return null;
     var type = sk.id === C.skills.orb ? "orb" : sk.id === C.skills.aoe ? "aoe" : null, el = this.elementNow() || sk.element;
-    if (!type || !this.lvfx.enabled(el)) return null;
-    var lv = NS.SkillLevels.get(type, el);
+    if (!type) return null;
+    var lv = NS.SkillLevels.get(type, el); if (!this.lvfx.enabled(el, lv)) return null;
     return { type: type, el: el, lv: lv, L: NS.SkillLevels.info(type, lv) };
   };
   P.aoeR = function (sk) { var q = this.lvOf(sk); return sk.area.radius * (q && q.L ? q.L.radius : 1); };   // 範圍魔法半徑（Lv.2 起 +15%）
