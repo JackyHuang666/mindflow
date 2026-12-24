@@ -165,7 +165,8 @@
       toast(c.label + " 已載入"); if (done) done();
     }, function (err) { console.error(err); toast("模型載入失敗：" + (err && err.message || err)); });
   }
-  var player = NS.createPlayer({ THREE: THREE, scene: scene, input: input, interaction: inter, character: CHARS[charIdx].glb ? "boy" : charSpec() });
+  var player = NS.createPlayer({ THREE: THREE, scene: scene, input: input, interaction: inter, character: CHARS[charIdx].glb ? "boy" : charSpec(),
+    controller: { walkSpeed: 1.5, runSpeed: 8.4 } });   // 移動速度和 3D 學院一樣（world/js/world.js：走路 1.5、跑步 8.4 m/s）
   player.controller.p.bounds = FIELD;                            // 可以走到場地外圈
   if (CHARS[charIdx].glb) { player.object.visible = false; applyChar(function () { player.object.visible = true; }); }
   if (AI.length) { var ob = d.querySelector('[data-cmd="outfit"]'); if (ob) ob.hidden = true; }   // AI 模型的換裝＝換一套模型，用「角色」鈕切換
