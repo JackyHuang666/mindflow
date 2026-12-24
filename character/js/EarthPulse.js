@@ -3,7 +3,7 @@
  *
  *   採集點 nodes：{ id, kind: "ore"|"herb", name, x, z, mesh }，震碎後一段時間（respawn 秒）長回來
  *   掉落物 drops：震碎時噴出（每個採集點 2～3 個），或場景本來就有的（addDrop）；脈衝範圍內的掉落物化成碧綠光飛進角色體內
- *   特效：六邊形石板隨兩道地震波一圈圈掀起再落下，裂縫透碧綠光＋碎岩；飛行的資源拖著碧綠光尾
+ *   特效：地面由中心往外震碎成不規則的碎塊，崩開、彈起、歪斜，縫隙透碧綠光＋碎岩塵土；最後沉回去合起來；飛行的資源拖著碧綠光尾
  *
  * 用法：
  *   var ep = new MFChar.EarthPulse({ THREE, scene, vfx, fx（EarthFX）, nodes, groundAt, target: function () { return 角色胸口位置; }, onCollect: function (kind, n) {}, low });
@@ -42,47 +42,87 @@
     this.drops.push(d); return d;
   };
 
-  /** 地震波：六邊形石板一圈圈掀起再落下（兩道波），地面裂縫透碧綠光；波前到達的時間＝採集點碎裂的時間 */
-  var CELL = 0.66, LIFE = 1.5;
+  /** 震碎地面：以角色為中心，地面裂成不規則的碎塊（越靠中心越碎），震波經過時崩開、彈起、歪斜落下，縫隙透碧綠光；最後沉回去合起來。
+   *  波前到達的時間＝採集點碎裂的時間（速度 R × 1.8／秒） */
+  var LIFE = 2.7, HEAL = 1.85, EXT = 1.16;
+  /** 碎塊的形狀：Voronoi 分割，回傳 [{ x, z, r（大小）, pts: [[x, z]…] }] */
+  function fracture(R, k0) {
+    var P0 = [], out = [], r = 0, n, i, j, a, sz;
+    P0.push([0.03, 0.05]);
+    for (r = 0.36 * k0; r < R * 1.22; r += sz * 0.92) { sz = (0.34 + 0.10 * r) * k0; n = Math.max(5, Math.round(6.283 * r / sz)); var off = Math.random() * 6.28; for (i = 0; i < n; i++) { a = off + (i + (Math.random() - 0.5) * 0.75) / n * 6.283; var q = r + (Math.random() - 0.5) * sz * 0.8; P0.push([Math.cos(a) * q, Math.sin(a) * q]); } }
+    for (i = 0; i < P0.length; i++) {
+      var c = P0[i], d = Math.hypot(c[0], c[1]); if (d > R * 0.97) continue;
+      var poly = [[c[0] - 2, c[1] - 2], [c[0] + 2, c[1] - 2], [c[0] + 2, c[1] + 2], [c[0] - 2, c[1] + 2]];
+      for (j = 0; j < P0.length && poly.length; j++) {               // 用中垂線一刀刀切
+        if (j === i) continue; var o = P0[j], nx = o[0] - c[0], nz = o[1] - c[1]; if (Math.abs(nx) > 3 || Math.abs(nz) > 3) continue;
+        var m = (nx * (o[0] + c[0]) + nz * (o[1] + c[1])) / 2, np = [], e;
+        for (e = 0; e < poly.length; e++) { var A = poly[e], B = poly[(e + 1) % poly.length], da = nx * A[0] + nz * A[1] - m, db = nx * B[0] + nz * B[1] - m; if (da <= 0) np.push(A); if (da * db < 0) { var t = da / (da - db); np.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); } }
+        poly = np;
+      }
+      if (poly.length < 3) continue;
+      var mr = 0; poly.forEach(function (v) { mr = Math.max(mr, Math.hypot(v[0] - c[0], v[1] - c[1])); });
+      out.push({ x: c[0], z: c[1], r: mr, pts: poly });
+    }
+    return out;
+  }
+  /* 碎塊的動作（shader）：aC＝中心與兩個亂數、aQ＝(這塊的大小, 到邊緣 0～1, 是否頂面)、aY＝這一點的地面高低差 */
+  var SH_V = "attribute vec4 aC; attribute vec3 aQ; attribute float aY; uniform float uT, uV, uR; varying vec3 vPw; varying vec4 vK;\n";
+  var SH_P = "float sd = length(aC.xy), tt = uT - sd / uV; float k = clamp(tt / (0.34 + 0.16 * aC.z), 0.0, 1.0); float nr = smoothstep(0.25, 1.1, sd), fr = 1.0 - 0.45 * sd / uR;\n" +
+    "float hl = smoothstep(" + HEAL.toFixed(2) + ", " + (LIFE - 0.12).toFixed(2) + ", uT + (aC.w - 0.5) * 0.35); float hop = sin(3.14159 * pow(k, 0.7)) * (0.10 + 0.40 * aC.z * aC.z) * nr * fr;\n" +
+    "float rest = smoothstep(0.0, 0.7, k) * (1.0 - hl); float ang = ((aC.w - 0.5) * 2.0 * 0.17 * rest / aQ.x * (1.0 + 2.2 * smoothstep(0.80, 0.84, aC.z)) + sin(3.14159 * k) * (aC.z - 0.35) * 0.85) * nr; float ax = aC.w * 41.0 + aC.z * 17.0; vec3 kx = vec3(cos(ax), 0.0, sin(ax));\n" +
+    "vec3 q = position - vec3(aC.x, 0.0, aC.y); q = q * cos(ang) + cross(kx, q) * sin(ang) + kx * dot(kx, q) * (1.0 - cos(ang));\n" +
+    "vec3 transformed = q + vec3(aC.x, 0.0, aC.y); transformed.xz *= 1.0 + 0.035 * rest * nr; transformed.y += aY + 0.060 + hop + (0.02 + 0.085 * aC.z + 0.13 * smoothstep(0.80, 0.84, aC.z)) * rest * nr - hl * 0.42; if (tt <= 0.0 || uT > " + (LIFE - 0.05).toFixed(2) + ") transformed.y -= 50.0; vPw = position; vK = vec4(aQ.y, aQ.z, aC.z, exp(-max(tt, 0.0) * 1.35));\n";
   P.build = function (R) {
     if (this.wv) { this.scene.remove(this.wv.g); this.wv.g.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
-    var THREE = this.THREE, E = NS.EarthCataclysm, F = NS.EarthFX, low = this.o.low, cell = low ? 0.86 : CELL, ext = 1.12, g = new THREE.Group(), slabs = [], i, j, k;
+    var THREE = this.THREE, E = NS.EarthCataclysm, F = NS.EarthFX, low = this.o.low, g = new THREE.Group(), pos = [], aC = [], aQ = [];
     g.userData.mfFx = true; g.visible = false; this.scene.add(g);
-    for (i = -14; i <= 14; i++) for (j = -20; j <= 20; j++) for (k = 0; k < 2; k++) { var x = (i * 1.7320508 + (k ? 0.8660254 : 0)) * cell, z = (j + (k ? 0.5 : 0)) * cell, d = Math.hypot(x, z); if (d > 0.75 && d < R * 0.99) { var q = Math.sin(i * 91.7 + j * 37.3 + k * 11.1) * 43758.5; q -= Math.floor(q); slabs.push({ x: x, z: z, d: d, q: q, a: Math.atan2(z, x) }); } }
-    var u = { uF: { value: 0 }, uF2: { value: 0 }, uA: { value: 0 }, uS: { value: R * ext / cell } };
-    var gm = E.glowMaterial(THREE, F.FLAT_VS, E.NOISE + F.HEX + "uniform float uF, uF2, uA, uS; varying vec2 vP; float crest(float d){ return d > 0.0 ? exp(-d * 26.0) : exp(d * 5.5); }" +
-      "void main(){ vec2 p = vP; float r = length(p) * " + ext.toFixed(2) + "; if (r > " + ext.toFixed(2) + ") discard; float n = fbm(p * 9.0), n2 = fbm(p * 26.0); float d1 = r - uF, d2 = r - uF2; float w = max(crest(d1), crest(d2) * 0.7 * step(0.001, uF2)); float lim = 1.0 - smoothstep(0.93 + 0.06 * n, 1.04, r); vec4 h = hexGrid(p * uS); float e = hexE(h.xy), id = h21(h.zw); float seam = 1.0 - smoothstep(0.02, 0.075, e);" +
-      " float past = step(r, uF); vec3 jd = vec3(0.05, 0.66, 0.38), br = vec3(0.74, 1.0, 0.88); vec3 soil = mix(vec3(0.13, 0.10, 0.065), vec3(0.28, 0.215, 0.14), n2) * (0.75 + 0.5 * n); float dk = clamp(w * 1.25, 0.0, 1.0) * past; float a = dk * 0.94; vec3 c = soil; float sg = seam * past * clamp(w * 1.3 + 0.10, 0.0, 1.0); c = mix(c, mix(jd, br, clamp(w * 1.3 - 0.35, 0.0, 1.0)), sg); a = max(a, sg);" +
-      " float ln = max(exp(-abs(d1) * 85.0), exp(-abs(d2) * 95.0) * 0.55 * step(0.001, uF2)); c = mix(c, br, ln); a = max(a, ln * 0.95); a *= uA * lim; c = c * a + jd * (exp(-abs(d1) * 14.0) * 0.45 + exp(-abs(d2) * 16.0) * 0.22 * step(0.001, uF2)) * uA * lim; if (a < 0.004) discard; gl_FragColor = vec4(c, a); }", u);
-    gm.polygonOffset = true; gm.polygonOffsetFactor = -3; gm.polygonOffsetUnits = -3;
-    var ground = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), gm); ground.renderOrder = 14; ground.scale.setScalar(R * ext); ground.position.y = 0.025; g.add(ground);
-    var heat = { value: 1 }, rad = cell / 1.7320508, geo = new THREE.CylinderGeometry(rad * 0.86, rad * 0.97, 1, 6, 1).toNonIndexed().rotateY(Math.PI / 6).translate(0, 0.5, 0); geo.computeVertexNormals();
-    var im = new THREE.InstancedMesh(geo, this.o.fx.rockMat(heat, false), slabs.length); im.castShadow = !low; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(im);
-    // 石板頂面的光邊
-    var ga = new THREE.InstancedBufferAttribute(new Float32Array(slabs.length), 1); ga.setUsage(THREE.DynamicDrawUsage);
-    var cg = new THREE.CircleGeometry(rad * 0.86, 6).rotateX(-Math.PI / 2).rotateY(0); cg.setAttribute("aG", ga);
-    var cap = new THREE.InstancedMesh(cg, E.glowMaterial(THREE, "attribute float aG; varying float vG; varying vec2 vQ; void main(){ vG = aG; vQ = position.xz / " + (rad * 0.86).toFixed(4) + "; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position + vec3(0.0, 1.012, 0.0), 1.0); }",
-      "varying float vG; varying vec2 vQ; void main(){ vec2 q = abs(vQ); float h = max(q.x * 0.8660254 + q.y * 0.5, q.y) / 0.8660254; float L = max(smoothstep(0.84, 0.90, h), (1.0 - smoothstep(0.04, 0.09, abs(h - 0.52))) * 0.8); vec3 c = mix(vec3(0.05, 0.62, 0.36), vec3(0.78, 1.0, 0.90), L * vG); float a = (L * 0.95 + 0.20 * (1.0 - h)) * vG; gl_FragColor = vec4(c * a, a); }", {}), slabs.length);
-    cap.instanceMatrix = im.instanceMatrix; cap.frustumCulled = false; cap.renderOrder = 15; g.add(cap);
-    this.wv = { g: g, u: u, ground: ground, im: im, ga: ga, heat: heat, slabs: slabs, R: R, t: 0, on: false, D: new THREE.Object3D(), ax: new THREE.Vector3() };
+    // 碎塊：頂面往內縮一點（留出裂縫）、側面往下收窄
+    fracture(R, low ? 1.3 : 1).forEach(function (c) {
+      var a = Math.random(), b = Math.random(), n = c.pts.length, gap = Math.min(0.045, c.r * 0.12), T = [], B = [], th = 0.22 + 0.16 * a;
+      c.pts.forEach(function (v) { var dx = v[0] - c.x, dz = v[1] - c.z, L = Math.hypot(dx, dz) || 1, k = (L - gap) / L; T.push([c.x + dx * k, 0, c.z + dz * k]); B.push([c.x + dx * k * 0.72, -th, c.z + dz * k * 0.72]); });
+      function v3(p, e, t) { pos.push(p[0], p[1], p[2]); aC.push(c.x, c.z, a, b); aQ.push(Math.max(0.22, c.r), e, t); }
+      for (var i = 0; i < n; i++) { var j = (i + 1) % n; v3([c.x, 0.012, c.z], 0, 1); v3(T[j], 1, 1); v3(T[i], 1, 1); v3(T[i], 1, 0); v3(T[j], 1, 0); v3(B[i], 0, 0); v3(B[i], 0, 0); v3(T[j], 1, 0); v3(B[j], 0, 0); }
+    });
+    var geo = new THREE.BufferGeometry(), ay = new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("aC", new THREE.Float32BufferAttribute(aC, 4)); geo.setAttribute("aQ", new THREE.Float32BufferAttribute(aQ, 3)); geo.setAttribute("aY", ay); geo.computeVertexNormals();
+    var u = { uT: { value: 0 }, uV: { value: R * 1.8 }, uR: { value: R } };
+    var mt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true, side: THREE.DoubleSide, extensions: { derivatives: true } });
+    mt.onBeforeCompile = function (sh) {
+      Object.keys(u).forEach(function (k) { sh.uniforms[k] = u[k]; });
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + SH_V).replace("#include <begin_vertex>", SH_P);
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vPw; varying vec4 vK;\n" + E.NOISE)
+        .replace("#include <color_fragment>", "#include <color_fragment>\nfloat n1 = fbm(vPw.xz * 3.1 + vK.z * 9.0), n2 = fbm(vPw.xz * 11.0 + vK.z * 5.0); float top = step(0.5, vK.y); vec3 cT = mix(vec3(0.070, 0.042, 0.021), vec3(0.235, 0.150, 0.080), n1 * 0.75 + vK.z * 0.25) * (0.62 + 0.65 * n2); cT = mix(cT, vec3(0.36, 0.255, 0.150), smoothstep(0.86, 0.97, vK.x + (n2 - 0.5) * 0.12) * 0.55); float hair = 1.0 - smoothstep(0.004, 0.020, abs(fbm(vPw.xz * 2.4 + vK.z * 30.0) - 0.5)); cT *= 1.0 - 0.7 * hair;\nvec3 cS = mix(vec3(0.028, 0.016, 0.008), vec3(0.135, 0.082, 0.042), vK.x) * (0.6 + 0.8 * fbm(vec2(vPw.x + vPw.z, vPw.y * 3.0) * 6.0)); diffuseColor.rgb = mix(cS, cT, top);")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.03, 0.80, 0.38) * vK.w * mix((1.0 - vK.x) * 1.1 + 0.12, hair * 0.95, top);");
+    };
+    mt.customProgramCacheKey = function () { return "mfShatter"; };
+    var shards = new THREE.Mesh(geo, mt); shards.frustumCulled = false; shards.receiveShadow = !low; g.add(shards);
+    // 碎塊底下：翻開的深色泥土、裂縫的光、往外竄的主裂縫、參差的震波
+    var gu = { uF: { value: 0 }, uA: { value: 0 }, uHot: { value: 0 }, uS: { value: 1 } };
+    var gm = E.glowMaterial(THREE, F.FLAT_VS, E.NOISE + "uniform float uF, uA, uHot, uS; varying vec2 vP; const float N = 13.0; void main(){ vec2 p = vP * " + EXT.toFixed(2) + "; float r = length(p), th = atan(p.y, p.x); if (r > " + EXT.toFixed(2) + ") discard; float n = fbm(p * 6.0 + uS), n2 = fbm(p * 24.0 + uS); vec3 jd = vec3(0.05, 0.64, 0.37), br = vec3(0.74, 1.0, 0.88); float rj = r + (n - 0.5) * 0.13; float past = smoothstep(uF, uF - 0.03, rj);" +
+      " float lim = 1.0 - smoothstep(0.90, 0.99, r + (n - 0.5) * 0.22); float age = clamp((uF - r) * 0.9, 0.0, 1.0); float a = lim * past * 0.95; vec3 c = mix(vec3(0.075, 0.052, 0.032), vec3(0.20, 0.145, 0.09), n2) * (0.7 + 0.6 * n); float ht = clamp(uHot * (1.15 - age * 0.55) * (0.55 + 0.9 * n), 0.0, 1.0); c = mix(c, mix(jd, br, ht), ht * 0.88);" +
+      " float k = th * N / 6.2831853 + (fbm(p * 5.0 + uS + 11.0) - 0.5) * 2.6 * r; float id = mod(floor(k + 0.5), N), hh = h21(vec2(id + 1.0, uS)); float len = 0.92 + 0.22 * hh; float d = abs(fract(k + 0.5) - 0.5) * 6.2831853 / N * r; float w = 0.017 * (0.6 + 0.8 * hh) * (1.0 - smoothstep(0.55, len, r)); float aa = fwidth(r) * 0.8; float ck = (1.0 - smoothstep(w - aa, w + aa, d)) * step(0.0008, w) * past; c = mix(c, mix(vec3(0.02, 0.035, 0.025), mix(jd, br, ht), clamp(uHot * 1.1, 0.0, 1.0)), ck); a = max(a, ck * 0.96);" +
+      " float sd = rj - uF; float sh = exp(-abs(sd) * (sd > 0.0 ? 60.0 : 15.0)) * (1.0 - smoothstep(0.80, 1.05, r)) * step(uF, 1.3); a *= uA; c = c * a + mix(jd, br, 0.55) * sh * 0.85; a = max(a, sh * 0.55); if (a < 0.004) discard; gl_FragColor = vec4(c, a); }", gu);
+    gm.polygonOffset = true; gm.polygonOffsetFactor = -1; gm.polygonOffsetUnits = -1;
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), gm); ground.renderOrder = 14; ground.scale.setScalar(R * EXT); ground.position.y = 0.042; g.add(ground);
+    this.wv = { g: g, u: u, gu: gu, ground: ground, ay: ay, pos: pos, R: R, t: 0, on: false };
   };
   P.wave = function (c, R) {
     if (!this.wv || this.wv.R !== R) this.build(R);
-    var W = this.wv, dy, at = this.o.fx.o.groundAt; W.on = true; W.t = 0; W.g.visible = true; W.g.position.set(c.x, c.y, c.z);
-    dy = NS.EarthCataclysm.drape(this.THREE, W.ground, c, R * 1.12, at, true);
-    W.slabs.forEach(function (s) { s.y = dy(s.x, s.z); }); this.poseWave();
+    var W = this.wv, i, q = 2 * R * EXT / 20, dy = NS.EarthCataclysm.drape(this.THREE, W.ground, c, R * EXT, this.o.fx.o.groundAt, true);
+    W.on = true; W.t = 0; W.ring = 0; W.c = { x: c.x, y: c.y, z: c.z }; W.dy = dy; W.g.visible = true; W.g.position.set(c.x, c.y, c.z); W.gu.uS.value = Math.floor(Math.random() * 40) + 1;
+    for (i = 0; i < W.ay.array.length; i++) { var px = W.pos[i * 3], pz = W.pos[i * 3 + 2]; W.ay.array[i] = Math.max(dy(px, pz), dy(px - q, pz), dy(px + q, pz), dy(px, pz - q), dy(px, pz + q)); }   // 碎塊貼合起伏的地面（和 drape 一樣取附近最高，才不會被泥土蓋住）
+    W.ay.needsUpdate = true; this.poseWave();
   };
-  function bump(x) { return x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * Math.pow(x, 0.62)); }                     // 快速掀起、慢慢落下
   P.poseWave = function () {
-    var W = this.wv, t = W.t, R = W.R, v = R * 1.8, D = W.D, n, s, h, x, e, a1;
-    W.u.uF.value = t * v / R; W.u.uF2.value = t > 0.26 ? (t - 0.26) * v / R : 0; W.u.uA.value = 1 - NS.EarthFX.smooth(0.75, LIFE, t); W.heat.value = 1.5 * Math.max(0.2, 1 - t * 0.8);
-    for (n = 0; n < W.slabs.length; n++) {
-      s = W.slabs[n]; x = (t - s.d / v) / (0.40 + s.q * 0.08); e = (t - 0.26 - s.d / v) / 0.34; a1 = 0.50 * (1 - 0.42 * s.d / R) * (0.72 + 0.5 * s.q); h = Math.max(bump(x), bump(e) * 0.42) * a1;
-      if (h < 0.012) { D.position.set(s.x, s.y - 2, s.z); D.quaternion.set(0, 0, 0, 1); D.scale.setScalar(0.0001); W.ga.array[n] = 0; }
-      else { D.position.set(s.x, s.y - 0.46 + h, s.z); W.ax.set(Math.sin(s.a), 0, -Math.cos(s.a)); D.quaternion.setFromAxisAngle(W.ax, (x < 1 ? (0.5 - x) : (0.5 - e) * 0.5) * 0.42 * (0.6 + s.q)); D.scale.set(1, 0.5, 1); W.ga.array[n] = Math.min(1, h / a1 * 1.2); }
-      D.updateMatrix(); W.im.setMatrixAt(n, D.matrix);
+    var W = this.wv, t = W.t, S = NS.EarthFX.smooth, V = this.THREE.Vector3, low = this.o.low, i, a, r;
+    W.u.uT.value = t; W.gu.uF.value = t * 1.8; W.gu.uHot.value = Math.pow(Math.max(0, 1 - t / 2.3), 1.1); W.gu.uA.value = 1 - S(HEAL - 0.25, HEAL + 0.40, t);   // 泥土先合起來，碎塊再沉回去
+    while (W.ring < 5 && t * 1.8 > 0.16 + W.ring * 0.19) {          // 波前一路炸出碎岩與塵土
+      r = W.R * (0.16 + W.ring * 0.19); W.ring++;
+      for (i = 0; i < (low ? 4 : 7); i++) {
+        a = (i + Math.random()) / (low ? 4 : 7) * 6.283; var x = Math.cos(a) * r, z = Math.sin(a) * r, p = { x: W.c.x + x, y: W.c.y + W.dy(x, z), z: W.c.z + z };
+        this.o.fx.chunks(p, low ? 2 : 1 + (i % 2), { r0: 0.05, r1: 0.25, speed: [0.3, 1.1], up: [2.0, 4.4], size: [0.045, 0.13], dir: { x: Math.cos(a) * 0.8, z: Math.sin(a) * 0.8 } });
+        if (this.vfx && i % 2 === 0) this.vfx.burst({ pos: new V(p.x, p.y + 0.08, p.z), count: 3, speed: [0.4, 1.2], life: [0.45, 0.95], size: [0.18, 0.36], color: [0xb49a78, 0x7a6248], up: 0.6, drag: 3 });
+      }
     }
-    W.im.instanceMatrix.needsUpdate = true; W.ga.needsUpdate = true;
   };
 
   /** 發出脈衝：範圍內的採集點震碎、掉落物吸過來 */
@@ -92,8 +132,8 @@
     if (vfx) {
       vfx.burst({ pos: new THREE.Vector3(c.x, c.y + 0.1, c.z), count: this.o.low ? 10 : 18, speed: [1.2, 2.6], life: [0.4, 0.8], size: [0.16, 0.32], color: [0xb49a78, 0x7a6248], up: 0.4, drag: 3 });
     }
-    this.o.fx.chunks(c, 14, { r0: 0.5, r1: 0.9, speed: [1.0, 2.6], up: [1.6, 3.4], size: [0.04, 0.11] });
-    this.shakeT = 0.34;
+    this.o.fx.chunks(c, 10, { r0: 0.5, r1: 0.9, speed: [1.0, 2.6], up: [1.6, 3.4], size: [0.04, 0.11] });
+    this.shakeT = 0.5;
     this.nodes.forEach(function (n) {
       if (!n.alive || Math.hypot(n.x - c.x, n.z - c.z) > R) return;
       var delay = Math.hypot(n.x - c.x, n.z - c.z) / (R * 1.35) * 0.75;   // 波紋到達時才碎
@@ -162,7 +202,7 @@
   };
   P.applyShake = function (camera) {
     if (!(this.shakeT > 0) || !camera) return;
-    var k = this.shakeT / 0.34 * 0.075; camera.position.x += (Math.random() - 0.5) * k; camera.position.y += (Math.random() - 0.5) * k;
+    var k = this.shakeT / 0.5 * 0.10; camera.position.x += (Math.random() - 0.5) * k; camera.position.y += (Math.random() - 0.5) * k;
   };
 
   NS.EarthPulse = EarthPulse;
