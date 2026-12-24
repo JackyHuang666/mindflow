@@ -120,7 +120,7 @@
       var g = this.grids[gi]; if (y != null && (y > g.top || y < g.base - 1.2)) continue;
       for (var k = 0; k < 5; k++) {
         var q = this.gridCell(g, x + (k === 1 ? pad : k === 2 ? -pad : 0), z + (k === 3 ? pad : k === 4 ? -pad : 0));
-        if (q >= 0 && g.bits[q >> 3] & (1 << (q & 7))) return true;
+        if (q >= 0 && g.bits[q >> 3] & (1 << (q & 7)) && !(g.clear && y != null && y > g.hts[q] + g.clear)) return true;   // clear：這種格子只擋「離這格地面不到 clear 公尺」的人（上方跨過的橋不擋）
       }
     }
     return false;

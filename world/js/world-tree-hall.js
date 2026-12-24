@@ -771,4 +771,6 @@
     (ctx.indoorEnvs || (ctx.indoorEnvs = [])).push({ pos: new THREE.Vector3().copy(G.position).add(new THREE.Vector3(0, 3, 0)), mats: S.envMats, low: low });
     ctx.anims.push(function (t) { coneM.opacity = 0.045 + Math.sin(t * 1.2) * 0.012; fogM.opacity = 0.13 + Math.sin(t * 0.8) * 0.04; crysM.opacity = 0.8 + Math.sin(t * 2.4) * 0.15; });
   }
+  // 給新世界樹 1F 的小廳版（world-tree-hall-s.js）共用的畫布貼圖與資料
+  NS.hallKit = { canvasTex: canvasTex, darkStone: darkStone, wood: wood, medallion: medallion, sector: sector, emblem: emblem, drawCert: drawCert, promisePanel: promisePanel, pillarSide: pillarSide, landscape: landscape, gradTex: gradTex, fit: fit, ITEMS: ITEMS, PROMISES: PROMISES, FONT: FONT, SANS: SANS, GOLD: GOLD, GOLD2: GOLD2 };
 })(window);

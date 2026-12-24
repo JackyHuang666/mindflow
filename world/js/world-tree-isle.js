@@ -9,7 +9,7 @@
 (function (w) {
   "use strict";
   var NS = w.MFWorld; if (!NS || !NS.Ctx) return; var P = NS.Ctx.prototype;
-  var FL = [["1F 地下大廳", 0.889], ["2F", 10.988], ["3F", 21.239], ["4F", 31.307], ["5F", 41.364], ["6F", 51.485], ["7F", 61.694]], DECK = 71.572, RF = 15, RD = 22.5;
+  var FL = [["1F 品質認證委員會", 0.889], ["2F", 10.988], ["3F", 21.239], ["4F", 31.307], ["5F", 41.364], ["6F", 51.485], ["7F", 61.694]], DECK = 71.572, RF = 15, RD = 22.5;
   var SH = { x: 13.25, z: 0, r: 1.5 };                 // 電梯（取代模型裡的實心電梯方塊）
   var POND = { x: -50, z: 30, r: 24 };                 // 島上的水潭（貼圖畫的水面，不能走）
   var LAND = { a: 76 * Math.PI / 180, r: 99 };          // 橋的落點（模型角度、距離）
@@ -101,15 +101,19 @@
     var fillTod = function (T) { var night = T && (T.night || 0); fill.forEach(function (f) { f[0].emissiveIntensity = f[1] * (1 - 0.55 * night); }); }; fillTod(null); (this.todHooks || (this.todHooks = [])).push(fillTod);
     g.position.set(o.x, oy, o.z); g.rotation.y = rot; g.name = "WorldTreeIsle"; this.live.add(g);
     ph.solids.push({ x: o.x, z: o.z, rx: 98, rz: 98, top: oy - 13, bottom: oy - 120 });   // 鏡頭碰撞：只到島面最低處
+    // 樓板厚度的地方套一圈深色金屬井壁（不然從樓下往上看會從樓板的切口看到天空）
+    var slv = new THREE.MeshStandardMaterial({ color: 0x2a3348, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide, emissive: 0x16243a, emissiveIntensity: 0.6 });
+    FL.slice(1).map(function (f) { return f[1]; }).concat([DECK]).forEach(function (y) { var m = new THREE.Mesh(new THREE.CylinderGeometry(SH.r + 0.12, SH.r + 0.12, 1.42, 32, 1, true), slv); m.position.set(sp[0], oy + y - 0.7, sp[1]); self.live.add(m); });
     // ── 5. 電梯：螺旋光梯，每層都停 ──
     var lift = this.spiralLift({ x: sp[0], z: sp[1], y0: oy + FL[0][1], y1: oy + DECK, r: SH.r, stops: FL.slice(1).map(function (f) { return oy + f[1]; }), names: FL.map(function (f) { return f[0]; }).concat(["頂層 觀景台"]) });
     var lp = W(L0[0], L0[1]), dW = W(GATE.outTo[0], GATE.outTo[1]);
     (this.indoors || (this.indoors = [])).push({ x: o.x, z: o.z, r: 14.8, y0: oy - 1, y1: oy + 70.5 });   // 鏡頭在樹裡：外面的地名牌隱藏
+    if (this.treeHallS) this.treeHallS({ x: o.x, z: o.z, y: oy + FL[0][1], rot: rot });   // 1F 晁海品質認證委員會（world-tree-hall-s.js）
     // ── 6. 傳送門：島面 ↔ 1F ──
     var gA = W(GATE.out[0], GATE.out[1]), gB = W(GATE.in[0], GATE.in[1]), tA = W(GATE.outTo[0], GATE.outTo[1]), tB = W(GATE.inTo[0], GATE.inTo[1]), gy = function (q3) { return G[cellOf(q3[0], q3[1])] + oy; }, y1 = oy + FL[0][1];
-    this.warpGate({ x: gA[0], z: gA[1], y: gy(GATE.out), to: [tB[0], y1, tB[1]], yaw: rot + Math.PI, face: rot, msg: "傳送門：進入世界樹 1F" });
+    this.warpGate({ x: gA[0], z: gA[1], y: gy(GATE.out), to: [tB[0], y1, tB[1]], yaw: rot + Math.PI, face: rot, msg: "傳送門：進入世界樹 1F 晁海品質認證委員會" });
     this.warpGate({ x: gB[0], z: gB[1], y: y1, to: [tA[0], gy(GATE.outTo), tA[1]], yaw: rot, face: rot + Math.PI, msg: "傳送門：回到世界樹浮島" });
     var gl = W(GATE.out[0], GATE.out[1]); if (this.label) this.label(gl[0] / this.S, (gy(GATE.out) + 4.2) / this.S, gl[1] / this.S, "世界樹 1F", "傳送門", "#9ff3ff");
-    return { W: W, ground: function (a, b) { var v = G[cellOf(a, b)]; return v === v ? v + oy : null; }, land: { x: lp[0], z: lp[1], y: ly + oy }, door: dW, lift: lift, stats: { walk: walk, floors: area } };
+    return { W: W, ground: function (a, b) { var v = G[cellOf(a, b)]; return v === v ? v + oy : null; }, land: { x: lp[0], z: lp[1], y: ly + oy }, door: dW, hall: tB.concat([y1]), lift: lift, stats: { walk: walk, floors: area } };
   };
 })(window);

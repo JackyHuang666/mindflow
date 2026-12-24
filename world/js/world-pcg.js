@@ -455,7 +455,7 @@
     this.valleyY = this.valleyY || []; var yAtV = function (x, z) { var Lc = locate(x, z); return Lc ? prof(Lc.c, Lc.u) : null; }; this.valleyY.push(yAtV);
     for (j = 0; j < n; j++) for (var i = 0; i < n; i++) { var cxp = x0 + (i + 0.5) * cell, czp = z0 + (j + 0.5) * cell, Lc = locate(cxp, czp); if (!Lc) continue; var qq = j * n + i; hts[qq] = Lc.c.h; if (Math.abs(Lc.u) < WW / 2 + 0.6) { setBit(qq); wet[qq] = 1; } }
     for (j = 1; j < n - 1; j++) for (i = 1; i < n - 1; i++) { var q2 = j * n + i; if (hts[q2] !== hts[q2]) continue; [1, -1, n, -n].forEach(function (dq) { var v2 = hts[q2 + dq]; if (v2 === v2 && Math.abs(v2 - hts[q2]) > 1.2) setBit(q2); }); }
-    ph.addGridObstacle({ x: gx, z: gz, rot: 0, n: n, cell: cell, half: half, bits: bits, hts: hts, floor: lv[lv.length - 1][1], base: Math.min.apply(null, lv.map(function (q) { return q[1]; })) - 1, top: lv[0][1] + 40, tag: "valley" });
+    ph.addGridObstacle({ x: gx, z: gz, rot: 0, n: n, cell: cell, half: half, bits: bits, hts: hts, floor: lv[lv.length - 1][1], base: Math.min.apply(null, lv.map(function (q) { return q[1]; })) - 1, top: lv[0][1] + 40, clear: 2.2, tag: "valley" });   // clear：從河谷上方跨過的橋不能被擋住（B-31）
     // ── 水：每一層一段寫實河面；層與層之間一道小瀑布；終點一道大瀑布 ──
     var segs = []; for (var li = 0; li < lv.length; li++) { var t0 = lv[li][0], t1 = li + 1 < lv.length ? lv[li + 1][0] : 1; segs.push([t0, t1, lv[li][1]]); }
     segs.forEach(function (sg, si2) {
@@ -477,7 +477,8 @@
         flush(); });
       var clumps = [], Q = self.realQ();
       for (var kk3 = 3; kk3 < NS - 2; kk3 += 2) [-1, 1].forEach(function (sd) { var c = S[kk3], u = (WW / 2 + 3 + r() * Math.max(0.5, c.hw - WW / 2 - 6)) * sd, x = c.x + c.nx * u, z = c.z + c.nz * u; if (r() < 0.35) return;
-        if (r() < 0.12 && !ph.blocked(x, z, c.h, 3)) { if (r() < 0.5) self.realCypress(x, prof(c, u), z, 9 + r() * 4, 1.5 + r() * 0.3, 9500 + kk3); else self.realPine(x, prof(c, u), z, 10 + r() * 4, 2.6, 9500 + kk3); }
+        var over = ph.groundAt(x, z, 400), roof = over != null && over > c.h + 2;   // 上方有橋或別的平台：不種（樹會穿過橋面）；亂數照樣用掉，其他植栽位置不變
+        if (r() < 0.12 && !ph.blocked(x, z, c.h, 3)) { var cyp = r() < 0.5, th = cyp ? 9 + r() * 4 : 0, tw = cyp ? 1.5 + r() * 0.3 : 0, ph2 = cyp ? 0 : 10 + r() * 4; if (roof) return; if (cyp) self.realCypress(x, prof(c, u), z, th, tw, 9500 + kk3); else self.realPine(x, prof(c, u), z, ph2, 2.6, 9500 + kk3); }
         else clumps.push([x, z, 0.6 + r() * 0.5, prof(c, u)]); });
       if (clumps.length) { self.realBush(clumps, lv[0][1], Math.round(clumps.length * 70 * Q), r, 1.1); [[0xffffff, 14, 0.055, 10], [0xd987ff, 5, 0.045, 6]].forEach(function (F) { self.realFlowers(clumps, lv[0][1], Math.round(clumps.length * F[3] * Q), F[0], F[1], F[2], r, true); }); }
     });

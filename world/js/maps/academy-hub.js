@@ -241,6 +241,7 @@
         ["map_22", "導師村・知識殿堂", 24, -21, mentor.door[0] / S, mentor.door[1] / S, 2.4],
         ["map_25", "世界樹橋", 24.6, -27.9, TX, TZ, 2.4],
         TISLE ? ["map_26", "世界樹・浮島", (TISLE.land.x * 0.8 + 22.62 * S * 0.2) / S, (TISLE.land.z * 0.8 - 29.65 * S * 0.2) / S, TX, TZ, TISLE.land.y / S] : ["map_26", "世界樹・圓形高台", 25.54, -34.42, 32, -45, 12],
+        TISLE ? ["tree1F", "世界樹・1F 品質認證委員會", TISLE.hall[0] / S, TISLE.hall[1] / S, TX, TZ, TISLE.hall[2] / S] : null,
         TISLE ? ["treeGate", "世界樹・1F 傳送門前", TISLE.door[0] / S, TISLE.door[1] / S, TX, TZ, 60 / S] : null,
         ["map_29", "圓滿橋", 7, 24, 23.5, 26, 0],
         ["map_30", "圓滿村・白金神殿", 14.6, 25.6, lifeV.door[0] / S, lifeV.door[1] / S, 0]
