@@ -18,6 +18,10 @@
 
     /* 各元素自己的等級名稱與說明（沒列的用下面 orb／aoe 的通用名稱＝地元素） */
     names: {
+      wind: {
+        orb: { 5: ["裂空風核", "風紋法陣起手；高速旋轉的風核拖著三股氣流、兩片伴隨風刃；命中捲起小龍捲，風刃向外飛散"] },
+        aoe: { 5: ["天穹風暴", "風紋法陣點亮、落葉往中心飛旋；停頓一瞬後龍捲風拔地而起，弧形風刃往外橫掃、地面留下斬痕，最後落葉緩緩飄落"] }
+      },
       water: {
         orb: {
           1: ["水珠", "晶亮的小水球＋短水尾，命中時濺起一道水花"], 2: ["湧流", "水球變大、更快，水尾更長，命中推開小浪圈"],
@@ -47,7 +51,7 @@
         motion: "螺旋上升", form: "流體波紋、水柱、半透明水珠", dmg: 1.0, crit: 0.05, effect: "柔和折射擴散" },
       fire: { zh: "火", fx: true, primary: 0xe8340a, emissive: 0xffa21a, deep: 0x7a1a04,
         motion: "快速竄升", form: "火柱、火星餘燼", dmg: 1.1, crit: 0.08, effect: "爆裂閃光" },
-      wind: { zh: "風", fx: false, primary: 0x3fd08a, emissive: 0xd8fff0, deep: 0x1a6a4a,
+      wind: { zh: "風", fx: [5], primary: 0x3fd08a, emissive: 0xd8fff0, deep: 0x1a6a4a,
         motion: "高速旋轉", form: "螺旋氣流帶、弧形風刃", dmg: 0.95, crit: 0.12, effect: "切割軌跡" },
       light: { zh: "光", fx: false, primary: 0xf0c64a, emissive: 0xfffbe6, deep: 0x8a6a20,
         motion: "垂直降臨", form: "幾何星芒、光柱、光羽", dmg: 1.0, crit: 0.1, effect: "高純度光暈" }

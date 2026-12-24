@@ -82,7 +82,8 @@
     var g = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), m); g.renderOrder = 14; g.position.y = 0.035; return g;
   }
 
-  /* 主題：其他元素（例如水 TideSurge）換掉法陣、shader、顏色、等級表就能共用同一套節奏；rain＝餘韻粒子改成從上方落下，collapse＝中央柱體結束時往下塌的比例，solid＝柱體與浪牆會遮住自己的背面（水） */
+  /* 主題：其他元素（例如水 TideSurge）換掉法陣、shader、顏色、等級表就能共用同一套節奏；rain＝餘韻粒子改成從上方落下，collapse＝中央柱體結束時往下塌的比例，solid＝柱體與浪牆會遮住自己的背面（水），
+     extra(nova, 群組)＝元素自己的額外物件（例如風刃、落葉），回傳 { start(R, L), update(ti, t, k, dt) } */
   var THEME = {
     PRESETS: PRESETS, ground: groundMesh, colV: C_VS, colF: C_FS, tongueV: F_VS, tongueF: F_FS, collapse: 0, rain: false, solid: false,
     ember: [0xffb040, 0xc02806, 0x6a5a54, 0x3a3230], smoke: [[0.13, 0.10, 0.10], [0.42, 0.36, 0.34], [0.75, 0.33, 0.05]], spark: [[0.95, 0.34, 0.05], [1, 0.90, 0.58]], halo: null
@@ -117,9 +118,10 @@
     for (i = 0; i < nS; i++) { var a = rnd(0, 6.283), sp = rnd(2, 10); aV.set([Math.cos(a) * sp, rnd(5, 15), Math.sin(a) * sp, rnd(0.6, 1.5)], i * 4); aO.set([Math.cos(a) * rnd(0, 0.8), Math.sin(a) * rnd(0, 0.8)], i * 2); }
     var sg = inst(nS); sg.setAttribute("aV", new THREE.InstancedBufferAttribute(aV, 4)); sg.setAttribute("aO", new THREE.InstancedBufferAttribute(aO, 2));
     this.sparks = new THREE.Mesh(sg, E.glowMaterial(THREE, E.SH.sparkV, E.SH.sparkF, { uTI: this.ti, uZ: this.uz, uK0: { value: C3(TH.spark[0]) }, uK1: { value: C3(TH.spark[1]) } })); this.sparks.frustumCulled = false; this.sparks.renderOrder = 20; G.add(this.sparks);
+    this.ex = TH.extra ? TH.extra(this, G) : null;
   };
   P.zero = function () { var u = this.gu; ["uDraw", "uLine", "uDark", "uFront", "uHeat", "uBurn", "uFlow", "uShockA"].forEach(function (k) { u[k].value = 0; }); this.hu.uA.value = 0; this.ti.value = -1; this.pil.concat(this.wall).forEach(function (m) { m.material.uniforms.uA.value = 0; }); };
-  P.warm = function () { if (this.on || this.warmed) return; this.build(); this.warmed = true; this.L = this.T.PRESETS.aoe5; this.R = 5; this.t = 0; this.cast = 1; this.layout({ x: 0, y: 0, z: 0 }, 5, null); this.zero(); this.drawFlames(0, 1); this.o.scene.add(this.grp); this.warmT = 0.15; };
+  P.warm = function () { if (this.on || this.warmed) return; this.build(); this.warmed = true; this.L = this.T.PRESETS.aoe5; this.R = 5; this.t = 0; this.cast = 1; this.layout({ x: 0, y: 0, z: 0 }, 5, null); if (this.ex) this.ex.start(5, this.L); this.zero(); this.drawFlames(0, 1); this.o.scene.add(this.grp); this.warmT = 0.15; };
 
   /** 火焰片：外圈小火（蓄力）、周圍火柱（爆發，依序噴發）、餘火（餘韻） */
   P.layout = function (c, R, avoid) {
@@ -153,6 +155,7 @@
     this.uz.value = Math.max(0.3, Math.min(1, R / 5.5)); this.layout(pos, R, o.avoid); this.zero();
     this.grp.position.set(pos.x, pos.y, pos.z); this.ground.scale.setScalar(R * EXT); this.du.uR.value = R; this.gu.uSeed.value = rnd(1, 40); this.gu.uSqueeze.value = 1; this.gu.uDet.value = L.det;
     this.sparks.geometry.instanceCount = Math.round(this.nS * L.spk); this.smoke.geometry.setDrawRange(0, Math.round(this.nD * L.smk));
+    if (this.ex) this.ex.start(R, L, o.avoid && { x: o.avoid.x - pos.x, z: o.avoid.z - pos.z });
     this.o.scene.add(this.grp);
   };
   P.stop = function () { this.on = false; if (this.grp && this.grp.parent) this.grp.parent.remove(this.grp); if (this.o.dim) this.o.dim(0); };
@@ -191,7 +194,7 @@
       }
     }
     if (ti < 0) { this.pil[0].visible = this.pil[1].visible = this.wall.visible = false; }
-    this.drawFlames(t, cast);
+    this.drawFlames(t, cast); if (this.ex) this.ex.update(ti, t, k, dt);
     if (ti >= I + AF) this.stop();
   };
   P.dispose = function () {

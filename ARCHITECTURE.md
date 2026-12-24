@@ -50,6 +50,7 @@
 |  | `Props` / `Cloak` | 法杖、魔法書／斗篷飄動（頂點著色器） |
 | 技能 | `CharacterSkillSystem` / `skills/skills.js` | 技能狀態（IDLE→CHARGING→CASTING→RECOVERY；ACTIVE→COOLDOWN）、按鈕（點擊／長按蓄力／拖曳瞄準）、投射物碰撞；設定檔管理名稱、動作、冷卻、威力（目前只在練習場） |
 | 技能等級 | `ElementalSkillVFX`＋`character/skills/skillLevels.js` | 能量球、範圍魔法 Lv.1～5（試做：只在練習場 `levels: true`，目前只有地元素 `fx: true`）。`MFChar.SkillLevels.get/set/calc`：最終傷害＝基礎×等級倍率×元素倍率，依暴擊率判斷暴擊（×1.5）；命中時 `o.onSkillHit(結果, 目標)`、`t.hit(傷害, 位置, 方向, 結果)`。等級存在 localStorage `mfc.skillLv.v1`（之後改由技能樹技能點）。能量球：大小、速度、拖尾密度＋絲帶拖尾、環繞碎岩、旋轉光環、兩側螺旋光彈、起手法陣、二次衝擊波＋殘留場域；範圍魔法：半徑 +15%、雙／三層法陣、岩刺（Lv.3 起；`ElementalAoEManager` 事件帶 `lv`）、環境壓暗、多波衝擊、結界光柱、碎石雨、頓幀（`timeScale(dt)`）。物件池共用，`dispose()` 釋放 |
+| 風元素等級特效 | `GaleBurst`、`WindOrb.SKIN` | 共用 `FireNova` 的節奏，另用主題的 `extra` 接口加入風刃與落葉（`PRESETS` 多 `blade`、`leaf`）；目前只有 `aoe5`、`orb5` |
 | 水元素等級特效 | `TideSurge`、`WaterOrb.SKIN` | 共用 `FireNova` 的節奏，只換主題（法陣、水柱／捲浪／噴泉 shader、顏色、`PRESETS`）；Lv.1～5 |
 | 火元素等級特效 | `FireNova`、`FireOrb.SKIN` | 介面同 `EarthCataclysm`；Lv.1～5（`PRESETS`：aoe1～5、orb1～5）。新增元素：寫一個同介面的 nova＋能量球 skin，在 `ElementalSkillVFX` 的 `pack()` 登記，`skillLevels.js` 設 `fx`（`[5]`＝只開 Lv.5） |
 | 地元素等級特效 | `EarthCataclysm`、`EarthOrb` | `ElementalSkillVFX.own(元素, aoe／hit／orb)` 有專屬特效時由它接手（不走 `ElementalAoEManager` 與原本的光球爆炸）；規模由 `PRESETS`（aoe1～5、orb1～5）與 `EarthOrb.LV` 決定，能量球配色在 `EarthOrb.VX`。`EarthCataclysm`：`warm()` 瞄準時預先編譯、`fire(中心, 半徑, {cast, avoid, onImpact})`、`update(dt)`；物件只建立一次重複使用，低特效模式減量 |
