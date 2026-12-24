@@ -47,11 +47,13 @@
 | `weather/` | **情緒氣象站**（養生村第 3 款，2.5D，27 關、3 座空中島） | `weather/index.html` → `weather/play.html` |
 | `q11/` | 學習地圖 11Q 雷達圖與計分引擎（`node q11/test.js` 自動測試） | 由 `index.html` 載入 |
 | `wardrobe/` | 我的穿搭（360° 試衣間、調色盤）；`img/` 時裝四視圖 | 由 `index.html` 載入 |
+| `bag/` | 背包 `bag.js/.css`（`window.MFBag`）：道具目錄、存檔 `p.bag`、主畫面背包面板、掉落 | 由 `index.html` 載入；遊戲頁用 `window.parent.__mfBag` |
 | `intro/` | 15 秒開場序章（`intro.js/.css`）；`src/` 為製作原始檔（不上線） | 由 `index.html` 載入 |
 | `scenes/` | 主畫面與村莊底圖（白天／黃昏／夜晚）；`skilltree.jpg` 角色檔案「技能樹」主圖、`books/book1～7.png` 可升高的書本、`skillspecial.jpg` 第 7 本書（使命傳承）的五屬性圖（`skillslots.jpg`、`skillbook.jpg` 已不再使用） | — |
 | `audio/` | 背景音樂（心晨曦／心孕育／心劃空） | — |
 | `plants/`、`figs/` | 植物圖鑑、套裝公仔圖 | — |
 | `src/ui/` | **UI 殼層（LoL 風格 HUD，開發中）**：`uiStateConfig.js` 介面狀態＋Mock、`useLoLInput.js` 指令層、`GameHUD.js/.css` HUD、`uiAdaptation.js/.css` 觸控／桌機版面切換與安全邊距、`multiplayerHUD.js/.css` 隊友／信號／聊天、`PartyBar.js` 同行夥伴頭像列、`ChatBox.js` 聊天框、`sessionTypes.js` 多人資料格式（`mockMultiplayer.js` 假隊友）；`gameBridge.js/.css` 接到練習場與 3D 學院（電腦版，`character/lab.html`、`world/index.html` 載入）| `src/ui/hud-demo.html`（單機測試頁） |
+| `src/ui/gameBag.js/.css` | 3D 學院、練習場右上「🎒 背包」（I 鍵）、回復藥水、3D 學院每日 6 個發光寶物撿取（`mf-bag-pick-v1`） | `gameBridge.js` 之後載入 |
 | `tools/` | `stamp-version.py`（同時更新 `index.html` 版本號與 `version.json`）、`coin-source.html`（智慧幣圖示原檔） | — |
 
 ## 三、技術架構摘要（詳見 ARCHITECTURE.md）

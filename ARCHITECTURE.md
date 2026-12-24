@@ -17,7 +17,7 @@
 
 ## 1. 主程式（index.html）
 
-- 單一 HTML，內含 CSS、主畫面 WebGL、HUD、所有面板。外部模組：`cloud.js`、`diag.js`、`drvguide.js`、`intro/`、`q11/`、`wardrobe/`、`update.js`。
+- 單一 HTML，內含 CSS、主畫面 WebGL、HUD、所有面板。外部模組：`cloud.js`、`diag.js`、`drvguide.js`、`intro/`、`q11/`、`wardrobe/`、`bag/`、`update.js`。
 - **主畫面**：自寫 WebGL 著色器把 `scenes/` 底圖貼在 3D 網格上（鏡頭旋轉縮放、霧、光暈、後製、時段色調）。
   - 輕量 3D（`window.MF_LITE`，舊 AMD 驅動或省電保護第 3 級）只編譯 `LITE_F`。
   - 安全模式（第 4 級／無 WebGL）：靜態底圖＋「村莊與關卡」清單。
@@ -72,6 +72,7 @@
 | 組裝 | `CharacterSystem` | `MFChar.createPlayer({...})`，每幀 `player.update(dt, cameraYaw)` |
 
 - **LoL 風格操作介面（電腦版練習場、3D 學院）**：`src/ui/gameBridge.js` 在 `lab.js`／`world.js` 之後載入，透過 `window.__lab`（或 `__world`＋`__mfSkills`）接上；設定 `MFChar.KeyLayout` 讓技能設定視窗與提示文字顯示 LoL 按鍵：LoL 鍵在 window capture 階段換成原本的技能欄按鍵再送出（Q→KeyF、W→Digit5（技能欄 2）、E→KeyG、R A S D→Digit1～4、F→KeyR、G→KeyE 抓取／進入；C 技能書短按／長按選單、Tab 導師檢視；技能欄 2 自 2026-12-19 起是一般技能欄），右鍵移動包在 `input.sample()` 外（換成搖桿值），技能格從 `input.actions.buttons` 同步；觸控介面時整個停用。HUD 本體在 `src/ui/`（`uiStateConfig`、`useLoLInput`、`GameHUD`）。
+- **背包（2026-12-24）**：資料與主畫面面板在 `bag/bag.js`（`window.MFBag`，存在玩家存檔 `p.bag = { n: {道具: 數量}, xpUntil }`）。`index.html` 用 `MFBag.init` 接上 `grant`、`saveP`、寵物食物、商店；經驗加倍卷在 `grant()` 套用（`noPet` 的固定獎勵不加成）；掉落來源：`rewardResult`（依星數機率）、`dqClaim`（每個任務 1 個）、禮物／活動 `x.item`（GM 授權中心可填數量）。遊戲頁（同網域 iframe）用 `window.parent.__mfBag`（list／use／sell／pickup），由 `src/ui/gameBag.js` 顯示；回復藥水只在有 `__lab.mons` 生命值的練習場有效。
 - **造型**：`character/models/models.js` 一行一造型。背包客 `boy`/`girl`；元素導師（地／水／火／風／光）共用 `earth_boy`/`earth_girl` 模型，以參考圖投影貼圖區分；道具與技能只給導師造型。
 - **模型修補**：權重與貼圖問題在模型源頭用 `character/tools/neckfix.py` 修（先 `pack_weights` 再補色），不以限制動作角度代替。
 - **3D 防護**：`character/gl-guard.js` — `MFGLGuard.watch(renderer)`：WebGL 被回收時提示、`pagehide` 立即 dispose＋forceContextLoss，錯誤轉傳主程式 diag。

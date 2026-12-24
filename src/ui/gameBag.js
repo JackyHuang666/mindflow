@@ -1,0 +1,121 @@
+/*!
+ * gameBag — 3D 學院、練習場的背包（2026-12-24）
+ * - 右上「⚙️ 設定」左邊加「🎒 背包」；電腦按 I 開關（I 改成固定操作，不能再放技能）。
+ * - 資料在主畫面（window.parent.__mfBag，bag/bag.js）：遊戲是主畫面開的同網域頁面，直接共用同一份玩家存檔。
+ *   單獨開啟遊戲頁（沒有主畫面）時背包不能用，按鈕會提示從主畫面進入。
+ * - 只顯示道具與戰利品；回復藥水在有生命值的地方（練習場）可以喝。寵物食物、造型服裝在主畫面的背包。
+ * - 3D 學院：出生點附近每天出現 6 個發光寶物，走過去自動撿起（每天換一批，存在這台裝置 mf-bag-pick-v1）。
+ * 載入順序：gameBridge.js 之後。
+ */
+(function (w) {
+  "use strict";
+  var d = w.document;
+  var WORLD = /\/world\//.test(location.pathname) || !!w.__world;
+  function GL() { return w.__lab || w.__world || null; }
+  function B() { try { return w.parent !== w && w.parent.__mfBag ? w.parent.__mfBag : null; } catch (e) { return null; } }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function mons() { var lab = w.__lab; return lab && lab.mons ? lab.mons : null; }
+
+  // ---- 提示 ----
+  var tEl = d.createElement("div"); tEl.className = "mfb-toast"; d.body.appendChild(tEl);
+  function toast(t) { tEl.textContent = t; tEl.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { tEl.classList.remove("on"); }, 2600); }
+
+  // ---- 右上按鈕 ----
+  var ref = d.querySelector(".wmenu-wrap") || d.querySelector(".hud-menu");
+  var btn = d.createElement("button"); btn.type = "button"; btn.setAttribute("data-mfc-pass", ""); btn.className = "mfb-btn " + (WORLD ? "wbtn" : "hud-mbtn");
+  btn.innerHTML = '🎒 背包<span class="mfb-k">I</span>'; btn.setAttribute("aria-label", "背包（I）");
+  if (ref && ref.parentNode) ref.parentNode.insertBefore(btn, ref); else { btn.classList.add("mfb-float"); d.body.appendChild(btn); }
+
+  // ---- 背包面板 ----
+  var pan = d.createElement("div"); pan.className = "mfb-pan"; pan.hidden = true; pan.setAttribute("data-mfc-pass", ""); pan.setAttribute("data-mfc-scroll", ""); pan.setAttribute("role", "dialog"); pan.setAttribute("aria-label", "背包");
+  d.body.appendChild(pan);
+  var sel = null, wasEnabled = true;
+  function render() {
+    var b = B();
+    if (!b) { pan.innerHTML = '<div class="mfb-box"><div class="mfb-hd"><b>🎒 背包</b><button class="mfb-x" data-bx aria-label="關閉">×</button></div><p class="mfb-empty">請從主畫面進入 3D 學院或練習場，才能使用背包。</p></div>'; return; }
+    var items = b.list(), left = b.xpLeft ? b.xpLeft() : 0, it = null;
+    items.forEach(function (x) { if (x.id === sel) it = x; }); if (!it) sel = null;
+    var cells = function (k) { var a = items.filter(function (x) { return x.kind === k; });
+      return a.length ? '<div class="mfb-grid">' + a.map(function (x) { return '<button type="button" class="mfb-cell r' + x.rar + (x.id === sel ? " on" : "") + '" data-bi="' + x.id + '"><span>' + x.ico + "</span><b>" + esc(x.name) + "</b><em>×" + x.n + "</em></button>"; }).join("") + "</div>" : '<p class="mfb-empty">' + (k === "use" ? "還沒有道具" : "還沒有戰利品") + "</p>"; };
+    var h = '<div class="mfb-box"><div class="mfb-hd"><b>🎒 背包</b>' + (left ? '<span class="mfb-buff">🎫 經驗 ×1.5・剩 ' + left + " 分</span>" : "") + '<button class="mfb-x" data-bx aria-label="關閉">×</button></div>' +
+      "<h4>道具</h4>" + cells("use") + "<h4>戰利品</h4>" + cells("loot");
+    if (it) h += '<div class="mfb-info"><b>' + it.ico + " " + esc(it.name) + "</b><p>" + esc(it.desc) + '</p><div class="mfb-row">' +
+      (it.kind === "use" ? '<button class="mfb-act gold" data-ba="use">使用</button>' : "") + (it.sell ? '<button class="mfb-act" data-ba="sell">賣 1 個（+' + it.sell + " 🪙）</button>" : "") + "</div></div>";
+    else h += '<p class="mfb-tip">點道具查看說明。玩遊戲挑戰、完成任務' + (WORLD ? "、在這裡撿發光寶物" : "") + "都能拿到道具；寵物食物、造型服裝在主畫面的背包。</p>";
+    pan.innerHTML = h + "</div>";
+  }
+  function open() {
+    pan.hidden = false; render();
+    var L = GL(); if (L && L.input) { wasEnabled = L.input.enabled !== false; L.input.enabled = false; }
+  }
+  function close() { pan.hidden = true; sel = null; var L = GL(); if (L && L.input) L.input.enabled = wasEnabled; }
+  function toggle() { if (pan.hidden) open(); else close(); }
+  btn.addEventListener("click", function (e) { e.preventDefault(); toggle(); });
+  pan.addEventListener("click", function (e) {
+    var t = e.target.closest("button"), b = B();
+    if (!t) { if (e.target === pan) close(); return; }
+    if (t.hasAttribute("data-bx")) return close();
+    if (t.dataset.bi) { sel = sel === t.dataset.bi ? null : t.dataset.bi; return render(); }
+    if (!b || !sel) return;
+    var r;
+    if (t.dataset.ba === "use") {
+      var m = mons(), ctx = {};
+      if (m) ctx.heal = function (k) { if (m.hp >= m.hpMax || m.dead) return false; m.hp = Math.min(m.hpMax, m.hp + m.hpMax * k); if (m.drawHp) m.drawHp(); return true; };
+      r = b.use(sel, ctx);
+    } else if (t.dataset.ba === "sell") r = b.sell(sel, 1);
+    if (r && r.msg) toast(r.msg); render();
+  });
+  w.addEventListener("keydown", function (e) {
+    var a = d.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+    if (e.code === "KeyI" && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); toggle(); return; }
+    if (e.code === "Escape" && !pan.hidden) { e.preventDefault(); e.stopImmediatePropagation(); close(); }
+  }, true);
+  w.addEventListener("keyup", function (e) { if (e.code === "KeyI") { e.stopImmediatePropagation(); } }, true);
+  (function fixKey(n) {   // 技能鍵盤設定：I 標成固定操作「背包」（KeyLayout 由 gameBridge 稍後建立）
+    var K = w.MFChar && w.MFChar.KeyLayout; if (K && K.fixed) { K.fixed.KeyI = "背包"; if (K.icons) K.icons.KeyI = "🎒"; return; }
+    if (n < 150) setTimeout(function () { fixKey(n + 1); }, 200);
+  })(0);
+
+  var orbs = [];
+  w.__mfGameBag = { open: open, close: close, isOpen: function () { return !pan.hidden; }, orbs: function () { return orbs; } };
+
+  // ---- 3D 學院：撿寶物 ----
+  if (!WORLD) return;
+  var PK = "mf-bag-pick-v1", N = 6;
+  function today() { var t = new Date(); return t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate(); }
+  function picked() { var o; try { o = JSON.parse(localStorage.getItem(PK) || "null"); } catch (e) { o = null; } if (!o || o.d !== today()) o = { d: today(), got: [] }; return o; }
+  var T = null;
+  function spawn() {
+    var W = w.__world, THREE = W.THREE, C = W.player && W.player.controller, pos = C && C.pos; if (!THREE || !pos || !W.phys) return false;
+    var got = picked().got, seed = 0, ds = today(); for (var i = 0; i < ds.length; i++) seed = (seed * 31 + ds.charCodeAt(i)) % 9973;
+    var gm = new THREE.SphereGeometry(0.28, 16, 12), rg = new THREE.TorusGeometry(0.46, 0.04, 8, 32);
+    for (var k = 0; k < N; k++) {
+      if (got.indexOf(k) >= 0) continue;
+      var ang = (k / N) * Math.PI * 2 + seed * 0.01, rad = 7 + ((k * 5 + seed) % 3) * 4;
+      var x = pos.x + Math.cos(ang) * rad, z = pos.z + Math.sin(ang) * rad, y = W.phys.groundAt(x, z);
+      if (!isFinite(y) || Math.abs(y - pos.y) > 4) continue;
+      var g = new THREE.Group(); g.position.set(x, y + 0.9, z);
+      var core = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.95 }));
+      var ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xfff4c6, transparent: true, opacity: 0.7 })); ring.rotation.x = Math.PI / 2;
+      var halo = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.25, depthWrite: false })); halo.scale.setScalar(2.1);
+      g.add(core); g.add(ring); g.add(halo); W.scene.add(g); orbs.push({ k: k, g: g, y: y + 0.9, ring: ring });
+    }
+    return true;
+  }
+  function tick() {
+    var W = w.__world, C = W.player && W.player.controller, pos = C && C.pos, t = performance.now() / 1000;
+    if (pos) for (var i = orbs.length - 1; i >= 0; i--) {
+      var o = orbs[i]; o.g.position.y = o.y + Math.sin(t * 2 + o.k) * 0.15; o.ring.rotation.z = t * 1.5 + o.k;
+      var dx = pos.x - o.g.position.x, dz = pos.z - o.g.position.z;
+      if (dx * dx + dz * dz < 1.6 && Math.abs(pos.y + 0.9 - o.y) < 2.2) {
+        var b = B(); if (!b) { if (!tick.warn) { tick.warn = 1; toast("從主畫面進入 3D 學院，才能把寶物放進背包。"); } continue; }
+        var r = b.pickup("在 3D 學院撿到寶物"); W.scene.remove(o.g); orbs.splice(i, 1);
+        var pk = picked(); pk.got.push(o.k); try { localStorage.setItem(PK, JSON.stringify(pk)); } catch (e) {}
+        toast(r ? "✨ 撿到「" + r.label + "」，已放進背包！" : "撿到寶物！");
+        if (!pan.hidden) render();
+      }
+    }
+    T = w.requestAnimationFrame(tick);
+  }
+  (function wait(n) { var W = w.__world; if (W && W.ready && spawn()) { tick(); return; } if (n < 600) setTimeout(function () { wait(n + 1); }, 250); })(0);
+})(window);
