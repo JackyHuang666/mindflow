@@ -17,7 +17,7 @@
  */
 (function (global) {
   "use strict";
-  var VER = "20";
+  var VER = "17";
   var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, "") : "wardrobe/"; })();
 
   // 套裝：id、名稱、分類、價格（智慧星星）、g：MF＝分男女版、U＝男女共用；d：男／女的［斜側、側面］臉朝右＝1、朝左＝-1
@@ -81,6 +81,7 @@
     if (!p.wd.own || typeof p.wd.own !== "object") p.wd.own = {};
     p.wd.own.bp = 1;
     if ("col" in p.wd) { delete p.wd.col; S.dirty = true; }   // 調色盤功能已移除：清掉舊的配色設定（存檔後雲端也會一起移除）
+    if ("hair" in p.wd) { delete p.wd.hair; S.dirty = true; }   // 換髮型功能已移除：清掉舊的髮型設定
     if (!PARTS[p.wd.cur]) p.wd.cur = "bp";
     return p.wd;
   }
@@ -126,27 +127,6 @@
     return [[0, 0], [1, d[0] !== 1], [3, d[1] !== 1], [2, 0], [3, d[1] !== -1], [1, d[0] !== -1]];
   }
 
-  // ---- 髮型、髮色（免費）：存在 p.wd.hair = { m: "款式.顏色", f: … }，款式 0＝原本髮型；套用在 3D 角色（character/js/Hair.js）
-  var HAIR = { m: ["原本髮型", "側分油頭", "尖刺短髮", "俐落短髮", "波浪中長髮"], f: ["原本髮型", "馬尾", "瀏海鮑伯", "雙丸子", "側邊低丸子"] };
-  var HCOL = [["青綠", "#2f7d66"], ["橘紅", "#c65d33"], ["紫色", "#a566b8"], ["黑色", "#2e2826"], ["藍色", "#4a86c2"], ["淺青", "#8fc7cc"], ["原棕", "#8d6c56"]], HORD = [7, 4, 2, 3, 5, 1, 6];   // 顯示順序（編號是存檔用，不能改）;
-  function hairOf(p, g) {
-    var h = wd(p).hair, a = String(h && typeof h === "object" && h[g] || "0.7").split("."), s = +a[0], c = +a[1];
-    return { s: s >= 0 && s <= 4 ? Math.floor(s) : 0, c: c >= 1 && c <= 7 ? Math.floor(c) : 7 };
-  }
-  function setHair(p, s, c) {
-    var w = wd(p); if (!w.hair || typeof w.hair !== "object") w.hair = {};
-    w.hair[w.g] = s + "." + c; H.save();
-  }
-  function hairQS(p) { var m = hairOf(p, "m"), f = hairOf(p, "f"); return m.s || f.s ? "m" + m.s + "." + m.c + "_f" + f.s + "." + f.c : ""; }
-  function hairImg(g, s, c) { return '<i class="wd-hi" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hair_" + g + ".webp?v=" + VER + "');background-position:" + (s ? ((c - 1) * 100 / 6).toFixed(3) : 0) + "% " + s * 25 + '%"></i>'; }
-  function hairHtml(p, g) {
-    var h = hairOf(p, g), open = S.hair;
-    return '<button type="button" class="wd-fold' + (open ? " open" : "") + '" data-wd="hfold" aria-expanded="' + !!open + '" aria-controls="wd-hair"><b>髮型・髮色</b><small>' + HAIR[g][h.s] + (h.s ? "・" + HCOL[h.c - 1][0] : "") + "</small><span>" + (open ? "收起" : "展開") + '<i aria-hidden="true"></i></span></button>' +
-      '<div id="wd-hair"' + (open ? "" : " hidden") + ">" + (!open ? "" :
-        '<div class="wd-hc" role="group" aria-label="髮色">' + HORD.map(function (n) { var i = n - 1, c = HCOL[i], on = h.s && h.c === n; return '<button type="button" data-wd="hcol" data-v="' + (i + 1) + '" aria-pressed="' + !!on + '"' + (on ? ' class="on"' : "") + (h.s ? "" : " disabled") + '><i style="background:' + c[1] + '"></i>' + c[0] + "</button>"; }).join("") + "</div>" +
-        '<div class="wd-grid">' + HAIR[g].map(function (z, i) { var on = h.s === i; return '<button type="button" class="wd-it wd-hit' + (on ? " on" : "") + '" data-wd="hair" data-v="' + i + '" aria-pressed="' + on + '">' + hairImg(g, i, h.c) + "<b>" + z + "</b><small>" + (on ? "使用中" : "免費") + "</small></button>"; }).join("") + "</div>" +
-        '<p class="wd-note">' + (h.s ? "" : "先選一款新髮型，就可以換髮色。") + "髮型會套用到 3D 學院、練習場和遊戲裡的角色，所有造型都適用；上方的試衣間圖片維持原本髮型。</p>") + "</div>";
-  }
   function html() { return '<div class="pd-card wd-card" id="wd-card" aria-label="我的穿搭"></div>'; }
 
   function render() {
@@ -181,7 +161,6 @@
       '<div class="wd-nav' + (full ? "" : " off") + '"><button type="button" class="wd-arw" data-wd="turn" data-v="-1" aria-label="往左轉"' + (full ? "" : " disabled") + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
       '<div class="wd-ang"><b>' + (full ? "360°・" + ANG[S.frame][0] + "・" + ANG[S.frame][1] + "°" : "🔒 360° 解鎖進度 " + pg[0] + "/" + pg[1]) + '</b><span>' + ANG.map(function (a, i) { return '<button type="button" data-wd="fr" data-v="' + i + '" aria-label="' + a[0] + '"' + (i === S.frame ? ' class="on"' : "") + (full ? "" : " disabled") + "></button>"; }).join("") + "</span></div>" +
       '<button type="button" class="wd-arw" data-wd="turn" data-v="1" aria-label="往右轉"' + (full ? "" : " disabled") + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>';
-    h += hairHtml(p, g);
     // 清單
     S.tab = "set";   // 清單只保留「整套造型」，裝備分類分頁已移除
     var tabs = [{ id: "set", zh: "整套造型" }];
@@ -328,9 +307,6 @@
     else if (a === "slot") { return; }
     else if (a === "shop") { if (H.openShop) H.openShop(); return; }
     else if (a === "fold") { S.open = !S.open; try { localStorage.setItem("swt-wd-open", S.open ? "1" : "0"); } catch (er) {} }   // 已擁有或已購買的裝備格只是顯示，不切換分頁
-    else if (a === "hfold") S.hair = !S.hair;
-    else if (a === "hair") setHair(p, +v, hairOf(p, wd(p).g).c);
-    else if (a === "hcol") { var hs = hairOf(p, wd(p).g).s; if (hs) setHair(p, hs, +v); }
     else if (a === "sub") S.sub = +v;
     else if (a === "cat") S.cat = v;
     else if (a === "wear") wear(p, v);
@@ -383,5 +359,5 @@
   }
   function current(p) { var w = wd(p); return { id: w.cur, g: w.g, name: outOf(w.cur).zh, img: src(w.cur, w.g) }; }
 
-  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, owns: function (p, id, g) { return owns(p, id, g); }, chars3d: chars3d, hairQS: hairQS, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
+  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, owns: function (p, id, g) { return owns(p, id, g); }, chars3d: chars3d, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
 })(window);

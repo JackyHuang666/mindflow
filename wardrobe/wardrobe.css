@@ -83,13 +83,3 @@
 .wd-fold:focus-visible{outline:2px solid #ffd36b;outline-offset:2px}
 #wd-list{margin-top:4px}
 .wd-shop{display:block;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed rgba(255,214,120,.55);background:rgba(255,214,120,.08);color:#ffe7a6;font:inherit;font-size:14px;cursor:pointer;-webkit-appearance:none;appearance:none}
-
-/* 髮型・髮色 */
-.wd-hi{display:block;width:88px;max-width:100%;aspect-ratio:1;background-size:700% 500%;background-repeat:no-repeat}
-.wd-hit{padding-top:6px}
-.wd-hc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0}
-.wd-hc button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:52px;padding:6px 0;border-radius:12px;border:2px solid transparent;background:rgba(255,255,255,.05);color:#eef2ff;font:inherit;font-size:11px;cursor:pointer}
-.wd-hc button i{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.6)}
-.wd-hc button.on{border-color:#ffd36b;background:rgba(255,211,107,.12)}
-.wd-hc button:disabled{opacity:.4;cursor:not-allowed}
-.wd-hc button:focus-visible,.wd-hit:focus-visible{outline:2px solid #ffd36b;outline-offset:2px}

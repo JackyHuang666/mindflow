@@ -47,7 +47,6 @@
 | `weather/` | **情緒氣象站**（養生村第 3 款，2.5D，27 關、3 座空中島） | `weather/index.html` → `weather/play.html` |
 | `q11/` | 學習地圖 11Q 雷達圖與計分引擎（`node q11/test.js` 自動測試） | 由 `index.html` 載入 |
 | `wardrobe/` | 我的穿搭（360° 試衣間、調色盤）；`img/` 時裝四視圖 | 由 `index.html` 載入 |
-| `character/js/Hair.js`、`character/models/hair/` | 換髮型・髮色（資料由 `character/tools/hairbuild.py` 產生） | 練習場、3D 學院、迷宮、氣象站 |
 | `intro/` | 15 秒開場序章（`intro.js/.css`）；`src/` 為製作原始檔（不上線） | 由 `index.html` 載入 |
 | `scenes/` | 主畫面與村莊底圖（白天／黃昏／夜晚）；`skilltree.jpg` 角色檔案「技能樹」主圖、`books/book1～7.png` 可升高的書本、`skillspecial.jpg` 第 7 本書（使命傳承）的五屬性圖（`skillslots.jpg`、`skillbook.jpg` 已不再使用） | — |
 | `audio/` | 背景音樂（心晨曦／心孕育／心劃空） | — |

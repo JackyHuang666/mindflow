@@ -16,9 +16,7 @@
         g.setAttribute("flut", new THREE.BufferAttribute(arr, 1)); g.setAttribute("ctint", new THREE.BufferAttribute(tint, 1));
         var u = { uFl: { value: 0 }, uT: { value: 0 }, uAng: { value: 0.785 }, uWave: { value: 1 }, uGreen: { value: new THREE.Color().fromArray((opt && opt.color) || j.green || [0.12, 0.25, 0.12]).convertSRGBToLinear() }, uPiv: { value: new THREE.Vector2(j.pivot ? j.pivot[0] : 0, j.pivot ? j.pivot[1] : 0.56) } }; us.push(u);
         (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(function (m) {
-          var po = m.onBeforeCompile;                              // 和換髮型的著色器修改疊加
-          m.onBeforeCompile = function (sh, rr) {
-            if (po) po.call(this, sh, rr);
+          m.onBeforeCompile = function (sh) {
             sh.uniforms.uFl = u.uFl; sh.uniforms.uT = u.uT; sh.uniforms.uPiv = u.uPiv; sh.uniforms.uAng = u.uAng; sh.uniforms.uWave = u.uWave; sh.uniforms.uGreen = u.uGreen;
             sh.vertexShader = "attribute float flut;\nattribute float ctint;\nvarying float vFlut;\nvarying float vTint;\nuniform float uFl;\nuniform float uT;\nuniform vec2 uPiv;\nuniform float uAng;\nuniform float uWave;\n" + sh.vertexShader.replace("#include <skinning_vertex>",
               "#include <skinning_vertex>\nvFlut = flut; vTint = ctint;\n" +
@@ -36,7 +34,7 @@
               "  diffuseColor.rgb = mix(dc, uGreen * (0.75 + 0.5 * dc.g / max(mx, 1e-3) * 0.5), cream * k); }");
           };
           m.side = THREE.DoubleSide;                              // 掀起來時看得到背面，背面也要畫
-          m.__pk = (m.__pk || "") + "|cloakrot3"; m.customProgramCacheKey = function () { return this.__pk; };
+          m.customProgramCacheKey = function () { return "cloakrot3"; };
           m.needsUpdate = true;
         });
         var last = performance.now(), cur = 0, t = 0, qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
