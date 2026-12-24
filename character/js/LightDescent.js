@@ -1,5 +1,5 @@
 /*!
- * LightDescent — 光元素的等級特效：範圍魔法「天啟聖裁」與能量球命中（目前完成 Lv.5；其他等級在 PRESETS 補上規模即可）
+ * LightDescent — 光元素的等級特效：範圍魔法「天啟聖裁」與能量球命中Lv.1～5
  *   節奏與介面共用 FireNova，這裡只換主題：星芒法陣、天降光柱、光幕、周圍光束，另加空中法陣、落下的光線、光羽、十字星光
  *   MFChar.LightOrb.SKIN  光元素能量球的外觀（飛行邏輯共用 EarthOrb）
  * 配色：白金為主、淡金外緣；四周壓成深夜藍讓光更亮，也和地元素的琥珀棕區隔
@@ -13,6 +13,14 @@
   function smooth(a, b, x) { x = c01((x - a) / (b - a)); return x * x * (3 - 2 * x); }
   /* 欄位同 FireNova.PRESETS：pil／pw 光柱（高度固定通天，pw 粗細）、wall 光幕高度、gey 周圍光束；另加 sky 空中法陣大小（×半徑）、fea 光羽比例、gli 十字星光比例 */
   var PRESETS = {
+    aoe1: { det: 1, dark: 0.6, dim: 0, shake: 0.03, hs: 0, pil: 0, pw: 0, wall: 0, gey: 1, res: 0, ring: 0, spk: 0.2, smk: 0.1, burn: 0.5, imp: 0.7, after: 0.7, halo: 0.55, sky: 0, fea: 0, gli: 0.2 },
+    aoe2: { det: 2, dark: 0.68, dim: 0, shake: 0.05, hs: 0, pil: 0, pw: 0, wall: 0.6, gey: 5, res: 0, ring: 0, spk: 0.35, smk: 0.18, burn: 0.65, imp: 0.8, after: 0.9, halo: 0.7, sky: 0, fea: 0, gli: 0.4 },
+    aoe3: { det: 3, dark: 0.74, dim: 0.12, shake: 0.08, hs: 0, pil: 1, pw: 0.13, wall: 0.8, gey: 0, res: 0, ring: 0, spk: 0.5, smk: 0.26, burn: 0.8, imp: 0.95, after: 1.2, halo: 0.85, sky: 0, fea: 0.3, gli: 0.6 },
+    aoe4: { det: 4, dark: 0.82, dim: 0.26, shake: 0.11, hs: 0.05, pil: 1, pw: 0.19, wall: 1.1, gey: 6, res: 0, ring: 0, spk: 0.7, smk: 0.35, burn: 0.92, imp: 1.1, after: 1.5, halo: 1.0, sky: 0.45, fea: 0.6, gli: 0.8 },
+    orb1: { det: 0, dark: 0.42, dim: 0, shake: 0, hs: 0, pil: 0, pw: 0, wall: 0, gey: 1, res: 0, ring: 0, spk: 0.15, smk: 0.08, burn: 0.55, imp: 0.45, after: 0.5, halo: 0.7, sky: 0, fea: 0, gli: 0.15 },
+    orb2: { det: 0, dark: 0.5, dim: 0, shake: 0.02, hs: 0, pil: 0, pw: 0, wall: 0.35, gey: 3, res: 0, ring: 0, spk: 0.28, smk: 0.12, burn: 0.7, imp: 0.5, after: 0.6, halo: 0.8, sky: 0, fea: 0, gli: 0.25 },
+    orb3: { det: 1, dark: 0.6, dim: 0, shake: 0.03, hs: 0, pil: 0, pw: 0, wall: 0.5, gey: 5, res: 0, ring: 0, spk: 0.42, smk: 0.18, burn: 0.85, imp: 0.6, after: 0.8, halo: 0.92, sky: 0, fea: 0.12, gli: 0.4 },
+    orb4: { det: 2, dark: 0.7, dim: 0.08, shake: 0.06, hs: 0, pil: 1, pw: 0.17, wall: 0.65, gey: 2, res: 0, ring: 0, spk: 0.55, smk: 0.24, burn: 0.95, imp: 0.7, after: 1.0, halo: 1.05, sky: 0, fea: 0.25, gli: 0.5 },
     aoe5: { det: 5, dark: 0.88, dim: 0.42, shake: 0.15, hs: 0.08, pil: 1, pw: 0.25, wall: 1.5, gey: 10, res: 0, ring: 0, spk: 0.9, smk: 0.45, burn: 1, imp: 1.2, after: 1.9, halo: 1.15, sky: 0.62, fea: 1, gli: 1 },
     orb5: { det: 2, dark: 0.8, dim: 0.16, shake: 0.09, hs: 0.04, pil: 1, pw: 0.24, wall: 0.8, gey: 5, res: 0, ring: 0, spk: 0.7, smk: 0.3, burn: 1, imp: 0.8, after: 1.2, halo: 1.2, sky: 0, fea: 0.4, gli: 0.6 }
   };
@@ -106,12 +114,17 @@
   /* ======================= 光元素能量球外觀 ======================= */
   var O_VS = "uniform float uT; varying vec3 vL; varying vec3 vN; varying vec3 vV; void main(){ vec3 n = normalize(position); vL = position; vec4 q = vec4(position, 1.0);\n#ifdef USE_INSTANCING\n q = instanceMatrix * q; vN = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal);\n#else\n vN = normalize(normalMatrix * n);\n#endif\n vec4 m = modelViewMatrix * q; vV = normalize(-m.xyz); gl_Position = projectionMatrix * m; }";
   var O_FS = NOISE + "uniform float uT; varying vec3 vL; varying vec3 vN; varying vec3 vV; void main(){ float f = max(0.0, dot(normalize(vN), normalize(vV))); float n = (fbm(vL.xy * 2.2 + uT * 0.9) + fbm(vL.yz * 2.2 - uT * 0.8) + fbm(vL.zx * 2.2 + uT * 0.5)) / 3.0; float web = 1.0 - smoothstep(0.0, 0.06, abs(n - 0.5)); float h = clamp(pow(f, 1.3) * 0.95 + web * 0.45 - 0.05, 0.0, 1.0); vec3 c = mix(vec3(0.93, 0.62, 0.20), vec3(1.0, 0.88, 0.52), smoothstep(0.0, 0.4, h)); c = mix(c, vec3(1.0, 0.995, 0.95), smoothstep(0.35, 0.8, h)); gl_FragColor = vec4(c, 1.0); }";
-  var K_FS = "uniform float uT; varying vec3 vL; varying vec3 vN; varying vec3 vV; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); vec3 c = mix(vec3(0.94, 0.68, 0.26), vec3(1.0, 0.99, 0.93), smoothstep(0.15, 0.85, f)); gl_FragColor = vec4(c, 1.0); }";
+  var K_FS = "uniform float uT; varying vec3 vL; varying vec3 vN; varying vec3 vV; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); vec3 c = mix(vec3(1.0, 0.88, 0.55), vec3(1.0, 0.99, 0.93), smoothstep(0.05, 0.55, f)); gl_FragColor = vec4(c, 1.0); }";
   var RING_FS = "uniform float uT, uA; varying vec2 vP; void main(){ float r = length(vP), th = atan(vP.y, vP.x), aa = fwidth(r); if (r > 1.0) discard; float l = 1.0 - smoothstep(0.014, 0.014 + aa * 1.5, abs(r - 0.80)); l = max(l, (1.0 - smoothstep(0.005, 0.005 + aa * 1.5, abs(r - 0.70))) * 0.7); float k = abs(fract(th * 12.0 / 6.28318 + uT * 0.2) - 0.5); float sp = (0.17 * (1.0 - k * 2.6) - (r - 0.81)) * step(0.80, r); l = max(l, smoothstep(0.0, 0.02, sp) * 0.9 * step(k, 0.38)); float g = exp(-abs(r - 0.80) * 16.0) * 0.4; float a = clamp(l + g, 0.0, 1.0) * uA; gl_FragColor = vec4(mix(vec3(1.0, 0.78, 0.36), vec3(1.0, 0.99, 0.92), l) * a, a * 0.7); }";   // 太陽光環：外圈一圈小尖芒
   NS.LightOrb = {
     VX: { core: 0xffe9a0, glow: 0xf0c64a, hot: 0xffffff, charge: { color: [0xfffbe6, 0xf0c040], rate: 32 }, trail: { color: [0xfffbe6, 0xe8b83a], rate: 30, size: [0.09, 0.02] }, explode: { color: [0xfffbe6, 0xf0c040], count: 0, ring: 0xffe08a, flash: 0xfff0b0 }, fizzle: { color: [0xfffbe6, 0x8a6a20], count: 14 }, smoke: [0xfff4c8, 0xd8c8a0] },
     SKIN: {
-      LV: { 5: { size: 1.35, len: 3.6, wid: 1.6, halo: 5.2, shards: 6, side: 2, rings: 2, tails: 3, circle: 1.5, det: 5 } },
+      LV: {
+        1: { size: 0.95, len: 1.1, wid: 1.0, halo: 3.0, shards: 0, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        2: { size: 1.08, len: 2.1, wid: 1.25, halo: 3.6, shards: 0, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        3: { size: 1.16, len: 2.6, wid: 1.35, halo: 4.1, shards: 4, chip: 2.3, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        4: { size: 1.25, len: 3.1, wid: 1.45, halo: 4.6, shards: 4, chip: 2.0, side: 2, rings: 1, tails: 1, circle: 0.95, det: 2 },
+        5: { size: 1.35, len: 3.6, wid: 1.6, halo: 5.2, shards: 6, chip: 1.9, side: 2, rings: 2, tails: 3, circle: 1.5, det: 5 } },
       tail: [[0.72, 0.42, 0.08], [1.0, 0.80, 0.34], [1.0, 1.0, 0.95]], ember: [0xfffbe6, 0xf0c64a], halo: [[1.0, 0.78, 0.36], [1.0, 1.0, 0.95]], ringFS: RING_FS,
       make: function (THREE, E2, rock) {
         rock.dispose(); var time = { value: 0 }, chip = new THREE.OctahedronGeometry(1, 0); chip.scale(0.7, 1.7, 0.7);                     // 伴隨物＝細長星晶

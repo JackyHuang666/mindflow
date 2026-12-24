@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-24 光元素 Lv.1～4 特效補齊（練習場）
+- **修改內容**：`LightDescent.js` 的 `PRESETS` 補上範圍魔法與能量球命中 Lv.1～4，`LightOrb` 補上能量球外觀 Lv.1～4；星晶放大、提亮（`EarthOrb` 等級欄位新增可省略的 `chip` 倍率，其他元素不受影響）。`skillLevels.js` 光元素改為 `fx: true` 並補上等級名稱與說明，五元素 Lv.1～5 全部開放。
+- **影響功能**：練習場光元素導師的能量球與範圍魔法全部改用新特效與等級傷害（沒設定過等級＝Lv.1，傷害 ×1.0、暴擊率 10%）。3D 學院與其他元素不變。
+- **修改檔案**：`character/js/LightDescent.js`（v2）、`character/js/EarthOrb.js`（v4）、`character/skills/skillLevels.js`（v11）、`character/lab.html`、`ARCHITECTURE.md`、`PROJECT_MAP.md`。
+- **測試結果**：無頭瀏覽器練習場：兩招逐級截圖；Lv.1～4 實際施放都命中、特效清除、無 JS 錯誤；風元素能量球抽測正常。實機幀率未測。
+
 ## 2026-12-24 光元素 Lv.5 特效：能量球「曜日聖星」、範圍魔法「天啟聖裁」（練習場）
 - **修改內容**：新增 `character/js/LightDescent.js`（星芒法陣、空中法陣、天降光柱、擴散光幕、周圍光束、光羽、十字星光，以及能量球外觀 `LightOrb`），節奏共用 `FireNova`。光元素 `fx: [5]`，測試台開放 Lv.5。
 - **影響功能**：只有練習場、光元素導師、且等級設為 Lv.5 時；其他等級維持原本特效。3D 學院與其他元素不變。

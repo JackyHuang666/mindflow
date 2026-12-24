@@ -12,7 +12,7 @@
   "use strict";
   var NS = w.MFChar = w.MFChar || {};
   var N = 26;                                                      // 拖尾節點數
-  var LV = {                                                       // len 拖尾長度（公尺）、wid 拖尾寬、halo 柔光大小、shards 環繞碎岩、side 伴隨岩彈、rings 符文環、tails 拖尾股數、circle 起手法陣半徑
+  var LV = {                                                       // len 拖尾長度（公尺）、wid 拖尾寬、halo 柔光大小、shards 環繞碎岩、side 伴隨岩彈、chip 環繞物放大倍率（可省略）、rings 符文環、tails 拖尾股數、circle 起手法陣半徑
     1: { size: 0.9, len: 0.9, wid: 1.0, halo: 3.0, shards: 0, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
     2: { size: 1.05, len: 1.7, wid: 1.25, halo: 3.5, shards: 0, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
     3: { size: 1.15, len: 2.1, wid: 1.35, halo: 3.8, shards: 4, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
@@ -97,6 +97,7 @@
         V.a.set(pos.x + Math.cos(a) * px * R + dir.x * back, pos.y + Math.sin(a) * R, pos.z + Math.cos(a) * pz * R + dir.z * back); sc = r * (sd ? 0.42 : 0.17 + 0.05 * (i % 3)) * grow;
         if (sd && this.o.vfx && Math.random() < dt * 45) this.o.vfx._spawn(V.a.x, V.a.y, V.a.z, 0, 0.1, 0, 0.3, r * 0.45, 0.01, this.c1 || (this.c1 = new THREE.Color(this.skin.ember[0])), this.c2 || (this.c2 = new THREE.Color(this.skin.ember[1])), 2, 0, 0.9);
       }
+      if (on && !sd) sc *= L.chip || 1;                              // 有些元素的環繞物要大一點才看得清楚
       V.Q.setFromEuler(V.E.set(T * 5 + i, T * 4 + i * 2, 0)); u.chips.setMatrixAt(i, V.M.compose(V.a, V.Q, V.S.setScalar(sc)));
     }
     u.chips.instanceMatrix.needsUpdate = true;
