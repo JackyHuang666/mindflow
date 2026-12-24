@@ -543,6 +543,7 @@
     this.realBush(clumps, Y + 0.36, Math.round(4200 * Q), r);
     var L = cv.getLength(), dens = L / 21;
     [[0xffffff, 700, 14, 0.055], [0xff5fa2, 1000, 5, 0.055], [0xffa6c9, 900, 5, 0.055]].forEach(function (F) { self.realFlowers(clumps, Y + 0.36, Math.round(F[1] * dens * Q), F[0], F[2], F[3], r, true, 0.12); });
+    if (!clumps.length) return;   // GM 把整個花台的花叢都刪光：不種薰衣草（下面要從花叢清單挑位置，空清單會讓整張地圖建不起來，B-25）
     // 薰衣草花穗
     var lg = this.geo("realLav", function () { var lp = []; for (var k = 0; k <= 7; k++) { var ly = k / 7; lp.push(new THREE.Vector2(k === 7 ? 0 : 0.014 + 0.008 * (k % 2) * (1 - ly * 0.5), ly * 0.24)); } return new THREE.LatheGeometry(lp, 4); });
     var nl = Math.round(380 * dens * Q), lm = this.mats.realLav || (this.mats.realLav = new THREE.MeshStandardMaterial({ roughness: 0.8 })), li = new THREE.InstancedMesh(lg, lm, nl), st = new THREE.InstancedMesh(this.geo("realStem", function () { var g = new THREE.CylinderGeometry(0.0025, 0.0035, 1, 4); g.translate(0, 0.5, 0); return g; }), M.stem, nl);
