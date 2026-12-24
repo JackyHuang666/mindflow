@@ -267,8 +267,57 @@
 
   /**
    * 把來源動作換算到 rig（ClayCharacterFactory 或 GLBCharacterLoader 產生的角色）。
-   * opts = { name: "walk", fps: 30, armBones: [...]（持物時要拿掉的骨頭，預設＝雙肩以下全部） }
+   * opts = { name: "walk", fps: 30, cast: true 或 { lean, nod, turn, clear, smooth }（施法修飾，見 castPose）, armBones: [...]（持物時要拿掉的骨頭，預設＝雙肩以下全部） }
    */
+  /** 超過 a 之後慢慢收斂到 m（不會突然卡住），保留正負號 */
+  function softLimit(x, a, m) { var s = x < 0 ? -1 : 1, v = Math.abs(x); return v <= a ? x : s * (a + (m - a) * (1 - Math.exp(-(v - a) / (m - a)))); }
+  /**
+   * 施法修飾（opts.cast）：Mixamo 的施法動作是給頭小手長的角色做的，直接套到 Q 版導師會彎腰碰地、頭前後甩、法杖穿過臉。
+   *   1. 上身：傾斜最多 lean 度，超過的慢慢收斂
+   *   2. 頭：穩穩看著施法的方向（最多比上身多轉 turn 度）；仰俯、歪頭都限制在小範圍
+   *   3. 手：拿法杖的手留在自己那一側、和頭與身體保持距離；另一手不擋臉
+   */
+  function castPose(THREE, ctx) {
+    var troot = ctx.troot, T = ctx.tByName, rest = ctx.rest, o = ctx.opts, D = Math.PI / 180, V = THREE.Vector3, Q = THREE.Quaternion;
+    var chest = T.spine2 || T.spine1 || T.spine, X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1);
+    function delta(b) { return charQ(THREE, troot, b, new Q()).multiply(rest(b).clone().invert()); }     // 相對站姿轉了多少（角色座標）
+    function yawOf(q) { var f = Z.clone().applyQuaternion(q), u = Y.clone().applyQuaternion(q); if (f.y > 0.7) f.copy(u).negate(); else if (f.y < -0.7) f.copy(u); return Math.atan2(f.x, f.z); }   // 彎得很低時改用頭頂方向判斷面向
+    var hd = delta(T.head), chain = [T.spine, T.spine1, T.spine2].filter(Boolean);
+    // 1. 上身
+    var up = Y.clone().applyQuaternion(delta(chest)), t = Math.acos(Math.max(-1, Math.min(1, up.y))), k = t - softLimit(t, (o.lean || 20) * 0.45 * D, (o.lean || 20) * D), ax = up.clone().cross(Y);
+    if (k > 1e-3 && ax.lengthSq() > 1e-8) { ax.normalize(); chain.forEach(function (b) { setCharQ(THREE, troot, b, new Q().setFromAxisAngle(ax, k / chain.length).multiply(charQ(THREE, troot, b, new Q()))); }); }
+    var cd = delta(chest), cy = yawOf(cd);
+    // 2. 頭
+    var f = Z.clone().applyQuaternion(hd), dy = -Math.atan2(Math.sin(cy), Math.cos(cy)), side = X.clone().applyQuaternion(hd);
+    dy *= 1 - smooth01((Math.abs(dy) - 1.5) / 1.0);                 // 眼睛看著施法的方向（正前方）；整個人轉身時跟著身體
+    var goal = new Q().setFromAxisAngle(Y, cy + softLimit(dy, 18 * D, (o.turn || 38) * D)).multiply(new Q().setFromAxisAngle(X, -softLimit(Math.asin(Math.max(-1, Math.min(1, f.y))) * 0.5, 5 * D, (o.nod || 11) * D))).multiply(new Q().setFromAxisAngle(Z, softLimit(Math.asin(Math.max(-1, Math.min(1, side.y))) * 0.4, 2 * D, 5 * D)));
+    if (T.neck) setCharQ(THREE, troot, T.neck, cd.clone().slerp(goal, 0.5).multiply(rest(T.neck)));
+    setCharQ(THREE, troot, T.head, goal.clone().multiply(rest(T.head)));
+    // 3. 手：在上身面向的座標裡，把手腕留在自己那一側
+    var hs = ctx.shape, cyq = new Q().setFromAxisAngle(Y, cy), cyi = cyq.clone().invert(), hc = hs ? troot.worldToLocal(T.head.localToWorld(hs.c.clone())) : charP(THREE, troot, T.head), pv = charP(THREE, troot, chest);
+    var hr = hs ? charP(THREE, troot, T.head).distanceTo(troot.worldToLocal(T.head.localToWorld(T.head.worldToLocal(troot.localToWorld(charP(THREE, troot, T.head))).add(hs.side.clone().multiplyScalar(Math.abs(hs.a.dot(new V(Math.abs(hs.side.x), Math.abs(hs.side.y), Math.abs(hs.side.z))))))))) : 0.2;
+    ["left", "right"].forEach(function (sd) {
+      var A = T[sd + "arm"], F = T[sd + "forearm"], H = T[sd + "hand"]; if (!A || !F || !H) return;
+      var sg = sd === "left" ? 1 : -1, staff = ctx.staffSide === sd, w0 = charP(THREE, troot, H), p = w0.clone().sub(pv).applyQuaternion(cyi), cx = hc.clone().sub(pv).applyQuaternion(cyi);
+      var hi = smooth01((p.y + 0.10) / 0.22);                          // 手越高越要避開頭（法杖直立，整根都會經過頭旁邊）
+      var min = staff ? cx.x * sg + hr * (o.clear || 1.2) : hr * 0.25 + hr * 0.55 * hi, x = p.x * sg, e = 0.05;
+      var nx = min + e * Math.log(1 + Math.exp((x - min) / e));        // 平滑的下限：不會突然跳開
+      p.x = nx * sg; if (staff) p.z = Math.max(p.z, -0.04 + 0.04 * Math.exp(Math.min(0, p.z + 0.04) / 0.08));          // 法杖手不要繞到背後
+      armIK(THREE, troot, A, F, H, p.applyQuaternion(cyq).add(pv), 1, new V(sg * 0.8, -0.7, -0.25).applyQuaternion(cyq).normalize(), 0.97);
+    });
+  }
+  /** 時間上的平滑（上半身）：去掉甩動與抖動，頭尾姿勢不變 */
+  function smoothTracks(vals, idx, frames, R) {
+    idx.forEach(function (i) {
+      var v = vals[i], src = v.slice(), f, k, c, w, sw, d; 
+      for (f = 0; f < frames; f++) {
+        var o = [0, 0, 0, 0], rr = Math.min(R, f, frames - 1 - f); sw = 0;
+        for (k = -rr; k <= rr; k++) { w = Math.exp(-2 * k * k / (R * R)); d = 0; for (c = 0; c < 4; c++) d += src[(f + k) * 4 + c] * src[f * 4 + c]; if (d < 0) w = -w; for (c = 0; c < 4; c++) o[c] += src[(f + k) * 4 + c] * w; }
+        d = Math.hypot(o[0], o[1], o[2], o[3]) || 1; for (c = 0; c < 4; c++) v[f * 4 + c] = o[c] / d;
+      }
+    });
+  }
+
   /** 取樣角色網格的頂點（不含腿、腳；腳本來就該踩地），快取在 mesh 上 */
   function groundSamples(THREE, troot) {
     var list = []; troot.traverse(function (o) { if (o.isSkinnedMesh) list.push(o); });
@@ -327,7 +376,13 @@
     return maxLift;
   }
 
+  /** 換算時先關掉「拿道具的固定手勢」（待機時會每幀蓋掉手臂），換算完再恢復 */
   function bake(rig, src, opts) {
+    var pr = rig.props, h0 = pr && pr.hold;
+    if (pr) pr.hold = false;
+    try { return bake0(rig, src, opts); } finally { if (pr) pr.hold = h0; }
+  }
+  function bake0(rig, src, opts) {
     opts = opts || {};
     var THREE = rig.THREE, name = opts.name || src.clip.name, FPS = opts.fps || 30;
     var troot = rig.root;
@@ -360,9 +415,10 @@
     });
 
     var headFix = opts.headFix ? (opts.headFix === true ? {} : opts.headFix) : null;
-    var shape = headFix ? headShapeOf(THREE, rig, troot, tHips && tByName.head) : null;
+    var cast = opts.cast ? (opts.cast === true ? {} : opts.cast) : null;
+    var shape = headFix || cast ? headShapeOf(THREE, rig, troot, tHips && tByName.head) : null;
     var restPos = tb.map(function (b) { return b.position.clone(); }), posTrack = tb.map(function () { return null; });
-    if (shape && headFix.stretch > 1) ["leftforearm", "lefthand", "rightforearm", "righthand"].forEach(function (n) {   // 伸長手臂用的位置軌道
+    if (shape && headFix && headFix.stretch > 1) ["leftforearm", "lefthand", "rightforearm", "righthand"].forEach(function (n) {   // 伸長手臂用的位置軌道
       var b = tByName[n]; if (b) posTrack[tb.indexOf(b)] = new Float32Array(Math.max(2, Math.round(src.clip.duration * (opts.fps || 30)) + 1) * 3);
     });
 
@@ -400,6 +456,9 @@
     var limitIdx = [], lq0 = new THREE.Quaternion(), lq1 = new THREE.Quaternion();                                              // opts.limit = { head: 25, neck: 20 }（度，相對站姿）
     Object.keys(opts.limit || {}).forEach(function (n) { var b = tByName[n.toLowerCase()], i = b ? tb.indexOf(b) : -1; if (i >= 0 && map[i]) limitIdx.push([i, opts.limit[n] * Math.PI / 180]); });
 
+    var staffSide = "left", sp0 = rig.props && rig.props.staff; for (; sp0 && sp0 !== troot; sp0 = sp0.parent) if (/hand/i.test(sp0.name) && /right/i.test(sp0.name)) { staffSide = "right"; break; }
+    var restOf = function (b) { return tRestW[tIdx[b.uuid]]; };
+
     /* ---- 逐幀取樣 ---- */
     var mixer = new THREE.AnimationMixer(model);
     var act = mixer.clipAction(src.clip);
@@ -424,13 +483,19 @@
         var L0 = limitIdx[li]; lq1.fromArray(vals[L0[0]], f * 4); var ang = lq1.angleTo(tRestL[L0[0]]);
         if (ang > L0[1]) { lq0.copy(tRestL[L0[0]]).slerp(lq1, L0[1] / ang); lq0.toArray(vals[L0[0]], f * 4); }
       }
-      if (shape) {                                                   // 頭部接觸修正（Q 版大頭）
+      if (shape && headFix) {                                        // 頭部接觸修正（Q 版大頭）
         for (var i2 = 0; i2 < tb.length; i2++) { if (vals[i2]) tb[i2].quaternion.fromArray(vals[i2], f * 4); if (posTrack[i2]) tb[i2].position.copy(restPos[i2]); }
         troot.updateMatrixWorld(true);
         var hd = opts.debug ? {} : null;
         fixHeadContact(THREE, { troot: troot, sroot: sroot, tByName: tByName, sByName: sByName, shape: shape, scale: scale, opts: headFix, dbg: hd });
         if (hd) (dbgFrames = dbgFrames || []).push([+t.toFixed(2), hd]);
         for (var i3 = 0; i3 < tb.length; i3++) { if (vals[i3]) tb[i3].quaternion.toArray(vals[i3], f * 4); if (posTrack[i3]) tb[i3].position.toArray(posTrack[i3], f * 3); }
+      }
+      if (cast && tByName.head) {                                    // 施法修飾：上身、頭、手
+        for (var i4 = 0; i4 < tb.length; i4++) if (vals[i4]) tb[i4].quaternion.fromArray(vals[i4], f * 4);
+        troot.updateMatrixWorld(true);
+        castPose(THREE, { troot: troot, tByName: tByName, shape: shape, opts: cast, staffSide: staffSide, rest: restOf });
+        for (var i5 = 0; i5 < tb.length; i5++) if (vals[i5]) tb[i5].quaternion.toArray(vals[i5], f * 4);
       }
       d.copy(charP(THREE, sroot, sByName.hips)).sub(sHipsRest).multiplyScalar(scale); if (MIR) d.x = -d.x;
       hc[f * 3] = d.x; hc[f * 3 + 1] = d.y; hc[f * 3 + 2] = d.z;   // 角色座標的臀部位移（先存，最後再去掉整體位移）
@@ -447,6 +512,7 @@
       }
     }
     mixer.stopAllAction(); mixer.uncacheRoot(model);
+    if (cast) smoothTracks(vals, tb.map(function (b, i) { return vals[i] && /^(spine|neck|head|(left|right)(shoulder|arm|forearm|hand)$)/.test(norm(b.name)) ? i : -1; }).filter(function (i) { return i >= 0; }), frames, cast.smooth || 3);
 
     // 整體位移（沒勾 In Place 的動作會往前跑、往上爬…）：預設把水平位移拉回原地，角色的實際移動交給程式
     var L = (frames - 1) * 3, move = { x: hc[L] - hc[0], y: hc[L + 1] - hc[1], z: hc[L + 2] - hc[2] };

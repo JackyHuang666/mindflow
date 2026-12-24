@@ -195,6 +195,14 @@
     return { state: st, palm: n, palmL: n.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()).invert()), dir: d, across: across };
   }
 
+  /** 手勢的平滑切換：施法開始、結束時，手臂在「動作」和「拿道具的固定姿勢」之間過渡，不會瞬間跳過去。
+   *  begin 要最後掛（最先執行：還原成動作原本的旋轉），end 要最先掛（最後執行：依比例混合） */
+  function blendHooks(THREE, bones, weight) {
+    var st = bones.map(function () { return { src: new THREE.Quaternion(), out: new THREE.Quaternion(), on: false }; });
+    bones.forEach(function (b, i) { hook(b, function () { var q = st[i], k = weight(); if (k > 0 && k < 1) { var full = b.quaternion.clone(); b.quaternion.copy(q.src).slerp(full, k); } q.out.copy(b.quaternion); q.on = k > 0; }); });
+    return function begin() { bones.forEach(function (b, i) { hook(b, function () { var q = st[i]; if (q.on && b.quaternion.equals(q.out)) b.quaternion.copy(q.src); else q.src.copy(b.quaternion); }); }); };   // 動作沒有重寫這根骨頭時（姿勢不變），用上次記下的
+  }
+
   /** 骨頭指向角色座標的某方向（只轉最小角度，保留原本的扭轉）；active() 為真才作用 */
   function aimHook(THREE, rig, bone, child, dirRoot, active, swing) {
     var c = child.position.clone().normalize(), pq = new THREE.Quaternion(), cq = new THREE.Quaternion(), rq = new THREE.Quaternion(), v = new THREE.Vector3(), t = new THREE.Vector3(), dq = new THREE.Quaternion();
@@ -353,7 +361,16 @@
     var hasS = list.indexOf("staff") >= 0 && B[SS + "Hand"], hasB = list.indexOf("book") >= 0 && B[BS + "Hand"];
     var fS = hasS ? makeFist(THREE, rig, SS, 0.85, true) : null;          // 握拳要在站姿下算彎曲軸；握杖的手拇指扣住
     var fB = hasB ? makeFist(THREE, rig, BS, 0.75) : null;             // 抱書的手：手指彎起來包住書的下緣
-    var holding = function () { return props.hold && (!props.holdFn || props.holdFn()); };
+    var hw = 0, hwT = 0, EASE = 0.24;                                 // 固定姿勢的比例 0～1，0.24 秒過渡
+    var weight = function () {
+      if (!props.hold) return (hw = 0);                              // 換算動作時：立刻完全放開
+      var t = w.performance.now() / 1000, d = Math.min(0.05, t - hwT); 
+      if (d > 0.001) { hwT = t; hw = Math.max(0, Math.min(1, hw + (!props.holdFn || props.holdFn() ? d : -d) / EASE)); }
+      return hw * hw * (3 - 2 * hw);
+    };
+    var holding = function () { return weight() > 0; }, held = function () { return weight() >= 1; };
+    var armB = []; if (hasS) armB.push(B[SS + "Arm"], B[SS + "ForeArm"], B[SS + "Hand"]); if (hasB) armB.push(B[BS + "Arm"], B[BS + "ForeArm"]);
+    var blendBegin = blendHooks(THREE, armB.filter(Boolean), weight);
     var U = V(0, 1, 0);
     var swS = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.7, fmax: 0.15, measure: B[SS + "Arm"], lean: new THREE.Quaternion(), eu: new THREE.Euler(), ss: ss }, swB = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.6, fmax: 0.5, out: bs * 0.32, measure: B[BS + "Arm"] };
     if (hasS && B[SS + "Arm"]) {
@@ -372,20 +389,21 @@
       aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.3, -0.95, 0.06), holding, swB);
       aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(-bs * 0.08, -0.4, 0.91), holding, swB);
     }
+    blendBegin();
     root.updateMatrixWorld(true);
     if (hasS) {
       var FS = fingerBones(root, SS);
       var st = makeStaff(THREE, opts.style);
       mount(THREE, B[SS + "Hand"], st, wp(B[SS + "Hand"]), rq.clone(), rs.x);
       stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.85, swS.lean);
-      onFirstHold(st, holding, function () { placeStaff(THREE, st, root, B[SS + "Hand"], FS, fS, ss); });
+      onFirstHold(st, held, function () { placeStaff(THREE, st, root, B[SS + "Hand"], FS, fS, ss); });
       props.staff = st; props.fistStaff = fS && fS.state;
     }
     if (hasB) {
       var FB = fingerBones(root, BS);
       var bk = makeBook(THREE, opts.base, opts.style);
       mount(THREE, B[BS + "Hand"], bk, wp(B[BS + "Hand"]), rq.clone(), rs.x);
-      onFirstHold(bk, holding, function () { placeBook(THREE, bk, rig, B[BS + "Hand"], FB, fB, bs); });
+      onFirstHold(bk, held, function () { placeBook(THREE, bk, rig, B[BS + "Hand"], FB, fB, bs); });
       props.book = bk; props.fistBook = fB && fB.state;
     }
     props.glow = function (k) { if (props.staff) props.staff.userData.crystal.emissiveIntensity = 0.55 * (k == null ? 1 : k); };

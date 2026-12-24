@@ -24,7 +24,7 @@
         if (!src[e.id]) src[e.id] = NS.MixamoClip.load(THREE, BASE + e.file);
         return src[e.id].then(function (s) {
           rig.__mfAnims = rig.__mfAnims || {};
-          if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror });
+          if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror, cast: e.cast });
           var nm = "mx_" + e.id; player.lib.clips[nm] = rig.__mfAnims[e.id].clip; return { name: nm, duration: rig.__mfAnims[e.id].clip.duration };
         });
       },
@@ -69,7 +69,7 @@
       if (!src[e.id]) src[e.id] = NS.MixamoClip.load(THREE, BASE + e.file);
       return src[e.id].then(function (s) {
         rig.__mfAnims = rig.__mfAnims || {};
-        if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror });
+        if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror, cast: e.cast });
         var nm = "mx_" + e.id; player.lib.clips[nm] = rig.__mfAnims[e.id].clip;
         if (player.rig !== rig || (player.sm.state === "JUMP" || player.sm.state === "CLIMB")) return 0;
         if (player.sm.state !== "IDLE" && player.anim.playUpper) player.anim.playUpper(nm, { fade: 0.2, once: true });   // 移動中：上半身施法，下半身繼續走／跑
@@ -91,7 +91,7 @@
       if (m.cloak && NS.Cloak) NS.Cloak.attach(THREE, rig, BASE + m.cloak, function () { var n = rig === player.rig && player.anim && player.anim.cur || ""; return /^run/.test(n) ? 1 : /^walk/.test(n) ? 0.35 : 0; }, { color: m.cloakColor }).catch(function (e) { console.error(e); });   // 斗篷飄動
       if (m.props && NS.Props) {
         var pr = NS.Props.attach(THREE, rig, m.props, { base: BASE + "models/", style: m.style });
-        pr.holdFn = function () { return rig === player.rig && /^(idle|walk|run|turn|jump)/.test(player.anim && player.anim.cur || "") && !(player.interaction && player.interaction.held); };
+        pr.holdFn = function () { return rig === player.rig && /^(idle|walk|run|turn|jump)/.test(player.anim && player.anim.cur || "") && !player.anim.upperOn && !(player.interaction && player.interaction.held); };
       }
     }
     /* ---- 基本移動一律用 Mixamo（待機、走路、跑步、撿起、放下、歡呼）；跳躍、轉身沿用原本的動作 ---- */
@@ -118,7 +118,7 @@
           if (player.rig !== rig) return;
           try {
             rig.__mfAnims = rig.__mfAnims || {};
-            if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, mirror: e.mirror,
+            if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, mirror: e.mirror, cast: e.cast,
               limit: rig.__locoLimit && (e.slot === "walk" || e.slot === "run") ? Object.assign({}, e.limit || {}, rig.__locoLimit) : e.limit });   // 長斗篷造型：限制膝蓋彎曲，腳跟不穿過披風
             var r = rig.__mfAnims[e.id];
             swapClip(e.slot, r.clip, r.clipNoArms, e.loop && e.inPlace ? r.stride : 0);

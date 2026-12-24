@@ -159,7 +159,7 @@
       if (c.glb.cloak && NS.Cloak) NS.Cloak.attach(THREE, rig, c.glb.cloak, function () { var n = rig === player.rig && player.anim && player.anim.cur || ""; return /^run/.test(n) ? 1 : /^walk/.test(n) ? 0.35 : 0; }, { color: c.glb.cloakColor }).catch(function (e) { console.error(e); });   // 斗篷飄動
       if (c.glb.props && NS.Props) {                                                                                   // 手持道具＋拿道具的手勢
         var pr = NS.Props.attach(THREE, rig, c.glb.props, { base: "models/", style: c.glb.style });
-        pr.holdFn = function () { return rig === player.rig && /^(idle|walk|run|turn|jump)/.test(player.anim && player.anim.cur || "") && !(player.interaction && player.interaction.held); };
+        pr.holdFn = function () { return rig === player.rig && /^(idle|walk|run|turn|jump)/.test(player.anim && player.anim.cur || "") && !player.anim.upperOn && !(player.interaction && player.interaction.held); };
       }
       if (CHARS[charIdx] === c) player.setCharacter({ rig: rig });
       toast(c.label + " 已載入"); if (done) done();
@@ -179,7 +179,7 @@
   function locoLimit(rig, e) { return rig.__locoLimit && (e.slot === "walk" || e.slot === "run") ? Object.assign({}, e.limit || {}, rig.__locoLimit) : e.limit; }
   function baked(e, src) {
     var rig = player.rig; rig.__mfAnims = rig.__mfAnims || {};
-    if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, src, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: locoLimit(rig, e), mirror: e.mirror });
+    if (!rig.__mfAnims[e.id]) rig.__mfAnims[e.id] = NS.MixamoClip.bake(rig, src, { name: "mx_" + e.id, speed: e.speed, headFix: e.headFix, limit: locoLimit(rig, e), mirror: e.mirror, cast: e.cast });
     return rig.__mfAnims[e.id];
   }
   /** 把基本動作 name 換成 Mixamo 版本（clip 為 null＝換回程式動作） */
