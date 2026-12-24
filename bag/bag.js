@@ -33,7 +33,7 @@
   function label(id, n) { var it = ITEMS[id]; return it ? it.ico + " " + it.name + (n > 1 ? " ×" + n : "") : id; }
   function xpLeft(p) { var u = +bag(p).xpUntil || 0, left = u - Date.now(); return left > 0 ? Math.ceil(left / 60000) : 0; }
   function xpMult(p) { return xpLeft(p) > 0 ? XP_MULT : 1; }
-  function changed() { if (H.save) H.save(); if (H.onChange) H.onChange(); if (pop || (el && !el.hidden)) render(); }
+  function changed() { if (H.save) H.save(); if (H.onChange) H.onChange(); if (el && !el.hidden) render(); }
 
   /** 以 chance（0～1）的機率掉落一個道具，放進背包；回傳道具 id 或 null。src＝紀錄文字 */
   function drop(p, chance, src) {
@@ -78,69 +78,70 @@
     if (el) return el;
     el = d.createElement("section"); el.id = "bag"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "背包");
     el.innerHTML = '<div class="sh-top"><h2>🎒 背包</h2><div class="bg-sum" id="bg-sum"></div><button class="sh-x" id="bg-close" aria-label="關閉背包">×</button></div>' +
-      '<div class="sh-body"><div class="bg-wrap"><div class="bg-tabs" role="tablist" id="bg-tabs"></div><div id="bg-main"></div></div></div><div class="bg-pop" id="bg-pop" hidden></div>';
+      '<div class="sh-body"><div class="bg-wrap"><div class="bg-tabs" role="tablist" id="bg-tabs"></div><div class="bg-inv"><div class="bg-left"><div class="bg-cap" id="bg-cap"></div><div id="bg-main"></div></div><aside class="bg-detail" id="bg-detail" aria-live="polite"></aside></div></div></div>';
     d.body.appendChild(el);
     el.addEventListener("click", onClick);
     return el;
   }
+  // 2026-12-24 改成遊戲常見的欄位格：固定方格（空格也顯示）、右下角數量、邊框顏色＝稀有度，點格子在右側（手機在下方）看詳細
+  var SLOTS = 30, COLS = 6;
   function TABS(p) {
     var n = function (k) { return ORDER.filter(function (id) { return ITEMS[id].kind === k; }).reduce(function (s, id) { return s + count(p, id); }, 0); };
     var fn = (H.foods ? H.foods(p) : []).reduce(function (s, f) { return s + f.n; }, 0);
     return [["use", "道具", n("use")], ["loot", "戰利品", n("loot")], ["food", "寵物食物", fn], ["wear", "造型服裝", null]];
   }
-  function cell(o) {
-    return '<button type="button" class="bg-cell r' + (o.rar || 1) + (o.on ? " on" : "") + (o.dim ? " dim" : "") + '" ' + o.attr + '><span class="bg-ico">' + o.ico + "</span><b>" + esc(o.name) + "</b>" +
-      (o.n != null ? '<em class="bg-n">×' + o.n + "</em>" : "") + (o.tag ? '<small class="bg-tag">' + esc(o.tag) + "</small>" : "") + "</button>";
+  /** 目前分頁的物品：[{ key, ico(html), name, n, rar, tag, desc, acts }] */
+  function entries(p) {
+    if (tab === "use" || tab === "loot") return ORDER.filter(function (id) { return ITEMS[id].kind === tab && count(p, id) > 0; }).map(function (id) {
+      var it = ITEMS[id]; return { key: id, ico: it.ico, name: it.name, n: count(p, id), rar: it.rar, tag: RAR[it.rar], desc: it.desc, item: it }; });
+    if (tab === "food") return (H.foods ? H.foods(p) : []).filter(function (f) { return f.n > 0; }).map(function (f) {
+      return { key: f.id, ico: f.ico, name: f.name, n: f.n, rar: 1, tag: (f.sp || "") + "的食物", desc: "給" + (f.sp || "") + "吃的食物。到「寵物」那裡點食物就能餵牠，增加親密度。", food: true }; });
+    var WS = w.MFWardrobe && MFWardrobe.shop; if (!WS) return [];
+    var g = WS.gender(p), cur = WS.current(p);
+    return WS.list().filter(function (o) { return WS.owns(p, o.id); }).map(function (o) {
+      return { key: o.id, ico: WS.thumb(o.id, g, 64, o.zh), big: WS.thumb(o.id, g, 120, o.zh), name: o.zh, rar: 2, tag: o.id === cur ? "穿著中" : (g === "f" ? "女生版" : "男生版"), desc: o.id === cur ? "目前穿著的造型。" : "點「換上」就能穿上這套造型。", wear: true, on: o.id === cur }; });
   }
   function render() {
-    if (!el) return; var p = H.getP(), b = bag(p), h = "";
+    if (!el) return; var p = H.getP(), es = entries(p), sel = null;
     d.getElementById("bg-tabs").innerHTML = TABS(p).map(function (t) { return '<button role="tab" data-bgt="' + t[0] + '" aria-selected="' + (tab === t[0]) + '"' + (tab === t[0] ? ' class="on"' : "") + ">" + t[1] + (t[2] ? "<i>" + t[2] + "</i>" : "") + "</button>"; }).join("");
     var left = xpLeft(p);
     d.getElementById("bg-sum").innerHTML = (left ? '<span class="bg-buff">🎫 經驗 ×' + XP_MULT + "・剩 " + left + " 分</span>" : "") + '<span>🪙 ' + (+p.coins || 0).toLocaleString() + "</span>";
-    if (tab === "use" || tab === "loot") {
-      var ids = ORDER.filter(function (id) { return ITEMS[id].kind === tab && count(p, id) > 0; });
-      h = ids.length ? '<div class="bg-grid">' + ids.map(function (id) { var it = ITEMS[id]; return cell({ ico: it.ico, name: it.name, n: count(p, id), rar: it.rar, attr: 'data-bgi="' + id + '"', tag: RAR[it.rar] }); }).join("") + "</div>" :
-        '<div class="bg-empty">' + (tab === "use" ? "還沒有道具。" : "還沒有戰利品。") + "<br>玩遊戲挑戰過關、完成任務、在 3D 學院撿寶物，都有機會拿到。</div>";
-      h += '<p class="bg-note">' + (tab === "use" ? "點道具可以查看說明並使用。回復藥水要在練習場使用；在 3D 學院、練習場右上角也能打開背包。" : "戰利品可以收藏，也可以賣成智慧幣。") + "</p>";
-    } else if (tab === "food") {
-      var fs = (H.foods ? H.foods(p) : []).filter(function (f) { return f.n > 0; });
-      h = fs.length ? '<div class="bg-grid">' + fs.map(function (f) { return cell({ ico: f.ico, name: f.name, n: f.n, attr: 'data-bgf="' + f.id + '"', tag: f.sp || "" }); }).join("") + "</div>" : '<div class="bg-empty">背包裡沒有寵物食物。<br>每日簽到、商店都能拿到。</div>';
-      h += '<div class="bg-row"><button class="bg-btn gold" data-bga="pet">🐾 去餵寵物</button>' + (H.gotoShop ? '<button class="bg-btn" data-bga="shopfood">🛒 買食物</button>' : "") + "</div>";
-    } else {
-      var WS = w.MFWardrobe && MFWardrobe.shop;
-      if (!WS) h = '<div class="bg-empty">造型服裝載入中…</div>';
-      else {
-        var g = WS.gender(p), cur = WS.current(p), own = WS.list().filter(function (o) { return WS.owns(p, o.id); });
-        h = '<div class="bg-grid wear">' + own.map(function (o) { return '<button type="button" class="bg-cell wear' + (o.id === cur ? " on" : "") + '" data-bgw="' + esc(o.id) + '">' + WS.thumb(o.id, g, 84, o.zh) + '<b>' + esc(o.zh) + "</b>" + (o.id === cur ? '<small class="bg-tag">穿著中</small>' : '<small class="bg-tag">點一下換上</small>') + "</button>"; }).join("") + "</div>" +
-          '<p class="bg-note">共擁有 ' + own.length + " 套（" + (g === "f" ? "女生" : "男生") + "版）。到角色檔案 →「我的穿搭」可以 360° 轉動、切換男女生。</p>" +
-          '<div class="bg-row">' + (H.gotoShop ? '<button class="bg-btn" data-bga="shopwear">🛒 買更多造型</button>' : "") + "</div>";
-      }
+    es.forEach(function (x) { if (x.key === pop) sel = x; }); if (!sel) pop = null;
+    var nSlot = Math.max(SLOTS, Math.ceil(es.length / COLS) * COLS), h = '<div class="bg-slots">';
+    for (var i = 0; i < nSlot; i++) {
+      var x = es[i];
+      h += x ? '<button type="button" class="bg-slot r' + x.rar + (x.key === pop ? " sel" : "") + (x.on ? " on" : "") + '" data-bgs="' + esc(x.key) + '" aria-label="' + esc(x.name) + (x.n != null ? " ×" + x.n : "") + '"><span class="bg-si">' + x.ico + "</span>" +
+        (x.n != null && x.n > 1 ? '<em class="bg-sn">' + x.n + "</em>" : "") + (x.on ? '<i class="bg-son" aria-hidden="true">✓</i>' : "") + "</button>" : '<span class="bg-slot empty" aria-hidden="true"></span>';
     }
-    d.getElementById("bg-main").innerHTML = h;
-    renderPop(p);
-  }
-  function renderPop(p) {
-    var pe = d.getElementById("bg-pop"); if (!pe) return;
-    if (!pop || !ITEMS[pop] || !count(p, pop)) { pop = null; pe.hidden = true; return; }
-    var it = ITEMS[pop], n = count(p, pop);
-    pe.hidden = false;
-    pe.innerHTML = '<div class="bg-card r' + it.rar + '"><button class="sh-x bg-px" data-bga="popx" aria-label="關閉">×</button><div class="bg-big">' + it.ico + "</div><h3>" + esc(it.name) + "</h3>" +
-      '<p class="bg-meta">' + RAR[it.rar] + "・擁有 " + n + (it.sell ? "・賣出 " + it.sell + " 🪙／個" : "") + "</p><p>" + esc(it.desc) + "</p>" +
-      '<div class="bg-row">' + (it.kind === "use" ? '<button class="bg-btn gold" data-bga="use">使用</button>' : "") +
-      (it.sell ? '<button class="bg-btn" data-bga="sell1">賣 1 個（+' + it.sell + "）</button>" + (n > 1 ? '<button class="bg-btn" data-bga="sellall">全部賣出（+' + it.sell * n + "）</button>" : "") : "") + "</div></div>";
+    d.getElementById("bg-main").innerHTML = h + "</div>";
+    d.getElementById("bg-cap").innerHTML = "<span>欄位 " + es.length + " / " + nSlot + "</span><small>" + { use: "可使用的道具", loot: "戰利品可收藏或賣出", food: "寵物食物", wear: "已擁有的造型" }[tab] + "</small>";
+    var dt = d.getElementById("bg-detail");
+    if (!sel) {
+      dt.className = "bg-detail none";
+      dt.innerHTML = es.length ? "<p>點左邊的格子，查看物品說明與使用方式。</p>" :
+        "<p>" + { use: "還沒有道具。", loot: "還沒有戰利品。", food: "背包裡沒有寵物食物。每日簽到、商店都能拿到。", wear: "還沒有造型。" }[tab] + (tab === "use" || tab === "loot" ? "<br>玩遊戲挑戰過關、完成任務、在 3D 學院撿寶物，都有機會拿到。" : "") + "</p>" +
+        (tab === "food" && H.gotoShop ? '<div class="bg-row"><button class="bg-btn" data-bga="shopfood">🛒 買食物</button></div>' : tab === "wear" && H.gotoShop ? '<div class="bg-row"><button class="bg-btn" data-bga="shopwear">🛒 買更多造型</button></div>' : "");
+      return;
+    }
+    var it = sel.item, acts = "";
+    if (it) acts = (it.kind === "use" ? '<button class="bg-btn gold" data-bga="use">使用</button>' : "") +
+      (it.sell ? '<button class="bg-btn" data-bga="sell1">賣 1 個（+' + it.sell + "）</button>" + (sel.n > 1 ? '<button class="bg-btn" data-bga="sellall">全部賣出（+' + it.sell * sel.n + "）</button>" : "") : "");
+    else if (sel.food) acts = '<button class="bg-btn gold" data-bga="pet">🐾 去餵寵物</button>' + (H.gotoShop ? '<button class="bg-btn" data-bga="shopfood">🛒 買食物</button>' : "");
+    else if (sel.wear) acts = (sel.on ? '<button class="bg-btn" disabled>穿著中</button>' : '<button class="bg-btn gold" data-bga="wear">換上</button>') + (H.gotoShop ? '<button class="bg-btn" data-bga="shopwear">🛒 買更多造型</button>' : "");
+    dt.className = "bg-detail r" + sel.rar;
+    dt.innerHTML = '<div class="bg-dico">' + (sel.big || sel.ico) + "</div><h3>" + esc(sel.name) + '</h3><p class="bg-meta">' + esc(sel.tag || "") + (sel.n != null ? "・擁有 " + sel.n : "") + (it && it.sell ? "・賣出 " + it.sell + " 🪙／個" : "") + "</p>" +
+      "<p>" + esc(sel.desc || "") + '</p><div class="bg-row">' + acts + "</div>";
   }
   function onClick(e) {
     var t = e.target.closest("button"), p = H.getP(), r;
-    if (!t) { if (e.target.id === "bg-pop") { pop = null; render(); } return; }
+    if (!t) return;
     if (t.id === "bg-close") return close();
     if (t.dataset.bgt) { tab = t.dataset.bgt; pop = null; render(); return; }
-    if (t.dataset.bgi) { pop = t.dataset.bgi; render(); return; }
-    if (t.dataset.bgf) { if (H.toast) H.toast("到「寵物」那裡點食物就能餵牠。"); return; }
-    if (t.dataset.bgw) { var WS = w.MFWardrobe && MFWardrobe.shop; if (WS && WS.wear(p, t.dataset.bgw)) { if (H.toast) H.toast("已換上新造型 👕"); if (H.onChange) H.onChange(); render(); } return; }
+    if (t.dataset.bgs) { pop = pop === t.dataset.bgs ? null : t.dataset.bgs; render(); return; }
     var a = t.dataset.bga;
-    if (a === "popx") { pop = null; render(); return; }
     if (a === "pet") { close(); if (H.gotoPet) H.gotoPet(); return; }
     if (a === "shopfood" || a === "shopwear") { close(); if (H.gotoShop) H.gotoShop(a === "shopfood" ? "food" : "wear"); return; }
+    if (a === "wear") { var WS = w.MFWardrobe && MFWardrobe.shop; if (WS && WS.wear(p, pop)) { if (H.toast) H.toast("已換上新造型 👕"); if (H.onChange) H.onChange(); render(); } return; }
     if (a === "use") r = use(p, pop);
     else if (a === "sell1") r = sell(p, pop, 1);
     else if (a === "sellall") r = sell(p, pop, count(p, pop));

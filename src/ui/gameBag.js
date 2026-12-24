@@ -35,13 +35,16 @@
     if (!b) { pan.innerHTML = '<div class="mfb-box"><div class="mfb-hd"><b>🎒 背包</b><button class="mfb-x" data-bx aria-label="關閉">×</button></div><p class="mfb-empty">請從主畫面進入 3D 學院或練習場，才能使用背包。</p></div>'; return; }
     var items = b.list(), left = b.xpLeft ? b.xpLeft() : 0, it = null;
     items.forEach(function (x) { if (x.id === sel) it = x; }); if (!it) sel = null;
-    var cells = function (k) { var a = items.filter(function (x) { return x.kind === k; });
-      return a.length ? '<div class="mfb-grid">' + a.map(function (x) { return '<button type="button" class="mfb-cell r' + x.rar + (x.id === sel ? " on" : "") + '" data-bi="' + x.id + '"><span>' + x.ico + "</span><b>" + esc(x.name) + "</b><em>×" + x.n + "</em></button>"; }).join("") + "</div>" : '<p class="mfb-empty">' + (k === "use" ? "還沒有道具" : "還沒有戰利品") + "</p>"; };
-    var h = '<div class="mfb-box"><div class="mfb-hd"><b>🎒 背包</b>' + (left ? '<span class="mfb-buff">🎫 經驗 ×1.5・剩 ' + left + " 分</span>" : "") + '<button class="mfb-x" data-bx aria-label="關閉">×</button></div>' +
-      "<h4>道具</h4>" + cells("use") + "<h4>戰利品</h4>" + cells("loot");
-    if (it) h += '<div class="mfb-info"><b>' + it.ico + " " + esc(it.name) + "</b><p>" + esc(it.desc) + '</p><div class="mfb-row">' +
+    // 2026-12-24 欄位格：道具在前、戰利品在後，固定 20 格（滿了自動加一排），空格也顯示
+    var cols = w.matchMedia && w.matchMedia("(orientation: landscape) and (max-height: 430px)").matches ? 7 : 5;   // 手機橫放 7 欄×3 排，其他 5 欄×4 排
+    var nSlot = Math.max(cols === 7 ? 21 : 20, Math.ceil(items.length / cols) * cols), g = "";
+    for (var i = 0; i < nSlot; i++) { var x = items[i];
+      g += x ? '<button type="button" class="mfb-slot r' + x.rar + (x.id === sel ? " sel" : "") + '" data-bi="' + x.id + '" aria-label="' + esc(x.name) + " ×" + x.n + '"><span>' + x.ico + "</span>" + (x.n > 1 ? "<em>" + x.n + "</em>" : "") + "</button>" : '<i class="mfb-slot empty" aria-hidden="true"></i>'; }
+    var h = '<div class="mfb-box"><div class="mfb-hd"><b>🎒 背包</b><small class="mfb-cap">欄位 ' + items.length + " / " + nSlot + "</small>" + (left ? '<span class="mfb-buff">🎫 經驗 ×1.5・剩 ' + left + " 分</span>" : "") + '<button class="mfb-x" data-bx aria-label="關閉">×</button></div>' +
+      '<div class="mfb-slots">' + g + "</div>";
+    if (it) h += '<div class="mfb-info r' + it.rar + '"><b>' + it.ico + " " + esc(it.name) + '</b><small>' + (it.kind === "use" ? "道具" : "戰利品") + "・擁有 " + it.n + (it.sell ? "・賣 " + it.sell + " 🪙" : "") + "</small><p>" + esc(it.desc) + '</p><div class="mfb-row">' +
       (it.kind === "use" ? '<button class="mfb-act gold" data-ba="use">使用</button>' : "") + (it.sell ? '<button class="mfb-act" data-ba="sell">賣 1 個（+' + it.sell + " 🪙）</button>" : "") + "</div></div>";
-    else h += '<p class="mfb-tip">點道具查看說明。玩遊戲挑戰、完成任務' + (WORLD ? "、在這裡撿發光寶物" : "") + "都能拿到道具；寵物食物、造型服裝在主畫面的背包。</p>";
+    else h += '<p class="mfb-tip">點格子查看說明。玩遊戲挑戰、完成任務' + (WORLD ? "、在這裡撿發光寶物" : "") + "都能拿到道具；寵物食物、造型服裝在主畫面的背包。</p>";
     pan.innerHTML = h + "</div>";
   }
   function open() {
