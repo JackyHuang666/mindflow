@@ -31,26 +31,26 @@
 
     orb: {
       1: { mult: 1.0, size: 0.85, glow: 0.75, trail: 0.6, ribbon: 0, shards: 0, rings: 0, circle: 0, side: 0, hitWave: 0, shake: 0, after: 0, critAdd: 0,
-        name: "基礎凝聚", desc: "單顆元素球＋少量尾跡粒子" },
+        name: "岩核", desc: "帶熔岩裂紋的小岩球＋短拖尾，命中時地面小裂" },
       2: { mult: 1.3, size: 1.0, glow: 1.0, trail: 1.1, ribbon: 1, shards: 0, rings: 0, circle: 0, side: 0, hitWave: 0, shake: 0, after: 0, critAdd: 0,
-        name: "速度與拖尾強化", desc: "球體變大、核心更亮，加上明顯的絲帶拖尾", speed: 1.1 },
+        name: "流火拖尾", desc: "岩球變大、更快，能量拖尾更長更亮", speed: 1.1 },
       3: { mult: 1.7, size: 1.1, glow: 1.1, trail: 1.3, ribbon: 1, shards: 3, rings: 0, circle: 0, side: 0, hitWave: 1, shake: 0, after: 0, critAdd: 0,
-        name: "環繞碎岩", desc: "3 顆小岩塊繞著球旋轉，命中時擴散波紋", speed: 1.15 },
+        name: "環繞碎岩", desc: "碎岩繞著岩球旋轉，命中時地面放射裂開", speed: 1.15 },
       4: { mult: 2.2, size: 1.2, glow: 1.2, trail: 1.5, ribbon: 1, shards: 3, rings: 1, circle: 1, side: 2, hitWave: 1, shake: 0.05, after: 0, critAdd: 0.03, splash: 1.3,
-        name: "伴隨齊射", desc: "起手小法陣；主球＋兩側螺旋小光彈；爆炸範圍變大、輕微鏡頭震動", speed: 1.2 },
+        name: "伴隨岩彈", desc: "起手法陣；符文環＋兩側螺旋岩彈；命中竄出岩刺、輕微震動", speed: 1.2 },
       5: { mult: 3.0, size: 1.35, glow: 1.35, trail: 2.0, ribbon: 2, shards: 5, rings: 2, circle: 2, side: 2, hitWave: 2, shake: 0.09, after: 1, critAdd: 0.1, splash: 1.5,
-        name: "終極奧義", desc: "完整起手法陣、雙層旋轉光環、高密度粒子流；命中主爆發＋二次衝擊波＋殘留場域", speed: 1.25 }
+        name: "隕核", desc: "完整起手法陣、雙層符文環、三股拖尾；命中岩峰成群竄出＋第二波衝擊，地上留下法陣與裂縫", speed: 1.25 }
     },
 
     aoe: {
       1: { mult: 1.0, radius: 1.0, layers: 1, summon: 0, dim: 0, waves: 1, glowEdge: 0, domain: 0, shake: 0.04, hitStop: 0, critAdd: 0,
-        name: "單層法陣", desc: "地面單層光圈，短暫延遲後基礎爆發" },
+        name: "地裂", desc: "單圈法陣點亮，中心裂開噴出碎石" },
       2: { mult: 1.35, radius: 1.15, layers: 2, summon: 0, dim: 0, waves: 1, glowEdge: 0, domain: 0, shake: 0.06, hitStop: 0, critAdd: 0,
-        name: "雙層逆轉", desc: "半徑 +15%，內外雙層法陣逆向旋轉，爆發更高、粒子更多" },
+        name: "雙陣地裂", desc: "半徑 +15%，兩個方陣逆向旋轉，裂縫更長、碎石更多" },
       3: { mult: 1.8, radius: 1.15, layers: 2, summon: 1, dim: 0, waves: 1, glowEdge: 0, domain: 0, shake: 0.09, hitStop: 0, critAdd: 0,
-        name: "岩刺召喚", desc: "範圍內竄出尖銳岩刺" },
+        name: "岩刺", desc: "大地符號亮起，中心竄出岩刺" },
       4: { mult: 2.35, radius: 1.15, layers: 2, summon: 2, dim: 0.35, waves: 2, glowEdge: 1, domain: 0, shake: 0.12, hitStop: 0, critAdd: 0.03,
-        name: "壓暗與雙波衝擊", desc: "施放瞬間環境光壓暗，連續 2 波衝擊波，岩刺變多並帶發光邊緣" },
+        name: "岩林", desc: "完整法陣、環境壓暗，岩刺擴到外圈，連續 2 波衝擊" },
       5: { mult: 3.2, radius: 1.15, layers: 3, summon: 2, dim: 0.45, waves: 3, glowEdge: 1, domain: 1, shake: 0.18, hitStop: 0.12, critAdd: 0.08,
         name: "山崩地裂", desc: "法陣由內往外點亮、碎石浮空收束；停頓一瞬後大地裂開、岩峰成群竄出，塵浪與餘燼慢慢散去（專屬特效 EarthCataclysm.js）" }
     }

@@ -119,6 +119,7 @@
   /* ======================= 能量球 ======================= */
   /** Lv.4／5 起手法陣（施法者腳下） */
   P.castCircle = function (pos, el, lv) {
+    var eo = this.orbFx(el); if (eo) { eo.circle(pos, lv); return; }
     var L = SkillLevels.info("orb", lv); if (!L || !L.circle) return;
     var E = this.E(el), c = this.take("circle", this.mkCircle), R = L.circle >= 2 ? 1.5 : 0.85, self = this;
     c.obj.position.set(pos.x, pos.y + 0.03, pos.z);
@@ -130,6 +131,7 @@
   };
 
   P.orbAttach = function (p, el, lv) {
+    var eo = this.orbFx(el); if (eo) { var eh = eo.attach(p, lv); eh.solo = true; return eh; }   // solo：不再畫原本的光球與爆炸
     var L = SkillLevels.info("orb", lv); if (!L) return null;
     var THREE = this.THREE, E = this.E(el), self = this, h = { L: L, el: el, lv: lv, t: 0, rib: [], rings: [], shards: [], side: [] };
     for (var i = 0; i < L.ribbon; i++) {                           // 絲帶拖尾：Lv.2 一條、Lv.5 兩條（水平＋垂直）
@@ -208,14 +210,30 @@
   };
 
   /* ======================= 範圍魔法 ======================= */
-  /** 有專屬特效的組合（目前：地元素 Lv.5＝EarthCataclysm）；沒有就回傳 null，照原本的疊層做法 */
-  P.special = function (el, lv) {
-    if (el !== "earth" || lv !== 5 || !NS.EarthCataclysm) return null;
+  /** 地元素專屬特效：範圍魔法＝EarthCataclysm、能量球＝EarthOrb（命中另用一組 EarthCataclysm）；其他元素回傳 null，照疊層做法 */
+  P.mkCata = function () {
     var self = this;
-    return this.cata || (this.cata = new NS.EarthCataclysm({ THREE: this.THREE, scene: this.scene, vfx: this.vfx, low: this.low,
-      shake: function (a, d) { self.shake(a, d); }, dim: function (k) { self.dim(k); }, hitStop: function (s) { self.hs = s; } }));
+    return new NS.EarthCataclysm({ THREE: this.THREE, scene: this.scene, vfx: this.vfx, low: this.low,
+      shake: function (a, d) { self.shake(a, d); }, dim: function (k) { self.dim(k); }, hitStop: function (s) { self.hs = s; } });
   };
-  P.warm = function (el, lv) { var c = this.special(el, lv); if (c) c.warm(); };
+  P.special = function (el, lv) {
+    if (el !== "earth" || !lv || !NS.EarthCataclysm) return null;
+    return this.cata || (this.cata = this.mkCata());
+  };
+  P.orbFx = function (el) {
+    if (el !== "earth" || !NS.EarthOrb || !NS.EarthCataclysm) return null;
+    var self = this;
+    return this.eorb || (this.eorb = new NS.EarthOrb({ THREE: this.THREE, scene: this.scene, vfx: this.vfx, low: this.low, burst: function (pos, R, lv) {
+      var c = self.cataHit || (self.cataHit = self.mkCata()), g = self.groundAt ? self.groundAt(pos.x, pos.z, pos.y) : 0; if (g == null || pos.y - g > 2.2) g = pos.y - 0.4;   // 半空中爆開：以爆點下方為準
+      c.fire({ x: pos.x, y: g, z: pos.z }, R, { preset: "orb" + lv, cast: 0 });
+    } }));
+  };
+  /** 蓄力與尾跡的配色（沒有專屬特效時回傳 null） */
+  P.orbVx = function (el) { return this.orbFx(el) ? NS.EarthOrb.VX : null; };
+  P.warm = function (el, lv, type) {
+    if (type === "orb") { if (this.orbFx(el)) { if (!this.cataHit) this.cataHit = this.mkCata(); this.cataHit.warm(); } return; }
+    var c = this.special(el, lv); if (c) c.warm();
+  };
   P.aoeAttach = function (e, el, lv) {
     var L = SkillLevels.info("aoe", lv); if (!L || !e) return;
     var E = this.E(el), self = this, v = this.vfx, THREE = this.THREE, R = e.R;
@@ -265,6 +283,8 @@
 
   P.update = function (dt) {
     if (this.cata) this.cata.update(dt);
+    if (this.cataHit) this.cataHit.update(dt);
+    if (this.eorb) this.eorb.update(dt);
     for (var i = this.fx.length - 1; i >= 0; i--) {
       var f = this.fx[i]; f.t += dt; var k = Math.min(1, f.t / f.dur);
       f.step(k, dt);
@@ -274,7 +294,7 @@
   P.dispose = function () {
     var self = this;
     this.fx.slice().forEach(function (f) { f.end(); }); this.fx = [];
-    if (this.cata) { this.cata.dispose(); this.cata = null; }
+    ["cata", "cataHit", "eorb"].forEach(function (k) { if (self[k]) { self[k].dispose(); self[k] = null; } });
     this.dim(0);
     Object.keys(this.pool).forEach(function (k) { self.pool[k].forEach(function (o) { if (o.obj) { if (o.obj.parent) o.obj.parent.remove(o.obj); o.obj.traverse(function (m) { if (m.material && m.material.dispose && m.material !== self.shardMat) m.material.dispose(); if (m.geometry && k === "ribbon") m.geometry.dispose(); }); } }); self.pool[k] = []; });
     [this.ringGeo, this.shardGeo, this.pilGeo, this.shardMat].forEach(function (x) { if (x) x.dispose(); });

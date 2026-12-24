@@ -63,6 +63,7 @@
     this.aoe = NS.ElementalAoEManager && this.list.some(function (s) { return s.type === "aoe"; }) ? new NS.ElementalAoEManager({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     // 技能等級 Lv.1～5（能量球、範圍魔法）：o.levels＝true 才啟用（目前只在練習場試做），設定檔 character/skills/skillLevels.js；命中時 o.onSkillHit(結果, 目標)
     this.lvfx = o.levels && NS.ElementalSkillVFX && w.MFCHAR_SKILL_LEVELS ? new NS.ElementalSkillVFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, aoe: this.aoe }) : null;
+    if (this.lvfx) this.lvfx.groundAt = function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; };
     // 地形技（type: "terrain"，地元素特殊技能 1「大地藍圖」）：1 公尺方格高度圖，由 EarthTerrain 處理（外部可用 o.terrain 共用同一份）
     this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
     this.tz = 0; this.availKey = "";
@@ -231,13 +232,13 @@
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
     var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar";     // 原地部署、搬運：不鎖定敵人目標
-    if (sk.type === "aoe") { var qw = this.lvOf(sk); if (qw) this.lvfx.warm(qw.el, qw.lv); if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
+    if (sk.type === "aoe") { var qw = this.lvOf(sk); if (qw) this.lvfx.warm(qw.el, qw.lv, "aoe"); if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
     else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
     if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar") this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
-    this.elem = this.elementNow(); this.vx = this.vfxOf(sk);   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
+    this.elem = this.elementNow(); this.vx = this.vfxOf(sk); var qo = sk.type === "charge" ? this.lvOf(sk) : null; if (qo) { this.vx = this.lvfx.orbVx(qo.el) || this.vx; this.lvfx.warm(qo.el, qo.lv, "orb"); }   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
     if (sk.type === "sonar") {                                 // 靈泉聲納：按住＝蓄力（雙手施咒、腳下水波聚攏），放開＝發出聲納；點一下＝立刻發出
       this.anim(sk.anim.cast, false).then(function (c) { if (self.sk === sk && c) self.clipName = c.name; });
@@ -502,7 +503,8 @@
       p.lx = this.lvfx.orbAttach(p, q.el, q.lv);
     }
     p.vx = this.vx || sk.vfx;
-    p.orb = this.orb || this.vfx.orb({ color: p.vx.core, glow: p.vx.glow, hot: p.vx.hot });
+    if (p.lx && p.lx.solo) { if (this.orb) this.orb.release(); p.solo = true; p.orb = { set: function () {}, release: function () {} }; }   // 地元素：換成岩核能量球
+    else p.orb = this.orb || this.vfx.orb({ color: p.vx.core, glow: p.vx.glow, hot: p.vx.hot });
     this.orb = null;
     this.projectiles.push(p);
     this.cdEnd[sk.id] = now() + sk.cooldown; this.cdLen = sk.cooldown;
@@ -513,12 +515,14 @@
   P.explode = function (p, why, hitT) {
     var sk = p.sk, v = p.vx.explode, pos = p.pos, self = this, THREE = this.THREE;
     var scale = 0.7 + p.k * 0.6;
+    if (!p.solo) {
     this.vfx.flash({ pos: pos, color: v.flash, r0: p.r, r1: p.r * 4.2 * scale, dur: 0.3 });
     this.vfx.burst({ pos: pos, count: Math.round(v.count * scale), speed: [1.2, 4.2 * scale], life: [0.35, 0.8], size: [0.22 * scale, 0.03], color: v.color, up: 1, drag: 2.4, gravity: 2.5, jitter: 0.05 });
     this.vfx.burst({ pos: pos, count: 12, speed: [0.3, 1], life: [0.6, 1.1], size: [0.3 * scale, 0.5 * scale], color: p.vx.smoke || [0xff8a3a, 0x6a5a54], up: 0.8, drag: 1.5, alpha: 0.45 });   // 熱氣＋煙（各元素不同）
     var g = pos.clone(); g.y = 0.03;
     this.vfx.shockwave({ pos: g, color: v.ring, r0: 0.15, r1: p.splash * 1.6, dur: 0.45, opacity: 0.85 });
     if (pos.y > 0.4) this.vfx.shockwave({ pos: pos.clone(), color: v.flash, r0: 0.1, r1: p.splash, dur: 0.3, opacity: 0.6, flat: false, faceCam: true });
+    }
     // 範圍傷害：爆炸半徑內的目標都會被擊中（同一目標只算一次）
     var hits = 0, tg = this.o.targets ? this.o.targets() : [];
     tg.forEach(function (t) {
@@ -1031,7 +1035,7 @@
     var nm = (sk.names && sk.names[el]) || sk.label;
     this.say(sk, nm, "ok");
     var sp = q && this.lvfx.special(q.el, q.lv);
-    if (sp) sp.fire(c, R, { cast: this.impactAt, avoid: { x: C.pos.x, z: C.pos.z }, onImpact: function () { self.aoeHit(sk, c, R, q); } });   // 專屬特效（地元素 Lv.5）
+    if (sp) sp.fire(c, R, { preset: "aoe" + q.lv, cast: this.impactAt, avoid: { x: C.pos.x, z: C.pos.z }, onImpact: function () { self.aoeHit(sk, c, R, q); } });   // 專屬特效（地元素）
     else if (this.aoe) {
       var ev = this.aoe.trigger(el, c, R, { cast: this.impactAt, lv: q ? q.lv : 0, onImpact: function () { self.aoeHit(sk, c, R, q); } });
       if (q) this.lvfx.aoeAttach(ev, q.el, q.lv);             // 技能等級：雙層法陣、多波衝擊、壓暗、結界光柱…
