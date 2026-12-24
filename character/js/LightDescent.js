@@ -128,7 +128,7 @@
       tail: [[0.72, 0.42, 0.08], [1.0, 0.80, 0.34], [1.0, 1.0, 0.95]], ember: [0xfffbe6, 0xf0c64a], halo: [[1.0, 0.78, 0.36], [1.0, 1.0, 0.95]], ringFS: RING_FS,
       make: function (THREE, E2, rock) {
         rock.dispose(); var time = { value: 0 }, chip = new THREE.OctahedronGeometry(1, 0); chip.scale(0.7, 1.7, 0.7);                     // 伴隨物＝細長星晶
-        return { rock: new THREE.IcosahedronGeometry(1, 4), chip: chip, time: time, mat: new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: O_FS, uniforms: { uT: time } }), chipMat: new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: K_FS, uniforms: { uT: time } }) };
+        return { rock: new THREE.IcosahedronGeometry(1, 4), chip: chip, time: time, mat: E.out(new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: O_FS, uniforms: { uT: time } })), chipMat: E.out(new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: K_FS, uniforms: { uT: time } })) };
       },
       ground: groundMesh
     }

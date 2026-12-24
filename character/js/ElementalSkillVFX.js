@@ -7,6 +7,7 @@
  *   MFChar.SkillLevels.calc(招式, 元素, 等級, 基礎傷害) → { damage, crit, level, element, skill, mult, base, info }
  *
  *   var lx = new MFChar.ElementalSkillVFX({ THREE, scene, vfx, low, aoe });   // aoe＝ElementalAoEManager（共用法陣貼圖、鏡頭震動）
+ *   o.drape＝true：地面法陣順著地形起伏（3D 學院）；groundAt 由 CharacterSkillSystem 提供
  *   lx.enabled(元素, 等級)                 這個元素已經做好等級特效
  *   lx.castCircle(位置, 元素, 等級)        能量球 Lv.4／5 的起手法陣
  *   lx.orbAttach(火球, 元素, 等級) → h     h.update(火球, dt)／h.hit(位置, 爆炸半徑)／h.release()
@@ -51,7 +52,7 @@
   var PIL_FS = "uniform vec3 uC; uniform float uO; uniform float uT; varying vec2 vU; void main(){ float a = (1.0 - vU.y) * (0.6 + 0.4 * sin(vU.y * 18.0 - uT * 6.0)); float edge = 1.0 - abs(vU.x - 0.5) * 2.0; gl_FragColor = vec4(uC * 1.4, a * edge * uO); }";
 
   function ElementalSkillVFX(o) {
-    this.THREE = o.THREE; this.scene = o.scene; this.vfx = o.vfx; this.low = !!o.low; this.aoe = o.aoe || null;
+    this.THREE = o.THREE; this.scene = o.scene; this.vfx = o.vfx; this.low = !!o.low; this.aoe = o.aoe || null; this.drape = !!o.drape;
     this.mine = {};                                                // 各元素的專屬特效（own() 建立）
     this.fx = [];                                                  // 進行中的時間軸特效（法陣、殘留場域、範圍魔法的等級層）
     this.pool = { ribbon: [], ring: [], shard: [], circle: [], pillar: [] };
@@ -113,9 +114,9 @@
   P.shake = function (amp, dur) { if (amp && this.aoe) this.aoe.shake(amp, dur || 0.3); };
   /** 環境光微幅壓暗（場景所有燈光的亮度乘上 1−k，結束時恢復原值） */
   P.dim = function (k) {
-    if (k > 0 && !this.lights) { var L = []; this.scene.traverse(function (o) { if (o.isLight && !o.userData.mfNoDim) L.push([o, o.intensity]); }); this.lights = L; }
+    if (k > 0 && !this.lights) { var L = []; this.scene.traverse(function (o) { if (o.isLight && !o.userData.mfNoDim) L.push([o, o.intensity, o.intensity]); }); this.lights = L; }
     if (!this.lights) return;
-    this.lights.forEach(function (x) { x[0].intensity = x[1] * (1 - k); });
+    this.lights.forEach(function (x) { if (x[0].intensity !== x[2]) x[1] = x[0].intensity; x[2] = x[0].intensity = x[1] * (1 - k); });   // 壓暗途中被改過（3D 學院切換時段）：以新的亮度為準
     if (k <= 0) this.lights = null;
   };
   P.timeScale = function (dt) { if (this.hs > 0) { this.hs -= dt; return dt * 0.08; } return dt; };
@@ -236,6 +237,7 @@
       };
       return (this.mine[key] = new NS.EarthOrb(o));
     }
+    if (this.drape) o.groundAt = function (x, z, y) { return self.groundAt ? self.groundAt(x, z, y) : null; };   // 地面法陣貼合地形
     o.shake = function (a, d) { self.shake(a, d); }; o.dim = function (k) { self.dim(k); }; o.hitStop = function (s) { self.hs = s; };
     return (this.mine[key] = new K.nova(o));
   };

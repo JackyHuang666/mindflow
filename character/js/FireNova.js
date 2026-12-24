@@ -92,7 +92,7 @@
   var P = FireNova.prototype;
   P.build = function () {
     if (this.built) return; this.built = true;
-    var THREE = this.THREE, low = this.low, i, G = this.grp = new THREE.Group(); G.name = "FireNova";
+    var THREE = this.THREE, low = this.low, i, G = this.grp = new THREE.Group(); G.name = "FireNova"; G.userData.mfFx = true;
     var TH = this.T, C3 = function (a) { return new THREE.Color().fromArray(a); };
     this.e1 = new THREE.Color(TH.ember[0]); this.e2 = new THREE.Color(TH.ember[1]); this.a1 = new THREE.Color(TH.ember[2]); this.a2 = new THREE.Color(TH.ember[3]);
     this.ground = TH.ground(THREE); this.gu = this.ground.material.uniforms; G.add(this.ground);
@@ -113,7 +113,7 @@
     for (i = 0; i < nD; i++) { var mid = i % 2 === 0; aD.set([i * GOLD, mid ? 0.05 : 0.25, mid ? rnd(0.05, 0.25) : rnd(0.3, 0.65), Math.random()], i * 4); aE.set([mid ? rnd(0.35, 0.9) : rnd(0.25, 0.7), rnd(1.3, 2.1), mid ? rnd(2.5, 5) : rnd(1, 2.4)], i * 3); }
     var dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nD * 3), 3)); dg.setAttribute("aD", new THREE.BufferAttribute(aD, 4)); dg.setAttribute("aE", new THREE.BufferAttribute(aE, 3));
     this.du = { uTex: { value: this.tex }, uTI: this.ti, uScale: this.o.vfx && this.o.vfx.mat ? this.o.vfx.mat.uniforms.uScale : { value: 500 }, uR: { value: 5 }, uZ: this.uz, uC1: { value: C3(TH.smoke[0]) }, uC2: { value: C3(TH.smoke[1]) }, uC3: { value: C3(TH.smoke[2]) } };
-    this.smoke = new THREE.Points(dg, new THREE.ShaderMaterial({ vertexShader: E.SH.dustV, fragmentShader: E.SH.dustF, uniforms: this.du, transparent: true, depthWrite: false })); this.smoke.frustumCulled = false; this.smoke.renderOrder = 16; G.add(this.smoke);
+    this.smoke = new THREE.Points(dg, E.out(new THREE.ShaderMaterial({ vertexShader: E.SH.dustV, fragmentShader: E.SH.dustF, uniforms: this.du, transparent: true, depthWrite: false }))); this.smoke.frustumCulled = false; this.smoke.renderOrder = 16; G.add(this.smoke);
     var nS = this.nS = low ? 40 : 110, aV = new Float32Array(nS * 4), aO = new Float32Array(nS * 2);
     for (i = 0; i < nS; i++) { var a = rnd(0, 6.283), sp = rnd(2, 10); aV.set([Math.cos(a) * sp, rnd(5, 15), Math.sin(a) * sp, rnd(0.6, 1.5)], i * 4); aO.set([Math.cos(a) * rnd(0, 0.8), Math.sin(a) * rnd(0, 0.8)], i * 2); }
     var sg = inst(nS); sg.setAttribute("aV", new THREE.InstancedBufferAttribute(aV, 4)); sg.setAttribute("aO", new THREE.InstancedBufferAttribute(aO, 2));
@@ -153,7 +153,7 @@
     if (this.on) this.stop(); this.build();
     var L = this.L = this.T.PRESETS[o.preset] || this.T.PRESETS.aoe5; this.R = R; this.cast = o.cast === 0 ? 0 : Math.max(0.35, o.cast || 1); this.cb = o.onImpact; this.t = 0; this.hit = this.w2 = false; this.on = true; this.warmT = 0; this.emb = 0; this.pos = { x: pos.x, y: pos.y, z: pos.z };
     this.uz.value = Math.max(0.3, Math.min(1, R / 5.5)); this.layout(pos, R, o.avoid); this.zero();
-    this.grp.position.set(pos.x, pos.y, pos.z); this.ground.scale.setScalar(R * EXT); this.du.uR.value = R; this.gu.uSeed.value = rnd(1, 40); this.gu.uSqueeze.value = 1; this.gu.uDet.value = L.det;
+    this.grp.position.set(pos.x, pos.y, pos.z); this.ground.scale.setScalar(R * EXT); E.drape(this.THREE, this.ground, pos, R * EXT, this.o.groundAt, this.low); this.du.uR.value = R; this.gu.uSeed.value = rnd(1, 40); this.gu.uSqueeze.value = 1; this.gu.uDet.value = L.det;
     this.sparks.geometry.instanceCount = Math.round(this.nS * L.spk); this.smoke.geometry.setDrawRange(0, Math.round(this.nD * L.smk));
     if (this.ex) this.ex.start(R, L, o.avoid && { x: o.avoid.x - pos.x, z: o.avoid.z - pos.z });
     this.o.scene.add(this.grp);
@@ -220,7 +220,7 @@
       },
       tail: [[0.55, 0.05, 0.01], [0.98, 0.34, 0.03], [1.0, 0.90, 0.55]], ember: [0xffb040, 0xc02806], ringFS: RING_FS,
       make: function (THREE, E2, rock) {
-        rock.dispose(); var time = { value: 0 }, mk = function () { return new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: O_FS, uniforms: { uT: time } }); };
+        rock.dispose(); var time = { value: 0 }, mk = function () { return E.out(new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: O_FS, uniforms: { uT: time } })); };
         return { rock: new THREE.IcosahedronGeometry(1, 3), chip: new THREE.IcosahedronGeometry(1, 2), mat: mk(), chipMat: mk(), time: time };
       },
       ground: groundMesh

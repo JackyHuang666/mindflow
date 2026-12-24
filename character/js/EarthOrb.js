@@ -55,7 +55,7 @@
   P.unit = function () {
     var u = this.units.filter(function (x) { return !x.used; })[0];
     if (!u) {
-      var THREE = this.THREE, S = this.shared(), E = NS.EarthCataclysm, K = this.skin.tail, G = new THREE.Group(), i; u = { grp: G, tails: [], rings: [] };
+      var THREE = this.THREE, S = this.shared(), E = NS.EarthCataclysm, K = this.skin.tail, G = new THREE.Group(), i; u = { grp: G, tails: [], rings: [] }; G.userData.mfFx = true;
       u.rock = new THREE.Mesh(S.rock, S.mat); u.rock.castShadow = !this.o.low; G.add(u.rock);
       u.chips = new THREE.InstancedMesh(S.chip, S.chipMat, 9); u.chips.frustumCulled = false; u.chips.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.add(u.chips);
       u.halo = E.haloMesh(THREE, S.quad, this.skin.halo); u.halo.renderOrder = 17; G.add(u.halo);

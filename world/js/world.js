@@ -171,6 +171,7 @@
             ssao.renderOverride = function (r, mat, tgt, cc, ca) {
               if (mat !== ssao.normalMaterial) return ro(r, mat, tgt, cc, ca);
               if (performance.now() - tList > 4000) { tList = performance.now(); list = []; scene.traverse(function (o) { if ((o.isSprite || o.isPoints || (o.isMesh && o.material && o.material.transparent)) && o.visible) list.push(o); }); }
+              scene.children.forEach(function (o) { if (o.userData.mfFx && o.visible && list.indexOf(o) < 0) list.push(o); });   // 技能特效是臨時出現的，清單還沒更新到也要跳過
               list.forEach(function (o) { o.userData._v = o.visible; o.visible = false; }); ro(r, mat, tgt, cc, ca); list.forEach(function (o) { o.visible = o.userData._v; });
             }; })();
           // 螢幕光束 → 景深
@@ -503,6 +504,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     var rawDt = Math.min((now - last) / 1000, 0.25), dt = Math.min(rawDt, 0.05); last = now; clockT += dt;
+    if (WSK && WSK.timeScale) dt = WSK.timeScale(dt);                         // 技能命中瞬間的頓幀
     var s = input.sample(dt);
     // 「進入」鍵（E／Enter／右手 🚪）不交給抓取系統
     for (var i = s.actions.length - 1; i >= 0; i--) if (s.actions[i].type === "action") { s.actions.splice(i, 1); if (near) enter(near); }
@@ -548,6 +550,7 @@
     if (now - streamT > 250) { streamT = now; if (stream) stream.update(C.pos.x, C.pos.z); if (stats.instChunk) stats.instChunk.update(C.pos.x, C.pos.z); }
     if (toastT > 0 && (toastT -= dt) <= 0) $("wToast").classList.remove("on");
     if (SHE > 1 && renderer.shadowMap.enabled) { if (shN++ % SHE === 0) renderer.shadowMap.needsUpdate = true; }   // 隔幀更新陰影圖
+    if (WSK && WSK.setLinear) WSK.setLinear(!!POST);
     if (WSK && WSK.preRender) WSK.preRender(camera);                          // 範圍魔法的鏡頭震動
     if (POST) POST.comp.render(dt); else renderer.render(scene, camera);
     FX.renderOverlay();

@@ -88,7 +88,7 @@
     var bu = { uTI: nv.ti, uR: { value: 5 }, uZ: nv.uz, uN: { value: 1 } }, bg = inst(nB); bg.setAttribute("aB", new THREE.InstancedBufferAttribute(aB, 4)); bg.setAttribute("aC", new THREE.InstancedBufferAttribute(aC, 3));
     var blades = new THREE.Mesh(bg, E.glowMaterial(THREE, B_VS, B_FS, bu)); blades.frustumCulled = false; blades.renderOrder = 20; G.add(blades);
     var lu = { uT: nv.tm, uR: { value: 5 }, uH: { value: 5 }, uLift: { value: 0 }, uIn: { value: 0 }, uA: { value: 0 }, uN: { value: 1 }, uZ: nv.uz }, lg = inst(nL); lg.setAttribute("aL", new THREE.InstancedBufferAttribute(aL, 4)); lg.setAttribute("aM", new THREE.InstancedBufferAttribute(aM, 3));
-    var leaves = new THREE.Mesh(lg, new THREE.ShaderMaterial({ vertexShader: L_VS, fragmentShader: L_FS, uniforms: lu, side: THREE.DoubleSide })); leaves.frustumCulled = false; G.add(leaves);
+    var leaves = new THREE.Mesh(lg, E.out(new THREE.ShaderMaterial({ vertexShader: L_VS, fragmentShader: L_FS, uniforms: lu, side: THREE.DoubleSide }))); leaves.frustumCulled = false; G.add(leaves);
     var L0 = PRESETS.aoe5;
     return {
       start: function (R, L) { L0 = L; bu.uR.value = lu.uR.value = R; bu.uN.value = L.blade; lu.uN.value = L.leaf; lu.uH.value = R * (L.pil || 0.35 + 0.2 * L.burn) * 0.85; lu.uLift.value = lu.uIn.value = lu.uA.value = 0; },
@@ -125,7 +125,7 @@
       make: function (THREE, E2, rock) {
         rock.dispose(); var time = { value: 0 }, chip = new THREE.RingGeometry(0.72, 1.25, 20, 1, 0.2, 2.6), a = chip.attributes.position, i;   // 伴隨物＝弧形風刃片：兩端收尖
         for (i = 0; i < a.count; i++) { var th = Math.atan2(a.getY(i), a.getX(i)), r = Math.hypot(a.getX(i), a.getY(i)), k = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(th - 1.5) / 1.32, 2)), 0.8), nr = 1.25 - (1.25 - r) * k; a.setXYZ(i, Math.cos(th) * nr * 1.5, (Math.sin(th) * nr - 0.6) * 1.5, 0); }
-        return { rock: new THREE.IcosahedronGeometry(1, 4), chip: chip, time: time, mat: new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: O_FS, uniforms: { uT: time } }), chipMat: new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: K_FS, uniforms: { uT: time }, side: THREE.DoubleSide }) };
+        return { rock: new THREE.IcosahedronGeometry(1, 4), chip: chip, time: time, mat: E.out(new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: O_FS, uniforms: { uT: time } })), chipMat: new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: K_FS, uniforms: { uT: time }, side: THREE.DoubleSide }) };
       },
       ground: groundMesh
     }

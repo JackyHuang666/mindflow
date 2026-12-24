@@ -99,7 +99,7 @@
       },
       tail: [[0.03, 0.22, 0.52], [0.08, 0.60, 0.86], [0.88, 0.99, 1.0]], ember: [0xa8ecff, 0x1f6fd0], halo: [[0.18, 0.62, 0.95], [0.80, 0.97, 1.0]], ringFS: RING_FS,
       make: function (THREE, E2, rock) {
-        rock.dispose(); var time = { value: 0 }, mk = function () { return new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: O_FS, uniforms: { uT: time } }); };
+        rock.dispose(); var time = { value: 0 }, mk = function () { return E.out(new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: O_FS, uniforms: { uT: time } })); };
         return { rock: new THREE.IcosahedronGeometry(1, 4), chip: new THREE.IcosahedronGeometry(1, 2), mat: mk(), chipMat: mk(), time: time };
       },
       ground: groundMesh

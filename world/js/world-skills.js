@@ -29,6 +29,7 @@
         });
       },
       enabled: function () { return on() && NS.SkillBook.isMain(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
+      drape: true, levels: true,                                             // 能量球、範圍魔法 Lv.1～5：等級和練習場共用同一份（character/skills/skillLevels.js 的 storageKey）
       targets: function () { return []; }, obstacles: [], bounds: 1e6
     }) : null;
     var SS = NS.SkillSlots({ input: input, list: LIST, toast: toast, fixed: sks ? NS.CharacterSkillSystem.fixedKeys(w.MFCHAR_SKILLS) : {} }), N = SS.N, entry = SS.entry;
@@ -132,8 +133,12 @@
     refresh(null);
     w.__mfSkills = { player: player, cast: cast, slots: SS.slots, sks: sks };   // 除錯用
     function update(dt, camera, renderer) { if (sks) sks.update(dt); if (vfx) vfx.update(dt, camera, renderer); }
+    /** Lv.4／5 範圍魔法命中瞬間的頓幀 */
+    function timeScale(dt) { return sks && sks.lvfx ? sks.lvfx.timeScale(dt) : dt; }
+    /** 後製（線性緩衝）開啟時，等級特效的顏色要換算，畫面才會和練習場一致 */
+    function setLinear(on) { var E = NS.EarthCataclysm; if (E && E.LIN) E.LIN.value = on ? 1 : 0; }
     function preRender(camera) { if (sks) sks.preRender(camera); }   // 範圍魔法的鏡頭震動：鏡頭位置算好之後、繪製之前
-    return { attach: attach, refresh: refresh, update: update, preRender: preRender, terrain: sks && sks.terrain };
+    return { attach: attach, refresh: refresh, update: update, preRender: preRender, timeScale: timeScale, setLinear: setLinear, terrain: sks && sks.terrain };
   }
   w.MFWorldSkills = { init: init };
 })(window);

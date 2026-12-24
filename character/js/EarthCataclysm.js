@@ -114,9 +114,35 @@
   var S_FS = "uniform vec3 uK0, uK1; varying vec2 vU; varying float vK; void main(){ if (vK <= 0.0) discard; float a = pow(max(0.0, 1.0 - abs(vU.x)), 1.6) * pow(max(0.0, 1.0 - abs(vU.y)), 0.8) * min(1.0, vK * 2.0); vec3 col = mix(uK0, uK1, vK); gl_FragColor = vec4(col * a * 1.3, a * 0.4); }";
 
   /* ---------- 共用材質與物件（能量球 EarthOrb 也用） ---------- */
+  /* 色彩換算：練習場直接畫到螢幕（顏色＝看到的顏色）；3D 學院先畫到線性緩衝，後製最後才轉回螢幕色，
+     不換算會整片過亮。LIN.value＝1 時在 shader 最後換成線性（pre＝預乘 alpha 的材質，遮擋程度也一起換算） */
+  var LIN = { value: 0 };
+  function out(mat, pre) {
+    var f = mat.fragmentShader, i = f.lastIndexOf("}");
+    mat.uniforms.uMfLin = LIN;
+    // 預乘材質：先還原成原色再換算，半透明的光才不會變灰；偏暗的部分（壓暗地面）連遮擋一起換算，才壓得下去
+    mat.fragmentShader = "uniform float uMfLin;\n" + f.slice(0, i) + " if (uMfLin > 0.5) { vec4 mfC = max(gl_FragColor, 0.0); " + (pre ?
+      "float mfA = clamp(mfC.a, 0.0, 1.0), mfM = max(max(mfC.r, max(mfC.g, mfC.b)), 0.0001), mfK = max(mfA, min(mfM, 1.0)); gl_FragColor = vec4(pow(min(mfC.rgb / mfK, vec3(1.6)), vec3(2.2)) * mfK, mix(1.0 - pow(1.0 - mfA, 2.2), mfA, clamp(mfM / max(mfA, 0.0001), 0.0, 1.0)));" :
+      "gl_FragColor.rgb = pow(mfC.rgb, vec3(2.2));") + " } }";
+    return mat;
+  }
+  /** 地面法陣順著地形起伏（3D 學院有坡道、台階）：施放時取樣一次高度；at＝null（練習場）維持平面。落差超過 1.2 m 的地方不跟，避免貼到牆頂或懸崖下 */
+  function drape(THREE, mesh, pos, S, at, low) {
+    if (!at) return;
+    var n = low ? 20 : 28, m = n + 1, g = mesh.userData.drape, i, j, h, H = [], flat = true;
+    if (!g) { g = mesh.userData.drape = new THREE.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2); mesh.geometry.dispose(); mesh.geometry = g; mesh.frustumCulled = false; }
+    var P = g.attributes.position;
+    for (i = 0; i < m * m; i++) { h = at(pos.x + P.getX(i) * S, pos.z + P.getZ(i) * S, pos.y + 1.2); h = h == null || Math.abs(h - pos.y) > 1.2 ? 0 : h - pos.y; H.push(h); if (Math.abs(h) > 0.02) flat = false; }
+    for (i = 0; i < m * m; i++) {                                   // 取自己和上下左右最高的：台階邊緣才不會被蓋住
+      j = i % m; h = H[i];
+      if (!flat) { if (j) h = Math.max(h, H[i - 1]); if (j < n) h = Math.max(h, H[i + 1]); if (i >= m) h = Math.max(h, H[i - m]); if (i < m * n) h = Math.max(h, H[i + m]); }
+      P.setY(i, h / S);
+    }
+    P.needsUpdate = true;
+  }
   function glowMat(THREE, vs, fs, u) {                             // 預乘 alpha：顏色直接加上去，alpha 決定遮掉多少背景（淺色草地上才看得到亮度）
-    return new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, extensions: { derivatives: true },
-      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    return out(new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, extensions: { derivatives: true },
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), true);
   }
   function groundMesh(THREE) {
     var u = {}; ["uT", "uDraw", "uLine", "uDark", "uFront", "uHeat", "uCrack", "uShock", "uShockA", "uFlow", "uSeed", "uShock2", "uShockB"].forEach(function (k) { u[k] = { value: 0 }; });
@@ -173,7 +199,7 @@
 
   P.build = function () {
     if (this.built) return; this.built = true; this.colors();
-    var THREE = this.THREE, low = this.low, self = this, G = this.grp = new THREE.Group(); G.name = "EarthCataclysm"; G.visible = false;
+    var THREE = this.THREE, low = this.low, self = this, G = this.grp = new THREE.Group(); G.name = "EarthCataclysm"; G.userData.mfFx = true; G.visible = false;
     function pm(vs, fs, u) { return glowMat(THREE, vs, fs, u); }
     this.ground = groundMesh(THREE); var gu = this.gu = this.ground.material.uniforms; G.add(this.ground);
 
@@ -203,7 +229,7 @@
     }
     var dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(pz, 3)); dg.setAttribute("aD", new THREE.BufferAttribute(aD, 4)); dg.setAttribute("aE", new THREE.BufferAttribute(aE, 3));
     this.tex = smokeTex(THREE); this.uz = { value: 1 }; this.du = { uTex: { value: this.tex }, uTI: this.ti, uScale: scale, uR: { value: 5 }, uZ: this.uz, uC1: { value: new THREE.Color(0.42, 0.30, 0.19) }, uC2: { value: new THREE.Color(0.86, 0.72, 0.52) }, uC3: { value: new THREE.Color(0.75, 0.33, 0.05) } };
-    this.dust = new THREE.Points(dg, new THREE.ShaderMaterial({ vertexShader: D_VS, fragmentShader: D_FS, uniforms: this.du, transparent: true, depthWrite: false })); this.dust.frustumCulled = false; this.dust.renderOrder = 19; G.add(this.dust);
+    this.dust = new THREE.Points(dg, out(new THREE.ShaderMaterial({ vertexShader: D_VS, fragmentShader: D_FS, uniforms: this.du, transparent: true, depthWrite: false }))); this.dust.frustumCulled = false; this.dust.renderOrder = 19; G.add(this.dust);
 
     function inst(n) { var g = new THREE.InstancedBufferGeometry(); g.index = quad.index; g.setAttribute("position", quad.attributes.position); g.setAttribute("uv", quad.attributes.uv); g.instanceCount = n; return g; }
     var nS = low ? 28 : 70, aV = new Float32Array(nS * 4), aO = new Float32Array(nS * 2);
@@ -254,7 +280,7 @@
     this.pos = { x: pos.x, y: pos.y, z: pos.z };
     this.layout(pos, R, o.avoid); this.zero(); this.gu.uDet.value = L.det; this.gu.uLen.value = L.crack;
     this.sparks.geometry.instanceCount = Math.round(this.nS * L.spk); this.beams.geometry.instanceCount = Math.round(this.nB * L.beam); this.beams.visible = L.beam > 0; this.dust.geometry.setDrawRange(0, Math.round(this.nD * L.dust));
-    this.grp.position.set(pos.x, pos.y, pos.z); this.ground.scale.setScalar(R * EXT); this.du.uR.value = R; this.gu.uSeed.value = rnd(1, 40); this.gu.uSqueeze.value = 1;
+    this.grp.position.set(pos.x, pos.y, pos.z); this.ground.scale.setScalar(R * EXT); drape(this.THREE, this.ground, pos, R * EXT, this.o.groundAt, this.low); this.du.uR.value = R; this.gu.uSeed.value = rnd(1, 40); this.gu.uSqueeze.value = 1;
     if (!this.grp.parent) this.o.scene.add(this.grp); this.grp.visible = true;
   };
   P.stop = function () { this.on = false; if (this.grp) { this.grp.visible = false; if (this.grp.parent) this.grp.parent.remove(this.grp); } if (this.o.dim) this.o.dim(0); };
@@ -333,7 +359,7 @@
     this.tex.dispose(); this.built = false; this.warmed = false;
   };
   EarthCataclysm.PRESETS = PRESETS; EarthCataclysm.EXT = EXT; EarthCataclysm.NOISE = NOISE;
-  EarthCataclysm.rockMaterial = rockMaterial; EarthCataclysm.glowMaterial = glowMat; EarthCataclysm.groundMesh = groundMesh; EarthCataclysm.haloMesh = haloMesh; EarthCataclysm.smokeTex = smokeTex;
+  EarthCataclysm.rockMaterial = rockMaterial; EarthCataclysm.glowMaterial = glowMat; EarthCataclysm.out = out; EarthCataclysm.drape = drape; EarthCataclysm.LIN = LIN; EarthCataclysm.groundMesh = groundMesh; EarthCataclysm.haloMesh = haloMesh; EarthCataclysm.smokeTex = smokeTex;
   EarthCataclysm.SH = { dustV: D_VS, dustF: D_FS, sparkV: S_VS, sparkF: S_FS };
   NS.EarthCataclysm = EarthCataclysm;
 })(window);

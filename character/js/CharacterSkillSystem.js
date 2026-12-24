@@ -61,8 +61,8 @@
     var af = new THREE.Mesh(new THREE.CircleGeometry(0.93, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
     ar.add(af); ar.rotation.x = -Math.PI / 2; ar.visible = false; ar.renderOrder = 16; o.scene.add(ar); this.area = ar;
     this.aoe = NS.ElementalAoEManager && this.list.some(function (s) { return s.type === "aoe"; }) ? new NS.ElementalAoEManager({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
-    // 技能等級 Lv.1～5（能量球、範圍魔法）：o.levels＝true 才啟用（目前只在練習場試做），設定檔 character/skills/skillLevels.js；命中時 o.onSkillHit(結果, 目標)
-    this.lvfx = o.levels && NS.ElementalSkillVFX && w.MFCHAR_SKILL_LEVELS ? new NS.ElementalSkillVFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, aoe: this.aoe }) : null;
+    // 技能等級 Lv.1～5（能量球、範圍魔法）：o.levels＝true 才啟用（練習場、3D 學院），設定檔 character/skills/skillLevels.js；命中時 o.onSkillHit(結果, 目標)
+    this.lvfx = o.levels && NS.ElementalSkillVFX && w.MFCHAR_SKILL_LEVELS ? new NS.ElementalSkillVFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, aoe: this.aoe, drape: !!o.drape }) : null;
     if (this.lvfx) this.lvfx.groundAt = function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; };
     // 地形技（type: "terrain"，地元素特殊技能 1「大地藍圖」）：1 公尺方格高度圖，由 EarthTerrain 處理（外部可用 o.terrain 共用同一份）
     this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);

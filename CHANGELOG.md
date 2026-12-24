@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-24 技能等級 Lv.1～5 接進 3D 學院（五元素）
+- **修改內容**：
+  - 3D 學院的能量球、範圍魔法改用五元素等級特效；等級和練習場共用同一份（localStorage `mfc.skillLv.v1`），沒設定過＝Lv.1。
+  - 色彩換算：學院走後製（線性緩衝），等級特效的 shader 由 `EarthCataclysm.out()` 統一加上換算（`EarthCataclysm.LIN`），兩邊看起來一致。
+  - 地面法陣順著地形起伏（`EarthCataclysm.drape()`，只在 `drape: true` 啟用）。
+  - Lv.4／5 的頓幀接進學院主迴圈；壓暗途中若剛好切換時段，結束後以新的亮度為準；高畫質的環境遮蔽會跳過技能特效。
+- **影響功能**：3D 學院元素導師的能量球、範圍魔法外觀（範圍魔法 Lv.2 起半徑 +15%）。練習場畫面不變；特殊技能 1～5 不變。
+- **修改檔案**：`world/index.html`、`world/js/world.js`（v49）、`world/js/world-skills.js`（v23）、`character/js/EarthCataclysm.js`、`EarthOrb.js`、`FireNova.js`、`TideSurge.js`、`GaleBurst.js`、`LightDescent.js`、`ElementalSkillVFX.js`（v8）、`CharacterSkillSystem.js`（v40）、`lab.js`、`character/lab.html`、`ARCHITECTURE.md`。
+- **測試結果**：無頭瀏覽器 3D 學院：五元素範圍魔法 Lv.5 逐格截圖；火、水（手機尺寸）、光（電腦尺寸）實際施放兩招 Lv.1、Lv.5 都正常結束並清除；白天、夜晚、高畫質、坡道各抽測一種元素；練習場地、火、風、光回歸正常；無 JS 錯誤。實機幀率未測。
+
 ## 2026-12-24 光元素 Lv.1～4 特效補齊（練習場）
 - **修改內容**：`LightDescent.js` 的 `PRESETS` 補上範圍魔法與能量球命中 Lv.1～4，`LightOrb` 補上能量球外觀 Lv.1～4；星晶放大、提亮（`EarthOrb` 等級欄位新增可省略的 `chip` 倍率，其他元素不受影響）。`skillLevels.js` 光元素改為 `fx: true` 並補上等級名稱與說明，五元素 Lv.1～5 全部開放。
 - **影響功能**：練習場光元素導師的能量球與範圍魔法全部改用新特效與等級傷害（沒設定過等級＝Lv.1，傷害 ×1.0、暴擊率 10%）。3D 學院與其他元素不變。
