@@ -181,11 +181,28 @@
     function syncPos() {
       var C = player.controller, s = store.get(), patch = {};
       if (Math.abs(s.player.x - C.pos.x) > 0.05 || Math.abs(s.player.z - C.pos.z) > 0.05) patch.player = { x: C.pos.x, z: C.pos.z };
-      if (mons && (s.energy !== Math.round(mons.hp) || s.energyMax !== mons.hpMax)) { patch.energy = Math.round(mons.hp); patch.energyMax = mons.hpMax; }
+      var H = playerHp(); if (s.energy !== H.hp || s.energyMax !== H.max) { patch.energy = H.hp; patch.energyMax = H.max; }
       if (Object.keys(patch).length) store.set(patch);
     }
-    hud.root.classList.toggle("mfs-hp", !!mons);
-    if (!mons) hud.root.classList.add("mfs-noen");
+    hud.root.classList.add("mfs-hp");
+    /* ---------- 玩家生命值：練習場讀怪獸系統；3D 學院還沒有會扣血的東西，固定顯示滿血（基礎生命 300） ---------- */
+    function playerHp() { return mons ? { hp: Math.max(0, Math.round(mons.hp)), max: mons.hpMax } : { hp: 300, max: 300 }; }
+    // 角色頭上的血條（練習場、3D 學院、電腦、手機共用這一份）：每幀跟著角色頭頂
+    var hb = d.createElement("div"); hb.className = "mfs-hpbar"; hb.innerHTML = "<i><u></u><b></b></i><span></span>"; hb.hidden = true; d.body.appendChild(hb);
+    var hbLag = hb.querySelector("u"), hbFill = hb.querySelector("b"), hbTxt = hb.querySelector("span"), hbKey = "", hbV = new THREE.Vector3();
+    (function hpLoop() {
+      w.requestAnimationFrame(hpLoop);
+      var o = player.object, on = !!o && o.visible !== false;
+      if (on) {
+        o.getWorldPosition(hbV); hbV.y += 1.12; hbV.project(camera);
+        on = hbV.z > -1 && hbV.z < 1 && Math.abs(hbV.x) < 1.05 && Math.abs(hbV.y) < 1.05;
+      }
+      if (hb.hidden === on) hb.hidden = !on;
+      if (!on) return;
+      var H = playerHp(), key = H.hp + "/" + H.max, k = H.max ? H.hp / H.max : 0;
+      if (key !== hbKey) { hbKey = key; hbFill.style.width = hbLag.style.width = (k * 100).toFixed(1) + "%"; hbTxt.textContent = H.hp + " / " + H.max; hb.classList.toggle("low", k <= 0.3); }
+      hb.style.transform = "translate(" + ((hbV.x * 0.5 + 0.5) * w.innerWidth).toFixed(1) + "px," + ((-hbV.y * 0.5 + 0.5) * w.innerHeight).toFixed(1) + "px) translate(-50%,-100%)";
+    })();
     // 小地圖：怪獸紅點、面向
     hud.minimap.addLayer(function (g, toMM) {
       if (mons && mons.targets) mons.targets().forEach(function (m) {

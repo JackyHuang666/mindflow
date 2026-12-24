@@ -3,8 +3,20 @@
 .mfs-ingame .mfs-sys { display: none; }                     /* 右上角沿用練習場自己的「⚙️ 設定」 */
 .mfs-ingame[data-layout="desktop"] .mfs-mm { top: 64px; }   /* 小地圖放在練習場標題列下方 */
 .mfs-ingame[data-layout="desktop"] .mfs-mentor { top: 64px; }
-.mfs-ingame.mfs-noen .mfs-en { visibility: hidden; }
-.mfs-ingame.mfs-hp .mfs-en i { background: linear-gradient(90deg, #3fbf6f, #9be86b); }   /* 練習場：能量條改成生命值 */
+.mfs-ingame.mfs-hp .mfs-en i { background: linear-gradient(90deg, #3fbf6f, #9be86b); }   /* 能量條改成生命值（練習場、3D 學院） */
+.mfs-ingame.mfs-hp[data-layout="desktop"] .mfs-en { height: 16px; }                        /* 電腦：加高，看得清楚數字 */
+.mfs-ingame.mfs-hp[data-layout="desktop"] .mfs-en b { font-size: 12px; line-height: 14px; }
+/* 玩家頭上的血條（gameBridge.js）：綠色＝玩家自己，和怪獸的紅色區分；30% 以下變紅閃爍 */
+.mfs-hpbar { position: fixed; left: 0; top: 0; z-index: 24; width: 92px; pointer-events: none; text-align: center; }
+.mfs-hpbar[hidden] { display: none; }
+.mfs-hpbar i { position: relative; display: block; height: 10px; border-radius: 3px; background: rgba(0,0,0,.72); border: 1.5px solid rgba(8,14,20,.95); box-shadow: 0 0 0 1px rgba(255,255,255,.5); overflow: hidden; }
+.mfs-hpbar u, .mfs-hpbar b { position: absolute; left: 0; top: 0; bottom: 0; }
+.mfs-hpbar u { background: #ffe08a; transition: width .5s .25s; }                          /* 剛扣掉的血：黃色殘影慢慢縮 */
+.mfs-hpbar b { background: linear-gradient(180deg, #a6f27c, #35b45f); }
+.mfs-hpbar.low b { background: linear-gradient(180deg, #ff9a7a, #e2322a); animation: mfs-hplow .7s ease-in-out infinite alternate; }
+@keyframes mfs-hplow { to { opacity: .55; } }
+.mfs-hpbar span { display: block; margin-top: 2px; font: 700 11px/1.1 system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+html.intro .mfs-hpbar, html.mfs-zen .mfs-hpbar { display: none !important; }                 /* 開場動畫、純淨模式：收起 */
 
 /* 舊的電腦操作介面：下方按鍵提示＋技能列、左上生命值，改由 LoL 介面顯示（練習場 .keyhint、3D 學院 .wkeys） */
 html.mfs-lol .keyhint, html.mfs-lol .wkeys, html.mfs-lol .mfhb, html.mfs-lol .mfm-php { display: none !important; }
@@ -80,7 +92,7 @@ html.mfs-zen .hud-top, html.mfs-zen .whud, html.mfs-zen .wmap, html.mfs-zen .mfc
 .mfs-touchgame .mfs-skills, .mfs-touchgame .mfs-aux, .mfs-touchgame .mfs-cam, .mfs-touchgame .mfs-jump, .mfs-touchgame .mfs-joy, .mfs-touchgame .mfs-rotate { display: none !important; }
 .mfs-touchgame[data-layout="mobile"] .mfs-mm { top: calc(var(--st) + 44px); }               /* 練習場標題列下方 */
 .mfs-touchgame[data-layout="mobile"] .mfs-who { top: calc(var(--st) + 44px); }
-.mfs-touchgame.mfs-inworld .mfs-who { display: none !important; }                          /* 3D 學院：沿用原本的地圖，沒有生命值 */
+.mfs-touchgame.mfs-inworld .mfs-who { display: none !important; }                          /* 3D 學院：沿用原本的地圖；生命值看角色頭上的血條 */
 @media (orientation: portrait) { .mfs-touchgame { display: none !important; } }
 /* 手機：自己的頭像＋血條縮小（照多人示意稿：細血條、不顯示數字） */
 .mfs-touchgame[data-layout="mobile"] .mfs-who { gap: 6px; }
