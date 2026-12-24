@@ -28,7 +28,7 @@
 
       /* ---------- 中央浮島（只是外觀，可走的範圍由廣場、階梯、平台決定） ---------- */
       c.island({ x: 0, z: -12, r: 18.4, h: -0.25, sz: 1.35, walk: false, rail: false, grass: true, depth: 30, seed: 3, rockIn: 0.955,
-        falls: (c.realLake && c.realMode && c.art.pcgValley ? [] : [{ a: PI * 0.92, w: 5, len: 26 }, { a: PI * 0.08, w: 5, len: 26 }]).concat([{ a: PI * 0.62, w: 3, len: 22 }, { a: PI * 0.38, w: 3, len: 22 }]) });   // 東西兩側的瀑布由寫實河谷取代
+        falls: (c.realSheet && c.realMode && c.art.pcgValley ? [] : [{ a: PI * 0.92, w: 5, len: 26 }, { a: PI * 0.08, w: 5, len: 26 }]).concat([{ a: PI * 0.62, w: 3, len: 22 }, { a: PI * 0.38, w: 3, len: 22 }]) });   // 東西兩側的瀑布由寫實河谷取代
 
       /* ---------- 觀景台 → 雲端步道 → 能量核心廣場 ---------- */
       var bal = c.island({ x: 0, z: 34, r: 5.6, h: 0, rim: 0.7, pave: 0, rail: false, grass: false, depth: 10, seed: 8, lamps: 0, falls: [{ a: PI / 2, w: 2.2, len: 16 }] });
@@ -98,23 +98,23 @@
       // 2026-12-20 依參考圖：河面加寬（東支 16 公尺、西支 13 公尺），東西兩支各自流到島緣，形成兩道垂直落下的瀑布（東南緣、西南緣）
       // 2026-12-20 依使用者標記：西支（北 → 西繞主殿 → 南，寬約 21 公尺）在南緣偏東流出；東支（北 → 東、經過拱橋下 → 東南，寬約 18 公尺）在東南緣流出；兩道瀑布都在南緣、中間隔一段陸地
       var WRd = 10.8, WRw = 2.0, WRe = 3.6, WRwst = 4.2, WFe = PI * 0.25, WFwst = PI * 0.42, WFw = 4.0, WFw2 = 4.4;
-      var WF = [{ a: WFe, w: WFw, vert: true, real: true }, { a: WFwst, w: WFw2, vert: true, real: true }];
+      var WF = [{ a: WFe, w: WFw * 0.95 + 0.25, vert: true, real: true }, { a: WFwst, w: WFw2 * 0.95 + 0.25, vert: true, real: true }];
       var pol = function (a, r) { return [Math.cos(a) * r, Math.sin(a) * r]; };
       var arcR = function (a0, a1, r0, r1) { var pts = [], n = Math.max(3, Math.ceil(Math.abs(a1 - a0) / 0.16)); for (var i = 0; i <= n; i++) { var t = i / n, a = a0 + (a1 - a0) * t, rr = r0 + (r1 - r0) * t + (i > 0 && i < n ? Math.sin(i * 1.3) * 0.3 : 0); pts.push(pol(a, rr)); } return pts; };
       var arc = function (a0, a1) { var pts = [], n = Math.max(3, Math.ceil(Math.abs(a1 - a0) / 0.18)); for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n, d = WRd + (i > 0 && i < n ? Math.sin(i * 1.3) * 0.35 : 0); pts.push([Math.cos(a) * d, Math.sin(a) * d]); } return pts; };
-      var wm = c.island({ x: WX, z: WZ, r: WR, rim: WRim, h: WH, noTop: REAL && !!c.realRiver, pave: 6, depth: 16, seed: 11, lamps: 0, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6 * S) : undefined, falls: WF, rimGap: REAL && c.realRiver && c.realLake && c.art.pcgValley ? [-65 * PI / 180, -7 * PI / 180] : null });
+      var wm = c.island({ x: WX, z: WZ, r: WR, rim: WRim, h: WH, noTop: REAL && !!c.realRiver, pave: 6, depth: 16, seed: 11, lamps: 0, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6 * S) : undefined, falls: WF, rimGap: REAL && c.realRiver && c.realSheet && c.art.pcgValley ? [-65 * PI / 180, -7 * PI / 180] : null });
       var WPx = -35.5 - WX, WPz = -26 + 11.5 + 1.6 - WZ + 1.1;                        // 水潭：在養生村南緣瀑布的正下方
       // 2026-12-25 依使用者標記的水流圖：島的東北側是大三角形池塘（養生村、智慧殿堂兩路瀑布在這裡匯流）→ 西支繞主殿、東支經過拱橋下 → 兩道南緣瀑布；河道全部改成挖下去的寫實河道
-      var WFLOW = REAL && c.realRiver && c.realLake && c.waterLand && c.art.pcgValley, WU = function (q) { return [q[0] / S - WX, q[1] / S - WZ]; }, WLAKE = [[-184, -62], [-173, -62], [-158, -61.5], [-146, -66], [-134, -72], [-123, -82], [-115, -94], [-104, -95], [-100.5, -80], [-99, -60], [-99, -40], [-101, -24], [-107, -14], [-116, -12], [-124, -19], [-134, -31], [-146, -42], [-160, -44], [-174, -42], [-185, -41], [-193, -44], [-195, -52], [-192, -60]];
-      var WS15 = c.pondStream({ x: WX, z: WZ, h: WH, ponds: [WFLOW ? { poly: WLAKE.map(WU), d: 1.7 } : Object.assign([WPx, WPz, 1.9, PI * 0.5], { real: true, d: 1.3 })], rivers: WFLOW ? [
-        { pts: [WU([-112, -20]), WU([-117, -8]), WU([-121, 6]), pol(PI * 0.12, 11.3), pol(PI * 0.19, 12.8), pol(WFe, WR + WRim - 0.15)], w0: WRe, w1: WFw * 0.95, real: true, taper1: 0.06 },   // 東支
-        { pts: arcR(-PI * 0.5 - 0.02, -PI * 1.45, WRd, 11.4).concat([pol(PI * 0.48, 12.8), pol(WFwst, WR + WRim - 0.15)]), w0: WRwst, w1: WFw2 * 0.95, real: true, taper1: 0.04 }              // 西支
+      var WFLOW = REAL && c.realRiver && c.realSheet && c.waterLand && c.art.pcgValley, WU = function (q) { return [q[0] / S - WX, q[1] / S - WZ]; }, WLAKE = [[-184, -62], [-173, -62], [-158, -61.5], [-146, -66], [-134, -72], [-123, -82], [-115, -94], [-104, -95], [-100.5, -80], [-99, -60], [-99, -40], [-101, -24], [-107, -14], [-116, -12], [-124, -19], [-134, -31], [-146, -42], [-160, -44], [-174, -42], [-185, -41], [-193, -44], [-195, -52], [-192, -60]];
+      var WS15 = c.pondStream({ x: WX, z: WZ, h: WH, inflow: [[-177.5, -61], [-105.5, -97]], ponds: [WFLOW ? { poly: WLAKE.map(WU), d: 1.7 } : Object.assign([WPx, WPz, 1.9, PI * 0.5], { real: true, d: 1.3 })], rivers: WFLOW ? [
+        { pts: [WU([-112, -20]), WU([-117, -8]), WU([-121, 6]), pol(PI * 0.12, 11.3), pol(PI * 0.19, 12.8), pol(WFe, WR + WRim - 0.04)], w0: WRe, w1: WFw * 0.95, real: true, lip: WFe },   // 東支
+        { pts: arcR(-PI * 0.5 - 0.02, -PI * 1.45, WRd, 11.4).concat([pol(PI * 0.48, 12.8), pol(WFwst, WR + WRim - 0.04)]), w0: WRwst, w1: WFw2 * 0.95, real: true, lip: WFwst }              // 西支
       ] : [
         { pts: [[WPx, WPz + 1.2], [WPx * 0.6, WPz + 2.4], [0, -WRd]], w0: WRe * 0.85, w1: WRe, real: true },   // 水潭 → 河道北端
         { pts: arcR(-PI * 0.5, PI * 0.12, WRd, 11.0), w0: WRe, w1: WRe },
-        { pts: [pol(PI * 0.12, 11.0), pol(PI * 0.19, 12.8), pol(WFe, WR + WRim - 0.15)], w0: WRe, w1: WFw * 0.95 },
+        { pts: [pol(PI * 0.12, 11.0), pol(PI * 0.19, 12.8), pol(WFe, WR + WRim - 0.04)], w0: WRe, w1: WFw * 0.95 },
         { pts: arcR(-PI * 0.5, -PI * 1.45, WRd, 11.4), w0: WRwst, w1: WRwst },
-        { pts: [pol(-PI * 1.45, 11.4), pol(PI * 0.48, 12.8), pol(WFwst, WR + WRim - 0.15)], w0: WRwst, w1: WFw2 * 0.95 }
+        { pts: [pol(-PI * 1.45, 11.4), pol(PI * 0.48, 12.8), pol(WFwst, WR + WRim - 0.04)], w0: WRwst, w1: WFw2 * 0.95 }
       ] });
       if (WFLOW) c.waterLand({ h: WH * S, field: WS15.field, core: { x: WX * S, z: WZ * S, R: (WR + WRim) * S }, depth: 24, seed: 61, bushes: 18,   // 大池塘超出圓形島的部分：補一塊土地
         outline: [[-160, -67], [-146, -71.5], [-133, -78.5], [-122, -89], [-115, -101], [-102, -102], [-94, -92], [-91.5, -70], [-91, -45], [-92, -22], [-95, -6], [-104, -3], [-122, -20], [-140, -45]] });
@@ -130,9 +130,10 @@
       // 玻璃溫室圓頂殿（兩層白色拱廊）＋前方蓮花倒影池＋北側金頂涼亭＋南側玻璃長廊溫室；島緣多道瀑布
       var PCGV = REAL && c.realRiver && c.pcgValley && c.art.pcgValley, LFS = null, LFR = null;   // 養生村試做 Vision PCG 森林河谷（資料載入失敗時維持原樣）
       var lf = c.island({ x: -35.5, z: -26, r: 11.5, h: 3.2, pave: 6.5, depth: 18, seed: 13, rail: !REAL, grass: !REAL, noTop: !!PCGV, rimGap: PCGV ? [166 * PI / 180, 318 * PI / 180] : null, paveMat: REAL ? c.realPaveMat(6.5 * S) : undefined,
-        falls: PCGV ? [{ a: PI * 0.5, w: 2.6, len: 5.2, vert: true, real: true, land: -1.2 - 0.09 }]   // 新土地：只留南緣接智慧村的瀑布（其他島緣瀑布變成陸地內側）
+        falls: PCGV ? [{ a: PI * 0.5, w: 2.45, len: 5.2, vert: true, real: true, land: -1.2 - 0.09 }]   // 新土地：只留南緣接智慧村的瀑布（其他島緣瀑布變成陸地內側）
           : [{ a: PI, w: 4, len: 24 }, { a: PI * 0.75, w: 3, len: 20 }, { a: PI * 1.3, w: 3.5, len: 22 }, { a: PI * 0.5, w: 2.6, len: 5.2, vert: true, real: true, land: -1.2 - 0.09 }, { a: PI * 1.5, w: 4, len: 26 }] });
       c.bridge({ pts: [[-16, -24, 2.4], [-20.6, -24.6, 2.8], [-25.6, -25, 3.2]], w: 3.6, lampEvery: 5, real: REAL });
+      var VWp = [[-96, -150], [-97, -132], [-101, -116], [-106, -101]], VEp = [[86, -189.5], [92, -181], [96.5, -168], [99, -153], [100, -139], [101, -122], [101, -92], [103, -55], [99, -20], [84, 15], [71, 45], [61, 70]], VWl = PCGV && c.splineLine(VWp, 2), VEl = PCGV && c.splineLine(VEp, 2);   // 東、西河谷的中心線（上游的河、分流的支流都接在這條線上）
       var LFW = [-279, -185];   // 新土地西緣：通往後山梯田藥圃的橋頭（公尺）
       if (PCGV) {
         /* 2026-12-21 養生村新土地（Vision PCG 森林河谷資料）：土地往西、往北延伸到智慧殿堂後方，分兩層——中層（和村莊同高 16 m）＋後山森林高台（26 m）。
@@ -140,15 +141,15 @@
         var MD = PCGV.riverMeander, LFp = function (a, rr) { return [Math.cos(a) * rr, Math.sin(a) * rr]; }, LU = function (q) { return [q[0] / S + 35.5, q[1] / S + 26]; };
         var LRM = [[-138, -213], [-155, -216], [-172, -218], [-190, -217], [-210, -210], [-228, -197], [-242, -178], [-247, -158], [-241, -140]];   // 中層河道（公尺）：池塘 B → 主殿西側
         LFR = LRM.map(LU); for (var lq = 0; lq <= 10; lq++) { var lt = lq / 10, la = PI * (0.985 - 0.425 * lt), lm = MD[Math.min(MD.length - 1, Math.round(lt * (MD.length - 1)))]; LFR.push(LFp(la, 10.5 + (lq > 0 && lq < 10 ? lm * 0.5 : 0) + lt * 0.2)); }
-        LFR.push(LFp(PI * 0.52, 11.9), [0, 11.5 + 1.6 - 0.15]);
+        LFR.push(LFp(PI * 0.52, 11.9), [0, 11.5 + 1.6 - 0.04]);
         var LA = [[18, -228], [24, -237], [38, -243], [54, -244], [68, -240], [77, -232], [79.5, -220], [76, -210], [64, -206.5], [48, -208], [32, -212], [20, -219]];   // 池塘 A（殿堂東北方）
         var LB = [[-142, -212], [-134, -223], [-118, -230], [-96, -232.5], [-74, -231], [-56, -225], [-47, -215], [-53, -203], [-70, -195], [-90, -190.5], [-112, -192], [-131, -199]];   // 池塘 B（殿堂西北方）
-        LFS = c.pondStream({ x: -35.5, z: -26, h: 3.2, ponds: [{ poly: LA.map(LU), d: 1.7 }, { poly: LB.map(LU), d: 1.7 }, Object.assign([].concat(LU([78, -276.5]), [1.3, 2.0]), { real: true, d: 1.5 })],
-          rivers: [{ pts: LFR, w0: 1.1, w1: 2.2, real: true, taper1: 0.05 },
+        LFS = c.pondStream({ x: -35.5, z: -26, h: 3.2, inflow: [[79, -278]], ponds: [{ poly: LA.map(LU), d: 1.7 }, { poly: LB.map(LU), d: 1.7 }, Object.assign([].concat(LU([78, -276.5]), [1.3, 2.0]), { real: true, d: 1.5 })],
+          rivers: [{ pts: LFR, w0: 1.1, w1: 2.2, real: true, lip: PI * 0.5 },
             { pts: [[76.5, -271], [73, -262], [67, -253], [60, -240]].map(LU), w0: 1.3, w1: 1.5, real: true },          // 瀑布水潭 → 池塘 A
             { pts: [[24, -224], [8, -227], [-12, -229], [-32, -226], [-52, -217]].map(LU), w0: 1.4, w1: 1.4, real: true },  // 池塘 A → 池塘 B
-            { pts: [[-104, -195], [-104, -178], [-99, -163], [-96, -150]].map(LU), w0: 1.2, w1: 1.0, real: true },       // 池塘 B → 西側河谷
-            { pts: [[74, -214], [79, -201], [80, -186]].map(LU), w0: 1.2, w1: 1.0, real: true }] });                      // 池塘 A → 東側河谷
+            { pts: [[-104, -195], [-104, -178], [-99, -163], VWl[0], VWl[1]].map(LU), w0: 1.2, w1: 1.0, real: true, d: 0.95, lip: true },       // 池塘 B → 西側河谷
+            { pts: [[74, -214], [77.5, -204], [81.5, -196], VEl[0], VEl[1]].map(LU), w0: 1.2, w1: 1.0, real: true, d: 0.95, lip: true }] });                      // 池塘 A → 東側河谷
         // 跨過河道的兩座橋：西邊通往後山高台與梯田藥圃、殿堂正後方通往北側
         c.bridge({ pts: [[-190 / S, -201 / S, 3.2], [-190 / S, -211.5 / S, 3.62], [-190 / S, -222.5 / S, 3.62], [-190 / S, -233 / S, 3.2]], w: 1.8, lampEvery: 5, real: true });
         c.bridge({ pts: [[-12 / S, -213.5 / S, 3.2], [-12 / S, -223.5 / S, 3.65], [-12 / S, -234.5 / S, 3.65], [-12 / S, -244 / S, 3.2]], w: 1.8, lampEvery: 5, real: true });
@@ -156,7 +157,7 @@
           outline: [[-238, -112], [-262, -122], [-272, -140], [-282, -170], [-276, -200], [-262, -226], [-246, -246], [-240, -275], [-228, -305], [-202, -326], [-160, -336], [-115, -332], [-75, -326], [-20, -318], [25, -300], [40, -275], [57, -270], [63, -284], [73, -288.5], [84, -286], [89.5, -276], [89.5, -262], [90, -245], [89, -222], [90, -190.6], [70, -181.4], [50, -172], [25, -180], [0, -190], [-25, -189], [-45, -178], [-62, -163], [-85, -150.3], [-107, -149.7], [-120, -162], [-128, -170]],   // 東段：延伸到智慧殿堂正後方；(90,-190.6)–(70,-181.4)、(-85,-150.3)–(-107,-149.7) 是東、西河谷的入口
           plateau: [[-246, -246], [-240, -275], [-228, -305], [-202, -326], [-160, -336], [-115, -332], [-75, -326], [-20, -318], [25, -300], [40, -275], [28, -262], [0, -254], [-40, -248], [-70, -247], [-95, -249], [-140, -254], [-190, -254]],
           fields: [LFS.field], falls: [],
-          river: LRM, riverW: 5, gaps: [[LFW[0], LFW[1], 4.5], [-96, -150, 12], [80, -186, 12], [-190, -217, 17], [-12, -229, 17]], trees: 32, rocks: 50, bushes: 70, bamboo: 3 });
+          river: LRM, riverW: 5, gaps: [[LFW[0], LFW[1], 4.5], [-96, -150, 12], [86, -189, 12], [-190, -217, 17], [-12, -229, 17]], trees: 32, rocks: 50, bushes: 70, bamboo: 3 });
       } else c.pondStream({ x: -35.5, z: -26, h: 3.2, springs: [[2.4, 7.4]], rivers: [{ pts: [[2.4, 7.4], [1.2, 9.4], [0, 11.5 + 1.6 - 0.15]], w0: 1.2, w1: 2.4 }] });   // 南緣瀑布的水源：泉眼 → 小溪 → 島緣（落到下方智慧村的水潭）
       var life = c.wellnessHall({ x: -39.2, y: 3.2, z: -26.2, rot: PI / 2 });
       c.lotusPool({ x: -29.8, y: 3.2, z: -26.2, r: 1.75 });
@@ -183,11 +184,11 @@
       /* ---------- 東：共創村（風學院，紫色圓頂） ---------- */
       // 紫色玻璃大穹頂宮殿（兩層白色拱廊、三拱門廊）＋列柱翼廊與紫頂八角涼亭＋水晶燈座、蓮花池、紫色法陣；島緣多道瀑布
       // 2026-12-25 水流：導師村的河落進北緣水潭 → 沿村莊西側往南 → 西南緣瀑布 → 圓滿村
-      var EV = WFLOW && PCGV, CFa = 122 * PI / 180, MFa = 119.4 * PI / 180, YFa = -158.5 * PI / 180, VU = function (cx, cz) { return function (q) { return [q[0] / S - cx, q[1] / S - cz]; }; }, rimP = function (a, R) { return [Math.cos(a) * (R - 0.15), Math.sin(a) * (R - 0.15)]; };
+      var EV = WFLOW && PCGV, CFa = 122 * PI / 180, MFa = 119.4 * PI / 180, YFa = -158.5 * PI / 180, VU = function (cx, cz) { return function (q) { return [q[0] / S - cx, q[1] / S - cz]; }; }, rimP = function (a, R) { return [Math.cos(a) * (R - 0.04), Math.sin(a) * (R - 0.04)]; };
       var co = c.island({ x: 29.5, z: 4, r: 10.5, h: 0.4, pave: 6, depth: 15, seed: 17, rail: !REAL, grass: !REAL, noTop: !!EV, paveMat: REAL ? c.realPaveMat(6 * S) : undefined,
-        falls: EV ? [{ a: CFa, w: 1.0, len: 2, vert: true, real: true, land: -0.09 }] : [{ a: 0, w: 4, len: 20 }, { a: PI * 0.3, w: 3, len: 16 }, { a: -PI * 0.25, w: 3, len: 17 }, { a: PI * 0.55, w: 3.5, len: 20 }, { a: -PI * 0.55, w: 3.5, len: 20 }] });
+        falls: EV ? [{ a: CFa, w: 1.25, len: 2, vert: true, real: true, land: -0.09 }] : [{ a: 0, w: 4, len: 20 }, { a: PI * 0.3, w: 3, len: 16 }, { a: -PI * 0.25, w: 3, len: 17 }, { a: PI * 0.55, w: 3.5, len: 20 }, { a: -PI * 0.55, w: 3.5, len: 20 }] });
       var CFS = EV ? c.pondStream({ x: 29.5, z: 4, h: 0.4, ponds: [Object.assign([].concat(VU(29.5, 4)([138.3, -32.5]), [1.05, 2.6]), { real: true, d: 1.2 })],
-        rivers: [{ pts: [[136, -31.5], [126, -29], [114.5, -21], [107, -9], [104.5, 6], [104.5, 22], [104.8, 36], [106.5, 50], [110.5, 62]].map(VU(29.5, 4)).concat([rimP(CFa, 12.1)]), w0: 1.0, w1: 1.0, real: true, taper1: 0.05 }] }) : null;
+        rivers: [{ pts: [[136, -31.5], [126, -29], [114.5, -21], [107, -9], [104.5, 6], [104.5, 22], [104.8, 36], [106.5, 50], [110.5, 62]].map(VU(29.5, 4)).concat([rimP(CFa, 12.1)]), w0: 1.0, w1: 1.0, real: true, lip: CFa }] }) : null;
       c.bridge({ pts: EV ? [[10, 1.6, 0], [15, 3, 0.35], [19.6, 3.75, 0.82], [22, 3.95, 0.82], [24.2, 4, 0.4]] : [[10, 1.6, 0], [15, 3, 0.2], [20.5, 3.8, 0.4]], w: 3.6, lampEvery: 6, real: REAL });
       var chess = c.cocreateHall({ x: 30.2, y: 0.4, z: 4, rot: -PI / 2 });
       [-1, 1].forEach(function (sd) { c.lotusPool({ x: EV ? 23.9 : 22.8, y: 0.4, z: 4 + sd * 4.9, r: EV ? 1.15 : 1.5, simple: true }); });
@@ -197,8 +198,9 @@
       /* ---------- 東北：導師村（火學院，金色殿堂）→ 世界樹 ---------- */
       // 知識殿堂：奶油金色多山牆莊園＋金色穹頂火焰尖頂；門前發光法陣與小水池；島緣多道瀑布
       // 2026-12-25 水流：東側河谷的分流點（同樣 Y 12）→ 從西北緣流進村莊 → 沿西側往南 → 南緣瀑布 → 共創村
-      var mt = c.island({ x: 35, z: -20, r: 12.5, h: 2.4, pave: 6, depth: 16, seed: 19, rail: !REAL, grass: !REAL, noTop: !!EV, rimGap: EV ? [-164 * PI / 180, -144 * PI / 180] : null, paveMat: REAL ? c.realPaveMat(6 * S) : undefined, falls: EV ? [{ a: MFa, w: 1.0, len: 10, vert: true, real: true, land: 0.31 }] : [{ a: 0, w: 4, len: 22 }, { a: PI * 0.2, w: 3, len: 18 }, { a: -PI * 0.3, w: 3.5, len: 20 }, { a: PI * 0.45, w: 2.6, len: 16 }] });
-      var MFS = EV ? c.pondStream({ x: 35, z: -20, h: 2.4, noStone: function (x) { return x < 109; }, rivers: [{ pts: [[102.5, -139], [110, -134.5], [117.5, -127.5], [122.5, -115], [123, -101], [124, -86], [129.5, -70], [136, -55]].map(VU(35, -20)).concat([rimP(MFa, 14.1)]), w0: 1.0, w1: 1.0, real: true, taper1: 0.04 }] }) : null;
+      var mt = c.island({ x: 35, z: -20, r: 12.5, h: 2.4, pave: 6, depth: 16, seed: 19, rail: !REAL, grass: !REAL, noTop: !!EV, rimGap: EV ? [-164 * PI / 180, -144 * PI / 180] : null, paveMat: REAL ? c.realPaveMat(6 * S) : undefined, falls: EV ? [{ a: MFa, w: 1.25, len: 10, vert: true, real: true, land: 0.31 }] : [{ a: 0, w: 4, len: 22 }, { a: PI * 0.2, w: 3, len: 18 }, { a: -PI * 0.3, w: 3.5, len: 20 }, { a: PI * 0.45, w: 2.6, len: 16 }] });
+      var VEh = EV ? VEl.reduce(function (b, q, k) { return Math.hypot(q[0] - 100.5, q[1] + 129) < Math.hypot(VEl[b][0] - 100.5, VEl[b][1] + 129) ? k : b; }, 0) : 0, VEm = EV ? VEl.slice(1, VEh + 1) : null;   // 東河谷分流段：和導師村的河畫成同一片水面
+      var MFS = EV ? c.pondStream({ x: 35, z: -20, h: 2.4, noStone: function (x) { return x < 109; }, rivers: [{ pts: VEm.map(VU(35, -20)), w0: 1.0, w1: 1.0, real: true, d: 0.95, lip: true }, { pts: [[100, -141.5], [104.5, -137.8], [110.5, -134], [117.5, -127.5], [122.5, -115], [123, -101], [124, -86], [129.5, -70], [136, -55]].map(VU(35, -20)).concat([rimP(MFa, 14.1)]), w0: 1.0, w1: 1.0, real: true, lip: MFa }] }) : null;
       if (EV) c.waterLand({ h: 2.4 * S, field: MFS.field, core: { x: 35 * S, z: -20 * S, R: 14.1 * S }, depth: 16, seed: 67, bushes: 5, outline: [[106.5, -146], [113, -142.8], [121, -140], [124, -132], [120, -122], [112, -118], [107, -121]] });   // 河谷與村莊之間的小塊土地
       c.bridge({ pts: EV ? [[16, -22, 2.4], [20, -21.6, 2.4], [23.3, -21.15, 2.85], [25.9, -20.95, 2.85], [28.4, -20.8, 2.4]] : [[16, -22, 2.4], [19.6, -21.5, 2.4], [24, -21, 2.4]], w: 3.6, lampEvery: 5, real: REAL });
       var mentor = c.mentorHall({ x: 35.4, y: 2.4, z: -20, rot: -PI / 2 });
@@ -230,9 +232,9 @@
       // 白金色圓頂神殿（正面火焰拱窗、兩側小圓頂）＋青色水晶花台、水晶方尖碑、花瓣倒影池、地面光紋、白色圓頂涼亭；島緣多道瀑布
       // 2026-12-25 水流：共創村的河落進北緣水潭 → 沿西北側 → 西緣瀑布落進雲海
       var yv = c.island({ x: 23.5, z: 26, r: 10.5, h: 0, pave: 5.5, depth: 15, seed: 29, rail: !REAL, grass: !REAL, noTop: !!EV, paveMat: REAL ? c.realPaveMat(5.5 * S) : undefined,
-        falls: EV ? [{ a: YFa, w: 1.1, len: 7, vert: true, real: true }] : [{ a: PI * 0.5, w: 4, len: 18 }, { a: PI * 0.15, w: 3, len: 16 }, { a: PI * 0.3, w: 3.5, len: 20 }, { a: -PI * 0.1, w: 3, len: 18 }, { a: PI * 0.72, w: 2.6, len: 16 }] });
+        falls: EV ? [{ a: YFa, w: 1.35, len: 7, vert: true, real: true }] : [{ a: PI * 0.5, w: 4, len: 18 }, { a: PI * 0.15, w: 3, len: 16 }, { a: PI * 0.3, w: 3.5, len: 20 }, { a: -PI * 0.1, w: 3, len: 18 }, { a: PI * 0.72, w: 2.6, len: 16 }] });
       var YFS = EV ? c.pondStream({ x: 23.5, z: 26, h: 0, ponds: [Object.assign([].concat(VU(23.5, 26)([113, 76.5]), [1.0, 2.8]), { real: true, d: 1.2 })],
-        rivers: [{ pts: [[111, 77.5], [103, 82], [93, 89], [82, 97], [72, 103.5]].map(VU(23.5, 26)).concat([rimP(YFa, 12.1)]), w0: 1.0, w1: 1.1, real: true, taper1: 0.06 }] }) : null;
+        rivers: [{ pts: [[111, 77.5], [103, 82], [93, 89], [82, 97], [72, 103.5]].map(VU(23.5, 26)).concat([rimP(YFa, 12.1)]), w0: 1.0, w1: 1.1, real: true, lip: YFa }] }) : null;
       c.bridge({ pts: [[1.2, 22.4, 0], [7, 24, 0], [14.6, 25.6, 0]], w: 3.4, lampEvery: 6, real: REAL });
       var lifeV = c.lifeHall({ x: 25.2, y: 0, z: 26.4, rot: -PI / 2 });
       c.label(25.2, 11.5, 26.4, "圓滿村・光學院", "生命價值", "#ffd0e4");
@@ -268,8 +270,8 @@
       c.gmWarps = WARP.filter(Boolean).map(function (q) { return { id: q[0], name: q[1], x: q[2] * S, z: q[3] * S, yaw: Math.atan2((q[4] - q[2]) * S, (q[5] - q[3]) * S), y: q[6] * S }; });
 
       if (PCGV && c.riverValley) {   // 等所有村莊都建好（要量兩側地面高度）   // 東、西兩條河谷：夾在中央本島和兩側村莊之間；河面一律低於兩側平地（auto），一層層往下
-        c.riverValley({ pts: [[-96, -150], [-97, -132], [-101, -116], [-106, -101]], hw: 10, ww: 5, auto: { start: 16, margin: 3 }, end: { land: WFLOW ? -1.2 * S - 0.45 : null }, seed: 31 });   // 西：落進智慧村的大池塘
-        c.riverValley({ pts: [[80, -186], [92, -160], [99, -139], [101, -122], [101, -92], [103, -55], [99, -20], [84, 15], [71, 45], [61, 70]], hw: 10, ww: 5, auto: { start: 16, margin: 3, hold: EV ? { to: [100.5, -129], h: 2.4 * S } : null }, cut: MFS && MFS.field, end: {}, seed: 47 });   // 東：分流點前和導師村同高 → 沿本島東側到東南，落進雲海
+        c.riverValley({ pts: VWp, sheet: 1, hw: 10, ww: 5, auto: { start: 16, margin: 3 }, end: { land: WFLOW ? -1.2 * S - 0.45 : null }, seed: 31 });   // 西：落進智慧村的大池塘
+        c.riverValley({ pts: VEp, sheet: EV ? 2 : 1, hw: 10, ww: 5, auto: { start: 16, margin: 3, hold: EV ? { to: [100.5, -129], h: 2.4 * S } : null }, cut: MFS && MFS.field, end: {}, seed: 47 });   // 東：分流點前和導師村同高 → 沿本島東側到東南，落進雲海
       }
       /* ---------- 花草樹木（村莊內的樹有碰撞；中央浮島外圍只是景觀） ---------- */
       var vil = [

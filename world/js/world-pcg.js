@@ -177,7 +177,7 @@
         var cv = fields.length ? carveAt(x, z) : { y: 0, wet: 0, e: 1e9 }; mk *= sstep(1.5, 8, cv.e);
         var b = mk > 0 ? Math.min(maxB, Math.max(0, sample(Hs, x, z) - sample(Hb, x, z)) * amp + Math.max(0, sample(Hs, x, z) - 6) * 0.12) * mk : 0;
         BUMP[q] = b; y += b + cv.y; WET[q] = cv.wet;
-      }
+      } else if (fields.length && SD[q] > -cell * 1.6) { var cv2 = carveAt(VX[q], VZ[q]); y += cv2.y; WET[q] = cv2.wet; }   // 河道從土地邊緣流出去：邊緣也要挖下去
       VY[q] = y;
     }
     // 兩次平滑起伏（保留岩壁與河道：只平滑起伏量）
@@ -228,7 +228,7 @@
     ring.forEach(function (p, idx) {
       var pa = ring[(idx + ring.length - 1) % ring.length], pb = ring[(idx + 1) % ring.length], tx = pb[0] - pa[0], tz = pb[1] - pa[1], tl = Math.hypot(tx, tz) || 1, nx = tz / tl, nz = -tx / tl;
       if (inPoly(O, p[0] + nx * 2, p[1] + nz * 2)) { nx = -nx; nz = -nz; }   // 往外的法線
-      var top = baseAt(p[0], p[1]).y, col = [];
+      var top = baseAt(p[0], p[1]).y + (fields.length ? Math.min(carveAt(p[0], p[1]).y, carveAt(p[0] + tx / tl * 1.6, p[1] + tz / tl * 1.6).y, carveAt(p[0] - tx / tl * 1.6, p[1] - tz / tl * 1.6).y) : 0), col = [];
       for (var l = 0; l < NLY; l++) { var jit = l ? (r() - 0.5) * 2.4 : 0, dd = LAY[l][0] * (l > 2 ? 1 + (r() - 0.5) * 0.25 : 1); col.push(sp.length / 3); sp.push(p[0] - nx * (LAY[l][1] + jit), top - dd, p[1] - nz * (LAY[l][1] + jit)); sc.push(top + 2.5, 0, 0); }
       cols.push({ v: col, skip: Math.hypot(p[0] - CX, p[1] - CZ) < CR + 1 });
     });
@@ -410,7 +410,7 @@
       this.valleyLevels = (this.valleyLevels || []).concat([lv.map(function (q) { return [+q[0].toFixed(2), +q[1].toFixed(1)]; })]);
     }
     var lvAt = function (t) { var h = lv[0][1]; for (var k = 0; k < lv.length; k++) if (t >= lv[k][0] - 1e-6) h = lv[k][1]; return h; };
-    var WW = o.ww, HW = o.hw, D0 = 1.2, J = 14, U = []; for (var j = 0; j <= J; j++) { var f = j / J * 2 - 1; U.push(Math.sign(f) * Math.pow(Math.abs(f), 1.35)); }   // 橫向取樣（中間密）
+    var WW = o.ww, HW = o.hw, D0 = 0.95, J = 20, U = []; for (var j = 0; j <= J; j++) { var f = j / J * 2 - 1; U.push(Math.sign(f) * Math.pow(Math.abs(f), 1.35)); }   // 橫向取樣（中間密）
     var S = [];   // 每個斷面：中心、法線、半寬、層高
     for (var k = 0; k <= NS; k++) {
       var a = Pp[Math.max(0, k - 1)], b = Pp[Math.min(NS, k + 1)], tx = b.x - a.x, tz = b.z - a.z, tl = Math.hypot(tx, tz) || 1, t = k / NS, sd = t * L;
@@ -419,7 +419,7 @@
     }
     var prof = function (sc, u) {   // 斷面高度：河道（往下挖）＋河岸緩坡＋外側微微隆起
       var au = Math.abs(u), y = sc.h;
-      if (au < WW / 2) y -= D0; else if (au < WW / 2 + 2.8) y -= D0 * (1 - sstep(WW / 2, WW / 2 + 2.8, au));
+      if (au < WW / 2) y -= D0 * 0.85 + Math.min(1, (WW / 2 - au) / 1.5) * D0 * 0.6; else if (au < WW / 2 + 2.2) y -= D0 * 0.85 * Math.pow(1 - (au - WW / 2) / 2.2, 1.6);   // 和 carveDepthFn 同一種斷面：河谷和池塘的岸線才接得上
       return y + 0.7 * sstep(WW / 2 + 3, sc.hw, au) * sstep(0, 14, sc.s);
     };
     var cutF = o.cut ? this.carveDepthFn(o.cut) : null, topAt = function (c, u) { var y = prof(c, u); if (cutF) { var D = cutF(c.x + c.nx * u, c.z + c.nz * u); if (D.y < -0.02) y = Math.min(y, c.h + D.y); } return y; };   // cut：支流的河道從河岸切出去
@@ -464,15 +464,15 @@
     // ── 水：每一層一段寫實河面；層與層之間一道小瀑布；終點一道大瀑布 ──
     var segs = []; for (var li = 0; li < lv.length; li++) { var t0 = lv[li][0], t1 = li + 1 < lv.length ? lv[li + 1][0] : 1; segs.push([t0, t1, lv[li][1]]); }
     segs.forEach(function (sg, si2) {
-      var k0 = Math.round(sg[0] * NS), k1 = Math.round(sg[1] * NS), pts = []; for (var kk = k0; kk <= k1; kk += 2) pts.push([S[kk].x, S[kk].z]); if (pts.length < 2 || (pts[pts.length - 1][0] !== S[k1].x)) pts.push([S[k1].x, S[k1].z]);
-      if (pts.length < 2) return; var wy = sg[2] - 0.45;
-      self.realRiver(pts, WW, WW, function () { return wy; }, function (t) { return 0.1 + (si2 > 0 ? Math.max(0, 1 - t / 0.15) * 0.9 : 0) + Math.max(0, (t - 0.85) / 0.15) * 0.5; });
-      if (si2 + 1 < segs.length) { var c = S[k1], drop = sg[2] - segs[si2 + 1][2], zO = []; for (var v0 = 0; v0 <= 6; v0++) zO.push(0.15 + Math.sqrt(v0 / 6) * Math.min(2.2, drop * 0.25));
-        self.realFallLayers(c.x, wy + 0.03, c.z, Math.atan2(c.tz, c.tx), WW * 0.92, drop + 0.15, zO, 6, segs[si2 + 1][2] - 0.45, null, Math.min(0.7, 0.2 + drop * 0.06)); }
+      var k0 = Math.max(0, Math.round(sg[0] * NS) - 1), last = si2 + 1 >= segs.length, k1 = Math.round(sg[1] * NS) - (last ? 0 : 1), pts = []; /* 瀑布口在岩坎的上緣，下一層的水從岩坎底下開始 */ for (var kk = k0; kk <= k1; kk += 2) pts.push([S[kk].x, S[kk].z]); if (pts.length < 2 || (pts[pts.length - 1][0] !== S[k1].x)) pts.push([S[k1].x, S[k1].z]);
+      if (pts.length < 2 && !(o.sheet > si2)) return; var wy = sg[2] - 0.45;
+      if (!(o.sheet > si2)) self.realRiver(pts, WW, WW, function () { return wy; }, function (t) { return 0.1 + (si2 > 0 ? Math.max(0, 1 - t / 0.15) * 0.9 : 0) + Math.max(0, (t - 0.85) / 0.15) * 0.5; });
+      if (si2 + 1 < segs.length) { var c = S[k1], drop = sg[2] - segs[si2 + 1][2], zO = []; for (var v0 = 0; v0 <= 6; v0++) zO.push(Math.sqrt(v0 / 6) * Math.max(2.5, Math.min(3.2, drop * 0.3)));
+        self.realFallLayers(c.x, wy, c.z, Math.atan2(c.tz, c.tx), WW + 1.1, drop + 0.15, zO, 6, segs[si2 + 1][2] - 0.45, null, Math.min(0.7, 0.2 + drop * 0.06)); }
       for (var kk2 = k0 + 1; kk2 < k1; kk2 += 3) [-1, 1].forEach(function (sd3) { if (r() < 0.45 || lowq) return; var c3 = S[kk2], ps = 0.4 + r() * 0.7, off = WW / 2 + 0.4 + r() * 1.2; if (cutF && o.cut(c3.x + c3.nx * off * sd3, c3.z + c3.nz * off * sd3).e < 0.5) return; self.put(self.geo("pebble", function () { return new THREE.IcosahedronGeometry(1, 0); }), rockC, c3.x + c3.nx * off * sd3, sg[2] - 0.35 + ps * 0.12, c3.z + c3.nz * off * sd3, r() * 6, ps, ps * 0.55, ps, { cast: false }, r() * 3, r() * 3); });
     });
     var cl = S[NS], ang = Math.atan2(cl.tz, cl.tx), wyE = lv[lv.length - 1][1] - 0.45, cxh = cl.x - Math.cos(ang) * 100, czh = cl.z - Math.sin(ang) * 100;
-    self.waterfall(cl.x, wyE + 0.03, cl.z, ang, WW * 0.95, o.end && o.end.land != null ? 10 : 34, { real: true, vert: true, land: o.end && o.end.land != null ? o.end.land : null, hug: { cx: cxh, cz: czh, f: function () { return 100 - 0.6; } } });
+    self.waterfall(cl.x, wyE, cl.z, ang, WW + 1.1, o.end && o.end.land != null ? 10 : 34, { real: true, vert: true, land: o.end && o.end.land != null ? o.end.land : null, hug: { cx: cxh, cz: czh, f: function (yy) { return yy < wyE - 12 ? null : 100 - 0.5; } } });
     // ── 護欄（兩側，遇到層高變化就斷開）＋河岸灌木與幾棵樹 ──
     this.railJobs.push(function () {
       [-1, 1].forEach(function (sd) { var run = [], hNow = null, flush = function () { if (run.length > 1) self.realRail(run, null, run[0][2], 12, function () { return true; }); run = []; };

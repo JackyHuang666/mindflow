@@ -25,7 +25,7 @@
     g.traverse(function (m) { if (!m.isMesh) return; if (m.name === "世界樹") tree = m; else slabs.push(m); });
     if (!tree) return null;
     // ── 0. 水源：把模型裡畫上去的水潭、溪溝往下壓成真的河床（後面的碰撞也用壓過的形狀） ──
-    var water = !!(o.water && this.realLake && this.smoothPoly), srcE = null, lake = null;
+    var water = !!(o.water && this.realSheet && this.smoothPoly), srcE = null, lake = null;
     if (water) {
       lake = this.smoothPoly(SRC.pond); var RV = SRC.river, pe = this.polyEdge, at = tree.geometry.attributes.position, vw = new THREE.Vector3();
       srcE = function (x, z) {   // 到水邊的距離、這裡的水面高度
@@ -121,12 +121,13 @@
     // ── 水面、溪流、兩段瀑布 ──
     if (water) {
       var ca = Math.cos(SRC.ang), sa = Math.sin(SRC.ang), lipX = RV[RV.length - 1][0], lipZ = RV[RV.length - 1][1], hug = function (x, z, f) { return { cx: x - ca * 100, cz: z - sa * 100, f: f }; };
-      this.realLake(lake, SRC.lv);
-      this.realRiver(RV.slice(0), SRC.w, SRC.w, function (t) { var u = t * (RV.length - 1), k = Math.min(RV.length - 2, Math.floor(u)); return SRC.ry[k] + (SRC.ry[k + 1] - SRC.ry[k]) * (u - k); }, function (t) { return 0.12 + Math.max(0, t - 0.35) * 0.9; }, [lake]);
-      this.waterfall(lipX, SRC.ry[RV.length - 1] + 0.03, lipZ, SRC.ang, SRC.w * 0.95, 10, { real: true, vert: true, land: oy - 31.9, hug: hug(lipX, lipZ, function (yy) { return 100 + Math.max(0, Math.min(1, (oy - 15 - yy) / 17)) * 3.4; }) });
+      var sf = this.carveField([{ poly: lake, d: 1.8 }, { pts: this.splineLine(RV, 2.5), w0: SRC.w, w1: SRC.w, d: 1, lip: true }], [[150, -332]]);   // 池塘＋溪流＝一整片水面，順著溪溝往下斜
+      this.realSheet(sf, function (x, z) { return srcE(x, z).y; }, function (x, z) { var e = sf(x, z).e; return e > 1.3 ? -0.1 : Math.min(1.9, (1.3 - e) * 0.32); });
+      this.waterSound({ seg: RV.map(function (q, i) { return [q[0], SRC.ry[i], q[1]]; }), r: 30, vol: 0.3 });
+      this.waterfall(lipX, SRC.ry[RV.length - 1], lipZ, SRC.ang, SRC.w + 1.2, 10, { real: true, vert: true, land: oy - 31.9, hug: hug(lipX, lipZ, function (yy) { return 100 + Math.max(0, Math.min(1, (oy - 15 - yy) / 17)) * 3.4; }) });
       var l1 = [lipX + ca * 3.2, lipZ + sa * 3.2], l2 = [lipX + ca * 9.2, lipZ + sa * 9.2];   // 島緣下方的岩台（高約 27～28 公尺）
       this.realRiver([l1, [(l1[0] + l2[0]) / 2, (l1[1] + l2[1]) / 2], l2], SRC.w * 0.95, SRC.w * 1.05, function () { return oy - 31.9; }, function () { return 0.8; });
-      this.waterfall(l2[0], oy - 31.87, l2[1], SRC.ang, SRC.w, 10, { real: true, vert: true, land: o.water.land, hug: hug(l2[0], l2[1], function () { return 100.4; }) });
+      this.waterfall(l2[0], oy - 31.9, l2[1], SRC.ang, SRC.w + 1.6, 10, { real: true, vert: true, land: o.water.land, hug: hug(l2[0], l2[1], function () { return 100.4; }) });
       this.srcFall = l2;
     }
     // ── 5. 電梯：螺旋光梯，每層都停 ──
