@@ -15,6 +15,15 @@
 - **修改檔案**：`character/js/`（Hair、Cloak、lab）、`character/models/hair/`、`character/tools/hairbuild.py`、`world/js/world-skills.js`、`maze/js/adventure.js`、`weather/js/wx-play.js`、`wardrobe/`、`index.html` 與各頁引用版本。
 - **測試結果**：無頭瀏覽器：背包客與地元素導師 16 款組合三視角、六種造型跑步姿勢、四個 3D 頁面載入皆套用成功，無 JS 錯誤；穿搭頁選款、選色、存檔正常。
 
+## 2026-12-24 瞬移接進 3D 學院、技能樹加上說明
+- **修改內容**：
+  - 五元素導師在 3D 學院可用瞬移（技能欄 2，電腦 W、手機 2 號鈕），規則和練習場相同。
+  - 學院專屬限制：不能穿過欄杆或越過浮島邊緣（`blinkNoGap`）、落點必須站得住（`blinkLand`）、坐著時不能用（`blinkBlock`）；途中碰到光門或被傳送時以新位置為準。
+  - 技能樹「基礎技能」新增瞬移說明，編號改成和技能欄一致（1 能量球、2 瞬移、3 範圍魔法）；電腦按鍵說明由舊的 F、G、1～4、R 更正為現在的 Q、W、E、R、A、S、D、F。
+- **影響功能**：3D 學院、技能樹說明文字；練習場的瞬移不變。
+- **修改檔案**：`character/skills/skills.js`、`character/js/CharacterSkillSystem.js`、`world/js/world.js`、`world/js/world-skills.js`、`world/index.html`、`character/lab.html`、`index.html`、`ARCHITECTURE.md`。
+- **測試結果**：無頭瀏覽器：全地圖 514 個起點、6168 次瞬移路徑，沒有穿牆、越過無地面處或站不住的落點；實際施放、途中傳送、坐著限制正常；練習場五元素與手機、電腦操作回歸正常；技能樹卡片正常；無 JS 錯誤。實機未測。
+
 ## 2026-12-24 技能順著地形起伏（青苔古林等）、怪物標記箭頭、風元素瞬移拿掉小旋風
 - **修改內容**：
   - 能量球：飛行高度、命中、爆炸位置跟著地面，不再鑽進土裡或打不到高處的目標；前方突然升高才算撞上，懸崖與浮島外維持高度往前飛。

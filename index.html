@@ -1359,7 +1359,7 @@
 
 <link rel="stylesheet" href="q11/q11.css?v=2">
 <script src="cloud.js?v=10"></script>
-<script src="character/skills/skills.js?v=27"></script>
+<script src="character/skills/skills.js?v=28"></script>
 <script src="character/skills/skillLevels.js?v=12"></script>
 <link rel="stylesheet" href="intro/intro.css?v=3">
 <script src="intro/intro.js?v=8"></script>
@@ -4019,7 +4019,7 @@
   var SP_ORDER = ["earth", "water", "fire", "wind", "light"];
   // 技能說明卡（技能樹內所有技能共用同一種排版）：欄位編號＋名稱＋按鍵／一句話效果／數值／電腦、手機操作。文字來自 skills.js 的 tree
   function skillCardHTML(sk, nameExtra, extra, noBadge) {
-    var t = sk.tree || {}, key = (sk.key || "").replace(/^Key|^Digit/, "");
+    var t = sk.tree || {}, key = "QWERASDF".charAt((sk.pos || 0) - 1);   // 電腦版技能欄 1～8 的按鍵（src/ui/uiStateConfig.js 的 SLOT_KEY）
     var rows = (t.rows || []).concat([["冷卻", sk.cooldown + " 秒"]]);
     return '<div class="pd-skc' + (noBadge ? " sub" : "") + '"><div class="pd-skc-h">' + (noBadge ? "" : "<b>" + (sk.treeNo || sk.pos || "") + "</b>") + "<span>" + sk.label + (nameExtra || "") + "</span>" + (key ? "<kbd>" + key + "</kbd>" : "") + "</div>" +
       (t.brief ? "<p>" + t.brief + "</p>" : "") +
@@ -4032,14 +4032,17 @@
     var orb = L.filter(function (k) { return k.id === "fire_charge_ball"; })[0], aoe = L.filter(function (k) { return k.id === "aoe_area_magic"; })[0];
     var open = !!renderSkillTree.baseOpen;                     // 預設收起，點「說明」才展開
     var h = '<div class="pd-sk-base' + (open ? " open" : "") + '"><button class="pd-sk-btog" data-sbase aria-expanded="' + open + '"><span class="pd-sk-bh">基礎技能<small>所有元素導師共用</small></span><span class="pd-sk-bm">說明<i>▾</i></span></button><div class="pd-sk-bbody">';
-    if (orb) h += skillCardHTML(orb);
-    if (aoe) {
-      var nm = aoe.names || {};
-      h += skillCardHTML(aoe, el && nm[el] ? "・" + nm[el] : "", '<div class="pd-sk-names">' + SP_ORDER.map(function (k) {
+    function named(sk) {                                       // 各元素有自己名稱的技能（瞬移、範圍魔法）：下方列出五元素名稱
+      var nm = sk.names || {};
+      return skillCardHTML(sk, el && nm[el] ? "・" + nm[el] : "", '<div class="pd-sk-names">' + SP_ORDER.map(function (k) {
         var o = SP_ORBS.filter(function (q) { return q.id === k; })[0];
         return '<span class="' + (k === el ? "on" : "") + '" style="--c:' + o.c + '"><i>' + o.zh + "</i>" + (nm[k] || "") + "</span>";
       }).join("") + "</div>");
     }
+    var bl = L.filter(function (k) { return k.type === "blink" && k.ready === true; })[0];
+    if (orb) h += skillCardHTML(orb);
+    if (bl) h += named(bl);
+    if (aoe) h += named(aoe);
     return h + "</div></div>";
   }
   // ---- 技能等級（能量球、範圍魔法 × 五元素，Lv.1～5）：角色每升 1 級得技能點，在這裡分配 ----

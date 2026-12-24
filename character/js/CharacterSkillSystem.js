@@ -775,7 +775,7 @@
    *   電腦：按一下，往游標方向（游標在按鈕上時＝移動方向或面向）；手機、平板：點一下＝搖桿方向或面向，按住拖曳＝指定方向，放開施放
    *   路徑每 0.1 m 檢查一次：牆壁、比較高的地面擋住；坑洞可以越過，但落點要有地面、低不超過 drop；怪獸與矮物可以穿過，不能停在裡面 */
   P.beginBlink = function (sk) {
-    var why = this.reason(sk); if (why) { this.say(sk, why, "no"); return false; }
+    var why = this.reason(sk) || (this.o.blinkBlock && this.o.blinkBlock()); if (why) { this.say(sk, why, "no"); return false; }   // blinkBlock：頁面自己的限制（例如坐在椅子上）
     var C = this.player.controller, I = C.inputDir;
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.lock = null; this.aimPt = null; this.dragYaw = null;
     this.elem = this.elementNow();
@@ -791,7 +791,7 @@
     for (var i = 1; i <= n; i++) {
       var d = i * st, x = C.pos.x + dx * d, z = C.pos.z + dz * d, g = C.groundAt ? C.groundAt(x, z, y) : 0, land = true, wall = false;
       if (Math.hypot(x, z) > C.p.bounds) break;
-      if (g == null || g < y0 - B.drop) { y = y0; continue; }                 // 坑洞、沒有地面：可以越過，不能停
+      if (g == null || g < y0 - B.drop) { if (this.o.blinkNoGap) break; y = y0; continue; }   // 坑洞、沒有地面：可以越過，不能停；3D 學院（blinkNoGap）：欄杆、浮島邊緣一律擋住
       if (g > y + B.up) break;                                                // 牆、岩壁、高台
       for (var k = 0; k < C.obstacles.length; k++) {
         var o = C.obstacles[k]; if (o.h != null && g > o.h - 0.02) continue;
@@ -802,6 +802,7 @@
         var q = { x: x, y: g, z: z }; C.collider(q, { x: 0, y: 0, z: 0 }, r, null);
         var bx = q.x - x, bz = q.z - z; if (Math.hypot(bx, bz) > 0.04) { if (bx * dx + bz * dz < -0.02) break; land = false; }   // 往回推＝正面撞牆；往旁邊推＝擦過，不停在這裡
       }
+      if (land && this.o.blinkLand && !this.o.blinkLand(x, g, z, r)) land = false;   // 頁面自己的落點檢查（3D 學院：要站得住）
       y = g; if (land) best = { x: x, y: g, z: z, d: d };
     }
     return best;
@@ -820,13 +821,14 @@
     if (this.state === S.CHARGING) { this.t += dt; if (this.player.sm.state === "JUMP" || this.player.sm.state === "CLIMB" || this.player.sm.state === "HURT") this.cancel(); return; }
     var b = this.bl, B = this.sk.blink, C = this.player.controller, ob = this.player.object, t = (this.t += dt), k, e;
     if (!b) return this.finish();
+    if (b.last && Math.hypot(C.pos.x - b.last.x, C.pos.z - b.last.z) > 1) { b.to = { x: C.pos.x, y: C.pos.y, z: C.pos.z }; t = this.t = Math.max(t, B.out + B.go); }   // 途中被光門、傳送移到別處：以新位置為準，不拉回來
     if (t < B.out) { k = t / B.out; if (ob) { if (this.elem === "earth") ob.scale.set(1, 1 - 0.95 * k * k, 1); else ob.scale.set(1 - 0.6 * k * k, 1 + 0.25 * k, 1 - 0.6 * k * k); } return; }   // 身體收成一束（地：沉入地面）
     if (t < B.out + B.go) {
       k = (t - B.out) / B.go; e = k * k * (3 - 2 * k); if (ob) ob.visible = false;
-      C.pos.x = b.from.x + (b.to.x - b.from.x) * e; C.pos.y = b.from.y + (b.to.y - b.from.y) * e; C.pos.z = b.from.z + (b.to.z - b.from.z) * e; return;
+      C.pos.x = b.from.x + (b.to.x - b.from.x) * e; C.pos.y = b.from.y + (b.to.y - b.from.y) * e; C.pos.z = b.from.z + (b.to.z - b.from.z) * e; b.last = { x: C.pos.x, z: C.pos.z }; return;
     }
     if (!b.landed) {
-      b.landed = true; C.pos.x = b.to.x; C.pos.y = b.to.y; C.pos.z = b.to.z; C.kinematic = false; C.grounded = true;
+      b.landed = true; b.last = null; C.pos.x = b.to.x; C.pos.y = b.to.y; C.pos.z = b.to.z; C.kinematic = false; C.grounded = true;
       if (ob) ob.visible = b.vis; this.state = S.RECOVERY;
     }
     if (t > B.out + B.go + 0.04 && this.status) this.status.immune = false;
