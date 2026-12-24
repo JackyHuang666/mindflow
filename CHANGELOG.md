@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-24 地元素範圍魔法 Lv.5 特效重做（山崩地裂）
+- **修改內容**：新增專屬特效模組 `character/js/EarthCataclysm.js`，取代 Lv.5 原本的疊層做法。法陣、裂縫、地面壓暗、震波在同一片地面的 shader 即時運算（放大不鋸齒）；岩峰有岩層與發光裂紋；碎石浮空後炸開落地；塵浪、火花、光束由 GPU 依時間計算；節奏改為蓄力→停頓→爆發→餘韻（總長約 3.7 秒）；配色統一琥珀金，翠綠只在餘燼點綴。瞄準時先編譯 shader，避免施放卡頓。
+- **影響功能**：只有練習場、地元素導師、範圍魔法 Lv.5；傷害、範圍、冷卻不變；Lv.1～4 與其他元素不變。
+- **修改檔案**：`character/js/EarthCataclysm.js`（新）、`ElementalSkillVFX.js`（v2）、`CharacterSkillSystem.js`（v37）、`character/skills/skillLevels.js`（v2，只改 Lv.5 名稱與說明）、`character/lab.html`、`world/index.html`（版本號）、`ARCHITECTURE.md`、`PROJECT_MAP.md`。
+- **測試結果**：無頭瀏覽器練習場：電腦連放兩次 Lv.5、再放 Lv.4，手機尺寸放 Lv.5，3 個練習靶都命中，結束後特效移除、燈光恢復，重複施放資源數不增加，無 JS 錯誤。實機幀率未測。
+
 ## 2026-12-24 技能等級 Lv.1～5 最小示意：地元素能量球＋範圍魔法（練習場）
 - **修改內容**：新增等級配置檔 `character/skills/skillLevels.js`（五元素參數、能量球／範圍魔法各 5 級的傷害倍率與特效開關）、等級特效管理器 `ElementalSkillVFX.js`（傷害計算含暴擊、拖尾絲帶、環繞碎岩、光環、伴隨光彈、起手法陣、殘留場域；範圍魔法雙／三層法陣、壓暗、多波衝擊、結界光柱、碎石雨、頓幀）、練習場「⚡ 技能等級」測試台 `SkillLevelPanel.js`。`CharacterSkillSystem` 依等級調整能量球與範圍魔法（`levels: true` 才啟用），`ElementalAoEManager` 地元素依等級顯示岩刺（Lv.3 起）、第 4 圈岩刺與發光邊緣（Lv.4 起）。暴擊時顯示「暴擊！」。
 - **影響功能**：只有練習場、只有地元素導師的能量球與範圍魔法；其他元素、3D 學院維持原本（3D 學院沒開 `levels`，範圍魔法事件沒有等級＝原本樣子）。

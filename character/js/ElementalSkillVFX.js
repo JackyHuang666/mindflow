@@ -208,6 +208,14 @@
   };
 
   /* ======================= 範圍魔法 ======================= */
+  /** 有專屬特效的組合（目前：地元素 Lv.5＝EarthCataclysm）；沒有就回傳 null，照原本的疊層做法 */
+  P.special = function (el, lv) {
+    if (el !== "earth" || lv !== 5 || !NS.EarthCataclysm) return null;
+    var self = this;
+    return this.cata || (this.cata = new NS.EarthCataclysm({ THREE: this.THREE, scene: this.scene, vfx: this.vfx, low: this.low,
+      shake: function (a, d) { self.shake(a, d); }, dim: function (k) { self.dim(k); }, hitStop: function (s) { self.hs = s; } }));
+  };
+  P.warm = function (el, lv) { var c = this.special(el, lv); if (c) c.warm(); };
   P.aoeAttach = function (e, el, lv) {
     var L = SkillLevels.info("aoe", lv); if (!L || !e) return;
     var E = this.E(el), self = this, v = this.vfx, THREE = this.THREE, R = e.R;
@@ -256,6 +264,7 @@
   };
 
   P.update = function (dt) {
+    if (this.cata) this.cata.update(dt);
     for (var i = this.fx.length - 1; i >= 0; i--) {
       var f = this.fx[i]; f.t += dt; var k = Math.min(1, f.t / f.dur);
       f.step(k, dt);
@@ -265,6 +274,7 @@
   P.dispose = function () {
     var self = this;
     this.fx.slice().forEach(function (f) { f.end(); }); this.fx = [];
+    if (this.cata) { this.cata.dispose(); this.cata = null; }
     this.dim(0);
     Object.keys(this.pool).forEach(function (k) { self.pool[k].forEach(function (o) { if (o.obj) { if (o.obj.parent) o.obj.parent.remove(o.obj); o.obj.traverse(function (m) { if (m.material && m.material.dispose && m.material !== self.shardMat) m.material.dispose(); if (m.geometry && k === "ribbon") m.geometry.dispose(); }); } }); self.pool[k] = []; });
     [this.ringGeo, this.shardGeo, this.pilGeo, this.shardMat].forEach(function (x) { if (x) x.dispose(); });

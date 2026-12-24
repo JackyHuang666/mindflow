@@ -231,7 +231,7 @@
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
     var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar";     // 原地部署、搬運：不鎖定敵人目標
-    if (sk.type === "aoe") { if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
+    if (sk.type === "aoe") { var qw = this.lvOf(sk); if (qw) this.lvfx.warm(qw.el, qw.lv); if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
     else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
     if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar") this.o.dom.style.cursor = "crosshair";
@@ -1030,7 +1030,9 @@
     this.cdEnd[sk.id] = now() + sk.cooldown;
     var nm = (sk.names && sk.names[el]) || sk.label;
     this.say(sk, nm, "ok");
-    if (this.aoe) {
+    var sp = q && this.lvfx.special(q.el, q.lv);
+    if (sp) sp.fire(c, R, { cast: this.impactAt, avoid: { x: C.pos.x, z: C.pos.z }, onImpact: function () { self.aoeHit(sk, c, R, q); } });   // 專屬特效（地元素 Lv.5）
+    else if (this.aoe) {
       var ev = this.aoe.trigger(el, c, R, { cast: this.impactAt, lv: q ? q.lv : 0, onImpact: function () { self.aoeHit(sk, c, R, q); } });
       if (q) this.lvfx.aoeAttach(ev, q.el, q.lv);             // 技能等級：雙層法陣、多波衝擊、壓暗、結界光柱…
     }

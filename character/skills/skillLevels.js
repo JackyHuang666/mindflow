@@ -52,7 +52,7 @@
       4: { mult: 2.35, radius: 1.15, layers: 2, summon: 2, dim: 0.35, waves: 2, glowEdge: 1, domain: 0, shake: 0.12, hitStop: 0, critAdd: 0.03,
         name: "壓暗與雙波衝擊", desc: "施放瞬間環境光壓暗，連續 2 波衝擊波，岩刺變多並帶發光邊緣" },
       5: { mult: 3.2, radius: 1.15, layers: 3, summon: 2, dim: 0.45, waves: 3, glowEdge: 1, domain: 1, shake: 0.18, hitStop: 0.12, critAdd: 0.08,
-        name: "領域滿階", desc: "三層星芒法陣＋周圍結界光柱；先聚能收縮再大爆發、碎石從天而降；命中頓幀＋鏡頭震動" }
+        name: "山崩地裂", desc: "法陣由內往外點亮、碎石浮空收束；停頓一瞬後大地裂開、岩峰成群竄出，塵浪與餘燼慢慢散去（專屬特效 EarthCataclysm.js）" }
     }
   };
 })(window);
