@@ -184,7 +184,10 @@
     if (this.inter.held) return S.CARRY;
     var moving = c.speed() > this.opt.moveThreshold || c.inputDir.mag > 0.05;
     if (!moving) return S.IDLE;
-    return c.sprinting && c.speed() > c.p.walkSpeed * 1.08 ? S.RUN : S.WALK;
+    if (c.sprinting && c.speed() > c.p.walkSpeed * 1.08) { this.runT = 0; return S.RUN; }
+    // 已經在跑：速度還沒降到走路，或只是急轉、擦到牆的一瞬間（0.25 秒內），繼續跑步動作，不要跑→走→跑來回切
+    if (this.state === S.RUN && (c.speed() > c.p.walkSpeed * 1.35 || c.sprinting && (this.runT = (this.runT || 0) + (this.dtLast || 0.016)) < 0.25)) return S.RUN;
+    return S.WALK;
   };
 
   CharacterStateMachine.prototype.playLoco = function (clip, fade) {

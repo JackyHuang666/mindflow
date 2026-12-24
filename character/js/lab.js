@@ -279,8 +279,12 @@
   function updateCamera(dt, snap) {
     var P = player.controller.pos, portrait = w.innerHeight > w.innerWidth;
     var R = Math.hypot(cam.dist, cam.height - 0.5) * (portrait ? 1.3 : 1) * cam.zoom;   // 鏡頭到角色的距離（zoom＝1 時和正常視角一樣遠）
-    var k = snap ? 1 : 1 - Math.exp(-8 * dt), ky = snap ? 1 : 1 - Math.exp(-6 * dt);
-    cam.target.x += (P.x - cam.target.x) * k; cam.target.z += (P.z - cam.target.z) * k; cam.target.y += (P.y + 0.55 - cam.target.y) * ky;   // 角色高度（爬上高台、掉進坑裡都跟著）
+    var ky = snap ? 1 : 1 - Math.exp(-6 * dt);
+    // 跟隨：把這一格內角色的移動算進去，落後距離只跟速度有關、跟幀數無關（原本幀數一起伏，角色就在畫面裡前後抖）
+    var ek = snap ? 0 : Math.exp(-8 * dt), lg = snap || !cam.px ? 0 : (1 - ek) / (8 * Math.max(dt, 1e-4)); if (!cam.px) cam.px = { x: P.x, z: P.z };
+    var mx = P.x - cam.px.x, mz = P.z - cam.px.z; if (mx * mx + mz * mz > 9) lg = 1; cam.px.x = P.x; cam.px.z = P.z;
+    cam.target.x = P.x + (cam.target.x - (P.x - mx)) * ek - mx * lg; cam.target.z = P.z + (cam.target.z - (P.z - mz)) * ek - mz * lg;
+    cam.target.y += (P.y + 0.55 - cam.target.y) * ky;   // 角色高度（爬上高台、掉進坑裡都跟著）
     var cp = Math.cos(cam.pitch), T = cam.target;
     cam.pos.set(T.x + Math.sin(cam.yaw) * cp * R, T.y + Math.sin(cam.pitch) * R, T.z + Math.cos(cam.yaw) * cp * R);
     var g = camGround(cam.pos.x, cam.pos.z) + 0.3;               // 不鑽到地面、土塊裡

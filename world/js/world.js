@@ -206,7 +206,7 @@
     phys.collide(P, v, r); if (TG) TG.collide(P, v, r, c);
     if (c && c.grounded && !c.kinematic) {                                  // 站在地上時，前方低超過 1.5 m 就擋住（不會從高處走下去摔落；和練習場同一規則）
       var g = C.groundAt(P.x, P.z, P.y);
-      if (g == null || g < P.y - 1.5) { P.x = phys.prev.x; P.z = phys.prev.z; v.x = 0; v.z = 0; }
+      if (g == null || g < P.y - 1.5) phys.slide(P, v, function (x, z) { var q = C.groundAt(x, z, P.y); return q != null && q >= P.y - 1.5; });   // 沿著邊緣滑過去，不會卡住
     }
   };
   player.object.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
@@ -281,21 +281,27 @@
     cam.pitch = THREE.MathUtils.clamp(cam.pitch + cam.pitchD * 0.0045, -0.55, 1.35); cam.pitchD = 0;   // 負＝從低處往上看（仰角）、大＝往下俯視
     cam.manualT += dt;
     // 移動時鏡頭慢慢回到角色斜後方（玩家手動轉鏡頭後 1.5 秒內不干擾；橫移時不跟，避免繞圈）
-    if (moving && cam.manualT > 1.5 && s && s.moveY > -0.2 && Math.abs(s.moveX) < 0.7) cam.yaw = NS.math.dampAngle(cam.yaw, C.yaw + Math.PI, 1.3, dt);
-    var k = snap ? 1 : 1 - Math.exp(-10 * dt), ky = snap ? 1 : 1 - Math.exp(-6 * dt);
-    cam.target.x += (P.x - cam.target.x) * k; cam.target.z += (P.z - cam.target.z) * k; cam.target.y += (P.y + 1.05 - cam.target.y) * ky;
+    var fwT = moving && cam.manualT > 1.5 && s ? (1 - THREE.MathUtils.smoothstep(Math.abs(s.moveX), 0.45, 0.8)) * THREE.MathUtils.smoothstep(s.moveY, -0.35, 0) : 0;
+    cam.fw = (cam.fw || 0) + (fwT - (cam.fw || 0)) * (1 - Math.exp(-4 * dt));             // 跟轉的力道漸進，不會在斜向時忽開忽關
+    if (cam.fw > 0.01) cam.yaw = NS.math.dampAngle(cam.yaw, C.yaw + Math.PI, 1.3 * cam.fw, dt);
+    var ky = snap ? 1 : 1 - Math.exp(-6 * dt);
+    // 跟隨：把這一格內角色的移動算進去，落後距離只跟速度有關、跟幀數無關（原本幀數一起伏，角色就在畫面裡前後抖）
+    var ek = snap ? 0 : Math.exp(-10 * dt), lg = snap || !cam.px ? 0 : (1 - ek) / (10 * Math.max(dt, 1e-4)); if (!cam.px) cam.px = { x: P.x, z: P.z };
+    var mx = P.x - cam.px.x, mz = P.z - cam.px.z; if (mx * mx + mz * mz > 9) lg = 1; cam.px.x = P.x; cam.px.z = P.z;
+    cam.target.x = P.x + (cam.target.x - (P.x - mx)) * ek - mx * lg; cam.target.z = P.z + (cam.target.z - (P.z - mz)) * ek - mz * lg;
+    cam.target.y += (P.y + 1.05 - cam.target.y) * ky;
     var cp = Math.cos(cam.pitch);
     _dir.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
     // 鏡頭碰撞：從角色往鏡頭方向逐段檢查，碰到建築、浮島或地面就拉近
-    var allow = cam.dist, steps = cam.dist > 20 ? 44 : 22;
+    var allow = cam.dist, steps = cam.dist > 20 ? 44 : 22, t0 = 0.5;
+    function camHit(t) { _p.copy(cam.target).addScaledVector(_dir, t); var g = phys.groundAt(_p.x, _p.z); return phys.solidAt(_p.x, _p.y, _p.z) || (cam.pitch > 0.05 && g != null && _p.y < g + 0.35); }   // 仰角時碰到地面不拉近（下面改成貼著地面）
     for (var i = 1; i <= steps; i++) {
       var t = 0.5 + (cam.dist - 0.5) * i / steps;
-      _p.copy(cam.target).addScaledVector(_dir, t);
-      var g = phys.groundAt(_p.x, _p.z);
-      if (phys.solidAt(_p.x, _p.y, _p.z) || (cam.pitch > 0.05 && g != null && _p.y < g + 0.35)) { allow = Math.max(0.6, t - 0.4); break; }   // 仰角時碰到地面不拉近（下面改成貼著地面）
+      if (camHit(t)) { for (var bi = 0; bi < 4; bi++) { var tm = (t0 + t) / 2; if (camHit(tm)) t = tm; else t0 = tm; } allow = Math.max(0.6, t0 - 0.25); break; }   // 找出準確的碰撞位置（原本以一段 0.27 m 跳動，跑步時鏡頭會一頓一頓）
+      t0 = t;
     }
     if (c.lifts) for (var lj = 0; lj < c.lifts.length; lj++) if (c.lifts[lj].rider && c.lifts[lj].camMax) allow = Math.min(allow, c.lifts[lj].camMax);   // 搭乘窄通道的光梯：鏡頭留在通道裡
-    cam.cur = snap || allow < cam.cur ? allow : cam.cur + (allow - cam.cur) * (1 - Math.exp(-2.5 * dt));
+    cam.cur = snap ? allow : allow < cam.cur ? cam.cur - Math.min((cam.cur - allow) * (1 - Math.exp(-9 * dt)), 13 * dt) : cam.cur + (allow - cam.cur) * (1 - Math.exp(-2.5 * dt));
     camera.position.copy(cam.target).addScaledVector(_dir, cam.cur);
     var cg = phys.groundAt(camera.position.x, camera.position.z, camera.position.y + 2);
     if (cg != null && camera.position.y < cg + 0.35) camera.position.y = cg + 0.35;   // 不鑽到地面下

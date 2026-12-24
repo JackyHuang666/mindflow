@@ -145,12 +145,18 @@
       var wx = ex * cs + ez * sn, wz = -ex * sn + ez * cs, vn2 = v.x * wx + v.z * wz;
       if (vn2 < 0) { v.x -= vn2 * wx; v.z -= vn2 * wz; }
     }
-    if (!this.walkable(P.x, P.z, P.y, r)) {
-      var px = this.prev.x, pz = this.prev.z;
-      if (this.walkable(P.x, pz, P.y, r)) { P.z = pz; v.z = 0; }
-      else if (this.walkable(px, P.z, P.y, r)) { P.x = px; v.x = 0; }
-      else { P.x = px; P.z = pz; v.x = v.z = 0; }
+    if (!this.walkable(P.x, P.z, P.y, r)) { var self = this, y = P.y; this.slide(P, v, function (x, z) { return self.walkable(x, z, y, r); }); }
+  };
+  /** 這一步走不過去：把移動方向往左右偏，選偏得最少又走得通的方向沿著邊緣滑（斜的欄杆、彎的步道都能順順跑過去）；都不行才停下 */
+  Physics.prototype.slide = function (P, v, ok) {
+    var px = this.prev.x, pz = this.prev.z, dx = P.x - px, dz = P.z - pz, d = Math.sqrt(dx * dx + dz * dz);
+    if (d > 1e-5) for (var i = 1; i <= 8; i++) for (var s = 0; s < 2; s++) {
+      var a = i * 0.18 * ((s === 0) === (this.side !== -1) ? 1 : -1), c = Math.cos(a), n = Math.sin(a), x = px + (dx * c + dz * n) * c, z = pz + (dz * c - dx * n) * c;
+      if (!ok(x, z)) continue;
+      this.side = a > 0 ? 1 : -1; P.x = x; P.z = z;                                    // 記住上次滑的那一側，不會左右來回
+      var vx = v.x, vz = v.z; v.x = (vx * c + vz * n) * c; v.z = (vz * c - vx * n) * c; return;
     }
+    P.x = px; P.z = pz; v.x = v.z = 0;
   };
   /** 鏡頭用：這個點是否在建築或浮島裡面 */
   Physics.prototype.solidAt = function (x, y, z) {

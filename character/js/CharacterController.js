@@ -16,6 +16,9 @@
     decel: 14,              // 減速度 m/s²
     airControl: 0.6,        // 空中可控程度
     turnRate: 13,           // 轉向平滑度
+    turnMax: 10,            // 轉向最快角速度（弧度／秒）
+    turnRamp: 130,          // 轉向的角加速度（弧度／秒²）：轉彎有起頭和收尾，不會一格一格跳
+    refSpeed: 3.1,          // accel、decel 是以這個速度調的；跑得更快時等比例加強，起跑、煞車、轉彎的手感才一致
     gravity: 24,
     jumpHeight: 0.75,       // 跳躍高度（m），可調整
     jumpWindup: 0.1,        // 起跳前下蹲時間（s）
@@ -32,6 +35,8 @@
     this.vel = { x: 0, y: 0, z: 0 };
     this.yaw = 0;
     this.targetYaw = 0;
+    this.turnV = 0;            // 目前的轉向角速度
+    this.hitT = 0;             // 剛碰到牆或邊緣：這段時間內沿著牆滑，不做弧線轉彎
     this.grounded = true;
     this.jumpPhase = "none";   // none | windup | air | land
     this.phaseT = 0;
@@ -85,10 +90,20 @@
     var air = !this.grounded || this.jumpPhase === "windup" ? (this.jumpPhase === "windup" ? 0.35 : p.airControl) : 1;
     var top = this.maxSpeed() * this.moveScale;
     var tx = this.inputDir.x * top, tz = this.inputDir.z * top;
-    var dvx = tx - v.x, dvz = tz - v.z, dl = M.len2(dvx, dvz);
-    if (dl > 1e-5) {
+    var fast = this.moveScale > 0 ? Math.max(1, Math.max(top, this.speed()) / p.refSpeed) : 1;   // 被擊退（moveScale 0）時照原本的減速
+    var sp0 = this.speed(), dvx = tx - v.x, dvz = tz - v.z, dl = M.len2(dvx, dvz);
+    this.hitT = Math.max(0, this.hitT - dt);
+    if (this.grounded && air === 1 && top > 0 && sp0 > 0.8 && this.hitT <= 0) {
+      /* 跑動中轉彎：速度的「方向」跟著身體一起轉，速度大小只在急轉時稍微放慢（沿弧線跑過去，不會側滑，也不會停下來重新起跑） */
+      var ha = Math.atan2(v.x, v.z), ga = Math.atan2(tx, tz), err = Math.abs(M.angleDiff(ha, ga));
+      var e01 = M.clamp((err - 0.9) / (Math.PI - 0.9), 0, 1), want = top * (1 - 0.6 * e01 * e01 * (3 - 2 * e01));
+      var sp = sp0 < want ? Math.min(want, sp0 + p.accel * fast * dt) : Math.max(want, sp0 - p.decel * fast * dt);
+      var hw = this._turn(this.headV || 0, M.angleDiff(ha, ga), dt); this.headV = hw; ha += hw * dt;
+      v.x = Math.sin(ha) * sp; v.z = Math.cos(ha) * sp;
+    } else if (dl > 1e-5) {
+      this.headV = this.turnV;
       var speeding = M.len2(tx, tz) >= this.speed() - 1e-3 && top > 0;
-      var rate = (speeding ? p.accel : p.decel) * air * dt;
+      var rate = (speeding ? p.accel : p.decel) * fast * air * dt;
       var k = Math.min(1, rate / dl);
       v.x += dvx * k; v.z += dvz * k;
     }
@@ -115,7 +130,9 @@
 
     /* --- 位置與碰撞 --- */
     this.pos.x += v.x * dt; this.pos.z += v.z * dt;
+    var bx = v.x, bz = v.z;
     this.resolveCollisions();
+    if (Math.abs(v.x - bx) + Math.abs(v.z - bz) > 0.02) this.hitT = 0.12;
     if (this.groundAt && this.grounded) this.pos.y = this.ground();   // 腳貼地：走樓梯、坡道時跟著地面高度
 
     /* --- 面向：人物朝向與移動方向一致，平滑轉身（不瞬間切換） --- */
@@ -123,7 +140,14 @@
     else if (this.inputDir.mag > 0.05 && this.moveScale > 0) this.targetYaw = Math.atan2(this.inputDir.x, this.inputDir.z);
     var rate2 = this.grounded ? p.turnRate : p.turnRate * 0.6;
     if (this.faceOverride != null) rate2 = 5.5;                      // 原地轉身慢一點，方便觀察
-    this.yaw = M.dampAngle(this.yaw, this.targetYaw, rate2, dt);
+    if (this.faceOverride != null || !this.grounded || this.speed() < 0.8) { this.yaw = M.dampAngle(this.yaw, this.targetYaw, rate2, dt); this.turnV = 0; }
+    else { this.turnV = this._turn(this.turnV, M.angleDiff(this.yaw, this.targetYaw), dt); this.yaw += this.turnV * dt; }
+  };
+
+  /** 轉向角速度：離目標越近越慢，並限制最快角速度與角加速度 */
+  CharacterController.prototype._turn = function (w0, diff, dt) {
+    var p = this.p, w1 = M.clamp(diff * (1 - Math.exp(-p.turnRate * dt)) / Math.max(dt, 1e-4), -p.turnMax, p.turnMax), d = p.turnRamp * dt;
+    return Math.abs(w1) < Math.abs(w0) && w1 * w0 >= 0 ? w1 : w0 + M.clamp(w1 - w0, -d, d);      // 收尾時直接跟著目標放慢，不會轉過頭
   };
 
   /** 目前位置的地面高度（沒有 groundAt 時固定 0） */

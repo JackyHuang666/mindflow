@@ -20,6 +20,7 @@
     this.zoneW = opts.zoneW || [0.42, 0.5];      // 觸發區寬度比例 [橫式, 直式]
     this.zoneH = opts.zoneH || [0.65, 0.55];     // 觸發區高度比例（從底部往上算）[橫式, 直式]
     this.runAt = opts.runAt != null ? opts.runAt : 0.9;   // 推到外圈 90% 以上＝跑步（設 2 可關閉）
+    this.runOff = opts.runOff != null ? opts.runOff : Math.min(this.runAt, 0.7);   // 跑起來以後，退到 70% 以下才變回走路（手指小幅移動不會忽快忽慢）
     this.follow = opts.follow !== false;         // 拖出外圈時底座跟著手指走
     this.fixed = !!opts.fixed;                   // 固定位置（2026-12-19，LoL 手機介面）：底座永遠在左下原位，不移到手指下、也不跟著手指走
     this.value = { x: 0, y: 0, mag: 0, run: false, active: false };
@@ -94,8 +95,9 @@
     if (d > R) { dx *= R / d; dy *= R / d; d = R; }
     this.knob.x = dx; this.knob.y = dy; this.knob.vx = this.knob.vy = 0;
     var n = d / R, mag = n < this.deadZone ? 0 : (n - this.deadZone) / (1 - this.deadZone);
+    this.value.run = n >= (this.value.run ? this.runOff : this.runAt);
+    if (this.value.run) mag = 1;                  // 跑步時固定全速
     this.value.mag = mag;
-    this.value.run = n >= this.runAt;
     this.value.x = d ? dx / d * mag : 0;
     this.value.y = d ? -dy / d * mag : 0;        // 螢幕往上 = 向前
     this._render();
