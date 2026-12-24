@@ -17,7 +17,7 @@
  */
 (function (global) {
   "use strict";
-  var VER = "18";
+  var VER = "19";
   var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, "") : "wardrobe/"; })();
 
   // 套裝：id、名稱、分類、價格（智慧星星）、g：MF＝分男女版、U＝男女共用；d：男／女的［斜側、側面］臉朝右＝1、朝左＝-1
@@ -128,7 +128,7 @@
 
   // ---- 髮型、髮色（免費）：存在 p.wd.hair = { m: "款式.顏色", f: … }，款式 0＝原本髮型；套用在 3D 角色（character/js/Hair.js）
   var HAIR = { m: ["原本髮型", "側分油頭", "尖刺短髮", "俐落短髮", "波浪中長髮"], f: ["原本髮型", "馬尾", "瀏海鮑伯", "雙丸子", "側邊低丸子"] };
-  var HCOL = [["青綠", "#349275"], ["橘紅", "#e7602c"], ["紫色", "#d368e7"], ["黑色", "#1a1a1a"], ["藍色", "#57a0e7"], ["淺青", "#adebef"]];
+  var HCOL = [["青綠", "#2f7d66"], ["橘紅", "#c65d33"], ["紫色", "#a566b8"], ["黑色", "#2e2826"], ["藍色", "#4a86c2"], ["淺青", "#8fc7cc"]];
   function hairOf(p, g) {
     var h = wd(p).hair, a = String(h && typeof h === "object" && h[g] || "0.4").split("."), s = +a[0], c = +a[1];
     return { s: s >= 0 && s <= 4 ? Math.floor(s) : 0, c: c >= 1 && c <= 6 ? Math.floor(c) : 4 };
