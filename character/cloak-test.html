@@ -21,7 +21,8 @@ input[type=range]{width:180px;vertical-align:middle}b{color:#2e6b3a}#msg{color:#
 <script src="js/MixamoClip.js?v=17"></script>
 <script src="js/Props.js?v=32"></script>
 <script src="js/FaceDecal.js?v=7"></script>
-<script src="js/Cloak.js?v=9"></script>
+<script src="js/Cloak.js?v=10"></script>
+<script src="js/Hair.js?v=1"></script>
 <script src="anims/library.js?v=28"></script>
 <script src="models/models.js?v=51"></script>
 <script>
@@ -46,6 +47,7 @@ function loadRig(id){
   return NS.GLBCharacterLoader.load(THREE,m.url,Object.assign({height:1},m)).then(function(rig){
     if(m.face&&NS.FaceDecal) NS.FaceDecal.load(THREE,rig,m.face).catch(console.error);
     if(m.props&&NS.Props){ var pr=NS.Props.attach(THREE,rig,m.props,{base:'models/',style:m.style}); pr.holdFn=function(){return true;}; }
+    var hq=new URLSearchParams(location.search).get('hair'); if(NS.Hair&&hq) NS.Hair.attachFromUrl(THREE,rig,m.url,hq,'models/hair/');
     if(m.cloak&&NS.Cloak) NS.Cloak.attach(THREE,rig,m.cloak,state,{color:m.cloakColor}).catch(console.error);
     rig.__m=m; rigs[id]=rig; return rig; });
 }
