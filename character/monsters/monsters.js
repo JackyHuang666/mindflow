@@ -43,13 +43,26 @@
       // 攻擊連段：跳落重擊（起跳時以玩家位置為紅色範圍中心，跳向中心，落地時玩家在範圍內才算擊中）→ 落地蹲伏時接右手抓擊（前方扇形，抓中時吸取玩家能量的特效）
       seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.56, area: 1, leap: { from: 0.13, to: 0.43, max: 3 } },
             { act: "combo", speed: 1.0, hitAt: 0.29, fade: 0.22, range: 1.5, arc: 60, fx: "drain", hand: "RightHand", fx0: 0.12, fx1: 0.4 }],
+      moves: [                                                 // 招式池（2026-12-24）
+        { id: "ambush", name: "暗影背刺", min: 1.5, max: 7, cd: 9, chance: 0.6, cond: "hidden",
+          seq: [{ blink: { warn: 0.7, behind: 1.2 } },
+                { act: "combo", speed: 1.15, hitAt: 0.29, fade: 0.1, range: 1.7, arc: 75, fx: "drain", hand: "RightHand", fx0: 0.12, fx1: 0.4, dmg: 30 }] },
+        { id: "hop", name: "後跳", min: 0, max: 2.6, cd: 6, chance: 0.7, cond: "hurt",
+          seq: [{ hop: { dist: 3.2, dur: 0.45, h: 0.9 } }] }
+      ],
+      enrage: { at: 0.35, speed: 1.3, anim: 1.25, cd: 0.5 },
+      strafe: true, cd: 1.0,
       tex: { map: "vampire_color.jpg", alpha: "vampire_alpha.jpg", emissive: "vampire_emit.jpg" },
       stealth: { alpha: 0.25, reveal: 8 },                    // 隱形能力：平常半透明、打不到；水元素「靈泉聲納」波前碰到時現形，秒數＝聲納的標記時間（技能 sonar.mark，目前 8 秒；reveal 只在沒有傳秒數時備用）
       gm: [{ k: "stealth.alpha", label: "隱形時的透明度", unit: "", min: 0.05, max: 0.9, step: 0.05, note: "0＝完全看不見、1＝不透明" },
            { k: "seq.0.area", label: "跳落重擊範圍（紅圈半徑）", unit: "m", min: 0.3, max: 5, step: 0.1 },
            { k: "seq.0.leap.max", label: "最遠跳躍距離", unit: "m", min: 0.5, max: 8, step: 0.1 },
            { k: "seq.1.range", label: "抓擊範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
-           { k: "seq.1.arc", label: "抓擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
+           { k: "seq.1.arc", label: "抓擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
+           { k: "moves.0.seq.1.dmg", label: "暗影背刺傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "moves.0.cd", label: "暗影背刺冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
+           { k: "moves.1.cd", label: "後跳冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
+           { k: "enrage.at", label: "狂暴血量門檻", unit: "", min: 0, max: 1, step: 0.05, note: "血量低於這個比例時狂暴（0.35＝35%）" }] },
     { id: "giant", no: "003", name: "樹之巨人", hp: 250, damage: 30, detect: 4, lose: 9, reach: 1.4, height: 2.75, radius: 0.6,
       home: [19.7, 3.5], speed: 1.3, wander: 0.5, respawn: 30,
       model: "giant_model.fbx", clips: { move: "giant_walk.fbx", attack: "giant_kick.fbx", death: "giant_death.fbx", combo: "giant_slash.fbx" },
@@ -58,11 +71,26 @@
       //   踢擊動作前段是 1.2 秒的預備，從 23% 開始播；腳踢到最前方約在 52%（2.7 s），收腳到 60% 時接手部橫掃（右手最前方約 0.8 s＝38%）
       seq: [{ act: "attack", speed: 1.2, start: 0.23, hitAt: 0.52, end: 0.6, range: 1.6, arc: 50 },
             { act: "combo", speed: 1.0, hitAt: 0.38, fade: 0.25, range: 1.9, arc: 75, chain: true }],
+      moves: [                                                 // 招式池（2026-12-24）
+        { id: "quake", name: "大地震擊", min: 0, max: 3.2, cd: 8, chance: 0.5,
+          seq: [{ act: "attack", speed: 1.1, start: 0.23, hitAt: 0.52, end: 0.62, noHit: true, erupt: { n: 1, r: 3.5, warn: 0.9, at: "self", fx: "quake", color: 0xd8a64a, jump: 0.35 }, dmg: 35 }] },
+        { id: "boulder", name: "巨岩投擲", min: 4, max: 11, cd: 8, chance: 0.5,
+          seq: [{ act: "combo", speed: 0.85, hitAt: 0.38, end: 0.6, hand: "RightHand", hold: 0.05, throw: { speed: 10, max: 11, size: 1.9 }, dmg: 30, stun: 0.4 }] }
+      ],
+      enrage: { at: 0.35, speed: 1.3, anim: 1.2, cd: 0.5 },
+      strafe: true, call: 10, cd: 1.2,
       tex: { map: "giant_color.jpg" },
       gm: [{ k: "seq.0.range", label: "踢擊範圍（前方距離）", unit: "m", min: 0.5, max: 6, step: 0.05 },
            { k: "seq.0.arc", label: "踢擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
            { k: "seq.1.range", label: "手部攻擊範圍（前方距離）", unit: "m", min: 0.5, max: 6, step: 0.05 },
-           { k: "seq.1.arc", label: "手部攻擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
+           { k: "seq.1.arc", label: "手部攻擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
+           { k: "moves.0.seq.0.dmg", label: "大地震擊傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "moves.0.seq.0.erupt.r", label: "大地震擊範圍（半徑）", unit: "m", min: 1, max: 8, step: 0.1 },
+           { k: "moves.0.cd", label: "大地震擊冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
+           { k: "moves.1.seq.0.dmg", label: "巨岩投擲傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "moves.1.cd", label: "巨岩投擲冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
+           { k: "enrage.at", label: "狂暴血量門檻", unit: "", min: 0, max: 1, step: 0.05 },
+           { k: "call", label: "呼叫同伴範圍", unit: "m", min: 0, max: 30, step: 1, note: "0＝不呼叫" }] },
     { id: "crystal", no: "004", name: "地晶怪", hp: 150, damage: 50, detect: 5, lose: 12, reach: 6, height: 1.7, radius: 0.42,
       home: [15.6, -9], speed: 1.4, wander: 0.5, cd: 1.6, stun: 0.5, respawn: 30,
       model: "crystal_model.fbx", clips: { move: "crystal_walk.fbx", attack: "crystal_throw.fbx", death: "crystal_death.fbx" },
@@ -70,11 +98,23 @@
       // 遠距離攻擊：投擲石頭（Goalie Throw），出手時從右手丟向玩家胸口，最遠飛 10 m；打中扣 50，玩家暈眩 0.5 秒
       //   右手往後拉（1.4 s）→ 從頭上往前甩出（約 1.62 s＝42%）出手；之後收手到 65% 就結束，進入投擲間隔
       seq: [{ act: "attack", speed: 1.2, hitAt: 0.42, end: 0.65, hand: "RightHand", hold: 0.1, throw: { speed: 11, max: 10 } }],
+      moves: [                                                 // 招式池（2026-12-24）
+        { id: "scatter", name: "三連散射", min: 3, max: 10, cd: 6, chance: 0.5,
+          seq: [{ act: "attack", speed: 1.1, hitAt: 0.42, end: 0.65, hand: "RightHand", hold: 0.1, throw: { speed: 11, max: 10, spread: 3, angle: 18 }, dmg: 30 }] }
+      ],
+      enrage: { at: 0.35, speed: 1.3, anim: 1.25, cd: 0.5 },
+      kite: 3.5, call: 10,                                     // 玩家靠近到 3.5 m 內就往後退，保持投擲距離
       tex: { mat: "part_(\\d+)_", maps: { "1": "crystal_p1.jpg", "2": "crystal_p2.jpg", "4": "crystal_p4.jpg", "5": "crystal_p5.jpg", "6": "crystal_p6.jpg", "11": "crystal_p11.jpg" } },
       gm: [{ k: "seq.0.throw.max", label: "投擲距離（石頭最遠飛行）", unit: "m", min: 1, max: 30, step: 0.5 },
            { k: "seq.0.throw.speed", label: "石頭飛行速度", unit: "m/s", min: 2, max: 40, step: 0.5 },
            { k: "stun", label: "被擊中暈眩時間", unit: "秒", min: 0, max: 5, step: 0.1 },
-           { k: "cd", label: "兩次投擲間隔", unit: "秒", min: 0, max: 10, step: 0.1 }] },
+           { k: "cd", label: "兩次投擲間隔", unit: "秒", min: 0, max: 10, step: 0.1 },
+           { k: "moves.0.seq.0.dmg", label: "三連散射每顆傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "moves.0.seq.0.throw.angle", label: "三連散射散開角度", unit: "°", min: 0, max: 60, step: 1 },
+           { k: "moves.0.cd", label: "三連散射冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
+           { k: "kite", label: "保持距離（玩家靠近就後退）", unit: "m", min: 0, max: 8, step: 0.5, note: "0＝不後退" },
+           { k: "enrage.at", label: "狂暴血量門檻", unit: "", min: 0, max: 1, step: 0.05 },
+           { k: "call", label: "呼叫同伴範圍", unit: "m", min: 0, max: 30, step: 1, note: "0＝不呼叫" }] },
     { id: "guard", no: "005", name: "水晶守護獸", hp: 250, damage: 40, detect: 3, lose: 9, reach: 2.6, height: 2.5, radius: 0.55,
       home: [7.2, -19.7], speed: 2.5, wander: 0.5, cd: 1.5,
       patrol: 5, leash: 10, respawn: 30,                     // 在礦脈半徑 5 m 內巡邏；玩家靠近礦脈（5 m 內）就追擊；追擊範圍＝礦脈半徑 10 m；被打倒 30 秒後重生
@@ -93,6 +133,21 @@
       seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.64, area: 1.2, leap: { from: 0.13, to: 0.43, max: 3.5 } },
             { act: "combo", speed: 1.1, hitAt: 0.28, end: 0.6, fade: 0.3, range: 2.5, arc: 60, hand: "LeftHand", punch: true },
             { act: "hook", speed: 1.1, hitAt: 0.43, end: 0.7, fade: 0.15, range: 2.5, arc: 70, hand: "RightHand", punch: true }],
+      moves: [                                                 // 招式池（2026-12-24）
+        { id: "rush", name: "水晶衝撞", min: 3.5, max: 9, cd: 8, chance: 0.5,
+          seq: [{ dash: { warn: 0.7, dist: 5, speed: 9, width: 1.3, recover: 0.25 }, dmg: 40 },
+                { act: "combo", speed: 1.2, hitAt: 0.28, end: 0.6, fade: 0.15, range: 2.5, arc: 60, hand: "LeftHand", punch: true },
+                { act: "hook", speed: 1.2, hitAt: 0.43, end: 0.7, fade: 0.15, range: 2.5, arc: 70, hand: "RightHand", punch: true }] },
+        { id: "spikes", name: "水晶突刺", min: 2, max: 8, cd: 9, chance: 0.45,
+          seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.64, noHit: true, erupt: { n: 4, r: 0.9, warn: 0.7, line: 1.5, color: "vein", fx: "crystal" }, dmg: 35 }] }
+      ],
+      enrage: { at: 0.35, speed: 1.2, anim: 1.2, cd: 0.5,          // 狂暴後連段加長：跳躍攻擊 → 左拳 → 右拳 → 左拳 → 右拳
+        seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.64, area: 1.2, leap: { from: 0.13, to: 0.43, max: 3.5 } },
+              { act: "combo", speed: 1.1, hitAt: 0.28, end: 0.6, fade: 0.3, range: 2.5, arc: 60, hand: "LeftHand", punch: true },
+              { act: "hook", speed: 1.1, hitAt: 0.43, end: 0.7, fade: 0.15, range: 2.5, arc: 70, hand: "RightHand", punch: true },
+              { act: "combo", speed: 1.25, hitAt: 0.28, end: 0.6, fade: 0.15, range: 2.5, arc: 60, hand: "LeftHand", punch: true },
+              { act: "hook", speed: 1.25, hitAt: 0.43, end: 0.7, fade: 0.15, range: 2.5, arc: 70, hand: "RightHand", punch: true }] },
+      strafe: true,
       tex: { map: "guard_color_earth.jpg" },
       gm: [{ k: "seq.0.area", label: "跳躍攻擊範圍（紅圈半徑）", unit: "m", min: 0.3, max: 5, step: 0.1 },
            { k: "seq.0.leap.max", label: "最遠跳躍距離", unit: "m", min: 0.5, max: 8, step: 0.1 },
@@ -102,6 +157,11 @@
            { k: "seq.2.arc", label: "右拳角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
            { k: "cd", label: "連段結束後的間隔", unit: "秒", min: 0, max: 10, step: 0.1 },
            { k: "patrol", label: "巡邏半徑（礦脈周圍）", unit: "m", min: 1, max: 15, step: 0.5, note: "玩家進入這個範圍也會被發現" },
+           { k: "moves.0.seq.0.dmg", label: "水晶衝撞傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "moves.0.cd", label: "水晶衝撞冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
+           { k: "moves.1.seq.0.dmg", label: "水晶突刺傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "moves.1.cd", label: "水晶突刺冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
+           { k: "enrage.at", label: "狂暴血量門檻", unit: "", min: 0, max: 1, step: 0.05 },
            { k: "leash", label: "追擊範圍（礦脈半徑）", unit: "m", min: 2, max: 30, step: 0.5, note: "玩家離礦脈超過這個距離，守護獸回去守護（受的傷不回補）" }] }
   ];
 
@@ -135,7 +195,31 @@
       for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].type === "sonar" && arr[i].sonar) return n(arr[i].sonar.mark); } catch (e) {}
     return "8";
   }
-  function describe(d) {
+  /** 招式池說明（所有怪獸共用）：額外招式、狂暴、走位、保持距離、呼叫同伴 */
+  function moveText(d, mv) {
+    var p = mv.seq[0], t = "";
+    if (p.blink) t = "隱形時瞬移到玩家背後（背後地面先出現紫色圈 " + n(p.blink.warn) + " 秒），現身後立刻抓擊，扣 " + n(mv.seq[1] && mv.seq[1].dmg != null ? mv.seq[1].dmg : d.damage);
+    else if (p.hop) t = "剛被打到時往後跳開 " + n(p.hop.dist) + " m，拉開距離";
+    else if (p.dash) t = "地上先出現 " + n(p.dash.dist) + " m 長的衝刺路線（預警 " + n(p.dash.warn) + " 秒，最後 0.2 秒鎖定方向），然後直線衝過去，撞到扣 " + n(p.dmg != null ? p.dmg : d.damage) + (mv.seq.length > 1 ? "，衝到面前再接連段" : "") + "；衝完喘口氣 " + n(p.dash.recover || 0.6) + " 秒";
+    else if (p.erupt) {
+      var E = p.erupt;
+      if (E.at === "self") t = "以自己為中心標出半徑 " + n(E.r) + " m 的震波圈，" + n(E.warn) + " 秒後震波擴散，圈內扣 " + n(p.dmg) + "（跳起來可以躲過）";
+      else if (E.line) t = "砸地後朝玩家方向一路標出 " + n(E.n) + " 個圈，依序冒出水晶突刺，圈內扣 " + n(p.dmg);
+      else t = "砸地後在玩家腳下和預測位置標出 " + n(E.n) + " 個圈，" + n(E.warn) + " 秒後噴發，圈內扣 " + n(p.dmg);
+    } else if (p.throw) t = (p.throw.spread > 1 ? "一次丟出 " + n(p.throw.spread) + " 顆石頭（左右散開 " + n(p.throw.angle || 18) + "°），每顆扣 " : "抓起大岩石投向玩家（最遠 " + n(p.throw.max) + " m），扣 ") + n(p.dmg != null ? p.dmg : d.damage) + (p.stun ? "、暈眩 " + n(p.stun) + " 秒" : "");
+    return mv.name + "（玩家在 " + n(mv.min || 0) + "～" + n(mv.max) + " m）：" + t + "；冷卻 " + n(mv.cd) + " 秒。";
+  }
+  function extras(d) {
+    var t = "", mv = d.moves || [];
+    if (mv.length) t += "招式池（依距離挑招、各自冷卻，出招時頭上顯示招式名稱）：" + mv.map(function (m, i) { return "①②③④⑤"[i] + " " + moveText(d, m); }).join("");
+    if (d.enrage) t += "血量低於 " + n(d.enrage.at * 100) + "% 時狂暴：身體泛紅、冒火星，移動 ×" + n(d.enrage.speed) + "、出招 ×" + n(d.enrage.anim) + "、冷卻 ×" + n(d.enrage.cd) + (d.enrage.seq ? "，連段加長為 " + d.enrage.seq.length + " 段" : "") + "。";
+    if (d.strafe) t += "冷卻中會繞著玩家走位。";
+    if (d.kite) t += "冷卻中玩家靠近到 " + n(d.kite) + " m 內會往後退，保持距離。";
+    if (d.call) t += "發現玩家時會呼叫 " + n(d.call) + " m 內的同伴一起追擊。";
+    return t;
+  }
+  function describe(d) { var r = describe0(d); r.attack += extras(d); return r; }
+  function describe0(d) {
     var head = "玩家進入 " + n(d.detect) + " m 內：怪獸" + (d.roar === false ? "立刻" : "吼叫，接著") + "以 " + n(d.speed) + " m/s 追擊（被技能打到也會追過來）；追到 " + n(d.reach) + " m 內發動攻擊。玩家離開 " + n(d.lose) + " m 外，怪獸回出生點（受的傷不會回補）。被打倒 " + n(d.respawn) + " 秒後，在出生點重生一隻新的（滿血）。";
     if (d.id === "vampire") {
       var a = d.seq[0], b = d.seq[1];
@@ -158,13 +242,7 @@
                range: "① 踢擊：怪獸前方 " + n(k.range) + " m、左右各 " + n(k.arc) + "° 內才被踢中。② 手部攻擊：被踢中就必定命中；沒被踢中時，怪獸前方 " + n(h.range) + " m、左右各 " + n(h.arc) + "° 內才被打中。" };
     }
     var s = d.seq[0];
-    var mv = d.moves || [], cg = mv[0], er = mv[1], extra = "";
-    if (cg && er) extra = "招式池：依距離挑招，各自冷卻，出招時頭上顯示招式名稱。" +
-      "① 熔岩衝撞（玩家在 " + n(cg.min) + "～" + n(cg.max) + " m）：地上先出現 " + n(cg.seq[0].dash.dist) + " m 長的橘紅衝刺路線（預警 " + n(cg.seq[0].dash.warn) + " 秒，最後 0.2 秒鎖定方向），然後直線衝過去，撞到扣 " + n(cg.seq[0].dmg) + "，冷卻 " + n(cg.cd) + " 秒；衝完會喘口氣 " + n(cg.seq[0].dash.recover) + " 秒。" +
-      "② 地裂火柱（玩家在 " + n(er.min) + "～" + n(er.max) + " m）：砸地後在玩家腳下和預測位置標出 " + n(er.seq[0].erupt.n) + " 個火圈，" + n(er.seq[0].erupt.warn) + " 秒後噴出火柱，圈內扣 " + n(er.seq[0].dmg) + "，冷卻 " + n(er.cd) + " 秒。" +
-      (d.enrage ? "血量低於 " + n(d.enrage.at * 100) + "% 時狂暴：身上冒熔岩火光，移動 ×" + n(d.enrage.speed) + "、出招 ×" + n(d.enrage.anim) + "、冷卻減半。" : "") +
-      (d.strafe ? "冷卻中會繞著玩家走位。" : "") + (d.call ? "發現玩家時會呼叫 " + n(d.call) + " m 內的同伴一起追擊。" : "");
-    return { attack: head + "攻擊：雙手錘擊，每一下扣 " + n(d.damage) + "，算一次被擊中。" + extra,
+    return { attack: head + "攻擊：雙手錘擊，每一下扣 " + n(d.damage) + "，算一次被擊中。",
              range: "錘擊：怪獸前方 " + n(s.range) + " m、左右各 " + n(s.arc) + "° 內才被打中。" };
   }
   function save(ov) { try { if (ov && Object.keys(ov).length) w.localStorage.setItem(KEY, JSON.stringify(ov)); else w.localStorage.removeItem(KEY); } catch (e) {} }
