@@ -1,5 +1,5 @@
 /*!
- * FireNova — 火元素的等級特效：範圍魔法「焚天」與能量球命中（目前完成 Lv.5；其他等級在 PRESETS 補上規模即可）
+ * FireNova — 火元素的等級特效：範圍魔法「焚天」與能量球命中（Lv.1～5，規模由 PRESETS 決定）
  *   介面和 EarthCataclysm 相同：warm()／fire(中心, 半徑, { preset: "aoe5"｜"orb5", cast, avoid, onImpact })／update(dt)／stop()／dispose()
  *   MFChar.FireOrb.SKIN  火元素能量球的外觀（飛行邏輯共用 EarthOrb）
  *
@@ -16,9 +16,18 @@
   function outCubic(k) { return 1 - Math.pow(1 - k, 3); }
   function smooth(a, b, x) { x = c01((x - a) / (b - a)); return x * x * (3 - 2 * x); }
   /* det 法陣細節、dark 焦土、dim 環境壓暗、shake 震動、hs 頓幀、pil 火漩渦高度（×半徑）、pw 火漩渦粗細（×半徑）、wall 火浪高度（公尺）、gey 周圍火柱數、res 餘火數、spk 火星、smk 黑煙、imp／after 秒數、halo 閃光 */
+  /* burn 焦土範圍（×半徑）；pil＝0 沒有火漩渦時，第一根火柱放在正中央 */
   var PRESETS = {
-    aoe5: { det: 5, dark: 0.82, dim: 0.4, shake: 0.18, hs: 0.07, pil: 1.05, pw: 0.2, wall: 1.25, gey: 9, res: 16, ring: 16, spk: 1, smk: 1, imp: 1.05, after: 1.7, halo: 1.1 },
-    orb5: { det: 2, dark: 0.75, dim: 0.15, shake: 0.11, hs: 0.04, pil: 1.25, pw: 0.24, wall: 0.7, gey: 5, res: 7, ring: 0, spk: 0.8, smk: 0.6, imp: 0.75, after: 1.2, halo: 1.25 }
+    aoe1: { det: 1, dark: 0.5, dim: 0, shake: 0.04, hs: 0, pil: 0, pw: 0, wall: 0, gey: 1, res: 3, ring: 0, spk: 0.2, smk: 0.2, burn: 0.4, imp: 0.65, after: 0.7, halo: 0.5 },
+    aoe2: { det: 2, dark: 0.6, dim: 0, shake: 0.06, hs: 0, pil: 0, pw: 0, wall: 0.5, gey: 5, res: 6, ring: 7, spk: 0.4, smk: 0.35, burn: 0.62, imp: 0.75, after: 0.95, halo: 0.65 },
+    aoe3: { det: 3, dark: 0.68, dim: 0.12, shake: 0.09, hs: 0, pil: 0.6, pw: 0.12, wall: 0.7, gey: 3, res: 9, ring: 10, spk: 0.6, smk: 0.55, burn: 0.78, imp: 0.85, after: 1.2, halo: 0.8 },
+    aoe4: { det: 4, dark: 0.75, dim: 0.26, shake: 0.13, hs: 0.04, pil: 0.82, pw: 0.16, wall: 1, gey: 6, res: 12, ring: 14, spk: 0.8, smk: 0.8, burn: 0.9, imp: 0.95, after: 1.45, halo: 0.95 },
+    orb1: { det: 0, dark: 0.35, dim: 0, shake: 0, hs: 0, pil: 0, pw: 0, wall: 0, gey: 1, res: 1, ring: 0, spk: 0.15, smk: 0.15, burn: 0.5, imp: 0.45, after: 0.5, halo: 0.75 },
+    orb2: { det: 0, dark: 0.45, dim: 0, shake: 0.02, hs: 0, pil: 0, pw: 0, wall: 0, gey: 4, res: 2, ring: 0, spk: 0.3, smk: 0.25, burn: 0.65, imp: 0.5, after: 0.65, halo: 0.9 },
+    orb3: { det: 0, dark: 0.55, dim: 0, shake: 0.04, hs: 0, pil: 0, pw: 0, wall: 0.45, gey: 6, res: 4, ring: 0, spk: 0.45, smk: 0.35, burn: 0.8, imp: 0.55, after: 0.85, halo: 1 },
+    orb4: { det: 0, dark: 0.65, dim: 0, shake: 0.07, hs: 0, pil: 0.9, pw: 0.19, wall: 0.55, gey: 4, res: 5, ring: 0, spk: 0.6, smk: 0.45, burn: 0.9, imp: 0.65, after: 1, halo: 1.1 },
+    aoe5: { det: 5, dark: 0.82, dim: 0.4, shake: 0.18, hs: 0.07, pil: 1.05, pw: 0.2, wall: 1.25, gey: 9, res: 16, ring: 16, spk: 1, burn: 1, smk: 1, imp: 1.05, after: 1.7, halo: 1.1 },
+    orb5: { det: 2, dark: 0.75, dim: 0.15, shake: 0.11, hs: 0.04, pil: 1.25, pw: 0.24, wall: 0.7, gey: 5, res: 7, ring: 0, spk: 0.8, burn: 1, smk: 0.6, imp: 0.75, after: 1.2, halo: 1.25 }
   };
 
   /* ---------- 地面：焦土＋火焰法陣＋燒灼前緣＋餘燼 ---------- */
@@ -112,8 +121,8 @@
     this.fl.forEach(function (f, i) {
       var a, d; f.k = i < nr ? 0 : i < nr + ng ? 1 : i < nr + ng + L.res ? 2 : 3; f.seed = Math.random();
       if (f.k === 0) { a = i / nr * 6.283 + off; d = 0.93; f.h = rnd(0.5, 0.95); f.w = rnd(0.24, 0.36); f.dl = i / nr; }
-      else if (f.k === 1) { var j = i - nr; a = j / ng * 6.283 + off + rnd(-0.12, 0.12); d = j % 2 ? 0.8 : 0.5; f.h = rnd(0.36, 0.56) * R * (d < 0.6 ? 1.05 : 0.8); f.w = f.h * 0.3; f.dl = 0.12 + j * 0.05 * (9 / ng) * 0.8; }
-      else { a = i * GOLD + off; d = Math.sqrt(rnd(0.03, 0.85)); f.h = rnd(0.45, 1.15) * (0.35 + 0.65 * z); f.w = f.h * rnd(0.38, 0.5); f.dl = rnd(0.15, 0.5); f.end = rnd(0.35, 0.95); }
+      else if (f.k === 1) { var j = i - nr; a = j / ng * 6.283 + off + rnd(-0.12, 0.12); d = (j % 2 ? 0.8 : 0.5) * L.burn; f.h = rnd(0.36, 0.56) * R * (d < 0.6 ? 1.05 : 0.8) * (0.55 + 0.45 * L.burn); if (!L.pil && !j) { d = 0; f.h = R * (0.3 + 0.35 * L.burn); } f.w = f.h * 0.3; f.dl = !L.pil && !j ? 0 : 0.12 + j * 0.05 * Math.min(2, 9 / ng) * 0.8; }
+      else { a = i * GOLD + off; d = Math.sqrt(rnd(0.03, 0.85)) * L.burn; f.h = rnd(0.45, 1.15) * (0.35 + 0.65 * z); f.w = f.h * rnd(0.38, 0.5); f.dl = rnd(0.15, 0.5); f.end = rnd(0.35, 0.95); }
       f.x = Math.cos(a) * d * R; f.z = Math.sin(a) * d * R;
       if (avoid && f.k && Math.hypot(c.x + f.x - avoid.x, c.z + f.z - avoid.z) < 1.3) f.k = 3;   // 角色站的地方不燒
       self.aF.setXYZW(i, f.x, f.z, 0, f.seed);
@@ -161,16 +170,16 @@
       if (!this.w2 && ti > 0.3) { this.w2 = true; if (this.o.shake) this.o.shake(L.shake * 0.45, 0.4); }
       var fade = smooth(I + 0.35 * AF, I + AF, ti), fl = c01(ti / 0.3), wk = c01(ti / 0.62);
       u.uSqueeze.value = 0.86 + 0.14 * outCubic(c01(ti / 0.1)); u.uDraw.value = 1; u.uLine.value = cast ? Math.max(0, 1 - ti / 0.4) : L.det > 1 ? Math.min(1, ti / 0.08) * (1 - smooth(I * 0.6, I + AF * 0.5, ti)) : 0; u.uFlow.value = 0;
-      u.uDark.value = L.dark * (1 - fade) * (cast ? 1 : c01(ti / 0.08)); u.uBurn.value = 1 - fade; u.uFront.value = 0.1 + 0.95 * outCubic(c01(ti / 0.55)); u.uHeat.value = ti < 0.5 ? 1 : Math.pow(1 - c01((ti - 0.5) / (I + AF * 0.6)), 1.2);
+      u.uDark.value = L.dark * (1 - fade) * (cast ? 1 : c01(ti / 0.08)); u.uBurn.value = 1 - fade; u.uFront.value = 0.1 + (1.05 * L.burn - 0.1) * outCubic(c01(ti / 0.55)); u.uHeat.value = ti < 0.5 ? 1 : Math.pow(1 - c01((ti - 0.5) / (I + AF * 0.6)), 1.2);
       u.uShock.value = 0.05 + 1.32 * outCubic(c01(ti / 0.45)); u.uShockA.value = Math.pow(1 - c01(ti / 0.5), 1.2);
       h.uA.value = Math.pow(1 - fl, 1.5) * 1.15; h.uS.value = (1.2 + 5 * outCubic(fl)) * L.halo * (0.25 + 0.75 * z); h.uHot.value = 1 - fl; this.halo.position.y = 0.4 + 0.9 * z;
       var pa = Math.min(1, ti / 0.06) * (1 - smooth(I * 0.62, I * 1.15, ti)), ph = R * L.pil * (0.15 + 0.85 * outCubic(c01(ti / 0.24)) + 0.12 * ti);   // 火漩渦：沖天後由上往下散掉
-      this.pil.forEach(function (m, i) { var c = m.material.uniforms; c.uA.value = pa; c.uH.value = ph * (i ? 0.72 : 1); c.uR0.value = R * L.pw * (i ? 0.62 : 1) * (0.75 + 0.35 * outCubic(c01(ti / 0.3)) + 0.25 * smooth(I * 0.6, I * 1.1, ti)); m.visible = pa > 0.01; });
-      var wu = this.wall.material.uniforms; wu.uR0.value = R * (0.08 + 1.05 * (1 - Math.pow(1 - wk, 2.2))); wu.uH.value = L.wall * (0.6 + 0.6 * Math.sin(Math.min(1, wk * 1.2) * Math.PI * 0.6)); wu.uF.value = 2 + 5 * wk; wu.uA.value = 1 - smooth(0.55, 1, wk); this.wall.visible = wk < 1;
+      this.pil.forEach(function (m, i) { var c = m.material.uniforms; c.uA.value = pa; c.uH.value = ph * (i ? 0.72 : 1); c.uR0.value = R * L.pw * (i ? 0.62 : 1) * (0.75 + 0.35 * outCubic(c01(ti / 0.3)) + 0.25 * smooth(I * 0.6, I * 1.1, ti)); m.visible = L.pil > 0 && pa > 0.01; });
+      var wu = this.wall.material.uniforms; wu.uR0.value = R * (0.4 + 0.6 * L.burn) * (0.08 + 1.05 * (1 - Math.pow(1 - wk, 2.2))); wu.uH.value = L.wall * (0.6 + 0.6 * Math.sin(Math.min(1, wk * 1.2) * Math.PI * 0.6)); wu.uF.value = 2 + 5 * wk; wu.uA.value = 1 - smooth(0.55, 1, wk); this.wall.visible = L.wall > 0 && wk < 1;
       if (this.o.dim && L.dim) this.o.dim(L.dim * (1 - smooth(0.2, I + 0.8, ti)));
       if (v && ti > 0.2 && ti < I + AF * 0.7) {                     // 餘燼往上飄，夾雜灰燼
         this.emb += dt * (this.low ? 22 : 50) * L.spk * (0.4 + 0.6 * z);
-        while (this.emb >= 1) { this.emb -= 1; var ash = Math.random() < 0.25; a = rnd(0, 6.283); d = Math.sqrt(Math.random()) * R * 0.95; v._spawn(p.x + Math.cos(a) * d, p.y + 0.15, p.z + Math.sin(a) * d, rnd(-0.4, 0.4), rnd(0.8, 2.4), rnd(-0.4, 0.4), rnd(0.8, 1.7), rnd(0.05, 0.11), 0.015, ash ? this.a1 : this.e1, ash ? this.a2 : this.e2, 0.4, 0, 1); }
+        while (this.emb >= 1) { this.emb -= 1; var ash = Math.random() < 0.25; a = rnd(0, 6.283); d = Math.sqrt(Math.random()) * R * 0.95 * L.burn; v._spawn(p.x + Math.cos(a) * d, p.y + 0.15, p.z + Math.sin(a) * d, rnd(-0.4, 0.4), rnd(0.8, 2.4), rnd(-0.4, 0.4), rnd(0.8, 1.7), rnd(0.05, 0.11), 0.015, ash ? this.a1 : this.e1, ash ? this.a2 : this.e2, 0.4, 0, 1); }
       }
     }
     if (ti < 0) { this.pil[0].visible = this.pil[1].visible = this.wall.visible = false; }
@@ -191,7 +200,13 @@
   NS.FireOrb = {
     VX: { core: 0xff8a1a, glow: 0xd82c06, hot: 0xfff2c0, charge: { color: [0xffb040, 0xd02408], rate: 34 }, trail: { color: [0xffa030, 0xa01a04], rate: 34, size: [0.10, 0.02] }, explode: { color: [0xffb040, 0xd02408], count: 0, ring: 0xff6a14, flash: 0xffa030 }, fizzle: { color: [0xffb060, 0x401005], count: 14 }, smoke: [0xff8a3a, 0x6a5a54] },
     SKIN: {
-      LV: { 5: { size: 1.45, len: 3.6, wid: 2.1, halo: 5.0, shards: 0, side: 2, rings: 2, tails: 3, circle: 1.5, det: 5 } },
+      LV: {
+        1: { size: 0.95, len: 1.0, wid: 1.2, halo: 3.0, shards: 0, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        2: { size: 1.1, len: 1.9, wid: 1.6, halo: 3.6, shards: 0, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        3: { size: 1.2, len: 2.4, wid: 1.7, halo: 4.0, shards: 4, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        4: { size: 1.3, len: 2.9, wid: 1.9, halo: 4.4, shards: 3, side: 2, rings: 1, tails: 1, circle: 0.95, det: 2 },
+        5: { size: 1.45, len: 3.6, wid: 2.1, halo: 5.0, shards: 0, side: 2, rings: 2, tails: 3, circle: 1.5, det: 5 }
+      },
       tail: [[0.55, 0.05, 0.01], [0.98, 0.34, 0.03], [1.0, 0.90, 0.55]], ember: [0xffb040, 0xc02806], ringFS: RING_FS,
       make: function (THREE, E2, rock) {
         rock.dispose(); var time = { value: 0 }, mk = function () { return new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: O_FS, uniforms: { uT: time } }); };
