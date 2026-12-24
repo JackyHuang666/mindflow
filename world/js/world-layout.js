@@ -53,6 +53,17 @@
     return null;
   }
   function nid(kind, x, z) { return kind + "@" + (+x).toFixed(1) + "," + (+z).toFixed(1); }
+  /* 刪掉的植栽在建地圖期間仍要「佔位」：森林、村莊散布時會避開已經種下的植栽，少了佔位，附近的候選樹會補種上去、後面的位置也跟著改變（B-28）。
+     佔位的碰撞圓標記 ghost，地圖建好後（start）移除，角色不會撞到 */
+  function ghost(c, o, f, args) {
+    var ph = c.phys; if (!ph || !ph.circles) return; var n0 = ph.circles.length;
+    if (f) {   // 碰撞形狀由亂數決定、或會用到共用亂數的（樹下植被、金葉樹）：照跑一次，但外觀丟掉，只留碰撞
+      var sv = { batch: c.batch, live: c.live, lod: c._realLod, d: c._nativeDepth };
+      c.batch = { add: function () {} }; c.live = { add: function () {} }; c._realLod = []; c._nativeDepth = 1;
+      try { f.apply(c, args); } finally { c.batch = sv.batch; c.live = sv.live; c._realLod = sv.lod; c._nativeDepth = sv.d; }
+    } else if (o.solid) ph.addCircleObstacle(o.x, o.z, o.solid, o.y - 0.5, o.y + (o.h || 4));
+    for (var i = n0; i < ph.circles.length; i++) ph.circles[i].ghost = true;
+  }
   (function hook() {
     var NS = w.MFWorld; if (!NS || !NS.Ctx) return; var P = NS.Ctx.prototype;
     function wrap(name, info) {
@@ -62,17 +73,17 @@
         var o = info.apply(null, arguments); if (!o) return f.apply(this, arguments);
         o.id = nid(o.kind, o.x, o.z);
         var mv = moved(this, o.x, o.z, true); if (mv && REMOVED.has(nid(o.kind, mv[0], mv[1]))) REMOVED.add(o.id);   // 島移動過：舊位置刪除過的植栽，新位置也不建
-        if (REMOVED.has(o.id)) return { x: o.x, z: o.z };
+        if (REMOVED.has(o.id)) { ghost(this, o, o.kind === "understory" || o.kind === "goldtree" ? f : null, arguments); return { x: o.x, z: o.z }; }
         NATIVE.push(o); this._nativeDepth = 1;
         try { return f.apply(this, arguments); } finally { this._nativeDepth = 0; }
       };
     }
-    wrap("realTree", function (o) { var sc = o.scale || 1, ch = o.kind === "cherry", mp = !!o.leafMat; if (o.dome) return null; return { kind: ch ? "cherry" : mp ? "maple" : "zelkova", name: ch ? "櫻花樹" : mp ? "紅楓" : "櫸木", x: o.x, y: o.y || 0, z: o.z, pick: Math.max(1.2, 2.2 * sc), ring: (ch ? 8.5 : 7.5) * sc, h: (ch ? 14 : 12.5) * sc }; });
-    wrap("realPine", function (x, y, z, H, R) { return { kind: "pine", name: "松樹", x: x, y: y, z: z, pick: Math.max(1, R * 0.6), ring: R * 1.1, h: H }; });
-    wrap("realBamboo", function (x, y, z, R) { return { kind: "bamboo", name: "竹林", x: x, y: y, z: z, pick: Math.max(1.2, R * 0.8), ring: R * 1.2, h: 10 }; });
-    wrap("realCypress", function (x, y, z, H, R) { return { kind: "cypress", name: "柏樹", x: x, y: y, z: z, pick: Math.max(0.9, R * 1.2), ring: R * 1.4, h: H * 1.07 }; });
+    wrap("realTree", function (o) { var sc = o.scale || 1, ch = o.kind === "cherry", mp = !!o.leafMat; if (o.dome) return null; return { kind: ch ? "cherry" : mp ? "maple" : "zelkova", name: ch ? "櫻花樹" : mp ? "紅楓" : "櫸木", x: o.x, y: o.y || 0, z: o.z, pick: Math.max(1.2, 2.2 * sc), ring: (ch ? 8.5 : 7.5) * sc, h: (ch ? 14 : 12.5) * sc, solid: (ch ? 0.55 : 1.15) * sc }; });
+    wrap("realPine", function (x, y, z, H, R) { return { kind: "pine", name: "松樹", x: x, y: y, z: z, pick: Math.max(1, R * 0.6), ring: R * 1.1, h: H, solid: 0.7 }; });
+    wrap("realBamboo", function (x, y, z, R) { return { kind: "bamboo", name: "竹林", x: x, y: y, z: z, pick: Math.max(1.2, R * 0.8), ring: R * 1.2, h: 10, solid: R * 0.85 }; });
+    wrap("realCypress", function (x, y, z, H, R) { return { kind: "cypress", name: "柏樹", x: x, y: y, z: z, pick: Math.max(0.9, R * 1.2), ring: R * 1.4, h: H * 1.07, solid: R * 0.7 }; });
     wrap("realUnderstory", function (x, y, z) { return { kind: "understory", name: "樹下植被", x: x, y: y, z: z, pick: 2.6, ring: 4, h: 0.9 }; });
-    wrap("realLamp", function (x, y, z) { return { kind: "lamp", name: "水晶燈柱", x: x, y: y, z: z, pick: 0.9, ring: 0.7, h: 2.6 }; });   // 護欄／橋邊的水晶燈柱（連石柱一起刪）
+    wrap("realLamp", function (x, y, z) { return { kind: "lamp", name: "水晶燈柱", x: x, y: y, z: z, pick: 0.9, ring: 0.7, h: 2.6, solid: 0.32 }; });   // 護欄／橋邊的水晶燈柱（連石柱一起刪）
     wrap("tree", function (x, y, z, s, kind) { if (kind !== "gold") return null; s = s || 1; return { kind: "goldtree", name: "金葉樹", x: x, y: y, z: z, pick: Math.max(0.8, 1.2 * s), ring: 1.4 * s, h: 3.6 * s }; });   // 只有金葉盆景走卡通樹，其他樹由 realTree／realCypress 登記
     /* 成片種的花叢、草地灌木、島緣灌叢：一次呼叫種一整批（合成一個網格），改成每一叢各自登記，刪掉的叢在建之前從清單拿掉 */
     (function () {
@@ -91,7 +102,7 @@
             if (BUSHXZ[(+x).toFixed(1) + "," + (+z).toFixed(1)]) { keep.push(cl); return; }   // P.bush 已經單獨登記過
             var mv = moved(self, x, z, true); if (mv && REMOVED.has(nid("clump", mv[0], mv[1]))) REMOVED.add(id);
             if (REMOVED.has(id) || remNear(x, z, r)) return;
-            NATIVE.push({ kind: "clump", name: r >= 0.9 ? "灌叢" : "花叢", id: id, x: x, y: Y || 0, z: z, pick: Math.max(0.5, r * 1.3), ring: Math.max(0.5, r * 1.25), h: Math.max(0.5, r * 1.3) });
+            NATIVE.push({ kind: "clump", name: r >= 0.9 ? "灌叢" : "花叢", id: id, x: x, y: cl[3] != null ? cl[3] : Y || 0, z: z, pick: Math.max(0.5, r * 1.3), ring: Math.max(0.5, r * 1.25), h: Math.max(0.5, r * 1.3) });
             keep.push(cl);
           });
           if (keep.length !== clumps.length) { clumps.length = 0; keep.forEach(function (cl) { clumps.push(cl); }); }   // 原地改：同一批後面的花朵（realFlowers）也一起少掉
@@ -107,6 +118,7 @@
   function start(W) {
     var THREE = W.THREE, c = W.ctx, ph = W.phys, scene = W.scene, camera = W.camera, cv = W.renderer.domElement;
     var root = new THREE.Group(); root.name = "GMLayout"; scene.add(root);
+    for (var gi = ph.circles.length - 1; gi >= 0; gi--) if (ph.circles[gi].ghost) ph.circles.splice(gi, 1);   // 地圖建好了：拿掉刪除植栽的佔位
     var items = [], proto = {}, sel = null, mode = null, armed = null, ghost = null, open = false;
 
     /* ---------- 把既有的景物函式「錄」進一個 Group（暫時換掉 batch／live／碰撞） ---------- */
@@ -277,7 +289,7 @@
     var pa = new THREE.Vector3(), pb = new THREE.Vector3();
     function scr(v, r) { v.project(camera); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, z: v.z }; }
     function pickNative(hit, e) {   // e（點擊位置）有給：用畫面上的距離挑（遠處、小叢也點得到）；沒給：用地面點（舊方式，測試用）
-      var best = null, bd = 1e9;
+      var best = null, bd = 1e9, crown = null, cd = 1e9;
       if (e) {
         var R = cv.getBoundingClientRect(), fy = R.height / 2 / Math.tan(camera.fov * Math.PI / 360), cam = camera.position;
         NATIVE.forEach(function (o) {
@@ -287,7 +299,9 @@
           var vx = B.x - A.x, vy = B.y - A.y, L2 = vx * vx + vy * vy, t = L2 ? Math.max(0, Math.min(1, ((e.clientX - A.x) * vx + (e.clientY - A.y) * vy) / L2)) : 0;
           var d = Math.hypot(e.clientX - (A.x + vx * t), e.clientY - (A.y + vy * t)), tol = Math.max(14, o.pick * fy / Math.max(1, dist));   // 物件在畫面上的寬度，至少 14 px
           var sc = d + dist * 0.05; if (d < tol && sc < bd) { bd = sc; best = o; }   // 以點擊位置在畫面上的距離為主，近的物件稍微優先
+          else if (o.solid && o.ring > 2 && t > 0.3 && d < o.ring * 0.8 * fy / Math.max(1, dist) && dist < cd) { cd = dist; crown = o; }   // 點在樹冠上：選最前面那棵
         });
+        if (!best) best = crown;
       } else NATIVE.forEach(function (o) { if (Math.abs(o.y - hit.y) > 4) return; var d = Math.hypot(o.x - hit.x, o.z - hit.z); if (d < o.pick && d < bd) { bd = d; best = o; } });
       if (best && best.kind === "understory") { var t = NATIVE.filter(function (o) { return o !== best && o.kind !== "understory" && Math.hypot(o.x - best.x, o.z - best.z) < 0.2; })[0]; if (t) best = t; }
       return best;
