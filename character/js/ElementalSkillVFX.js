@@ -3,7 +3,7 @@
  *
  * 設定檔：character/skills/skillLevels.js（window.MFCHAR_SKILL_LEVELS）
  *
- *   MFChar.SkillLevels.get(招式, 元素) / set(招式, 元素, 等級)        招式＝"orb"｜"aoe"；目前存在 localStorage，之後改由技能樹技能點提供
+ *   MFChar.SkillLevels.get(招式, 元素) / set(招式, 元素, 等級)        招式＝"orb"｜"aoe"；get＝技能樹升的等級，set＝GM 試看（只在這個分頁）
  *   MFChar.SkillLevels.calc(招式, 元素, 等級, 基礎傷害) → { damage, crit, level, element, skill, mult, base, info }
  *
  *   var lx = new MFChar.ElementalSkillVFX({ THREE, scene, vfx, low, aoe });   // aoe＝ElementalAoEManager（共用法陣貼圖、鏡頭震動）
@@ -26,12 +26,20 @@
   /* ======================= 等級資料與傷害計算 ======================= */
   var SkillLevels = {
     cfg: cfg,
+    /** 玩家等級（技能樹升級後由主程式寫入）；GM 或直接開測試頁時，試看等級優先 */
     load: function () { var C = cfg(); try { return JSON.parse(w.localStorage.getItem(C.storageKey) || "{}") || {}; } catch (e) { return {}; } },
-    get: function (type, el) { var C = cfg(); if (!C) return 1; var d = this.load(); var v = d[type] && d[type][el]; return Math.max(1, Math.min(C.maxLevel, v | 0 || 1)); },
-    set: function (type, el, lv) {
-      var C = cfg(); if (!C) return; var d = this.load(); d[type] = d[type] || {}; d[type][el] = Math.max(1, Math.min(C.maxLevel, lv | 0));
-      try { w.localStorage.setItem(C.storageKey, JSON.stringify(d)); } catch (e) { /* 無痕模式 */ }
+    canTest: function () { var q = w.location.search; return /[?&]gm=1(&|$)/.test(q) || !/[?&]embed=1(&|$)/.test(q); },
+    loadTest: function () { var C = cfg(); if (!this.canTest()) return {}; try { return JSON.parse(w.sessionStorage.getItem(C.testKey) || "{}") || {}; } catch (e) { return {}; } },
+    get: function (type, el) {
+      var C = cfg(); if (!C) return 1; var t = this.loadTest(), d = t[type] && t[type][el] ? t : this.load(), v = d[type] && d[type][el];
+      return Math.max(1, Math.min(C.maxLevel, v | 0 || 1));
     },
+    /** 試看等級（只影響這個分頁，不改玩家資料） */
+    set: function (type, el, lv) {
+      var C = cfg(); if (!C || !this.canTest()) return; var d = this.loadTest(); d[type] = d[type] || {}; d[type][el] = Math.max(1, Math.min(C.maxLevel, lv | 0));
+      try { w.sessionStorage.setItem(C.testKey, JSON.stringify(d)); } catch (e) { /* 無痕模式 */ }
+    },
+    clearTest: function () { try { w.sessionStorage.removeItem(cfg().testKey); } catch (e) { /* 無痕模式 */ } },
     /** 這個元素（的這一級）是否已做好等級特效；沒做好的照原本的特效與傷害 */
     ready: function (el, lv) { var C = cfg(), f = C && C.elements[el] && C.elements[el].fx; return Array.isArray(f) ? (lv ? f.indexOf(lv) >= 0 : true) : !!f; },
     info: function (type, lv) { var C = cfg(); return C && C[type] && C[type][lv] || null; },

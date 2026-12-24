@@ -543,6 +543,11 @@
   .pd-sp-row b{flex:none;width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font:700 13px/24px var(--fun);color:#fff;background:var(--c)}
   .pd-sp-row.on{border-color:#ffe08a;background:rgba(255,224,138,.14);color:#fff}
   .pd-sp-row small{display:block;font-size:11px;opacity:.7;font-weight:400}.pd-sp-row.has span{font-weight:700}
+  .pd-slv{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--c);text-align:left;display:grid;gap:6px}
+  .pd-slv h4{display:flex;align-items:center;gap:8px;margin:0 0 2px;font:600 15px var(--round);color:#fff}.pd-slv h4 i{font-style:normal;width:26px;height:26px;border-radius:50%;text-align:center;line-height:26px;background:var(--c);color:#fff}
+  .pd-slv h4 small{margin-left:auto;font-size:13px;color:#c6d4f5}.pd-slv h4 small b{color:#ffd36b;font-size:16px}.pd-slv p{margin:0}
+  .pd-slv .sk-tx small{color:#e6eeff}.pd-slv .sk-tx .nx{color:#b9c8ea;line-height:1.45}
+  .pd-slv-up{appearance:none;-webkit-appearance:none;border:0;cursor:pointer;flex:none;min-width:58px;min-height:46px;padding:6px 10px;border-radius:12px;font:600 15px/1.2 var(--round);color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d)}.pd-slv-up small{display:block;font-size:12px}.pd-slv-up:disabled{opacity:.4;cursor:default}
   .pd-skc{padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font-size:13px;line-height:1.5}.pd-skc+.pd-skc{margin-top:8px}.pd-sp-row+.pd-skc{margin:4px 0 6px}
   .pd-skc-h{display:flex;align-items:center;gap:8px}.pd-skc-h b{flex:none;min-width:24px;height:24px;border-radius:50%;text-align:center;font:700 13px/24px var(--fun);color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d)}
   .pd-skc-h span{flex:1;font:600 15px var(--round);color:#fff}.pd-skc-h kbd{font:600 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:6px;border:1px solid rgba(255,255,255,.3);color:#dbe7ff;background:rgba(0,0,0,.2)}
@@ -1355,6 +1360,7 @@
 <link rel="stylesheet" href="q11/q11.css?v=2">
 <script src="cloud.js?v=10"></script>
 <script src="character/skills/skills.js?v=25"></script>
+<script src="character/skills/skillLevels.js?v=12"></script>
 <link rel="stylesheet" href="intro/intro.css?v=3">
 <script src="intro/intro.js?v=8"></script>
 <script src="q11/q11-data.js?v=1"></script>
@@ -3576,7 +3582,7 @@
   }
   function showLevelUp(a, b, newTitle, certified) {
     lvShow(lvFx("me") + '<div class="lv-box"><div class="lv-badge">⭐</div><h2>LEVEL UP!</h2><p>Lv.' + a + " → Lv." + b + "</p>" +
-      (newTitle ? '<div class="lv-title">' + (certified ? "通過GM認證・獲得稱號：" : "獲得新稱號：") + esc(newTitle) + "</div>" : "") + "<small>點一下繼續</small></div>", "me");
+      (newTitle ? '<div class="lv-title">' + (certified ? "通過GM認證・獲得稱號：" : "獲得新稱號：") + esc(newTitle) + "</div>" : "") + (SLV && b > a ? '<p class="lv-sk">獲得技能點 ×' + (b - a) * SLV.points.perLevel + "（角色檔案 → 技能樹 → 使命傳承）</p>" : "") + "<small>點一下繼續</small></div>", "me");
   }
   function hideLevelUp() {
     if (lvEl.hidden) return; clearTimeout(lvTimer); lvEl.classList.remove("show");
@@ -4036,6 +4042,41 @@
     }
     return h + "</div></div>";
   }
+  // ---- 技能等級（能量球、範圍魔法 × 五元素，Lv.1～5）：角色每升 1 級得技能點，在這裡分配 ----
+  //   等級存在 p.sklv[招式][元素]（同步雲端）；每級點數、花費、傷害倍率讀 character/skills/skillLevels.js
+  var SLV = window.MFCHAR_SKILL_LEVELS || null, SLV_TYPES = [["orb", "🔮"], ["aoe", "🌀"]];
+  function slvGet(p, t, el) { return Math.max(1, Math.min(SLV.maxLevel, (p.sklv && p.sklv[t] && p.sklv[t][el]) | 0 || 1)); }
+  function slvPoints(p) {
+    var used = 0; if (!SLV) return 0;
+    SLV_TYPES.forEach(function (x) { SP_ORDER.forEach(function (el) { for (var n = slvGet(p, x[0], el); n > 1; n--) used += SLV.points.cost[n] || 1; }); });
+    return Math.max(0, (p.level - 1) * SLV.points.perLevel - used);
+  }
+  function slvSync(p) { if (SLV) try { localStorage.setItem(SLV.storageKey, JSON.stringify((p || curP()).sklv || {})); } catch (e) {} }   // 給練習場、3D 學院讀
+  function slvInfo(t, el, lv) {
+    var L = SLV[t][lv], N = SLV.names[el] && SLV.names[el][t] && SLV.names[el][t][lv], E = SLV.elements[el];
+    return { name: N ? N[0] : L.name, desc: N ? N[1] : L.desc, mult: (L.mult * (E.dmg || 1)).toFixed(2), crit: Math.round(((E.crit || 0) + (L.critAdd || 0)) * 100) };
+  }
+  function slvHTML(p, o) {
+    if (!SLV) return "";
+    var pts = slvPoints(p), per = SLV.points.perLevel;
+    var h = '<div class="pd-slv" style="--c:' + (o ? o.c : "#f2b33d") + '"><h4>' + (o ? "<i>" + o.zh + "</i>" : "") + '技能升級<small>可用技能點 <b>' + pts + "</b></small></h4>";
+    if (!o) return h + '<p class="pd-muted">點上方的元素圓球，用技能點提升該元素的能量球與範圍魔法。角色每升 1 級得到 ' + per + " 個技能點。</p></div>";
+    SLV_TYPES.forEach(function (x) {
+      var t = x[0], lv = slvGet(p, t, o.id), a = slvInfo(t, o.id, lv), max = lv >= SLV.maxLevel, b = max ? null : slvInfo(t, o.id, lv + 1), cost = max ? 0 : SLV.points.cost[lv + 1] || 1;
+      var sk = (window.MFCHAR_SKILLS.skills || []).filter(function (k) { return k.id === SLV.skills[t]; })[0];
+      h += '<div class="sk-row"><div class="sk-ic">' + x[1] + '</div><div class="sk-tx"><b>' + (sk ? sk.label : "") + "・" + a.name + "</b><small>Lv." + lv + "　傷害 ×" + a.mult + "・暴擊 " + a.crit + "%</small>" +
+        '<span class="sk-pips">' + Array.apply(null, Array(SLV.maxLevel)).map(function (_, i) { return "<i" + (i < lv ? ' class="on"' : "") + "></i>"; }).join("") + "</span>" +
+        (b ? '<small class="nx">下一級「' + b.name + "」傷害 ×" + b.mult + "・暴擊 " + b.crit + "%<br>" + b.desc + "</small>" : '<small class="nx">已達最高等級</small>') + "</div>" +
+        (max ? '<span class="sk-lv">MAX</span>' : '<button class="pd-slv-up" data-slup="' + t + ":" + o.id + '"' + (pts < cost ? " disabled" : "") + ' aria-label="升級' + (sk ? sk.label : "") + "，需要 " + cost + ' 個技能點">升級<small>' + cost + " 點</small></button>") + "</div>";
+    });
+    return h + (pts ? "" : '<p class="pd-muted">技能點用完了，角色升級後會得到新的技能點。</p>') + "</div>";
+  }
+  function slvUp(p, key) {
+    var k = key.split(":"), t = k[0], el = k[1], lv = slvGet(p, t, el); if (!SLV || lv >= SLV.maxLevel || slvPoints(p) < (SLV.points.cost[lv + 1] || 1)) return;
+    p.sklv = p.sklv || {}; p.sklv[t] = p.sklv[t] || {}; p.sklv[t][el] = lv + 1; saveP(); slvSync(p);
+    var sk = (window.MFCHAR_SKILLS.skills || []).filter(function (s) { return s.id === SLV.skills[t]; })[0], o = SP_ORBS.filter(function (q) { return q.id === el; })[0];
+    toast(o.zh + "元素「" + (sk ? sk.label : "") + "」升到 Lv." + (lv + 1) + "：" + slvInfo(t, el, lv + 1).name + "！");
+  }
   function specialHTML() {
     var oid = renderSkillTree.orb || "", sel = renderSkillTree.sp | 0, h = "", W = 864, H = 930, o = null;
     SP_ORBS.forEach(function (q) {
@@ -4054,14 +4095,14 @@
     }
     var info;
     if (o) {
-      info = baseSkillsHTML(o.id) + '<div class="pd-sp-list" style="--c:' + o.c + '"><h4><i>' + o.zh + "</i>" + o.zh + "屬性特殊技能</h4>";
+      info = slvHTML(curP(), o) + baseSkillsHTML(o.id) + '<div class="pd-sp-list" style="--c:' + o.c + '"><h4><i>' + o.zh + "</i>" + o.zh + "屬性特殊技能</h4>";
       for (var j = 1; j <= 5; j++) {
         var sk = spSkill(o.id, j);
         info += '<button class="pd-sp-row' + (sel === j ? " on" : "") + (sk ? " has" : "") + '" data-ssp="' + j + '"><b>' + j + "</b><span>" + spName(o.id, j) + "</span></button>";
         if (sk && sel === j) info += skillCardHTML(sk, "", "", true);           // 點選後顯示說明（和基礎技能同一種排版）
       }
       info += "</div>";
-    } else info = baseSkillsHTML(null) + '<p class="pd-muted pd-sk-tip">玩家的特殊技能：點人物旁邊的圓球（地、水、火、風、光），查看該屬性的 5 個技能。</p>';
+    } else info = slvHTML(curP(), null) + baseSkillsHTML(null) + '<p class="pd-muted pd-sk-tip">玩家的特殊技能：點人物旁邊的圓球（地、水、火、風、光），查看該屬性的 5 個技能。</p>';
     return { layer: '<div class="pd-sk-sp" style="height:' + (SK_TREE * 100).toFixed(1) + '%"><img src="scenes/skillspecial.jpg" alt="使命傳承" decoding="async">' + h + "</div>", info: info };
   }
   // ---- 練習場（原在「角色」分頁，2026-12-12 移到「技能樹」分頁下方）----
@@ -4107,6 +4148,7 @@
   function ownQS() { var cs = window.MFWardrobe && MFWardrobe.chars3d ? MFWardrobe.chars3d(curP()) : []; return (cs.length ? "&own=" + cs.map(function (c) { return c.id; }).join(",") : "") + (testMode() ? "&gm=1" : ""); }   // gm=1：練習場顯示 GM 測試開關
   function openCharLab(ch, url) {
     if (document.getElementById("mfc-lab")) return;
+    slvSync();                                                   // 技能等級帶進練習場、3D 學院
     var box = document.createElement("div"); box.id = "mfc-lab";
     var src = url || "character/lab.html?embed=1&char=" + (/^[a-z-]+$/.test(ch) ? ch : "boy-ai") + ownQS();
     // 加上網站版本號：遊戲頁（3D 學院、迷宮、氣象站…）更新後不會讀到瀏覽器快取的舊版（GitHub Pages 的頁面會快取 10 分鐘）
@@ -4386,6 +4428,7 @@
       var bx = t.closest(".pd-sk-base"); if (bx) bx.classList.toggle("open", renderSkillTree.baseOpen); t.setAttribute("aria-expanded", String(renderSkillTree.baseOpen)); return;
     }
     if (t.dataset.sbook) { var sb = +t.dataset.sbook; if (sb !== (renderSkillTree.book || 1)) { renderSkillTree.book = sb; renderSkillTree.slot = 0; renderSkillTree.orb = ""; renderSkillTree.sp = 0; } var st0 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st0; return; }   // 同一畫面切換書本
+    if (t.dataset.slup) { slvUp(p, t.dataset.slup); var st5 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st5; return; }   // 技能升級
     if (t.dataset.sorb) { var so = t.dataset.sorb; renderSkillTree.orb = renderSkillTree.orb === so ? "" : so; renderSkillTree.sp = 0; var st2 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st2; return; }
     if (t.dataset.ssp) { var sp = +t.dataset.ssp; renderSkillTree.sp = renderSkillTree.sp === sp ? 0 : sp; var st3 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st3; return; }
     if (t.dataset.sslot) { var sn = +t.dataset.sslot; renderSkillTree.slot = renderSkillTree.slot === sn ? 0 : sn; var st = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st; return; }

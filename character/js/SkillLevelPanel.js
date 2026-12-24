@@ -1,6 +1,6 @@
 /*!
  * SkillLevelPanel — 練習場「技能等級測試台」：切換元素、招式（能量球／範圍魔法）、Lv.1～5，即時顯示傷害與特效說明
- *   等級寫進 MFChar.SkillLevels（之後由技能樹技能點取代）；特效要用該元素導師造型施放才看得到
+ *   只有 GM（gm=1）或直接開測試頁才顯示；玩家的等級由技能樹技能點決定，這裡只是試看（關掉分頁就恢復）；特效要用該元素導師造型施放才看得到
  *
  *   MFChar.SkillLevelPanel({ sks })   sks＝CharacterSkillSystem（取目前角色元素）
  */
@@ -11,7 +11,7 @@
 
   NS.SkillLevelPanel = function (o) {
     var C = w.MFCHAR_SKILL_LEVELS, SL = NS.SkillLevels, sks = o.sks;
-    if (!C || !SL || !d.body) return null;
+    if (!C || !SL || !d.body || !SL.canTest()) return null;
     var st = d.createElement("style");
     st.textContent =
       ".slp-btn{position:absolute;right:12px;top:64px;z-index:30;padding:6px 10px;border:0;border-radius:9px;background:rgba(28,42,47,.82);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer}" +
@@ -41,10 +41,12 @@
         '<div class="dmg">傷害 ' + dmg + "（×" + m.toFixed(2) + "）</div>" +
         "<div>暴擊率 " + cr + "%（暴擊 ×" + C.crit.mult + "）" + extra + "</div>" +
         '<div class="desc"><b>Lv.' + lv() + " " + (nm ? nm[0] : L.name) + "</b>：" + (nm ? nm[1] : L.desc) + "</div>" +
-        '<div class="note">' + (now === S.el ? "目前角色：" + E.zh + "元素導師，用" + (S.type === "orb" ? "能量球" : "範圍魔法") + "試放" : "要換成" + E.zh + "元素導師才看得到這個元素的特效") + "</div>";
+        '<div class="note">' + (now === S.el ? "目前角色：" + E.zh + "元素導師，用" + (S.type === "orb" ? "能量球" : "範圍魔法") + "試放" : "要換成" + E.zh + "元素導師才看得到這個元素的特效") + "</div>" +
+        '<div class="note">GM 試看用：不會改動技能樹的等級，3D 學院也會跟著套用，關掉分頁後恢復。</div><div class="row"><button class="b" data-reset>恢復技能樹等級</button></div>';
       el.querySelectorAll("[data-el]").forEach(function (b) { b.onclick = function () { S.el = b.dataset.el; draw(); }; });
       el.querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () { S.type = b.dataset.t; draw(); }; });
       el.querySelectorAll("[data-lv]").forEach(function (b) { b.onclick = function () { SL.set(S.type, S.el, +b.dataset.lv); draw(); }; });
+      el.querySelector("[data-reset]").onclick = function () { SL.clearTest(); draw(); };
       el.querySelector("input").oninput = function (e) { SL.set(S.type, S.el, +e.target.value); draw(); };
     }
     btn.onclick = function () { el.hidden = !el.hidden; if (!el.hidden) { var me = sks && sks.elementNow ? sks.elementNow() : null; if (me && C.elements[me] && C.elements[me].fx) S.el = me; draw(); } };   // 打開時先選目前角色的元素

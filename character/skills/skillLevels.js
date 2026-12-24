@@ -4,7 +4,9 @@
  *   elements[元素]：主色、發光色、粒子運動、幾何形態、元素傷害倍率、暴擊率、附加效果；fx: true＝全部等級已做好；[5]＝只有 Lv.5 做好；false＝維持原本特效
  *   orb[等級]：能量球（技能 1）；aoe[等級]：範圍魔法（技能 3）
  *     mult＝傷害倍率（乘在原本的基礎傷害上：能量球 10～30 依蓄力、範圍魔法 25）；critAdd＝暴擊率加成
- *   等級來源：之後由技能樹「技能點」升級，存在玩家資料；目前練習場測試台寫在 localStorage（storageKey）
+ *   等級來源：技能樹「使命傳承」用技能點升級，存在玩家資料（index.html 的 p.sklv，會同步雲端）；開啟練習場、3D 學院時由主程式寫進 localStorage（storageKey）給遊戲頁讀
+ *   points.perLevel＝角色每升 1 級得到的技能點；points.cost[等級]＝升到這一級要花的點數
+ *   testKey＝GM 在練習場「技能等級」試看用的等級（sessionStorage，關掉分頁就恢復，不動玩家資料）
  *
  * 最終傷害＝基礎傷害 × 等級倍率 × 元素倍率；暴擊時再 × crit.mult
  */
@@ -12,7 +14,8 @@
   "use strict";
   w.MFCHAR_SKILL_LEVELS = {
     maxLevel: 5,
-    storageKey: "mfc.skillLv.v1",
+    storageKey: "mfc.skillLv.v2", testKey: "mfc.skillLv.test",
+    points: { perLevel: 1, cost: { 2: 1, 3: 1, 4: 1, 5: 1 } },
     skills: { orb: "fire_charge_ball", aoe: "aoe_area_magic" },     // 招式 ↔ 技能設定檔的 id
     crit: { mult: 1.5 },
 
