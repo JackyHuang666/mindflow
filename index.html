@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261224-230947"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261224-231059"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=13"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -154,17 +154,6 @@
     background:linear-gradient(180deg,#ffe08a,#f2b33d);box-shadow:0 0 0 1.5px #ffe7a6,0 0 14px rgba(255,200,90,.75);animation:dqPulse 1.6s ease-in-out infinite;-webkit-appearance:none;appearance:none}
   @keyframes dqPulse{50%{box-shadow:0 0 0 1.5px #fff2c6,0 0 22px rgba(255,210,110,1);transform:scale(1.05)}}
 
-  /* 今日任務下方：增益效果資訊欄（活動加成＋寵物技能） */
-  #h-buff{pointer-events:auto;cursor:pointer}
-  #h-buff .bf-panel{left:6px;top:0;width:342px;height:50px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 14px 0 8px;border-radius:25px;
-    background:linear-gradient(180deg,rgba(40,58,108,.92),rgba(20,30,64,.94));box-shadow:0 0 0 1.5px rgba(255,214,120,.65),0 0 16px rgba(255,190,90,.35)}
-  #h-buff.on .bf-panel{box-shadow:0 0 0 1.5px #ffd36b,0 0 22px rgba(255,200,90,.65);animation:bfGlow 2.6s ease-in-out infinite}
-  @keyframes bfGlow{50%{box-shadow:0 0 0 1.5px #ffe7a6,0 0 30px rgba(255,210,110,.85)}}
-  #h-buff .bf-tag{flex:none;padding:5px 11px;border-radius:999px;font:400 16px/1 var(--round);color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d)}
-  #h-buff .bf-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 16px/1.2 var(--body);color:#fff4d6;transition:opacity .35s}
-  #h-buff .bf-txt.fade{opacity:0}#h-buff .bf-txt.none{color:#9fb0d8;font-size:15px}
-  #h-buff .bf-dots{flex:none;display:flex;gap:4px}#h-buff .bf-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3)}#h-buff .bf-dots i.on{background:#ffd36b}
-  .portrait #h-buff,.hud-hidden #h-buff{display:none}
   /* 底部功能鈕 */
   #h-actions .stage{left:6px;top:22px;width:1096px;height:102px;border-radius:50%;box-sizing:border-box;
     background:radial-gradient(ellipse at 50% 55%,rgba(255,214,120,.16),rgba(80,52,16,.32) 72%);
@@ -1291,7 +1280,6 @@
   <hr class="abs">
   <ul class="abs" id="tasklist"></ul>
 </section>
-<div class="hud-el" id="h-buff" data-box="bl 12 1064 360 1122" role="button" tabindex="0" aria-label="目前的增益效果"><div class="abs bf-panel"><span class="bf-tag">增益</span><span class="bf-txt" aria-live="polite"></span><span class="bf-dots"></span></div></div>
 <nav class="hud-el" id="h-actions" aria-label="學習功能" data-box="bc 446 996 1554 1120"><div class="abs stage"></div></nav>
 <div class="hud-el" id="h-slogan" data-box="br 1558 962 1993 1082">
   <div class="abs glow"></div>
@@ -1425,6 +1413,8 @@
 <script src="wardrobe/wardrobe.js?v=21"></script>
 <link rel="stylesheet" href="bag/bag.css?v=3">
 <script src="bag/bag.js?v=5"></script>
+<link rel="stylesheet" href="chat/msgDock.css?v=2">
+<script src="chat/msgDock.js?v=1"></script>
 <script src="drvguide.js?v=4"></script>
 <script>
 (function () {
@@ -1492,6 +1482,8 @@
     var u = portrait ? Math.min(W / 1000, H / 1150) : Math.min(W / HUD_W, H / HUD_H);
     document.documentElement.style.setProperty("--u", u + "px");
     document.body.classList.toggle("portrait", portrait);
+    // 左下角訊息列（chat/msgDock.js）：不跟著縮放，字與按鈕維持手指好按的大小；寬度到操作列左緣為止；直式畫面放不下，不顯示
+    if (window.MFDock) { var dl = Math.round(sL + Math.max(8, 14 * u)); MFDock.place({ left: dl, bottom: Math.round(window.innerHeight - (sT + H) + Math.max(6, 10 * u)), width: Math.round(Math.max(120, Math.min(320, sL + W / 2 - 520 * u - dl - 8))), portrait: portrait }); }
     document.querySelectorAll(".hud-el[data-box]").forEach(function (el) {
       var b = el.dataset.box.split(" "), an = b[0], x0 = +b[1], y0 = +b[2], x1 = +b[3], y1 = +b[4];
       var dy = portrait && el.id === "h-title" ? 150 : 0;
@@ -3621,7 +3613,7 @@
   }, true);
   function renderPlayerHud(anim) {
     navLocks();
-    if (typeof renderBuffs === "function" && bfEl) setTimeout(renderBuffs, 0);
+    if (typeof renderBuffs === "function") setTimeout(renderBuffs, 0);
     setTimeout(renderTasks, 0);
     if (typeof renderGiftBadge === "function") setTimeout(renderGiftBadge, 0);
     if (typeof renderActBadges === "function") setTimeout(renderActBadges, 0);
@@ -3896,31 +3888,22 @@
     h += "</div><p class=\"pd-muted\">全部寵物的技能會一起生效：" + (tl.length ? tl.join("、") : "目前還沒有加成，升級後記得分配技能點") + "。每一類加成都有上限，讓成長保持平衡。</p></div>";
     return h;
   }
-  // ---- 主畫面「增益」資訊欄：輪流顯示節日活動加成與寵物技能加成 ----
-  var bfEl = document.getElementById("h-buff"), bfItems = [], bfI = 0, bfTimer = null;
-  var BF_LBL = { xp: ["🐾", "遊戲經驗 +", "%"], coin: ["🐾", "遊戲智慧幣 +", "%"], check: ["🐾", "簽到獎勵 +", "%"], feed: ["🐾", "餵食親密度 +", "%"], food: ["🐾", "簽到多送食物 ", "%"],
-    first: ["🐾", "能量回復速度 +", "%"], play: ["🐾", "能量最大值 +", "%"], streak: ["🐾", "連續簽到幣 +", "%"] };
+  // ---- 主畫面左下角訊息列（chat/msgDock.js，2026-12-25）：增益小圖示（活動、經驗加倍卷、寵物技能）＋系統消息（p.log）----
+  var BF_LBL = { xp: ["遊戲經驗 +", "%"], coin: ["遊戲智慧幣 +", "%"], check: ["簽到獎勵 +", "%"], feed: ["餵食親密度 +", "%"], food: ["簽到多送食物 ", "%"],
+    first: ["能量回復速度 +", "%"], play: ["能量最大值 +", "%"], streak: ["連續簽到幣 +", "%"] };
   function renderBuffs() {
-    if (!bfEl) return;
-    var p = curP(); petInit(p); var ev = rwEvent(), o = skTotals(p), items = [];
-    if (ev) { if (ev.xm > 1) items.push("🎉 " + ev.name + "・經驗 ×" + ev.xm); if (ev.cm > 1) items.push("🎉 " + ev.name + "・智慧幣 ×" + ev.cm); if (ev.lm > 1) items.push("🎉 " + ev.name + "・親密度 ×" + ev.lm); if (ev.xm <= 1 && ev.cm <= 1 && ev.lm <= 1) items.push("🎉 " + ev.name + " 進行中"); }
-    if (window.MFBag && MFBag.xpLeft(p)) items.push("🎫 經驗加倍卷・經驗 ×" + MFBag.XP_MULT + "（剩 " + MFBag.xpLeft(p) + " 分）");
-    Object.keys(BF_LBL).forEach(function (k) { if (o[k] > 0) items.push(BF_LBL[k][0] + " " + BF_LBL[k][1] + o[k] + BF_LBL[k][2]); });
-    bfItems = items; bfEl.classList.toggle("on", !!items.length);
-    bfEl.title = items.length ? items.join("\n") : "";
-    if (bfI >= items.length) bfI = 0; bfShow(false);
-    clearInterval(bfTimer); if (items.length > 1) bfTimer = setInterval(function () { bfI = (bfI + 1) % bfItems.length; bfShow(true); }, 3500);
+    if (!window.MFDock) return;
+    var p = curP(); petInit(p); var ev = rwEvent(), o = skTotals(p), items = [], t = [];
+    if (ev) { if (ev.xm > 1) t.push("經驗 ×" + ev.xm); if (ev.cm > 1) t.push("智慧幣 ×" + ev.cm); if (ev.lm > 1) t.push("親密度 ×" + ev.lm);
+      items.push({ ico: "🎉", short: t.length ? "×" + Math.max(ev.xm, ev.cm, ev.lm) : "活動", text: ev.name + (t.length ? "：" + t.join("、") : " 進行中") }); }
+    if (window.MFBag && MFBag.xpLeft(p)) items.push({ ico: "🎫", short: MFBag.xpLeft(p) + " 分", text: "經驗加倍卷：經驗 ×" + MFBag.XP_MULT + "，剩 " + MFBag.xpLeft(p) + " 分鐘" });
+    var pk = Object.keys(BF_LBL).filter(function (k) { return o[k] > 0; });
+    if (pk.length) items.push({ ico: "🐾", short: "+" + pk.length, text: "寵物技能：" + pk.map(function (k) { return BF_LBL[k][0] + o[k] + BF_LBL[k][1]; }).join("、"), pet: true });
+    MFDock.buffs(items); MFDock.refresh();
   }
-  function bfShow(anim) {
-    var tx = bfEl.querySelector(".bf-txt"), dots = bfEl.querySelector(".bf-dots");
-    var put = function () { tx.classList.toggle("none", !bfItems.length); tx.textContent = bfItems.length ? bfItems[bfI] : "目前沒有增益・養寵物技能或參加節日活動";
-      dots.innerHTML = bfItems.length > 1 ? bfItems.map(function (_, i) { return "<i" + (i === bfI ? ' class="on"' : "") + "></i>"; }).join("") : ""; };
-    if (!anim) return put();
-    tx.classList.add("fade"); setTimeout(function () { put(); tx.classList.remove("fade"); }, 350);
-  }
-  bfEl.addEventListener("click", function () { openDrawer("pet"); });
+  function dockIcon(l) { return l.k === "level" ? "⬆️" : l.k === "bag" ? "🎒" : KIND[kindOf(l)][0]; }
+  if (window.MFDock) { MFDock.init({ getP: function () { return curP(); }, save: function () { saveP(); }, icon: dockIcon, openPet: function () { openDrawer("pet"); } }); layoutHud(); }
   setInterval(renderBuffs, 60000);   // 活動開始／結束、親密狀態隨時間變化
-  bfEl.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer("pet"); } });
   window.mfPetPat = function (role) { if (role !== "main" && role !== "mini") return; var p = curP(); petInit(p); if (p.pet && p.pet.care !== todayStr()) { petCare(p.pet); saveP(); } };
   function fedOf(pt) { if (!pt.fed || pt.fed.d !== todayStr()) pt.fed = { d: todayStr(), n: 0 }; return pt.fed; }
   function petInit(p) { petMig(p); p.food = p.food || {}; return p; }
@@ -6551,12 +6534,12 @@
   }
   // 主畫面按鈕標籤是固定寬度的膠囊：字放大後放不下時，只把那一個標籤縮到剛好放得下（量實際文字寬度，扣掉兩側留白）
   function fitHudLabels() {
-    document.querySelectorAll("#h-actions span.lab, #h-nav button>span, #h-buff .bf-tag, #h-slogan p").forEach(function (el) {
+    document.querySelectorAll("#h-actions span.lab, #h-nav button>span, #h-slogan p").forEach(function (el) {
       el.style.fontSize = "";
       if (!el.offsetWidth || !el.firstChild) return;
       var rg = document.createRange(); rg.selectNodeContents(el);
       var sc = el.getBoundingClientRect().width / el.offsetWidth || 1, tw = rg.getBoundingClientRect().width / sc;
-      var avail = el.clientWidth - (el.matches(".bf-tag, #h-slogan p") ? 0 : 12);
+      var avail = el.clientWidth - (el.matches("#h-slogan p") ? 0 : 12);
       if (tw > avail && avail > 0) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * avail / tw).toFixed(2) + "px";
     });
   }

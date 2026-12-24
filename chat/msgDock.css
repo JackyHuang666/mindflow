@@ -1,0 +1,31 @@
+/* 主畫面左下角訊息列（chat/msgDock.js，2026-12-25）。單位是實際像素，不跟著主畫面縮放 */
+.mdk{position:fixed;z-index:6;left:12px;bottom:10px;width:var(--mdk-w,240px);display:flex;flex-direction:column;align-items:flex-start;gap:6px;color:#fff;font-family:var(--body,sans-serif);transition:opacity .45s}
+.mdk.off,.hud-hidden .mdk,.shop-open .mdk,.auth-open .mdk{opacity:0;visibility:hidden;pointer-events:none}
+.mdk button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+.mdk [hidden]{display:none!important}
+.mdk button:focus-visible,.mdk-list:focus-visible{outline:2px solid #ffe7a6;outline-offset:2px}
+.mdk-buffs{display:flex;gap:6px;max-width:100%}
+.mdk-buffs button{position:relative;display:flex;align-items:center;gap:4px;height:26px;padding:0 9px 0 7px;border-radius:13px;font-size:12px;font-weight:600;white-space:nowrap;color:#ffe7a6;background:rgba(16,26,60,.52);border:1px solid rgba(255,211,107,.55);text-shadow:0 1px 2px rgba(0,0,0,.75)}
+.mdk-buffs button::before{content:"";position:absolute;inset:-14px -3px -4px}
+.mdk-buffs i,.mdk-line i,.mdk-m i{font-style:normal}
+.mdk-tip{width:max-content;max-width:min(280px,80vw);box-sizing:border-box;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.55;background:rgba(14,22,52,.8);border:1px solid rgba(255,211,107,.6)}
+.mdk-pet{display:block;margin-top:6px;min-height:36px;padding:0 14px;border-radius:10px;border:1px solid #ffe7a6;background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2300!important;text-shadow:none}
+.mdk-line{width:100%;height:44px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 10px;border-radius:14px;text-align:left;font-size:13px!important;background:rgba(16,26,60,.52);border:1px solid rgba(255,214,120,.5);text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 4px rgba(0,0,0,.45)}
+.mdk-line i{flex:none;font-size:18px}
+.mdk-last{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mdk-n{flex:none;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;font:600 12px/20px var(--fun,inherit);text-align:center;text-shadow:none;background:#d8342a}
+.mdk-line.pop{animation:mdkPop .9s ease-out}
+@keyframes mdkPop{0%{box-shadow:0 0 0 0 rgba(255,224,138,.95)}100%{box-shadow:0 0 0 14px rgba(255,224,138,0)}}
+.mdk.open{z-index:8}.mdk.open .mdk-line,.mdk.open .mdk-buffs{display:none}
+.mdk-panel{width:min(340px,calc(100vw - 32px));height:min(320px,calc(100vh - 96px));display:flex;flex-direction:column;box-sizing:border-box;border-radius:16px;overflow:hidden;background:rgba(14,22,52,.7);border:1px solid rgba(255,214,120,.5);box-shadow:0 6px 18px rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.8);animation:mdkUp .2s ease-out}
+@keyframes mdkUp{from{transform:translateY(12px);opacity:0}}
+.mdk-panel header{flex:none;display:flex;align-items:center;justify-content:space-between;padding-left:14px;border-bottom:1px solid rgba(255,255,255,.14)}
+.mdk-panel header b{font:400 15px var(--round,inherit);color:#ffe7a6}
+.mdk-x{width:48px;height:44px;border:0;background:transparent;font-size:18px!important}
+.mdk-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 12px 10px}
+.mdk-m{display:flex;align-items:flex-start;gap:8px;padding:7px 0;font-size:13px;line-height:1.5}
+.mdk-m p{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.mdk-m b{margin-left:6px;font-weight:600;white-space:nowrap}.mdk-m b.x{color:#9fd0ff}.mdk-m b.c{color:#ffe08a}
+.mdk-m time{flex:none;font-size:12px;color:#d5dff8}
+.mdk-none{margin:20px 6px;text-align:center;font-size:13px;line-height:1.7;color:#c6d4f5}
+@media (prefers-reduced-motion:reduce){.mdk-line.pop,.mdk-panel{animation:none}}
