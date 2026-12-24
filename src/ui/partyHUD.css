@@ -1,0 +1,39 @@
+/* partyHUD.css — 3D 學院：上方血條列＋頭頂名牌 */
+.mfp-strip { position: fixed; z-index: 28; top: calc(10px + env(safe-area-inset-top)); left: calc(122px + env(safe-area-inset-left)); display: flex; gap: 6px; pointer-events: none; color: #fff; font: 600 12px/1.2 "Noto Sans TC", system-ui, sans-serif; }
+.mfp-me, .mfp-mate { display: grid; align-items: center; column-gap: 6px; row-gap: 4px; padding: 5px 8px 5px 5px; border-radius: 9px; background: rgba(8,16,28,.68); border: 1px solid rgba(255,255,255,.14); box-sizing: border-box; }
+.mfp-me { width: 172px; grid-template: "a n t" auto "a b b" auto / 30px 1fr auto; }
+.mfp-mate { width: 86px; grid-template: "a n" auto "b b" auto / 18px 1fr; padding: 5px 7px; }
+.mfp-av { grid-area: a; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--c); background: #0b1322; display: grid; place-items: center; font: 700 13px/1 "Noto Serif TC", serif; box-sizing: content-box; }
+html.mfs-lol .mfp-me .mfp-av { pointer-events: auto; cursor: pointer; }
+.mfp-mate .mfp-av { width: 14px; height: 14px; font-size: 9px; }
+.mfp-nm { grid-area: n; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mfp-me em { grid-area: t; font-style: normal; font-size: 11px; font-variant-numeric: tabular-nums; }
+.mfp-strip i, .mfp-tag i { grid-area: b; display: block; height: 9px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; }
+.mfp-mate i { height: 6px; }
+.mfp-strip u, .mfp-tag u { display: block; height: 100%; background: linear-gradient(180deg, #a6f27c, #35b45f); transition: width .25s; }
+.mfp-mate u, .mfp-tag.mate u, .mfp-tag.other u { background: linear-gradient(180deg, #9fd4ff, #3a8ee6); }
+.mfp-me.low u, .mfp-tag.me.low u { background: linear-gradient(180deg, #ff9a7a, #e2322a); }
+.mfp-mate.low u, .mfp-tag.mate.low u { background: linear-gradient(180deg, #ffd07a, #f08a1c); }
+.mfp-mate.busy { opacity: .6; }
+.mfp-more { align-self: center; padding: 6px 9px; border-radius: 999px; background: rgba(8,16,28,.68); }
+.mfp-more[hidden] { display: none; }
+.mfp-mates { display: flex; gap: 6px; }
+
+.mfp-tags { position: fixed; inset: 0; z-index: 23; pointer-events: none; overflow: hidden; }
+.mfp-tag { position: absolute; left: 0; top: 0; text-align: center; font: 700 12px/1.2 "Noto Sans TC", system-ui, sans-serif; will-change: transform; }
+.mfp-tag span { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(8,14,26,.6); white-space: nowrap; }
+.mfp-tag.me span { color: #b6f5a0; } .mfp-tag.mate span { color: #a9d8ff; } .mfp-tag.other span { color: #fff; font-weight: 600; }
+.mfp-tag i { display: none; width: 60px; height: 6px; margin: 3px auto 0; background: rgba(0,0,0,.7); box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+.mfp-tag.fight i { display: block; }
+
+/* 自己的頭像、血條改到上方：底部技能列只留技能 */
+.mfs-inworld .mfs-who { display: none !important; }
+.mfs-ingame.mfs-inworld[data-layout="desktop"] .mfs-bar { grid-template-columns: auto auto; grid-template-areas: "sk ax"; padding: 7px 9px 10px; }
+/* 開場動畫、純淨模式、手機直式：收起 */
+html.intro .mfp-strip, html.intro .mfp-tags, html.mfs-zen .mfp-strip, html.mfs-zen .mfp-tags, html.mfs-port .mfp-strip { display: none !important; }
+/* 手機橫式：再緊湊一點 */
+@media (max-height: 460px) {
+  .mfp-strip { left: calc(112px + env(safe-area-inset-left)); gap: 4px; font-size: 11px; }
+  .mfp-mates { gap: 4px; } .mfp-me { width: 142px; padding: 3px 7px 3px 4px; row-gap: 3px; } .mfp-me i { height: 7px; } .mfp-mate { width: 74px; padding: 4px 6px; row-gap: 3px; } .mfp-mate i { height: 5px; }
+  .mfp-tag { font-size: 11px; }
+}

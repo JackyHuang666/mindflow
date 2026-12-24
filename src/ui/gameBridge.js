@@ -187,7 +187,15 @@
     hud.root.classList.add("mfs-hp");
     /* ---------- 玩家生命值：練習場讀怪獸系統；3D 學院還沒有會扣血的東西，固定顯示滿血（基礎生命 300） ---------- */
     function playerHp() { return mons ? { hp: Math.max(0, Math.round(mons.hp)), max: mons.hpMax } : { hp: 300, max: 300 }; }
-    // 角色頭上的血條（練習場、3D 學院、電腦、手機共用這一份）：每幀跟著角色頭頂
+    // 3D 學院：上方血條列＋頭頂名牌（partyHUD.js，多人連線的前置）；練習場：頭頂血條
+    if (WORLD && U.mountPartyHUD) {
+      var ph = w.__mfParty = U.mountPartyHUD({ THREE: THREE, camera: camera, player: player, store: store, hud: hud, name: myName(), playerHp: playerHp });
+      if (/[?&]mptest=1(&|$)/.test(w.location.search)) (function wait() { if (!L.ready || L.intro) { w.setTimeout(wait, 300); return; } U.startPartyDemo({ THREE: THREE, scene: L.scene, player: player, ph: ph, groundAt: function (x, z, y) { return player.controller.groundAt(x, z, y); } }); })();
+    } else hpBar();
+    function myName() {   // 遊戲暱稱：由主畫面提供（同網站的上一層視窗）；直接開啟這一頁時顯示「玩家」
+      try { var b = w.parent !== w && w.parent.MFAppBridge; return (b && b.playerName && b.playerName()) || "玩家"; } catch (e) { return "玩家"; }
+    }
+    function hpBar() {   // 練習場角色頭上的血條：每幀跟著角色頭頂
     var hb = d.createElement("div"); hb.className = "mfs-hpbar"; hb.innerHTML = "<i><u></u><b></b></i><span></span>"; hb.hidden = true; d.body.appendChild(hb);
     var hbLag = hb.querySelector("u"), hbFill = hb.querySelector("b"), hbTxt = hb.querySelector("span"), hbKey = "", hbV = new THREE.Vector3();
     (function hpLoop() {
@@ -203,6 +211,7 @@
       if (key !== hbKey) { hbKey = key; hbFill.style.width = hbLag.style.width = (k * 100).toFixed(1) + "%"; hbTxt.textContent = H.hp + " / " + H.max; hb.classList.toggle("low", k <= 0.3); }
       hb.style.transform = "translate(" + ((hbV.x * 0.5 + 0.5) * w.innerWidth).toFixed(1) + "px," + ((-hbV.y * 0.5 + 0.5) * w.innerHeight).toFixed(1) + "px) translate(-50%,-100%)";
     })();
+    }
     // 小地圖：怪獸紅點、面向
     hud.minimap.addLayer(function (g, toMM) {
       if (mons && mons.targets) mons.targets().forEach(function (m) {

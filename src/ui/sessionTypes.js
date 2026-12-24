@@ -15,6 +15,10 @@
  * @property {string} regionId       所在區域（供小地圖定位）
  * @property {{ x: number, z: number }} position
  * @property {UIMode} mode
+ * @property {boolean} [party]        是不是隊友（3D 學院 partyHUD.js：隊友藍、其他玩家白）
+ * @property {number} [hp]
+ * @property {number} [hpMax]
+ * @property {boolean} [combat]       戰鬥中：頭頂名字下方顯示血條（扣血後 5 秒內也會自動顯示）
  *
  * @typedef {Object} ChatMessageHUD
  * @property {string} id
