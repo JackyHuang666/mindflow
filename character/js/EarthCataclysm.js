@@ -359,7 +359,7 @@
     this.tex.dispose(); this.built = false; this.warmed = false;
   };
   EarthCataclysm.PRESETS = PRESETS; EarthCataclysm.EXT = EXT; EarthCataclysm.NOISE = NOISE;
-  EarthCataclysm.rockMaterial = rockMaterial; EarthCataclysm.glowMaterial = glowMat; EarthCataclysm.out = out; EarthCataclysm.drape = drape; EarthCataclysm.LIN = LIN; EarthCataclysm.groundMesh = groundMesh; EarthCataclysm.haloMesh = haloMesh; EarthCataclysm.smokeTex = smokeTex;
+  EarthCataclysm.rockMaterial = rockMaterial; EarthCataclysm.glowMaterial = glowMat; EarthCataclysm.out = out; EarthCataclysm.drape = drape; EarthCataclysm.spireGeo = spireGeo; EarthCataclysm.LIN = LIN; EarthCataclysm.groundMesh = groundMesh; EarthCataclysm.haloMesh = haloMesh; EarthCataclysm.smokeTex = smokeTex;
   EarthCataclysm.SH = { dustV: D_VS, dustF: D_FS, sparkV: S_VS, sparkF: S_FS };
   NS.EarthCataclysm = EarthCataclysm;
 })(window);

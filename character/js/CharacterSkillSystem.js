@@ -67,7 +67,7 @@
     // 地形技（type: "terrain"，地元素特殊技能 1「大地藍圖」）：1 公尺方格高度圖，由 EarthTerrain 處理（外部可用 o.terrain 共用同一份）
     this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
     // 瞬移（type: "blink"，基礎技能 2）：規則在這裡，特效在 BlinkFX
-    this.blinkFx = NS.BlinkFX && this.list.some(function (s) { return s.type === "blink"; }) ? new NS.BlinkFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
+    this.blinkFx = NS.BlinkFX && this.list.some(function (s) { return s.type === "blink"; }) ? new NS.BlinkFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); } }) : null;
     this.tz = 0; this.availKey = "";
     // 搬運技（type: "lift"，地元素特殊技能 2「巨岩搬運」）：場景裡可以舉起的物體與機關壓板由外部提供（o.liftObjects、o.plates）
     this.lift = NS.GravityLift && this.list.some(function (s) { return s.type === "lift"; }) ? new NS.GravityLift({ THREE: THREE, scene: o.scene, vfx: o.vfx, objects: o.liftObjects || [], plates: o.plates || [],
@@ -810,7 +810,7 @@
     if (this.state === S.CHARGING) { this.t += dt; if (this.player.sm.state === "JUMP" || this.player.sm.state === "CLIMB" || this.player.sm.state === "HURT") this.cancel(); return; }
     var b = this.bl, B = this.sk.blink, C = this.player.controller, ob = this.player.object, t = (this.t += dt), k, e;
     if (!b) return this.finish();
-    if (t < B.out) { k = t / B.out; if (ob) ob.scale.set(1 - 0.6 * k * k, 1 + 0.25 * k, 1 - 0.6 * k * k); return; }   // 身體收成一束
+    if (t < B.out) { k = t / B.out; if (ob) { if (this.elem === "earth") ob.scale.set(1, 1 - 0.95 * k * k, 1); else ob.scale.set(1 - 0.6 * k * k, 1 + 0.25 * k, 1 - 0.6 * k * k); } return; }   // 身體收成一束（地：沉入地面）
     if (t < B.out + B.go) {
       k = (t - B.out) / B.go; e = k * k * (3 - 2 * k); if (ob) ob.visible = false;
       C.pos.x = b.from.x + (b.to.x - b.from.x) * e; C.pos.y = b.from.y + (b.to.y - b.from.y) * e; C.pos.z = b.from.z + (b.to.z - b.from.z) * e; return;
@@ -821,7 +821,7 @@
     }
     if (t > B.out + B.go + 0.04 && this.status) this.status.immune = false;
     k = Math.min(1, (t - B.out - B.go) / B.in); e = 1 - Math.pow(1 - k, 3); var ov = Math.sin(k * Math.PI) * 0.07;   // 由一束展開，略微回彈
-    if (ob) ob.scale.set(0.4 + 0.6 * e + ov, 1.25 - 0.25 * e - ov, 0.4 + 0.6 * e + ov);
+    if (ob) { if (this.elem === "earth") ob.scale.set(1 - ov, 0.05 + 0.95 * e + ov * 1.6, 1 - ov); else ob.scale.set(0.4 + 0.6 * e + ov, 1.25 - 0.25 * e - ov, 0.4 + 0.6 * e + ov); }   // 地：從地裡鑽出來
     if (k >= 1) { this.endBlink(); this.aimTo = null; this.finish(); }
   };
   /** 結束或中斷：角色恢復原狀（中斷時停在落點，不會卡在牆裡） */

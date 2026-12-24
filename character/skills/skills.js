@@ -93,7 +93,7 @@
       // ---- 以下為預留架構 ----
       {
         // 基礎技能 2「瞬移」（技能欄位 2）：五元素導師共用規則，特效依元素（character/js/BlinkFX.js）；els＝已做好特效的元素
-        id: "blink_step", type: "blink", ready: "lab", els: ["wind"],
+        id: "blink_step", type: "blink", ready: "lab", els: ["earth", "water", "fire", "wind", "light"],
         label: "瞬移", short: "瞬移", icon: "💨", key: "Digit5", pos: 2,   // 技能欄 2 的按鍵（電腦的 LoL 操作介面＝W）
         names: { earth: "遁地行", water: "流影步", fire: "焰閃", wind: "乘風步", light: "光躍" },
         cooldown: 2,

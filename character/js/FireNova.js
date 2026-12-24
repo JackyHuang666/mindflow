@@ -200,7 +200,7 @@
   P.dispose = function () {
     if (!this.built) return; this.stop(); this.grp.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); this.tex.dispose(); this.built = this.warmed = false;
   };
-  FireNova.PRESETS = PRESETS; FireNova.THEME = THEME; FireNova.groundMesh = groundMesh;
+  FireNova.PRESETS = PRESETS; FireNova.THEME = THEME; FireNova.SH = { ramp: RAMP, tongueF: F_FS }; FireNova.groundMesh = groundMesh;
   NS.FireNova = FireNova;
 
   /* ======================= 火元素能量球外觀 ======================= */

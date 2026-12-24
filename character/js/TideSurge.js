@@ -78,6 +78,7 @@
     ember: [0x8fe6ff, 0x1f6fd0, 0xf2fdff, 0x7fd8f0], smoke: [[0.55, 0.74, 0.84], [0.93, 0.98, 1.0], [0.05, 0.12, 0.15]], spark: [[0.18, 0.58, 0.90], [0.90, 0.99, 1.0]], halo: [[0.30, 0.78, 1.0], [0.92, 1.0, 1.0]]
   };
   NS.TideSurge = function (o) { o.theme = THEME; return new F(o); };
+  NS.TideSurge.SH = { water: WATER, vor: VOR, jetF: J_FS };
   NS.TideSurge.PRESETS = PRESETS;
 
   /* ======================= 水元素能量球外觀 ======================= */

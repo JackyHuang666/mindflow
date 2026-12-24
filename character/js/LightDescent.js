@@ -109,6 +109,7 @@
     ember: [0xfffbe6, 0xf0c64a, 0xffffff, 0xffe08a], smoke: [[0.86, 0.80, 0.68], [1.0, 0.98, 0.92], [0.12, 0.09, 0.03]], spark: [[1.0, 0.76, 0.34], [1.0, 0.99, 0.93]], halo: [[1.0, 0.84, 0.48], [1.0, 1.0, 0.96]]
   };
   NS.LightDescent = function (o) { o.theme = THEME; return new F(o); };
+  NS.LightDescent.SH = { lib: LIB, beamF: J_FS };
   NS.LightDescent.PRESETS = PRESETS;
 
   /* ======================= 光元素能量球外觀 ======================= */
