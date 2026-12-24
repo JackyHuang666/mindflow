@@ -63,6 +63,8 @@
   P.siteVeins = function () { var s = this.site; return (this.veins || []).filter(function (v) { return v.site === s; }); };
 
   /** 複製含骨架的模型（同一個 FBX 給多隻怪獸用，例如五色水晶守護獸）：骨頭重新對應到複製出來的骨頭 */
+  /** 一隻怪獸所有招式的段落（基本連段 seq＋額外招式 moves[].seq） */
+  function allPhases(def) { var a = def.seq.slice(); (def.moves || []).forEach(function (mv) { a = a.concat(mv.seq); }); return a; }
   function cloneSkinned(src) {
     var map = new Map(), back = new Map(), dst = src.clone(true);
     (function walk(a, b) { map.set(a, b); back.set(b, a); for (var i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]); })(src, dst);
@@ -166,9 +168,9 @@
       m.obj = wrap; m.mats = [];
       g.traverse(function (c) { if (c.isMesh) m.mats = m.mats.concat(c.material); });
       Object.keys(m.act).forEach(function (k) { var a = m.act[k]; if (k === "move" || (k === "idle" && def.idleLoop)) return; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; });
-      def.seq.forEach(function (ph) { if (ph.hand) g.traverse(function (b) { if (!ph.bone && b.isBone && new RegExp(ph.hand + "$").test(b.name)) ph.bone = b; }); });
-      if (def.seq.some(function (ph) { return ph.fx === "claw"; })) m.claw = self.makeClaw();
-      if (def.seq.some(function (ph) { return ph.throw; })) { m.handRock = self.makeRock(); m.handRock.visible = false; self.parentFor(m.site).add(m.handRock); }
+      allPhases(def).forEach(function (ph) { if (ph.hand) g.traverse(function (b) { if (!ph.bone && b.isBone && new RegExp(ph.hand + "$").test(b.name)) ph.bone = b; }); });
+      if (allPhases(def).some(function (ph) { return ph.fx === "claw"; })) m.claw = self.makeClaw();
+      if (allPhases(def).some(function (ph) { return ph.throw; })) { m.handRock = self.makeRock(); m.handRock.visible = false; self.parentFor(m.site).add(m.handRock); }
       m.ready = true; self.reset(m);
     }).catch(function (e) { console.error(e); if (self.o.toast) self.o.toast(def.name + " 載入失敗：" + (e && e.message || e)); });
   };
@@ -205,6 +207,8 @@
     m.yaw = Math.PI; m.wait = 1 + Math.random() * 2; m.fade = 1; m.cd = 0;
     m.obstacle.r = m.r * 0.85;
     m.hidden = !!m.def.stealth; m.stK = m.hidden ? 1 : 0; m.revealT = 0;   // 隱形能力（吸血鬼）：重生時是隱形的
+    m.seq = m.def.seq; m.mcd = {}; m.think = 0.4; m.sd = Math.random() < 0.5 ? 1 : -1; m.sdT = 1.5;   // 招式池：目前連段、各招式冷卻、下一次挑招的時間、繞圈方向
+    if (m.enraged) { m.enraged = false; m.mats.forEach(function (mt) { if (mt.emissive && !mt.emissiveMap) mt.emissive.setRGB(0, 0, 0); }); }
     this.pose(m);
   };
 
@@ -241,14 +245,23 @@
     var THREE = this.THREE;
     if (this.o.popNum) this.o.popNum(new THREE.Vector3(m.x, m.y + m.h + 0.35, m.z), "-" + dmg, m.hp <= 0);
     if (m.hp <= 0) { this.die(m); return; }
+    this.checkEnrage(m);
     if (!m.aggro && !this.dead) this.startChase(m, true);  // 被打到：轉身追過來
   };
   P.die = function (m) {
     m.down = true; m.state = "DEAD"; m.t = 0; m.aggro = false; m.obstacle.r = 0;
     this.play(m, "death", 1, 0.15);
   };
-  P.startChase = function (m, roar) {
+  P.startChase = function (m, roar, called) {
     m.aggro = true;
+    var cr = m.def.call;
+    if (cr && !called) {                                       // 呼叫同伴：附近同種、還在閒晃的怪獸一起追過來
+      var self = this, kindOf = function (d) { return d.kind || String(d.id).split("_")[0]; }, kind = kindOf(m.def);   // 場景複製的怪獸 id 是「tree_fire-lava_3」：取第一段當種類
+      this.list.forEach(function (k) {
+        if (k === m || k.down || !k.ready || k.aggro || k.site !== m.site || kindOf(k.def) !== kind) return;
+        if (Math.hypot(k.x - m.x, k.z - m.z) <= cr) { self.startChase(k, false, true); if (self.o.popNum) self.o.popNum(new self.THREE.Vector3(k.x, k.y + k.h + 0.35, k.z), "！", false); }
+      });
+    }
     var now = performance.now() / 1000;
     if (roar && m.def.roar !== false && now - m.roared > 8) { m.roared = now; m.state = "ROAR"; m.t = 0; this.faceTo(m, this.o.player.controller.pos, 99); this.play(m, "idle", 1.6, 0.15); }
     else { m.state = "CHASE"; }
@@ -302,7 +315,7 @@
   P.hurtPlayer = function (m, ex) {                          // ex.stun：暈眩秒數（地晶怪的石頭）
     if (this.dead) return;
     if (this.o.blockHit && this.o.blockHit(m)) return;       // 攻擊被屏障擋下（例如厚土庇護壁）
-    var dmg = m.def.damage, st = this.o.player.status, C = this.o.player.controller, THREE = this.THREE;
+    var dmg = ex && ex.dmg != null ? ex.dmg : m.def.damage, st = this.o.player.status, C = this.o.player.controller, THREE = this.THREE;
     if (st && st.immune) { if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), "閃避", false); return; }   // 瞬移的瞬間免疫傷害
     var guarded = !!(st && (st.shield > 0.5 || st.armor));               // 護盾保護中（或霸體）：不會被擊飛
     if (st && st.shield > 0) {                               // 護盾先吸收：以畫面上顯示的整數計算（護盾結束時逐漸衰減成小數，不能拿小數去扣）
@@ -336,7 +349,7 @@
         if (C.vel) { C.vel.x = C.vel.y = C.vel.z = 0; } this.hp = this.hpMax; this.hits = [];
         var pl = this.o.player; if (pl.sm && pl.sm.state === "HURT") pl.sm.go(pl.sm.locomotion()); this.drawHp(); if (this.o.toast) this.o.toast("已復活"); }
     }
-    this.updateMarks(dt); this.updateDrains(dt); this.updateRocks(dt); this.updateDizzy(dt); this.updateMining(dt); this.updateVeins(dt); this.veinHint();
+    this.updateMarks(dt); this.updateErupts(dt); this.updateDrains(dt); this.updateRocks(dt); this.updateDizzy(dt); this.updateMining(dt); this.updateVeins(dt); this.veinHint();
     if (this.hurtT > 0) { this.hurtT = Math.max(0, this.hurtT - dt * 2.2); this.hurt.style.opacity = this.hurtT.toFixed(2); }
     var cam = this.o.camera, cv = this.o.dom, W = cv ? cv.clientWidth : 0, H = cv ? cv.clientHeight : 0, v = new THREE.Vector3();
     this.list.forEach(function (m) {
@@ -345,6 +358,7 @@
       var def = m.def, dp = Math.hypot(C.pos.x - m.x, C.pos.z - m.z), alive = !self.dead;
       if (def.sleep && dp > def.sleep && m.state === "IDLE") { m.obj.visible = false; m.bar.style.display = "none"; return; }   // 離玩家很遠又沒在追：休眠（不畫、不播動作，手機省效能）
       m.t += dt; m.cd = Math.max(0, m.cd - dt);
+      if (m.mcd) for (var mk in m.mcd) if (m.mcd[mk] > 0) m.mcd[mk] -= dt;   // 各招式自己的冷卻
       switch (m.state) {
         case "IDLE":                                         // 出生點附近閒晃（守護獸：在礦脈周圍巡邏）
           if (alive && (dp <= def.detect || self.nearVein(m, C, def.patrol))) { self.startChase(m, true); break; }
@@ -364,12 +378,25 @@
         case "CHASE":
           if (!alive || (m.vein && def.leash ? Math.hypot(C.pos.x - m.vein.x, C.pos.z - m.vein.z) > def.leash : dp > def.lose)) { m.aggro = false; m.state = "RETURN"; break; }   // 守護獸：玩家離礦脈 leash 公尺外就回去守護
           self.faceTo(m, C.pos, 7, dt);
-          if (dp <= def.reach) { if (m.cd <= 0) { m.state = "ATTACK"; m.t = 0; m.ph = 0; m.hitDone = false; m.phHit = false; self.beginPhase(m, def.seq[0]); self.play(m, def.seq[0].act, def.seq[0].speed, 0.12); } else self.pose(m); break; }
-          self.play(m, "move", def.moveScale);
-          self.stepTo(m, C.pos.x, C.pos.z, def.speed, dt, def.reach * 0.85);
+          var en = m.enraged && def.enrage, spd = def.speed * (en ? en.speed || 1 : 1);
+          if (def.moves && m.cd <= 0 && (m.think -= dt) <= 0) {   // 招式池：依距離、冷卻挑一招特殊招式
+            m.think = 0.5;
+            var mv = self.pickMove(m, dp);
+            if (mv) { self.startSeq(m, mv.seq, mv); break; }
+          }
+          if (dp <= def.reach) {
+            if (m.cd <= 0) { self.startSeq(m, def.seq, null); break; }
+            if (def.strafe) { self.strafe(m, C, dt, spd); break; }   // 冷卻中：繞著玩家走位，不站著挨打
+            self.pose(m); break;
+          }
+          if (def.strafe && m.cd > 0 && dp <= def.reach + 1.6) { self.strafe(m, C, dt, spd); break; }
+          self.play(m, "move", (def.moveScale || 1) * (en ? en.speed || 1 : 1));
+          self.stepTo(m, C.pos.x, C.pos.z, spd, dt, def.reach * 0.85);
           break;
         case "ATTACK":
-          var ph = def.seq[m.ph], dur = m.act[ph.act].getClip().duration / ph.speed, u = (ph.start || 0) + m.t / dur;   // start：從動作的幾 % 開始播（跳過預備動作）
+          var ph = m.seq[m.ph];
+          if (ph.dash) { if (self.updateDash(m, ph, dt, alive)) self.nextPhase(m, alive); break; }   // 衝撞：不靠動作時間軸
+          var dur = m.act[ph.act].getClip().duration / (ph.speed * self.animK(m)), u = (ph.start || 0) + m.t / dur;   // start：從動作的幾 % 開始播（跳過預備動作）
           if (ph.leap && m.aim) {                            // 跳躍重擊：面向落點，空中飛過去
             self.faceTo(m, m.aim, 8, dt);   // 面向範圍中心（玩家起跳時的位置）
             var lp = ph.leap, k = Math.max(0, Math.min(1, (u - lp.from) / (lp.to - lp.from))), e = k * k * (3 - 2 * k);
@@ -387,13 +414,11 @@
             m.hitDone = true;
             var chained = ph.chain && m.phHit;                    // 上一段命中 → 這一段必定命中（樹之巨人：被踢中必定吃到手部攻擊）
             m.phHit = false;
-            if (alive && (chained || self.inHit(m, ph))) { m.phHit = true; self.hurtPlayer(m); if (ph.fx === "claw") self.clawMark(); if (ph.fx === "drain") self.drainFx(m); if (ph.punch) self.punchFx(m, ph); }
+            if (ph.erupt && alive) self.erupt(m, ph);               // 地裂火柱：砸地的瞬間，事先標好的火圈開始倒數
+            if (alive && !ph.noHit && (chained || self.inHit(m, ph))) { m.phHit = true; self.hurtPlayer(m, ph.dmg ? { dmg: ph.dmg } : null); if (ph.fx === "claw") self.clawMark(); if (ph.fx === "drain") self.drainFx(m); if (ph.punch) self.punchFx(m, ph); }
             if (ph.area && m.aim) self.impact(m);
           }
-          if (u >= (ph.end || 1)) {
-            if (def.seq[m.ph + 1] && alive) { m.ph++; m.t = 0; m.hitDone = false; var nx = def.seq[m.ph]; self.beginPhase(m, nx); self.play(m, nx.act, nx.speed, nx.fade); }   // 接下一段（例如落地後接抓擊）
-            else { m.cd = def.cd != null ? def.cd : 0.7; m.state = alive ? "CHASE" : "RETURN"; self.pose(m); }
-          }
+          if (u >= (ph.end || 1)) self.nextPhase(m, alive);
           break;
         case "RETURN":                                       // 回出生點（不回血）
           self.play(m, "move", def.wanderScale);
@@ -427,8 +452,10 @@
         m._op = op;
       }
       m.mixer.update(dt);
-      if (m.state === "ATTACK" && def.seq[m.ph].punch) self.punchAim(m, def.seq[m.ph]);   // 出拳的手臂對準玩家胸口
-      if (m.claw && (m.state !== "ATTACK" || def.seq[m.ph].fx !== "claw")) self.clawTrail(m, null, false);
+      if (m.state === "ATTACK" && m.seq[m.ph].punch) self.punchAim(m, m.seq[m.ph]);   // 出拳的手臂對準玩家胸口
+      if (m.claw && (m.state !== "ATTACK" || m.seq[m.ph].fx !== "claw")) self.clawTrail(m, null, false);
+      if (m.lane) self.updateLane(m, dt);
+      if (m.enraged && self.o.vfx && Math.random() < dt * 8) self.o.vfx.burst({ pos: new THREE.Vector3(m.x + (Math.random() - 0.5) * m.r * 2, m.y + m.h * (0.3 + Math.random() * 0.6), m.z + (Math.random() - 0.5) * m.r * 2), count: 1, speed: [0.2, 0.6], life: [0.4, 0.8], size: [0.07, 0.02], color: [0xffb040, 0xff4a10], up: 1.4, drag: 1.5, alpha: 1 });   // 狂暴：身上冒火星
       if (m.zone) self.updateZone(m, dt);
       if (m.handRock && m.state !== "ATTACK") m.handRock.visible = false;
       // 頭上名稱＋血條
@@ -701,6 +728,140 @@
     if (!ok) v.hinted = false;
   };
 
+  /* ---------- 招式池（def.moves）、狂暴（def.enrage）、走位（def.strafe）、呼叫同伴（def.call）----------
+   * moves：[{ id, name, min, max（玩家距離幾公尺時可用）, cd（這招自己的冷卻）, chance（每 0.5 秒挑中的機率）, seq：段落 }]
+   *   段落新增：dash（衝撞）{ warn 預警秒數, dist 衝刺距離, speed, width 判定寬度 }；erupt（地裂火柱）{ n 個數, r 半徑, warn 預警秒數, spread 散佈 }；dmg（這段傷害）
+   * enrage：{ at 血量比例, speed 移動倍率, anim 動作倍率, cd 冷卻倍率 }：血量低於 at 時狂暴一次（吼叫、身上冒火、變快），重生後恢復。 */
+  P.animK = function (m) { return m.enraged && m.def.enrage ? m.def.enrage.anim || 1 : 1; };
+  P.pickMove = function (m, dp) {
+    var c = (m.def.moves || []).filter(function (mv) { return !(m.mcd[mv.id] > 0) && dp >= (mv.min || 0) && dp <= (mv.max || 99); });
+    for (var i = 0; i < c.length; i++) if (Math.random() < (c[i].chance == null ? 0.5 : c[i].chance)) return c[i];
+    return null;
+  };
+  P.startSeq = function (m, seq, mv) {
+    m.seq = seq; m.mv = mv; m.dashS = null; m.state = "ATTACK"; m.t = 0; m.ph = 0; m.hitDone = false; m.phHit = false;
+    if (mv && this.o.popNum) this.o.popNum(new this.THREE.Vector3(m.x, m.y + m.h + 0.55, m.z), mv.name, false);   // 頭上顯示招式名稱（提示玩家準備閃避）
+    this.beginPhase(m, seq[0]);
+    if (seq[0].act) this.play(m, seq[0].act, seq[0].speed * this.animK(m), 0.12);
+  };
+  P.nextPhase = function (m, alive) {
+    var def = m.def, en = m.enraged && def.enrage ? def.enrage.cd || 1 : 1;
+    if (m.seq[m.ph + 1] && alive) { m.ph++; m.t = 0; m.hitDone = false; var nx = m.seq[m.ph]; this.beginPhase(m, nx); if (nx.act) this.play(m, nx.act, nx.speed * this.animK(m), nx.fade); return; }   // 接下一段（例如落地後接抓擊）
+    if (m.mv) m.mcd[m.mv.id] = (m.mv.cd || 6) * en;
+    m.cd = (def.cd != null ? def.cd : 0.7) * en; m.state = alive ? "CHASE" : "RETURN"; m.mv = null; m.think = 0.6; this.pose(m);
+    if (m.lane) m.lane.on = false;
+  };
+  P.checkEnrage = function (m) {
+    var en = m.def.enrage; if (!en || m.enraged || m.hp > m.def.hp * en.at) return;
+    m.enraged = true;
+    m.mats.forEach(function (mt) { if (mt.emissive && !mt.emissiveMap) mt.emissive.setRGB(0.55, 0.14, 0.02); });   // 身體泛出熔岩紅光
+    var THREE = this.THREE, vfx = this.o.vfx;
+    if (vfx) {
+      vfx.burst({ pos: new THREE.Vector3(m.x, m.y + m.h * 0.5, m.z), count: vfx.low ? 14 : 28, speed: [1.5, 3.5], life: [0.4, 0.9], size: [0.12, 0.03], color: [0xffd27a, 0xff3a10], up: 1.5, drag: 1.6, alpha: 1 });
+      if (vfx.shockwave) vfx.shockwave({ pos: new THREE.Vector3(m.x, m.y + 0.05, m.z), color: 0xff5a1a, r0: 0.3, r1: 3, dur: 0.6, opacity: 0.85 });
+    }
+    if (this.o.popNum) this.o.popNum(new THREE.Vector3(m.x, m.y + m.h + 0.55, m.z), "狂暴！", true);
+    if (m.state !== "ATTACK") { m.state = "ROAR"; m.t = 0; this.play(m, "idle", 1.6, 0.15); }
+  };
+  P.strafe = function (m, C, dt, spd) {                        // 冷卻中繞著玩家橫移（方向不定時改變）
+    if ((m.sdT -= dt) <= 0) { m.sdT = 1.2 + Math.random() * 1.2; m.sd = -m.sd; }
+    var dx = m.x - C.pos.x, dz = m.z - C.pos.z, d = Math.hypot(dx, dz) || 1, want = Math.max(m.def.reach * 0.9, 1);
+    var tx = C.pos.x + (dx / d) * want + (-dz / d) * m.sd * 1.2, tz = C.pos.z + (dz / d) * want + (dx / d) * m.sd * 1.2;
+    this.play(m, "move", (m.def.moveScale || 1) * 0.9);
+    this.stepTo(m, tx, tz, spd * 0.7, dt);
+    this.faceTo(m, C.pos, 9, dt);
+  };
+  /** 衝撞：預警（地上出現衝刺路線、身體發紅抖動，方向在最後 0.2 秒鎖定）→ 沿直線高速衝刺，路線上碰到玩家就命中一次 */
+  P.updateDash = function (m, ph, dt, alive) {
+    var C = this.o.player.controller, D = ph.dash, THREE = this.THREE;
+    if (!m.dashS) {
+      m.dashS = { k: "warn", go: 0, hit: false };
+      if (!m.lane) m.lane = this.makeLane();
+      this.pose(m);
+    }
+    var S = m.dashS;
+    if (S.k === "warn") {
+      if (m.t < D.warn - 0.2) this.faceTo(m, C.pos, 6, dt);    // 預警前段追著玩家轉向，最後 0.2 秒鎖定（閃避時機）
+      var L = m.lane; L.on = true; L.x = m.x; L.z = m.z; L.yaw = m.yaw; L.len = D.dist; L.w = D.width; L.k = Math.min(1, m.t / D.warn);
+      m.x += (Math.random() - 0.5) * 0.03; m.z += (Math.random() - 0.5) * 0.03;   // 蓄力顫動
+      if (m.t >= D.warn) { S.k = "dash"; S.dx = Math.sin(m.yaw); S.dz = Math.cos(m.yaw); this.play(m, "move", 2.6, 0.08); if (this.o.vfx) this.o.vfx.burst({ pos: new THREE.Vector3(m.x, m.y + 0.2, m.z), count: 10, speed: [1, 2.5], life: [0.3, 0.6], size: [0.14, 0.04], color: [0x7a6a5a, 0x3a2e28], up: 0.6, drag: 2, alpha: 0.7 }); }
+      return false;
+    }
+    if (S.k === "dash") {
+      var st = Math.min(D.speed * dt, D.dist - S.go), ox = m.x, oz = m.z;
+      this.stepTo(m, m.x + S.dx * (st + 0.001) * 50, m.z + S.dz * (st + 0.001) * 50, D.speed, dt);
+      var moved = Math.hypot(m.x - ox, m.z - oz); S.go += moved;
+      if (this.o.vfx && Math.random() < dt * 30) this.o.vfx.burst({ pos: new THREE.Vector3(m.x, m.y + 0.15, m.z), count: 2, speed: [0.3, 1], life: [0.3, 0.6], size: [0.1, 0.02], color: [0xffb040, 0xff4010], up: 0.8, drag: 2, alpha: 1 });   // 腳下熔岩火花
+      if (!S.hit && alive) {                                  // 路線上碰到玩家（身體前後 0.9 m、左右 width/2）
+        var px = C.pos.x - m.x, pz = C.pos.z - m.z, along = px * S.dx + pz * S.dz, side = Math.abs(px * S.dz - pz * S.dx);
+        if (along > -0.6 && along < 0.9 && side < D.width / 2 + 0.25) { S.hit = true; this.hurtPlayer(m, { dmg: ph.dmg }); }
+      }
+      if (S.go >= D.dist - 0.05 || moved < D.speed * dt * 0.2) { S.k = "end"; S.t1 = m.t; this.pose(m); if (m.lane) m.lane.on = false; }   // 衝完或撞到東西停下
+      return false;
+    }
+    if (m.t - S.t1 >= (D.recover || 0.6)) { m.dashS = null; return true; }   // 衝完喘口氣（反擊時機）
+    return false;
+  };
+  P.makeLane = function () {                                   // 衝刺路線（地上的長條預警）
+    var THREE = this.THREE, g = new THREE.Group();
+    var mk = function (op) { var mt = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.35, 0.08), transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false }); var me = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mt); me.rotation.x = -Math.PI / 2; me.renderOrder = 3; g.add(me); return me; };
+    var base = mk(0.18), fill = mk(0.4);
+    g.visible = false; this.o.scene.add(g);
+    return { g: g, base: base, fill: fill, on: false, fade: 0, k: 0, x: 0, z: 0, yaw: 0, len: 1, w: 1 };
+  };
+  P.updateLane = function (m, dt) {
+    var L = m.lane; L.fade = L.on && m.state === "ATTACK" ? 1 : Math.max(0, L.fade - dt * 4);
+    if (!(m.state === "ATTACK")) L.on = false;
+    L.g.visible = L.fade > 0; if (!L.g.visible) return;
+    var y = (this.o.groundAt ? this.o.groundAt(L.x + Math.sin(L.yaw) * L.len / 2, L.z + Math.cos(L.yaw) * L.len / 2) : 0) + 0.06;
+    L.g.position.set(L.x, Math.max(y, m.y + 0.04), L.z); L.g.rotation.y = L.yaw;
+    L.base.scale.set(L.w, L.len, 1); L.base.position.set(0, 0, L.len / 2);
+    L.fill.scale.set(L.w, Math.max(0.02, L.len * L.k), 1); L.fill.position.set(0, 0.001, L.len * L.k / 2);   // 由近到遠填滿＝開始衝刺
+    L.base.material.opacity = 0.2 * L.fade; L.fill.material.opacity = (0.3 + 0.25 * Math.sin(this.clock * 20)) * L.fade;
+  };
+  /** 地裂火柱：砸地時在玩家腳下（和預測的移動方向）標出 n 個火圈，warn 秒後噴出火柱，圈內的玩家受傷一次 */
+  P.erupt = function (m, ph) {
+    var C = this.o.player.controller, E = ph.erupt, list = this.erupts || (this.erupts = []), id = (this._eid = (this._eid || 0) + 1);
+    var vx = C.vel ? C.vel.x : 0, vz = C.vel ? C.vel.z : 0;
+    for (var i = 0; i < E.n; i++) {
+      var x = C.pos.x, z = C.pos.z;
+      if (i === 1) { x += vx * 0.8; z += vz * 0.8; }                                   // 預測玩家往哪裡走
+      if (i >= 1) { var a = Math.random() * 6.283, rr = E.spread * (0.6 + Math.random() * 0.4); x += Math.cos(a) * rr; z += Math.sin(a) * rr; }
+      var zn = this.makeZone(0xff4a08); zn.on = true; zn.x = x; zn.z = z; zn.r = E.r; zn.fade = 1; zn.g.visible = true;
+      list.push({ m: m, id: id, x: x, z: z, r: E.r, t: -i * 0.15, warn: E.warn, dmg: ph.dmg, z0: zn });
+    }
+  };
+  P.updateErupts = function (dt) {
+    var L = this.erupts; if (!L || !L.length) return;
+    var THREE = this.THREE, C = this.o.player.controller, vfx = this.o.vfx, hitIds = this._ehit || (this._ehit = {});
+    for (var i = L.length - 1; i >= 0; i--) {
+      var e = L[i], zn = e.z0; e.t += dt;
+      var y = (this.o.groundAt ? this.o.groundAt(e.x, e.z) : 0) + 0.035;
+      zn.g.position.set(e.x, y, e.z); zn.g.scale.setScalar(e.r);
+      if (e.t < e.warn) {
+        var u = Math.max(0, e.t / e.warn); zn.fill.scale.setScalar(Math.max(0.02, u)); zn.fill.material.opacity = 0.2 + 0.35 * u;
+        zn.ring.material.opacity = 0.65 + 0.35 * Math.sin(e.t * 18); zn.base.material.opacity = 0.16;
+        if (vfx && Math.random() < dt * 6) vfx.burst({ pos: new THREE.Vector3(e.x + (Math.random() - 0.5) * e.r, y + 0.05, e.z + (Math.random() - 0.5) * e.r), count: 1, speed: [0.2, 0.5], life: [0.3, 0.5], size: [0.08, 0.02], color: [0xffb040, 0xff4010], up: 1, drag: 2, alpha: 1 });
+        continue;
+      }
+      if (!e.done) {                                          // 噴發
+        e.done = true; e.t1 = e.t;
+        if (vfx) {
+          var at = new THREE.Vector3(e.x, y, e.z);
+          vfx.burst({ pos: at.clone().setY(y + 0.2), count: vfx.low ? 14 : 30, speed: [2.5, 6], life: [0.35, 0.8], size: [0.2, 0.04], color: [0xffe08a, 0xff3a0a], up: 6, drag: 1.2, alpha: 1 });
+          vfx.burst({ pos: at.clone().setY(y + 0.1), count: 8, speed: [0.8, 2], life: [0.5, 0.9], size: [0.22, 0.4], color: [0x5a4a44, 0x2a201c], up: 1.2, drag: 1.5, alpha: 0.5 });
+          if (vfx.shockwave) vfx.shockwave({ pos: at.clone().setY(y + 0.03), color: 0xff6a1a, r0: 0.2, r1: e.r * 1.25, dur: 0.35, opacity: 0.9 });
+        }
+        if (!this.dead && !hitIds[e.id] && Math.hypot(C.pos.x - e.x, C.pos.z - e.z) <= e.r + 0.15 && C.pos.y < y + 1.6) {   // 跳起來太高就躲得過
+          hitIds[e.id] = true; if (!e.m.down) this.hurtPlayer(e.m, { dmg: e.dmg });
+        }
+      }
+      var f = Math.max(0, 1 - (e.t - e.t1) / 0.35);
+      zn.ring.material.opacity = 0.9 * f; zn.fill.material.opacity = 0.5 * f; zn.base.material.opacity = 0.16 * f;
+      if (f <= 0) { this.o.scene.remove(zn.g); zn.g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); L.splice(i, 1); }
+    }
+  };
+
   /* ---------- 攻擊判定 ---------- */
   /** 每段攻擊開始：有 leap＋area 的段落鎖定落點（玩家目前位置，最遠 leap.max），顯示紅色範圍 */
   P.beginPhase = function (m, ph) {
@@ -769,18 +930,18 @@
     return ang <= (ph.arc || 70) * Math.PI / 180;              // arc：左右各幾度
   };
   /** 紅色範圍：外圈＋由內往外填滿（填滿＝落地） */
-  P.makeZone = function () {
+  P.makeZone = function (hex) {
     var THREE = this.THREE, g = new THREE.Group();
-    var mk = function (geo, op) { var mt = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.12, 0.1), transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false }); var me = new THREE.Mesh(geo, mt); me.rotation.x = -Math.PI / 2; me.renderOrder = 3; g.add(me); return me; };
+    var mk = function (geo, op) { var mt = new THREE.MeshBasicMaterial({ color: hex != null ? new THREE.Color(hex) : new THREE.Color(1, 0.12, 0.1), transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false }); var me = new THREE.Mesh(geo, mt); me.rotation.x = -Math.PI / 2; me.renderOrder = 3; g.add(me); return me; };
     var ring = mk(new THREE.RingGeometry(0.93, 1, 64), 0.95), base = mk(new THREE.CircleGeometry(1, 64), 0.16), fill = mk(new THREE.CircleGeometry(1, 64), 0.35);
     g.visible = false; this.o.scene.add(g);
     return { g: g, ring: ring, base: base, fill: fill, t: 0, on: false, fade: 0 };
   };
   P.updateZone = function (m, dt) {
-    var z = m.zone, ph = m.state === "ATTACK" && m.def.seq[m.ph];
+    var z = m.zone, ph = m.state === "ATTACK" && m.seq[m.ph];
     if (z.on && (!ph || !ph.area)) z.on = false;              // 這一段結束、怪獸死亡或中斷
     if (z.on) {
-      var dur = m.act[ph.act].getClip().duration / ph.speed, u = Math.min(1, m.t / (dur * ph.hitAt));
+      var dur = m.act[ph.act].getClip().duration / (ph.speed * this.animK(m)), u = Math.min(1, m.t / (dur * ph.hitAt));
       z.fade = 1; z.fill.scale.setScalar(Math.max(0.02, u)); z.fill.material.opacity = 0.2 + 0.3 * u;
       z.ring.material.opacity = 0.65 + 0.35 * Math.sin(m.t * 18) * (1 - u);
     } else z.fade = Math.max(0, z.fade - dt * 4);

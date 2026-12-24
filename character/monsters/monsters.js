@@ -19,9 +19,23 @@
       model: "tree_model.fbx", clips: { move: "tree_walk.fbx", attack: "tree_attack.fbx", death: "tree_death.fbx" },
       moveScale: 1, wanderScale: 0.7,
       seq: [{ act: "attack", speed: 1.1, hitAt: 0.5, range: 1.55, arc: 70 }],          // 雙手錘擊：前方扇形
+      moves: [                                                 // 招式池（2026-12-24 示意）：依距離挑招，各自冷卻
+        { id: "charge", name: "熔岩衝撞", min: 3, max: 7, cd: 7, chance: 0.6,
+          seq: [{ dash: { warn: 0.75, dist: 6, speed: 8, width: 1.0, recover: 0.7 }, dmg: 20 }] },
+        { id: "erupt", name: "地裂火柱", min: 1.5, max: 8, cd: 9, chance: 0.45,
+          seq: [{ act: "attack", speed: 0.9, hitAt: 0.5, noHit: true, erupt: { n: 3, r: 1.1, warn: 1.0, spread: 2.2 }, dmg: 15 }] }
+      ],
+      enrage: { at: 0.35, speed: 1.35, anim: 1.25, cd: 0.5 },   // 血量 35% 以下狂暴：移動、出招變快，冷卻減半
+      strafe: true, call: 8, cd: 1.0,                           // 冷卻中繞著玩家走位；發現玩家時呼叫 8 m 內的同伴
       tex: { map: "tree_color.jpg" },
       gm: [{ k: "seq.0.range", label: "錘擊範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
-           { k: "seq.0.arc", label: "錘擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 }] },
+           { k: "seq.0.arc", label: "錘擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
+           { k: "moves.0.seq.0.dmg", label: "熔岩衝撞傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "moves.0.cd", label: "熔岩衝撞冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
+           { k: "moves.1.seq.0.dmg", label: "地裂火柱傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "moves.1.cd", label: "地裂火柱冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
+           { k: "enrage.at", label: "狂暴血量門檻", unit: "", min: 0, max: 1, step: 0.05, note: "血量低於這個比例時狂暴（0.35＝35%）" },
+           { k: "call", label: "呼叫同伴範圍", unit: "m", min: 0, max: 30, step: 1, note: "發現玩家時，這個範圍內的同種怪獸一起追過來；0＝不呼叫" }] },
     { id: "vampire", no: "002", name: "能量吸血鬼", hp: 200, damage: 20, detect: 3, lose: 8, reach: 2.2, height: 1.7, radius: 0.38,
       home: [12.9, 15.3], speed: 2.2, wander: 0.6, respawn: 30,
       model: "vampire_model.fbx", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx", combo: "vampire_punch.fbx" },
@@ -144,7 +158,13 @@
                range: "① 踢擊：怪獸前方 " + n(k.range) + " m、左右各 " + n(k.arc) + "° 內才被踢中。② 手部攻擊：被踢中就必定命中；沒被踢中時，怪獸前方 " + n(h.range) + " m、左右各 " + n(h.arc) + "° 內才被打中。" };
     }
     var s = d.seq[0];
-    return { attack: head + "攻擊：雙手錘擊，每一下扣 " + n(d.damage) + "，算一次被擊中。",
+    var mv = d.moves || [], cg = mv[0], er = mv[1], extra = "";
+    if (cg && er) extra = "招式池：依距離挑招，各自冷卻，出招時頭上顯示招式名稱。" +
+      "① 熔岩衝撞（玩家在 " + n(cg.min) + "～" + n(cg.max) + " m）：地上先出現 " + n(cg.seq[0].dash.dist) + " m 長的橘紅衝刺路線（預警 " + n(cg.seq[0].dash.warn) + " 秒，最後 0.2 秒鎖定方向），然後直線衝過去，撞到扣 " + n(cg.seq[0].dmg) + "，冷卻 " + n(cg.cd) + " 秒；衝完會喘口氣 " + n(cg.seq[0].dash.recover) + " 秒。" +
+      "② 地裂火柱（玩家在 " + n(er.min) + "～" + n(er.max) + " m）：砸地後在玩家腳下和預測位置標出 " + n(er.seq[0].erupt.n) + " 個火圈，" + n(er.seq[0].erupt.warn) + " 秒後噴出火柱，圈內扣 " + n(er.seq[0].dmg) + "，冷卻 " + n(er.cd) + " 秒。" +
+      (d.enrage ? "血量低於 " + n(d.enrage.at * 100) + "% 時狂暴：身上冒熔岩火光，移動 ×" + n(d.enrage.speed) + "、出招 ×" + n(d.enrage.anim) + "、冷卻減半。" : "") +
+      (d.strafe ? "冷卻中會繞著玩家走位。" : "") + (d.call ? "發現玩家時會呼叫 " + n(d.call) + " m 內的同伴一起追擊。" : "");
+    return { attack: head + "攻擊：雙手錘擊，每一下扣 " + n(d.damage) + "，算一次被擊中。" + extra,
              range: "錘擊：怪獸前方 " + n(s.range) + " m、左右各 " + n(s.arc) + "° 內才被打中。" };
   }
   function save(ov) { try { if (ov && Object.keys(ov).length) w.localStorage.setItem(KEY, JSON.stringify(ov)); else w.localStorage.removeItem(KEY); } catch (e) {} }
