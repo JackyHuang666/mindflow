@@ -18,6 +18,10 @@
 
     /* 各元素自己的等級名稱與說明（沒列的用下面 orb／aoe 的通用名稱＝地元素） */
     names: {
+      light: {
+        orb: { 5: ["曜日聖星", "星芒法陣起手；白金光核拖著三道光流，光環與星晶環繞；命中降下光柱、星光四散"] },
+        aoe: { 5: ["天啟聖裁", "地面與空中的星芒法陣同時點亮；停頓一瞬後聖光從天而降，光幕往外擴散、周圍光柱接連落下，最後光羽緩緩飄落"] }
+      },
       wind: {
         orb: {
           1: ["風團", "旋轉的小風球＋短氣流尾，命中時捲起一道小旋風"], 2: ["疾風", "風球變大、更快，氣流尾更長，命中推開一圈氣流"],
@@ -59,7 +63,7 @@
         motion: "快速竄升", form: "火柱、火星餘燼", dmg: 1.1, crit: 0.08, effect: "爆裂閃光" },
       wind: { zh: "風", fx: true, primary: 0x3fd08a, emissive: 0xd8fff0, deep: 0x1a6a4a,
         motion: "高速旋轉", form: "螺旋氣流帶、弧形風刃", dmg: 0.95, crit: 0.12, effect: "切割軌跡" },
-      light: { zh: "光", fx: false, primary: 0xf0c64a, emissive: 0xfffbe6, deep: 0x8a6a20,
+      light: { zh: "光", fx: [5], primary: 0xf0c64a, emissive: 0xfffbe6, deep: 0x8a6a20,
         motion: "垂直降臨", form: "幾何星芒、光柱、光羽", dmg: 1.0, crit: 0.1, effect: "高純度光暈" }
     },
 

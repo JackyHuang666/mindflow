@@ -220,6 +220,7 @@
     if (el === "fire" && NS.FireNova && NS.EarthOrb) return { nova: NS.FireNova, skin: NS.FireOrb.SKIN, vx: NS.FireOrb.VX };
     if (el === "water" && NS.TideSurge && NS.EarthOrb) return { nova: NS.TideSurge, skin: NS.WaterOrb.SKIN, vx: NS.WaterOrb.VX };
     if (el === "wind" && NS.GaleBurst && NS.EarthOrb) return { nova: NS.GaleBurst, skin: NS.WindOrb.SKIN, vx: NS.WindOrb.VX };
+    if (el === "light" && NS.LightDescent && NS.EarthOrb) return { nova: NS.LightDescent, skin: NS.LightOrb.SKIN, vx: NS.LightOrb.VX };
     return null;
   }
   /** 取得（第一次才建立）某元素的特效物件；kind：aoe 範圍魔法、hit 能量球命中、orb 能量球飛行 */
