@@ -58,7 +58,7 @@
       var THREE = this.THREE, S = this.shared(), E = NS.EarthCataclysm, K = this.skin.tail, G = new THREE.Group(), i; u = { grp: G, tails: [], rings: [] };
       u.rock = new THREE.Mesh(S.rock, S.mat); u.rock.castShadow = !this.o.low; G.add(u.rock);
       u.chips = new THREE.InstancedMesh(S.chip, S.chipMat, 9); u.chips.frustumCulled = false; u.chips.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.add(u.chips);
-      u.halo = E.haloMesh(THREE, S.quad); u.halo.renderOrder = 17; G.add(u.halo);
+      u.halo = E.haloMesh(THREE, S.quad, this.skin.halo); u.halo.renderOrder = 17; G.add(u.halo);
       for (i = 0; i < 3; i++) {
         var g = new THREE.BufferGeometry(), uv = new Float32Array(N * 4), idx = [];
         for (var j = 0; j < N; j++) { uv.set([j / (N - 1), -1, j / (N - 1), 1], j * 4); if (j < N - 1) idx.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2); }

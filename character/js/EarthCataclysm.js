@@ -92,8 +92,8 @@
 
   /* ---------- 面向鏡頭的柔光（核心、閃光） ---------- */
   var H_VS = "uniform float uS; varying vec2 vP; void main(){ vP = uv * 2.0 - 1.0; vec4 m = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); m.xy += position.xy * uS; gl_Position = projectionMatrix * m; }";
-  var H_FS = "uniform float uA; uniform float uHot; varying vec2 vP; void main(){ float r = length(vP); if (r > 1.0) discard; float g = pow(1.0 - r, 2.6), c = exp(-r * r * 38.0);" +
-    " float st = exp(-abs(vP.y) * 46.0) * pow(1.0 - r, 3.0) * uHot; vec3 col = vec3(1.0, 0.56, 0.14) * g * 0.85 + vec3(1.0, 0.93, 0.72) * (c + st * 0.7); gl_FragColor = vec4(col * uA, g * 0.25 * uA); }";
+  var H_FS = "uniform float uA; uniform float uHot; uniform vec3 uK0, uK1; varying vec2 vP; void main(){ float r = length(vP); if (r > 1.0) discard; float g = pow(1.0 - r, 2.6), c = exp(-r * r * 38.0);" +
+    " float st = exp(-abs(vP.y) * 46.0) * pow(1.0 - r, 3.0) * uHot; vec3 col = uK0 * g * 0.85 + uK1 * (c + st * 0.7); gl_FragColor = vec4(col * uA, g * 0.25 * uA); }";
 
   /* ---------- 光束：從裂縫透出來的柔邊光（只繞 Y 軸面向鏡頭） ---------- */
   var B_VS = "attribute vec4 aB; uniform float uTI; varying vec2 vU; varying float vA; varying float vS; void main(){ vU = uv; vS = aB.w; float t = uTI - aB.w * 0.16; float up = clamp(t / 0.16, 0.0, 1.0); vA = up * (1.0 - smoothstep(0.25, 0.95, t)) * step(0.0, t);" +
@@ -105,13 +105,13 @@
   var D_VS = "attribute vec4 aD; attribute vec3 aE; uniform float uTI; uniform float uScale; uniform float uR; uniform float uZ; varying float vA; varying float vR; varying float vL; varying vec2 vH;" +
     "void main(){ float t = uTI - aE.x; float k = clamp(t / aE.y, 0.0, 1.0); float o = 1.0 - pow(1.0 - k, 3.0); vA = step(0.0, t) * smoothstep(0.0, 0.08, k) * pow(1.0 - k, 1.1); vR = aD.w * 6.28 + k * (aD.w - 0.5) * 2.5; vL = aD.w;" +
     " float d = uR * (aD.y + o * aD.z); vec3 p = vec3(cos(aD.x) * d, 0.18 + aE.z * o * uZ, sin(aD.x) * d); vec4 m = modelViewMatrix * vec4(p, 1.0); float sz = min(520.0 / uScale * max(0.5, -m.z), (1.3 + 2.6 * o) * (0.7 + 0.6 * aD.w) * uZ); gl_PointSize = uScale * sz / max(0.5, -m.z); vH = vec2(p.y, sz); vA *= smoothstep(1.2, 3.0, -m.z); gl_Position = projectionMatrix * m; }";
-  var D_FS = "uniform sampler2D uTex; uniform float uTI; uniform vec3 uC1, uC2; varying float vA; varying float vR; varying float vL; varying vec2 vH; void main(){ float hy = vH.x + (0.5 - gl_PointCoord.y) * vH.y; float sf = smoothstep(0.2 * vH.y / 3.0, 1.2 * vH.y / 3.0, hy); if (vA * sf < 0.004) discard; vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); vec2 q = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5; vec4 t = texture2D(uTex, clamp(q, 0.0, 1.0));" +
-    " vec3 col = mix(uC1, uC2, clamp(t.r * 0.8 + (0.5 - gl_PointCoord.y) * 0.7, 0.0, 1.0)); col += vec3(0.75, 0.33, 0.05) * exp(-uTI * 4.5) * 0.8; gl_FragColor = vec4(col, min(1.0, t.a * 1.35) * vA * sf * 0.7); }";
+  var D_FS = "uniform sampler2D uTex; uniform float uTI; uniform vec3 uC1, uC2, uC3; varying float vA; varying float vR; varying float vL; varying vec2 vH; void main(){ float hy = vH.x + (0.5 - gl_PointCoord.y) * vH.y; float sf = smoothstep(0.2 * vH.y / 3.0, 1.2 * vH.y / 3.0, hy); if (vA * sf < 0.004) discard; vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); vec2 q = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5; vec4 t = texture2D(uTex, clamp(q, 0.0, 1.0));" +
+    " vec3 col = mix(uC1, uC2, clamp(t.r * 0.8 + (0.5 - gl_PointCoord.y) * 0.7, 0.0, 1.0)); col += uC3 * exp(-uTI * 4.5) * 0.8; gl_FragColor = vec4(col, min(1.0, t.a * 1.35) * vA * sf * 0.7); }";
 
   /* ---------- 火花：沿速度方向拉長的亮條 ---------- */
   var S_VS = "attribute vec4 aV; attribute vec2 aO; uniform float uTI; uniform float uZ; varying vec2 vU; varying float vK; void main(){ vU = uv * 2.0 - 1.0; float t = max(0.0, uTI), k = t / aV.w; vK = k < 1.0 && uTI > 0.0 ? 1.0 - k : 0.0; float dr = (1.0 - exp(-1.6 * t)) / 1.6; vec3 p = vec3(aO.x, 0.2, aO.y) * uZ + aV.xyz * uZ * dr - vec3(0.0, 4.6 * t * t, 0.0); vec3 v = aV.xyz * uZ * exp(-1.6 * t) - vec3(0.0, 9.2 * t, 0.0);" +
     " p.y = max(p.y, 0.05); vec4 m = modelViewMatrix * vec4(p, 1.0); vec2 d = (modelViewMatrix * vec4(v, 0.0)).xy; float L = length(d); d = L > 0.001 ? d / L : vec2(0.0, 1.0); m.xy += d * position.y * (0.07 + L * 0.045) + vec2(d.y, -d.x) * position.x * 0.05 * (0.4 + 0.6 * uZ); gl_Position = projectionMatrix * m; }";
-  var S_FS = "varying vec2 vU; varying float vK; void main(){ if (vK <= 0.0) discard; float a = pow(max(0.0, 1.0 - abs(vU.x)), 1.6) * pow(max(0.0, 1.0 - abs(vU.y)), 0.8) * min(1.0, vK * 2.0); vec3 col = mix(vec3(0.95, 0.34, 0.05), vec3(1.0, 0.90, 0.58), vK); gl_FragColor = vec4(col * a * 1.3, a * 0.4); }";
+  var S_FS = "uniform vec3 uK0, uK1; varying vec2 vU; varying float vK; void main(){ if (vK <= 0.0) discard; float a = pow(max(0.0, 1.0 - abs(vU.x)), 1.6) * pow(max(0.0, 1.0 - abs(vU.y)), 0.8) * min(1.0, vK * 2.0); vec3 col = mix(uK0, uK1, vK); gl_FragColor = vec4(col * a * 1.3, a * 0.4); }";
 
   /* ---------- 共用材質與物件（能量球 EarthOrb 也用） ---------- */
   function glowMat(THREE, vs, fs, u) {                             // 預乘 alpha：顏色直接加上去，alpha 決定遮掉多少背景（淺色草地上才看得到亮度）
@@ -124,8 +124,8 @@
     var m = glowMat(THREE, G_VS, G_FS, u); m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4;
     var g = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), m); g.renderOrder = 14; g.position.y = 0.035; return g;
   }
-  function haloMesh(THREE, quad) {
-    var h = new THREE.Mesh(quad || new THREE.PlaneGeometry(2, 2), glowMat(THREE, H_VS, H_FS, { uS: { value: 1 }, uA: { value: 0 }, uHot: { value: 0 } })); h.renderOrder = 21; h.frustumCulled = false; return h;
+  function haloMesh(THREE, quad, k) {                              // k：[光暈色, 核心色]，預設琥珀金
+    var h = new THREE.Mesh(quad || new THREE.PlaneGeometry(2, 2), glowMat(THREE, H_VS, H_FS, { uS: { value: 1 }, uA: { value: 0 }, uHot: { value: 0 }, uK0: { value: new THREE.Color().fromArray(k ? k[0] : [1, 0.56, 0.14]) }, uK1: { value: new THREE.Color().fromArray(k ? k[1] : [1, 0.93, 0.72]) } })); h.renderOrder = 21; h.frustumCulled = false; return h;
   }
   /** 岩石材質：岩層＋發光裂紋（heat＝亮度 uniform；ball＝整顆都有裂紋，給能量球） */
   function rockMaterial(THREE, heat, ball) {
@@ -202,14 +202,14 @@
       aE.set([mid ? rnd(0, 0.12) : rnd(0, 0.06), rnd(1.1, 1.9), mid ? rnd(0.8, 2.4) : rnd(0.15, 0.6)], i * 3);
     }
     var dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(pz, 3)); dg.setAttribute("aD", new THREE.BufferAttribute(aD, 4)); dg.setAttribute("aE", new THREE.BufferAttribute(aE, 3));
-    this.tex = smokeTex(THREE); this.uz = { value: 1 }; this.du = { uTex: { value: this.tex }, uTI: this.ti, uScale: scale, uR: { value: 5 }, uZ: this.uz, uC1: { value: new THREE.Color(0.42, 0.30, 0.19) }, uC2: { value: new THREE.Color(0.86, 0.72, 0.52) } };
+    this.tex = smokeTex(THREE); this.uz = { value: 1 }; this.du = { uTex: { value: this.tex }, uTI: this.ti, uScale: scale, uR: { value: 5 }, uZ: this.uz, uC1: { value: new THREE.Color(0.42, 0.30, 0.19) }, uC2: { value: new THREE.Color(0.86, 0.72, 0.52) }, uC3: { value: new THREE.Color(0.75, 0.33, 0.05) } };
     this.dust = new THREE.Points(dg, new THREE.ShaderMaterial({ vertexShader: D_VS, fragmentShader: D_FS, uniforms: this.du, transparent: true, depthWrite: false })); this.dust.frustumCulled = false; this.dust.renderOrder = 19; G.add(this.dust);
 
     function inst(n) { var g = new THREE.InstancedBufferGeometry(); g.index = quad.index; g.setAttribute("position", quad.attributes.position); g.setAttribute("uv", quad.attributes.uv); g.instanceCount = n; return g; }
     var nS = low ? 28 : 70, aV = new Float32Array(nS * 4), aO = new Float32Array(nS * 2);
     for (i = 0; i < nS; i++) { var a = rnd(0, 6.283), sp = rnd(3, 11); aV.set([Math.cos(a) * sp, rnd(4, 12), Math.sin(a) * sp, rnd(0.45, 1.15)], i * 4); aO.set([Math.cos(a) * rnd(0, 0.8), Math.sin(a) * rnd(0, 0.8)], i * 2); }
     var sg = inst(nS); sg.setAttribute("aV", new THREE.InstancedBufferAttribute(aV, 4)); sg.setAttribute("aO", new THREE.InstancedBufferAttribute(aO, 2));
-    this.nS = nS; this.nD = nD; this.sparks = new THREE.Mesh(sg, pm(S_VS, S_FS, { uTI: this.ti, uZ: this.uz })); this.sparks.frustumCulled = false; this.sparks.renderOrder = 20; G.add(this.sparks);
+    this.nS = nS; this.nD = nD; this.sparks = new THREE.Mesh(sg, pm(S_VS, S_FS, { uTI: this.ti, uZ: this.uz, uK0: { value: new THREE.Color(0.95, 0.34, 0.05) }, uK1: { value: new THREE.Color(1, 0.90, 0.58) } })); this.sparks.frustumCulled = false; this.sparks.renderOrder = 20; G.add(this.sparks);
     var nB = this.nB = low ? 7 : 13; this.aB = new THREE.InstancedBufferAttribute(new Float32Array(nB * 4), 4);
     var bg = inst(nB); bg.setAttribute("aB", this.aB);
     this.beams = new THREE.Mesh(bg, pm(B_VS, B_FS, { uTI: this.ti })); this.beams.frustumCulled = false; this.beams.renderOrder = 18; G.add(this.beams);

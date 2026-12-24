@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-24 水元素 Lv.5 特效：能量球「深海潮彈」、範圍魔法「滄海狂瀾」（練習場）
+- **修改內容**：新增 `character/js/TideSurge.js`（水紋法陣、漩渦水面、龍捲水柱、捲浪、噴泉、落雨，以及能量球外觀 `WaterOrb`）。`FireNova` 改成可換主題（`o.theme`），節奏與等級規模共用；`EarthCataclysm` 的柔光、火花、塵土顏色改為可設定。水元素 `fx: [5]`，測試台開放 Lv.5。
+- **影響功能**：只有練習場、水元素導師、且等級設為 Lv.5 時；其他等級維持原本特效。傷害、範圍、冷卻規則不變。
+- **修改檔案**：`character/js/TideSurge.js`（新）、`FireNova.js`（v3）、`EarthCataclysm.js`（v4）、`EarthOrb.js`（v3）、`ElementalSkillVFX.js`（v5）、`character/skills/skillLevels.js`（v6）、`character/lab.html`、`ARCHITECTURE.md`、`PROJECT_MAP.md`。
+- **測試結果**：無頭瀏覽器練習場：水元素兩招 Lv.5（電腦、手機尺寸）都命中，特效清除、燈光恢復；水元素 Lv.1 走原本特效；火、地元素範圍魔法 Lv.5 與能量球 Lv.4 回歸正常；無 JS 錯誤。實機幀率未測。
+
 ## 2026-12-24 火元素 Lv.1～4 特效補齊（練習場）
 - **修改內容**：`FireNova.js` 的 `PRESETS` 補上範圍魔法與能量球命中 Lv.1～4（新增 `burn` 焦土範圍；沒有火漩渦的等級，第一根火柱在正中央），`FireOrb` 補上能量球外觀 Lv.1～4；`skillLevels.js` 火元素改為 `fx: true` 並補上等級名稱與說明，測試台 Lv.1～5 全部開放。
 - **影響功能**：練習場火元素導師的能量球與範圍魔法全部改用新特效（沒設定過等級＝Lv.1）。Lv.1 範圍魔法傷害由 25 變 28、暴擊率 8%（配置檔火元素倍率 1.1）。3D 學院與其他元素不變。

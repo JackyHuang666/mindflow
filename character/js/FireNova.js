@@ -82,38 +82,44 @@
     var g = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), m); g.renderOrder = 14; g.position.y = 0.035; return g;
   }
 
-  function FireNova(o) { this.o = o; this.THREE = o.THREE; this.low = !!o.low; this.on = false; this.built = false; }
+  /* 主題：其他元素（例如水 TideSurge）換掉法陣、shader、顏色、等級表就能共用同一套節奏；rain＝餘韻粒子改成從上方落下，collapse＝中央柱體結束時往下塌的比例，solid＝柱體與浪牆會遮住自己的背面（水） */
+  var THEME = {
+    PRESETS: PRESETS, ground: groundMesh, colV: C_VS, colF: C_FS, tongueV: F_VS, tongueF: F_FS, collapse: 0, rain: false, solid: false,
+    ember: [0xffb040, 0xc02806, 0x6a5a54, 0x3a3230], smoke: [[0.13, 0.10, 0.10], [0.42, 0.36, 0.34], [0.75, 0.33, 0.05]], spark: [[0.95, 0.34, 0.05], [1, 0.90, 0.58]], halo: null
+  };
+  function FireNova(o) { this.T = o.theme || THEME; this.o = o; this.THREE = o.THREE; this.low = !!o.low; this.on = false; this.built = false; }
   var P = FireNova.prototype;
   P.build = function () {
     if (this.built) return; this.built = true;
     var THREE = this.THREE, low = this.low, i, G = this.grp = new THREE.Group(); G.name = "FireNova";
-    this.e1 = new THREE.Color(0xffb040); this.e2 = new THREE.Color(0xc02806); this.a1 = new THREE.Color(0x6a5a54); this.a2 = new THREE.Color(0x3a3230);
-    this.ground = groundMesh(THREE); this.gu = this.ground.material.uniforms; G.add(this.ground);
-    var quad = this.quad = new THREE.PlaneGeometry(2, 2); this.halo = E.haloMesh(THREE, quad); this.hu = this.halo.material.uniforms; G.add(this.halo);
+    var TH = this.T, C3 = function (a) { return new THREE.Color().fromArray(a); };
+    this.e1 = new THREE.Color(TH.ember[0]); this.e2 = new THREE.Color(TH.ember[1]); this.a1 = new THREE.Color(TH.ember[2]); this.a2 = new THREE.Color(TH.ember[3]);
+    this.ground = TH.ground(THREE); this.gu = this.ground.material.uniforms; G.add(this.ground);
+    var quad = this.quad = new THREE.PlaneGeometry(2, 2); this.halo = E.haloMesh(THREE, quad, TH.halo); this.hu = this.halo.material.uniforms; G.add(this.halo);
     this.tm = { value: 0 };
     var cg = this.cyl = new THREE.CylinderGeometry(1, 1, 1, low ? 28 : 48, low ? 10 : 18, true); cg.translate(0, 0.5, 0);
     var self = this;
-    function cyl(wall, order) { var m = new THREE.Mesh(cg, E.glowMaterial(THREE, C_VS, C_FS, { uT: self.tm, uH: { value: 1 }, uR0: { value: 1 }, uTw: { value: 1 }, uWall: { value: wall }, uA: { value: 0 }, uF: { value: 5 } })); m.renderOrder = order; m.frustumCulled = false; G.add(m); return m; }
+    function cyl(wall, order) { var m = new THREE.Mesh(cg, E.glowMaterial(THREE, TH.colV, TH.colF, { uT: self.tm, uH: { value: 1 }, uR0: { value: 1 }, uTw: { value: 1 }, uWall: { value: wall }, uA: { value: 0 }, uF: { value: 5 } })); m.renderOrder = order; m.frustumCulled = false; m.material.depthWrite = !!TH.solid; G.add(m); return m; }
     this.pil = [cyl(0, 18), cyl(0, 19)]; this.pil[1].material.uniforms.uTw.value = -0.8; this.wall = cyl(1, 17);
     // 火焰片
     var nF = this.nF = low ? 26 : 44; this.fl = []; for (i = 0; i < nF; i++) this.fl.push({});
     function inst(n) { var g = new THREE.InstancedBufferGeometry(); g.index = quad.index; g.setAttribute("position", quad.attributes.position); g.setAttribute("uv", quad.attributes.uv); g.instanceCount = n; return g; }
     var fg = inst(nF); this.aF = new THREE.InstancedBufferAttribute(new Float32Array(nF * 4), 4); this.aS = new THREE.InstancedBufferAttribute(new Float32Array(nF * 3), 3); this.aS.setUsage(THREE.DynamicDrawUsage); fg.setAttribute("aF", this.aF); fg.setAttribute("aS", this.aS);
-    this.flames = new THREE.Mesh(fg, E.glowMaterial(THREE, F_VS, F_FS, { uT: this.tm })); this.flames.frustumCulled = false; this.flames.renderOrder = 18; G.add(this.flames);
+    this.flames = new THREE.Mesh(fg, E.glowMaterial(THREE, TH.tongueV, TH.tongueF, { uT: this.tm })); this.flames.frustumCulled = false; this.flames.renderOrder = 18; G.add(this.flames);
     // 黑煙、火星（和地元素共用 shader）
     this.ti = { value: -1 }; this.uz = { value: 1 }; this.tex = E.smokeTex(THREE);
     var nD = this.nD = low ? 14 : 30, aD = new Float32Array(nD * 4), aE = new Float32Array(nD * 3);
     for (i = 0; i < nD; i++) { var mid = i % 2 === 0; aD.set([i * GOLD, mid ? 0.05 : 0.25, mid ? rnd(0.05, 0.25) : rnd(0.3, 0.65), Math.random()], i * 4); aE.set([mid ? rnd(0.35, 0.9) : rnd(0.25, 0.7), rnd(1.3, 2.1), mid ? rnd(2.5, 5) : rnd(1, 2.4)], i * 3); }
     var dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nD * 3), 3)); dg.setAttribute("aD", new THREE.BufferAttribute(aD, 4)); dg.setAttribute("aE", new THREE.BufferAttribute(aE, 3));
-    this.du = { uTex: { value: this.tex }, uTI: this.ti, uScale: this.o.vfx && this.o.vfx.mat ? this.o.vfx.mat.uniforms.uScale : { value: 500 }, uR: { value: 5 }, uZ: this.uz, uC1: { value: new THREE.Color(0.13, 0.10, 0.10) }, uC2: { value: new THREE.Color(0.42, 0.36, 0.34) } };
+    this.du = { uTex: { value: this.tex }, uTI: this.ti, uScale: this.o.vfx && this.o.vfx.mat ? this.o.vfx.mat.uniforms.uScale : { value: 500 }, uR: { value: 5 }, uZ: this.uz, uC1: { value: C3(TH.smoke[0]) }, uC2: { value: C3(TH.smoke[1]) }, uC3: { value: C3(TH.smoke[2]) } };
     this.smoke = new THREE.Points(dg, new THREE.ShaderMaterial({ vertexShader: E.SH.dustV, fragmentShader: E.SH.dustF, uniforms: this.du, transparent: true, depthWrite: false })); this.smoke.frustumCulled = false; this.smoke.renderOrder = 16; G.add(this.smoke);
     var nS = this.nS = low ? 40 : 110, aV = new Float32Array(nS * 4), aO = new Float32Array(nS * 2);
     for (i = 0; i < nS; i++) { var a = rnd(0, 6.283), sp = rnd(2, 10); aV.set([Math.cos(a) * sp, rnd(5, 15), Math.sin(a) * sp, rnd(0.6, 1.5)], i * 4); aO.set([Math.cos(a) * rnd(0, 0.8), Math.sin(a) * rnd(0, 0.8)], i * 2); }
     var sg = inst(nS); sg.setAttribute("aV", new THREE.InstancedBufferAttribute(aV, 4)); sg.setAttribute("aO", new THREE.InstancedBufferAttribute(aO, 2));
-    this.sparks = new THREE.Mesh(sg, E.glowMaterial(THREE, E.SH.sparkV, E.SH.sparkF, { uTI: this.ti, uZ: this.uz })); this.sparks.frustumCulled = false; this.sparks.renderOrder = 20; G.add(this.sparks);
+    this.sparks = new THREE.Mesh(sg, E.glowMaterial(THREE, E.SH.sparkV, E.SH.sparkF, { uTI: this.ti, uZ: this.uz, uK0: { value: C3(TH.spark[0]) }, uK1: { value: C3(TH.spark[1]) } })); this.sparks.frustumCulled = false; this.sparks.renderOrder = 20; G.add(this.sparks);
   };
   P.zero = function () { var u = this.gu; ["uDraw", "uLine", "uDark", "uFront", "uHeat", "uBurn", "uFlow", "uShockA"].forEach(function (k) { u[k].value = 0; }); this.hu.uA.value = 0; this.ti.value = -1; this.pil.concat(this.wall).forEach(function (m) { m.material.uniforms.uA.value = 0; }); };
-  P.warm = function () { if (this.on || this.warmed) return; this.build(); this.warmed = true; this.L = PRESETS.aoe5; this.R = 5; this.t = 0; this.cast = 1; this.layout({ x: 0, y: 0, z: 0 }, 5, null); this.zero(); this.drawFlames(0, 1); this.o.scene.add(this.grp); this.warmT = 0.15; };
+  P.warm = function () { if (this.on || this.warmed) return; this.build(); this.warmed = true; this.L = this.T.PRESETS.aoe5; this.R = 5; this.t = 0; this.cast = 1; this.layout({ x: 0, y: 0, z: 0 }, 5, null); this.zero(); this.drawFlames(0, 1); this.o.scene.add(this.grp); this.warmT = 0.15; };
 
   /** 火焰片：外圈小火（蓄力）、周圍火柱（爆發，依序噴發）、餘火（餘韻） */
   P.layout = function (c, R, avoid) {
@@ -143,7 +149,7 @@
 
   P.fire = function (pos, R, o) {
     if (this.on) this.stop(); this.build();
-    var L = this.L = PRESETS[o.preset] || PRESETS.aoe5; this.R = R; this.cast = o.cast === 0 ? 0 : Math.max(0.35, o.cast || 1); this.cb = o.onImpact; this.t = 0; this.hit = this.w2 = false; this.on = true; this.warmT = 0; this.emb = 0; this.pos = { x: pos.x, y: pos.y, z: pos.z };
+    var L = this.L = this.T.PRESETS[o.preset] || this.T.PRESETS.aoe5; this.R = R; this.cast = o.cast === 0 ? 0 : Math.max(0.35, o.cast || 1); this.cb = o.onImpact; this.t = 0; this.hit = this.w2 = false; this.on = true; this.warmT = 0; this.emb = 0; this.pos = { x: pos.x, y: pos.y, z: pos.z };
     this.uz.value = Math.max(0.3, Math.min(1, R / 5.5)); this.layout(pos, R, o.avoid); this.zero();
     this.grp.position.set(pos.x, pos.y, pos.z); this.ground.scale.setScalar(R * EXT); this.du.uR.value = R; this.gu.uSeed.value = rnd(1, 40); this.gu.uSqueeze.value = 1; this.gu.uDet.value = L.det;
     this.sparks.geometry.instanceCount = Math.round(this.nS * L.spk); this.smoke.geometry.setDrawRange(0, Math.round(this.nD * L.smk));
@@ -173,13 +179,15 @@
       u.uDark.value = L.dark * (1 - fade) * (cast ? 1 : c01(ti / 0.08)); u.uBurn.value = 1 - fade; u.uFront.value = 0.1 + (1.05 * L.burn - 0.1) * outCubic(c01(ti / 0.55)); u.uHeat.value = ti < 0.5 ? 1 : Math.pow(1 - c01((ti - 0.5) / (I + AF * 0.6)), 1.2);
       u.uShock.value = 0.05 + 1.32 * outCubic(c01(ti / 0.45)); u.uShockA.value = Math.pow(1 - c01(ti / 0.5), 1.2);
       h.uA.value = Math.pow(1 - fl, 1.5) * 1.15; h.uS.value = (1.2 + 5 * outCubic(fl)) * L.halo * (0.25 + 0.75 * z); h.uHot.value = 1 - fl; this.halo.position.y = 0.4 + 0.9 * z;
-      var pa = Math.min(1, ti / 0.06) * (1 - smooth(I * 0.62, I * 1.15, ti)), ph = R * L.pil * (0.15 + 0.85 * outCubic(c01(ti / 0.24)) + 0.12 * ti);   // 火漩渦：沖天後由上往下散掉
+      var pa = Math.min(1, ti / 0.06) * (1 - smooth(I * 0.62, I * 1.15, ti)), ph = R * L.pil * (0.15 + 0.85 * outCubic(c01(ti / 0.24)) + 0.12 * ti) * (1 - this.T.collapse * smooth(I * 0.6, I * 1.15, ti));   // 火漩渦：沖天後由上往下散掉
       this.pil.forEach(function (m, i) { var c = m.material.uniforms; c.uA.value = pa; c.uH.value = ph * (i ? 0.72 : 1); c.uR0.value = R * L.pw * (i ? 0.62 : 1) * (0.75 + 0.35 * outCubic(c01(ti / 0.3)) + 0.25 * smooth(I * 0.6, I * 1.1, ti)); m.visible = L.pil > 0 && pa > 0.01; });
       var wu = this.wall.material.uniforms; wu.uR0.value = R * (0.4 + 0.6 * L.burn) * (0.08 + 1.05 * (1 - Math.pow(1 - wk, 2.2))); wu.uH.value = L.wall * (0.6 + 0.6 * Math.sin(Math.min(1, wk * 1.2) * Math.PI * 0.6)); wu.uF.value = 2 + 5 * wk; wu.uA.value = 1 - smooth(0.55, 1, wk); this.wall.visible = L.wall > 0 && wk < 1;
       if (this.o.dim && L.dim) this.o.dim(L.dim * (1 - smooth(0.2, I + 0.8, ti)));
       if (v && ti > 0.2 && ti < I + AF * 0.7) {                     // 餘燼往上飄，夾雜灰燼
         this.emb += dt * (this.low ? 22 : 50) * L.spk * (0.4 + 0.6 * z);
-        while (this.emb >= 1) { this.emb -= 1; var ash = Math.random() < 0.25; a = rnd(0, 6.283); d = Math.sqrt(Math.random()) * R * 0.95 * L.burn; v._spawn(p.x + Math.cos(a) * d, p.y + 0.15, p.z + Math.sin(a) * d, rnd(-0.4, 0.4), rnd(0.8, 2.4), rnd(-0.4, 0.4), rnd(0.8, 1.7), rnd(0.05, 0.11), 0.015, ash ? this.a1 : this.e1, ash ? this.a2 : this.e2, 0.4, 0, 1); }
+        while (this.emb >= 1) { this.emb -= 1; var ash = Math.random() < 0.25; a = rnd(0, 6.283); d = Math.sqrt(Math.random()) * R * 0.95 * L.burn;
+          if (this.T.rain) { v._spawn(p.x + Math.cos(a) * d, p.y + rnd(2.5, 5) * (0.4 + 0.6 * z), p.z + Math.sin(a) * d, 0, -rnd(3, 5), 0, 0.75, rnd(0.05, 0.09), 0.04, ash ? this.a1 : this.e1, ash ? this.a2 : this.e2, 0, 5, 1); continue; }
+          v._spawn(p.x + Math.cos(a) * d, p.y + 0.15, p.z + Math.sin(a) * d, rnd(-0.4, 0.4), rnd(0.8, 2.4), rnd(-0.4, 0.4), rnd(0.8, 1.7), rnd(0.05, 0.11), 0.015, ash ? this.a1 : this.e1, ash ? this.a2 : this.e2, 0.4, 0, 1); }
       }
     }
     if (ti < 0) { this.pil[0].visible = this.pil[1].visible = this.wall.visible = false; }
@@ -189,7 +197,7 @@
   P.dispose = function () {
     if (!this.built) return; this.stop(); this.grp.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); this.tex.dispose(); this.built = this.warmed = false;
   };
-  FireNova.PRESETS = PRESETS; FireNova.groundMesh = groundMesh;
+  FireNova.PRESETS = PRESETS; FireNova.THEME = THEME; FireNova.groundMesh = groundMesh;
   NS.FireNova = FireNova;
 
   /* ======================= 火元素能量球外觀 ======================= */

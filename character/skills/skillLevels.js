@@ -18,6 +18,10 @@
 
     /* 各元素自己的等級名稱與說明（沒列的用下面 orb／aoe 的通用名稱＝地元素） */
     names: {
+      water: {
+        orb: { 5: ["深海潮彈", "水紋法陣起手；流動的水球拖著三股水流、兩顆伴隨水珠；命中水柱沖起、浪圈推開，留下漩渦水面"] },
+        aoe: { 5: ["滄海狂瀾", "水紋法陣點亮、水珠往中心捲；停頓一瞬後龍捲水柱沖天，捲浪往外推、周圍水柱接連噴起，最後落雨、水面漩渦退去"] }
+      },
       fire: {
         orb: {
           1: ["火種", "翻騰的小火球＋短焰尾，命中時竄起一簇火"], 2: ["流焰", "火球變大、更快，焰尾更長，命中時多簇火焰"],
@@ -33,7 +37,7 @@
     elements: {
       earth: { zh: "地", fx: true, primary: 0xc27a12, emissive: 0xffcf6a, deep: 0x7a4410, rock: 0x8a6a48,
         motion: "下墜", form: "低面數多面體岩石、尖刺", dmg: 1.0, crit: 0.05, effect: "沉重震波（命中時鏡頭震動較明顯）" },
-      water: { zh: "水", fx: false, primary: 0x2f8fe0, emissive: 0x7fe8ff, deep: 0x0d3d7a,
+      water: { zh: "水", fx: [5], primary: 0x2f8fe0, emissive: 0x7fe8ff, deep: 0x0d3d7a,
         motion: "螺旋上升", form: "流體波紋、水柱、半透明水珠", dmg: 1.0, crit: 0.05, effect: "柔和折射擴散" },
       fire: { zh: "火", fx: true, primary: 0xe8340a, emissive: 0xffa21a, deep: 0x7a1a04,
         motion: "快速竄升", form: "火柱、火星餘燼", dmg: 1.1, crit: 0.08, effect: "爆裂閃光" },
