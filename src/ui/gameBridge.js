@@ -204,7 +204,7 @@
     w.setInterval(function () { cx.hidden = !(active() && skillActive()); }, 100);
 
     /* ---------- 右鍵點地面移動 ---------- */
-    var rdown = null, ray = THREE ? new THREE.Raycaster() : null, ndc = THREE ? new THREE.Vector2() : null;
+    var ray = THREE ? new THREE.Raycaster() : null, ndc = THREE ? new THREE.Vector2() : null;
     function busySkill() { return skillActive(); }   // 右鍵有其他用途的時候（大地藍圖、巨岩搬運）不移動；施法中仍可右鍵移動
     function groundPt(cx, cy) {
       if (!ray || !camera || !canvas) return null;
@@ -217,13 +217,9 @@
       canvas.addEventListener("pointerdown", function (e) {
         if (e.button !== 2 || e.pointerType !== "mouse" || !active()) return;
         var sk0 = skx(); if (sk0 && sk0.lSel && sk0.state === "CHARGING") { e.preventDefault(); e.stopPropagation(); cancelSkill(); return; }   // 巨岩搬運選擇中：右鍵＝取消（舉著時由技能系統自己處理＝放下）
-        rdown = { x: e.clientX, y: e.clientY };
-      }, true);
-      w.addEventListener("pointerup", function (e) {
-        if (e.button !== 2 || !rdown) return; var st = rdown; rdown = null;
-        if (!active() || busySkill() || !U.STATE_CONFIG[store.get().ui].rightClickMove || Math.hypot(e.clientX - st.x, e.clientY - st.y) > 6) return;   // 拖曳＝轉鏡頭
+        if (busySkill() || !U.STATE_CONFIG[store.get().ui].rightClickMove) return;
         var p = groundPt(e.clientX, e.clientY); if (!p) return;
-        store.set({ moveTo: p }); prog = { d: 1e9, t: 0 };
+        store.set({ moveTo: p }); prog = { d: 1e9, t: 0 };             // 按下就走（原本等放開才走，會慢 0.1～0.2 秒）
       }, true);
       canvas.addEventListener("contextmenu", function (e) { if (active()) e.preventDefault(); });
     }
