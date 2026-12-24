@@ -707,8 +707,8 @@
   }
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
     THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready", labSkills: true,   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
-    levels: true,                                               // 技能等級 Lv.1～5（和 3D 學院同步）
-    onSkillHit: function (r, t) { if (r.crit) popNum(new THREE.Vector3(t.x, (t.h || 1.6) + 0.75, t.z), "暴擊！", false, "crit"); },
+    levels: true, drape: true,                                               // 技能等級 Lv.1～5（和 3D 學院同步）
+    onSkillHit: function (r, t) { if (r.crit) popNum(new THREE.Vector3(t.x, sks.targetY(t) + (t.h || 1.6) + 0.75, t.z), "暴擊！", false, "crit"); },
     ground: ground, onAvail: function () { placeSpecial(); },
     monsters: function () { return mons ? mons.sensed() : []; },   // 包含隱形中的怪獸（靈泉聲納會讓它現形）   // 厚土庇護壁：附近有怪獸不能施放
     heal: function (mb, frac) {                               // 厚土庇護壁：每秒回復最大生命的 frac（生命值在 MonsterSystem）

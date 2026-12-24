@@ -54,11 +54,11 @@
     this.cdEnd = {}; this.projectiles = [];
     this.tip = new THREE.Vector3(); this.tmp = new THREE.Vector3(); this.tmp2 = new THREE.Vector3();
     this.lock = null; this.dragYaw = null;                    // 自動鎖定的目標、拖曳指定的方向
-    var mk = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff7a1a).convertSRGBToLinear(), transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    var mk = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff7a1a).convertSRGBToLinear(), transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));   // depthTest 關掉：不會被草叢、土丘擋住
     mk.rotation.x = -Math.PI / 2; mk.visible = false; mk.renderOrder = 16; o.scene.add(mk); this.mark = mk;
     // 範圍技（type: "aoe"）：按住時地上顯示範圍圈；特效由 ElementalAoEManager 播放
-    var ar = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
-    var af = new THREE.Mesh(new THREE.CircleGeometry(0.93, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    var ar = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
+    var af = new THREE.Mesh(new THREE.RingGeometry(0.02, 0.93, 48, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
     ar.add(af); ar.rotation.x = -Math.PI / 2; ar.visible = false; ar.renderOrder = 16; o.scene.add(ar); this.area = ar;
     this.aoe = NS.ElementalAoEManager && this.list.some(function (s) { return s.type === "aoe"; }) ? new NS.ElementalAoEManager({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     // 技能等級 Lv.1～5（能量球、範圍魔法）：o.levels＝true 才啟用（練習場、3D 學院），設定檔 character/skills/skillLevels.js；命中時 o.onSkillHit(結果, 目標)
@@ -67,7 +67,7 @@
     // 地形技（type: "terrain"，地元素特殊技能 1「大地藍圖」）：1 公尺方格高度圖，由 EarthTerrain 處理（外部可用 o.terrain 共用同一份）
     this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
     // 瞬移（type: "blink"，基礎技能 2）：規則在這裡，特效在 BlinkFX
-    this.blinkFx = NS.BlinkFX && this.list.some(function (s) { return s.type === "blink"; }) ? new NS.BlinkFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); } }) : null;
+    this.blinkFx = NS.BlinkFX && this.list.some(function (s) { return s.type === "blink"; }) ? new NS.BlinkFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, groundAt: function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; } }) : null;
     this.tz = 0; this.availKey = "";
     // 搬運技（type: "lift"，地元素特殊技能 2「巨岩搬運」）：場景裡可以舉起的物體與機關壓板由外部提供（o.liftObjects、o.plates）
     this.lift = NS.GravityLift && this.list.some(function (s) { return s.type === "lift"; }) ? new NS.GravityLift({ THREE: THREE, scene: o.scene, vfx: o.vfx, objects: o.liftObjects || [], plates: o.plates || [],
@@ -426,10 +426,10 @@
   P.mouseMode = function () { return !!(this.o.camera && this.o.dom && this.mouse && this.ptrType === "mouse"); };
   P.mouseAim = function (groundOnly) {
     var cam = this.o.camera, m = this.mouse, C = this.player.controller, tg = groundOnly ? [] : (this.o.targets ? this.o.targets() : []);
-    var best = null, bd = Math.max(60, m.h * 0.12), v = this.tmp2, range = (this.sk.aimAssist && this.sk.aimAssist.range) || (this.sk.projectile && this.sk.projectile.range) || 12;
+    var self = this, best = null, bd = Math.max(60, m.h * 0.12), v = this.tmp2, range = (this.sk.aimAssist && this.sk.aimAssist.range) || (this.sk.projectile && this.sk.projectile.range) || 12;
     tg.forEach(function (t) {                                  // 游標附近（螢幕距離）最近的目標
       if (t.down || Math.hypot(t.x - C.pos.x, t.z - C.pos.z) > range) return;
-      v.set(t.x, (t.h || 1.6) * 0.6, t.z).project(cam); if (v.z > 1) return;
+      v.set(t.x, self.targetY(t) + (t.h || 1.6) * 0.6, t.z).project(cam); if (v.z > 1) return;
       var d = Math.hypot((v.x * 0.5 + 0.5) * m.w - m.x, (-v.y * 0.5 + 0.5) * m.h - m.y);
       if (d < bd) { bd = d; best = t; }
     });
@@ -437,11 +437,20 @@
     if (best) { this.aimTo = Math.atan2(best.x - C.pos.x, best.z - C.pos.z); return; }
     this.ndc.set(m.x / m.w * 2 - 1, -(m.y / m.h) * 2 + 1);   // 沒有目標：打向游標下的地面
     this.ray.setFromCamera(this.ndc, cam);
-    var rd = this.ray.ray, k = rd.direction.y < -0.001 ? (C.pos.y - rd.origin.y) / rd.direction.y : -1;   // 打向游標下、和角色同高的地面
+    var rd = this.ray.ray, k = this.rayGround(rd);                 // 打向游標下的地面（順著地形起伏）
     if (k > 0) {
       var p = rd.origin.clone().addScaledVector(rd.direction, k);
       if (Math.hypot(p.x - C.pos.x, p.z - C.pos.z) > 0.6) { this.aimPt = p; this.aimTo = Math.atan2(p.x - C.pos.x, p.z - C.pos.z); }
     }
+  };
+  /** 滑鼠射線打到地面的距離：沿射線前進，第一次低於地面時二分逼近；打不到就用和角色同高的平面 */
+  P.rayGround = function (rd) {
+    var C = this.player.controller, y0 = C.pos.y; if (rd.direction.y >= -0.001) return -1;
+    var flat = (y0 - rd.origin.y) / rd.direction.y; if (!C.groundAt) return flat;
+    function under(k) { var x = rd.origin.x + rd.direction.x * k, z = rd.origin.z + rd.direction.z * k, g = C.groundAt(x, z, y0 + 2.5); return g != null && Math.abs(g - y0) < 6 && rd.origin.y + rd.direction.y * k <= g; }
+    var k0 = Math.max(0, (y0 + 6 - rd.origin.y) / rd.direction.y), end = Math.min(k0 + 60, (y0 - 6 - rd.origin.y) / rd.direction.y), st = 0.4, k, a, b, i;
+    for (k = k0; k <= end; k += st) if (under(k)) { a = Math.max(0, k - st); b = k; for (i = 0; i < 6; i++) { k = (a + b) / 2; if (under(k)) b = k; else a = k; } return b; }
+    return flat;
   };
   P.retarget = function () {
     var t = this.findTarget(), C = this.player.controller;
@@ -526,15 +535,15 @@
     this.vfx.flash({ pos: pos, color: v.flash, r0: p.r, r1: p.r * 4.2 * scale, dur: 0.3 });
     this.vfx.burst({ pos: pos, count: Math.round(v.count * scale), speed: [1.2, 4.2 * scale], life: [0.35, 0.8], size: [0.22 * scale, 0.03], color: v.color, up: 1, drag: 2.4, gravity: 2.5, jitter: 0.05 });
     this.vfx.burst({ pos: pos, count: 12, speed: [0.3, 1], life: [0.6, 1.1], size: [0.3 * scale, 0.5 * scale], color: p.vx.smoke || [0xff8a3a, 0x6a5a54], up: 0.8, drag: 1.5, alpha: 0.45 });   // 熱氣＋煙（各元素不同）
-    var g = pos.clone(); g.y = 0.03;
+    var g = pos.clone(), gy0 = this.groundY(pos.x, pos.z, pos.y); g.y = gy0 + 0.03;
     this.vfx.shockwave({ pos: g, color: v.ring, r0: 0.15, r1: p.splash * 1.6, dur: 0.45, opacity: 0.85 });
-    if (pos.y > 0.4) this.vfx.shockwave({ pos: pos.clone(), color: v.flash, r0: 0.1, r1: p.splash, dur: 0.3, opacity: 0.6, flat: false, faceCam: true });
+    if (pos.y - gy0 > 0.4) this.vfx.shockwave({ pos: pos.clone(), color: v.flash, r0: 0.1, r1: p.splash, dur: 0.3, opacity: 0.6, flat: false, faceCam: true });
     }
     // 範圍傷害：爆炸半徑內的目標都會被擊中（同一目標只算一次）
     var hits = 0, tg = this.o.targets ? this.o.targets() : [];
     tg.forEach(function (t) {
       var dx = t.x - pos.x, dz = t.z - pos.z, d = Math.hypot(dx, dz);
-      if (t === hitT || (d < t.r + p.splash && pos.y < (t.h || 2) + p.splash)) {
+      if (t === hitT || (d < t.r + p.splash && pos.y < self.targetY(t) + (t.h || 2) + p.splash)) {
         var fall = t === hitT ? 1 : Math.max(0.4, 1 - d / (t.r + p.splash));
         var dir = d > 0.001 ? new THREE.Vector3(dx / d, 0, dz / d) : p.dir.clone();
         self.dealHit(t, sk, Math.max(1, Math.round(p.power * fall)), pos, dir, p.q);
@@ -612,10 +621,10 @@
     this.mark.visible = !!(lk || ap);
     if (lk || ap) {
       var ps = 1 + Math.sin(now() * 8) * 0.08;
-      this.mark.position.set(lk ? lk.x : ap.x, 0.03, lk ? lk.z : ap.z);
-      this.mark.scale.setScalar((lk ? (lk.r + 0.2) / 0.4 : 0.55) * ps);
-      this.mark.material.opacity = lk ? 0.9 : 0.6; this.mark.rotation.z += dt * 1.5;
+      this.layFlat(this.mark, lk ? lk.x : ap.x, lk ? this.targetY(lk) : this.groundY(ap.x, ap.z), lk ? lk.z : ap.z, (lk ? (lk.r + 0.2) / 0.4 : 0.55) * ps);
+      this.mark.material.opacity = lk ? 0.9 : 0.6;
     }
+    if (lk) { if (!this.lockArrow) this.lockArrow = this.mkArrow(0xff7a1a); this.putArrow(this.lockArrow, lk); } else if (this.lockArrow) this.lockArrow.visible = false;
     // 火球飛行（ACTIVE）：和角色動作分開，角色可以先動
     for (i = this.projectiles.length - 1; i >= 0; i--) {
       var p = this.projectiles[i]; if (p.dead) { this.projectiles.splice(i, 1); continue; }
@@ -633,7 +642,8 @@
   };
   /* ---------- 範圍技（技能 3「範圍魔法」）---------- */
   /** 範圍中心：鎖定的目標 → 滑鼠指的地點（超過施放距離就拉回）→ 角色正前方 */
-  P.aoeCenter = function (out) {
+  P.aoeCenter = function (out) { this.aoeXZ(out); out.y = this.groundY(out.x, out.z); return out; };   // 高度＝那一點的地面
+  P.aoeXZ = function (out) {
     var sk = this.sk, A = sk.area, C = this.player.controller;
     if (this.aoeDrag) return out.set(C.pos.x + Math.sin(this.aoeDrag.yaw) * this.aoeDrag.dist, C.pos.y, C.pos.z + Math.cos(this.aoeDrag.yaw) * this.aoeDrag.dist);
     if (this.aimPt) {
@@ -653,7 +663,7 @@
       if (this.mouseMode()) this.mouseAim(true);              // 電腦：範圍跟著游標下的地面（不鎖定目標）
       this.lock = null;
       var c = this.aoeCenter(this.aoeC), ps = 1 + Math.sin(now() * 6) * 0.03, C = this.player.controller;
-      this.area.visible = true; this.area.position.set(c.x, c.y + 0.035, c.z); this.area.scale.setScalar(this.aoeR(sk) * ps);
+      this.area.visible = true; this.layFlat(this.area, c.x, c.y, c.z, this.aoeR(sk) * ps);
       if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.6) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);   // 角色面向範圍
       this.showHitMarks(c, this.aoeR(sk));
       if (this.t > sk.charge.autoRelease) this.release();
@@ -1126,6 +1136,26 @@
     var A = this.sk.area, rad = 30, k = Math.max(0, Math.min(1, (aim.dist - rad) / (rad * 3.5)));
     this.aoeDrag = { yaw: this.aimYaw(aim), dist: 1 + k * (A.range - 1) };
   };
+  /* ---------- 地形起伏：地面高度、貼地的圈、頭頂箭頭 ---------- */
+  /** (x, z) 的地面高度；沒有地面（浮島外）或高低差超過 6 m 時用角色腳下的高度 */
+  P.groundY = function (x, z, y) { var C = this.player.controller, y0 = y == null ? C.pos.y : y, g = C.groundAt ? C.groundAt(x, z, y0 + 2.5) : 0; return g == null || Math.abs(g - y0) > 6 ? y0 : g; };
+  P.targetY = function (t) { return t.y != null ? t.y : this.groundY(t.x, t.z); };
+  /** 平放的圈（和子物件）順著地面起伏：平地直接放，不重算 */
+  P.layFlat = function (m, x, y, z, s) {
+    var self = this; m.position.set(x, y + 0.05, z); m.scale.setScalar(s);
+    [m].concat(m.children).forEach(function (q) {
+      if (!q.geometry || !q.geometry.attributes) return; var P0 = q.geometry.attributes.position, i, d, dirty = false;
+      for (i = 0; i < P0.count; i++) { d = (self.groundY(x + P0.getX(i) * s, z - P0.getY(i) * s, y) - y) / s; if (Math.abs(d * s) > 2.5) d = 0; if (Math.abs(P0.getZ(i) - d) > 0.002) { P0.setZ(i, d); dirty = true; } }
+      if (dirty) P0.needsUpdate = true;
+    });
+  };
+  /** 目標頭頂的箭頭：看得出標記的是哪一隻（不會被草木擋住） */
+  P.mkArrow = function (hex) {
+    var THREE = this.THREE, g = new THREE.Group();
+    [[0x3a0d00, 1.32, 29], [hex, 1, 30]].forEach(function (q) { var c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.26, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(q[0]).convertSRGBToLinear(), transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); c.rotation.x = Math.PI; c.scale.setScalar(q[1]); c.renderOrder = q[2]; g.add(c); });
+    this.o.scene.add(g); return g;
+  };
+  P.putArrow = function (a, t) { a.visible = true; a.position.set(t.x, this.targetY(t) + (t.h || 1.6) + 0.62 + Math.sin(now() * 7) * 0.07, t.z); a.rotation.y = now() * 2.5; };
   /** 會被範圍打到的目標：腳下顯示紅橘色圈（c＝null 全部隱藏） */
   P.showHitMarks = function (c, R) {
     var THREE = this.THREE, tg = c && this.o.targets ? this.o.targets() : [], n = 0, self = this, t0 = now();
@@ -1133,14 +1163,14 @@
       if (t.down || Math.hypot(t.x - c.x, t.z - c.z) >= R + t.r) return;
       var m = self.hitMarks[n];
       if (!m) {
-        m = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff4a2a).convertSRGBToLinear(), transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
-        var dot = new THREE.Mesh(new THREE.CircleGeometry(0.72, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff6a3a).convertSRGBToLinear(), transparent: true, opacity: 0.28, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+        m = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff4a2a).convertSRGBToLinear(), transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
+        var dot = new THREE.Mesh(new THREE.RingGeometry(0.02, 0.72, 24, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff6a3a).convertSRGBToLinear(), transparent: true, opacity: 0.28, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
         m.add(dot); m.rotation.x = -Math.PI / 2; m.renderOrder = 17; self.o.scene.add(m); self.hitMarks.push(m);
       }
-      m.visible = true; m.position.set(t.x, (t.y || c.y) + 0.045, t.z); m.scale.setScalar((t.r + 0.2) * (1 + Math.sin(t0 * 10) * 0.07));
+      m.visible = true; self.layFlat(m, t.x, self.targetY(t), t.z, (t.r + 0.2) * (1 + Math.sin(t0 * 10) * 0.07)); if (!m.userData.arrow) m.userData.arrow = self.mkArrow(0xff4a2a); self.putArrow(m.userData.arrow, t);
       n++;
     });
-    for (var i = n; i < this.hitMarks.length; i++) this.hitMarks[i].visible = false;
+    for (var i = n; i < this.hitMarks.length; i++) { this.hitMarks[i].visible = false; if (this.hitMarks[i].userData.arrow) this.hitMarks[i].userData.arrow.visible = false; }
     this.hitCount = n;
   };
   /** 範圍傷害：圓內的目標都受到傷害（同一次只算一次），方向由中心往外 */
@@ -1167,18 +1197,22 @@
     for (var s = 0; s < sub; s++) {
       var d = step / sub;
       p.pos.addScaledVector(p.dir, d); p.dist += d;
-      var hy = tgt ? Math.min(pr.height, (tgt.h || 1.6) * 0.65) : pr.height;
-      p.pos.y += (hy - p.pos.y) * Math.min(1, dt / sub * 3);   // 慢慢對準目標的高度
+      // 高度跟著地形：以腳下地面為準；前面突然升高（牆、岩壁）＝撞上；懸崖、浮島外維持原本高度往前飛
+      if (p.gy == null) p.gy = this.player.controller.pos.y;
+      var gn = this.player.controller.groundAt ? this.player.controller.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.4) : 0;
+      if (gn != null && gn > p.gy + 0.6 && gn > p.pos.y) { this.explode(p, "obstacle"); return; }
+      if (gn != null && gn > p.gy - 1.5) p.gy = gn;
+      var hy = tgt ? this.targetY(tgt) + Math.min(pr.height, (tgt.h || 1.6) * 0.65) : p.gy + pr.height;
+      p.pos.y = Math.max(p.pos.y + (hy - p.pos.y) * Math.min(1, dt / sub * 3), p.gy + p.r * 0.6 + 0.12);   // 慢慢對準高度，不會鑽進土裡
       for (var j = 0; j < tg.length; j++) {
         var t = tg[j]; if (t.down) continue;
-        if (Math.hypot(t.x - p.pos.x, t.z - p.pos.z) < t.r + p.r && p.pos.y < (t.h || 2) + p.r) { this.explode(p, "target", t); return; }
+        if (Math.hypot(t.x - p.pos.x, t.z - p.pos.z) < t.r + p.r && p.pos.y < this.targetY(t) + (t.h || 2) + p.r && p.pos.y > this.targetY(t) - 1) { this.explode(p, "target", t); return; }
       }
       for (var k = 0; k < obs.length; k++) {
         var ob = obs[k]; if (ob.skill === false) continue;
         if (Math.hypot(ob.x - p.pos.x, ob.z - p.pos.z) < ob.r + p.r * 0.7 && (ob.h == null || p.pos.y < ob.h + p.r)) { this.explode(p, "obstacle"); return; }
       }
       if (this.terrain && this.terrain.solidAt(p.pos.x, p.pos.y, p.pos.z)) { this.explode(p, "obstacle"); return; }   // 撞上隆起的岩塊
-      if (p.pos.y < p.r * 0.5) { this.explode(p, "ground"); return; }
       if (p.dist > pr.range || Math.hypot(p.pos.x, p.pos.z) > bounds) { this.explode(p, "range"); return; }
     }
     p.t += dt;

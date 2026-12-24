@@ -129,7 +129,7 @@
   P.circle = function (pos, lv) {
     var L = this.skin.LV[lv]; if (!L || !L.circle) return;
     if (!this.gnd) this.gnd = this.skin.ground(this.THREE);
-    var g = this.gnd, u = g.material.uniforms; g.position.set(pos.x, pos.y + 0.04, pos.z); g.scale.setScalar(L.circle * NS.EarthCataclysm.EXT); u.uDet.value = L.det; u.uSqueeze.value = 1; u.uSeed.value = Math.random() * 30; this.ct = 0; this.o.scene.add(g);
+    var g = this.gnd, u = g.material.uniforms; g.position.set(pos.x, pos.y + 0.04, pos.z); g.scale.setScalar(L.circle * NS.EarthCataclysm.EXT); NS.EarthCataclysm.drape(this.THREE, g, pos, L.circle * NS.EarthCataclysm.EXT, this.o.groundAt, this.low); u.uDet.value = L.det; u.uSqueeze.value = 1; u.uSeed.value = Math.random() * 30; this.ct = 0; this.o.scene.add(g);
   };
   P.update = function (dt) {
     var self = this;

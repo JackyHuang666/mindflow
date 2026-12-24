@@ -237,6 +237,7 @@
     var K = pack(el), key = el + "_" + kind, self = this; if (!K) return null;
     if (this.mine[key]) return this.mine[key];
     var o = { THREE: this.THREE, scene: this.scene, vfx: this.vfx, low: this.low };
+    if (this.drape) o.groundAt = function (x, z, y) { return self.groundAt ? self.groundAt(x, z, y) : null; };   // 地面法陣貼合地形
     if (kind === "orb") {
       o.skin = K.skin;
       o.burst = function (pos, R, lv) {
@@ -245,7 +246,6 @@
       };
       return (this.mine[key] = new NS.EarthOrb(o));
     }
-    if (this.drape) o.groundAt = function (x, z, y) { return self.groundAt ? self.groundAt(x, z, y) : null; };   // 地面法陣貼合地形
     o.shake = function (a, d) { self.shake(a, d); }; o.dim = function (k) { self.dim(k); }; o.hitStop = function (s) { self.hs = s; };
     return (this.mine[key] = new K.nova(o));
   };

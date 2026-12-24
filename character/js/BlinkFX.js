@@ -1,7 +1,7 @@
 /*!
  * BlinkFX — 基礎技能 2「瞬移」的元素特效：地「遁地行」、水「流影步」、火「焰閃」、風「乘風步」、光「光躍」；移動規則在 CharacterSkillSystem 的 type: "blink"
  *
- *   var fx = new MFChar.BlinkFX({ THREE, scene, vfx, low, shake });
+ *   var fx = new MFChar.BlinkFX({ THREE, scene, vfx, low, shake, groundAt });
  *   fx.has(元素)                         這個元素已經做好
  *   fx.start(元素, 起點, 終點, { out, go, in })   out＝起步、go＝移動、in＝現身（秒），位置是腳底
  *   fx.update(dt)；fx.dispose()
@@ -33,16 +33,19 @@
     this.units = {};
   };
 
-  /* ======================= 風「乘風步」：旋風捲起 → 兩道交纏的氣流 → 氣流散開 ======================= */
+  /* ======================= 風「乘風步」：兩道交纏的氣流，起點、終點只留地面弧形氣流 ======================= */
+  // 沿路徑的地面高低差（相對起點、終點連線）：9 個取樣點
+  var PH = "uniform float uPH[9]; float ph(float s){ float k = clamp(s, 0.0, 1.0) * 8.0, i = min(floor(k), 7.0); int n = int(i + 0.5); return mix(uPH[n], uPH[n + 1], k - i); } ";
+  function pathH(o, a, b, out) {
+    for (var i = 0; i < 9; i++) { var s = i / 8, y = a.y + (b.y - a.y) * s, g = o.groundAt ? o.groundAt(a.x + (b.x - a.x) * s, a.z + (b.z - a.z) * s, y + 1.2) : null, d = g == null ? 0 : g - y; out[i] = d < -0.6 || d > 1.2 ? 0 : d; }   // 坑洞：維持連線高度
+  }
   // 氣流帶：position.x＝沿路徑 0～1、position.y＝±1；aR＝（相位, 纏繞半徑, 高度, 寬度）
-  var R_VS = "attribute vec4 aR; uniform vec3 uP0, uP1; uniform vec2 uTurn; uniform float uT, uAmp, uHead; varying vec2 vU; varying float vW; varying float vPh;" +
-    "vec3 path(float s){ vec3 d = uP1 - uP0; vec3 f = normalize(d + vec3(0.0001, 0.0, 0.0)), r = normalize(vec3(-f.z, 0.0, f.x)); float a = aR.x + s * uTurn.x - uT * uTurn.y; float e = aR.y * uAmp * (0.35 + 0.65 * sin(3.14159 * clamp(s, 0.0, 1.0))); return uP0 + d * s + vec3(0.0, aR.z, 0.0) + r * cos(a) * e + vec3(0.0, sin(a) * e, 0.0); }" +
+  var R_VS = PH + "attribute vec4 aR; uniform vec3 uP0, uP1; uniform vec2 uTurn; uniform float uT, uAmp, uHead; varying vec2 vU; varying float vW; varying float vPh;" +
+    "vec3 path(float s){ vec3 d = uP1 - uP0; vec3 f = normalize(d + vec3(0.0001, 0.0, 0.0)), r = normalize(vec3(-f.z, 0.0, f.x)); float a = aR.x + s * uTurn.x - uT * uTurn.y; float e = aR.y * uAmp * (0.35 + 0.65 * sin(3.14159 * clamp(s, 0.0, 1.0))); return uP0 + d * s + vec3(0.0, aR.z + ph(s), 0.0) + r * cos(a) * e + vec3(0.0, sin(a) * e, 0.0); }" +
     "void main(){ float s = position.x; vU = vec2(s, position.y); vW = aR.w; vPh = aR.x; vec3 c = path(s), t = path(s + 0.02) - path(s - 0.02); vec4 m = modelViewMatrix * vec4(c, 1.0); vec3 tv = normalize((modelViewMatrix * vec4(t, 0.0)).xyz); vec3 n = normalize(cross(tv, normalize(m.xyz))); float tp = smoothstep(0.0, 0.30, s) * (1.0 - smoothstep(0.72, 1.0, s)); float hd = smoothstep(0.0, 0.22, uHead - s + step(0.999, uHead)); m.xyz += n * position.y * aR.w * (0.12 + 0.88 * tp) * hd; gl_Position = projectionMatrix * m; }";
   var HEAD = "uniform float uT, uHead, uTail, uA; varying vec2 vU; varying float vW; varying float vPh;";
   var R_MAIN = "void main(){ float s = vU.x, y = vU.y; if (s > uHead) discard; float body = smoothstep(uTail - 0.02, uTail + 0.35, s) * uA; if (body < 0.01) discard; float e = 1.0 - y * y; float n = fbm(vec2(s * 3.2 - uT * 5.0 + vPh, y * 3.4 + vPh)), n2 = fbm(vec2(s * 7.0 - uT * 9.0, y * 9.0 + vPh * 2.0)); float th = step(vW, 0.06);" +
     " float b = mix(n * 0.55 + n2 * 0.62 - 0.52 + e * 0.13 - (1.0 - body) * 0.45, 0.30, th); if (b <= 0.0) discard; float a = smoothstep(0.0, 0.12, b) * smoothstep(0.0, 0.35, e) * mix(1.0, 0.75, th) * min(1.0, body * 1.5); float hd = exp(-(uHead - s) * 9.0) * step(uHead, 0.999); gl_FragColor = vec4(air(clamp(0.18 + b * 2.3 + hd * 0.6, 0.0, 1.0)) * a, a * 0.80); }";
-  // 面向鏡頭的小旋風（起點、終點）
-  var T_VS = "uniform vec2 uS; uniform float uK, uSeed; varying vec2 vU; varying float vSeed; varying float vA; void main(){ vU = vec2(uv.x * 2.0 - 1.0, uv.y); vSeed = uSeed; vA = uK; vec4 c = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec2 v = normalize(cameraPosition.xz - c.xz + 0.0001); vec3 wp = c.xyz + vec3(v.y, 0.0, -v.x) * position.x * uS.x + vec3(0.0, uv.y * uS.y, 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }";
   // 地面：淡淡壓暗＋弧形氣流往外散
   var G_VS = "varying vec2 vP; void main(){ vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
   var G_MAIN = "uniform float uT, uK, uA; varying vec2 vP; void main(){ float r = length(vP), th = atan(vP.y, vP.x); if (r > 1.0) discard; float dk = 0.26 * (1.0 - smoothstep(0.15, 0.95, r)) * uA; vec3 col = vec3(0.038, 0.093, 0.123) * dk; float al = dk;" +
@@ -58,70 +61,69 @@
     var rg = new THREE.InstancedBufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); rg.setIndex(idx);
     var RB = [0, 0.27, 0.62, 0.13, Math.PI, 0.27, 0.62, 0.13, 1.2, 0.42, 0.72, 0.013, 3.4, 0.38, 0.52, 0.010, 5.3, 0.22, 0.88, 0.009];
     rg.setAttribute("aR", new THREE.InstancedBufferAttribute(new Float32Array(RB), 4)); rg.instanceCount = 5;
-    var ru = { uT: tm, uP0: p0, uP1: p1, uHead: { value: 0 }, uTail: { value: 0 }, uA: { value: 1 }, uAmp: { value: 1 }, uTurn: { value: new THREE.Vector2(7.6, 5) } };
+    var hp = { value: new Float32Array(9) }, ru = { uT: tm, uPH: hp, uP0: p0, uP1: p1, uHead: { value: 0 }, uTail: { value: 0 }, uA: { value: 1 }, uAmp: { value: 1 }, uTurn: { value: new THREE.Vector2(7.6, 5) } };
     var rib = add(new THREE.Mesh(rg, E.glowMaterial(THREE, R_VS, E.NOISE + SH.air + HEAD + R_MAIN, ru)), 19);
-    // 小旋風 ×2、地面氣流 ×2
+    // 地面氣流 ×2（起點、終點）
     var quad = new THREE.PlaneGeometry(2, 2), flat = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-    function twist(seed) { var u = { uT: tm, uS: { value: new THREE.Vector2(1, 1) }, uK: { value: 0 }, uSeed: { value: seed } }; return { m: add(new THREE.Mesh(quad, E.glowMaterial(THREE, T_VS, SH.twistF, u)), 20), u: u }; }
     function gust() { var u = { uT: tm, uK: { value: 0 }, uA: { value: 0 } }, m = add(new THREE.Mesh(flat, E.glowMaterial(THREE, G_VS, SH.air + G_MAIN, u)), 14); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -4; m.material.polygonOffsetUnits = -4; return { m: m, u: u }; }
-    var t0 = twist(0.21), t1 = twist(0.67), g0 = gust(), g1 = gust();
-    var T = { out: 0.08, go: 0.1, in: 0.18 }, seen = false, last = 0;
+    var g0 = gust(), g1 = gust();
+    var T = { out: 0.08, go: 0.1, in: 0.18 }, last = 0;
     return {
       group: G,
       start: function (a, b, tt) {
-        T = tt; seen = false; last = 0; tm.value = Math.floor(Math.random() * 4) * 7.854;   // 7.854＝地面四道弧線相對位置重複的週期：每次都平均分布，不會擠在同一側
+        T = tt; last = 0; tm.value = Math.floor(Math.random() * 4) * 7.854;   // 7.854＝地面四道弧線相對位置重複的週期：每次都平均分布，不會擠在同一側
         p0.value.set(a.x, a.y, a.z); p1.value.set(b.x, b.y, b.z);
-        t0.m.position.copy(p0.value); t1.m.position.copy(p1.value); g0.m.position.set(a.x, a.y + 0.03, a.z); g1.m.position.set(b.x, b.y + 0.03, b.z);
+        g0.m.position.set(a.x, a.y + 0.03, a.z); g1.m.position.set(b.x, b.y + 0.03, b.z); pathH(o, a, b, hp.value); E.drape(THREE, g0.m, a, 0.75, o.groundAt, true); E.drape(THREE, g1.m, b, 1.25, o.groundAt, true);
       },
       update: function (t) {
         tm.value += t - last; last = t;
         var A = T.out, B = T.out + T.go, k, q;
-        // 起點：旋風快速收緊、往上抽走
-        k = c01(t / 0.42); t0.u.uK.value = smooth(0, 0.05, t) * (1 - smooth(0.16, 0.42, t)); t0.u.uS.value.set(0.62 - 0.24 * k, 1.25 + 0.55 * k); t0.m.visible = t0.u.uK.value > 0.01;
+        // 起點：地面弧形氣流
         k = c01(t / 0.55); g0.u.uK.value = 1 - Math.pow(1 - k, 2); g0.u.uA.value = smooth(0, 0.04, t) * (1 - smooth(0.2, 0.55, t)); g0.m.scale.setScalar(0.75); g0.m.visible = g0.u.uA.value > 0.01;
         // 路徑：氣流頭往前衝，尾巴慢慢追上、散開
         ru.uHead.value = t < A * 0.5 ? 0 : t < B ? (t - A * 0.5) / (B - A * 0.5) : 1.0; ru.uTail.value = -0.35 + 1.35 * smooth(B + 0.02, B + 0.62, t); ru.uA.value = 1 - smooth(B + 0.25, B + 0.65, t); ru.uAmp.value = 1 + 0.7 * smooth(B, B + 0.6, t);
         rib.visible = ru.uHead.value > 0 && ru.uA.value > 0.01;
-        // 終點：旋風由窄變寬散開，地面氣流往外推
-        q = t - B + 0.02; k = c01(q / 0.55); t1.u.uK.value = q < 0 ? 0 : smooth(0, 0.04, q) * (1 - smooth(0.12, 0.5, q)); t1.u.uS.value.set(0.5 + 0.75 * k, 1.5 - 0.45 * k); t1.m.visible = t1.u.uK.value > 0.01;
+        // 終點：地面氣流往外推
+        q = t - B + 0.02;
         k = c01(q / 0.7); g1.u.uK.value = 1 - Math.pow(1 - k, 2.4); g1.u.uA.value = q < 0 ? 0 : smooth(0, 0.03, q) * (1 - smooth(0.25, 0.7, q)); g1.m.scale.setScalar(1.25); g1.m.visible = g1.u.uA.value > 0.01;
-        if (!seen && q >= 0) { seen = true; if (o.vfx) o.vfx.burst({ pos: new THREE.Vector3(p1.value.x, p1.value.y + 0.6, p1.value.z), count: low ? 6 : 12, speed: [0.8, 2.2], life: [0.25, 0.5], size: [0.07, 0.015], color: [0xf6fdff, 0x6fcfea], up: 0.6, drag: 3 }); }
         return t < 0.95;
       }
     };
   };
   /* ======================= 共用零件（地、水、火、光） ======================= */
   // 貼地長條：沿路徑，vU＝（0～1, −1～1）
-  var S_VS = "uniform vec3 uP0, uP1; uniform float uW; varying vec2 vU; void main(){ float s = uv.x * 1.12 - 0.06; vU = vec2(s, uv.y * 2.0 - 1.0); vec3 d = uP1 - uP0, f = normalize(d + vec3(0.0001, 0.0, 0.0)), r = normalize(vec3(-f.z, 0.0, f.x)); gl_Position = projectionMatrix * modelViewMatrix * vec4(uP0 + d * s + r * vU.y * uW + vec3(0.0, 0.035, 0.0), 1.0); }";
+  var S_VS = PH + "uniform vec3 uP0, uP1; uniform float uW; varying vec2 vU; void main(){ float s = uv.x * 1.12 - 0.06; vU = vec2(s, uv.y * 2.0 - 1.0); vec3 d = uP1 - uP0, f = normalize(d + vec3(0.0001, 0.0, 0.0)), r = normalize(vec3(-f.z, 0.0, f.x)); gl_Position = projectionMatrix * modelViewMatrix * vec4(uP0 + d * s + r * vU.y * uW + vec3(0.0, 0.05 + ph(s), 0.0), 1.0); }";
   // 一批面向鏡頭的立片：aJ＝（沿路徑位置, 橫向偏移, 種子, 高度）
-  var J_VS = "attribute vec4 aJ; uniform vec3 uP0, uP1; uniform float uTI, uA0, uGo, uLife, uAsp; varying vec2 vU; varying float vSeed; varying float vA; void main(){ vU = vec2(uv.x * 2.0 - 1.0, uv.y); vSeed = aJ.z; float k = (uTI - uA0 - aJ.x * uGo - aJ.z * 0.03) / (uLife * (0.75 + 0.25 * aJ.z)); vA = k <= 0.0 || k >= 1.0 ? 0.0 : smoothstep(0.0, 0.14, k) * (1.0 - smoothstep(0.35, 0.95, k)) * step(k, 0.64); k = clamp(k, 0.0, 1.0);" +
-    " vec3 d = uP1 - uP0, f = normalize(d + vec3(0.0001, 0.0, 0.0)), r = normalize(vec3(-f.z, 0.0, f.x)); vec4 c = modelMatrix * vec4(uP0 + d * aJ.x + r * aJ.y, 1.0); vec2 v = normalize(cameraPosition.xz - c.xz + 0.0001); float h = aJ.w * (0.45 + 0.55 * smoothstep(0.0, 0.25, k)); vec3 wp = c.xyz + vec3(v.y, 0.0, -v.x) * position.x * h * uAsp + vec3(0.0, uv.y * h, 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }";
+  var J_VS = PH + "attribute vec4 aJ; uniform vec3 uP0, uP1; uniform float uTI, uA0, uGo, uLife, uAsp; varying vec2 vU; varying float vSeed; varying float vA; void main(){ vU = vec2(uv.x * 2.0 - 1.0, uv.y); vSeed = aJ.z; float k = (uTI - uA0 - aJ.x * uGo - aJ.z * 0.03) / (uLife * (0.75 + 0.25 * aJ.z)); vA = k <= 0.0 || k >= 1.0 ? 0.0 : smoothstep(0.0, 0.14, k) * (1.0 - smoothstep(0.35, 0.95, k)) * step(k, 0.64); k = clamp(k, 0.0, 1.0);" +
+    " vec3 d = uP1 - uP0, f = normalize(d + vec3(0.0001, 0.0, 0.0)), r = normalize(vec3(-f.z, 0.0, f.x)); vec4 c = modelMatrix * vec4(uP0 + d * aJ.x + r * aJ.y + vec3(0.0, ph(aJ.x), 0.0), 1.0); vec2 v = normalize(cameraPosition.xz - c.xz + 0.0001); float h = aJ.w * (0.45 + 0.55 * smoothstep(0.0, 0.25, k)); vec3 wp = c.xyz + vec3(v.y, 0.0, -v.x) * position.x * h * uAsp + vec3(0.0, uv.y * h, 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }";
   var LINE = "uniform float uT, uHead, uTail, uA, uLen; varying vec2 vU; float body(float s){ return smoothstep(0.0, 0.05, uHead + 0.07 - 0.13 * vU.y * vU.y - s) * smoothstep(uTail - 0.02, uTail + 0.30, s) * uA * smoothstep(-0.06, 0.02, s) * (1.0 - smoothstep(0.98, 1.06, s)); }";
   var DEC = "uniform float uT, uK, uA; varying vec2 vP;";
   function kit(o, name) {
-    var THREE = o.THREE, G = new THREE.Group(), V = THREE.Vector3, K = { G: G, tm: { value: 0 }, ti: { value: 0 }, p0: { value: new V() }, p1: { value: new V() }, len: { value: 3 }, quad: new THREE.PlaneGeometry(2, 2), last: 0 };
-    G.name = "Blink" + name;
+    var THREE = o.THREE, G = new THREE.Group(), V = THREE.Vector3, K = { G: G, tm: { value: 0 }, ti: { value: 0 }, p0: { value: new V() }, p1: { value: new V() }, len: { value: 3 }, ph: { value: new Float32Array(9) }, quad: new THREE.PlaneGeometry(2, 2), last: 0 };
+    G.name = "Blink" + name; K.marks = [];
     K.add = function (m, ord) { m.frustumCulled = false; m.renderOrder = ord; G.add(m); return m; };
     K.ribbon = function (list, frag, tx, ty) {
       var n = 36, pos = [], idx = [], i, g = new THREE.InstancedBufferGeometry();
       for (i = 0; i <= n; i++) pos.push(i / n, -1, 0, i / n, 1, 0);
       for (i = 0; i < n; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
       g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.setAttribute("aR", new THREE.InstancedBufferAttribute(new Float32Array(list), 4)); g.instanceCount = list.length / 4;
-      var u = { uT: K.tm, uP0: K.p0, uP1: K.p1, uHead: { value: 0 }, uTail: { value: 0 }, uA: { value: 1 }, uAmp: { value: 1 }, uTurn: { value: new THREE.Vector2(tx, ty) } };
+      var u = { uT: K.tm, uPH: K.ph, uP0: K.p0, uP1: K.p1, uHead: { value: 0 }, uTail: { value: 0 }, uA: { value: 1 }, uAmp: { value: 1 }, uTurn: { value: new THREE.Vector2(tx, ty) } };
       return { m: K.add(new THREE.Mesh(g, E.glowMaterial(THREE, R_VS, frag, u)), 19), u: u };
     };
     K.strip = function (wd, frag) {
-      var u = { uT: K.tm, uP0: K.p0, uP1: K.p1, uW: { value: wd }, uHead: { value: 0 }, uTail: { value: 0 }, uA: { value: 1 }, uLen: K.len }, m = K.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 16, 1), E.glowMaterial(THREE, S_VS, frag, u)), 15);
+      var u = { uT: K.tm, uPH: K.ph, uP0: K.p0, uP1: K.p1, uW: { value: wd }, uHead: { value: 0 }, uTail: { value: 0 }, uA: { value: 1 }, uLen: K.len }, m = K.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 16, 1), E.glowMaterial(THREE, S_VS, frag, u)), 15);
       m.material.polygonOffset = true; m.material.polygonOffsetFactor = -5; m.material.polygonOffsetUnits = -5; return { m: m, u: u };
     };
-    K.decal = function (frag) { var u = { uT: K.tm, uK: { value: 0 }, uA: { value: 0 } }, m = K.add(new THREE.Mesh(K.flat || (K.flat = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), E.glowMaterial(THREE, G_VS, frag, u)), 14); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -4; m.material.polygonOffsetUnits = -4; return { m: m, u: u }; };
+    K.decal = function (frag) { var u = { uT: K.tm, uK: { value: 0 }, uA: { value: 0 } }, m = K.add(new THREE.Mesh(K.flat || (K.flat = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), E.glowMaterial(THREE, G_VS, frag, u)), 14); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -4; m.material.polygonOffsetUnits = -4; var L = { m: m, u: u }; K.marks.push(L); return L; };
+    /** 地面印記順著地形（每次施放取樣一次） */
+    K.lay = function (L, at, R) { if (L.dr) return; L.dr = true; E.drape(THREE, L.m, at.value, R, o.groundAt, true); };
     /** list：[{ s, x, h }]；asp＝寬高比、life＝每片壽命 */
     K.jets = function (list, frag, asp, life) {
       var g = new THREE.InstancedBufferGeometry(), J = []; list.forEach(function (q, i) { J.push(q.s, q.x || 0, (i * 0.618 + 0.13) % 1, q.h); });
       g.index = K.quad.index; g.setAttribute("position", K.quad.attributes.position); g.setAttribute("uv", K.quad.attributes.uv); g.setAttribute("aJ", new THREE.InstancedBufferAttribute(new Float32Array(J), 4)); g.instanceCount = list.length;
-      var u = { uT: K.tm, uTI: K.ti, uP0: K.p0, uP1: K.p1, uA0: { value: 0.08 }, uGo: { value: 0.1 }, uLife: { value: life }, uAsp: { value: asp } }; return { m: K.add(new THREE.Mesh(g, E.glowMaterial(THREE, J_VS, frag, u)), 20), u: u };
+      var u = { uT: K.tm, uTI: K.ti, uPH: K.ph, uP0: K.p0, uP1: K.p1, uA0: { value: 0.08 }, uGo: { value: 0.1 }, uLife: { value: life }, uAsp: { value: asp } }; return { m: K.add(new THREE.Mesh(g, E.glowMaterial(THREE, J_VS, frag, u)), 20), u: u };
     };
-    K.start = function (a, b, T) { K.T = T; K.last = 0; K.tm.value = Math.random() * 12; K.p0.value.set(a.x, a.y, a.z); K.p1.value.set(b.x, b.y, b.z); K.len.value = K.p0.value.distanceTo(K.p1.value); K.hit = false; };
+    K.start = function (a, b, T) { K.T = T; K.last = 0; K.tm.value = Math.random() * 12; K.p0.value.set(a.x, a.y, a.z); K.p1.value.set(b.x, b.y, b.z); K.len.value = K.p0.value.distanceTo(K.p1.value); pathH(o, a, b, K.ph.value); K.marks.forEach(function (L) { L.dr = false; }); K.hit = false; };
     /** 每幀：推進時鐘，回傳落地後經過的秒數（負＝還沒到） */
     K.tick = function (t) { K.tm.value += t - K.last; K.last = t; K.ti.value = t; return t - K.T.out - K.T.go + 0.02; };
     /** 路徑類（ribbon、strip）：頭往前衝，尾巴在落地後 d0～d1 秒內追上 */
@@ -129,7 +131,7 @@
       var A = K.T.out * 0.5, B = K.T.out + K.T.go; L.u.uHead.value = t < A ? -0.2 : Math.min(1, (t - A) / (B - A)); L.u.uTail.value = -0.35 + 1.4 * smooth(B + d0, B + d1, t); L.u.uA.value = 1 - smooth(B + d0 + (d1 - d0) * 0.5, B + d1, t);
       L.m.visible = t >= A && L.u.uA.value > 0.01;
     };
-    K.mark = function (L, at, q, life, R) { var k = c01(q / life); L.m.position.set(at.value.x, at.value.y + 0.03, at.value.z); L.m.scale.setScalar(R); L.u.uK.value = 1 - Math.pow(1 - k, 2.4); L.u.uA.value = q < 0 ? 0 : smooth(0, 0.03, q) * (1 - smooth(life * 0.35, life, q)); L.m.visible = L.u.uA.value > 0.01; };
+    K.mark = function (L, at, q, life, R) { if (q >= 0) K.lay(L, at, R); var k = c01(q / life); L.m.position.set(at.value.x, at.value.y + 0.03, at.value.z); L.m.scale.setScalar(R); L.u.uK.value = 1 - Math.pow(1 - k, 2.4); L.u.uA.value = q < 0 ? 0 : smooth(0, 0.03, q) * (1 - smooth(life * 0.35, life, q)); L.m.visible = L.u.uA.value > 0.01; };
     return K;
   }
 
@@ -187,9 +189,9 @@
     var crack = K.strip(0.34, E.NOISE + LINE + "void main(){ float b = body(vU.x); if (b < 0.01) discard; vec2 p = vec2(vU.x * uLen, vU.y * 0.34); float n = fbm(p * 5.0 + 2.0), n1 = fbm(vec2(p.x * 7.0, 3.0)); float e = 1.0 - smoothstep(0.35, 0.95, abs(vU.y) + (n - 0.5) * 0.9); float y = vU.y + (n1 - 0.5) * 1.1; float br = abs(abs(fract(p.x * 2.2) - 0.5) * 1.5 - abs(vU.y) * 0.9 - 0.08 + (n - 0.5) * 0.5); float mw = 0.11; float cr = max(1.0 - smoothstep(mw * 0.6, mw, abs(y)), (1.0 - smoothstep(0.03, 0.07, br)) * 0.8 * step(abs(vU.y), 0.75)); float ht = clamp(b * 1.15, 0.0, 1.0); vec3 lava = mix(vec3(0.10, 0.035, 0.015), vec3(0.78, 0.26, 0.03), smoothstep(0.0, 0.4, ht)); lava = mix(lava, vec3(1.0, 0.72, 0.24), smoothstep(0.4, 0.9, ht)); vec3 c = mix(vec3(0.13, 0.075, 0.035), lava, cr); float a = max(e * 0.8, cr) * min(1.0, b * 1.6); gl_FragColor = vec4(c * a + vec3(0.8, 0.32, 0.05) * exp(-abs(y) * 4.0) * ht * 0.30 * a, a * 0.95); }");
     var mat = E.rockMaterial(THREE, heat, false), im = [0, 1].map(function (v) { var x = new THREE.InstancedMesh(E.spireGeo(THREE, v + 5), mat, Math.ceil(n / 2)); x.instanceMatrix.setUsage(THREE.DynamicDrawUsage); x.castShadow = !o.low; return K.add(x, 0); });
     for (i = 0; i < n; i++) list.push({ s: 0.06 + 0.76 * i / (n - 1), x: (i % 2 ? 1 : -1) * (0.07 + (i * 0.37 % 1) * 0.08), h: 0.24 + (i * 0.618 % 1) * 0.20, w: 0.62 + (i * 0.41 % 1) * 0.3, ry: i * 2.4, tz: (i % 2 ? -1 : 1) * 0.35 });
-    function gnd(R) { var g = E.groundMesh(THREE); g.frustumCulled = false; K.G.add(g); g.scale.setScalar(R * E.EXT); var u = g.material.uniforms; u.uLen.value = 0.85; u.uDet.value = 0; return { m: g, u: u, R: R }; }
+    function gnd(R) { var g = E.groundMesh(THREE); g.frustumCulled = false; K.G.add(g); g.scale.setScalar(R * E.EXT); var u = g.material.uniforms; u.uLen.value = 0.85; u.uDet.value = 0; var L = { m: g, u: u, R: R }; K.marks.push(L); return L; }
     var g0 = gnd(0.62), g1 = gnd(1.0);
-    function ground(L, at, q, life) { L.m.visible = q >= 0 && q < life; if (!L.m.visible) return; var k = c01(q / life), f = 1 - smooth(0.45, 1, k); L.m.position.set(at.value.x, at.value.y + 0.035, at.value.z); L.u.uT.value = K.tm.value; L.u.uDark.value = 0.5 * f * c01(q / 0.05); L.u.uCrack.value = f; L.u.uFront.value = 1.3 * (1 - Math.pow(1 - c01(q / 0.16), 3)); L.u.uHeat.value = Math.pow(1 - k, 1.3); L.u.uShock.value = 0.1 + 1.25 * (1 - Math.pow(1 - c01(q / 0.35), 2)); L.u.uShockA.value = 1 - c01(q / 0.35); }
+    function ground(L, at, q, life) { L.m.visible = q >= 0 && q < life; if (!L.m.visible) return; K.lay(L, at, L.R * E.EXT); var k = c01(q / life), f = 1 - smooth(0.45, 1, k); L.m.position.set(at.value.x, at.value.y + 0.035, at.value.z); L.u.uT.value = K.tm.value; L.u.uDark.value = 0.5 * f * c01(q / 0.05); L.u.uCrack.value = f; L.u.uFront.value = 1.3 * (1 - Math.pow(1 - c01(q / 0.16), 3)); L.u.uHeat.value = Math.pow(1 - k, 1.3); L.u.uShock.value = 0.1 + 1.25 * (1 - Math.pow(1 - c01(q / 0.35), 2)); L.u.uShockA.value = 1 - c01(q / 0.35); }
     var ang = 0, SEED = 1;
     return { group: K.G,
       start: function (a, b, T) { K.start(a, b, T); ang = Math.atan2(b.x - a.x, b.z - a.z); SEED = 1 + Math.random() * 30; g0.u.uSeed.value = SEED; g1.u.uSeed.value = SEED + 5; },
@@ -199,7 +201,7 @@
         list.forEach(function (r, j) {
           var v = j % 2, age = t - T.out * 0.7 - r.s * T.go, life = 0.5; k = c01(age / life);
           h = age <= 0 ? 0 : k < 0.2 ? 1 - Math.pow(1 - k / 0.2, 3) * 1.0 : 1 - smooth(0.42, 1, k);                                     // 竄出來 → 沉回去
-          x = K.p0.value.x + (K.p1.value.x - K.p0.value.x) * r.s + cs * r.x; z = K.p0.value.z + (K.p1.value.z - K.p0.value.z) * r.s - sn * r.x; y = K.p0.value.y + (K.p1.value.y - K.p0.value.y) * r.s; D.rotation.set(0.35 * cs - r.tz * sn * 0.6, 0, -0.35 * sn - r.tz * cs * 0.6);   // 往前傾、左右交錯
+          x = K.p0.value.x + (K.p1.value.x - K.p0.value.x) * r.s + cs * r.x; z = K.p0.value.z + (K.p1.value.z - K.p0.value.z) * r.s - sn * r.x; y = K.p0.value.y + (K.p1.value.y - K.p0.value.y) * r.s + K.ph.value[Math.round(r.s * 8)]; D.rotation.set(0.35 * cs - r.tz * sn * 0.6, 0, -0.35 * sn - r.tz * cs * 0.6);   // 往前傾、左右交錯
           D.position.set(x, y - (1 - h) * r.h * 1.15, z); D.scale.set(r.h * r.w * 1.5, r.h, r.h * r.w * 1.5); if (h <= 0.01) D.scale.setScalar(0.0001); D.updateMatrix(); im[v].setMatrixAt(cnt[v]++, D.matrix);
         });
         im.forEach(function (x2, v) { x2.count = cnt[v]; x2.instanceMatrix.needsUpdate = true; });

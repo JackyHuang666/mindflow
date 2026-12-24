@@ -58,11 +58,11 @@
 
   var WATER = "vec3 water(float d, float foam, float rim){ vec3 c = mix(vec3(0.015, 0.14, 0.34), vec3(0.04, 0.45, 0.68), smoothstep(0.15, 0.6, d)); c = mix(c, vec3(0.32, 0.82, 0.90), smoothstep(0.55, 0.95, d)); c += vec3(0.10, 0.34, 0.40) * rim; return mix(c, vec3(0.94, 0.99, 1.0), foam); }";
   /* ---------- 水柱（uWall=0）與捲浪（uWall=1）：捲浪的剖面在頂端往外捲 ---------- */
-  var C_VS = "uniform float uT, uH, uR0, uTw, uWall; varying vec3 vD; varying float vY; varying float vRim; void main(){ float y = position.y; vY = y; vD = vec3(position.x, y, position.z); vec3 q;" +
+  var C_VS = E.GH + "uniform float uT, uH, uR0, uTw, uWall; varying vec3 vD; varying float vY; varying float vRim; void main(){ float y = position.y; vY = y; vD = vec3(position.x, y, position.z); vec3 q;" +
     " if (uWall > 0.5) { float th = atan(position.z, position.x); float hh = uH * (0.82 + 0.18 * sin(th * 7.0 + uT * 3.0) * sin(th * 3.0 - uT)); float off, h; if (y < 0.7) { float k = y / 0.7; off = mix(-1.25, 0.02, k); h = pow(k, 1.7) * 0.98; } else { float a = (y - 0.7) / 0.3 * 2.5; off = 0.02 + 0.30 * sin(a); h = 0.70 + 0.28 * cos(a); }" +
     "  float rr = max(0.02, uR0 + off * hh); q = vec3(position.x * rr, h * hh, position.z * rr); vRim = 0.0; }" +
     " else { float rr = uR0 * (0.62 + 0.6 * pow(1.0 - y, 4.0) + 0.95 * pow(y, 3.5)); float sw = 0.13 * uR0 * y; q = vec3(position.x * rr + sin(uT * 5.0 + y * 6.0) * sw, y * uH, position.z * rr + cos(uT * 4.4 + y * 5.0) * sw); vec3 nv = normalize(normalMatrix * vec3(position.x, 0.0, position.z)); vRim = pow(1.0 - abs(nv.z), 1.6); }" +
-    " gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0); }";
+    " q.y += uWall * gh(q.xz); gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0); }";
   var C_FS = NOISE + WATER + "uniform float uT, uA, uWall, uTw, uF; varying vec3 vD; varying float vY; varying float vRim; void main(){ float y = vY; float an = uTw * (uT * 5.0 - y * 3.2) * (1.0 - uWall); float c = cos(an), s = sin(an); vec2 d = vec2(c * vD.x - s * vD.z, s * vD.x + c * vD.z);" +
     " float sc = mix(2.0, uF, uWall), up = uT * mix(3.0, 1.6, uWall); float n = fbm(vec2(d.x * sc + d.y * 0.6 * sc + 9.0, y * mix(1.6, 1.8, uWall) - up + d.y * sc)), n2 = fbm(vec2(d.y * sc * 2.0 - d.x * sc + 3.0 + n * 1.2, y * mix(2.6, 4.0, uWall) - up * 1.5 + d.x * sc * 1.5 + n * 1.4));" +
     " float foam, body, a; if (uWall > 0.5) { float cr = smoothstep(0.52, 0.86, y + (n2 - 0.5) * 0.6); foam = clamp(cr + smoothstep(0.54, 0.74, n2) * smoothstep(0.1, 0.5, y) * 0.55, 0.0, 1.0); body = 0.12 + y * 0.75 + (n - 0.5) * 0.7; a = smoothstep(0.0, 0.12, y) * 0.93; a *= smoothstep(0.0, 0.08, 1.02 - y - (n2 - 0.35) * 0.32); a *= smoothstep(0.0, 0.12, n * 0.6 + n2 * 0.5 + uA * 1.2 - 0.72); }" +

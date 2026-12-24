@@ -58,8 +58,8 @@
 
   var AIR = "vec3 air(float h){ vec3 c = mix(vec3(0.08, 0.27, 0.33), vec3(0.40, 0.68, 0.78), smoothstep(0.0, 0.4, h)); c = mix(c, vec3(0.71, 0.91, 1.00), smoothstep(0.35, 0.7, h)); return mix(c, vec3(0.95, 1.0, 0.98), smoothstep(0.7, 1.0, h)); }";
   /* ---------- 龍捲風（uWall=0，下窄上寬）與往外推的氣流環（uWall=1） ---------- */
-  var C_VS = "uniform float uT, uH, uR0, uTw, uWall; varying vec3 vD; varying float vY; varying float vRim; void main(){ float y = position.y; vY = y; vD = vec3(position.x, y, position.z); float rr = uWall > 0.5 ? uR0 * (1.0 + 0.10 * y) : uR0 * (0.30 + 1.45 * pow(y, 1.35) + 0.30 * pow(1.0 - y, 7.0)); float sw = (1.0 - uWall) * 0.38 * uR0 * y * (1.3 - y);" +
-    " vec3 q = vec3(position.x * rr + sin(uT * 4.2 + y * 4.0) * sw, y * uH, position.z * rr + cos(uT * 3.6 + y * 3.6) * sw); vec3 nv = normalize(normalMatrix * vec3(position.x, 0.0, position.z)); vRim = 1.0 - abs(nv.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0); }";
+  var C_VS = E.GH + "uniform float uT, uH, uR0, uTw, uWall; varying vec3 vD; varying float vY; varying float vRim; void main(){ float y = position.y; vY = y; vD = vec3(position.x, y, position.z); float rr = uWall > 0.5 ? uR0 * (1.0 + 0.10 * y) : uR0 * (0.30 + 1.45 * pow(y, 1.35) + 0.30 * pow(1.0 - y, 7.0)); float sw = (1.0 - uWall) * 0.38 * uR0 * y * (1.3 - y);" +
+    " vec3 q = vec3(position.x * rr + sin(uT * 4.2 + y * 4.0) * sw, y * uH, position.z * rr + cos(uT * 3.6 + y * 3.6) * sw); vec3 nv = normalize(normalMatrix * vec3(position.x, 0.0, position.z)); vRim = 1.0 - abs(nv.z); q.y += uWall * gh(q.xz); gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0); }";
   var C_FS = NOISE + AIR + "uniform float uT, uA, uWall, uTw, uF; varying vec3 vD; varying float vY; varying float vRim; void main(){ float y = vY; float sg = uTw < 0.0 ? -1.0 : 1.0; float an = mix(uT * 9.0 * sg - y * 3.5 * sg, uT * 3.0, uWall); float c = cos(an), s = sin(an); vec2 d = vec2(c * vD.x - s * vD.z, s * vD.x + c * vD.z);" +
     " float sl = (d.x * 0.55 + d.y * 0.35) * sg;" +                                                                       // 斜度：氣流帶繞著螺旋往上
     " float yy = mix(y * 5.5, y * 3.0, uWall); float n = fbm(vec2(d.x * 0.9 + 7.0, yy * 1.6 + sl * 1.8 - uT * 1.6 + d.y * 0.7)), n2 = fbm(vec2(d.y * 1.6 + 2.0, yy * 4.6 + sl * 5.0 - uT * 2.6 + d.x));" +
@@ -71,12 +71,12 @@
     " float a = smoothstep(0.0, 0.10, b) * smoothstep(0.0, 0.08, y) * (0.6 + 0.4 * abs(x)); gl_FragColor = vec4(air(clamp(b * 3.2 + abs(x) * 0.25, 0.0, 1.0)) * a, a * 0.8); }";
 
   /* ---------- 額外物件：弧形風刃（往外橫掃）、落葉（跟著氣流飛旋） ---------- */
-  var B_VS = "attribute vec4 aB; attribute vec3 aC; uniform float uTI, uR, uZ, uN; varying vec2 vU; varying float vK; void main(){ vU = uv * 2.0 - 1.0; float t = uTI - aC.x, k = clamp(t / 0.75, 0.0, 1.0); vK = t > 0.0 && k < 1.0 && aB.w < uN ? 1.0 - k : 0.0; float o = 1.0 - pow(1.0 - k, 2.0); float r = uR * (0.14 + aB.y * o), a = aB.x + o * 1.5;" +
-    " vec3 e = vec3(cos(a), 0.0, sin(a)), tg = vec3(-e.z, 0.0, e.x); vec3 up = normalize(e * cos(aC.y) + vec3(0.0, sin(aC.y), 0.0)); float sz = aC.z * uZ * (0.55 + 0.75 * o); vec3 p = e * r + vec3(0.0, aB.z * uZ + 0.25, 0.0) + tg * position.x * sz + up * position.y * sz * 0.62; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }";
+  var B_VS = E.GH + "attribute vec4 aB; attribute vec3 aC; uniform float uTI, uR, uZ, uN; varying vec2 vU; varying float vK; void main(){ vU = uv * 2.0 - 1.0; float t = uTI - aC.x, k = clamp(t / 0.75, 0.0, 1.0); vK = t > 0.0 && k < 1.0 && aB.w < uN ? 1.0 - k : 0.0; float o = 1.0 - pow(1.0 - k, 2.0); float r = uR * (0.14 + aB.y * o), a = aB.x + o * 1.5;" +
+    " vec3 e = vec3(cos(a), 0.0, sin(a)), tg = vec3(-e.z, 0.0, e.x); vec3 up = normalize(e * cos(aC.y) + vec3(0.0, sin(aC.y), 0.0)); float sz = aC.z * uZ * (0.55 + 0.75 * o); vec3 p = e * r + vec3(0.0, aB.z * uZ + 0.25, 0.0) + tg * position.x * sz + up * position.y * sz * 0.62; p.y += gh(e.xz * r); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }";
   var B_FS = NOISE + "varying vec2 vU; varying float vK; void main(){ if (vK <= 0.0) discard; float x = vU.x, y = vU.y; float e = y - (0.72 - 0.95 * x * x); float w_ = 0.62 * (1.0 - x * x); if (e > 0.0 || e < -w_) discard; float q = 1.0 + e / max(w_, 0.01); float n = vn(vec2(x * 5.0, y * 16.0)); float a = pow(q, 1.7) * (0.65 + 0.5 * n) * smoothstep(0.0, 0.03, -e) * min(1.0, vK * 2.2); float hot = smoothstep(0.80, 0.97, q);" +
     " vec3 c = mix(vec3(0.21, 0.47, 0.56), vec3(0.71, 0.91, 1.00), q); c = mix(c, vec3(1.0), hot); gl_FragColor = vec4(c * a * 1.15, a * 0.8); }";
-  var L_VS = "attribute vec4 aL; attribute vec3 aM; uniform float uT, uR, uH, uLift, uIn, uA, uN, uZ; varying vec2 vU; varying float vS; varying float vL; void main(){ vU = uv * 2.0 - 1.0; vS = aL.w; float on = aM.z < uN ? uA : 0.0; float hf = aL.z; float a = aL.x + uT * (2.0 + 3.2 * (1.0 - aL.y * 0.5) * (0.35 + 0.65 * uLift) + aL.w); float ro = mix(aL.y, 0.22, uIn), rt = 0.10 + 0.46 * pow(hf, 1.3) + 0.10 * aL.w; float r = uR * mix(ro, rt, uLift);" +
-    " float h = mix(0.12 + 0.55 * aL.w + 0.12 * sin(uT * 3.0 + aL.x * 5.0), 0.3 + hf * uH, uLift); vec3 c = vec3(cos(a) * r, h, sin(a) * r); float u = uT * aM.x + aL.x * 7.0, v = uT * aM.y + aL.w * 9.0; vec3 ax = vec3(cos(u), sin(u) * 0.6, sin(u) * 0.8), ay = vec3(-sin(u) * cos(v), cos(u) * 0.8, sin(v)); vL = 0.65 + 0.35 * abs(normalize(cross(ax, ay)).y); float sz = (0.055 + 0.05 * aL.w) * on * (0.35 + 0.65 * uZ);" +
+  var L_VS = E.GH + "attribute vec4 aL; attribute vec3 aM; uniform float uT, uR, uH, uLift, uIn, uA, uN, uZ; varying vec2 vU; varying float vS; varying float vL; void main(){ vU = uv * 2.0 - 1.0; vS = aL.w; float on = aM.z < uN ? uA : 0.0; float hf = aL.z; float a = aL.x + uT * (2.0 + 3.2 * (1.0 - aL.y * 0.5) * (0.35 + 0.65 * uLift) + aL.w); float ro = mix(aL.y, 0.22, uIn), rt = 0.10 + 0.46 * pow(hf, 1.3) + 0.10 * aL.w; float r = uR * mix(ro, rt, uLift);" +
+    " float h = mix(0.12 + 0.55 * aL.w + 0.12 * sin(uT * 3.0 + aL.x * 5.0), 0.3 + hf * uH, uLift); vec3 c = vec3(cos(a) * r, h, sin(a) * r); c.y += gh(c.xz); float u = uT * aM.x + aL.x * 7.0, v = uT * aM.y + aL.w * 9.0; vec3 ax = vec3(cos(u), sin(u) * 0.6, sin(u) * 0.8), ay = vec3(-sin(u) * cos(v), cos(u) * 0.8, sin(v)); vL = 0.65 + 0.35 * abs(normalize(cross(ax, ay)).y); float sz = (0.055 + 0.05 * aL.w) * on * (0.35 + 0.65 * uZ);" +
     " gl_Position = projectionMatrix * modelViewMatrix * vec4(c + ax * position.x * sz * 1.7 + ay * position.y * sz * 0.8, 1.0); }";
   var L_FS = "varying vec2 vU; varying float vS; varying float vL; void main(){ float e = abs(vU.y) - (1.0 - vU.x * vU.x) * 0.95; if (e > 0.0) discard; float v = smoothstep(0.03, 0.10, abs(vU.y)); vec3 c = mix(vec3(0.16, 0.50, 0.20), vec3(0.60, 0.82, 0.34), vS); c = mix(vec3(0.85, 0.96, 0.66), c, v) * vL; gl_FragColor = vec4(c, 1.0); }";
   function extra(nv, G) {
@@ -85,9 +85,9 @@
     var aB = new Float32Array(nB * 4), aC = new Float32Array(nB * 3), aL = new Float32Array(nL * 4), aM = new Float32Array(nL * 3);
     for (i = 0; i < nB; i++) { aB.set([i * GOLD, rnd(0.62, 0.95), rnd(0.1, 1.1), i / nB], i * 4); aC.set([i < 6 ? i * 0.012 : 0.18 + (i - 6) * 0.07, rnd(-0.15, 0.6), rnd(1.7, 2.6)], i * 3); }   // 第一輪齊發，之後接連補刀
     for (i = 0; i < nL; i++) { aL.set([i * GOLD, rnd(0.3, 0.98), Math.random(), Math.random()], i * 4); aM.set([rnd(3, 8), rnd(2, 6), i / nL], i * 3); }
-    var bu = { uTI: nv.ti, uR: { value: 5 }, uZ: nv.uz, uN: { value: 1 } }, bg = inst(nB); bg.setAttribute("aB", new THREE.InstancedBufferAttribute(aB, 4)); bg.setAttribute("aC", new THREE.InstancedBufferAttribute(aC, 3));
+    var bu = { uGH: nv.gh.uGH, uGR: nv.gh.uGR, uTI: nv.ti, uR: { value: 5 }, uZ: nv.uz, uN: { value: 1 } }, bg = inst(nB); bg.setAttribute("aB", new THREE.InstancedBufferAttribute(aB, 4)); bg.setAttribute("aC", new THREE.InstancedBufferAttribute(aC, 3));
     var blades = new THREE.Mesh(bg, E.glowMaterial(THREE, B_VS, B_FS, bu)); blades.frustumCulled = false; blades.renderOrder = 20; G.add(blades);
-    var lu = { uT: nv.tm, uR: { value: 5 }, uH: { value: 5 }, uLift: { value: 0 }, uIn: { value: 0 }, uA: { value: 0 }, uN: { value: 1 }, uZ: nv.uz }, lg = inst(nL); lg.setAttribute("aL", new THREE.InstancedBufferAttribute(aL, 4)); lg.setAttribute("aM", new THREE.InstancedBufferAttribute(aM, 3));
+    var lu = { uGH: nv.gh.uGH, uGR: nv.gh.uGR, uT: nv.tm, uR: { value: 5 }, uH: { value: 5 }, uLift: { value: 0 }, uIn: { value: 0 }, uA: { value: 0 }, uN: { value: 1 }, uZ: nv.uz }, lg = inst(nL); lg.setAttribute("aL", new THREE.InstancedBufferAttribute(aL, 4)); lg.setAttribute("aM", new THREE.InstancedBufferAttribute(aM, 3));
     var leaves = new THREE.Mesh(lg, E.out(new THREE.ShaderMaterial({ vertexShader: L_VS, fragmentShader: L_FS, uniforms: lu, side: THREE.DoubleSide }))); leaves.frustumCulled = false; G.add(leaves);
     var L0 = PRESETS.aoe5;
     return {
@@ -105,7 +105,7 @@
   };
   NS.GaleBurst = function (o) { o.theme = THEME; return new F(o); };
   NS.GaleBurst.PRESETS = PRESETS;
-  NS.GaleBurst.SH = { air: AIR, twistF: J_FS };      // 給瞬移「乘風步」（BlinkFX）共用
+  NS.GaleBurst.SH = { air: AIR };      // 給瞬移「乘風步」（BlinkFX）共用
 
   /* ======================= 風元素能量球外觀 ======================= */
   var O_VS = "uniform float uT; varying vec3 vL; varying vec3 vN; varying vec3 vV; void main(){ vec3 n = normalize(position); vec4 q = vec4(n * (0.95 + 0.05 * sin(n.y * 9.0 + atan(n.z, n.x) * 3.0 - uT * 16.0)), 1.0); vL = n;\n#ifdef USE_INSTANCING\n q = instanceMatrix * vec4(position, 1.0); vN = vec3(0.0, 0.0, 1.0);\n#else\n vN = normalize(normalMatrix * n);\n#endif\n vec4 m = modelViewMatrix * q; vV = normalize(-m.xyz); gl_Position = projectionMatrix * m; }";

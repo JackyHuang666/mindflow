@@ -53,6 +53,7 @@
 | 風元素等級特效 | `GaleBurst`、`WindOrb.SKIN` | 共用 `FireNova` 的節奏，另用主題的 `extra` 接口加入風刃與落葉（`PRESETS` 多 `blade`、`leaf`）；Lv.1～5 |
 | 光元素等級特效 | `LightDescent`、`LightOrb.SKIN` | 共用 `FireNova` 的節奏，用 `extra` 加入空中法陣、光羽與十字星光（`PRESETS` 多 `sky`、`fea`、`gli`）；Lv.1～5 |
 | 瞬移（基礎技能 2） | `CharacterSkillSystem` 的 `type: "blink"`＋`BlinkFX` | 規則共用（`blinkPath` 每 0.1 m 找落點、`kinematic` 移動、`player.status.immune` 免疫傷害由 `MonsterSystem` 判斷），特效依元素放在 `BlinkFX.THEMES`；`skills.js` 的 `els`＝已做好的元素、`ready: "lab"`＝只在練習場 |
+| 技能的地形起伏 | `CharacterSkillSystem`＋`EarthCataclysm.drape／GH` | 高度一律用 `groundY(x, z)`、目標用 `targetY(t)`，不要寫死 0；貼地的圈用 `layFlat`；特效地面用 `drape()`（回傳 `dy(x, z)`），shader 用 `gh(xz)`（uniform 由 `ghNew／ghFill` 提供），瞬移路徑用 `ph(s)` |
 | 水元素等級特效 | `TideSurge`、`WaterOrb.SKIN` | 共用 `FireNova` 的節奏，只換主題（法陣、水柱／捲浪／噴泉 shader、顏色、`PRESETS`）；Lv.1～5 |
 | 火元素等級特效 | `FireNova`、`FireOrb.SKIN` | 介面同 `EarthCataclysm`；Lv.1～5（`PRESETS`：aoe1～5、orb1～5）。新增元素：寫一個同介面的 nova＋能量球 skin，在 `ElementalSkillVFX` 的 `pack()` 登記，`skillLevels.js` 設 `fx`（`[5]`＝只開 Lv.5） |
 | 地元素等級特效 | `EarthCataclysm`、`EarthOrb` | `ElementalSkillVFX.own(元素, aoe／hit／orb)` 有專屬特效時由它接手（不走 `ElementalAoEManager` 與原本的光球爆炸）；規模由 `PRESETS`（aoe1～5、orb1～5）與 `EarthOrb.LV` 決定，能量球配色在 `EarthOrb.VX`。`EarthCataclysm`：`warm()` 瞄準時預先編譯、`fire(中心, 半徑, {cast, avoid, onImpact})`、`update(dt)`；物件只建立一次重複使用，低特效模式減量 |

@@ -63,14 +63,14 @@
 
   var RAMP = "vec3 fire(float h){ vec3 c = mix(vec3(0.42, 0.03, 0.01), vec3(0.93, 0.20, 0.02), smoothstep(0.0, 0.3, h)); c = mix(c, vec3(1.0, 0.56, 0.08), smoothstep(0.25, 0.58, h)); return mix(c, vec3(1.0, 0.93, 0.62), smoothstep(0.6, 0.95, h)); }";
   /* ---------- 火焰片：繞 Y 軸面向鏡頭，雜訊往上流並咬碎邊緣 ---------- */
-  var F_VS = "attribute vec4 aF; attribute vec3 aS; varying vec2 vU; varying float vSeed; varying float vA; void main(){ vU = vec2(uv.x * 2.0 - 1.0, uv.y); vSeed = aF.w; vA = aS.z; vec4 c = modelMatrix * vec4(aF.x, 0.0, aF.y, 1.0); vec2 v = normalize(cameraPosition.xz - c.xz + 0.0001); vec3 side = vec3(v.y, 0.0, -v.x);" +
+  var F_VS = "attribute vec4 aF; attribute vec3 aS; varying vec2 vU; varying float vSeed; varying float vA; void main(){ vU = vec2(uv.x * 2.0 - 1.0, uv.y); vSeed = aF.w; vA = aS.z; vec4 c = modelMatrix * vec4(aF.x, aF.z, aF.y, 1.0); vec2 v = normalize(cameraPosition.xz - c.xz + 0.0001); vec3 side = vec3(v.y, 0.0, -v.x);" +
     " vec3 wp = c.xyz + side * position.x * aS.x + vec3(0.0, (uv.y - 0.04) * aS.y, 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }";
   var F_FS = NOISE + RAMP + "uniform float uT; varying vec2 vU; varying float vSeed; varying float vA; void main(){ if (vA < 0.01) discard; float y = vU.y, sd = vSeed * 37.0; float n = fbm(vec2(vU.x * 1.1 + sd, y * 1.7 - uT * 2.1 + sd)), n2 = fbm(vec2(vU.x * 2.8 - sd, y * 3.4 - uT * 3.6));" +
     " float x = vU.x + (n - 0.5) * 1.9 * y + sin(uT * 4.0 + sd + y * 5.0) * 0.14 * y; float wd = pow(1.0 - y, 0.75) * smoothstep(-0.05, 0.26, y) * 0.8; float v = 1.0 - abs(x) / max(wd, 0.02) - (n2 - 0.35) * (0.5 + y * 1.6) - (1.0 - vA) * 1.1; if (v <= 0.0) discard;" +
     " float a = smoothstep(0.0, 0.16, v) * smoothstep(0.01, 0.17 + 0.1 * abs(vU.x) + (n2 - 0.5) * 0.12, y); float h = clamp(v * 1.1 - y * 0.3 + 0.02 - (0.5 - n2) * 0.5, 0.0, 1.0); vec3 col = fire(h); gl_FragColor = vec4(col * a * 1.05, a * mix(0.9, 0.6, h)); }";
   /* ---------- 火漩渦：上寬下窄的旋轉火柱；火浪：往外推的一圈火牆（同一個 shader） ---------- */
-  var C_VS = "uniform float uT, uH, uR0, uTw, uWall; varying vec3 vD; varying float vY; void main(){ float y = position.y; vY = y; vD = vec3(position.x, y, position.z); float a = uTw * (1.0 - uWall); float sw = (1.0 - uWall) * 0.16 * uR0 * y; vec3 q; float rr = uR0 * mix(0.55 + 0.75 * pow(1.0 - y, 5.0) + 0.75 * y * y, 1.0 + 0.0 * y, uWall);" +
-    " q.x = position.x * rr + sin(uT * 7.0 + y * 6.0) * sw; q.z = position.z * rr + cos(uT * 6.0 + y * 5.0) * sw; q.y = y * uH + a * 0.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0); }";
+  var C_VS = E.GH + "uniform float uT, uH, uR0, uTw, uWall; varying vec3 vD; varying float vY; void main(){ float y = position.y; vY = y; vD = vec3(position.x, y, position.z); float a = uTw * (1.0 - uWall); float sw = (1.0 - uWall) * 0.16 * uR0 * y; vec3 q; float rr = uR0 * mix(0.55 + 0.75 * pow(1.0 - y, 5.0) + 0.75 * y * y, 1.0 + 0.0 * y, uWall);" +
+    " q.x = position.x * rr + sin(uT * 7.0 + y * 6.0) * sw; q.z = position.z * rr + cos(uT * 6.0 + y * 5.0) * sw; q.y = y * uH + a * 0.0 + uWall * gh(q.xz); gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0); }";
   var C_FS = NOISE + RAMP + "uniform float uT, uA, uWall, uTw, uF; varying vec3 vD; varying float vY; void main(){ float y = vY; float an = uTw * (uT * 5.0 - y * 4.5) * (1.0 - uWall); float c = cos(an), s = sin(an); vec2 d = vec2(c * vD.x - s * vD.z, s * vD.x + c * vD.z);" +   // 用方向向量取雜訊，接縫處才不會斷
     " float sc = mix(1.7, uF, uWall), up = uT * mix(3.2, 2.4, uWall); float n = fbm(vec2(d.x * sc + d.y * 0.6 * sc + 9.0, y * mix(3.2, 1.2, uWall) - up + d.y * sc)), n2 = fbm(vec2(d.y * sc * 2.0 - d.x * sc + 3.0, y * mix(6.5, 2.4, uWall) - up * 1.7 + d.x * sc * 1.4));" +
     " float cut = mix(0.12 + 0.55 * pow(y, 2.2), 0.06 + 0.95 * y, uWall) + (1.0 - uA) * 0.75; float v = n * 0.75 + n2 * 0.45 - cut + mix(0.0, -0.05, uWall); if (v <= 0.0) discard;" +
@@ -95,12 +95,13 @@
     var THREE = this.THREE, low = this.low, i, G = this.grp = new THREE.Group(); G.name = "FireNova"; G.userData.mfFx = true;
     var TH = this.T, C3 = function (a) { return new THREE.Color().fromArray(a); };
     this.e1 = new THREE.Color(TH.ember[0]); this.e2 = new THREE.Color(TH.ember[1]); this.a1 = new THREE.Color(TH.ember[2]); this.a2 = new THREE.Color(TH.ember[3]);
+    this.gh = E.ghNew(); this.dy = E.flat0;                     // 地面高低差（地形起伏的場景）
     this.ground = TH.ground(THREE); this.gu = this.ground.material.uniforms; G.add(this.ground);
     var quad = this.quad = new THREE.PlaneGeometry(2, 2); this.halo = E.haloMesh(THREE, quad, TH.halo); this.hu = this.halo.material.uniforms; G.add(this.halo);
     this.tm = { value: 0 };
     var cg = this.cyl = new THREE.CylinderGeometry(1, 1, 1, low ? 28 : 48, low ? 10 : 18, true); cg.translate(0, 0.5, 0);
     var self = this;
-    function cyl(wall, order) { var m = new THREE.Mesh(cg, E.glowMaterial(THREE, TH.colV, TH.colF, { uT: self.tm, uH: { value: 1 }, uR0: { value: 1 }, uTw: { value: 1 }, uWall: { value: wall }, uA: { value: 0 }, uF: { value: 5 } })); m.renderOrder = order; m.frustumCulled = false; m.material.depthWrite = !!TH.solid; G.add(m); return m; }
+    function cyl(wall, order) { var m = new THREE.Mesh(cg, E.glowMaterial(THREE, TH.colV, TH.colF, { uT: self.tm, uH: { value: 1 }, uR0: { value: 1 }, uTw: { value: 1 }, uWall: { value: wall }, uA: { value: 0 }, uF: { value: 5 }, uGH: self.gh.uGH, uGR: self.gh.uGR })); m.renderOrder = order; m.frustumCulled = false; m.material.depthWrite = !!TH.solid; G.add(m); return m; }
     this.pil = [cyl(0, 18), cyl(0, 19)]; this.pil[1].material.uniforms.uTw.value = -0.8; this.wall = cyl(1, 17);
     // 火焰片
     var nF = this.nF = low ? 26 : 44; this.fl = []; for (i = 0; i < nF; i++) this.fl.push({});
@@ -112,7 +113,7 @@
     var nD = this.nD = low ? 14 : 30, aD = new Float32Array(nD * 4), aE = new Float32Array(nD * 3);
     for (i = 0; i < nD; i++) { var mid = i % 2 === 0; aD.set([i * GOLD, mid ? 0.05 : 0.25, mid ? rnd(0.05, 0.25) : rnd(0.3, 0.65), Math.random()], i * 4); aE.set([mid ? rnd(0.35, 0.9) : rnd(0.25, 0.7), rnd(1.3, 2.1), mid ? rnd(2.5, 5) : rnd(1, 2.4)], i * 3); }
     var dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nD * 3), 3)); dg.setAttribute("aD", new THREE.BufferAttribute(aD, 4)); dg.setAttribute("aE", new THREE.BufferAttribute(aE, 3));
-    this.du = { uTex: { value: this.tex }, uTI: this.ti, uScale: this.o.vfx && this.o.vfx.mat ? this.o.vfx.mat.uniforms.uScale : { value: 500 }, uR: { value: 5 }, uZ: this.uz, uC1: { value: C3(TH.smoke[0]) }, uC2: { value: C3(TH.smoke[1]) }, uC3: { value: C3(TH.smoke[2]) } };
+    this.du = { uTex: { value: this.tex }, uTI: this.ti, uGH: this.gh.uGH, uGR: this.gh.uGR, uScale: this.o.vfx && this.o.vfx.mat ? this.o.vfx.mat.uniforms.uScale : { value: 500 }, uR: { value: 5 }, uZ: this.uz, uC1: { value: C3(TH.smoke[0]) }, uC2: { value: C3(TH.smoke[1]) }, uC3: { value: C3(TH.smoke[2]) } };
     this.smoke = new THREE.Points(dg, E.out(new THREE.ShaderMaterial({ vertexShader: E.SH.dustV, fragmentShader: E.SH.dustF, uniforms: this.du, transparent: true, depthWrite: false }))); this.smoke.frustumCulled = false; this.smoke.renderOrder = 16; G.add(this.smoke);
     var nS = this.nS = low ? 40 : 110, aV = new Float32Array(nS * 4), aO = new Float32Array(nS * 2);
     for (i = 0; i < nS; i++) { var a = rnd(0, 6.283), sp = rnd(2, 10); aV.set([Math.cos(a) * sp, rnd(5, 15), Math.sin(a) * sp, rnd(0.6, 1.5)], i * 4); aO.set([Math.cos(a) * rnd(0, 0.8), Math.sin(a) * rnd(0, 0.8)], i * 2); }
@@ -133,7 +134,7 @@
       else { a = i * GOLD + off; d = Math.sqrt(rnd(0.03, 0.85)) * L.burn; f.h = rnd(0.45, 1.15) * (0.35 + 0.65 * z); f.w = f.h * rnd(0.38, 0.5); f.dl = rnd(0.15, 0.5); f.end = rnd(0.35, 0.95); }
       f.x = Math.cos(a) * d * R; f.z = Math.sin(a) * d * R;
       if (avoid && f.k && Math.hypot(c.x + f.x - avoid.x, c.z + f.z - avoid.z) < 1.3) f.k = 3;   // 角色站的地方不燒
-      self.aF.setXYZW(i, f.x, f.z, 0, f.seed);
+      self.aF.setXYZW(i, f.x, f.z, self.dy(f.x, f.z), f.seed);
     });
     this.aF.needsUpdate = true;
   };
@@ -152,8 +153,9 @@
   P.fire = function (pos, R, o) {
     if (this.on) this.stop(); this.build();
     var L = this.L = this.T.PRESETS[o.preset] || this.T.PRESETS.aoe5; this.R = R; this.cast = o.cast === 0 ? 0 : Math.max(0.35, o.cast || 1); this.cb = o.onImpact; this.t = 0; this.hit = this.w2 = false; this.on = true; this.warmT = 0; this.emb = 0; this.pos = { x: pos.x, y: pos.y, z: pos.z };
+    this.dy = E.drape(this.THREE, this.ground, pos, R * EXT, this.o.groundAt, this.low); E.ghFill(this.gh, this.dy, R * 1.15);
     this.uz.value = Math.max(0.3, Math.min(1, R / 5.5)); this.layout(pos, R, o.avoid); this.zero();
-    this.grp.position.set(pos.x, pos.y, pos.z); this.ground.scale.setScalar(R * EXT); E.drape(this.THREE, this.ground, pos, R * EXT, this.o.groundAt, this.low); this.du.uR.value = R; this.gu.uSeed.value = rnd(1, 40); this.gu.uSqueeze.value = 1; this.gu.uDet.value = L.det;
+    this.grp.position.set(pos.x, pos.y, pos.z); this.ground.scale.setScalar(R * EXT); this.du.uR.value = R; this.gu.uSeed.value = rnd(1, 40); this.gu.uSqueeze.value = 1; this.gu.uDet.value = L.det;
     this.sparks.geometry.instanceCount = Math.round(this.nS * L.spk); this.smoke.geometry.setDrawRange(0, Math.round(this.nD * L.smk));
     if (this.ex) this.ex.start(R, L, o.avoid && { x: o.avoid.x - pos.x, z: o.avoid.z - pos.z });
     this.o.scene.add(this.grp);
@@ -172,7 +174,7 @@
       if (this.o.dim && L.dim) this.o.dim(L.dim * smooth(0.1, 0.9, k));
       if (v && k > 0.12 && k < 0.92) {                              // 火星繞著中心往內捲
         this.emb += dt * (this.low ? 45 : 110);
-        while (this.emb >= 1) { this.emb -= 1; a = rnd(0, 6.283); d = R * rnd(0.5, 1); v._spawn(p.x + Math.cos(a) * d, p.y + rnd(0.05, 0.5), p.z + Math.sin(a) * d, (-Math.cos(a) * 1.5 - Math.sin(a) * 1.3) * d, rnd(0.4, 1.8), (-Math.sin(a) * 1.5 + Math.cos(a) * 1.3) * d, 0.55, 0.09, 0.02, this.e1, this.e2, 0, 0, 1); }
+        while (this.emb >= 1) { this.emb -= 1; a = rnd(0, 6.283); d = R * rnd(0.5, 1); v._spawn(p.x + Math.cos(a) * d, p.y + this.dy(Math.cos(a) * d, Math.sin(a) * d) + rnd(0.05, 0.5), p.z + Math.sin(a) * d, (-Math.cos(a) * 1.5 - Math.sin(a) * 1.3) * d, rnd(0.4, 1.8), (-Math.sin(a) * 1.5 + Math.cos(a) * 1.3) * d, 0.55, 0.09, 0.02, this.e1, this.e2, 0, 0, 1); }
       }
     } else {
       if (!this.hit) { this.hit = true; if (this.o.shake && L.shake) this.o.shake(L.shake, 0.35 + L.shake); if (this.o.hitStop && L.hs) this.o.hitStop(L.hs); if (this.cb) this.cb(); }
@@ -190,7 +192,7 @@
         this.emb += dt * (this.low ? 22 : 50) * L.spk * (0.4 + 0.6 * z);
         while (this.emb >= 1) { this.emb -= 1; var ash = Math.random() < 0.25; a = rnd(0, 6.283); d = Math.sqrt(Math.random()) * R * 0.95 * L.burn;
           if (this.T.rain) { v._spawn(p.x + Math.cos(a) * d, p.y + rnd(2.5, 5) * (0.4 + 0.6 * z), p.z + Math.sin(a) * d, 0, -rnd(3, 5), 0, 0.75, rnd(0.05, 0.09), 0.04, ash ? this.a1 : this.e1, ash ? this.a2 : this.e2, 0, 5, 1); continue; }
-          v._spawn(p.x + Math.cos(a) * d, p.y + 0.15, p.z + Math.sin(a) * d, rnd(-0.4, 0.4), rnd(0.8, 2.4), rnd(-0.4, 0.4), rnd(0.8, 1.7), rnd(0.05, 0.11), 0.015, ash ? this.a1 : this.e1, ash ? this.a2 : this.e2, 0.4, 0, 1); }
+          v._spawn(p.x + Math.cos(a) * d, p.y + this.dy(Math.cos(a) * d, Math.sin(a) * d) + 0.15, p.z + Math.sin(a) * d, rnd(-0.4, 0.4), rnd(0.8, 2.4), rnd(-0.4, 0.4), rnd(0.8, 1.7), rnd(0.05, 0.11), 0.015, ash ? this.a1 : this.e1, ash ? this.a2 : this.e2, 0.4, 0, 1); }
       }
     }
     if (ti < 0) { this.pil[0].visible = this.pil[1].visible = this.wall.visible = false; }
