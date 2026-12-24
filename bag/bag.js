@@ -18,27 +18,63 @@
     shard:   { ico: "✨", name: "星光碎片", kind: "loot", rar: 1, sell: 5, desc: "閃閃發亮的小碎片，常在冒險途中撿到。" },
     page:    { ico: "📜", name: "古老書頁", kind: "loot", rar: 2, sell: 12, desc: "智慧殿堂遺失的書頁，寫著看不懂的符號。" },
     crystal: { ico: "💎", name: "元素結晶", kind: "loot", rar: 3, sell: 30, desc: "凝結了五元素力量的結晶。" },
-    feather: { ico: "🪶", name: "金色羽毛", kind: "loot", rar: 4, sell: 60, desc: "傳說中神鳥留下的羽毛，非常稀有。" }
+    feather: { ico: "🪶", name: "金色羽毛", kind: "loot", rar: 4, sell: 60, desc: "傳說中神鳥留下的羽毛，非常稀有。" },
+    // 2026-12-25 五元素戰利品：玩哪一個元素的遊戲，就比較容易掉那個元素的寶物（智慧殿堂遊戲、3D 學院撿到的隨機一個元素）
+    e_earth: { ico: "🪨", name: "青苔石", kind: "loot", rar: 1, sell: 6, el: "earth", desc: "長滿青苔的小石頭。穩穩站著，也是一種力量。" },
+    r_earth: { ico: "🌳", name: "大地之心", kind: "loot", rar: 3, sell: 40, el: "earth", desc: "大地深處的溫暖心跳。根扎得深，才長得高。" },
+    e_water: { ico: "💧", name: "清晨露珠", kind: "loot", rar: 1, sell: 6, el: "water", desc: "葉尖上的一滴露水。柔軟的東西，也能滴穿石頭。" },
+    r_water: { ico: "🦪", name: "潮汐珍珠", kind: "loot", rar: 3, sell: 40, el: "water", desc: "潮來潮往孕育出的珍珠。情緒像潮汐，來了也會退去。" },
+    e_fire: { ico: "🔥", name: "溫暖餘燼", kind: "loot", rar: 1, sell: 6, el: "fire", desc: "還有餘溫的火星。一點點熱情，就能點亮一整天。" },
+    r_fire: { ico: "🌋", name: "熔心火種", kind: "loot", rar: 3, sell: 40, el: "fire", desc: "火山深處永不熄滅的火種。勇氣不是不怕，是怕了還願意前進。" },
+    e_wind: { ico: "🍃", name: "輕風葉片", kind: "loot", rar: 1, sell: 6, el: "wind", desc: "隨風飄來的葉子。放輕鬆，讓想法自由流動。" },
+    r_wind: { ico: "🌪️", name: "風之漩渦", kind: "loot", rar: 3, sell: 40, el: "wind", desc: "被封在結晶裡的小旋風。改變的力量，常藏在轉念之間。" },
+    e_light: { ico: "🌟", name: "螢火微光", kind: "loot", rar: 1, sell: 6, el: "light", desc: "夜裡閃爍的小光點。再小的光，也能讓人看見方向。" },
+    r_light: { ico: "🌅", name: "曙光碎片", kind: "loot", rar: 3, sell: 40, el: "light", desc: "第一道晨光凝成的碎片。每一天，都是重新開始的機會。" },
+    crown: { ico: "👑", name: "五元素之冠", kind: "loot", rar: 4, sell: 0, desc: "集齊五元素的力量才能合成的傳說之冠。不會掉落，只能合成。" }
   };
-  var ORDER = ["xp2", "hp", "coinbag", "shard", "page", "crystal", "feather"];
-  var DROP = [["shard", 30], ["page", 18], ["hp", 18], ["coinbag", 14], ["crystal", 10], ["xp2", 7], ["feather", 3]];   // 掉落權重
+  var ELS = ["earth", "water", "fire", "wind", "light"], ELZH = { earth: "地", water: "水", fire: "火", wind: "風", light: "光" };
+  var ORDER = ["xp2", "hp", "coinbag", "shard", "page", "crystal", "feather"].concat(ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["crown"]);
+  var DROP = [["shard", 30], ["page", 18], ["hp", 18], ["coinbag", 14], ["crystal", 10], ["xp2", 7], ["feather", 3]];   // 通用掉落權重
+  var EL_COMMON = 0.45, EL_RARE = 0.08;   // 掉落時：45% 該元素普通、8% 該元素稀有、其餘照通用權重
+  // 合成配方：need 材料 → out 成品
+  var RECIPES = [
+    { id: "c_crystal", need: [["shard", 10]], out: ["crystal", 1] },
+    { id: "c_xp2", need: [["page", 3]], out: ["xp2", 1] },
+    { id: "c_feather", need: [["crystal", 5]], out: ["feather", 1] }
+  ].concat(ELS.map(function (e) { return { id: "c_" + e, need: [["e_" + e, 5]], out: ["r_" + e, 1] }; }),
+    [{ id: "c_crown", need: ELS.map(function (e) { return ["r_" + e, 1]; }), out: ["crown", 1] }]);
+  // 圖鑑：每一頁集滿可領一次獎勵
+  var BOOK = [
+    { id: "use", name: "道具", ids: ["xp2", "hp", "coinbag"], coin: 50 },
+    { id: "gen", name: "通用戰利品", ids: ["shard", "page", "crystal", "feather"], coin: 120, item: "xp2" }
+  ].concat(ELS.map(function (e) { return { id: e, name: ELZH[e] + "之寶物", ids: ["e_" + e, "r_" + e], coin: 80, item: "coinbag" }; }),
+    [{ id: "crown", name: "傳說", ids: ["crown"], coin: 500, item: "xp2", n: 2 }]);
   var RAR = ["", "普通", "少見", "稀有", "傳說"];
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function bag(p) { if (!p.bag || typeof p.bag !== "object") p.bag = {}; if (!p.bag.n) p.bag.n = {}; return p.bag; }
+  function bag(p) { if (!p.bag || typeof p.bag !== "object") p.bag = {}; if (!p.bag.n) p.bag.n = {};
+    if (!p.bag.seen) { p.bag.seen = {}; Object.keys(p.bag.n).forEach(function (k) { p.bag.seen[k] = 1; }); }   // 圖鑑：拿到過的道具（舊存檔以目前擁有的補上）
+    if (!p.bag.book) p.bag.book = {}; return p.bag; }
   function count(p, id) { return +bag(p).n[id] || 0; }
-  function add(p, id, n) { if (!ITEMS[id]) return 0; n = Math.max(0, Math.round(+n || 0)); if (!n) return 0; var b = bag(p); b.n[id] = Math.min(9999, (+b.n[id] || 0) + n); b.nw = Math.min(999, (+b.nw || 0) + n); return n; }   // nw：上次打開背包後新拿到的數量（主畫面背包鈕的紅色數字）
+  function add(p, id, n) { if (!ITEMS[id]) return 0; n = Math.max(0, Math.round(+n || 0)); if (!n) return 0; var b = bag(p); b.n[id] = Math.min(9999, (+b.n[id] || 0) + n); b.nw = Math.min(999, (+b.nw || 0) + n); b.seen[id] = 1; return n; }   // nw：上次打開背包後新拿到的數量（主畫面背包鈕的紅色數字）
   function take(p, id, n) { var b = bag(p), c = +b.n[id] || 0; n = n || 1; if (c < n) return false; c -= n; if (c) b.n[id] = c; else delete b.n[id]; return true; }
-  function roll() { var t = 0, r; DROP.forEach(function (x) { t += x[1]; }); r = Math.random() * t; for (var i = 0; i < DROP.length; i++) { r -= DROP[i][1]; if (r < 0) return DROP[i][0]; } return "shard"; }
+  function roll(tag) {
+    if (tag) {   // 元素寶物：tag＝遊戲的元素；智慧殿堂（hall）、3D 學院（world）、任務隨機一個元素
+      var el = ELS.indexOf(tag) >= 0 ? tag : ELS[Math.floor(Math.random() * ELS.length)], q = Math.random();
+      if (q < EL_RARE) return "r_" + el; if (q < EL_RARE + EL_COMMON) return "e_" + el;
+    }
+    return rollGen();
+  }
+  function rollGen() { var t = 0, r; DROP.forEach(function (x) { t += x[1]; }); r = Math.random() * t; for (var i = 0; i < DROP.length; i++) { r -= DROP[i][1]; if (r < 0) return DROP[i][0]; } return "shard"; }
   function label(id, n) { var it = ITEMS[id]; return it ? it.ico + " " + it.name + (n > 1 ? " ×" + n : "") : id; }
   function xpLeft(p) { var u = +bag(p).xpUntil || 0, left = u - Date.now(); return left > 0 ? Math.ceil(left / 60000) : 0; }
   function xpMult(p) { return xpLeft(p) > 0 ? XP_MULT : 1; }
   function changed() { if (H.save) H.save(); if (H.onChange) H.onChange(); if (el && !el.hidden) render(); }
 
   /** 以 chance（0～1）的機率掉落一個道具，放進背包；回傳道具 id 或 null。src＝紀錄文字 */
-  function drop(p, chance, src) {
+  function drop(p, chance, src, tag) {
     if (Math.random() >= (chance == null ? 1 : chance)) return null;
-    var id = roll(); add(p, id, 1); if (H.log) H.log(p, (src || "獲得道具") + "：" + label(id)); changed(); return id;
+    var id = roll(tag); add(p, id, 1); if (H.log) H.log(p, (src || "獲得道具") + "：" + label(id)); changed(); return id;
   }
 
   /** 使用道具。ctx.heal(比例)：遊戲裡提供回復生命值（練習場） */
@@ -69,6 +105,24 @@
     if (H.save) H.save(); if (H.grant) H.grant(p, 0, it.sell * n, "賣出「" + it.name + "」×" + n); changed();
     return { ok: true, msg: "賣出「" + it.name + "」×" + n + "，獲得 " + it.sell * n + " 智慧幣。" };
   }
+  function canCraft(p, r) { return r.need.reduce(function (m, x) { return Math.min(m, Math.floor(count(p, x[0]) / x[1])); }, 999); }
+  /** 合成 times 次 */
+  function craft(p, rid, times) {
+    var r = RECIPES.filter(function (x) { return x.id === rid; })[0]; if (!r) return { ok: false, msg: "" };
+    var k = Math.min(canCraft(p, r), Math.max(1, times || 1)); if (k < 1) return { ok: false, msg: "材料不夠喔。" };
+    r.need.forEach(function (x) { take(p, x[0], x[1] * k); }); add(p, r.out[0], r.out[1] * k); bag(p).nw = Math.max(0, (+bag(p).nw || 0) - r.out[1] * k);
+    if (H.log) H.log(p, "合成「" + ITEMS[r.out[0]].name + "」×" + r.out[1] * k); changed();
+    return { ok: true, msg: "⚒️ 合成成功：" + label(r.out[0], r.out[1] * k) + "！" };
+  }
+  function bookDone(p, g) { var b = bag(p); return g.ids.every(function (id) { return b.seen[id]; }); }
+  function bookClaim(p, gid) {
+    var g = BOOK.filter(function (x) { return x.id === gid; })[0], b = bag(p); if (!g) return { ok: false, msg: "" };
+    if (b.book[gid]) return { ok: false, msg: "這一頁的獎勵已經領過了。" }; if (!bookDone(p, g)) return { ok: false, msg: "還沒集滿這一頁。" };
+    b.book[gid] = 1; if (g.item) add(p, g.item, g.n || 1); if (H.save) H.save();
+    if (H.grant) H.grant(p, 0, g.coin, "圖鑑「" + g.name + "」集滿"); changed();
+    return { ok: true, msg: "📖 圖鑑「" + g.name + "」集滿！獲得 " + g.coin + " 智慧幣" + (g.item ? "、" + label(g.item, g.n || 1) : "") + "。" };
+  }
+  function bookClaimable(p) { var b = bag(p); return BOOK.filter(function (g) { return !b.book[g.id] && bookDone(p, g); }).length; }
   /** 給遊戲頁（iframe）的清單：[{ id, ico, name, kind, n, desc, sell }] */
   function list(p) { return ORDER.filter(function (id) { return count(p, id) > 0; }).map(function (id) { var it = ITEMS[id]; return { id: id, ico: it.ico, name: it.name, kind: it.kind, rar: it.rar, n: count(p, id), desc: it.desc, sell: it.sell }; }); }
 
@@ -88,7 +142,8 @@
   function TABS(p) {
     var n = function (k) { return ORDER.filter(function (id) { return ITEMS[id].kind === k; }).reduce(function (s, id) { return s + count(p, id); }, 0); };
     var fn = (H.foods ? H.foods(p) : []).reduce(function (s, f) { return s + f.n; }, 0);
-    return [["use", "道具", n("use")], ["loot", "戰利品", n("loot")], ["food", "寵物食物", fn], ["wear", "造型服裝", null]];
+    var nc = RECIPES.filter(function (r) { return canCraft(p, r) > 0; }).length, nb = bookClaimable(p);
+    return [["use", "道具", n("use")], ["loot", "戰利品", n("loot")], ["craft", "合成", nc, nc > 0], ["book", "圖鑑", nb, nb > 0], ["food", "寵物食物", fn], ["wear", "造型服裝", null]];
   }
   /** 目前分頁的物品：[{ key, ico(html), name, n, rar, tag, desc, acts }] */
   function entries(p) {
@@ -103,9 +158,12 @@
   }
   function render() {
     if (!el) return; var p = H.getP(), es = entries(p), sel = null;
-    d.getElementById("bg-tabs").innerHTML = TABS(p).map(function (t) { return '<button role="tab" data-bgt="' + t[0] + '" aria-selected="' + (tab === t[0]) + '"' + (tab === t[0] ? ' class="on"' : "") + ">" + t[1] + (t[2] ? "<i>" + t[2] + "</i>" : "") + "</button>"; }).join("");
+    d.getElementById("bg-tabs").innerHTML = TABS(p).map(function (t) { return '<button role="tab" data-bgt="' + t[0] + '" aria-selected="' + (tab === t[0]) + '"' + (tab === t[0] ? ' class="on"' : "") + ">" + t[1] + (t[2] ? "<i" + (t[3] ? ' class="hot"' : "") + ">" + t[2] + "</i>" : "") + "</button>"; }).join("");
     var left = xpLeft(p);
     d.getElementById("bg-sum").innerHTML = (left ? '<span class="bg-buff">🎫 經驗 ×' + XP_MULT + "・剩 " + left + " 分</span>" : "") + '<span>🪙 ' + (+p.coins || 0).toLocaleString() + "</span>";
+    var inv = el.querySelector(".bg-inv"); inv.classList.toggle("full", tab === "craft" || tab === "book");
+    if (tab === "craft") return renderCraft(p);
+    if (tab === "book") return renderBook(p);
     es.forEach(function (x) { if (x.key === pop) sel = x; }); if (!sel) pop = null;
     var nSlot = Math.max(SLOTS, Math.ceil(es.length / COLS) * COLS), h = '<div class="bg-slots">';
     for (var i = 0; i < nSlot; i++) {
@@ -132,11 +190,38 @@
     dt.innerHTML = '<div class="bg-dico">' + (sel.big || sel.ico) + "</div><h3>" + esc(sel.name) + '</h3><p class="bg-meta">' + esc(sel.tag || "") + (sel.n != null ? "・擁有 " + sel.n : "") + (it && it.sell ? "・賣出 " + it.sell + " 🪙／個" : "") + "</p>" +
       "<p>" + esc(sel.desc || "") + '</p><div class="bg-row">' + acts + "</div>";
   }
+  function ic(id, n, have) {   // 材料／成品小方格
+    var it = ITEMS[id]; return '<span class="bg-mini r' + it.rar + (have != null && have < n ? " short" : "") + '" title="' + esc(it.name) + '"><b>' + it.ico + "</b>" +
+      '<em>' + (have != null ? have + "/" + n : "×" + n) + "</em><small>" + esc(it.name) + "</small></span>";
+  }
+  function renderCraft(p) {
+    d.getElementById("bg-cap").innerHTML = "<span>合成</span><small>用戰利品合成更稀有的寶物；元素普通 ×5 → 元素稀有，五種元素稀有 → 傳說之冠</small>";
+    d.getElementById("bg-main").innerHTML = '<div class="bg-craft">' + RECIPES.map(function (r) {
+      var k = canCraft(p, r);
+      return '<div class="bg-rc' + (k ? " ok" : "") + '"><div class="bg-need">' + r.need.map(function (x) { return ic(x[0], x[1], count(p, x[0])); }).join("") + '</div><span class="bg-arrow" aria-hidden="true">➜</span>' +
+        ic(r.out[0], r.out[1]) + '<div class="bg-rcb"><button class="bg-btn' + (k ? " gold" : "") + '" data-bgc="' + r.id + '">合成</button>' + (k > 1 ? '<button class="bg-btn" data-bgc="' + r.id + '" data-all="1">全部（×' + k + "）</button>" : "") + "</div></div>"; }).join("") + "</div>";
+    d.getElementById("bg-detail").innerHTML = "";
+  }
+  function renderBook(p) {
+    var b = bag(p), all = 0, got = 0;
+    var h = BOOK.map(function (g) {
+      var n = g.ids.filter(function (id) { return b.seen[id]; }).length, done = n === g.ids.length; all += g.ids.length; got += n;
+      return '<div class="bg-page' + (done ? " done" : "") + '"><div class="bg-ph"><b>' + esc(g.name) + "</b><small>" + n + " / " + g.ids.length + "</small>" +
+        (b.book[g.id] ? '<span class="bg-claimed">✓ 已領取</span>' : done ? '<button class="bg-btn gold" data-bgb="' + g.id + '">領取獎勵</button>' : '<span class="bg-rw">集滿：' + g.coin + " 🪙" + (g.item ? "＋" + ITEMS[g.item].ico + (g.n > 1 ? "×" + g.n : "") : "") + "</span>") + "</div>" +
+        '<div class="bg-pg">' + g.ids.map(function (id) { var it = ITEMS[id], s = b.seen[id];
+          return '<div class="bg-bk r' + (s ? it.rar : 1) + (s ? "" : " unk") + '"><span>' + (s ? it.ico : "?") + "</span><b>" + (s ? esc(it.name) : "？？？") + "</b>" + (s ? "<small>" + esc(it.desc) + "</small>" : "<small>還沒拿到過</small>") + "</div>"; }).join("") + "</div></div>";
+    }).join("");
+    d.getElementById("bg-cap").innerHTML = "<span>圖鑑 " + got + " / " + all + "</span><small>拿到過的寶物會亮起來；每一頁集滿可以領一次獎勵</small>";
+    d.getElementById("bg-main").innerHTML = '<div class="bg-book">' + h + "</div>";
+    d.getElementById("bg-detail").innerHTML = "";
+  }
   function onClick(e) {
     var t = e.target.closest("button"), p = H.getP(), r;
     if (!t) return;
     if (t.id === "bg-close") return close();
     if (t.dataset.bgt) { tab = t.dataset.bgt; pop = null; render(); return; }
+    if (t.dataset.bgc) { r = craft(p, t.dataset.bgc, t.dataset.all ? 999 : 1); if (r.msg && H.toast) H.toast(r.msg); render(); return; }
+    if (t.dataset.bgb) { r = bookClaim(p, t.dataset.bgb); if (r.msg && H.toast) H.toast(r.msg); render(); return; }
     if (t.dataset.bgs) { pop = pop === t.dataset.bgs ? null : t.dataset.bgs; render(); return; }
     var a = t.dataset.bga;
     if (a === "pet") { close(); if (H.gotoPet) H.gotoPet(); return; }
@@ -154,5 +239,5 @@
 
   function init(o) { for (var k in o) H[k] = o[k]; }
   w.MFBag = { version: "1.0.0", init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label,
-    xpMult: xpMult, xpLeft: xpLeft, newCount: newCount, XP_MULT: XP_MULT, open: open, close: close, isOpen: function () { return !!el && !el.hidden; }, render: render };
+    xpMult: xpMult, xpLeft: xpLeft, newCount: newCount, RECIPES: RECIPES, BOOK: BOOK, craft: craft, canCraft: canCraft, bookClaim: bookClaim, bookClaimable: bookClaimable, XP_MULT: XP_MULT, open: open, close: close, isOpen: function () { return !!el && !el.hidden; }, render: render };
 })(window);

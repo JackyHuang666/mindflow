@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261224-163531"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261224-164359"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=13"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -1423,8 +1423,8 @@
 <script src="character/monsters/monsters.js?v=17"></script>
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=15">
 <script src="wardrobe/wardrobe.js?v=21"></script>
-<link rel="stylesheet" href="bag/bag.css?v=2">
-<script src="bag/bag.js?v=3"></script>
+<link rel="stylesheet" href="bag/bag.css?v=3">
+<script src="bag/bag.js?v=4"></script>
 <script src="drvguide.js?v=4"></script>
 <script>
 (function () {
@@ -2569,7 +2569,7 @@
     var out = grant(p, xp, coin, text, { from: from, el: mult && valid ? elFor(g, ratio * mult) : null, skills: mult && valid ? skillsOf(g) : null, game: true, kind: "result", gnum: g.num, card: true });
     out.stars = stars; out.notes = notes; out.ratio = ratio;
     if (window.MFBag && mult && valid) {   // 背包：過關依星數機率掉落一個道具（0★ 15%、1★ 30%、2★ 45%、3★ 60%）
-      out.drop = MFBag.drop(p, [0.15, 0.3, 0.45, 0.6][stars] || 0.15, "「" + g.name + "」掉落");
+      out.drop = MFBag.drop(p, [0.15, 0.3, 0.45, 0.6][stars] || 0.15, "「" + g.name + "」掉落", g.cat || "hall");   // 依遊戲元素掉該元素寶物
     }
     return out;
   }
@@ -2774,7 +2774,7 @@
       if (id === "c") grant(p, 0, RW.qCheckCoin, "今日任務「" + q.txt + "」獎勵", { from: btn, noPet: true });
       else grant(p, RW.qGameXP, 0, "今日任務「" + q.txt + "」獎勵", { from: btn, noPet: true });
     }
-    if (window.MFBag) { var tdrop = MFBag.drop(p, 1, "任務「" + q.txt + "」獎勵"); if (tdrop) setTimeout(function () { toast("🎒 任務獎勵：「" + MFBag.label(tdrop) + "」，已放進背包！"); }, 1800); }   // 背包：每個任務送一個道具
+    if (window.MFBag) { var tdrop = MFBag.drop(p, 1, "任務「" + q.txt + "」獎勵", "hall"); if (tdrop) setTimeout(function () { toast("🎒 任務獎勵：「" + MFBag.label(tdrop) + "」，已放進背包！"); }, 1800); }   // 背包：每個任務送一個道具
     if (DQ.every(function (x) { return st.got[x.id]; })) setTimeout(function () { toast("今天的任務全部完成了，明天再來挑戰！🌟"); }, 3400);
     renderTasks();
   }
@@ -3429,7 +3429,7 @@
     var p = curP();
     Object.keys(ACT_CAT).forEach(function (c) { if (c !== "course") setBadge("act-" + c, actPending(p, c).length, ACT_CAT[c]); });   // 課程學習改連外部課程網站，不顯示活動數字
     setBadge("act-growth", msNew(p), "成長紀錄");
-    if (window.MFBag) setBadge("act-bag", MFBag.newCount(p), "背包");
+    if (window.MFBag) setBadge("act-bag", MFBag.newCount(p) + MFBag.bookClaimable(p), "背包");   // 新拿到的數量＋圖鑑可領獎勵
     // 角色檔案紅點：今天還沒簽到、成長紀錄有新達成
     var pd = document.getElementById("h-player-dot"), need = (p.checkin && p.checkin.last !== todayStr()) || msNew(p) > 0;
     if (pd) pd.hidden = !need; var pb = document.getElementById("h-player-btn"); if (pb) pb.setAttribute("aria-label", "開啟角色檔案" + (need ? "（有待處理的事項）" : ""));
@@ -4275,7 +4275,7 @@
     window.__mfBag = {   // 遊戲頁（同網域 iframe）用：清單、使用、撿取
       list: function () { return MFBag.list(curP()); }, xpLeft: function () { return MFBag.xpLeft(curP()); },
       use: function (id, ctx) { return MFBag.use(curP(), id, ctx); }, sell: function (id, n) { return MFBag.sell(curP(), id, n); },
-      pickup: function (src) { var id = MFBag.drop(curP(), 1, src || "在 3D 學院撿到"); return id ? { id: id, label: MFBag.label(id), item: MFBag.ITEMS[id] } : null; }
+      pickup: function (src) { var id = MFBag.drop(curP(), 1, src || "在 3D 學院撿到", "world"); return id ? { id: id, label: MFBag.label(id), item: MFBag.ITEMS[id] } : null; }
     };
   }
   // ---------- 角色動作測試（嵌入 character/lab.html，與主畫面完全隔離） ----------
