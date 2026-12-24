@@ -776,7 +776,7 @@
         wp.style.cssText = "position:fixed;right:12px;top:58px;z-index:60;max-height:calc(100vh - 80px);overflow:auto;background:rgba(14,22,40,.92);border:1px solid rgba(160,200,255,.35);border-radius:12px;padding:8px;color:#e8f1ff;font:14px/1.3 system-ui,sans-serif;min-width:220px;box-shadow:0 6px 24px rgba(0,0,0,.4)";
         var hd = document.createElement("div"); hd.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 8px"; hd.innerHTML = "<b>🧭 地圖傳送（GM）</b>";
         var x = document.createElement("button"); x.textContent = "✕"; x.style.cssText = "background:none;border:0;color:#cfe0ff;font-size:16px;cursor:pointer"; x.onclick = function () { wp.hidden = true; }; hd.appendChild(x); wp.appendChild(hd);
-        (c.warps || []).forEach(function (q) {
+        (c.gmWarps || []).forEach(function (q) {
           var b = document.createElement("button"); b.style.cssText = "display:flex;gap:8px;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:inherit;padding:7px 9px;margin:3px 0;cursor:pointer;font:inherit";
           b.innerHTML = "<span style='opacity:.6;min-width:52px'>" + q.id.replace("map_", "#") + "</span><span>" + q.name + "</span>";
           b.onclick = function () { var ok = W.warp && W.warp(q.x, q.z, q.yaw, q.y); toast(ok ? "已傳送到 " + q.name : "這裡沒有地面，傳送失敗：" + q.name); };
@@ -785,7 +785,7 @@
         document.body.appendChild(wp);
       };
       if (wl) { var wb = document.createElement("button"); wb.className = "wbtn"; wb.setAttribute("data-mfc-pass", ""); wb.setAttribute("data-close", ""); wb.textContent = "🧭 地圖傳送（GM）"; wb.onclick = openWarp; wl.appendChild(wb); }
-      w.__gmWarp = { open: openWarp, list: function () { return c.warps || []; } };
+      w.__gmWarp = { open: openWarp, list: function () { return c.gmWarps || []; } };
     }
 
 

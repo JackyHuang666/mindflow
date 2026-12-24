@@ -1,0 +1,115 @@
+/*!
+ * MFWorld Tree Isle — 世界樹＋浮島（使用者提供的「世界樹與浮島.glb」，2026-12-24 替換舊世界樹與舊浮島）
+ *   c.worldTreeIsle({ x, z, y, rot, from:[x, z] })（公尺；y＝模型 0 的世界高度；from＝橋從哪裡接過來）。模型是實際公尺比例，不縮放。
+ *   模型：models/world_tree_isle.glb＝樹＋浮島一體的網格「世界樹」、一樓～七樓圓形樓板（半徑 15）、觀景台平台（半徑 22.5）、柵欄、光條。
+ *     1F 在島面以下（地下大廳）；島面和 1F 之間用傳送門進出；電梯（模型 x 13.25）從 1F 直達觀景台。
+ *   碰撞：載入時把樹的三角形畫進直向剖面（每格記錄所有上下表面），由此算出島面高度、陡坡、各樓層樹幹擋住的地方，不需要另外的碰撞檔。
+ *   回傳 { W(mx, mz)（模型 → 世界）, ground(mx, mz)（世界高度）, land:{ x, z, y }（橋的落點）, lift, stats }
+ */
+(function (w) {
+  "use strict";
+  var NS = w.MFWorld; if (!NS || !NS.Ctx) return; var P = NS.Ctx.prototype;
+  var FL = [["1F 地下大廳", 0.889], ["2F", 10.988], ["3F", 21.239], ["4F", 31.307], ["5F", 41.364], ["6F", 51.485], ["7F", 61.694]], DECK = 71.572, RF = 15, RD = 22.5;
+  var SH = { x: 13.25, z: 0, r: 1.5 };                 // 電梯（取代模型裡的實心電梯方塊）
+  var POND = { x: -50, z: 30, r: 24 };                 // 島上的水潭（貼圖畫的水面，不能走）
+  var LAND = { a: 76 * Math.PI / 180, r: 99 };          // 橋的落點（模型角度、距離）
+  // 傳送門（模型 [x, z]）：島面樹幹正前方 ↔ 1F 地下大廳
+  var GATE = { out: [10.6, 57], outTo: [10.9, 61], in: [0, 11.5], inTo: [0, 7] };
+
+  P.worldTreeIsle = function (o) {
+    var THREE = this.THREE, self = this, ph = this.phys, g = this.art && this.art.worldIsle; if (!g) return null;
+    var rot = o.rot || 0, oy = o.y, c = Math.cos(rot), s = Math.sin(rot), W = function (mx, mz) { return [o.x + mx * c + mz * s, o.z - mx * s + mz * c]; };
+    var tree = null, slabs = []; g.updateMatrixWorld(true);
+    g.traverse(function (m) { if (!m.isMesh) return; if (m.name === "世界樹") tree = m; else slabs.push(m); });
+    if (!tree) return null;
+    // ── 1. 直向剖面：每格（1 公尺）記錄樹與浮島網格的所有表面 [高度, 朝上 1／朝下 -1] ──
+    var C = 1, N = 262, H = N * C / 2, cols = new Array(N * N), p = tree.geometry.attributes.position, ix = tree.geometry.index, nt = (ix ? ix.count : p.count) / 3, V = new Float32Array(p.count * 3), v3 = new THREE.Vector3(), i, j, q, t;
+    for (i = 0; i < p.count; i++) { v3.fromBufferAttribute(p, i).applyMatrix4(tree.matrixWorld); V[i * 3] = v3.x; V[i * 3 + 1] = v3.y; V[i * 3 + 2] = v3.z; }
+    // half：格子邊長；樓層要細一點，所以寫成函式（範圍 h、格長 cc）
+    var raster = function (cc, n, h) {
+      var out = new Array(n * n);
+      for (t = 0; t < nt; t++) {
+        var A = (ix ? ix.getX(t * 3) : t * 3) * 3, B = (ix ? ix.getX(t * 3 + 1) : t * 3 + 1) * 3, D = (ix ? ix.getX(t * 3 + 2) : t * 3 + 2) * 3;
+        var ax = V[A], az = V[A + 2], bx = V[B], bz = V[B + 2], dx = V[D], dz = V[D + 2], det = (bz - dz) * (ax - dx) + (dx - bx) * (az - dz); if (Math.abs(det) < 1e-9) continue;
+        var up = det > 0 ? -1 : 1;                       // 投影面積的正負＝三角形朝下或朝上（下面會用中心柱自動校正）
+        var i0 = Math.max(0, Math.ceil((Math.min(ax, bx, dx) + h) / cc - 0.5)), i1 = Math.min(n - 1, Math.floor((Math.max(ax, bx, dx) + h) / cc - 0.5)), j0 = Math.max(0, Math.ceil((Math.min(az, bz, dz) + h) / cc - 0.5)), j1 = Math.min(n - 1, Math.floor((Math.max(az, bz, dz) + h) / cc - 0.5));
+        for (var jj = j0; jj <= j1; jj++) for (var ii = i0; ii <= i1; ii++) {
+          var X = -h + (ii + 0.5) * cc, Z = -h + (jj + 0.5) * cc, l1 = ((bz - dz) * (X - dx) + (dx - bx) * (Z - dz)) / det, l2 = ((dz - az) * (X - dx) + (ax - dx) * (Z - dz)) / det, l3 = 1 - l1 - l2; if (l1 < 0 || l2 < 0 || l3 < 0) continue;
+          var k = jj * n + ii; (out[k] || (out[k] = [])).push([l1 * V[A + 1] + l2 * V[B + 1] + l3 * V[D + 1], up]);
+        }
+      }
+      for (var z2 = 0; z2 < out.length; z2++) if (out[z2]) out[z2].sort(function (a, b) { return a[0] - b[0]; });
+      return out;
+    };
+    cols = raster(C, N, H);
+    var mid = cols[(N >> 1) * N + (N >> 1)], sg = mid && mid[0][1] === -1 ? 1 : -1;   // 最底下那一面一定朝下
+    var solid = function (col, y) { if (!col) return false; for (var a = 0; a < col.length; a++) if (col[a][0] > y) return col[a][1] * sg === 1; return false; };   // 往上第一個面朝上＝在實心裡
+    // ── 2. 島面：最高的「朝上、上方有 2.2 公尺淨空、低於 30」的面；樹幹範圍內（r < 15）交給各樓層 ──
+    var G = new Float32Array(N * N).fill(NaN), rr = new Float32Array(N * N);
+    for (q = 0; q < N * N; q++) { var mx = -H + (q % N + 0.5) * C, mz = -H + (Math.floor(q / N) + 0.5) * C, col = cols[q]; rr[q] = Math.hypot(mx, mz); if (!col) continue;
+      for (i = col.length - 1; i >= 0; i--) if (col[i][1] * sg === 1 && col[i][0] < 30 && col[i][0] > -30 && (i === col.length - 1 || col[i + 1][0] - col[i][0] > 2.2)) { G[q] = col[i][0]; break; } }
+    var F2 = FL[1][1];
+    for (q = 0; q < N * N; q++) if (rr[q] < 14.6) G[q] = NaN;
+    // 島緣的橋頭：橋面下方的地形不擋人。回傳 (x, z) 在通道裡時的橋面高度，不在＝null
+    var LN = [], line = function (a, b, hw) { LN.push([a, b, hw]); }, lane = function (x, z) { for (var k = 0; k < LN.length; k++) { var a = LN[k][0], b = LN[k][1], ex = b[0] - a[0], ez = b[1] - a[1], u = ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez); if (u < 0 || u > 1) continue; if (Math.hypot(x - a[0] - ex * u, z - a[1] - ez * u) < LN[k][2]) return a[2] + (b[2] - a[2]) * u; } return null; };
+    var bad = new Uint8Array(N * N), NB = [1, -1, N, -N];
+    for (q = 0; q < N * N; q++) { if (G[q] !== G[q]) continue; var m1 = 0, edge = false;
+      for (i = 0; i < 4; i++) { var g2 = G[q + NB[i]]; if (g2 !== g2) edge = true; else m1 = Math.max(m1, Math.abs(g2 - G[q])); }
+      if (edge || m1 > C * 0.85) bad[q] = 1; var px = -H + (q % N + 0.5) * C, pz = -H + (Math.floor(q / N) + 0.5) * C; if (Math.hypot(px - POND.x, pz - POND.z) < POND.r) bad[q] = 1; }
+    // 從橋的落點往外走：走不到的地方（石頭頂、樹根頂）一律擋住
+    var cellOf = function (x, z) { return Math.floor((z + H) / C) * N + Math.floor((x + H) / C); }, L0 = [Math.cos(LAND.a) * LAND.r, Math.sin(LAND.a) * LAND.r], seen = new Uint8Array(N * N), st = [cellOf(L0[0], L0[1])]; seen[st[0]] = 1;
+    while (st.length) { q = st.pop(); for (i = 0; i < 4; i++) { var nq = q + NB[i]; if (nq < 0 || nq >= N * N || seen[nq] || bad[nq] || G[nq] !== G[nq] || Math.abs(G[nq] - G[q]) > C * 0.9) continue; seen[nq] = 1; st.push(nq); } }
+    var ly = G[cellOf(L0[0], L0[1])];
+    if (o.from) { var fx = o.from[0] - o.x, fz = o.from[1] - o.z, fm = [fx * c - fz * s, fx * s + fz * c], fl = Math.hypot(L0[0] - fm[0], L0[1] - fm[1]); line([fm[0], fm[1], ly], [L0[0] + (L0[0] - fm[0]) / fl * 2, L0[1] + (L0[1] - fm[1]) / fl * 2, ly], 4.2); }
+    var bits = new Uint8Array(Math.ceil(N * N / 8)), hts = new Float32Array(N * N).fill(NaN), set = function (B2, k) { B2[k >> 3] |= 1 << (k & 7); }, walk = 0;
+    for (q = 0; q < N * N; q++) { if (G[q] === G[q]) hts[q] = G[q] + oy; if (rr[q] >= 14.6 && !seen[q]) { var dk = lane(-H + (q % N + 0.5) * C, -H + (Math.floor(q / N) + 0.5) * C); if (dk == null || G[q] > dk + 0.5) set(bits, q); } if (seen[q] && rr[q] >= 15) walk++; }
+    ph.addGridObstacle({ x: o.x, z: o.z, rot: rot, n: N, cell: C, half: H, bits: bits, hts: hts, floor: oy + F2, base: oy - 30, top: oy + 19, tag: "treeIsle" });
+    // ── 3. 各樓層：樓板範圍內，樹幹實心的地方與樓板邊緣擋住；電梯洞口沒有地面 ──
+    var fine = raster(0.5, 96, 24), area = [], floorGrid = function (y, R, tag) {
+      var n = 96, cc = 0.5, h = 24, b = new Uint8Array(n * n / 8), ht = new Float32Array(n * n).fill(NaN), free = new Uint8Array(n * n), a = 0;
+      for (var k = 0; k < n * n; k++) { var X = -h + (k % n + 0.5) * cc, Z = -h + (Math.floor(k / n) + 0.5) * cc, r = Math.hypot(X, Z), dS = Math.hypot(X - SH.x, Z - SH.z);
+        if (r > R + 0.6) continue;
+        var bl = solid(fine[k], y + 0.5) || solid(fine[k], y + 1.0) || solid(fine[k], y + 1.7) || (r > R - 0.6 && dS > SH.r + 0.4);
+        if (r <= R && dS > SH.r - 0.35) ht[k] = y + oy;
+        if (bl) set(b, k); else free[k] = 1; }
+      // 從電梯口走得到的範圍（統計用；觀景台被樹幹隔開的地方不算）
+      var s0 = Math.floor((SH.z + h) / cc) * n + Math.floor((SH.x + h) / cc), sn = new Uint8Array(n * n), sk = [s0]; sn[s0] = 1;
+      while (sk.length) { var e = sk.pop(); a++; [1, -1, n, -n].forEach(function (d) { var f = e + d; if (!sn[f] && free[f]) { sn[f] = 1; sk.push(f); } }); }
+      area.push(Math.round(a * cc * cc));
+      ph.addGridObstacle({ x: o.x, z: o.z, rot: rot, n: n, cell: cc, half: h, bits: b, hts: ht, floor: oy + y, base: oy + y, top: oy + y + 2.4, tag: tag });
+    };
+    FL.forEach(function (f, k) { floorGrid(f[1], RF, "treeFloor" + (k + 1)); });
+    floorGrid(DECK, RD, "treeDeck");
+    // ── 4. 外觀：樓板與樹在電梯井的位置開圓洞；手機貼圖縮小 ──
+    var sp = W(SH.x, SH.z), cut = function (m) {
+      if (m._shaft) return; m._shaft = true;
+      m.onBeforeCompile = function (sh) {
+        sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vShW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvShW = (modelMatrix * vec4(position, 1.0)).xyz;");
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vShW;").replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vShW.y > " + (oy + 1.2).toFixed(2) + " && vShW.y < " + (oy + DECK + 0.3).toFixed(2) + " && distance(vShW.xz, vec2(" + sp[0].toFixed(3) + ", " + sp[1].toFixed(3) + ")) < " + (SH.r + 0.1).toFixed(2) + ") discard;");
+      };
+      m.customProgramCacheKey = function () { return "treeshaft"; };
+    };
+    var small = function (tx, max) { var im = tx && tx.image; if (!im || !im.width || im.width <= max) return; var cv = document.createElement("canvas"); cv.width = cv.height = max; cv.getContext("2d").drawImage(im, 0, 0, max, max); tx.image = cv; tx.needsUpdate = true; };
+    var lite = this.phone || this.low;
+    [tree].concat(slabs).forEach(function (m) {
+      var mt = m.material; cut(mt); m.castShadow = true; m.receiveShadow = true; mt.envMapIntensity = 0.5;
+      ["map", "normalMap", "roughnessMap", "metalnessMap"].forEach(function (k) { if (!mt[k]) return; mt[k].anisotropy = self.aniso || 4; if (lite) small(mt[k], m === tree && k === "map" ? 1024 : 512); });
+    });
+    tree.material.metalness = 0; tree.material.metalnessMap = null;
+    // 樹幹裡沒有陽光、島底背光：用底色貼圖給一點自發光當補光（不新增點光源），夜晚調暗；樓板同樣處理
+    var fill = [tree].concat(slabs).filter(function (m) { return m.material.map; }).map(function (m) { m.material.emissive = new THREE.Color(0xffffff); m.material.emissiveMap = m.material.map; return [m.material, m === tree ? 0.3 : 0.16]; });
+    var fillTod = function (T) { var night = T && (T.night || 0); fill.forEach(function (f) { f[0].emissiveIntensity = f[1] * (1 - 0.55 * night); }); }; fillTod(null); (this.todHooks || (this.todHooks = [])).push(fillTod);
+    g.position.set(o.x, oy, o.z); g.rotation.y = rot; g.name = "WorldTreeIsle"; this.live.add(g);
+    ph.solids.push({ x: o.x, z: o.z, rx: 98, rz: 98, top: oy - 13, bottom: oy - 120 });   // 鏡頭碰撞：只到島面最低處
+    // ── 5. 電梯：螺旋光梯，每層都停 ──
+    var lift = this.spiralLift({ x: sp[0], z: sp[1], y0: oy + FL[0][1], y1: oy + DECK, r: SH.r, stops: FL.slice(1).map(function (f) { return oy + f[1]; }), names: FL.map(function (f) { return f[0]; }).concat(["頂層 觀景台"]) });
+    var lp = W(L0[0], L0[1]), dW = W(GATE.outTo[0], GATE.outTo[1]);
+    (this.indoors || (this.indoors = [])).push({ x: o.x, z: o.z, r: 14.8, y0: oy - 1, y1: oy + 70.5 });   // 鏡頭在樹裡：外面的地名牌隱藏
+    // ── 6. 傳送門：島面 ↔ 1F ──
+    var gA = W(GATE.out[0], GATE.out[1]), gB = W(GATE.in[0], GATE.in[1]), tA = W(GATE.outTo[0], GATE.outTo[1]), tB = W(GATE.inTo[0], GATE.inTo[1]), gy = function (q3) { return G[cellOf(q3[0], q3[1])] + oy; }, y1 = oy + FL[0][1];
+    this.warpGate({ x: gA[0], z: gA[1], y: gy(GATE.out), to: [tB[0], y1, tB[1]], yaw: rot + Math.PI, face: rot, msg: "傳送門：進入世界樹 1F" });
+    this.warpGate({ x: gB[0], z: gB[1], y: y1, to: [tA[0], gy(GATE.outTo), tA[1]], yaw: rot, face: rot + Math.PI, msg: "傳送門：回到世界樹浮島" });
+    var gl = W(GATE.out[0], GATE.out[1]); if (this.label) this.label(gl[0] / this.S, (gy(GATE.out) + 4.2) / this.S, gl[1] / this.S, "世界樹 1F", "傳送門", "#9ff3ff");
+    return { W: W, ground: function (a, b) { var v = G[cellOf(a, b)]; return v === v ? v + oy : null; }, land: { x: lp[0], z: lp[1], y: ly + oy }, door: dW, lift: lift, stats: { walk: walk, floors: area } };
+  };
+})(window);

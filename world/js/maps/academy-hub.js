@@ -190,15 +190,26 @@
       c.label(35.4, 2.4 + 15, -20, "導師村・知識殿堂", "心智突破", "#ffd58a");
       c.portal({ id: "mentor", name: "導師村", sub: "心智突破・火學院", x: mentor.door[0], z: mentor.door[1], r: 3.4 });
 
-      // 世界樹（使用者提供的模型 ×2.5，底盤半徑約 62.5 m、樹高約 150 m）：島面 Y 60（2026-12-19 由 20 改為 60）；島緣多道瀑布
-      var wt = c.island({ x: 32, z: -45, r: 13, h: 12, pave: 13, rim: 0.6, depth: 6, seed: 23, lamps: 8, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(13 * S) : undefined,
-        falls: [{ a: -PI / 2, w: 5, len: 26 }, { a: -PI * 0.15, w: 3, len: 22 }, { a: -PI * 0.85, w: 3, len: 22 }, { a: PI * 0.05, w: 3.5, len: 24 }, { a: PI * 1.05, w: 4, len: 26 }, { a: -PI * 0.35, w: 2.6, len: 18 }] });
-      // 導師村（Y 12）到世界樹島（Y 60）落差 48 m：短橋 → 光梯（升降平台）→ 頂端短橋（原本的斜橋約 40°，走不上去）
-      c.bridge({ pts: [[26.5, -26.2, 2.4], [24.6, -27.9, 2.4], [22.62, -29.65, 2.4]], w: 1.8, lampEvery: 5, real: REAL });
-      c.lift({ x: 22.62 * S, z: -29.65 * S, y0: 2.4 * S, y1: 12 * S, r: 4 });   // 離島心 90 m（避開島緣岩壁）
-      c.bridge({ pts: [[22.98, -30.23, 12], [24.3, -32.4, 12], [25.54, -34.42, 12]], w: 1.4, lampEvery: 5, real: REAL }).noCap0 = true;   // 從光梯平台邊緣開始（平台不在上面時，洞口沒有地面）
-      var tree = c.worldTree({ x: 32, y: 12, z: -45, rot: Math.atan2(-4.4, 7.2), scale: 1 });
-      c.label(32, 12 + 32, -45, "世界樹", "晁海十階成長路徑", "#ffe39a");
+      // 世界樹＋浮島（使用者提供的「世界樹與浮島.glb」，2026-12-24 取代舊的樹與浮島）：實際公尺比例，島寬約 235 m、模型 0＝Y 60；
+      // 島比舊的大（舊 136 m），中心由 (160, -225) 往東北移到 (202, -300)，避開導師村與養生村新土地。載入失敗或 ?wt=old 時用舊版
+      var wt = null, tree = null, TX = 32, TZ = -45, TLY = 44, TISLE = c.worldTreeIsle && c.art.worldIsle ? c.worldTreeIsle({ x: 202, z: -300, y: 60, rot: -44.4 * PI / 180, from: [22.62 * S, -29.65 * S] }) : null;
+      c.bridge({ pts: [[26.5, -26.2, 2.4], [24.6, -27.9, 2.4], [22.62, -29.65, 2.4]], w: 1.8, lampEvery: 5, real: REAL });   // 導師村 → 光梯
+      c.treeIsle = TISLE;
+      if (TISLE) {
+        TX = 202 / S; TZ = -300 / S; TLY = (60 + 150) / S;
+        var LX = 22.62 * S, LZ = -29.65 * S, TL = TISLE.land, tdx = TL.x - LX, tdz = TL.z - LZ, tdl = Math.hypot(tdx, tdz), tP = function (d) { return [(LX + tdx / tdl * d) / S, (LZ + tdz / tdl * d) / S, TL.y / S + 0.02]; };
+        c.lift({ x: LX, z: LZ, y0: 2.4 * S, y1: TL.y + 0.1, r: 4 });
+        c.bridge({ pts: [tP(3.4), tP(tdl * 0.5), tP(tdl)], w: 1.4, lampEvery: 5, real: REAL }).noCap0 = true;   // 光梯 → 世界樹浮島
+      } else {
+        // 世界樹（使用者提供的模型 ×2.5，底盤半徑約 62.5 m、樹高約 150 m）：島面 Y 60（2026-12-19 由 20 改為 60）；島緣多道瀑布
+        wt = c.island({ x: 32, z: -45, r: 13, h: 12, pave: 13, rim: 0.6, depth: 6, seed: 23, lamps: 8, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(13 * S) : undefined,
+          falls: [{ a: -PI / 2, w: 5, len: 26 }, { a: -PI * 0.15, w: 3, len: 22 }, { a: -PI * 0.85, w: 3, len: 22 }, { a: PI * 0.05, w: 3.5, len: 24 }, { a: PI * 1.05, w: 4, len: 26 }, { a: -PI * 0.35, w: 2.6, len: 18 }] });
+        // 導師村（Y 12）到世界樹島（Y 60）落差 48 m：短橋 → 光梯（升降平台）→ 頂端短橋（原本的斜橋約 40°，走不上去）
+        c.lift({ x: 22.62 * S, z: -29.65 * S, y0: 2.4 * S, y1: 12 * S, r: 4 });   // 離島心 90 m（避開島緣岩壁）
+        c.bridge({ pts: [[22.98, -30.23, 12], [24.3, -32.4, 12], [25.54, -34.42, 12]], w: 1.4, lampEvery: 5, real: REAL }).noCap0 = true;   // 從光梯平台邊緣開始（平台不在上面時，洞口沒有地面）
+        tree = c.worldTree({ x: 32, y: 12, z: -45, rot: Math.atan2(-4.4, 7.2), scale: 1 });
+      }
+      c.label(TX, TLY, TZ, "世界樹", "晁海十階成長路徑", "#ffe39a");
 
       /* ---------- 東南：圓滿村（光學院，櫻花金殿） ---------- */
       // 白金色圓頂神殿（正面火焰拱窗、兩側小圓頂）＋青色水晶花台、水晶方尖碑、花瓣倒影池、地面光紋、白色圓頂涼亭；島緣多道瀑布
@@ -228,12 +239,14 @@
         ["map_18", "共創村・紫穹宮", 20.5, 3.8, chess.door[0] / S, chess.door[1] / S, 0.4],
         ["map_21", "導師橋", 19.6, -21.5, 35, -20, 2.4],
         ["map_22", "導師村・知識殿堂", 24, -21, mentor.door[0] / S, mentor.door[1] / S, 2.4],
-        ["map_25", "世界樹橋", 24.6, -27.9, 32, -45, 2.4],
-        ["map_26", "世界樹・圓形高台", 25.54, -34.42, 32, -45, 12],
+        ["map_25", "世界樹橋", 24.6, -27.9, TX, TZ, 2.4],
+        TISLE ? ["map_26", "世界樹・浮島", (TISLE.land.x * 0.8 + 22.62 * S * 0.2) / S, (TISLE.land.z * 0.8 - 29.65 * S * 0.2) / S, TX, TZ, TISLE.land.y / S] : ["map_26", "世界樹・圓形高台", 25.54, -34.42, 32, -45, 12],
+        TISLE ? ["treeGate", "世界樹・1F 傳送門前", TISLE.door[0] / S, TISLE.door[1] / S, TX, TZ, 60 / S] : null,
         ["map_29", "圓滿橋", 7, 24, 23.5, 26, 0],
         ["map_30", "圓滿村・白金神殿", 14.6, 25.6, lifeV.door[0] / S, lifeV.door[1] / S, 0]
       ];
-      c.warps = WARP.filter(Boolean).map(function (q) { return { id: q[0], name: q[1], x: q[2] * S, z: q[3] * S, yaw: Math.atan2((q[4] - q[2]) * S, (q[5] - q[3]) * S), y: q[6] * S }; });
+      // 不能叫 c.warps：那是傳送門（warpGate）的清單，會被蓋掉（B-29）
+      c.gmWarps = WARP.filter(Boolean).map(function (q) { return { id: q[0], name: q[1], x: q[2] * S, z: q[3] * S, yaw: Math.atan2((q[4] - q[2]) * S, (q[5] - q[3]) * S), y: q[6] * S }; });
 
       if (PCGV && c.riverValley) {   // 等所有村莊都建好（要量兩側地面高度）   // 東、西兩條河谷：夾在中央本島和兩側村莊之間；河面一律低於兩側平地（auto），一層層往下
         c.riverValley({ pts: [[-96, -150], [-96, -125], [-101, -98], [-107, -72], [-111, -55], [-114, -41]], hw: 10, ww: 5, auto: { start: 16, margin: 3 }, end: { land: -1.2 * S - 0.45 }, seed: 31 });   // 西：落進智慧村東北角的水潭
@@ -245,10 +258,11 @@
         [lf, -35.5, -26, 11.5, 3.2, ["round", "pink", "bush", "flowers"], [[-25.6, -25, -29.8, -28.6], [-29.8, -28.6, life.door[0] / S, life.door[1] / S], [-25.6, -25, -29.8, -23.8], [-29.8, -23.8, life.door[0] / S, life.door[1] / S]], "pink"],
         [co, 29.5, 4, 10.5, 0.4, ["round", "cypress", "bush", "flowers"], [[20.5, 3.8, chess.door[0] / S, chess.door[1] / S], [chess.door[0] / S - 0.4, 4, chess.door[0] / S - 3.2, 4, 4.2]], "flower"],
         [mt, 35, -20, 12.5, 2.4, ["round", "gold", "bush"], [[24, -21, mentor.door[0] / S, mentor.door[1] / S], [24, -21, 26.4, -28], [mentor.door[0] / S - 0.5, -20, mentor.door[0] / S - 3.2, -20, 4.6]], "pink"],
-        [wt, 32, -45, 13, 12, ["bush", "flowers"], [[25.54, -34.42, tree.door[0] / S, tree.door[1] / S]], "flower"],
+        wt ? [wt, 32, -45, 13, 12, ["bush", "flowers"], [[25.54, -34.42, tree.door[0] / S, tree.door[1] / S]], "flower"] : null,
         [yv, 23.5, 26, 10.5, 0, ["pink", "pink", "pink", "flowers", "bush"], [[14.6, 25.6, lifeV.door[0] / S, lifeV.door[1] / S], [lifeV.door[0] / S - 0.4, 26.4, lifeV.door[0] / S - 4.6, 26.4, 4.4]], "pink"]
       ];
       vil.forEach(function (v, i) {
+        if (!v) return;   // 新世界樹浮島不用舊的鋪面與護欄（編號保留，其他村莊的樹木位置不變）
         if (REAL && v[0] !== wm) {   // 其他村莊周圍環境（寫實版）：照智慧村的做法；樹種配合村莊主題，世界樹島只換鋪面與護欄
           var RV = { lf: [["cherry", "zelkova"], 6, 6.5], co: [["zelkova", "cypress"], 6, 6], mt: [["zelkova", "cherry"], 6, 6], wt: [[], 0, 13], yv: [["cherry", "cherry", "zelkova"], 6, 5.5] }[["lf", "co", "mt", "wt", "yv"][[lf, co, mt, wt, yv].indexOf(v[0])]];
           c.realVillage({ x: v[1] * S, z: v[2] * S, r: v[3] * S, R: (v[3] + 1.6) * S, h: v[4] * S, pave: RV[2] * S, reg: v[0], kinds: RV[0], trees: RV[1], seed: 120 + i * 11, flowers: RV[1] > 0,

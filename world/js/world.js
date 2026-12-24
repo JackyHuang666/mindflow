@@ -61,8 +61,11 @@
   [["travertine", "tex/cc0/travertine001_diff_1k.jpg?v=1"], ["travertineN", "tex/cc0/travertine001_nor_1k.jpg?v=1"]].forEach(function (q) { artJobs.push(new Promise(function (ok) { var im = new Image(); im.onload = function () { art[q[0]] = im; ok(); }; im.onerror = function () { ok(); }; im.src = q[1]; })); });   // 戶外鋪路磁磚（使用者提供的 ambientCG Travertine001）
   if (THREE.GLTFLoader) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/backhill_terrace.glb?v=1", function (g) { art.backHill = g.scene; ok(); }, undefined, function () { ok(); }); }));   // map_15 養生村後山的島頂（使用者提供，models/backhill_terrace.glb）
   // （2026-12-21 使用者要求刪除天空中帶樹的浮島：不再載入 models/far_island.glb）
-  // 世界樹模型（使用者提供，models/world_tree.glb）＋碰撞格（models/world_tree_grid.js）：任一個載入失敗就用原本程式產生的世界樹
-  if (THREE.GLTFLoader && window.MFWorldTreeData) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/world_tree.glb?v=1", function (g) { art.worldTree = g.scene; ok(); }, undefined, function () { ok(); }); }));
+  // 世界樹＋浮島（使用者提供，models/world_tree_isle.glb；2026-12-24 起取代舊世界樹與舊浮島；?wt=old 可看舊版比對）
+  var oldTree = /[?&]wt=old(&|$)/.test(location.search);
+  if (THREE.GLTFLoader && !oldTree) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/world_tree_isle.glb?v=1", function (g) { art.worldIsle = g.scene; ok(); }, undefined, function () { ok(); }); }));
+  // 舊世界樹模型（models/world_tree.glb，只有 ?wt=old 才載入）＋碰撞格（models/world_tree_grid.js）：任一個載入失敗就用原本程式產生的世界樹
+  if (THREE.GLTFLoader && oldTree && window.MFWorldTreeData) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/world_tree.glb?v=1", function (g) { art.worldTree = g.scene; ok(); }, undefined, function () { ok(); }); }));
   if (!/[?&]pcg=0/.test(location.search) && window.fetch) artJobs.push(fetch("scenes/pcg/forest_valley_lite.json?v=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) art.pcgValley = d; }).catch(function () {}));   // 養生村：Vision PCG 森林河谷資料（地形、樹木岩石位置；?pcg=0 可關掉比對）
   Promise.all(artJobs).then(start);
   function start() {

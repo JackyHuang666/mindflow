@@ -591,7 +591,7 @@
 
   /** 每幀檢查光門：站進光圈就把 pos 移到出口，回傳該光門（world.js 再處理朝向、提示）；傳送後 1.2 秒內不再觸發 */
   P.updateWarps = function (dt, pos) {
-    if ((this.warpT = (this.warpT || 0) - dt) > 0) return null;
+    if ((this.warpT = Math.max(0, (this.warpT || 0) - Math.max(0, dt))) > 0) return null;   // 載入後第一幀 dt 可能是負的，不能讓冷卻變長
     for (var i = 0; i < this.warps.length; i++) {
       var q = this.warps[i];
       if (Math.hypot(pos.x - q.x, pos.z - q.z) < q.r && Math.abs(pos.y - q.y) < 1.2) {
