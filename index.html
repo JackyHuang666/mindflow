@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261224-163513"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261224-163531"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=13"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -184,6 +184,48 @@
   #h-actions button:nth-of-type(6) .ico{animation-delay:-3.5s} #h-actions button:nth-of-type(7) .ico{animation-delay:-4.2s}
   #h-actions .act-badge{position:absolute;right:4px;top:-4px;min-width:30px;height:30px;padding:0 7px;box-sizing:border-box;border-radius:15px;background:linear-gradient(180deg,#ff7a6a,#e0382a);color:#fff;font:700 18px/30px var(--fun);text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff3c2,0 0 12px rgba(255,90,60,.8);animation:dqDot 1.6s ease-in-out infinite;pointer-events:none}
   #h-actions .act-badge[hidden]{display:none}
+  #h-actions button[hidden]{display:none}
+  /* 獎勵結算卡（2026-12-25） */
+  #rw-card{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,8,24,.62);animation:rcIn .25s ease-out}
+  #rw-card .rc-box{width:min(360px,100%);max-height:100%;overflow-y:auto;box-sizing:border-box;padding:18px 18px 16px;border-radius:22px;text-align:center;color:#fff;font-family:var(--body);
+    background:radial-gradient(ellipse 90% 60% at 50% 0%,#3d5fa8 0%,transparent 70%),#1a2a5c;border:2px solid #ffd36b;box-shadow:0 0 0 4px rgba(104,66,12,.7),0 16px 40px rgba(0,0,0,.55);animation:rcPop .45s cubic-bezier(.3,1.6,.5,1)}
+  #rw-card .rc-hd{font:400 15px var(--round);color:#ffe7a6;letter-spacing:.08em}
+  #rw-card .rc-t{margin:4px 0 2px;font:400 22px/1.3 var(--round)}#rw-card .rc-t small{display:block;font-size:13px;color:#c6d4f5}
+  #rw-card .rc-stars{font-size:44px;line-height:1.1;letter-spacing:4px;margin:4px 0 0}
+  #rw-card .rc-stars i{font-style:normal;color:rgba(255,255,255,.18);display:inline-block}
+  #rw-card .rc-stars i.on{color:#ffd36b;text-shadow:0 0 12px rgba(255,210,100,.9);animation:rcStar .5s cubic-bezier(.3,1.8,.5,1) both}
+  #rw-card .rc-pct{font-size:13px;color:#c6d4f5}
+  #rw-card .rc-tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 2px}
+  #rw-card .rc-tags span{font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.1);color:#dbe7ff}#rw-card .rc-tags span.good{background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2300}
+  #rw-card .rc-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  #rw-card .rc-list li{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:15px}
+  #rw-card .rc-list b{font:600 20px var(--fun);color:#ffe7a6}
+  #rw-card .rc-extra{margin-top:8px;font-size:12px;line-height:1.7;color:#c6d4f5}
+  #rw-card .rc-drop{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 14px;border-radius:14px;text-align:left;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.25);animation:rcPop .5s .5s cubic-bezier(.3,1.6,.5,1) both}
+  #rw-card .rc-drop span{font-size:38px;line-height:1}#rw-card .rc-drop b{display:block;font:400 15px var(--round)}#rw-card .rc-drop small{font-size:12px;color:#c6d4f5}
+  #rw-card .rc-drop.r2{border-color:rgba(110,190,255,.8)}#rw-card .rc-drop.r3{border-color:rgba(190,130,255,.9);box-shadow:0 0 16px rgba(170,110,255,.5)}#rw-card .rc-drop.r4{border-color:#ffd36b;box-shadow:0 0 20px rgba(255,210,100,.7)}
+  #rw-card .rc-lv{margin-top:10px;font:400 17px var(--round);color:#9ff0b8}
+  #rw-card .rc-ok{margin-top:14px;min-width:160px;padding:12px 26px;border-radius:16px;border:2px solid #fff1c0;cursor:pointer;font:400 18px var(--round);color:#3a2300;background:linear-gradient(180deg,#ffe08a,#e8a32e);box-shadow:0 4px 10px rgba(0,0,0,.4)}
+  @media (max-height:520px){   /* 手機橫放：卡片變寬、項目排成一排，「收下」不會被擠出畫面 */
+    #rw-card{padding:8px}#rw-card .rc-box{width:min(600px,100%);padding:10px 16px 12px;border-radius:18px}
+    #rw-card .rc-t{font-size:18px;margin:2px 0 0}#rw-card .rc-t small{display:inline;margin-left:8px}#rw-card .rc-stars{font-size:30px}#rw-card .rc-tags{margin:4px 0 0}
+    #rw-card .rc-list{flex-direction:row;margin-top:8px}#rw-card .rc-list li{flex:1 1 0;flex-direction:column;gap:2px;padding:6px 8px;font-size:13px}#rw-card .rc-list b{font-size:18px}
+    #rw-card .rc-extra{margin-top:4px}#rw-card .rc-drop{margin-top:6px;padding:6px 12px}#rw-card .rc-drop span{font-size:28px}#rw-card .rc-lv{margin-top:4px}
+    #rw-card .rc-ok{margin-top:8px;padding:8px 24px;font-size:16px}}
+  @keyframes rcIn{from{opacity:0}}@keyframes rcPop{from{transform:scale(.7);opacity:0}}@keyframes rcStar{from{transform:scale(0) rotate(-40deg);opacity:0}}
+  @media (prefers-reduced-motion:reduce){#rw-card,#rw-card .rc-box,#rw-card .rc-drop,#rw-card .rc-stars i.on{animation:none}}
+  /* 2026-12-25 主要入口：遊戲挑戰放大、往上浮、外圈呼吸光 */
+  #h-actions button.act-main{transform:translateY(-20px) scale(1.3);transform-origin:50% 100%;z-index:2}
+  @media (hover:hover){#h-actions button.act-main:hover{transform:translateY(-26px) scale(1.33)}}
+  #h-actions .act-main .dome{border-color:#ffe08a;box-shadow:0 0 0 2px rgba(255,236,170,.6),0 0 22px rgba(255,205,90,.75);animation:actGlow 2.4s ease-in-out infinite}
+  #h-actions .act-main span.lab{background:linear-gradient(180deg,#ffe08a,#e8a32e);color:#3a2300;text-shadow:none;box-shadow:0 0 0 1.5px #fff1c0,0 4px 10px rgba(0,0,0,.45)}
+  @keyframes actGlow{0%,100%{box-shadow:0 0 0 2px rgba(255,236,170,.5),0 0 16px rgba(255,205,90,.55)}50%{box-shadow:0 0 0 3px rgba(255,240,190,.9),0 0 34px rgba(255,210,100,.95)}}
+  /* 紅點提醒：數字徽章輕輕跳動，角色檔案按鈕的紅點 */
+  #h-actions .act-badge:not([hidden]){animation:badgePop 2.8s ease-in-out infinite}
+  @keyframes badgePop{0%,86%,100%{transform:scale(1)}91%{transform:scale(1.22)}96%{transform:scale(.94)}}
+  #h-player .pl-dot{left:96px;top:4px;width:26px;height:26px;border-radius:50%;background:linear-gradient(180deg,#ff7a6a,#e0382a);box-shadow:0 0 0 3px rgba(255,255,255,.9),0 2px 6px rgba(0,0,0,.5);pointer-events:none;animation:badgePop 2.8s ease-in-out infinite}
+  #h-player .pl-dot[hidden]{display:none}
+  @media (prefers-reduced-motion:reduce){#h-actions .act-main .dome,#h-actions .act-badge,#h-player .pl-dot{animation:none}}
   #act-task[aria-expanded="true"] .dome{border-color:#fff1a8;box-shadow:inset 0 0 0 1px rgba(104,66,12,.6),0 0 18px rgba(255,214,110,.85)}
   #h-actions span.lab{position:absolute;left:-6px;right:-6px;bottom:0;height:44px;border-radius:22px;box-sizing:border-box;
     background:linear-gradient(180deg,rgba(78,66,56,.97),rgba(34,28,22,.98));box-shadow:0 0 0 1.5px rgba(255,215,140,.55),inset 0 1px 0 rgba(255,240,210,.3),0 4px 8px rgba(0,0,0,.45);
@@ -1222,6 +1264,7 @@
   <svg class="abs badge" viewBox="0 0 64 64" aria-hidden="true"><path fill="url(#mfGold)" stroke="#6e3f06" stroke-width="1.6" stroke-linejoin="round" d="M32 4l22 8v16c0 14-10 24-22 31C20 52 10 42 10 28V12z"/><path fill="#fff7d6" stroke="#8a560c" stroke-width="1.2" d="M32 17l4 8.5 9 1-6.7 6.2 1.8 9L32 37l-8.1 4.7 1.8-9L19 26.5l9-1z"/></svg>
   <div class="abs xp"><i></i><b>750 / 1,000 XP</b></div>
   <div class="abs en" id="h-energy" role="img" aria-label="能量"><i></i><span class="en-ico" aria-hidden="true">⚡</span><b>1,000 / 1,000</b></div>
+  <i class="abs pl-dot" id="h-player-dot" hidden></i>
   <button class="abs hit" id="h-player-btn" aria-label="開啟角色檔案"></button>
 </div>
 <header class="hud-el" id="h-title" data-box="tc 790 0 1210 230">
@@ -1381,7 +1424,7 @@
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=15">
 <script src="wardrobe/wardrobe.js?v=21"></script>
 <link rel="stylesheet" href="bag/bag.css?v=2">
-<script src="bag/bag.js?v=2"></script>
+<script src="bag/bag.js?v=3"></script>
 <script src="drvguide.js?v=4"></script>
 <script>
 (function () {
@@ -1409,11 +1452,13 @@
   GOLD_ICONS.bag = '<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><path fill="none" stroke="url(#mfGoldS)" stroke-width="5" stroke-linecap="round" d="M24 16v-3a8 8 0 0 1 16 0v3"/>' +
     '<rect fill="url(#mfGold)" stroke="#6e3f06" stroke-width="1.6" x="12" y="16" width="40" height="42" rx="11"/><rect fill="#7a4708" opacity=".5" x="20" y="34" width="24" height="16" rx="4"/>' +
     '<rect fill="url(#mfGold)" stroke="#6e3f06" stroke-width="1.4" x="22" y="31" width="20" height="8" rx="3"/><circle cx="32" cy="35" r="2.2" fill="#fff4c6"/></svg>';
-  var ACT_X0 = 446, ACT_GAP = 137, ACTS = [["game", "遊戲挑戰"], ["course", "課程學習"], ["meditate", "冥想練習"], ["team", "團隊活動"], ["growth", "成長紀錄"], ["task", "任務"], ["gift", "禮物"], ["bag", "背包"]];
+  // 2026-12-25 主次分明：「遊戲挑戰」放大放中間（主要入口），左右各 3 顆；「成長紀錄」移到角色檔案的功能格子（按鈕保留但隱藏，沿用原本的開啟流程）
+  var ACT_X0 = 446, ACT_GAP = 137, ACTS = [["course", "課程學習"], ["meditate", "冥想練習"], ["team", "團隊活動"], ["game", "遊戲挑戰"], ["task", "任務"], ["gift", "禮物"], ["bag", "背包"], ["growth", "成長紀錄"]];
+  var ACT_CX = [570, 704, 838, 1000, 1162, 1296, 1430, 1000];   // 每顆中心（設計稿像素）；最後一顆成長紀錄隱藏
   var ACT_ID = { game: "act-game", course: "act-course", meditate: "act-meditate", team: "act-team", growth: "act-growth", task: "act-task", gift: "act-gift", bag: "act-bag" };
   document.getElementById("h-actions").insertAdjacentHTML("beforeend", ACTS.map(function (x, i) {
-    var cx = ACT_X0 + 76 + i * ACT_GAP;   // 每顆間隔 137（設計稿像素）
-    return '<button ' + (ACT_ID[x[0]] ? 'id="' + ACT_ID[x[0]] + '"' : 'data-demo="' + x[1] + '"') + (x[0] === "task" ? ' aria-expanded="false" aria-controls="h-tasks"' : "") + ' style="left:' + (cx - ACT_X0 - 66) + 'px"><span class="abs dome"></span>' + GOLD_ICONS[x[0]] + '<span class="lab">' + x[1] + "</span>" +
+    var cx = ACT_CX[i];
+    return '<button ' + (x[0] === "game" ? 'class="act-main" ' : x[0] === "growth" ? "hidden " : "") + (ACT_ID[x[0]] ? 'id="' + ACT_ID[x[0]] + '"' : 'data-demo="' + x[1] + '"') + (x[0] === "task" ? ' aria-expanded="false" aria-controls="h-tasks"' : "") + ' style="left:' + (cx - ACT_X0 - 66) + 'px"><span class="abs dome"></span>' + GOLD_ICONS[x[0]] + '<span class="lab">' + x[1] + "</span>" +
       '<i class="act-badge" hidden></i></button>'; }).join(""));   // 每顆右上角都有提示數字
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="2.2"/><path d="M7 12.5l3.2 3.2L17.5 8" fill="none" stroke="#5fb0ff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var CHECK_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="2.2"/></svg>';
@@ -2416,14 +2461,14 @@
   function grant(p, xp, coin, text, opt) {
     opt = opt || {};
     var today = todayStr(), oldLv = p.level, oldTitle = titleOf(p.level);
-    var pb = petBonus(p, xp, coin, opt);
+    var xtra = [], pb = petBonus(p, xp, coin, opt);   // xtra：加成明細（給獎勵結算卡）
     if (pb) { xp += pb.xp; coin += pb.coin; p.petGain = p.petGain || { xp: 0, coin: 0, d: {} }; p.petGain.xp += pb.xp; p.petGain.coin += pb.coin;
       var gd = p.petGain.d[today] || (p.petGain.d[today] = [0, 0]); gd[0] += pb.xp; gd[1] += pb.coin; Object.keys(p.petGain.d).forEach(function (k) { if (k < daysAgo(120)) delete p.petGain.d[k]; });
-      text += "（寵物技能 +" + pb.xp + " XP" + (pb.coin ? "、+" + pb.coin + " 幣" : "") + "）"; }
+      text += "（寵物技能 +" + pb.xp + " XP" + (pb.coin ? "、+" + pb.coin + " 幣" : "") + "）"; xtra.push("🐾 寵物技能 +" + pb.xp + " XP" + (pb.coin ? "、+" + pb.coin + " 幣" : "")); }
     var ev = rwEvent();
-    if (ev && !opt.noPet && (xp > 0 || coin > 0)) { var ex = Math.round(Math.max(0, xp) * (ev.xm - 1)), ec = Math.round(Math.max(0, coin) * (ev.cm - 1)); if (ex || ec) { xp += ex; coin += ec; text += "（" + ev.name + " +" + ex + " XP" + (ec ? "、+" + ec + " 幣" : "") + "）"; } }
+    if (ev && !opt.noPet && (xp > 0 || coin > 0)) { var ex = Math.round(Math.max(0, xp) * (ev.xm - 1)), ec = Math.round(Math.max(0, coin) * (ev.cm - 1)); if (ex || ec) { xp += ex; coin += ec; text += "（" + ev.name + " +" + ex + " XP" + (ec ? "、+" + ec + " 幣" : "") + "）"; xtra.push("🎉 " + ev.name + " +" + ex + " XP" + (ec ? "、+" + ec + " 幣" : "")); } }
     var bm = window.MFBag && !opt.noPet && xp > 0 ? MFBag.xpMult(p) : 1;   // 背包「經驗加倍卷」效果中
-    if (bm > 1) { var bx = Math.round(xp * (bm - 1)); if (bx) { xp += bx; text += "（經驗加倍卷 +" + bx + " XP）"; } }
+    if (bm > 1) { var bx = Math.round(xp * (bm - 1)); if (bx) { xp += bx; text += "（經驗加倍卷 +" + bx + " XP）"; xtra.push("🎫 經驗加倍卷 +" + bx + " XP"); } }
     p.xp += xp; p.coins += coin;
     p.daily[today] = (p.daily[today] || 0) + xp; p.coinDaily[today] = (p.coinDaily[today] || 0) + coin;
     Object.keys(p.daily).forEach(function (k) { if (k < daysAgo(120)) delete p.daily[k]; });
@@ -2443,9 +2488,10 @@
     saveP(); checkMs(p);
     renderPlayerHud(true);
     flyReward(opt.from, xp, coin);
-    if (p.level > oldLv) setTimeout(function () { showLevelUp(oldLv, p.level, titleOf(p.level) !== oldTitle ? titleOf(p.level) : null); }, 1100);
+    if (p.level > oldLv) { var lvUp = function () { showLevelUp(oldLv, p.level, titleOf(p.level) !== oldTitle ? titleOf(p.level) : null); };
+      if (opt.card) rwCard.after = lvUp; else setTimeout(lvUp, 1100); }   // 有獎勵結算卡時，升級畫面等卡片收下後才出現
     if (!pdEl.hidden) renderDrawer();
-    return { xp: xp, coin: coin, capped: !!opt.capped };
+    return { xp: xp, coin: coin, capped: !!opt.capped, extra: xtra, lv: p.level > oldLv ? p.level : 0 };
   }
   function skillsOf(g) { return String(g.skills || (g.intro || "").replace(/^訓練能力：/, "")).replace(/[。.]$/, "").split(/[、,，]/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 5); }
   function elFor(g, k) { var o = {}; if (g.cat === "hall" || !g.cat) EL.forEach(function (e) { o[e.id] = Math.max(1, Math.round(k * 2)); }); else o[g.cat] = Math.max(1, Math.round(k * 5)); return o; }
@@ -2459,6 +2505,39 @@
     return grant(p, RW.launchXP, RW.launchCoin, "體驗「" + g.name + "」", { from: from, el: elFor(g, 0.4), skills: skillsOf(g), game: true, kind: "play", gnum: g.num });
   }
   // 遊戲回傳成績 → 計算獎勵
+  // ---- 獎勵結算卡（2026-12-25）：過關後一次列出經驗值、智慧幣、智慧星星、掉落道具、加成，按「收下」關閉；有升級時收下後才播升級畫面 ----
+  function rwCard(o) {
+    var out = o.out || {}, old = document.getElementById("rw-card");
+    if (old) { old.remove(); }
+    var drop = out.drop && window.MFBag ? MFBag.ITEMS[out.drop] : null, stars = o.stars || 0;
+    var GOOD = { "首次通關": 1, "突破個人最佳": 1 };
+    var rows = [];
+    if (!out.full) {
+      rows.push(["✨", "經驗值", out.xp || 0]); rows.push(["🪙", "智慧幣", out.coin || 0]);
+      if (o.starGain) rows.push(["⭐", "智慧星星", o.starGain]);
+    }
+    var el = document.createElement("div"); el.id = "rw-card"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "本次獲得");
+    el.innerHTML = '<div class="rc-box' + (drop ? " r" + drop.rar : "") + '"><div class="rc-hd">🎉 挑戰完成！</div><div class="rc-t">' + esc(o.title || "") + (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + "</div>" +
+      '<div class="rc-stars" aria-label="' + stars + ' 顆星">' + [0, 1, 2].map(function (i) { return '<i class="' + (i < stars ? "on" : "") + '" style="animation-delay:' + (0.15 + i * 0.18) + 's">★</i>'; }).join("") + "</div>" +
+      (out.ratio != null ? '<div class="rc-pct">成績 ' + Math.round(out.ratio * 100) + "%</div>" : "") +
+      ((out.notes || []).length ? '<div class="rc-tags">' + out.notes.map(function (n) { return '<span class="' + (GOOD[n] ? "good" : "") + '">' + esc(n) + "</span>"; }).join("") + "</div>" : "") +
+      (rows.length ? '<ul class="rc-list">' + rows.map(function (r) { return '<li><span>' + r[0] + " " + r[1] + '</span><b data-n="' + r[2] + '">+' + r[2] + "</b></li>"; }).join("") + "</ul>" : "") +
+      ((out.extra || []).length ? '<div class="rc-extra">' + out.extra.map(esc).join("<br>") + "</div>" : "") +
+      (drop ? '<div class="rc-drop r' + drop.rar + '"><span>' + drop.ico + "</span><div><b>掉落「" + esc(drop.name) + "」</b><small>已放進背包</small></div></div>" : "") +
+      (out.lv ? '<div class="rc-lv">⬆ 升到 Lv.' + out.lv + "！</div>" : "") +
+      '<button type="button" class="rc-ok">收下</button></div>';
+    document.body.appendChild(el);
+    var ok = el.querySelector(".rc-ok");
+    function close() { if (!el.parentNode) return; el.remove(); document.removeEventListener("keydown", key, true); var f = rwCard.after; rwCard.after = null; if (f) setTimeout(f, 200); }
+    function key(e) { if (e.key === "Enter" || e.key === "Escape" || e.key === " ") { e.preventDefault(); e.stopPropagation(); close(); } }
+    ok.addEventListener("click", close); el.addEventListener("click", function (e) { if (e.target === el) close(); });
+    document.addEventListener("keydown", key, true); setTimeout(function () { try { ok.focus({ preventScroll: true }); } catch (e) {} }, 50);
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce) { var bs = el.querySelectorAll("[data-n]"), t0 = performance.now();   // 數字從 0 跳到總數
+      bs.forEach(function (b) { b.textContent = "+0"; });
+      (function step(t) { var k = Math.min(1, (t - t0) / 800); bs.forEach(function (b) { b.textContent = "+" + Math.round(+b.dataset.n * (1 - Math.pow(1 - k, 3))).toLocaleString(); }); if (k < 1 && el.parentNode) requestAnimationFrame(step); })(t0); }
+  }
+  rwCard.after = null;
   function rewardResult(g, r, from) {
     var p = curP(), today = todayStr(), st = p.res[g.num] || (p.res[g.num] = { d: "", n: 0, best: -1, cleared: false });
     if (st.d !== today) { st.d = today; st.n = 0; }
@@ -2487,11 +2566,10 @@
     if (mult === 0) notes.push("今天這關已達獎勵次數");
     xp = Math.round(xp); coin = Math.round(coin);
     var text = "「" + g.name + "」成績 " + Math.round(ratio * 100) + "%" + (stars ? " " + "★★★".slice(0, stars) : "") + (notes.length ? "（" + notes.join("、") + "）" : "");
-    var out = grant(p, xp, coin, text, { from: from, el: mult && valid ? elFor(g, ratio * mult) : null, skills: mult && valid ? skillsOf(g) : null, game: true, kind: "result", gnum: g.num });
+    var out = grant(p, xp, coin, text, { from: from, el: mult && valid ? elFor(g, ratio * mult) : null, skills: mult && valid ? skillsOf(g) : null, game: true, kind: "result", gnum: g.num, card: true });
     out.stars = stars; out.notes = notes; out.ratio = ratio;
     if (window.MFBag && mult && valid) {   // 背包：過關依星數機率掉落一個道具（0★ 15%、1★ 30%、2★ 45%、3★ 60%）
       out.drop = MFBag.drop(p, [0.15, 0.3, 0.45, 0.6][stars] || 0.15, "「" + g.name + "」掉落");
-      if (out.drop) setTimeout(function () { toast("🎒 掉落「" + MFBag.label(out.drop) + "」，已放進背包！"); }, 2600);
     }
     return out;
   }
@@ -2593,7 +2671,7 @@
     if (gain) { p.stars += gain; p.starsEarned += gain; plog(p, 0, 0, "「" + name + "」第 " + lvl + " 關：智慧星星 +" + gain, "star", num); }
     var out = g ? rewardResult(g, { completed: true, score: st, maxScore: 3, durationSec: d.sec != null ? +d.sec : RW.minSec, level: lvl, full: old === 3 }, "star") : null;
     saveP();
-    toast("「" + name + "」第 " + lvl + " 關完成" + (st ? "　" + "★★★".slice(0, st) : "") + (gain ? "　⭐ 智慧星星 +" + gain : "") + (out && out.full ? "　已 3 星，不再計算獎勵" : out && out.xp ? "　+" + out.xp + " 經驗值" : ""));
+    rwCard({ title: name, sub: "第 " + lvl + " 關", stars: st, starGain: gain, out: out || {} });   // 2026-12-25 改成獎勵結算卡（原本是一行提示）
     var w = starFrame(); if (w) try { w.postMessage({ type: sg.msg + "-sync", p: starStr(p, sg) }, location.origin === "null" ? "*" : location.origin); } catch (e) {}
   }
   // 情緒氣象台的紀錄寫進學院「身心紀錄」：每日心情（當天還沒打卡才填入，不覆寫）＋成長日記（有寫覺察句時）
@@ -2632,7 +2710,7 @@
     var g = gameByNum(t.game); if (!g) return;
     if (t.pid !== pid()) { toast("這筆成績屬於另一個身分，請切回原本的身分再回報。"); t.used = false; saveTK(); return; }
     var out = rewardResult(g, r);
-    toast("「" + g.name + "」成績已回傳：+" + out.xp + " 經驗值、+" + out.coin + " 智慧幣" + (out.stars ? "　" + "★★★".slice(0, out.stars) : ""));
+    rwCard({ title: g.name, stars: out.stars, out: out });   // 2026-12-25 改成獎勵結算卡（原本是一行提示）
   }
   window.addEventListener("message", function (e) { var d = e.data; if (d && d.type === "mindflow:result") acceptResult(d, e.origin); });
   // 從遊戲的「返回學院」帶回成績：網址 #mf-result=...
@@ -3351,6 +3429,10 @@
     var p = curP();
     Object.keys(ACT_CAT).forEach(function (c) { if (c !== "course") setBadge("act-" + c, actPending(p, c).length, ACT_CAT[c]); });   // 課程學習改連外部課程網站，不顯示活動數字
     setBadge("act-growth", msNew(p), "成長紀錄");
+    if (window.MFBag) setBadge("act-bag", MFBag.newCount(p), "背包");
+    // 角色檔案紅點：今天還沒簽到、成長紀錄有新達成
+    var pd = document.getElementById("h-player-dot"), need = (p.checkin && p.checkin.last !== todayStr()) || msNew(p) > 0;
+    if (pd) pd.hidden = !need; var pb = document.getElementById("h-player-btn"); if (pb) pb.setAttribute("aria-label", "開啟角色檔案" + (need ? "（有待處理的事項）" : ""));
   }
   var acEl = document.createElement("section"); acEl.id = "act-pop"; acEl.className = "gf-pop"; acEl.hidden = true; acEl.setAttribute("role", "dialog"); acEl.setAttribute("aria-modal", "true");
   document.body.appendChild(acEl); var acCat = "game";
@@ -4290,13 +4372,13 @@
       '<p class="pd-muted">標示「認證」的導師稱謂（Lv.' + CERT_FROM + "–" + MAX_LV + "），需通過GM認證才能升級。</p></div></div>";
     S.rule = '<div class="pd-card"><h3>獎勵規則</h3><p class="pd-muted">體驗一關（每關每天第一次）+' + RW.launchXP + " XP、+" + RW.launchCoin + " 🪙<br>遊戲回傳成績：完成 +" + RW.completeXP + "、表現最多 +" + RW.perfXP + " XP；★／★★／★★★ +" + RW.starCoin.slice(1).join("／") + " 🪙<br>首次通關 +" + RW.firstXP + " XP、+" + RW.firstCoin + " 🪙；突破個人最佳 +" + RW.pbXP + " XP、+" + RW.pbCoin + " 🪙<br>同一關一天：第 2 次 50%、第 3 次 20%</p></div>";
     var TILES = [["wd", "👕", "我的穿搭"], ["check", "📅", "每日簽到", checked ? "已簽到" : "", !checked], ["cert", "🎓", "導師認證", p.cert && p.cert.status === "pending" ? "審核中" : p.cert && p.cert.status === "rejected" ? "未通過" : "", p.cert && p.cert.status === "rejected"],
-      ["ttl", "🏅", "等級與稱謂", titleOf(p.level)], ["rule", "📜", "獎勵規則"], ["edit", "✎", "編輯資料"]];
+      ["ttl", "🏅", "等級與稱謂", titleOf(p.level)], ["growth", "📈", "成長紀錄", msNew(p) ? msNew(p) + " 項新達成" : "", msNew(p) > 0], ["rule", "📜", "獎勵規則"], ["edit", "✎", "編輯資料"]];   // 成長紀錄：2026-12-25 從主畫面操作列移到這裡
     if (pdSub && (S[pdSub] || pdSub === "edit")) {
       var nm = TILES.filter(function (x) { return x[0] === pdSub; })[0];
       return '<button class="pd-back" data-psub="">← 返回角色　<small>' + (nm ? nm[2] : "") + "</small></button>" + S[pdSub];
     }
-    return h + hero + '<div class="pd-tiles">' + TILES.filter(function (x) { return x[0] === "edit" || S[x[0]]; }).map(function (x) {
-      return '<button type="button" ' + (x[0] === "edit" ? 'data-pa="edit"' : 'data-psub="' + x[0] + '"') + '><i aria-hidden="true">' + x[1] + "</i><b>" + x[2] + "</b>" + (x[3] ? "<small>" + esc(x[3]) + "</small>" : "") + (x[4] ? '<em class="pd-dot" aria-label="待處理"></em>' : "") + "</button>"; }).join("") + "</div>";
+    return h + hero + '<div class="pd-tiles">' + TILES.filter(function (x) { return x[0] === "edit" || x[0] === "growth" || S[x[0]]; }).map(function (x) {
+      return '<button type="button" ' + (x[0] === "edit" ? 'data-pa="edit"' : x[0] === "growth" ? 'data-pa="growth"' : 'data-psub="' + x[0] + '"') + '><i aria-hidden="true">' + x[1] + "</i><b>" + x[2] + "</b>" + (x[3] ? "<small>" + esc(x[3]) + "</small>" : "") + (x[4] ? '<em class="pd-dot" aria-label="待處理"></em>' : "") + "</button>"; }).join("") + "</div>";
   }
   function renderCertCard(p) {
     var c = p.cert, h = '<div class="pd-card cert-me"><h3>導師認證<small>Lv.' + CERT_FROM + " 起需GM認證</small></h3>";
@@ -4509,6 +4591,7 @@
       p.pet = { sp: asp, br: abr, name: PET_NM[asp][abr] || info.def, lv: 1, exp: 0, at: nowISO() }; renderPet.pick = null; renderPet.adopt = false; saveP();
       toast("歡迎「" + p.pet.name + "」（" + PET_BR[asp][abr] + "）成為你的守護寵物！"); return renderDrawer(); }
     var act = t.dataset.pa;
+    if (act === "growth") return openGrowth();   // 角色檔案 → 成長紀錄（原本主畫面的按鈕）
     if (act === "lab-enter") {   // 進入練習場：用上次在練習場選的角色（沒選過或已不能用就用男生背包客）
       var lc = ""; try { lc = localStorage.getItem("mf-lab-char") || ""; } catch (e) {}
       var okc = /^(boy|girl)-ai$/.test(lc) || (window.MFWardrobe && MFWardrobe.chars3d(p).some(function (c) { return c.id === lc; }));
@@ -5296,7 +5379,7 @@
     if (med) medTick();
   }
   function openGrowth(tab) { if (tab) grTab = tab; grEl.hidden = false; document.body.classList.add("shop-open"); renderGrowth(); grBody.scrollTop = 0; if (typeof msMarkSeen === "function") msMarkSeen(); }   // 畫完（含檢查新里程碑）才標記為看過
-  function closeGrowth() { if (typeof msMarkSeen === "function") msMarkSeen(); if (med) medStop(true); grEl.hidden = true; document.body.classList.remove("shop-open"); renderPlayerHud(false); }
+  function closeGrowth() { if (typeof msMarkSeen === "function") msMarkSeen(); if (!pdEl.hidden) setTimeout(renderDrawer, 0); if (med) medStop(true); grEl.hidden = true; document.body.classList.remove("shop-open"); renderPlayerHud(false); }
 
   // ---- 冥想計時 ----
   function medTick() {

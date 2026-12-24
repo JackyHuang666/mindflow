@@ -27,7 +27,7 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function bag(p) { if (!p.bag || typeof p.bag !== "object") p.bag = {}; if (!p.bag.n) p.bag.n = {}; return p.bag; }
   function count(p, id) { return +bag(p).n[id] || 0; }
-  function add(p, id, n) { if (!ITEMS[id]) return 0; n = Math.max(0, Math.round(+n || 0)); if (!n) return 0; var b = bag(p); b.n[id] = Math.min(9999, (+b.n[id] || 0) + n); return n; }
+  function add(p, id, n) { if (!ITEMS[id]) return 0; n = Math.max(0, Math.round(+n || 0)); if (!n) return 0; var b = bag(p); b.n[id] = Math.min(9999, (+b.n[id] || 0) + n); b.nw = Math.min(999, (+b.nw || 0) + n); return n; }   // nw：上次打開背包後新拿到的數量（主畫面背包鈕的紅色數字）
   function take(p, id, n) { var b = bag(p), c = +b.n[id] || 0; n = n || 1; if (c < n) return false; c -= n; if (c) b.n[id] = c; else delete b.n[id]; return true; }
   function roll() { var t = 0, r; DROP.forEach(function (x) { t += x[1]; }); r = Math.random() * t; for (var i = 0; i < DROP.length; i++) { r -= DROP[i][1]; if (r < 0) return DROP[i][0]; } return "shard"; }
   function label(id, n) { var it = ITEMS[id]; return it ? it.ico + " " + it.name + (n > 1 ? " ×" + n : "") : id; }
@@ -147,11 +147,12 @@
     else if (a === "sellall") r = sell(p, pop, count(p, pop));
     if (r) { if (r.msg && H.toast) H.toast(r.msg); render(); }
   }
-  function open(t) { ensure(); if (t) tab = t; pop = null; el.hidden = false; d.body.classList.add("shop-open"); render(); }
+  function newCount(p) { return +bag(p).nw || 0; }
+  function open(t) { ensure(); if (t) tab = t; pop = null; el.hidden = false; d.body.classList.add("shop-open"); var p = H.getP(); if (newCount(p)) { bag(p).nw = 0; if (H.save) H.save(); if (H.onChange) H.onChange(); } render(); }
   function close() { if (!el) return; el.hidden = true; pop = null; d.body.classList.remove("shop-open"); if (H.onClose) H.onClose(); }
   d.addEventListener("keydown", function (e) { if (e.key === "Escape" && el && !el.hidden) { if (pop) { pop = null; render(); } else close(); } });
 
   function init(o) { for (var k in o) H[k] = o[k]; }
   w.MFBag = { version: "1.0.0", init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label,
-    xpMult: xpMult, xpLeft: xpLeft, XP_MULT: XP_MULT, open: open, close: close, isOpen: function () { return !!el && !el.hidden; }, render: render };
+    xpMult: xpMult, xpLeft: xpLeft, newCount: newCount, XP_MULT: XP_MULT, open: open, close: close, isOpen: function () { return !!el && !el.hidden; }, render: render };
 })(window);
