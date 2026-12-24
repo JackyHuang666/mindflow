@@ -2,7 +2,7 @@
  * GaleBurst — 風元素的等級特效：範圍魔法「天穹風暴」與能量球命中（目前完成 Lv.5；其他等級在 PRESETS 補上規模即可）
  *   節奏與介面共用 FireNova，這裡只換主題：風紋法陣、龍捲風、氣流環、小旋風，另加弧形風刃與飛旋落葉
  *   MFChar.WindOrb.SKIN  風元素能量球的外觀（飛行邏輯共用 EarthOrb）
- * 配色：深翠綠暗部、薄荷綠氣流、青白刃光；風是半透明的細帶，看得到後面的東西
+ * 配色：跟法杖水晶一致的淡青色（0xbff0ff）＋白色刃光，暗部灰藍青；落葉維持綠色。風是半透明的細帶，看得到後面的東西
  */
 (function (w) {
   "use strict";
@@ -28,12 +28,12 @@
     "float wisps(vec2 p, float r, float t){ float a = atan(p.y, p.x); float sp = a + log(r + 0.06) * 2.6 + t; float n = fbm(vec2(cos(sp) * 1.6 + r * 7.0, sin(sp) * 1.6 - r * 5.0)); float n2 = fbm(vec2(cos(sp) * 3.0 - r * 17.0, sin(sp) * 3.0 + r * 15.0)); return smoothstep(0.52, 0.72, n * 0.55 + n2 * 0.5); }" +
     "void main(){ vec2 p = vP * " + EXT.toFixed(2) + "; float r = length(p); float edge = 1.0 - smoothstep(1.0, " + EXT.toFixed(2) + ", r); if (edge <= 0.0) discard;" +
     " float th = atan(p.y, p.x), n0 = fbm(p * 4.0 + uSeed); float wi = wisps(p, r, -uT * 3.4);" +
-    " float dk = uDark * edge * (0.72 + 0.4 * n0) * smoothstep(" + EXT.toFixed(2) + ", 0.85, r + n0 * 0.2); vec3 col = vec3(0.02, 0.11, 0.085) * dk; float al = dk;" +
+    " float dk = uDark * edge * (0.72 + 0.4 * n0) * smoothstep(" + EXT.toFixed(2) + ", 0.85, r + n0 * 0.2); vec3 col = vec3(0.038, 0.093, 0.123) * dk; float al = dk;" +
     // 風掃過的地面：渦紋氣流＋斬痕（亮白 → 翠綠 → 暗去）
-    " if (uBurn > 0.001) { float inb = 1.0 - smoothstep(uFront - 0.12, uFront + 0.05, r + (n0 - 0.5) * 0.2); float ba = uBurn * edge * inb; col = mix(col, vec3(0.02, 0.15, 0.11), ba * 0.45); al = max(al, ba * 0.62);" +
-    "  float ws = wi * ba * (0.35 + 0.65 * uHeat); col = mix(col, vec3(0.62, 0.98, 0.82), ws * 0.75); al = mix(al, 1.0, ws * 0.55);" +
+    " if (uBurn > 0.001) { float inb = 1.0 - smoothstep(uFront - 0.12, uFront + 0.05, r + (n0 - 0.5) * 0.2); float ba = uBurn * edge * inb; col = mix(col, vec3(0.052, 0.128, 0.168), ba * 0.45); al = max(al, ba * 0.62);" +
+    "  float ws = wi * ba * (0.35 + 0.65 * uHeat); col = mix(col, vec3(0.73, 0.93, 1.00), ws * 0.75); al = mix(al, 1.0, ws * 0.55);" +
     "  float cut = 0.0, cg = 0.0; for (int i = 0; i < 9; i++) { float fi = float(i), h1 = h21(vec2(fi, uSeed)), h2 = h21(vec2(fi + 9.0, uSeed)); float a = fi * 2.39996 + h1; float rr = 0.28 + 0.62 * h2; vec2 c = vec2(cos(a), sin(a)) * rr; vec2 q = rot(p - c, -(a + 1.5708 + (h1 - 0.5) * 0.9)); q.y += q.x * q.x * 0.9; float L = 0.16 + 0.14 * h1; float k = clamp(1.0 - abs(q.x) / L, 0.0, 1.0); float w_ = 0.016 * k * step(rr, uFront); float dd = abs(q.y + (fbm(q * 30.0 + fi) - 0.5) * 0.006); cut = max(cut, (1.0 - smoothstep(w_ * 0.6, w_ + 0.002, dd)) * step(0.0005, w_)); cg = max(cg, exp(-dd * 42.0) * k * step(rr, uFront)); }" +
-    "  vec3 cc = mix(vec3(0.015, 0.06, 0.05), vec3(0.12, 0.72, 0.48), smoothstep(0.0, 0.5, uHeat)); cc = mix(cc, vec3(0.90, 1.0, 0.96), smoothstep(0.5, 0.95, uHeat)); col = mix(col, cc, cut * uBurn * edge); al = mix(al, 1.0, cut * uBurn * edge); col += vec3(0.12, 0.62, 0.42) * cg * uHeat * uBurn * edge * 0.6; }" +
+    "  vec3 cc = mix(vec3(0.021, 0.051, 0.067), vec3(0.38, 0.67, 0.76), smoothstep(0.0, 0.5, uHeat)); cc = mix(cc, vec3(0.74, 0.95, 1.00), smoothstep(0.5, 0.95, uHeat)); col = mix(col, cc, cut * uBurn * edge); al = mix(al, 1.0, cut * uBurn * edge); col += vec3(0.29, 0.57, 0.66) * cg * uHeat * uBurn * edge * 0.6; }" +
     // 法陣：旋臂、弧形葉片、雙環
     " if (uLine > 0.001) { vec2 q = p / uSqueeze; float qr = length(q), aa = fwidth(qr) * 0.8, tk = fwidth(qr) * 0.5; vec2 s = vec2(0.0);" +
     "  add(s, stroke(qr - 0.985, 0.0065 + tk, aa), 1.0); add(s, stroke(qr - 0.95, 0.0018 + tk, aa), 0.7 * step(1.5, uDet));" +
@@ -42,13 +42,13 @@
     "  float sa = atan(q.y, q.x) - log(qr + 0.02) * 1.9 + uT * 1.5; add(s, stroke(sin(sa * 2.0) * 0.12 * qr, 0.0035 + tk, aa), 0.85 * (1.0 - smoothstep(0.26, 0.34, qr)) * smoothstep(0.02, 0.06, qr)); add(s, stroke(qr - 0.60, 0.0022 + tk, aa), 0.7 * step(1.5, uDet));" +
     "  for (int i = 0; i < 6; i++) { float a = float(i) * PI / 3.0 + 0.3 - uT * 0.25; vec2 g = rot(q, -a) - vec2(0.725, 0.0); add(s, arc(rot(g, 0.8), 0.038, 2.3, 0.0065 + tk, aa), step(2.5, uDet)); add(s, arc(rot(g, 0.8 + PI), 0.038, 2.3, 0.0065 + tk, aa) * 0.0 + stroke(length(g) - 0.075, 0.0016 + tk, aa), 0.6 * step(3.5, uDet)); }" +
     "  float ang = fract(th / (2.0 * PI) + qr * 0.8), prog = uDraw * 2.0 - qr * 0.8, vis = smoothstep(ang - 0.08, ang + 0.08, prog), head = exp(-abs(prog - ang) * 12.0) * step(uDraw, 0.995);" +
-    "  s *= vis * uLine; vec3 lc = mix(vec3(0.16, 0.80, 0.52), vec3(0.90, 1.0, 0.96), clamp(s.x * 0.45 + head + uFlow * 0.4, 0.0, 1.0)); col = mix(col, lc, s.x); al = mix(al, 1.0, s.x); col += vec3(0.07, 0.55, 0.36) * s.y * (0.45 + head * 0.9 + uFlow * 0.4);" +
-    "  float st = wi * smoothstep(1.0, 0.7, qr) * uFlow * uLine; col += vec3(0.45, 0.85, 0.68) * st * 0.5; al = max(al, st * 0.4); }" +
-    " float sd = r - uShock - (n0 - 0.5) * 0.03; float sh = exp(-abs(sd) * (sd > 0.0 ? 70.0 : 12.0)) * uShockA * edge; col += vec3(0.65, 1.0, 0.85) * sh * 0.7; al = max(al, sh * 0.5);" +
+    "  s *= vis * uLine; vec3 lc = mix(vec3(0.46, 0.74, 0.83), vec3(0.74, 0.95, 1.00), clamp(s.x * 0.45 + head + uFlow * 0.4, 0.0, 1.0)); col = mix(col, lc, s.x); al = mix(al, 1.0, s.x); col += vec3(0.23, 0.50, 0.59) * s.y * (0.45 + head * 0.9 + uFlow * 0.4);" +
+    "  float st = wi * smoothstep(1.0, 0.7, qr) * uFlow * uLine; col += vec3(0.63, 0.81, 0.88) * st * 0.5; al = max(al, st * 0.4); }" +
+    " float sd = r - uShock - (n0 - 0.5) * 0.03; float sh = exp(-abs(sd) * (sd > 0.0 ? 70.0 : 12.0)) * uShockA * edge; col += vec3(0.74, 0.95, 1.00) * sh * 0.7; al = max(al, sh * 0.5);" +
     " gl_FragColor = vec4(col, clamp(al, 0.0, 1.0)); }";
   function groundMesh(THREE) { var g = F.groundMesh(THREE), u = g.material.uniforms; g.material.dispose(); var m = E.glowMaterial(THREE, G_VS, G_FS, u); m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; g.material = m; return g; }
 
-  var AIR = "vec3 air(float h){ vec3 c = mix(vec3(0.02, 0.30, 0.22), vec3(0.16, 0.74, 0.52), smoothstep(0.0, 0.4, h)); c = mix(c, vec3(0.58, 0.96, 0.80), smoothstep(0.35, 0.7, h)); return mix(c, vec3(0.95, 1.0, 0.98), smoothstep(0.7, 1.0, h)); }";
+  var AIR = "vec3 air(float h){ vec3 c = mix(vec3(0.08, 0.27, 0.33), vec3(0.40, 0.68, 0.78), smoothstep(0.0, 0.4, h)); c = mix(c, vec3(0.71, 0.91, 1.00), smoothstep(0.35, 0.7, h)); return mix(c, vec3(0.95, 1.0, 0.98), smoothstep(0.7, 1.0, h)); }";
   /* ---------- 龍捲風（uWall=0，下窄上寬）與往外推的氣流環（uWall=1） ---------- */
   var C_VS = "uniform float uT, uH, uR0, uTw, uWall; varying vec3 vD; varying float vY; varying float vRim; void main(){ float y = position.y; vY = y; vD = vec3(position.x, y, position.z); float rr = uWall > 0.5 ? uR0 * (1.0 + 0.10 * y) : uR0 * (0.30 + 1.45 * pow(y, 1.35) + 0.30 * pow(1.0 - y, 7.0)); float sw = (1.0 - uWall) * 0.38 * uR0 * y * (1.3 - y);" +
     " vec3 q = vec3(position.x * rr + sin(uT * 4.2 + y * 4.0) * sw, y * uH, position.z * rr + cos(uT * 3.6 + y * 3.6) * sw); vec3 nv = normalize(normalMatrix * vec3(position.x, 0.0, position.z)); vRim = 1.0 - abs(nv.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0); }";
@@ -66,7 +66,7 @@
   var B_VS = "attribute vec4 aB; attribute vec3 aC; uniform float uTI, uR, uZ, uN; varying vec2 vU; varying float vK; void main(){ vU = uv * 2.0 - 1.0; float t = uTI - aC.x, k = clamp(t / 0.75, 0.0, 1.0); vK = t > 0.0 && k < 1.0 && aB.w < uN ? 1.0 - k : 0.0; float o = 1.0 - pow(1.0 - k, 2.0); float r = uR * (0.14 + aB.y * o), a = aB.x + o * 1.5;" +
     " vec3 e = vec3(cos(a), 0.0, sin(a)), tg = vec3(-e.z, 0.0, e.x); vec3 up = normalize(e * cos(aC.y) + vec3(0.0, sin(aC.y), 0.0)); float sz = aC.z * uZ * (0.55 + 0.75 * o); vec3 p = e * r + vec3(0.0, aB.z * uZ + 0.25, 0.0) + tg * position.x * sz + up * position.y * sz * 0.62; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }";
   var B_FS = NOISE + "varying vec2 vU; varying float vK; void main(){ if (vK <= 0.0) discard; float x = vU.x, y = vU.y; float e = y - (0.72 - 0.95 * x * x); float w_ = 0.62 * (1.0 - x * x); if (e > 0.0 || e < -w_) discard; float q = 1.0 + e / max(w_, 0.01); float n = vn(vec2(x * 5.0, y * 16.0)); float a = pow(q, 1.7) * (0.65 + 0.5 * n) * smoothstep(0.0, 0.03, -e) * min(1.0, vK * 2.2); float hot = smoothstep(0.80, 0.97, q);" +
-    " vec3 c = mix(vec3(0.05, 0.52, 0.36), vec3(0.55, 0.96, 0.78), q); c = mix(c, vec3(1.0), hot); gl_FragColor = vec4(c * a * 1.15, a * 0.8); }";
+    " vec3 c = mix(vec3(0.21, 0.47, 0.56), vec3(0.71, 0.91, 1.00), q); c = mix(c, vec3(1.0), hot); gl_FragColor = vec4(c * a * 1.15, a * 0.8); }";
   var L_VS = "attribute vec4 aL; attribute vec3 aM; uniform float uT, uR, uH, uLift, uIn, uA, uN; varying vec2 vU; varying float vS; varying float vL; void main(){ vU = uv * 2.0 - 1.0; vS = aL.w; float on = aM.z < uN ? uA : 0.0; float hf = aL.z; float a = aL.x + uT * (2.0 + 3.2 * (1.0 - aL.y * 0.5) * (0.35 + 0.65 * uLift) + aL.w); float ro = mix(aL.y, 0.22, uIn), rt = 0.10 + 0.46 * pow(hf, 1.3) + 0.10 * aL.w; float r = uR * mix(ro, rt, uLift);" +
     " float h = mix(0.12 + 0.55 * aL.w + 0.12 * sin(uT * 3.0 + aL.x * 5.0), 0.3 + hf * uH, uLift); vec3 c = vec3(cos(a) * r, h, sin(a) * r); float u = uT * aM.x + aL.x * 7.0, v = uT * aM.y + aL.w * 9.0; vec3 ax = vec3(cos(u), sin(u) * 0.6, sin(u) * 0.8), ay = vec3(-sin(u) * cos(v), cos(u) * 0.8, sin(v)); vL = 0.65 + 0.35 * abs(normalize(cross(ax, ay)).y); float sz = (0.055 + 0.05 * aL.w) * on;" +
     " gl_Position = projectionMatrix * modelViewMatrix * vec4(c + ax * position.x * sz * 1.7 + ay * position.y * sz * 0.8, 1.0); }";
@@ -93,7 +93,7 @@
 
   var THEME = {
     PRESETS: PRESETS, ground: groundMesh, colV: C_VS, colF: C_FS, tongueV: F.THEME.tongueV, tongueF: J_FS, collapse: 0, rain: false, solid: false, extra: extra,
-    ember: [0xd8fff0, 0x3fd08a, 0xf4fffb, 0x9ff0d0], smoke: [[0.52, 0.66, 0.58], [0.88, 0.96, 0.91], [0.02, 0.10, 0.07]], spark: [[0.20, 0.78, 0.52], [0.92, 1.0, 0.97]], halo: [[0.35, 0.95, 0.68], [0.94, 1.0, 0.98]]
+    ember: [0xe4f9ff, 0x6fcfea, 0xf6fdff, 0xbff0ff], smoke: [[0.55, 0.66, 0.70], [0.90, 0.96, 0.98], [0.03, 0.08, 0.10]], spark: [[0.40, 0.80, 0.94], [0.95, 1.0, 1.0]], halo: [[0.55, 0.88, 1.0], [0.95, 1.0, 1.0]]
   };
   NS.GaleBurst = function (o) { o.theme = THEME; return new F(o); };
   NS.GaleBurst.PRESETS = PRESETS;
@@ -101,13 +101,13 @@
   /* ======================= 風元素能量球外觀 ======================= */
   var O_VS = "uniform float uT; varying vec3 vL; varying vec3 vN; varying vec3 vV; void main(){ vec3 n = normalize(position); vec4 q = vec4(n * (0.95 + 0.05 * sin(n.y * 9.0 + atan(n.z, n.x) * 3.0 - uT * 16.0)), 1.0); vL = n;\n#ifdef USE_INSTANCING\n q = instanceMatrix * vec4(position, 1.0); vN = vec3(0.0, 0.0, 1.0);\n#else\n vN = normalize(normalMatrix * n);\n#endif\n vec4 m = modelViewMatrix * q; vV = normalize(-m.xyz); gl_Position = projectionMatrix * m; }";
   var O_FS = NOISE + AIR + "uniform float uT; varying vec3 vL; varying vec3 vN; varying vec3 vV; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float an = uT * 13.0 + vL.y * 4.5, c = cos(an), s = sin(an); vec2 d = vec2(c * vL.x - s * vL.z, s * vL.x + c * vL.z); float n = fbm(vec2(d.x * 1.3 + 4.0, vL.y * 5.0 + d.y * 1.8)), n2 = fbm(vec2(d.y * 2.4, vL.y * 11.0 + d.x * 3.4)); float h = smoothstep(0.34, 0.68, n * 0.6 + n2 * 0.45) * 0.72 + pow(1.0 - f, 2.0) * 0.5; gl_FragColor = vec4(air(clamp(h, 0.10, 1.0)), 1.0); }";
-  var K_FS = "varying vec3 vL; void main(){ gl_FragColor = vec4(mix(vec3(0.40, 0.90, 0.68), vec3(0.97, 1.0, 0.99), smoothstep(0.35, 0.8, abs(vL.x))), 1.0); }";
+  var K_FS = "varying vec3 vL; void main(){ gl_FragColor = vec4(mix(vec3(0.57, 0.84, 0.93), vec3(0.97, 1.0, 0.99), smoothstep(0.35, 0.8, abs(vL.x))), 1.0); }";
   var RING_FS = NOISE + AIR + "uniform float uT, uA; varying vec2 vP; void main(){ float r = length(vP), th = atan(vP.y, vP.x); if (r > 1.0) discard; float a = 0.0; for (int i = 0; i < 3; i++) { float fi = float(i); float k = fract((th - uT * (13.0 - fi * 2.0)) / 6.28318 + fi * 0.37); float w_ = 0.035 * k * k + 0.001; a = max(a, (1.0 - smoothstep(w_ * 0.5, w_, abs(r - 0.92 + fi * 0.13 + 0.05 * k))) * k); } if (a < 0.02) discard; a *= uA; gl_FragColor = vec4(air(0.35 + a * 0.65) * a, a * 0.8); }";
   NS.WindOrb = {
-    VX: { core: 0x5fe0a8, glow: 0x1f9a6a, hot: 0xf4fffb, charge: { color: [0xc8ffe8, 0x2fae78], rate: 32 }, trail: { color: [0xc8ffe8, 0x2fae78], rate: 26, size: [0.08, 0.02] }, explode: { color: [0xc8ffe8, 0x2fae78], count: 0, ring: 0x5fe0a8, flash: 0xc8ffe8 }, fizzle: { color: [0xc8ffe8, 0x1a5a40], count: 14 }, smoke: [0xd8f8e8, 0x9fc8b0] },
+    VX: { core: 0x9fe8ff, glow: 0x5ab8d8, hot: 0xf6fdff, charge: { color: [0xd8f8ff, 0x6fcfea], rate: 32 }, trail: { color: [0xd8f8ff, 0x6fcfea], rate: 26, size: [0.08, 0.02] }, explode: { color: [0xd8f8ff, 0x6fcfea], count: 0, ring: 0x9fe8ff, flash: 0xd8f8ff }, fizzle: { color: [0xd8f8ff, 0x4a8aa0], count: 14 }, smoke: [0xe8fbff, 0xa8c8d0] },
     SKIN: {
       LV: { 5: { size: 1.4, len: 3.8, wid: 1.6, halo: 3.6, shards: 5, side: 2, rings: 2, tails: 3, circle: 1.5, det: 5 } },
-      tail: [[0.03, 0.36, 0.25], [0.28, 0.84, 0.60], [0.94, 1.0, 0.97]], ember: [0xc8ffe8, 0x2fae78], halo: [[0.20, 0.78, 0.52], [0.86, 1.0, 0.95]], ringFS: RING_FS,
+      tail: [[0.14, 0.42, 0.54], [0.50, 0.84, 0.95], [0.95, 1.0, 1.0]], ember: [0xd8f8ff, 0x6fcfea], halo: [[0.45, 0.82, 0.96], [0.92, 1.0, 1.0]], ringFS: RING_FS,
       make: function (THREE, E2, rock) {
         rock.dispose(); var time = { value: 0 }, chip = new THREE.RingGeometry(0.72, 1.25, 20, 1, 0.2, 2.6), a = chip.attributes.position, i;   // 伴隨物＝弧形風刃片：兩端收尖
         for (i = 0; i < a.count; i++) { var th = Math.atan2(a.getY(i), a.getX(i)), r = Math.hypot(a.getX(i), a.getY(i)), k = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(th - 1.5) / 1.32, 2)), 0.8), nr = 1.25 - (1.25 - r) * k; a.setXYZ(i, Math.cos(th) * nr * 1.5, (Math.sin(th) * nr - 0.6) * 1.5, 0); }
