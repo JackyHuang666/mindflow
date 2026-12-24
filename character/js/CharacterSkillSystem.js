@@ -61,6 +61,8 @@
     var af = new THREE.Mesh(new THREE.CircleGeometry(0.93, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
     ar.add(af); ar.rotation.x = -Math.PI / 2; ar.visible = false; ar.renderOrder = 16; o.scene.add(ar); this.area = ar;
     this.aoe = NS.ElementalAoEManager && this.list.some(function (s) { return s.type === "aoe"; }) ? new NS.ElementalAoEManager({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
+    // 技能等級 Lv.1～5（能量球、範圍魔法）：o.levels＝true 才啟用（目前只在練習場試做），設定檔 character/skills/skillLevels.js；命中時 o.onSkillHit(結果, 目標)
+    this.lvfx = o.levels && NS.ElementalSkillVFX && w.MFCHAR_SKILL_LEVELS ? new NS.ElementalSkillVFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, aoe: this.aoe }) : null;
     // 地形技（type: "terrain"，地元素特殊技能 1「大地藍圖」）：1 公尺方格高度圖，由 EarthTerrain 處理（外部可用 o.terrain 共用同一份）
     this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
     this.tz = 0; this.availKey = "";
@@ -322,6 +324,22 @@
       return c;
     }, function (e) { console.error(e); return null; });
   };
+  /** 這個技能目前的等級資料（能量球＝orb、範圍魔法＝aoe；元素沒有等級特效時回傳 null＝照原本的樣子） */
+  P.lvOf = function (sk) {
+    var C = w.MFCHAR_SKILL_LEVELS; if (!this.lvfx || !C || !sk) return null;
+    var type = sk.id === C.skills.orb ? "orb" : sk.id === C.skills.aoe ? "aoe" : null, el = this.elementNow() || sk.element;
+    if (!type || !this.lvfx.enabled(el)) return null;
+    var lv = NS.SkillLevels.get(type, el);
+    return { type: type, el: el, lv: lv, L: NS.SkillLevels.info(type, lv) };
+  };
+  P.aoeR = function (sk) { var q = this.lvOf(sk); return sk.area.radius * (q && q.L ? q.L.radius : 1); };   // 範圍魔法半徑（Lv.2 起 +15%）
+  /** 依等級計算傷害並打到目標（沒有等級資料＝原本的傷害） */
+  P.dealHit = function (t, sk, base, pos, dir, q) {
+    var r = q ? NS.SkillLevels.calc(q.type, q.el, q.lv, base) : null, dmg = r ? r.damage : base;
+    if (t.hit) t.hit(dmg, pos, dir, r);
+    if (r && this.o.onSkillHit) this.o.onSkillHit(r, t);
+    return dmg;
+  };
   P.release = function () {
     if (this.state !== S.CHARGING) return;
     var sk = this.sk, self = this;
@@ -330,6 +348,7 @@
     if (sk.type === "scan") return this.castScan();
     if (sk.type === "sonar") return this.castSonar();
     if (this.t < sk.charge.min) this.chg = 0;                   // 點一下＝最小火球
+    var q0 = this.lvOf(sk); if (q0 && q0.L.circle) this.lvfx.castCircle(this.player.controller.pos, q0.el, q0.lv);   // Lv.4／5：起手法陣
     this.state = S.CASTING; this.t = 0; this.launched = false; this.note("CASTING chg=" + this.chg.toFixed(2));
     var b = this.btn(sk); if (b) b.el.classList.remove("sk-chg", "sk-full"), b.el.style.removeProperty("--chg");
     this.bar.style.display = "none";
@@ -477,6 +496,11 @@
     var p = { sk: sk, pos: start, dir: dir, speed: lerp(pr.speed[0], pr.speed[1], k), r: lerp(pr.radius[0], pr.radius[1], k),
       power: Math.round(lerp(sk.power.min, sk.power.max, k)), splash: lerp(pr.splash[0], pr.splash[1], k), dist: 0, k: k, t: 0, trailAcc: 0, target: lk };
     this.lock = null; this.aimPt = null; this.mark.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
+    var q = this.lvOf(sk);
+    if (q) {                                                  // 技能等級：球的大小、速度、爆炸範圍、拖尾密度＋等級特效（拖尾絲帶、環繞物、伴隨光彈）
+      p.r *= q.L.size; p.speed *= q.L.speed || 1; p.splash *= q.L.splash || 1; p.trailMul = q.L.trail; p.q = q;
+      p.lx = this.lvfx.orbAttach(p, q.el, q.lv);
+    }
     p.vx = this.vx || sk.vfx;
     p.orb = this.orb || this.vfx.orb({ color: p.vx.core, glow: p.vx.glow, hot: p.vx.hot });
     this.orb = null;
@@ -502,11 +526,12 @@
       if (t === hitT || (d < t.r + p.splash && pos.y < (t.h || 2) + p.splash)) {
         var fall = t === hitT ? 1 : Math.max(0.4, 1 - d / (t.r + p.splash));
         var dir = d > 0.001 ? new THREE.Vector3(dx / d, 0, dz / d) : p.dir.clone();
-        if (t.hit) t.hit(Math.max(1, Math.round(p.power * fall)), pos, dir);
+        self.dealHit(t, sk, Math.max(1, Math.round(p.power * fall)), pos, dir, p.q);
         hits++;
       }
     });
     this.note("EXPLODE " + why + " hits=" + hits);
+    if (p.lx) { p.lx.hit(pos, p.splash); p.lx.release(); p.lx = null; }
     p.orb.release(); p.dead = true;
     if (self.o.onExplode) self.o.onExplode(p, why, hits);
   };
@@ -516,6 +541,7 @@
     var pl = this.player, sk = this.sk, i;
     if (this.state !== S.IDLE && !moving(pl)) this.holdYaw(dt);   // 移動中：面向交給移動方向（法術照樣飛向目標）
     if (this.aoe) this.aoe.update(dt);
+    if (this.lvfx) this.lvfx.update(dt);
     if (this.terrain) this.terrain.update(dt);
     if ((this._avT = (this._avT || 0) + dt) > 0.5) {           // 換法杖（元素）後：只限某元素的技能顯示／隱藏
       this._avT = 0; var ak = this.availList().join();
@@ -614,9 +640,9 @@
       if (this.mouseMode()) this.mouseAim(true);              // 電腦：範圍跟著游標下的地面（不鎖定目標）
       this.lock = null;
       var c = this.aoeCenter(this.aoeC), ps = 1 + Math.sin(now() * 6) * 0.03, C = this.player.controller;
-      this.area.visible = true; this.area.position.set(c.x, c.y + 0.035, c.z); this.area.scale.setScalar(A.radius * ps);
+      this.area.visible = true; this.area.position.set(c.x, c.y + 0.035, c.z); this.area.scale.setScalar(this.aoeR(sk) * ps);
       if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.6) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);   // 角色面向範圍
-      this.showHitMarks(c, A.radius);
+      this.showHitMarks(c, this.aoeR(sk));
       if (this.t > sk.charge.autoRelease) this.release();
     } else if (this.state === S.CASTING) {                     // 施展：動作播放到出手瞬間＝特效爆發（傷害結算）
       this.t += dt;
@@ -994,7 +1020,8 @@
     var sk = this.sk, A = sk.area, self = this, el = this.elem || sk.element, c = this.aoeCenter(this.aoeC).clone(), C = this.player.controller;
     if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.4) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);
     this.area.visible = false; this.mark.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
-    this.showHitMarks(c, A.radius);                            // 命中標記留到爆發那一刻
+    var q = this.lvOf(sk), R = this.aoeR(sk);
+    this.showHitMarks(c, R);                                   // 命中標記留到爆發那一刻
     var spd = sk.anim.speed || 1;
     this.castDur = (this.castClip ? this.castClip.duration : (sk.anim.dur || 3)) / spd;
     this.impactAt = this.castDur * sk.anim.releaseAt;
@@ -1003,7 +1030,10 @@
     this.cdEnd[sk.id] = now() + sk.cooldown;
     var nm = (sk.names && sk.names[el]) || sk.label;
     this.say(sk, nm, "ok");
-    if (this.aoe) this.aoe.trigger(el, c, A.radius, { cast: this.impactAt, onImpact: function () { self.aoeHit(sk, c, A.radius); } });
+    if (this.aoe) {
+      var ev = this.aoe.trigger(el, c, R, { cast: this.impactAt, lv: q ? q.lv : 0, onImpact: function () { self.aoeHit(sk, c, R, q); } });
+      if (q) this.lvfx.aoeAttach(ev, q.el, q.lv);             // 技能等級：雙層法陣、多波衝擊、壓暗、結界光柱…
+    }
     this.note("CASTING aoe " + el + " @" + c.x.toFixed(1) + "," + c.z.toFixed(1));
   };
   /** 手機拖曳 → 範圍位置：方向＝拖曳方向（依鏡頭換算），距離＝拖多遠（拖到按鈕約 3.5 倍半徑外＝最遠施放距離） */
@@ -1029,12 +1059,12 @@
     this.hitCount = n;
   };
   /** 範圍傷害：圓內的目標都受到傷害（同一次只算一次），方向由中心往外 */
-  P.aoeHit = function (sk, c, R) {
-    var THREE = this.THREE, hits = 0, tg = this.o.targets ? this.o.targets() : [], pw = sk.power.max;
+  P.aoeHit = function (sk, c, R, q) {
+    var THREE = this.THREE, hits = 0, tg = this.o.targets ? this.o.targets() : [], pw = sk.power.max, self = this;
     tg.forEach(function (t) {
       if (t.down) return;
       var dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz);
-      if (d < R + t.r) { if (t.hit) t.hit(pw, c, d > 0.001 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1)); hits++; }
+      if (d < R + t.r) { self.dealHit(t, sk, pw, c, d > 0.001 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1), q); hits++; }
     });
     this.note("AOE IMPACT hits=" + hits);
   };
@@ -1069,7 +1099,8 @@
     p.t += dt;
     var wob = 1 + Math.sin(p.t * 30) * 0.08;
     p.orb.set(p.pos, p.r * wob, 1);
-    p.trailAcc += dt * p.vx.trail.rate * (0.6 + p.k * 0.8);
+    p.trailAcc += dt * p.vx.trail.rate * (0.6 + p.k * 0.8) * (p.trailMul || 1);
+    if (p.lx) p.lx.update(p, dt);
     var n = Math.floor(p.trailAcc); p.trailAcc -= n;
     if (n) this.vfx.burst({ pos: p.pos, count: n, speed: [0.2, 0.8], life: [0.25, 0.5], size: [p.vx.trail.size[0] * (0.8 + p.k), p.vx.trail.size[1]], color: p.vx.trail.color, up: 0.5, drag: 3, jitter: p.r * 0.6 });
   };
@@ -1081,7 +1112,8 @@
     return s;
   };
   P.dispose = function () {
-    this.cancel(); this.projectiles.forEach(function (p) { p.orb.release(); }); this.projectiles = [];
+    this.cancel(); this.projectiles.forEach(function (p) { p.orb.release(); if (p.lx) p.lx.release(); }); this.projectiles = [];
+    if (this.lvfx) this.lvfx.dispose();
     w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("wheel", this.onWheel);
     if (this.onTPDown) { w.removeEventListener("pointerdown", this.onTPDown, true); w.removeEventListener("pointermove", this.onTPMove); w.removeEventListener("pointerup", this.onTPUp, true); w.removeEventListener("contextmenu", this.onCtx, true); if (this.tPanel.parentNode) this.tPanel.parentNode.removeChild(this.tPanel); } w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);

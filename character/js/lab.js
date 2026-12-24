@@ -527,7 +527,7 @@
     var e = d.createElement("div"); e.className = "fx-num" + (big ? " big" : "") + (cls ? " " + cls : ""); e.textContent = big ? text + "  擊倒！" : text; stage.appendChild(e);
     nums.push({ el: e, pos: pos.clone(), t: 0 });
   }
-  (function () { var st = d.createElement("style"); st.textContent = ".fx-num{position:absolute;left:0;top:0;z-index:20;pointer-events:none;font:800 22px/1 system-ui,sans-serif;color:#fff3c4;-webkit-text-stroke:1px #a33a00;text-shadow:0 2px 6px rgba(120,30,0,.6);white-space:nowrap;will-change:transform,opacity}.fx-num.big{font-size:26px;color:#ffd36b}.fx-num.heal{color:#d9ffb8;-webkit-text-stroke:1px #2f7a3a;text-shadow:0 2px 6px rgba(20,90,40,.55)}"; d.head.appendChild(st); })();
+  (function () { var st = d.createElement("style"); st.textContent = ".fx-num{position:absolute;left:0;top:0;z-index:20;pointer-events:none;font:800 22px/1 system-ui,sans-serif;color:#fff3c4;-webkit-text-stroke:1px #a33a00;text-shadow:0 2px 6px rgba(120,30,0,.6);white-space:nowrap;will-change:transform,opacity}.fx-num.big{font-size:26px;color:#ffd36b}.fx-num.crit{color:#ffe14a;font-size:20px;-webkit-text-stroke:1px #8a3a00}.fx-num.heal{color:#d9ffb8;-webkit-text-stroke:1px #2f7a3a;text-shadow:0 2px 6px rgba(20,90,40,.55)}"; d.head.appendChild(st); })();
   function updateFx(dt) {
     DUMMIES.forEach(function (t) {
       t.wv += (-t.wob * 60 - t.wv * 6) * dt; t.wob += t.wv * dt;          // 彈簧搖晃
@@ -707,6 +707,8 @@
   }
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
     THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
+    levels: true,                                               // 技能等級 Lv.1～5（試做：只在練習場啟用，確認後再接到 3D 學院）
+    onSkillHit: function (r, t) { if (r.crit) popNum(new THREE.Vector3(t.x, (t.h || 1.6) + 0.75, t.z), "暴擊！", false, "crit"); },
     ground: ground, onAvail: function () { placeSpecial(); },
     monsters: function () { return mons ? mons.sensed() : []; },   // 包含隱形中的怪獸（靈泉聲納會讓它現形）   // 厚土庇護壁：附近有怪獸不能施放
     heal: function (mb, frac) {                               // 厚土庇護壁：每秒回復最大生命的 frac（生命值在 MonsterSystem）
@@ -722,6 +724,7 @@
     loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
     targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: FIELD - 0.5
   }) : null;
+  if (NS.SkillLevelPanel && sks && sks.lvfx) NS.SkillLevelPanel({ sks: sks });   // 技能等級測試台（Lv.1～5）
   /* ---- 測試怪獸（技能測試對象）：樹妖（血量 100、攻擊 10）、吸血鬼（血量 200、攻擊 20），3 m 內發現玩家會追過來攻擊 ---- */
   /* 怪獸分場地（site）：原練習場＝field；樹之巨人、地晶怪在「青苔古林」（各 10 隻）；熔岩樹妖在「熔岩裂谷」（30 隻）。第一次進入時生成，見下方「多場景」 */
   var MOVED = ["tree", "giant", "crystal"], MDEFS = w.MF_MONSTERS ? w.MF_MONSTERS.merged(w.MF_MONSTERS.load()) : null;
@@ -914,6 +917,7 @@
     var dt = (now - last) / 1000;
     if (fpsCap && dt < 1 / fpsCap - 0.002) return;                 // 30 / 60 FPS 測試
     last = now; dt = Math.min(dt, 0.05);
+    if (sks && sks.lvfx) dt = sks.lvfx.timeScale(dt);         // 技能 Lv.5 範圍魔法命中瞬間的頓幀
     frames++; fpsT += dt; if (fpsT >= 0.5) { fpsShown = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
 
     if (spin.checked && player.sm.state === "IDLE") player.controller.faceTo(player.controller.yaw + 0.9);

@@ -1,0 +1,52 @@
+/*!
+ * SkillLevelPanel — 練習場「技能等級測試台」：切換元素、招式（能量球／範圍魔法）、Lv.1～5，即時顯示傷害與特效說明
+ *   等級寫進 MFChar.SkillLevels（之後由技能樹技能點取代）；特效要用該元素導師造型施放才看得到
+ *
+ *   MFChar.SkillLevelPanel({ sks })   sks＝CharacterSkillSystem（取目前角色元素）
+ */
+(function (w) {
+  "use strict";
+  var NS = w.MFChar = w.MFChar || {}, d = w.document;
+  var ORDER = ["earth", "water", "fire", "wind", "light"];
+
+  NS.SkillLevelPanel = function (o) {
+    var C = w.MFCHAR_SKILL_LEVELS, SL = NS.SkillLevels, sks = o.sks;
+    if (!C || !SL || !d.body) return null;
+    var st = d.createElement("style");
+    st.textContent =
+      ".slp-btn{position:absolute;right:12px;top:64px;z-index:30;padding:6px 10px;border:0;border-radius:9px;background:rgba(28,42,47,.82);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer}" +
+      ".slp{position:absolute;right:12px;top:100px;z-index:30;width:262px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.94);box-shadow:0 6px 20px rgba(0,0,0,.18);font:13px/1.5 system-ui,sans-serif;color:#24343a}" +
+      ".slp[hidden]{display:none}.slp h4{margin:0 0 6px;font-size:14px}.slp .row{display:flex;gap:4px;margin:6px 0;flex-wrap:wrap}" +
+      ".slp .b{flex:1;min-width:38px;padding:5px 0;border:1px solid #c9d6da;border-radius:7px;background:#f4f8f9;color:#24343a;font:700 13px system-ui,sans-serif;cursor:pointer}" +
+      ".slp .b.on{background:#2c4148;color:#fff;border-color:#2c4148}.slp .b:disabled{opacity:.4;cursor:default}" +
+      ".slp input[type=range]{width:100%}.slp .dmg{font-size:15px;font-weight:800;color:#a33a00}.slp .note{font-size:12px;color:#6a7a80}.slp .desc{margin-top:2px}";
+    d.head.appendChild(st);
+    var btn = d.createElement("button"); btn.className = "slp-btn"; btn.textContent = "⚡ 技能等級"; d.body.appendChild(btn);
+    var el = d.createElement("div"); el.className = "slp"; el.hidden = true; d.body.appendChild(el);
+    var S = { el: "earth", type: "orb" };
+    function lv() { return SL.get(S.type, S.el); }
+    function draw() {
+      var E = C.elements[S.el], L = SL.info(S.type, lv()), sk = (w.MFCHAR_SKILLS.skills || []).filter(function (x) { return x.id === C.skills[S.type]; })[0];
+      var base = sk ? sk.power : { min: 10, max: 30 }, m = L.mult * (E.dmg || 1);
+      var dmg = base.min === base.max ? Math.round(base.max * m) : Math.round(base.min * m) + "～" + Math.round(base.max * m);
+      var cr = Math.round(((E.crit || 0) + (L.critAdd || 0)) * 100), now = sks && sks.elementNow ? sks.elementNow() : null;
+      var extra = S.type === "aoe" ? "　半徑 " + (sk ? (sk.area.radius * L.radius).toFixed(2) : "?") + " m" : (L.splash ? "　爆炸範圍 ×" + L.splash : "");
+      el.innerHTML = "<h4>技能等級測試台</h4>" +
+        '<div class="row">' + ORDER.map(function (k) { var e = C.elements[k]; return '<button class="b' + (k === S.el ? " on" : "") + '" data-el="' + k + '"' + (e.fx ? "" : " disabled title=\"確認地元素後開放\"") + ">" + e.zh + "</button>"; }).join("") + "</div>" +
+        '<div class="row"><button class="b' + (S.type === "orb" ? " on" : "") + '" data-t="orb">能量球</button><button class="b' + (S.type === "aoe" ? " on" : "") + '" data-t="aoe">範圍魔法</button></div>' +
+        '<div class="row">' + [1, 2, 3, 4, 5].map(function (n) { return '<button class="b' + (n === lv() ? " on" : "") + '" data-lv="' + n + '">Lv.' + n + "</button>"; }).join("") + "</div>" +
+        '<input type="range" min="1" max="5" step="1" value="' + lv() + '">' +
+        '<div class="dmg">傷害 ' + dmg + "（×" + m.toFixed(2) + "）</div>" +
+        "<div>暴擊率 " + cr + "%（暴擊 ×" + C.crit.mult + "）" + extra + "</div>" +
+        '<div class="desc"><b>Lv.' + lv() + " " + L.name + "</b>：" + L.desc + "</div>" +
+        '<div class="note">' + (now === S.el ? "目前角色：" + E.zh + "元素導師，用" + (S.type === "orb" ? "能量球" : "範圍魔法") + "試放" : "要換成" + E.zh + "元素導師才看得到這個元素的特效") + "</div>";
+      el.querySelectorAll("[data-el]").forEach(function (b) { b.onclick = function () { S.el = b.dataset.el; draw(); }; });
+      el.querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () { S.type = b.dataset.t; draw(); }; });
+      el.querySelectorAll("[data-lv]").forEach(function (b) { b.onclick = function () { SL.set(S.type, S.el, +b.dataset.lv); draw(); }; });
+      el.querySelector("input").oninput = function (e) { SL.set(S.type, S.el, +e.target.value); draw(); };
+    }
+    btn.onclick = function () { el.hidden = !el.hidden; if (!el.hidden) draw(); };
+    ["pointerdown", "keydown", "wheel"].forEach(function (ev) { el.addEventListener(ev, function (e) { e.stopPropagation(); }); });   // 操作面板時不要轉鏡頭、不要觸發按鍵施放
+    return { el: el, draw: draw };
+  };
+})(window);

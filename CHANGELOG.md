@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-12-24 技能等級 Lv.1～5 最小示意：地元素能量球＋範圍魔法（練習場）
+- **修改內容**：新增等級配置檔 `character/skills/skillLevels.js`（五元素參數、能量球／範圍魔法各 5 級的傷害倍率與特效開關）、等級特效管理器 `ElementalSkillVFX.js`（傷害計算含暴擊、拖尾絲帶、環繞碎岩、光環、伴隨光彈、起手法陣、殘留場域；範圍魔法雙／三層法陣、壓暗、多波衝擊、結界光柱、碎石雨、頓幀）、練習場「⚡ 技能等級」測試台 `SkillLevelPanel.js`。`CharacterSkillSystem` 依等級調整能量球與範圍魔法（`levels: true` 才啟用），`ElementalAoEManager` 地元素依等級顯示岩刺（Lv.3 起）、第 4 圈岩刺與發光邊緣（Lv.4 起）。暴擊時顯示「暴擊！」。
+- **影響功能**：只有練習場、只有地元素導師的能量球與範圍魔法；其他元素、3D 學院維持原本（3D 學院沒開 `levels`，範圍魔法事件沒有等級＝原本樣子）。
+- **修改檔案**：`character/skills/skillLevels.js`（新）、`character/js/ElementalSkillVFX.js`（新）、`character/js/SkillLevelPanel.js`（新）、`character/js/CharacterSkillSystem.js`（v36）、`character/js/ElementalAoEManager.js`（v4）、`character/js/lab.js`（v75）、`character/lab.html`、`world/index.html`（同步版本號）、`ARCHITECTURE.md`、`PROJECT_MAP.md`。
+- **測試結果**：無頭瀏覽器練習場：地元素導師能量球 Lv.1／3／5、範圍魔法 Lv.1～5 截圖確認逐級差異，命中練習靶正常、無 JS 錯誤。
+
 ## 2026-12-24 3D 學院：修正整個花台的花叢刪光後無法載入（B-25）
 - **修改內容**：`world/js/world-real.js` 的 `realPlanter`，花叢清單為空時不種薰衣草。
 - **影響功能**：只有 3D 學院步道花台；沒有刪光花叢時與原本相同。

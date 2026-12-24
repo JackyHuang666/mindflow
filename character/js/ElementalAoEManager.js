@@ -98,7 +98,7 @@
     if (!inst) return null;
     inst.used = true;
     var e = { key: key, element: element, B: B, inst: inst, pos: pos.clone(), R: radius || 2, t: 0,
-      cast: Math.max(0.25, opt.cast == null ? 0.5 : opt.cast), imp: B.impact || 0.9, fade: B.fade || 0.6, onImpact: opt.onImpact, hit: false, color: opt.color, glow: opt.glow };
+      cast: Math.max(0.25, opt.cast == null ? 0.5 : opt.cast), imp: B.impact || 0.9, fade: B.fade || 0.6, onImpact: opt.onImpact, hit: false, color: opt.color, glow: opt.glow, lv: opt.lv || 0 };   // lv：技能等級（0＝不分等級，原本的樣子）
     B.start(this, e);
     this.active.push(e);
     return e;
@@ -152,11 +152,11 @@
       var geo = m.shared.rock || (m.shared.rock = (function () { var g = new THREE.ConeGeometry(0.2, 1, 5, 1); g.translate(0, 0.5, 0); return g; })());
       var mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0xc9801e).convertSRGBToLinear(), emissive: new THREE.Color(0x9a520a).convertSRGBToLinear(), emissiveIntensity: 0.6,
         roughness: 0.3, metalness: 0.08, flatShading: true, transparent: true, opacity: 0.84, depthWrite: true });
-      var rings = m.low ? [[0, 1], [0.45, 5], [0.8, 8]] : [[0, 1], [0.42, 7], [0.78, 12]], rocks = [];   // 半徑 4.4：中心 1＋內圈 7＋外圈 12（手機 1＋5＋8）
+      var rings = m.low ? [[0, 1], [0.45, 5], [0.8, 8], [0.95, 6, 4]] : [[0, 1], [0.42, 7], [0.78, 12], [0.95, 10, 4]], rocks = [];   // 半徑 4.4：中心 1＋內圈 7＋外圈 12（手機 1＋5＋8）；第 4 圈只有技能 Lv.4 以上才出現
       rings.forEach(function (rg) {
         for (var i = 0; i < rg[1]; i++) {
           var mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; grp.add(mesh);
-          rocks.push({ mesh: mesh, rr: rg[0], ang: (i + (rg[0] > 0.6 ? 0.5 : 0)) / rg[1] * Math.PI * 2 });
+          rocks.push({ mesh: mesh, rr: rg[0], minLv: rg[2] || 0, ang: (i + (rg[0] > 0.6 ? 0.5 : 0)) / rg[1] * Math.PI * 2 });
         }
       });
       m.scene.add(grp);
@@ -168,7 +168,9 @@
       I.circle.scale.setScalar(R); I.circle.rotation.z = 0;
       var u = I.circle.material.uniforms; u.uAlpha.value = 0; u.uRing.value = 0; u.uRingA.value = 0;
       I.mat.opacity = 0.84;
+      I.mat.emissiveIntensity = e.lv >= 4 ? 1.35 : 0.6;                // 技能 Lv.4 以上：岩刺帶發光邊緣
       I.rocks.forEach(function (r) {   // 每根岩柱的位置、高度、外傾角度、出現時間（由中心往外）
+        r.off = e.lv ? (e.lv < 3 || r.minLv > e.lv) : r.minLv > 0;     // 技能等級：Lv.1／2 沒有岩刺，第 4 圈 Lv.4 以上才有
         var jit = r.rr > 0 ? rnd(-0.18, 0.18) : 0, a = r.ang + jit, d = r.rr * R * rnd(0.9, 1.05);
         r.x = Math.cos(a) * d; r.z = Math.sin(a) * d;
         r.h = (r.rr === 0 ? 1.35 : r.rr < 0.6 ? rnd(0.75, 1.05) : rnd(0.5, 0.8)) * Math.min(1.3, 0.55 + R * 0.25);
@@ -203,7 +205,7 @@
         u.uAlpha.value = 1; I.circle.scale.setScalar(R);
         u.uRing.value = Math.min(1.1, tt / 0.5); u.uRingA.value = tt < 0.5 ? 1 : Math.max(0, 1 - (tt - 0.5) / 0.3);
         I.rocks.forEach(function (r) {                         // 岩柱依序竄出（彈出效果），出現時噴碎石
-          var lt = tt - r.delay; if (lt < 0) return;
+          var lt = tt - r.delay; if (lt < 0 || r.off) return;
           if (!r.up) {
             r.up = true; r.mesh.visible = true;
             if (v) v.burst({ pos: new m.THREE.Vector3(e.pos.x + r.x, e.pos.y + 0.1, e.pos.z + r.z), count: r.rr === 0 ? 12 : 7, speed: [1.2, 3], life: [0.5, 0.9], size: [0.1, 0.04], color: [0xd09a4a, 0x5a3a1a], up: 2.6, gravity: 9, drag: 0.5, jitter: 0.12 });

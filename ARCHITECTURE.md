@@ -49,6 +49,7 @@
 |  | `FaceDecal` | 表情貼片（程式畫五官） |
 |  | `Props` / `Cloak` | 法杖、魔法書／斗篷飄動（頂點著色器） |
 | 技能 | `CharacterSkillSystem` / `skills/skills.js` | 技能狀態（IDLE→CHARGING→CASTING→RECOVERY；ACTIVE→COOLDOWN）、按鈕（點擊／長按蓄力／拖曳瞄準）、投射物碰撞；設定檔管理名稱、動作、冷卻、威力（目前只在練習場） |
+| 技能等級 | `ElementalSkillVFX`＋`character/skills/skillLevels.js` | 能量球、範圍魔法 Lv.1～5（試做：只在練習場 `levels: true`，目前只有地元素 `fx: true`）。`MFChar.SkillLevels.get/set/calc`：最終傷害＝基礎×等級倍率×元素倍率，依暴擊率判斷暴擊（×1.5）；命中時 `o.onSkillHit(結果, 目標)`、`t.hit(傷害, 位置, 方向, 結果)`。等級存在 localStorage `mfc.skillLv.v1`（之後改由技能樹技能點）。能量球：大小、速度、拖尾密度＋絲帶拖尾、環繞碎岩、旋轉光環、兩側螺旋光彈、起手法陣、二次衝擊波＋殘留場域；範圍魔法：半徑 +15%、雙／三層法陣、岩刺（Lv.3 起；`ElementalAoEManager` 事件帶 `lv`）、環境壓暗、多波衝擊、結界光柱、碎石雨、頓幀（`timeScale(dt)`）。物件池共用，`dispose()` 釋放 |
 | 範圍魔法 | `ElementalAoEManager` | 五元素範圍魔法特效：`trigger(元素, 位置, 半徑, {cast, onImpact})`；前搖 → 爆發 → 淡出，物件池；`applyShake(camera)` 在繪製前呼叫 |
 | 地形改造 | `EarthTerrain` | 地元素特殊技能用的高度圖：0.25 m 細格，`shape(i,j,h,plate)` 一次改變 1m×1m 土塊（位置對齊 0.25 m，可錯開疊高、下挖），依高度圖重建頂面／側牆／網格／輪廓；`groundAt`、`collide`（給角色控制器）、`solidAt`（給投射物）、`occupied`；凹陷用 stencil 挖空地面。練習場與 3D 學院都有：3D 學院給 `base`（原本地面高度）、`noDig`（原本地面不能下挖）、`lifetime: 60`（改變的地形 1 分鐘後自動恢復，多人共用地圖不會被改壞） |
 | 隔空搬運 | `GravityLift` | 地元素特殊技能 2「巨岩搬運」：可舉起的物體（巨石、機關方塊、重型資源箱，靜止時是 `inter.obstacles` 圓柱碰撞）與機關壓板（`onPlate`）；重力光環、能量絲線、投擲拋物線與落點圈；由 `CharacterSkillSystem`（type `lift`）控制。練習場有搬運練習區；3D 學院由 `MAP.liftables`／`MAP.plates` 提供（目前地圖還沒有） |
