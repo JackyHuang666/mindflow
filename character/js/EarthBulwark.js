@@ -30,95 +30,83 @@
   }
   var P = EarthBulwark.prototype;
 
-  /** 弧形岩壁幾何：環扇形擠出成高度 H（本地座標：施放點為原點、+Z 為正前方） */
-  P.wallGeo = function (R, T, H, span) {
-    var THREE = this.THREE, s = new THREE.Shape(), a0 = -span / 2, a1 = span / 2, ro = R + T / 2, ri = R - T / 2;
-    // 平面 (sx, sy)＝(x, z)：角度 a 從正前方（+Z）量起
-    function pt(r, a) { return [Math.sin(a) * r, Math.cos(a) * r]; }
-    var n = 28, i, p;
-    if (span >= Math.PI * 2 - 1e-3) {                              // 整圈：外圓＋內圓挖洞
-      n = 64; p = pt(ro, 0); s.moveTo(p[0], p[1]);
-      for (i = 1; i < n; i++) { p = pt(ro, Math.PI * 2 * i / n); s.lineTo(p[0], p[1]); }
-      var hole = new THREE.Path(); p = pt(ri, 0); hole.moveTo(p[0], p[1]);
-      for (i = n - 1; i > 0; i--) { p = pt(ri, Math.PI * 2 * i / n); hole.lineTo(p[0], p[1]); }
-      s.holes.push(hole);
-    } else {
-    p = pt(ro, a0); s.moveTo(p[0], p[1]);
-    for (i = 1; i <= n; i++) { p = pt(ro, a0 + (a1 - a0) * i / n); s.lineTo(p[0], p[1]); }
-    for (i = n; i >= 0; i--) { p = pt(ri, a0 + (a1 - a0) * i / n); s.lineTo(p[0], p[1]); }
+  /** 六邊形晶體磚（尖頂朝上）：外緣半徑 1、厚度 1（z＝徑向），前後兩面有倒角 */
+  P.brickGeo = function () {
+    var THREE = this.THREE, pos = [], i, C = [[0.84, 0.5], [1, 0.33], [1, -0.33], [0.84, -0.5]];
+    function v(l, k) { var a = Math.PI / 6 + k * Math.PI / 3; return [Math.cos(a) * C[l][0], Math.sin(a) * C[l][0], C[l][1]]; }
+    for (i = 0; i < 6; i++) { pos = pos.concat([0, 0, 0.5], v(0, i), v(0, i + 1), [0, 0, -0.5], v(3, i + 1), v(3, i)); for (var l = 0; l < 3; l++) pos = pos.concat(v(l, i), v(l + 1, i), v(l, i + 1), v(l, i + 1), v(l + 1, i), v(l + 1, i + 1)); }
+    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+  };
+  var HITF = "uniform vec3 uHit; uniform float uHitT; float ripple(vec3 w){ float d = distance(w, uHit); return exp(-abs(d - uHitT * 3.2) * 7.0) * (1.0 - smoothstep(0.0, 0.8, uHitT)) + exp(-d * 3.0) * (1.0 - smoothstep(0.0, 0.35, uHitT)); }";
+  /** 牆：晶體磚（琥珀岩褐色的厚晶體、金色稜邊、根部透碧綠光） */
+  P.wallMat = function (H) {
+    var E = NS.EarthCataclysm;
+    var m = E.glowMaterial(this.THREE, HITF + "attribute vec2 aR; varying vec3 vL, vN, vV, vW; varying vec2 vR; void main(){ vL = position; vR = aR; vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); mat3 im = mat3(instanceMatrix); vec3 n = normal / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2])); vN = normalize(mat3(modelMatrix) * (im * n)); vW = wp.xyz; vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }",
+      E.NOISE + HITF + "uniform float uT, uA, uBase, uH, uHot; varying vec3 vL, vN, vV, vW; varying vec2 vR; void main(){ vec3 N = normalize(vN), V = normalize(vV); vec2 q = abs(vL.xy); float hd = max(q.x, q.x * 0.5 + q.y * 0.8660254) / 0.8660254; float face = smoothstep(0.45, 0.49, abs(vL.z)); float aa = fwidth(hd); float ed = max(face * smoothstep(0.80 - aa, 0.835, hd), (1.0 - face) * smoothstep(0.05, 0.0, abs(abs(vL.z) - 0.335)));" +
+      " float f = pow(1.0 - abs(dot(N, V)), 2.0); float lam = 0.55 + 0.45 * dot(N, normalize(vec3(0.45, 0.8, 0.4))); vec2 pq = vL.xy - V.xy * 0.22; float n = fbm(pq * 1.7 + vR.x * 37.0), n2 = fbm(pq * 5.0 + vR.x * 91.0); float y = clamp((vW.y - uBase) / uH, 0.0, 1.0);" +
+      " vec3 c = mix(vec3(0.30, 0.17, 0.07), vec3(0.80, 0.53, 0.23), clamp(n * 1.05 + y * 0.22 - 0.12, 0.0, 1.0)) * (0.70 + 0.55 * lam) * (0.82 + 0.36 * vR.x); float vein = (1.0 - smoothstep(0.010, 0.050, abs(n2 - 0.5))) * face; c = mix(c, vec3(1.0, 0.80, 0.42), vein * 0.42);" +
+      " float rn = face * (1.0 - smoothstep(0.03, 0.06, abs(hd - 0.44))) * step(0.62, vR.x); float br = 0.5 + 0.5 * sin(uT * 2.2 + vR.x * 30.0); c = mix(c, vec3(0.45, 1.0, 0.74), rn * (0.45 + 0.5 * br)); float root = exp(-y * 5.0); c = mix(c, vec3(0.10, 0.80, 0.48), root * (0.30 + 0.25 * br) + root * ed * 0.4); c = mix(c, mix(vec3(1.0, 0.80, 0.42), vec3(0.72, 1.0, 0.86), root), ed * 0.85);" +
+      " float hp = ripple(vW); c = mix(c, vec3(1.0, 0.95, 0.76), clamp(hp, 0.0, 1.0) * 0.8); c = mix(c, vec3(0.80, 1.0, 0.90), uHot * 0.55); float a = 0.50 + 0.16 * n + ed * 0.42 + f * 0.20 + rn * 0.2 + root * 0.15 + hp * 0.35 + uHot * 0.3; a = clamp(a, 0.0, 0.96) * uA; gl_FragColor = vec4(c * a, a); }",
+      { uT: { value: 0 }, uA: { value: 1 }, uBase: { value: 0 }, uH: { value: H }, uHot: { value: 0 }, uHit: { value: new this.THREE.Vector3() }, uHitT: { value: 9 } });
+    m.side = this.THREE.FrontSide; return m;
+  };
+  /** 穹頂：同樣的六邊形晶體，比牆薄很多（看得到天空），由牆頂往上一片片合起來 */
+  P.domeMat = function () {
+    var E = NS.EarthCataclysm, wu = this.mat.uniforms;
+    var m = E.glowMaterial(this.THREE, HITF + "attribute float aE, aId; attribute vec3 aC; uniform float uF; varying float vE, vId, vF, vY; varying vec3 vW; void main(){ vE = aE; vY = aC.y; float k = clamp(uF * 1.6 - aC.y * 0.6, 0.0, 1.0); vId = k > 0.01 && aC.y > 0.03 ? aId : -1.0; vec3 q = aC + (position - aC) * mix(0.1, 0.97, k); q *= 1.0 + (1.0 - k) * 0.22; q.y = max(q.y, 0.0); vec4 wp = modelMatrix * vec4(q, 1.0); vW = wp.xyz; vec4 m = viewMatrix * wp; vF = 1.0 - abs(dot(normalize(normalMatrix * normal), normalize(m.xyz))); gl_Position = projectionMatrix * m; }",
+      HITF + "uniform float uT, uA; varying float vE, vId, vF, vY; varying vec3 vW; void main(){ if (vId < 0.0) discard; float w = fwidth(vE) * 1.2, ed = smoothstep(0.90 - w, 0.93, vE), bev = smoothstep(0.5, 1.0, vE), f = vF * vF; float tw = pow(max(0.0, sin(uT * 1.4 + vId * 44.0)), 10.0); float hp = ripple(vW); vec3 c = mix(vec3(0.66, 0.42, 0.15), vec3(1.0, 0.84, 0.50), clamp(ed + tw * 0.5, 0.0, 1.0)); c = mix(c, vec3(0.40, 0.98, 0.70), tw * 0.5); c = mix(c, vec3(1.0, 0.96, 0.80), clamp(hp, 0.0, 1.0) * 0.8); float a = clamp((0.055 + bev * 0.08 + ed * (0.26 + 0.30 * f) + f * f * 0.30 + tw * 0.14 + hp * 0.45) * uA, 0.0, 0.85); gl_FragColor = vec4(c * a, a * 0.85); }",
+      { uT: wu.uT, uA: wu.uA, uF: { value: 0 }, uHit: wu.uHit, uHitT: wu.uHitT });
+    m.side = this.THREE.FrontSide; return m;
+  };
+  /** 地面：牆腳裂開的土帶（縫隙透碧綠光）＋庇護區的治癒法陣（金色與碧綠的年輪往外散開、葉形紋） */
+  P.zoneMat = function (R, wallR, thick) {
+    var F = NS.EarthFX, E = NS.EarthCataclysm;
+    var m = E.glowMaterial(this.THREE, F.FLAT_VS, E.NOISE + F.HEX + "uniform float uT, uA, uO, uHot, uHeal; varying vec2 vP; float ln(float d, float w, float aa){ return 1.0 - smoothstep(w - aa, w + aa, abs(d)); }" +
+      "void main(){ vec2 p = vP * " + (R * 1.08).toFixed(3) + "; float r = length(p), th = atan(p.y, p.x), aa = fwidth(r) * 0.8; float n = fbm(p * 2.4), n2 = fbm(p * 7.0); const float W = " + wallR.toFixed(3) + ", T = " + (thick / 2).toFixed(3) + ", R = " + R.toFixed(3) + "; vec3 jd = vec3(0.05, 0.64, 0.37), br = vec3(0.74, 1.0, 0.86), gd = vec3(1.0, 0.80, 0.40);" +
+      " float dw = abs(r - W) - T; float band = 1.0 - smoothstep(0.03 + 0.10 * n, 0.12 + 0.34 * n, dw); band *= uO; vec3 soil = mix(vec3(0.13, 0.095, 0.06), vec3(0.30, 0.22, 0.14), n2) * (0.75 + 0.5 * n); vec3 c = soil; float a = band * 0.92; vec4 h = hexGrid(p * 3.4); float e = hexE(h.xy); float seam = (1.0 - smoothstep(0.02, 0.09, e)) * band; float ht = 0.30 + 0.70 * uHot + 0.12 * sin(uT * 2.2); c = mix(c, mix(jd, br, uHot), seam * ht); c += jd * exp(-abs(dw) * 16.0) * (0.35 + 0.6 * uHot) * uO;" +
+      " float k = th * 3.5014 + (n - 0.5) * 2.0; float cid = floor(k + 0.5); float len = 0.32 + 0.45 * h21(vec2(mod(cid, 22.0), 5.0)); float o = r - W - T; float cw = 0.13 * (1.0 - smoothstep(0.0, len, o)); float ck = (1.0 - smoothstep(cw * 0.6, cw, abs(k - cid))) * step(0.0, o) * step(o, len) * uO; c = mix(c, mix(vec3(0.03, 0.05, 0.03), mix(jd, br, uHot), 0.2 + 0.8 * uHot), ck); a = max(a, ck * 0.94);" +
+      " float inn = 1.0 - smoothstep(W - T - 0.10, W - T, r); float fl = inn * uO * 0.40; vec3 ic = vec3(0.17, 0.20, 0.08); c = mix(ic, c, step(fl, a)); a = max(a, fl); float L = ln(r - (W - T - 0.16), 0.014, aa); float pt = 0.62 + 0.42 * abs(cos(3.0 * (th + uT * 0.10))); L = max(L, ln(r - pt, 0.018, aa)); L = max(L, ln(r - (0.36 + 0.24 * abs(cos(3.0 * (th - uT * 0.14)))), 0.014, aa) * 0.9); float vn1 = abs(fract((th + uT * 0.10) / 1.0471976 + 0.5) - 0.5) * 1.0471976 * r; L = max(L, ln(vn1, 0.007, aa) * step(0.30, r) * step(r, 0.98) * 0.8); L *= inn * uO;" +
+      " vec3 lc = mix(gd, vec3(0.50, 1.0, 0.72), 0.5 + 0.5 * sin(uT * 1.3 + r * 3.0)); c = mix(c, lc, L * 0.92); a = max(a, L * 0.92); float rg = 0.0; for (int i = 0; i < 2; i++) { float q = fract(uT * 0.32 + float(i) * 0.5); float d = r - q * R; rg += exp(-abs(d) * (d > 0.0 ? 34.0 : 7.0)) * (1.0 - q) * q * 3.2; } rg *= 1.0 - band * 0.7; float ed = ln(r - R * 0.985, 0.022, aa) + exp(-abs(r - R * 0.985) * 12.0) * 0.18; c = mix(c, lc, clamp(ed, 0.0, 1.0) * 0.9 * step(a, 0.5)); a = max(a, clamp(ed, 0.0, 1.0) * 0.8 * uO);" +
+      " float hr = r - uHeal * R * 1.1; float hw = exp(-abs(hr) * (hr > 0.0 ? 30.0 : 6.0)) * (1.0 - uHeal) * step(uHeal, 0.999); vec3 g = lc * (rg * 0.55 + hw * 0.7) * uO; c = c * a + g; a = max(a, (rg * 0.30 + hw * 0.4) * uO); a *= uA; c *= uA; if (a < 0.004) discard; gl_FragColor = vec4(c, min(a, 1.0)); }",
+      { uT: this.mat.uniforms.uT, uA: { value: 0 }, uO: { value: 0 }, uHot: { value: 0 }, uHeal: { value: 1 } });
+    m.polygonOffset = true; m.polygonOffsetFactor = -3; m.polygonOffsetUnits = -3; return m;
+  };
+  /** 建立牆、穹頂、地面（同樣的規格只建一次，之後重複使用） */
+  P.build = function (p) {
+    var key = [p.radius, p.thick, p.height, p.healRadius, this.span].join(); if (this.key === key) return;
+    this.free(); this.key = key;
+    var THREE = this.THREE, g = this.group = new THREE.Group(), full = this.full(), i, j; g.userData.mfFx = true; g.visible = false; this.scene.add(g);
+    var arc = this.span * p.radius, n = Math.max(3, Math.round(arc / 0.45)), wd = arc / n, a = wd / Math.sqrt(3), rows = Math.max(2, Math.round((p.height - 0.5 * a) / (1.5 * a))), sy = p.height / (1.5 * a * rows + 0.5 * a), D = this.D = new THREE.Object3D(), br = this.bricks = [];
+    for (j = 0; j < rows; j++) for (i = 0; i < n; i++) {
+      var ang = -this.span / 2 + this.span * (i + (j % 2 ? 1 : 0.5)) / n; if (!full && j % 2 && i === n - 1) continue;
+      var q = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; q -= Math.floor(q);
+      br.push({ a: ang, y: (a + 1.5 * a * j) * sy, j: j, q: q, dl: 0.05 + j * 0.085 + q * 0.09 });
     }
-    var g = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false, curveSegments: 1 });
-    g.rotateX(Math.PI / 2);          // 擠出方向 +Z → −Y；shape 的 y → z
-    g.translate(0, H, 0);            // 底部在 y=0
-    g.computeVertexNormals();
-    return g;
+    this.bs = { w: a * 0.965, h: a * sy * 0.965, z: p.thick };
+    this.mat = this.wallMat(p.height);
+    var geo = this.brickGeo(), ar = new Float32Array(br.length * 2); br.forEach(function (b, k) { ar[k * 2] = b.q; ar[k * 2 + 1] = b.j; }); geo.setAttribute("aR", new THREE.InstancedBufferAttribute(ar, 2));
+    var im = this.wall = new THREE.InstancedMesh(geo, this.mat, br.length); im.frustumCulled = false; im.renderOrder = 18; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(im);
+    this.dome = null;                                              // 整圈時加上穹頂：上方也受保護（怪獸跳不進來、從上方打不到）
+    if (full) { this.dmat = this.domeMat(); this.dome = new THREE.Mesh(NS.EarthWard.crystalGeo(THREE, 4), this.dmat); var dr = p.radius + p.thick * 0.36; this.dome.scale.set(dr, dr * 0.5, dr); this.dome.frustumCulled = false; this.dome.renderOrder = 19; g.add(this.dome); }
+    this.zmat = this.zoneMat(p.healRadius, p.radius, p.thick);
+    this.zone = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), this.zmat); this.zone.scale.setScalar(p.healRadius * 1.08); this.zone.renderOrder = 14; this.zone.visible = false; this.zone.userData.mfFx = true; this.scene.add(this.zone);
   };
-
-  P.wallMat = function (R, H) {
-    var THREE = this.THREE;
-    return new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
-      uniforms: { uAmber: { value: this.cAmber }, uBrown: { value: this.cBrown }, uEm: { value: this.cEm }, uGold: { value: this.cGold },
-        uT: { value: 0 }, uRise: { value: 0 }, uH: { value: H }, uR: { value: R }, uHit: { value: new THREE.Vector3() }, uHitT: { value: 9 } },
-      vertexShader: "varying vec3 vL; varying vec3 vN; varying vec3 vV; varying vec3 vW;" +
-        "void main(){ vL = position; vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }",
-      fragmentShader: "uniform vec3 uAmber; uniform vec3 uBrown; uniform vec3 uEm; uniform vec3 uGold; uniform float uT; uniform float uRise; uniform float uH; uniform float uR; uniform vec3 uHit; uniform float uHitT;" +
-        "varying vec3 vL; varying vec3 vN; varying vec3 vV; varying vec3 vW;" +
-        "float hexD(vec2 p){ p = abs(p); return max(dot(p, vec2(0.5, 0.866025)), p.x); }" +
-        "vec2 hexCell(vec2 p){ vec2 s = vec2(1.0, 1.732); vec2 a = mod(p, s) - s * 0.5; vec2 b = mod(p - s * 0.5, s) - s * 0.5; return dot(a,a) < dot(b,b) ? a : b; }" +
-        "void main(){" +
-        " float ang = atan(vL.x, vL.z); vec2 uv = vec2(ang * uR, vL.y) * 2.6;" +
-        " vec2 c = hexCell(uv); float e = 0.5 - hexD(c); float line = smoothstep(0.05, 0.0, e); float cell = smoothstep(0.5, 0.0, e);" +
-        " float yk = vL.y / uH; if (yk > uRise) discard;" +
-        " float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);" +
-        " float top = smoothstep(uRise - 0.12, uRise, yk);" +
-        " float pulse = 0.5 + 0.5 * sin(uT * 2.0 + vL.y * 3.0);" +
-        " float hd = distance(vW, uHit); float ring = smoothstep(0.18, 0.0, abs(hd - uHitT * 2.4)) * (1.0 - smoothstep(0.0, 0.9, uHitT));" +
-        " vec3 col = mix(uBrown, uAmber, 0.3 + 0.3 * yk + 0.15 * cell);" +
-        " col = mix(col, uGold, line * 0.55); col += mix(uEm, uGold, pulse) * (fres * 0.45 + top * 0.6);" +
-        " col = mix(col, uBrown * 1.4 + uGold * 0.4, ring);" +
-        " float a = 0.26 + cell * 0.08 + line * 0.3 + fres * 0.22 + top * 0.3 + ring * 0.45;" +
-        " gl_FragColor = vec4(col, clamp(a, 0.0, 0.92)); }"
-    });
+  P.free = function () {
+    if (this.group) { this.scene.remove(this.group); this.group.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
+    if (this.zone) { this.scene.remove(this.zone); this.zone.geometry.dispose(); this.zone.material.dispose(); }
+    this.group = this.zone = this.key = null;
   };
-
-  P.domeMat = function (R) {
-    var THREE = this.THREE;
-    return new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
-      uniforms: { uAmber: { value: this.cAmber }, uEm: { value: this.cEm }, uGold: { value: this.cGold }, uT: { value: 0 }, uA: { value: 0 }, uR: { value: R },
-        uHit: { value: this.mat.uniforms.uHit.value }, uHitT: { value: 9 } },
-      vertexShader: "varying vec3 vL; varying vec3 vN; varying vec3 vV; varying vec3 vW;" +
-        "void main(){ vL = position; vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }",
-      fragmentShader: "uniform vec3 uAmber; uniform vec3 uEm; uniform vec3 uGold; uniform float uT; uniform float uA; uniform float uR; uniform vec3 uHit; uniform float uHitT;" +
-        "varying vec3 vL; varying vec3 vN; varying vec3 vV; varying vec3 vW;" +
-        "float hexD(vec2 p){ p = abs(p); return max(dot(p, vec2(0.5, 0.866025)), p.x); }" +
-        "vec2 hexCell(vec2 p){ vec2 s = vec2(1.0, 1.732); vec2 a = mod(p, s) - s * 0.5; vec2 b = mod(p - s * 0.5, s) - s * 0.5; return dot(a,a) < dot(b,b) ? a : b; }" +
-        "void main(){ float el = asin(clamp(vL.y / uR, 0.0, 1.0)); float k = el / 1.5708;" +
-        " if (k > uA * 1.05) discard;" +                                  // 穹頂從牆頂往上收合
-        " vec2 uv = vec2(atan(vL.x, vL.z) * uR * cos(el), el * uR) * 2.6;" +
-        " float e = 0.5 - hexD(hexCell(uv)); float line = smoothstep(0.05, 0.0, e);" +
-        " float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);" +
-        " float hd = distance(vW, uHit); float ring = smoothstep(0.2, 0.0, abs(hd - uHitT * 2.4)) * (1.0 - smoothstep(0.0, 0.9, uHitT));" +
-        " vec3 col = mix(uAmber, uGold, line) + mix(uEm, uGold, 0.5 + 0.5 * sin(uT * 1.6)) * fres * 0.5;" +
-        " float a = (0.07 + line * 0.22 + fres * 0.18 + ring * 0.45) * min(1.0, uA * 1.5);" +
-        " gl_FragColor = vec4(col, a); }"
+  function c01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function back(k) { var c = 1.5; k = c01(k) - 1; return 1 + (c + 1) * k * k * k + c * k * k; }
+  /** 晶體磚的位置：由下往上一塊塊從地面頂出來；結束時由上往下沉回去 */
+  P.pose = function () {
+    var self = this, D = this.D, p = this.p, t = this.t, T = p.duration, im = this.wall, bs = this.bs;
+    this.bricks.forEach(function (b, k) {
+      var o = c01((t - (T - 0.5) - (2 - Math.min(2, b.j)) * 0.07 - b.q * 0.05) / 0.24), kk = back((t - b.dl) / 0.22) * (t > b.dl ? 1 : 0) * (1 - o * o), out = (1 - Math.min(1, kk)) * 0.10;
+      var r = p.radius + (b.q - 0.5) * 0.05 + out; D.position.set(Math.sin(b.a) * r, b.dy + b.y - (1 - kk) * (b.y + bs.h + 0.05), Math.cos(b.a) * r); D.rotation.set(0, b.a, 0); D.scale.set(bs.w, bs.h, bs.z); if (kk < 0.01) D.scale.setScalar(0.0001);
+      D.updateMatrix(); im.setMatrixAt(k, D.matrix);
     });
-  };
-  P.zoneMat = function (R) {
-    var THREE = this.THREE;
-    return new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      uniforms: { uGold: { value: this.cGold }, uEm: { value: this.cEm }, uT: { value: 0 }, uA: { value: 0 }, uR: { value: R } },
-      vertexShader: "varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-      fragmentShader: "uniform vec3 uGold; uniform vec3 uEm; uniform float uT; uniform float uA; uniform float uR; varying vec2 vP;" +
-        "void main(){ float d = length(vP) / uR; if (d > 1.0) discard;" +
-        " float rings = 0.0; for (int i = 0; i < 3; i++) { float f = fract(uT * 0.22 + float(i) / 3.0); rings += smoothstep(0.035, 0.0, abs(d - f)) * (1.0 - f); }" +
-        " float edge = smoothstep(0.93, 0.99, d) * (1.0 - smoothstep(0.99, 1.0, d));" +
-        " float fill = (1.0 - d) * 0.12;" +
-        " vec3 col = mix(uGold, uEm, 0.5 + 0.5 * sin(uT * 1.3 + d * 6.0));" +
-        " gl_FragColor = vec4(col * 1.3, (rings * 0.55 + edge * 0.7 + fill) * uA); }"
-    });
+    im.instanceMatrix.needsUpdate = true;
   };
 
   P.deploy = function (c, yaw, p) {
@@ -126,41 +114,24 @@
     var THREE = this.THREE, vfx = this.vfx;
     this.p = p = Object.assign({ radius: 2, span: 150, height: 1.2, thick: 0.5, duration: 7, healRadius: 3 }, p || {});
     this.c = { x: c.x, y: c.y, z: c.z }; this.yaw = yaw; this.span = p.span * Math.PI / 180;
-    this.active = true; this.t = 0; this.rise = 0; this.tickT = 0; this.hitT = 9;
-    var g = new THREE.Group(); g.position.set(c.x, c.y, c.z); g.rotation.y = yaw; this.group = g;
-    this.mat = this.wallMat(p.radius, p.height);
-    this.wall = new THREE.Mesh(this.wallGeo(p.radius, p.thick, p.height, this.span), this.mat); this.wall.renderOrder = 18; g.add(this.wall);
-    // 地面裂紋（岩壁腳下的褐色裂開帶）
-    var crack = new THREE.Mesh(new THREE.RingGeometry(p.radius - p.thick, p.radius + p.thick, 40, 1, Math.PI / 2 - this.span / 2, this.span).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x4a3420, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-    crack.rotation.y = Math.PI; crack.position.y = 0.02; this.crack = crack; g.add(crack);
-    // 整圈時加上半透明的六邊形穹頂：上方也受保護（怪獸跳不進來、從上方打不到）
-    this.dome = null;
-    if (this.full()) {
-      this.dmat = this.domeMat(p.radius + p.thick / 2);
-      this.dome = new THREE.Mesh(new THREE.SphereGeometry(p.radius + p.thick / 2, 48, 14, 0, Math.PI * 2, 0, Math.PI / 2), this.dmat);
-      this.dome.scale.y = 0.5; this.dome.position.y = p.height; this.dome.renderOrder = 19; g.add(this.dome);
+    this.active = true; this.t = 0; this.rise = 0; this.tickT = 0; this.hitT = 9; this.build(p);
+    var g = this.group, fx = this.o.fx, self = this, i, a, V = THREE.Vector3; g.position.set(c.x, c.y, c.z); g.rotation.y = yaw; g.visible = true;
+    this.zone.visible = true; this.zone.position.set(c.x, c.y + 0.025, c.z);
+    var dy = NS.EarthCataclysm.drape(THREE, this.zone, c, p.healRadius * 1.08, fx.o.groundAt, true);
+    this.bricks.forEach(function (b) { b.dy = dy(Math.sin(yaw + b.a) * p.radius, Math.cos(yaw + b.a) * p.radius); });   // 磚牆貼合起伏的地面
+    this.mat.uniforms.uBase.value = c.y; this.mat.uniforms.uHitT.value = 9; this.zmat.uniforms.uHeal.value = 1; this.healT = 9;
+    // 地面裂開：沿牆腳噴出碎岩與塵土
+    var n = this.o.low ? 6 : 10;
+    for (i = 0; i < n; i++) {
+      a = yaw - this.span / 2 + this.span * (i + 0.5) / n; var q = { x: c.x + Math.sin(a) * p.radius, z: c.z + Math.cos(a) * p.radius }; q.y = c.y + dy(q.x - c.x, q.z - c.z);
+      fx.chunks(q, 3, { r0: 0.1, r1: 0.4, speed: [0.5, 1.5], up: [1.4, 3.0], size: [0.04, 0.10] });
+      if (vfx) vfx.burst({ pos: new V(q.x, q.y + 0.08, q.z), count: this.o.low ? 3 : 5, speed: [0.5, 1.4], life: [0.4, 0.8], size: [0.16, 0.30], color: [0xb49a78, 0x7a6248], up: 0.7, drag: 3 });
     }
-    // 庇護區
-    this.zmat = this.zoneMat(p.healRadius);
-    this.zone = new THREE.Mesh(new THREE.CircleGeometry(p.healRadius, 64).rotateX(-Math.PI / 2), this.zmat);
-    this.zone.position.set(c.x, c.y + 0.03, c.z); this.zone.renderOrder = 15;
-    this.scene.add(g); this.scene.add(this.zone);
-    // 地面裂開：沿岩壁噴出碎石與塵土
-    if (vfx) {
-      var n = this.o.low ? 5 : 9;
-      for (var i = 0; i < n; i++) {
-        var a = -this.span / 2 + this.span * i / (n - 1), wx = c.x + Math.sin(yaw + a) * p.radius, wz = c.z + Math.cos(yaw + a) * p.radius;
-        vfx.burst({ pos: new THREE.Vector3(wx, c.y + 0.1, wz), count: this.o.low ? 4 : 7, speed: [0.6, 1.8], life: [0.35, 0.7], size: [0.12, 0.04], color: [0xb08a5c, 0x5a4030], up: 1.6, drag: 2 });
-      }
-      vfx.shockwave({ pos: new THREE.Vector3(c.x, c.y + 0.05, c.z), color: 0xe0a63a, r0: 0.4, r1: p.healRadius, dur: 0.6, opacity: 0.7 });
-    }
+    fx.shake(0.07, 0.4); this.pose();
   };
 
   P.clear = function () {
-    if (this.group) { this.scene.remove(this.group); this.group.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
-    if (this.zone) { this.scene.remove(this.zone); this.zone.geometry.dispose(); this.zone.material.dispose(); }
-    this.group = this.zone = null; this.active = false;
+    if (this.group) { this.group.visible = false; this.zone.visible = false; } this.active = false;
   };
 
   /** 是否有實體（升起一半以上、還沒沉下去） */
@@ -239,8 +210,8 @@
     var THREE = this.THREE;
     this.mat.uniforms.uHit.value.set(pos.x, pos.y, pos.z); this.hitT = 0;
     if (this.vfx) {
-      this.vfx.burst({ pos: new THREE.Vector3(pos.x, pos.y, pos.z), count: this.o.low ? 6 : 12, speed: [0.5, 1.6], life: [0.3, 0.6], size: [0.1, 0.03], color: [0xb08a5c, 0xffd77a], up: 0.6, drag: 2.5 });
-      this.vfx.shockwave({ pos: new THREE.Vector3(this.c.x, this.c.y + 0.06, this.c.z), color: 0x9fffc8, r0: 0.3, r1: this.p.healRadius, dur: 0.5, opacity: 0.6 });
+      this.vfx.burst({ pos: new THREE.Vector3(pos.x, pos.y, pos.z), count: this.o.low ? 6 : 12, speed: [0.5, 1.6], life: [0.3, 0.6], size: [0.09, 0.02], color: [0xffe2a0, 0xe0a63a], up: 0.6, drag: 2.5 });
+      this.healT = 0;                                              // 治癒光波：由中心往外掃過庇護區
     }
   };
   P.inZone = function (pos) { return this.active && Math.hypot(pos.x - this.c.x, pos.z - this.c.z) <= this.p.healRadius && Math.abs(pos.y - this.c.y) < 2.5; };
@@ -274,18 +245,14 @@
     this.t += dt; this.hitT += dt;
     var T = p.duration, rise = this.t < 0.45 ? 1 - Math.pow(1 - this.t / 0.45, 3) : this.t > T - 0.5 ? Math.max(0, (T - this.t) / 0.5) : 1;
     this.rise = rise;
-    this.mat.uniforms.uT.value = this.t; this.mat.uniforms.uRise.value = Math.max(0.001, rise); this.mat.uniforms.uHitT.value = this.hitT;
-    this.wall.position.y = (rise - 1) * 0.15;
-    if (this.dome) {                                                 // 牆升起後穹頂收合；沉下時一起淡出
-      var da = this.t < 0.45 ? 0 : this.t > T - 0.5 ? rise : Math.min(1, (this.t - 0.45) / 0.5);
-      this.dmat.uniforms.uA.value = da; this.dmat.uniforms.uT.value = this.t; this.dmat.uniforms.uHitT.value = this.hitT;
-      this.dome.position.y = p.height * rise;
-    }                         // 升起時從地面頂上來
-    this.crack.material.opacity = 0.55 * Math.min(1, this.t / 0.3) * Math.min(1, (T - this.t) / 0.5);
-    this.zmat.uniforms.uT.value = this.t; this.zmat.uniforms.uA.value = Math.min(1, this.t / 0.5) * Math.min(1, Math.max(0, (T - this.t) / 0.6));
+    var u = this.mat.uniforms, z = this.zmat.uniforms, S = NS.EarthFX.smooth;
+    u.uT.value = this.t; u.uHitT.value = this.hitT; u.uHot.value = Math.pow(1 - c01((this.t - 0.1) / 0.7), 1.5); u.uA.value = 1 - S(T - 0.12, T, this.t);
+    if (this.t < 0.65 || this.t > T - 0.55) this.pose();
+    if (this.dome) { this.dmat.uniforms.uF.value = this.t > T - 0.5 ? c01((T - 0.08 - this.t) / 0.34) : c01((this.t - 0.42) / 0.5); this.dome.position.y = p.height; }   // 牆升起後穹頂一片片合起來；沉下時先散開
+    z.uO.value = 1 - Math.pow(1 - c01(this.t / 0.25), 3); z.uHot.value = u.uHot.value; z.uA.value = 1 - S(T - 0.5, T, this.t); this.healT += dt; z.uHeal.value = Math.min(1, this.healT / 0.7);
     this.tickT += dt;
     if (this.tickT >= 1) {                                            // 每秒一次：庇護區內的成員回復
-      this.tickT -= 1;
+      this.tickT -= 1; this.healT = 0;
       var self = this;
       (members || []).forEach(function (mb) { if (self.inZone(mb.pos)) { self.healFx(mb.pos); if (onTick) onTick(mb); } });
     }

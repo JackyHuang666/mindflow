@@ -65,12 +65,15 @@
     this.lvfx = o.levels && NS.ElementalSkillVFX && w.MFCHAR_SKILL_LEVELS ? new NS.ElementalSkillVFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, aoe: this.aoe, drape: !!o.drape }) : null;
     if (this.lvfx) this.lvfx.groundAt = function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; };
     // 地形技（type: "terrain"，地元素特殊技能 1「大地藍圖」）：1 公尺方格高度圖，由 EarthTerrain 處理（外部可用 o.terrain 共用同一份）
-    this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
+    // 地元素特殊技能共用的特效零件（裂地、碎岩、流光、準星）
+    this.efx = NS.EarthFX && this.list.some(function (s) { return /^(terrain|lift|pulse|bulwark)$/.test(s.type); }) ? new NS.EarthFX({ THREE: THREE, scene: o.scene, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); },
+      groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
+    this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
     // 瞬移（type: "blink"，基礎技能 2）：規則在這裡，特效在 BlinkFX
     this.blinkFx = NS.BlinkFX && this.list.some(function (s) { return s.type === "blink"; }) ? new NS.BlinkFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, groundAt: function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; } }) : null;
     this.tz = 0; this.availKey = "";
     // 搬運技（type: "lift"，地元素特殊技能 2「巨岩搬運」）：場景裡可以舉起的物體與機關壓板由外部提供（o.liftObjects、o.plates）
-    this.lift = NS.GravityLift && this.list.some(function (s) { return s.type === "lift"; }) ? new NS.GravityLift({ THREE: THREE, scene: o.scene, vfx: o.vfx, objects: o.liftObjects || [], plates: o.plates || [],
+    this.lift = NS.GravityLift && this.list.some(function (s) { return s.type === "lift"; }) ? new NS.GravityLift({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, objects: o.liftObjects || [], plates: o.plates || [],
       groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null), onPlate: o.onPlate, onLand: o.onLand, low: o.vfx && o.vfx.low }) : null;
     if (this.terrain || this.lift) this.initTerrainUI();
     // 防禦法陣（type: "ward"，地元素特殊技能 3「不動明王陣」）＋角色狀態（霸體、護盾；隊友之後由 o.allies() 提供）
@@ -79,12 +82,12 @@
     this.status = this.player.status = this.player.status || { armor: false, shield: 0, shieldMax: 100 };   // armor＝霸體（免疫擊退、吹飛與打斷）
     // 震地脈衝（type: "pulse"，地元素特殊技能 4「大地脈衝」）：採集點與資源掉落物由外部提供（o.resourceNodes、o.resourceDrops），吸到的資源交給 o.onCollect
     // 庇護岩壁（type: "bulwark"，地元素特殊技能 5「厚土庇護壁」）：回復生命交給 o.heal(member, 比例)（沒有生命值系統的頁面只有特效）
-    this.bulwark = NS.EarthBulwark && this.list.some(function (s) { return s.type === "bulwark"; }) ? new NS.EarthBulwark({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
+    this.bulwark = NS.EarthBulwark && this.list.some(function (s) { return s.type === "bulwark"; }) ? new NS.EarthBulwark({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, low: o.vfx && o.vfx.low }) : null;
     // 水波掃描（type: "scan"，水元素特殊技能 1「潮汐之眼」）：隱藏物件由外部提供（o.hiddenObjects），顯形時呼叫 o.onReveal
     this.scan = NS.WaterScan && this.list.some(function (s) { return s.type === "scan"; }) ? new NS.WaterScan({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, hidden: o.hiddenObjects || [], onReveal: o.onReveal, onUnlock: o.onUnlock }) : null;
     // 水波聲納（type: "sonar"，水元素特殊技能 2「靈泉聲納」）：敵人＝o.monsters()、任務目標＝o.targets() 裡不是怪獸的（練習靶）、陷阱與隱藏物件＝o.hiddenObjects（同潮汐之眼）
     this.sonar = NS.WaterSonar && this.list.some(function (s) { return s.type === "sonar"; }) ? new NS.WaterSonar({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
-    this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low,
+    this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, low: o.vfx && o.vfx.low,
       nodes: o.resourceNodes || [], drops: o.resourceDrops || [], onCollect: o.onCollect, onPulse: o.onPulse, groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null),
       target: function () { var P0 = self0.player.controller.pos; return { x: P0.x, y: P0.y + 0.6, z: P0.z }; } }) : null;
     this.bubble = this.ward && NS.ShieldBubble ? new NS.ShieldBubble({ THREE: THREE, scene: o.scene }) : null;   // 有護盾時圍在角色身上的六邊形晶體護盾
@@ -562,6 +565,7 @@
     if (this.state !== S.IDLE && !moving(pl)) this.holdYaw(dt);   // 移動中：面向交給移動方向（法術照樣飛向目標）
     if (this.aoe) this.aoe.update(dt);
     if (this.lvfx) this.lvfx.update(dt);
+    if (this.efx) this.efx.update(dt);
     if (this.terrain) this.terrain.update(dt);
     if ((this._avT = (this._avT || 0) + dt) > 0.5) {           // 換法杖（元素）後：只限某元素的技能顯示／隱藏
       this._avT = 0; var ak = this.availList().join();

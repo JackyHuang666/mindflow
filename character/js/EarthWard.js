@@ -146,8 +146,8 @@
    *   bubble.update(dt, pos, status)：status.shield > 0 就顯示，越滿越亮；霸體時邊緣多一層亮光
    */
   /** 六邊形晶體多面體（二十面體細分的對偶：六邊形＋12 個五邊形）；aE＝到邊緣 0～1、aId＝每片的編號、aC＝這片的中心方向 */
-  function crystalGeo(THREE) {
-    var src = new THREE.IcosahedronGeometry(1, 2).attributes.position, map = {}, vs = [], i, k, V = THREE.Vector3;
+  function crystalGeo(THREE, detail) {
+    var src = new THREE.IcosahedronGeometry(1, detail || 2).attributes.position, map = {}, vs = [], i, k, V = THREE.Vector3;
     function vid(v) { var q = Math.round(v.x * 1e3) + "," + Math.round(v.y * 1e3) + "," + Math.round(v.z * 1e3); if (map[q] == null) { map[q] = vs.length; vs.push({ p: v.clone().normalize(), f: [] }); } return map[q]; }
     for (i = 0; i < src.count; i += 3) { var t = [0, 1, 2].map(function (n) { return new V().fromBufferAttribute(src, i + n); }), c = t[0].clone().add(t[1]).add(t[2]).normalize(); t.forEach(function (v) { vs[vid(v)].f.push(c); }); }
     var pos = [], nor = [], e = [], id = [], cc = [];
@@ -157,14 +157,19 @@
     });
     var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("aE", new THREE.Float32BufferAttribute(e, 1)); g.setAttribute("aId", new THREE.Float32BufferAttribute(id, 1)); g.setAttribute("aC", new THREE.Float32BufferAttribute(cc, 3)); return g;
   }
+  /** 晶體光殼材質（uForm：由下往上一片片拼起來）；巨岩搬運的重力光殼也用這個 */
+  function crystalMat(THREE, u) {
+    var E = NS.EarthCataclysm;
+    var m = E.glowMaterial(THREE, "attribute float aE, aId; attribute vec3 aC; uniform float uForm; varying float vE, vId, vF, vY; void main(){ vE = aE; vId = aId; vY = aC.y; float k = clamp(uForm * 1.7 - (aC.y * 0.5 + 0.5) * 0.7, 0.0, 1.0); vec3 q = aC + (position - aC) * mix(0.2, 0.985, k); q *= 1.0 + (1.0 - k) * 0.35; vec4 m = modelViewMatrix * vec4(q, 1.0); vF = 1.0 - abs(dot(normalize(normalMatrix * normal), normalize(m.xyz))); vId = k > 0.01 ? aId : -1.0; gl_Position = projectionMatrix * m; }",
+      "uniform float uT, uA, uArmor, uHit; varying float vE, vId, vF, vY; void main(){ if (vId < 0.0) discard; float w = fwidth(vE) * 1.2; float ed = smoothstep(0.90 - w, 0.93, vE); float bev = smoothstep(0.45, 1.0, vE); float f = vF * vF; float tw = pow(max(0.0, sin(uT * 1.6 + vId * 44.0)), 8.0); float sw = exp(-abs(fract(uT * 0.28) * 2.8 - 1.4 - vY) * 7.0);" +
+      " float a = 0.035 + bev * 0.09 + ed * (0.20 + 0.42 * f) + f * f * 0.42 + tw * 0.13 + sw * (0.06 + ed * 0.30) + uHit * (0.10 + ed * 0.25); vec3 c = mix(vec3(0.04, 0.58, 0.35), vec3(0.72, 1.0, 0.87), clamp(ed * 0.6 + sw * 0.35 + tw * 0.35 + uHit * 0.4, 0.0, 1.0)); c = mix(c, vec3(0.93, 0.74, 0.36), uArmor * clamp(f * 1.1, 0.0, 0.8)); a = clamp((a + uArmor * f * 0.18) * uA, 0.0, 0.88); gl_FragColor = vec4(c * a, a * 0.80); }", u);
+    m.side = THREE.FrontSide; return m;                              // 只畫正面：不會和背面的線疊在一起
+  }
   function ShieldBubble(o) {
     var THREE = this.THREE = o.THREE, E = NS.EarthCataclysm; this.o = o; this.t = 0; this.a = 0; this.last = 0;
     var g = this.group = new THREE.Group(); g.visible = false; g.userData.mfFx = true; o.scene.add(g);
     var u = this.u = { uT: { value: 0 }, uA: { value: 0 }, uArmor: { value: 0 }, uHit: { value: 0 }, uForm: { value: 0 } };
-    this.mat = E.glowMaterial(THREE, "attribute float aE, aId; attribute vec3 aC; uniform float uForm; varying float vE, vId, vF, vY; void main(){ vE = aE; vId = aId; vY = aC.y; float k = clamp(uForm * 1.7 - (aC.y * 0.5 + 0.5) * 0.7, 0.0, 1.0); vec3 q = aC + (position - aC) * mix(0.2, 0.985, k); q *= 1.0 + (1.0 - k) * 0.35; vec4 m = modelViewMatrix * vec4(q, 1.0); vF = 1.0 - abs(dot(normalize(normalMatrix * normal), normalize(m.xyz))); vId = k > 0.01 ? aId : -1.0; gl_Position = projectionMatrix * m; }",
-      "uniform float uT, uA, uArmor, uHit; varying float vE, vId, vF, vY; void main(){ if (vId < 0.0) discard; float w = fwidth(vE) * 1.2; float ed = smoothstep(0.90 - w, 0.93, vE); float bev = smoothstep(0.45, 1.0, vE); float f = vF * vF; float tw = pow(max(0.0, sin(uT * 1.6 + vId * 44.0)), 8.0); float sw = exp(-abs(fract(uT * 0.28) * 2.8 - 1.4 - vY) * 7.0);" +
-      " float a = 0.035 + bev * 0.09 + ed * (0.20 + 0.42 * f) + f * f * 0.42 + tw * 0.13 + sw * (0.06 + ed * 0.30) + uHit * (0.10 + ed * 0.25); vec3 c = mix(vec3(0.04, 0.58, 0.35), vec3(0.72, 1.0, 0.87), clamp(ed * 0.6 + sw * 0.35 + tw * 0.35 + uHit * 0.4, 0.0, 1.0)); c = mix(c, vec3(0.93, 0.74, 0.36), uArmor * clamp(f * 1.1, 0.0, 0.8)); a = clamp((a + uArmor * f * 0.18) * uA, 0.0, 0.88); gl_FragColor = vec4(c * a, a * 0.80); }", u);
-    this.mat.side = THREE.FrontSide;                                 // 只畫正面：不會和背面的線疊在一起
+    this.mat = crystalMat(THREE, u);
     this.ball = new THREE.Mesh(crystalGeo(THREE), this.mat); this.ball.renderOrder = 18; g.add(this.ball);
     // 三片環繞的六角晶片（護盾狀態的圖示）
     var shard = new THREE.CylinderGeometry(0.095, 0.095, 0.03, 6).rotateX(Math.PI / 2);
@@ -191,5 +196,6 @@
   ShieldBubble.prototype.dispose = function () { this.o.scene.remove(this.group); };
 
   NS.ShieldBubble = ShieldBubble;
+  EarthWard.crystalGeo = crystalGeo; EarthWard.crystalMat = crystalMat;
   NS.EarthWard = EarthWard;
 })(window);

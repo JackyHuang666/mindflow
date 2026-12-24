@@ -23,19 +23,29 @@
   "use strict";
   var NS = w.MFChar = w.MFChar || {};
   var EMERALD = 0x2fe39a, EMERALD_D = 0x14a868, ROCK = 0x7a5536, ROCK_TOP = 0x8f7458, PIT = 0x5a3e26;
-  var STEP = 0.45, MORPH = 0.45, PLATE = 0.08, DROP = 1.5;
+  var STEP = 0.45, MORPH = 0.45, PLATE = 0.08, DROP = 1.5, DELAY = 0.22;     // DELAY：地面先裂開，再開始升降（佔 MORPH 的比例，約 0.1 秒）
 
+  /* 瞄準框的面板：深色襯底＋細格＋四角亮框＋掃描線（淺色草地上也看得清楚） */
   var GRID_VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }";
-  var GRID_FS = [
-    "uniform vec3 uColor; uniform float uGlow; uniform float uTime; varying vec2 vUv;",
-    "float line(float v, float w){ float d = min(v, 1.0 - v); return 1.0 - smoothstep(w * 0.5, w, d); }",
-    "void main(){",
-    "  float edge = max(line(vUv.x, 0.05), line(vUv.y, 0.05));",
-    "  vec2 g = fract(vUv * 4.0); float inner = max(line(g.x, 0.06), line(g.y, 0.06));",
-    "  float scan = smoothstep(0.08, 0.0, abs(fract(vUv.y - uTime * 0.9) - 0.5) - 0.42) * uGlow;",   // 掃描線（量測感）
-    "  float a = edge * (0.35 + 0.6 * uGlow) + inner * (0.12 + 0.4 * uGlow) + 0.05 * uGlow + scan * 0.25;",
-    "  gl_FragColor = vec4(uColor * (1.0 + 0.6 * uGlow), clamp(a, 0.0, 1.0));",
-    "}"].join("\n");
+  var GRID_FS = "uniform vec3 uColor; uniform float uGlow, uTime; varying vec2 vUv; float line(float v, float w){ float d = min(v, 1.0 - v); return 1.0 - smoothstep(w * 0.5, w, d); }" +
+    "void main(){ vec2 e = min(vUv, 1.0 - vUv); float ed = min(e.x, e.y); float edge = 1.0 - smoothstep(0.012, 0.022, ed); float cor = (1.0 - smoothstep(0.036, 0.048, ed)) * step(max(e.x, e.y), 0.24); vec2 g = fract(vUv * 4.0); float inner = max(line(g.x, 0.09), line(g.y, 0.09));" +
+    " float scan = exp(-abs(fract(uTime * 0.7) * 1.4 - 0.2 - vUv.y) * 16.0); float pulse = 0.75 + 0.25 * uGlow; float L = max(max(edge, cor), inner * (0.60 + 0.4 * scan)) * pulse; vec3 c = mix(uColor * 0.42, mix(uColor, vec3(0.88, 1.0, 0.95), 0.45 * cor + 0.35 * scan), clamp(L, 0.0, 1.0)); float a = max(0.44, L); gl_FragColor = vec4(c * a + uColor * scan * 0.28, a); }";
+  /* 框的側面：從目標高度往下漸淡的光幕＋每 0.25 m 一條刻度 */
+  var SIDE_FS = "uniform vec3 uColor; uniform float uGlow, uTime, uH; varying vec2 vUv; void main(){ float y = vUv.y * uH; float e = min(vUv.x, 1.0 - vUv.x); float ed = 1.0 - smoothstep(0.010, 0.022, e); float tk = abs(fract(y * 4.0 + 0.5) - 0.5) / 4.0; float t = (1.0 - smoothstep(0.004, 0.010, tk)) * step(e, 0.16); float fl = exp(-abs(fract(vUv.y - uTime * 0.8) - 0.5) * 9.0); float a = max(ed * 0.95, max(t * 0.8, 0.10 + 0.16 * vUv.y + fl * 0.14)); vec3 c = mix(uColor * 0.55, mix(uColor, vec3(0.88, 1.0, 0.95), 0.35), max(ed, t)); gl_FragColor = vec4(c * a, a); }";
+  /* 岩塊側面：岩層、裂縫透碧綠光（剛成形最亮，之後留一點微光）；頂面：六邊形石板 */
+  function rockify(m, top) {
+    m.onBeforeCompile = function (sh) {
+      var E = NS.EarthCataclysm, F = NS.EarthFX;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aGlow; varying vec3 vWp; varying float vGl; varying float vNx;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWp = position; vGl = aGlow; vNx = abs(normal.x);");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp; varying float vGl; varying float vNx;\n" + E.NOISE + F.HEX)
+        .replace("#include <map_fragment>", "#include <map_fragment>\n" + (top ?
+          "vec4 hc = hexGrid(vWp.xz * 4.0); float hid = h21(hc.zw), he = hexE(hc.xy), rn = fbm(vWp.xz * 7.0); float seam = 1.0 - smoothstep(0.02, 0.07, he); diffuseColor.rgb *= (0.62 + 0.45 * hid) * (0.75 + 0.5 * rn) * (0.70 + 0.30 * smoothstep(0.05, 0.16, he)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.02, 0.012), seam * 0.85); float vein = seam * 0.55;" :
+          "vec2 q = vec2(mix(vWp.x, vWp.z, vNx), vWp.y); float rn = fbm(q * vec2(3.0, 4.0)); float st = vn(vec2(rn * 1.5, q.y * 9.0 + rn * 2.5)); diffuseColor.rgb *= mix(0.45, 1.25, rn) * mix(0.68, 1.12, smoothstep(0.3, 0.7, st)); float cf = abs(fbm(q * 1.7 + 4.0) - 0.5); float vein = 1.0 - smoothstep(0.006, 0.022, cf); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.016, 0.01), (1.0 - smoothstep(0.01, 0.045, cf)) * 0.7);"))
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.03, 0.80, 0.38) * vein * (0.10 + 1.5 * vGl);");
+    };
+    m.customProgramCacheKey = function () { return top ? "mfTerrTop" : "mfTerrSide"; };
+    return m;
+  }
 
   /* 程式繪製的貼圖（不需要圖檔）：岩石表面、地面裂紋 */
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -51,41 +61,27 @@
     g.globalAlpha = 0.35; g.fillStyle = dark; for (var h = 0; h < 3; h++) g.fillRect(0, rnd(0, 128), 128, 1.5);   // 水平岩層
     return c;
   }
-  function crackCanvas() {
-    var c = document.createElement("canvas"); c.width = c.height = 256; var g = c.getContext("2d");
-    g.strokeStyle = "#ffffff"; g.lineCap = "round";
-    for (var k = 0; k < 11; k++) {                              // 從中心往外的裂紋
-      var a = k / 11 * Math.PI * 2 + rnd(-0.2, 0.2), r = 40, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r;
-      g.beginPath(); g.moveTo(x, y); g.lineWidth = 3.2;
-      while (r < 122) { r += rnd(10, 20); a += rnd(-0.28, 0.28); x = 128 + Math.cos(a) * r; y = 128 + Math.sin(a) * r; g.lineTo(x, y); }
-      g.stroke();
-    }
-    return c;
-  }
-
+  var JADE = null, BAD = null;
   var S = 0.25, N = 4;            // 細格大小；一個土塊＝N×N 細格（1m×1m）
 
   function EarthTerrain(o) {
     var THREE = this.THREE = o.THREE;
     this.o = o; this.scene = o.scene; this.vfx = o.vfx;
     this.cells = {}; this.ops = []; this.t = 0; this.dirty = false;
+    if (!JADE) { JADE = new THREE.Color(0.10, 0.84, 0.52); BAD = new THREE.Color(1.0, 0.35, 0.22); }   // glowMaterial 用的顏色（畫面色）
     this.baseFn = o.base || null; this.baseCache = {};
     this.lifetime = o.lifetime || 0;                                 // 秒：改變的地形維持多久後自動恢復原狀（3D 學院＝60，多人共用的地圖不會被改壞；0＝不恢復）             // base(x, z)：原本地面的高度（3D 學院有高低起伏；練習場沒給＝0）
     var lin = function (c) { return new THREE.Color(c).convertSRGBToLinear(); };
     this.lin = lin; this.cEm = lin(EMERALD);
     var tex = function (cv) { var t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
     this.tSide = tex(rockCanvas("#7a5536", "#3e2a18", "#a07a52")); this.tTop = tex(rockCanvas("#8f7458", "#5a4530", "#b49a78"));
-    this.mSolid = [new THREE.MeshStandardMaterial({ map: this.tTop, roughness: 0.9 }), new THREE.MeshStandardMaterial({ map: this.tSide, roughness: 0.95 })];
+    this.mSolid = [rockify(new THREE.MeshStandardMaterial({ map: this.tTop, roughness: 0.9 }), true), rockify(new THREE.MeshStandardMaterial({ map: this.tSide, roughness: 0.95 }), false)];
     this.solid = new THREE.Mesh(new THREE.BufferGeometry(), this.mSolid); this.solid.castShadow = true; this.solid.receiveShadow = true; this.solid.frustumCulled = false; this.scene.add(this.solid);
     // 表面網格（細格 0.25 m 的碧綠線，剛改變的地方比較亮）
-    this.mGrid = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      uniforms: { uColor: { value: this.cEm.clone() }, uTime: { value: 0 } },
-      vertexShader: "attribute float aGlow; varying vec2 vW; varying float vG; void main(){ vW = position.xz; vG = aGlow; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-      fragmentShader: "uniform vec3 uColor; uniform float uTime; varying vec2 vW; varying float vG;" +
-        "float line(float v, float w){ float d = min(v, 1.0 - v); return 1.0 - smoothstep(w * 0.5, w, d); }" +
-        "void main(){ vec2 g = fract(vW * 4.0); float l = max(line(g.x, 0.08), line(g.y, 0.08));" +
-        " float scan = smoothstep(0.1, 0.0, abs(fract(vW.y * 0.5 - uTime * 0.8) - 0.5) - 0.42) * vG;" +
-        " float a = l * (0.18 + 0.7 * vG) + 0.06 * vG + scan * 0.25; gl_FragColor = vec4(uColor * (1.0 + 0.6 * vG), clamp(a, 0.0, 1.0)); }" });
+    this.mGrid = NS.EarthCataclysm.glowMaterial(THREE, "attribute float aGlow; varying vec2 vW; varying float vG; void main(){ vW = position.xz; vG = aGlow; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      "uniform float uTime; varying vec2 vW; varying float vG; float line(float v, float w){ float d = min(v, 1.0 - v); return 1.0 - smoothstep(w * 0.5, w, d); }" +
+      "void main(){ vec2 g = fract(vW * 4.0); float l = max(line(g.x, 0.06), line(g.y, 0.06)); float scan = exp(-abs(fract(vW.y * 0.5 - uTime * 0.8) - 0.5) * 14.0) * vG; float a = clamp(l * (0.14 + 0.86 * vG) + scan * 0.35 * vG, 0.0, 1.0); vec3 c = mix(vec3(0.06, 0.66, 0.40), vec3(0.80, 1.0, 0.92), clamp(vG * l * 0.7 + scan * 0.4, 0.0, 1.0)); gl_FragColor = vec4(c * a, a); }", { uTime: { value: 0 } });
+    this.mGrid.polygonOffset = true; this.mGrid.polygonOffsetFactor = -2; this.mGrid.polygonOffsetUnits = -2;
     this.grid = new THREE.Mesh(new THREE.BufferGeometry(), this.mGrid); this.grid.renderOrder = 15; this.grid.frustumCulled = false; this.scene.add(this.grid);
     this.mEdge = new THREE.LineBasicMaterial({ color: lin(EMERALD), transparent: true, opacity: 0.85, toneMapped: false });
     this.edges = new THREE.LineSegments(new THREE.BufferGeometry(), this.mEdge); this.edges.frustumCulled = false; this.scene.add(this.edges);
@@ -97,10 +93,7 @@
       var gm = o.ground.material; gm.stencilWrite = true; gm.stencilRef = 1; gm.stencilFunc = THREE.NotEqualStencilFunc;
       gm.stencilZPass = THREE.KeepStencilOp; gm.stencilFail = THREE.KeepStencilOp; gm.stencilZFail = THREE.KeepStencilOp; gm.needsUpdate = true;
     }
-    // 地面裂紋（隆起、凹陷的瞬間出現，慢慢淡掉）
-    this.tCrack = new THREE.CanvasTexture(crackCanvas());
-    this.mCrack = new THREE.MeshBasicMaterial({ map: this.tCrack, color: lin(0x3a2a1a), transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    this.cracks = [];
+    this.fx = o.fx || null;                                         // 裂地、碎岩、流光（EarthFX，和其他地元素技能共用）
     // 瞄準預覽：網格＋高度框（1m×1m）
     var box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
     this.gPlane = new THREE.PlaneGeometry(1, 1); this.gPlane.rotateX(-Math.PI / 2);
@@ -108,19 +101,18 @@
     this.pvGrid = new THREE.Mesh(this.gPlane, this.gridMat(1)); this.pvGrid.renderOrder = 18; this.pv.add(this.pvGrid);
     this.pvBox = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: lin(EMERALD), transparent: true, opacity: 0.9, toneMapped: false, depthTest: false }));
     this.pvBox.renderOrder = 19; this.pv.add(this.pvBox);
+    var sg = new THREE.BoxGeometry(1, 1, 1); sg.translate(0, 0.5, 0); sg.setIndex(Array.prototype.slice.call(sg.index.array).filter(function (v, n) { return n < 12 || n >= 24; }));   // 只留四個側面
+    this.pvSide = new THREE.Mesh(sg, NS.EarthCataclysm.glowMaterial(THREE, GRID_VS, SIDE_FS, { uColor: { value: JADE.clone ? JADE.clone() : JADE }, uGlow: { value: 1 }, uTime: { value: 0 }, uH: { value: 1 } })); this.pvSide.renderOrder = 17; this.pv.add(this.pvSide);
     this.pvArrow = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 4), new THREE.MeshBasicMaterial({ color: lin(EMERALD), transparent: true, opacity: 0.85, toneMapped: false, depthTest: false }));
     this.pvArrow.renderOrder = 19; this.pv.add(this.pvArrow);
-    // 測量光束
-    this.beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.035, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: lin(0x7dffc0), transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
-    this.beamMesh.visible = false; this.beamMesh.renderOrder = 18; this.scene.add(this.beamMesh);
+    // 測量光束：一道主光＋四條細光拉到方格的四個角（第一次施放才建立）
     this.beamT = 0;
   }
   var P = EarthTerrain.prototype;
 
   P.gridMat = function (glow) {
-    return new this.THREE.ShaderMaterial({ vertexShader: GRID_VS, fragmentShader: GRID_FS, transparent: true, depthWrite: false, toneMapped: false,
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      uniforms: { uColor: { value: this.cEm.clone() }, uGlow: { value: glow }, uTime: { value: 0 } } });
+    var m = NS.EarthCataclysm.glowMaterial(this.THREE, GRID_VS, GRID_FS, { uColor: { value: JADE.clone() }, uGlow: { value: glow }, uTime: { value: 0 } });
+    m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; return m;
   };
   P.key = function (i, j) { return i + "," + j; };
   P.baseIJ = function (i, j) {                                     // 細格中心的原本地面高度（快取）
@@ -177,25 +169,29 @@
       var k = this.key(i + a, j + b), b0 = this.baseIJ(i + a, j + b), c = this.cells[k] || (this.cells[k] = { i: i + a, j: j + b, h: b0, from: b0, to: b0, t: 1, plate: false, glow: 0 });
       c.plate = !!plate;
       if (fixed) { c.h = c.from = c.to = h; c.t = 1; c.glow = 0; c.fixed = true; }
-      else { c.from = c.h; c.to = h; c.t = 0; c.glow = 1; c.fixed = false; c.reverting = false; c.expire = this.lifetime ? this.t + this.lifetime : 0; }
+      else { c.from = c.h; c.to = h; c.t = -DELAY; c.glow = 1; c.fixed = false; c.reverting = false; c.expire = this.lifetime ? this.t + this.lifetime : 0; }
     }
     this.has = true; this.dirty = true;
     if (fixed) return;
     var x = i * S + 0.5, z = j * S + 0.5, rising = h >= this.heightIJ(i, j) - 0.01;
-    this.ops.push({ i: i, j: j, t: 0, rising: rising, quiet: !!quiet });
+    this.ops.push({ i: i, j: j, t: -DELAY, rising: rising, quiet: !!quiet });
     if (!quiet && this.vfx) {
-      this.vfx.shockwave({ pos: new this.THREE.Vector3(x, Math.max(this.groundBase(i, j), h) + 0.05, z), color: EMERALD, r0: 0.3, r1: 1.1, dur: 0.45, opacity: 0.8 });
-      if (!plate) this.crack(x, z);
+      var gb = this.groundBase(i, j), fx = this.fx, V = this.THREE.Vector3;
+      if (fx) {                                                      // 地面裂開、碎岩噴出、鏡頭一震
+        fx.mark({ x: x, y: gb, z: z }, plate ? 1.05 : 1.7, { dur: plate ? 1.4 : 2.8, hot: plate ? 0.7 : 1.1, shock: plate ? 0.7 : 1, hole: rising ? 0 : 0.5 });
+        if (!plate) { fx.chunks({ x: x, y: gb, z: z }, rising ? 16 : 9, { r0: 0.5, r1: 0.72, speed: [0.6, 1.9], up: rising ? [1.8, 3.8] : [0.9, 1.9], size: [0.04, 0.11] }); fx.shake(0.05, 0.25); }
+      }
+      if (!plate) this.vfx.burst({ pos: new V(x, gb + 0.08, z), count: this.o.low ? 8 : 16, speed: [0.9, 2.0], life: [0.4, 0.8], size: [0.17, 0.30], color: [0xb49a78, 0x7a6248], up: 0.5, drag: 3 });
     }
   };
 
   /** 依高度圖重建網格：頂面、側牆（和旁邊細格的高低差）、坑的 stencil 遮罩、網格線、輪廓線 */
   P.rebuild = function () {
     var THREE = this.THREE, cells = this.cells, self = this;
-    var tp = [], tn = [], tu = [], sp = [], sn = [], su = [], gp = [], gg = [], mp = [], ep = [];
+    var tp = [], tn = [], tu = [], sp = [], sn = [], su = [], gp = [], gg = [], mp = [], ep = [], tg = [], sg2 = [], cur = 0;
     function quad(P, Nn, U, a, b, c, d, n, ua, ub, uc, ud) {
       [a, b, c, a, c, d].forEach(function (v) { P.push(v[0], v[1], v[2]); Nn.push(n[0], n[1], n[2]); });
-      [ua, ub, uc, ua, uc, ud].forEach(function (t) { U.push(t[0], t[1]); });
+      [ua, ub, uc, ua, uc, ud].forEach(function (t) { U.push(t[0], t[1]); }); var G = P === tp ? tg : sg2; G.push(cur, cur, cur, cur, cur, cur);
     }
     var SIDES = [[1, 0, 1, 0], [-1, 0, -1, 0], [0, 1, 0, 1], [0, -1, 0, -1]];
     function wall(x0, z0, side, y0, y1, inward) {     // side：0 +x、1 −x、2 +z、3 −z 的那一邊；inward＝牆面朝向這一格（坑壁）
@@ -212,6 +208,7 @@
     Object.keys(cells).forEach(function (k) {
       var c = cells[k], h = c.h, x0 = c.i * S, z0 = c.j * S, cb = self.baseIJ(c.i, c.j), flat = Math.abs(h - cb) < 0.004;
       if (flat && !c.plate && c.glow <= 0.01) return;
+      cur = c.glow;
       if (!flat || c.plate) {
         var y = h;
         quad(tp, tn, tu, [x0, y, z0 + S], [x0 + S, y, z0 + S], [x0 + S, y, z0], [x0, y, z0], [0, 1, 0], [x0, z0 + S], [x0 + S, z0 + S], [x0 + S, z0], [x0, z0]);
@@ -236,7 +233,7 @@
       if (extra) gq.setAttribute(extra[0], new THREE.Float32BufferAttribute(extra[1], 1));
       mesh.geometry.dispose(); mesh.geometry = gq; return gq;
     }
-    var sg = geo(this.solid, tp.concat(sp), tn.concat(sn), tu.concat(su));
+    var sg = geo(this.solid, tp.concat(sp), tn.concat(sn), tu.concat(su), ["aGlow", tg.concat(sg2)]);
     sg.addGroup(0, tp.length / 3, 0); sg.addGroup(tp.length / 3, sp.length / 3, 1);
     geo(this.grid, gp, null, null, ["aGlow", gg]);
     geo(this.mask, mp);
@@ -250,35 +247,26 @@
     if (base == null) base = this.heightIJ(cell.i, cell.j);
     this.pv.visible = true; this.pv.position.set(cell.x, 0, cell.z);
     var col = ok === false ? this.cBad || (this.cBad = this.lin(0xff5a3a)) : this.cEm;
-    this.pvGrid.material.uniforms.uColor.value.copy(col); this.pvBox.material.color.copy(col); this.pvArrow.material.color.copy(col);
+    var sc = ok === false ? BAD : JADE; this.pvGrid.material.uniforms.uColor.value.copy(sc); this.pvSide.material.uniforms.uColor.value.copy(sc); this.pvBox.material.color.copy(col); this.pvArrow.material.color.copy(col);
     this.pvGrid.position.y = target + 0.02;                        // 網格＝施放後的表面（XY 平面）
     var top = Math.max(target, base), bot = Math.min(target, base);
     this.pvBox.position.y = bot; this.pvBox.scale.set(1.02, Math.max(0.02, top - bot), 1.02);   // 框＝增加／減少的空間（Z）
     var d = target - base;
+    this.pvSide.visible = Math.abs(d) > 0.01; this.pvSide.position.y = bot; this.pvSide.scale.set(1.02, Math.max(0.02, top - bot), 1.02); this.pvSide.material.uniforms.uH.value = top - bot;
     this.pvArrow.visible = Math.abs(d) > 0.01;
     this.pvArrow.position.y = top + 0.35; this.pvArrow.rotation.z = d < 0 ? Math.PI : 0;
   };
-  P.crack = function (x, z, y) {
-    var THREE = this.THREE, m = this.cracks.filter(function (q) { return q.t <= 0; })[0];
-    if (!m) {
-      if (this.cracks.length >= 4) m = this.cracks[0];
-      else { var mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8).rotateX(-Math.PI / 2), this.mCrack.clone()); mesh.renderOrder = 14; this.scene.add(mesh); m = { mesh: mesh, t: 0 }; this.cracks.push(m); }
-    }
-    m.mesh.position.set(x, (y != null ? y : this.baseFn ? this.baseFn(x, z) || 0 : 0) + 0.008, z); m.mesh.rotation.y = Math.random() * 6.28; m.mesh.visible = true; m.t = 2.6;
-  };
   P.beam = function (from, to) {
-    var m = this.beamMesh, d = to.clone().sub(from), L = d.length();
-    m.position.copy(from).addScaledVector(d, 0.5); m.scale.set(1, L, 1);
-    m.quaternion.setFromUnitVectors(new this.THREE.Vector3(0, 1, 0), d.normalize());
-    m.visible = true; this.beamT = 0.35;
-    if (this.vfx) this.vfx.burst({ pos: to, count: 18, speed: [0.4, 1.4], life: [0.3, 0.6], size: [0.09, 0.02], color: [0x9fffd0, EMERALD_D], up: 0.8, drag: 2 });
+    var V = this.THREE.Vector3; if (!this.fx) return;
+    if (!this.bm) { this.bm = this.fx.ribbon(5, { w: 0.11, wig: 0.012 }); var of = this.bm.u.uOff.value; [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].forEach(function (c, i) { of[i + 1].set(c[0], 0, c[1]); }); }
+    var u = this.bm.u; u.uA.value.copy(from); u.uB.value.copy(to); u.uLen.value = Math.max(1.5, from.distanceTo(to)); this.bm.visible = true; this.beamT = 0.5;
+    if (this.vfx) this.vfx.burst({ pos: new V(to.x, to.y + 0.03, to.z), count: 12, speed: [0.4, 1.4], life: [0.3, 0.6], size: [0.07, 0.02], color: [0x9fffd0, EMERALD_D], up: 0.8, drag: 2 });
   };
 
   P.update = function (dt) {
     this.t += dt; this.mGrid.uniforms.uTime.value = this.t;
-    if (this.pv.visible) { this.pvGrid.material.uniforms.uTime.value = this.t; this.pvGrid.material.uniforms.uGlow.value = 0.75 + Math.sin(this.t * 8) * 0.25; }
-    if (this.beamT > 0) { this.beamT -= dt; var bm = this.beamMesh; bm.material.opacity = Math.max(0, this.beamT / 0.35) * 0.95; bm.scale.x = bm.scale.z = 0.6 + this.beamT * 2; if (this.beamT <= 0) bm.visible = false; }
-    for (var q = 0; q < this.cracks.length; q++) { var cr = this.cracks[q]; if (cr.t <= 0) continue; cr.t -= dt; cr.mesh.material.opacity = Math.min(1, cr.t / 1.2) * 0.75; if (cr.t <= 0) cr.mesh.visible = false; }
+    if (this.pv.visible) { this.pvGrid.material.uniforms.uTime.value = this.t; this.pvSide.material.uniforms.uTime.value = this.t; this.pvGrid.material.uniforms.uGlow.value = 0.6 + Math.sin(this.t * 6) * 0.4; }
+    if (this.beamT > 0) { this.beamT -= dt; var bk = Math.max(0, this.beamT / 0.5); this.bm.u.uAl.value = Math.min(1, bk * 1.8); this.bm.u.uW.value = 0.04 + 0.09 * bk; if (this.beamT <= 0) this.bm.visible = false; }
     var cells = this.cells, busy = false, gone = null;
     for (var k in cells) {
       var c = cells[k];
@@ -288,7 +276,7 @@
       if (c.reverting && c.t >= 1) { (gone || (gone = [])).push(k); continue; }
       if (c.t < 1) {
         c.t = Math.min(1, c.t + dt / MORPH);
-        var e = c.t < 0.5 ? 2 * c.t * c.t : 1 - Math.pow(-2 * c.t + 2, 2) / 2;   // easeInOut：平滑升降
+        var q0 = Math.max(0, c.t), e = c.to > c.from && !c.reverting ? 1 - Math.pow(1 - q0, 3) : q0 < 0.5 ? 2 * q0 * q0 : 1 - Math.pow(-2 * q0 + 2, 2) / 2;   // 隆起：衝出來再穩住；下降、恢復：平滑
         c.h = c.from + (c.to - c.from) * e; busy = true;
       }
       if (c.glow > 0) { c.glow = Math.max(0, c.glow - dt * 0.7); busy = true; }
