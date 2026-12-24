@@ -18,7 +18,7 @@
     shard:   { ico: "✨", name: "星光碎片", kind: "loot", rar: 1, sell: 5, desc: "閃閃發亮的小碎片，常在冒險途中撿到。" },
     page:    { ico: "📜", name: "古老書頁", kind: "loot", rar: 2, sell: 12, desc: "智慧殿堂遺失的書頁，寫著看不懂的符號。" },
     crystal: { ico: "💎", name: "元素結晶", kind: "loot", rar: 3, sell: 30, desc: "凝結了五元素力量的結晶。" },
-    feather: { ico: "🪶", name: "金色羽毛", kind: "loot", rar: 4, sell: 60, desc: "傳說中神鳥留下的羽毛，非常稀有。" },
+    feather: { ico: "🪶", name: "金色羽毛", kind: "loot", rar: 4, sell: 180, desc: "傳說中神鳥留下的羽毛，非常稀有。" },
     // 2026-12-25 五元素戰利品：玩哪一個元素的遊戲，就比較容易掉那個元素的寶物（智慧殿堂遊戲、3D 學院撿到的隨機一個元素）
     e_earth: { ico: "🪨", name: "青苔石", kind: "loot", rar: 1, sell: 6, el: "earth", desc: "長滿青苔的小石頭。穩穩站著，也是一種力量。" },
     r_earth: { ico: "🌳", name: "大地之心", kind: "loot", rar: 3, sell: 40, el: "earth", desc: "大地深處的溫暖心跳。根扎得深，才長得高。" },
