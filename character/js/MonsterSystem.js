@@ -804,7 +804,7 @@
   };
   P.makeLane = function () {                                   // 衝刺路線（地上的長條預警）
     var THREE = this.THREE, g = new THREE.Group();
-    var mk = function (op) { var mt = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.35, 0.08), transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false }); var me = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mt); me.rotation.x = -Math.PI / 2; me.renderOrder = 3; g.add(me); return me; };
+    var mk = function (op) { var mt = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.35, 0.08), transparent: true, opacity: op, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false, toneMapped: false }); var me = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 2, 16).rotateX(-Math.PI / 2), mt); me.renderOrder = 8; me.frustumCulled = false; g.add(me); return me; };   // 順著地形起伏＋不被地形蓋住
     var base = mk(0.18), fill = mk(0.4);
     g.visible = false; this.o.scene.add(g);
     return { g: g, base: base, fill: fill, on: false, fade: 0, k: 0, x: 0, z: 0, yaw: 0, len: 1, w: 1 };
@@ -813,10 +813,10 @@
     var L = m.lane; L.fade = L.on && m.state === "ATTACK" ? 1 : Math.max(0, L.fade - dt * 4);
     if (!(m.state === "ATTACK")) L.on = false;
     L.g.visible = L.fade > 0; if (!L.g.visible) return;
-    var y = (this.o.groundAt ? this.o.groundAt(L.x + Math.sin(L.yaw) * L.len / 2, L.z + Math.cos(L.yaw) * L.len / 2) : 0) + 0.06;
-    L.g.position.set(L.x, Math.max(y, m.y + 0.04), L.z); L.g.rotation.y = L.yaw;
-    L.base.scale.set(L.w, L.len, 1); L.base.position.set(0, 0, L.len / 2);
-    L.fill.scale.set(L.w, Math.max(0.02, L.len * L.k), 1); L.fill.position.set(0, 0.001, L.len * L.k / 2);   // 由近到遠填滿＝開始衝刺
+    L.g.position.set(L.x, m.y, L.z); L.g.rotation.y = L.yaw;
+    L.base.scale.set(L.w, 1, L.len); L.base.position.set(0, 0, L.len / 2);
+    L.fill.scale.set(L.w, 1, Math.max(0.02, L.len * L.k)); L.fill.position.set(0, 0, L.len * L.k / 2);   // 由近到遠填滿＝開始衝刺
+    this.drape(L.base, 0.07); this.drape(L.fill, 0.08);
     L.base.material.opacity = 0.2 * L.fade; L.fill.material.opacity = (0.3 + 0.25 * Math.sin(this.clock * 20)) * L.fade;
   };
   /** 地裂火柱：砸地時在玩家腳下（和預測的移動方向）標出 n 個火圈，warn 秒後噴出火柱，圈內的玩家受傷一次 */
@@ -839,7 +839,7 @@
       var y = (this.o.groundAt ? this.o.groundAt(e.x, e.z) : 0) + 0.035;
       zn.g.position.set(e.x, y, e.z); zn.g.scale.setScalar(e.r);
       if (e.t < e.warn) {
-        var u = Math.max(0, e.t / e.warn); zn.fill.scale.setScalar(Math.max(0.02, u)); zn.fill.material.opacity = 0.2 + 0.35 * u;
+        var u = Math.max(0, e.t / e.warn); zn.fill.scale.setScalar(Math.max(0.02, u)); this.drapeZone(zn); zn.fill.material.opacity = 0.2 + 0.35 * u;
         zn.ring.material.opacity = 0.65 + 0.35 * Math.sin(e.t * 18); zn.base.material.opacity = 0.16;
         if (vfx && Math.random() < dt * 6) vfx.burst({ pos: new THREE.Vector3(e.x + (Math.random() - 0.5) * e.r, y + 0.05, e.z + (Math.random() - 0.5) * e.r), count: 1, speed: [0.2, 0.5], life: [0.3, 0.5], size: [0.08, 0.02], color: [0xffb040, 0xff4010], up: 1, drag: 2, alpha: 1 });
         continue;
@@ -932,8 +932,8 @@
   /** 紅色範圍：外圈＋由內往外填滿（填滿＝落地） */
   P.makeZone = function (hex) {
     var THREE = this.THREE, g = new THREE.Group();
-    var mk = function (geo, op) { var mt = new THREE.MeshBasicMaterial({ color: hex != null ? new THREE.Color(hex) : new THREE.Color(1, 0.12, 0.1), transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, fog: false }); var me = new THREE.Mesh(geo, mt); me.rotation.x = -Math.PI / 2; me.renderOrder = 3; g.add(me); return me; };
-    var ring = mk(new THREE.RingGeometry(0.93, 1, 64), 0.95), base = mk(new THREE.CircleGeometry(1, 64), 0.16), fill = mk(new THREE.CircleGeometry(1, 64), 0.35);
+    var mk = function (geo, op) { var mt = new THREE.MeshBasicMaterial({ color: hex != null ? new THREE.Color(hex) : new THREE.Color(1, 0.12, 0.1), transparent: true, opacity: op, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false, toneMapped: false }); var me = new THREE.Mesh(geo.rotateX(-Math.PI / 2), mt); me.renderOrder = 8; me.frustumCulled = false; g.add(me); return me; };   // 順著地形起伏（drape）＋不做深度測試：不會被土丘、草叢蓋住
+    var ring = mk(new THREE.RingGeometry(0.93, 1, 48, 1), 0.95), base = mk(new THREE.RingGeometry(0, 1, 48, 4), 0.16), fill = mk(new THREE.RingGeometry(0, 1, 48, 4), 0.35);
     g.visible = false; this.o.scene.add(g);
     return { g: g, ring: ring, base: base, fill: fill, t: 0, on: false, fade: 0 };
   };
@@ -948,9 +948,23 @@
     z.g.visible = z.fade > 0;
     if (!z.g.visible) return;
     var y = (this.o.groundAt ? this.o.groundAt(z.x, z.z) : 0) + 0.035;
-    z.g.position.set(z.x, y, z.z); z.g.scale.setScalar(z.r);
+    z.g.position.set(z.x, y, z.z); z.g.scale.setScalar(z.r); this.drapeZone(z);
     z.base.material.opacity = 0.16 * z.fade; if (!z.on) { z.ring.material.opacity = 0.9 * z.fade; z.fill.material.opacity = 0.5 * z.fade; }
   };
+  /** 地面預警圖形順著地形起伏：每個頂點取自己位置的地面高度（加一點高度），網格事先轉成水平面（geometry.rotateX），只繞 y 軸旋轉 */
+  P.drape = function (mesh, lift) {
+    var at = this.o.groundAt; if (!at || !mesh.parent) return;
+    var P2 = mesh.geometry.attributes.position, U = mesh.userData.u, v = this._dv || (this._dv = new this.THREE.Vector3()), i;
+    if (!U) { U = mesh.userData.u = new Float32Array(P2.count * 2); for (i = 0; i < P2.count; i++) { U[i * 2] = P2.getX(i); U[i * 2 + 1] = P2.getZ(i); } }
+    mesh.updateWorldMatrix(true, false);                       // 連同上層一起更新（群組剛移動過）
+    var sy = new this.THREE.Vector3().setFromMatrixScale(mesh.matrixWorld).y || 1;
+    for (i = 0; i < P2.count; i++) {
+      v.set(U[i * 2], 0, U[i * 2 + 1]).applyMatrix4(mesh.matrixWorld);
+      P2.setY(i, (at(v.x, v.z) + lift - v.y) / sy);
+    }
+    P2.needsUpdate = true;
+  };
+  P.drapeZone = function (z) { this.drape(z.base, 0.05); this.drape(z.fill, 0.06); this.drape(z.ring, 0.07); };
   /** 落地衝擊：紅色震波＋塵土 */
   P.impact = function (m) {
     var THREE = this.THREE, v = this.o.vfx, a = m.aim; if (!v) return;
@@ -1003,7 +1017,7 @@
     var THREE = this.THREE, C = this.o.player.controller, g = new THREE.Group(), mats = [];
     if (!this._markGeo) { this._markGeo = new THREE.PlaneGeometry(0.045, 0.46); this._markGeo.translate(0, -0.23, 0); }
     for (var k = 0; k < 3; k++) {
-      var mt = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.22, 0.25), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false });
+      var mt = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.22, 0.25), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
       var s = new THREE.Mesh(this._markGeo, mt); s.position.set((k - 1) * 0.11, 0.23 - Math.abs(k - 1) * 0.04, 0); s.renderOrder = 9; g.add(s); mats.push(mt);
     }
     g.rotation.z = -0.55;
