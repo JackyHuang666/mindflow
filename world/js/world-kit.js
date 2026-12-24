@@ -27,6 +27,7 @@
     if (k < 0.58) return 1 - k * 0.08 + (k > 0.16 && k < 0.22 ? 0.05 : 0) - (k > 0.22 ? 0.035 : 0) + (k > 0.36 && k < 0.41 ? 0.04 : 0) - (k > 0.41 ? 0.03 : 0);
     var u = (k - 0.58) / 0.42; return Math.max(0.04, (0.92 - 0.06) * (1 - Math.pow(u, 1.35)) + 0.04 * (1 - u));
   }
+  NS.inArc = function (a, g) { if (!g) return false; var d = a - (g[0] + g[1]) / 2; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); return d < (g[1] - g[0]) / 2; };   // 角度是否在 [起, 迄] 之間
   NS.util = { rng: rng, clamp: clamp, segDist: segDist, cliffR: cliffR };
 
   /* ================================================================ 物理：可走區域（地面高度）＋障礙物 */
@@ -771,7 +772,7 @@
     var tall = o.walk === false && !o.grass ? 1 : 1.45;                             // 主要浮島：高聳的懸崖
     var NR = tall > 1 && this.nearRock();                                         // 主要浮島（五村、智慧殿堂、世界樹…）：改用使用者提供的浮島近景模型當岩石底座
     var bSeed = o.seed || ((o.x * 31 + o.z * 17) | 0);
-    if (NR) this.nearRim(o.x, o.z, h, R, sx, sz, bSeed, (o.falls || []).filter(function (f) { return f.vert; }));                          // 不規則土層＋草唇（與岩石自然銜接）
+    if (NR) this.nearRim(o.x, o.z, h, R, sx, sz, bSeed, (o.falls || []).filter(function (f) { return f.vert; }), o.rimGap);                          // 不規則土層＋草唇（與岩石自然銜接）
     else this.put(this.geo("band", function () { return new THREE.CylinderGeometry(1, 0.96, 1, 40, 1, true); }), "earth", o.x, h - 0.6 * S, o.z, 0, R * sx, 1.15 * S, R * sz, { cast: false });
     var depth = (o.depth || R * 1.4) * tall, seed = o.seed || ((o.x * 31 + o.z * 17) | 0);
     var key = "cliff" + seed;
@@ -790,6 +791,10 @@
     if (NR) {   /* 每座島一份：頂點色 r 記錄這座島岩石頂的世界高度，著色器用「距離岩石頂幾公尺」決定苔蘚漸層（低多邊形的大面不會把漸層拉滿整面） */
       var gI = NR.g.clone(), nI = gI.attributes.position.count, cI = new Float32Array(nI * 3), tY = h - 0.35 * S;
       for (var ci = 0; ci < nI; ci++) cI[ci * 3] = tY;
+      if (o.rockIn) {   // rockIn：岩石不能凸出島緣（旁邊緊接著池塘、河谷）。岩石會轉角度，要換算成轉完以後的位置再收
+        var pI = gI.attributes.position, rA = (seed % 7) * 0.9, cA = Math.cos(rA), sA = Math.sin(rA);
+        for (ci = 0; ci < nI; ci++) { var ux = pI.getX(ci) * sx * 1.02, uz = pI.getZ(ci) * sz * 1.02, eI = Math.hypot((ux * cA + uz * sA) / sx, (uz * cA - ux * sA) / sz); if (eI > o.rockIn) { pI.setX(ci, pI.getX(ci) * o.rockIn / eI); pI.setZ(ci, pI.getZ(ci) * o.rockIn / eI); } }
+      }
       gI.setAttribute("color", new THREE.BufferAttribute(cI, 3)); NR = { g: NR.g, m: NR.m, gi: gI };
     }
     if (NR) this.put(NR.gi, NR.m, o.x, h - 0.35 * S, o.z, (seed % 7) * 0.9, R * sx * 1.02, depth + 0.8 * S, R * sz * 1.02, { cast: false });
@@ -802,7 +807,7 @@
       hugO = function (a) { return { cx: o.x, cz: o.z, f: function (yw) { var far = R * Math.max(sx, sz) * 3; rc.set(new THREE.Vector3(o.x + Math.cos(a) * far, yw, o.z + Math.sin(a) * far), new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a))); rc.far = far; var hh = rc.intersectObject(pm, false)[0]; return hh ? far - hh.distance : null; } }; };
     }
     (o.falls || []).forEach(function (f) { var hv = hugO ? { hug: hugO(f.a), vert: !!f.vert, real: !!f.real, land: f.land } : null; self.waterfall(o.x + Math.cos(f.a) * R * sx * (f.vert ? (R - 0.15 * S) / R : 0.98), f.vert ? h + 0.03 : h - 0.15, o.z + Math.sin(f.a) * R * sz * (f.vert ? (R - 0.15 * S) / R : 0.98), f.a, f.w, f.len || depth * 0.9, hv); });
-    if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || [], !!NR); });
+    if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || [], !!NR, o.rimGap); });
     if (reg && o.rail !== false) this.railJobs.push(function () { self.railCircle(reg, o.x, o.z, r + 0.1, h, o.lamps); });
     return reg;
   };
@@ -854,8 +859,8 @@
   /** 主要浮島的島緣（配合浮島近景模型）：
    *  土層＝低多邊形、平面著色，下緣高低起伏、一條條往下伸進岩石凹處（越往下越往內縮，自然沒入岩石）；
    *  草唇＝草皮邊緣往外凸一點再往下垂，蓋住草皮與土層的交界。 */
-  P.nearRim = function (x, z, h, R, sx, sz, seed, vf) {
-    vf = vf || [];
+  P.nearRim = function (x, z, h, R, sx, sz, seed, vf, gap) {   // gap：[起, 迄]（角度）這一段和旁邊的土地相連，島緣的土層、草唇收到地面下
+    vf = vf || []; var low = function (a) { return NS.inArc(a, gap) ? 0.55 : 0; };
     var notch = function (a) { for (var q = 0; q < vf.length; q++) { var d = Math.abs(((a - vf[q].a + Math.PI * 3) % (Math.PI * 2)) - Math.PI), hw = vf[q].w / 2 / R + 0.03; if (d < hw) return 1; if (d < hw + 0.05) return (hw + 0.05 - d) / 0.05; } return 0; };   // 溪流出口：草唇留缺口
     var THREE = this.THREE, S = this.S, self = this;
     var band = this.geo("nrBand" + seed, function () {
@@ -865,7 +870,7 @@
         var tongue = Math.max(0, Math.sin(a * 9 + ph)) * 0.9 + Math.max(0, Math.sin(a * 17 + ph2)) * 0.55 + r() * 0.35;   // 往下伸的土舌
         var bot = 1.15 + tongue * 1.1;                                              // 下緣深度（×S 公尺）
         for (var k = 0; k <= rows; k++) {
-          var t = k / rows, y = -0.02 - t * bot, rad = 1 - 0.035 * t - 0.07 * t * t * Math.min(1, tongue + 0.3) + (k > 0 && k < rows ? (r() - 0.5) * 0.012 : 0);
+          var t = k / rows, y = -0.02 - t * bot - low(a), rad = 1 - 0.035 * t - 0.07 * t * t * Math.min(1, tongue + 0.3) + (k > 0 && k < rows ? (r() - 0.5) * 0.012 : 0);
           pos.push(Math.cos(a) * rad, y, Math.sin(a) * rad);
         }
       }
@@ -877,11 +882,11 @@
     });
     var mE = this.triRock({ moss: 1 }) || this.mats.nrEarth || (this.mats.nrEarth = new THREE.MeshStandardMaterial({ color: this.lin("#8a6a45"), roughness: 1, flatShading: true, side: THREE.DoubleSide }));   // 土層＝苔蘚岩
     this.put(band, mE, x, h, z, 0, R * sx, S, R * sz, { cast: false });
-    var lip = this.geo("nrLip" + seed + "_" + vf.map(function (f) { return f.a.toFixed(2); }).join(","), function () {
+    var lip = this.geo("nrLip" + seed + (gap ? "g" : "") + "_" + vf.map(function (f) { return f.a.toFixed(2); }).join(","), function () {
       var r = rng(seed * 7 + 5), NS2 = 72, pos = [], idx = [], prof = [[0.975, -0.03], [1.018, -0.12], [1.022, -0.34], [1.012, -0.62]];
       for (var i = 0; i <= NS2; i++) {
         var a = i / NS2 * Math.PI * 2, drop = 0.75 + r() * 0.9, nt = notch(a);       // 草往下垂的長度不一；溪流出口處收進去
-        for (var k = 0; k < prof.length; k++) { var P0 = prof[k], yy = k === prof.length - 1 ? -0.3 - drop * 0.55 : P0[1], rr0 = P0[0] - (P0[0] - 0.96) * nt; yy = yy * (1 - nt) - 0.2 * nt * (k > 0 ? 1 : 0.2); pos.push(Math.cos(a) * rr0, yy, Math.sin(a) * rr0); }
+        for (var k = 0; k < prof.length; k++) { var P0 = prof[k], yy = k === prof.length - 1 ? -0.3 - drop * 0.55 : P0[1], rr0 = P0[0] - (P0[0] - 0.96) * nt; yy = yy * (1 - nt) - 0.2 * nt * (k > 0 ? 1 : 0.2) - low(a); pos.push(Math.cos(a) * rr0, yy, Math.sin(a) * rr0); }
       }
       var nr = prof.length;
       for (i = 0; i < NS2; i++) for (var k2 = 0; k2 < nr - 1; k2++) { var A = i * nr + k2, B = A + nr; idx.push(A, B, A + 1, B, B + 1, A + 1); }
@@ -1008,9 +1013,9 @@
   };
 
   /** 崖頂邊緣一圈灌木與小樹、崖壁垂下的藤蔓（避開橋頭、瀑布） */
-  P.cliffGreen = function (x, z, R, sx, sz, h, owner, falls, nr) {
+  P.cliffGreen = function (x, z, R, sx, sz, h, owner, falls, nr, gap) {
     var rimC = null, THREE = this.THREE, r = rng((x * 13 + z * 7) | 0), ph = this.phys, per = Math.PI * 2 * R * ((sx || 1) + (sz || 1)) / 2;
-    var nearFall = function (a) { return falls.some(function (f) { var d = Math.abs(((a - f.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI); return d < 0.22; }); };
+    var nearFall = function (a) { return NS.inArc(a, gap) || falls.some(function (f) { var d = Math.abs(((a - f.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI); return d < 0.22; }); };
     var vine = this.geo("vine", function () { var g = new THREE.PlaneGeometry(1, 1, 1, 4); g.translate(0, -0.5, 0); var p = g.attributes.position; for (var i = 0; i < p.count; i++) p.setZ(i, Math.pow(-p.getY(i), 1.5) * 0.25); return g; });
     var G = this.S > 1 ? 4 : 1;                                                   // 大地圖：島緣灌木放大、間距加大（控制面數）
     var nB = Math.round(per / ((this.q === "high" || this.q === "ultra" ? 1.5 : 2.2) * G * 1.4)), nV = Math.round(per / (2.4 * G));
@@ -1414,12 +1419,17 @@
     };
     /* 寫實水（world-water.js）：real 的池塘與河段先收集成河道形狀 → 草地往下挖（realVillage 用 carve 畫草地）→ 寫實水面＋岸邊石頭 */
     var carve = [], realOK = !!this.realRiver, field = null, dfn = null, WD = 0.9;
-    (o.ponds || []).forEach(function (pd) { if (pd.real && realOK) carve.push({ pond: [cx + pd[0] * S, cz + pd[1] * S, pd[2] * S], d: (pd.d || 1.2) }); });
+    (o.ponds || []).forEach(function (pd) { if (pd.poly) { if (realOK) { pd.shape = self.smoothPoly(pd.poly.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; })); carve.push({ poly: pd.shape, d: pd.d || 1.6 }); } return; } if (pd.real && realOK) carve.push({ pond: [cx + pd[0] * S, cz + pd[1] * S, pd[2] * S], d: (pd.d || 1.2) }); });
     (o.rivers || []).forEach(function (rv) { if (rv.real && realOK) carve.push({ pts: rv.pts.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; }), w: Math.max(rv.w0, rv.w1 || rv.w0) * S, d: rv.d || WD, taper0: rv.taper0, taper1: rv.taper1 }); });
     if (carve.length) { field = this.carveField(carve); dfn = this.carveDepthFn(field); }
-    var bankStones = function (x0, z0) { if (self.low) return; for (var q9 = 0; q9 < 2; q9++) { var ps = (0.35 + rr() * 0.7) * G, ox = (rr() - 0.5) * 2, oz = (rr() - 0.5) * 2, D = dfn(x0 + ox, z0 + oz); self.put(stones, rockM, x0 + ox, h + D.y + ps * 0.12, z0 + oz, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3); } };
+    var bankStones = function (x0, z0) { if (self.low) return; for (var q9 = 0; q9 < 2; q9++) { var ps = (0.35 + rr() * 0.7) * G, ox = (rr() - 0.5) * 2, oz = (rr() - 0.5) * 2, D = dfn(x0 + ox, z0 + oz); if (o.noStone && o.noStone(x0, z0)) continue; self.put(stones, rockM, x0 + ox, h + D.y + ps * 0.12, z0 + oz, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3); } };
+    var shores = (o.ponds || []).filter(function (pd) { return pd.shape; }).map(function (pd) { return pd.shape; });
     var WS = -0.45;                                                                // 寫實水面：比草地低 0.45 公尺
-    (o.ponds || []).forEach(function (pd) { if (!(pd.real && realOK)) return;
+    (o.ponds || []).forEach(function (pd) { if (pd.poly) {   // 不規則的池塘（poly＝湖岸控制點）
+        if (!realOK) return; self.realLake(pd.shape, h + WS, [h - 0.5, h + 1.2]);
+        pd.shape.forEach(function (q, k9) { var b9 = pd.shape[(k9 + 1) % pd.shape.length], tx = b9[0] - q[0], tz = b9[1] - q[1], tl = Math.hypot(tx, tz) || 1, sx = q[0] + tz / tl * 0.9, sz = q[1] - tx / tl * 0.9; if (field(sx, sz).e < 0) { sx = q[0] - tz / tl * 0.9; sz = q[1] + tx / tl * 0.9; } if (field(sx, sz).e > 0.3) bankStones(sx, sz); });   // 河口不放石頭
+        return; }
+      if (!(pd.real && realOK)) return;
       var px = cx + pd[0] * S, pz = cz + pd[1] * S, pr = pd[2] * S; self.realPond(px, pz, pr, h + WS);
       self.phys.addCircleObstacle(px, pz, pr + 1.0, h - 0.5, h + 1.2);
       for (var e9 = 0; e9 < 16; e9++) { var a9 = e9 / 16 * Math.PI * 2 + rr() * 0.2; if (pd[3] != null && Math.abs(((a9 - pd[3] + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < 0.45) continue; bankStones(px + Math.cos(a9) * (pr + 0.6), pz + Math.sin(a9) * (pr + 0.6)); }
@@ -1427,13 +1437,13 @@
     (o.rivers || []).forEach(function (rv) { if (!(rv.real && realOK)) return;
       var pts = rv.pts.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; }), t0 = rv.taper0 || 0, t1 = rv.taper1 || 0;
       var kAt = function (t) { var k = 1; if (t0 && t < t0) k = t / t0; if (t1 && t > 1 - t1) k = Math.min(k, (1 - t) / t1); return k * k * (3 - 2 * k); };
-      var Pp = self.realRiver(pts, rv.w0 * S, (rv.w1 || rv.w0) * S, function (t) { var k = kAt(t); return h + WS * k + 0.07 * (1 - k); }, function (t) { var k = kAt(t); return (1 - k) * 0.9 + 0.08; });
+      var Pp = self.realRiver(pts, rv.w0 * S, (rv.w1 || rv.w0) * S, function (t) { var k = kAt(t); return h + WS * k + 0.07 * (1 - k); }, function (t) { var k = kAt(t); return (1 - k) * 0.9 + 0.08; }, shores.length ? shores : null);
       for (var j9 = 0; j9 < Pp.length; j9 += 2) { var a0 = Pp[Math.max(0, j9 - 1)], b0 = Pp[Math.min(Pp.length - 1, j9 + 1)], dx = b0.x - a0.x, dz = b0.z - a0.z, l = Math.hypot(dx, dz) || 1, t9 = j9 / (Pp.length - 1), wj = ((rv.w0 + ((rv.w1 || rv.w0) - rv.w0) * t9) * S) / 2;
         self.phys.addCircleObstacle(Pp[j9].x, Pp[j9].z, wj + 1.0 * kAt(t9) + 0.2, h - 0.5, h + 1.2);
         if (j9 % 4 === 0) [-1, 1].forEach(function (sd) { bankStones(Pp[j9].x + dz / l * (wj + 0.9) * sd, Pp[j9].z - dx / l * (wj + 0.9) * sd); }); }
     });
     (o.ponds || []).forEach(function (pd) {   // 池塘（接上方瀑布的水潭）：不規則的圓＋深色池緣＋水霧＋池邊石頭
-      if (pd.real && realOK) return;
+      if (pd.poly || (pd.real && realOK)) return;
       var px = cx + pd[0] * S, pz = cz + pd[1] * S, pr = pd[2] * S, NP = 36, f1 = rr() * 6, f2 = rr() * 6, rad = function (a) { return pr * (1 + 0.1 * Math.sin(a * 3 + f1) + 0.06 * Math.sin(a * 5 + f2)); };
       var pp = [0, 0, 0], pi = [], puv = [0, 0];
       for (var i = 0; i <= NP; i++) { var a = i / NP * Math.PI * 2, rd = rad(a); pp.push(Math.cos(a) * rd, 0, Math.sin(a) * rd); puv.push(Math.cos(a) * rd / 8, Math.sin(a) * rd / 8); if (i < NP) pi.push(0, i + 2, i + 1); }

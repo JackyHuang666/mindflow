@@ -181,8 +181,9 @@
   // ── 河道：草地往下挖、寫實水面 ───────────────────────────────────
   /** 河道形狀：carve＝[{ pts:[[x,z],…]（公尺）, w（水面寬）, d（水深）, taper0, taper1（兩端漸淺的比例）}, { pond:[x, z, r], d }] */
   P.carveField = function (carve) {
-    var segs = [], pools = [];
+    var segs = [], pools = [], lakes = [];
     carve.forEach(function (cv) {
+      if (cv.poly) { var bb = [1e9, 1e9, -1e9, -1e9]; cv.poly.forEach(function (p) { bb[0] = Math.min(bb[0], p[0]); bb[1] = Math.min(bb[1], p[1]); bb[2] = Math.max(bb[2], p[0]); bb[3] = Math.max(bb[3], p[1]); }); lakes.push({ p: cv.poly, d: cv.d, b: bb }); return; }
       if (cv.pond) { pools.push({ x: cv.pond[0], z: cv.pond[1], r: cv.pond[2], d: cv.d }); return; }
       var L = 0, acc = [0]; for (var i = 1; i < cv.pts.length; i++) { L += Math.hypot(cv.pts[i][0] - cv.pts[i - 1][0], cv.pts[i][1] - cv.pts[i - 1][1]); acc.push(L); }
       for (i = 0; i < cv.pts.length - 1; i++) segs.push({ a: cv.pts[i], b: cv.pts[i + 1], t0: acc[i] / L, t1: acc[i + 1] / L, w: cv.w, d: cv.d, tp0: cv.taper0 || 0, tp1: cv.taper1 || 0 });
@@ -194,8 +195,39 @@
         var tt = s.t0 + (s.t1 - s.t0) * t, k = 1; if (s.tp0 && tt < s.tp0) k = tt / s.tp0; if (s.tp1 && tt > 1 - s.tp1) k = Math.min(k, (1 - tt) / s.tp1); k = k * k * (3 - 2 * k);
         if (dd < best.e) best = { e: dd, d: s.d * k }; });
       pools.forEach(function (p) { var dd = Math.hypot(x - p.x, z - p.z) - p.r; if (dd < best.e) best = { e: dd, d: p.d }; });
+      lakes.forEach(function (q) { if (x < q.b[0] - 12 || z < q.b[1] - 12 || x > q.b[2] + 12 || z > q.b[3] + 12) return; var dd = polyE(q.p, x, z); if (dd < best.e) best = { e: dd, d: q.d }; });
       return best;
     };
+  };
+  /** 到多邊形邊緣的距離（負＝在裡面） */
+  function polyE(p, x, z) {
+    var m = 1e9, ins = false;
+    for (var i = 0, j = p.length - 1; i < p.length; j = i++) {
+      var ax = p[j][0], az = p[j][1], bx = p[i][0] - ax, bz = p[i][1] - az, L2 = bx * bx + bz * bz, t = L2 ? Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / L2)) : 0;
+      m = Math.min(m, Math.hypot(x - ax - bx * t, z - az - bz * t));
+      if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) ins = !ins;
+    }
+    return ins ? -m : m;
+  }
+  P.polyEdge = polyE;
+  /** 不規則湖形：控制點 → 平滑的封閉曲線（約每 3 公尺一點） */
+  P.smoothPoly = function (pts) {
+    var THREE = this.THREE, cv = new THREE.CatmullRomCurve3(pts.map(function (q) { return new THREE.Vector3(q[0], 0, q[1]); }), true, "centripetal"), n = Math.max(12, Math.round(cv.getLength() / 3)), out = cv.getSpacedPoints(n);
+    out.pop(); return out.map(function (v) { return [v.x, v.z]; });
+  };
+  /** 不規則形狀的池塘水面：poly＝湖岸線（公尺）。水面往岸下多鋪一點，由草地的斜坡蓋住，岸線才會自然 */
+  P.realLake = function (poly, y, block) {
+    var THREE = this.THREE, cs = 2, x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; poly.forEach(function (p) { x0 = Math.min(x0, p[0]); z0 = Math.min(z0, p[1]); x1 = Math.max(x1, p[0]); z1 = Math.max(z1, p[1]); });
+    x0 -= 4; z0 -= 4; var nx = Math.ceil((x1 + 4 - x0) / cs) + 1, nz = Math.ceil((z1 + 4 - z0) / cs) + 1, E = [], pos = [], aw = [], uv = [], idx = [], i, j;
+    for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) { var x = x0 + i * cs, z = z0 + j * cs, e = polyE(poly, x, z); E.push(e); pos.push(x, y, z); uv.push(x / 8, z / 8); aw.push(Math.max(0, Math.min(1, 1 + e / 7)), 0); }
+    for (j = 0; j < nz - 1; j++) for (i = 0; i < nx - 1; i++) { var a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; if (Math.min(E[a], E[b], E[c], E[d]) < 0.7) idx.push(a, c, b, b, c, d); }
+    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("aW", new THREE.Float32BufferAttribute(aw, 2)); g.setIndex(idx); g.computeVertexNormals();
+    var m = new THREE.Mesh(g, this.realWaterMat(true)); m.renderOrder = 1; this.live.add(m);
+    if (block) {   // 不能走進水裡（從上方跨過的橋不擋）
+      var n = Math.max(nx, nz), half = n * cs / 2, bits = new Uint8Array(Math.ceil(n * n / 8)); for (j = 0; j < n; j++) for (i = 0; i < n; i++) if (polyE(poly, x0 + (i + 0.5) * cs, z0 + (j + 0.5) * cs) < 1.0) { var q = j * n + i; bits[q >> 3] |= 1 << (q & 7); }
+      this.phys.addGridObstacle({ x: x0 + half, z: z0 + half, rot: 0, n: n, cell: cs, half: half, bits: bits, base: block[0], top: block[1], tag: "lake" });
+    }
+    return m;
   };
   /** 河道兩岸的地面下降量（公尺，負值）與濕度：岸寬 2.2 m，水邊下降約 0.85×水深，水裡再往下到河床 */
   P.carveDepthFn = function (field) {
@@ -246,11 +278,12 @@
     return (this.mats[key] = m);
   };
   /** 寫實河段：pts（公尺），y(t)＝水面高度，foam(t)＝急流泡沫量 */
-  P.realRiver = function (pts, w0, w1, yAt, foamAt) {
+  P.realRiver = function (pts, w0, w1, yAt, foamAt, lakes) {   // lakes：不規則池塘的岸線；伸進池塘裡的河面不畫（兩層水重疊會有方形接縫）
     var THREE = this.THREE, curve = new THREE.CatmullRomCurve3(pts.map(function (q) { return new THREE.Vector3(q[0], 0, q[1]); }), false, "centripetal"), L = curve.getLength(), n = Math.max(8, Math.ceil(L / 1.5)), Pp = curve.getSpacedPoints(n);
     var pos = [], uv = [], aw = [], idx = [];
     for (var j = 0; j <= n; j++) { var t = j / n, a0 = Pp[Math.max(0, j - 1)], b0 = Pp[Math.min(n, j + 1)], dx = b0.x - a0.x, dz = b0.z - a0.z, l = Math.hypot(dx, dz) || 1, wj = (w0 + (w1 - w0) * t) / 2 + 0.6, y = yAt(t), f = foamAt ? foamAt(t) : 0;
-      for (var s = -1; s <= 1; s += 0.5) { pos.push(Pp[j].x + dz / l * wj * s, y, Pp[j].z - dx / l * wj * s); uv.push((s + 1) / 2 * wj * 2 / 8, t * L / 8); aw.push((s + 1) / 2, f); }
+      for (var s = -1; s <= 1; s += 0.5) { pos.push(Pp[j].x + dz / l * wj * s, lakes ? y + 0.015 : y, Pp[j].z - dx / l * wj * s); uv.push((s + 1) / 2 * wj * 2 / 8, t * L / 8); aw.push((s + 1) / 2, f); }
+      if (j < n && lakes && lakes.some(function (q) { return polyE(q, (Pp[j].x + Pp[j + 1].x) / 2, (Pp[j].z + Pp[j + 1].z) / 2) < -Math.max(0.4, ((w0 + (w1 - w0) * t) - 10) * 0.5); })) continue;   // 寬河道多疊一點，彎角才不會露出缺口
       if (j < n) for (var c = 0; c < 4; c++) { var A = j * 5 + c, B = A + 5; idx.push(A, B, A + 1, A + 1, B, B + 1); } }
     var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("aW", new THREE.Float32BufferAttribute(aw, 2)); g.setIndex(idx); g.computeVertexNormals();
     var m = new THREE.Mesh(g, this.realWaterMat(false)); m.renderOrder = 1; this.live.add(m);

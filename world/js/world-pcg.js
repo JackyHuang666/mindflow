@@ -402,7 +402,11 @@
       for (kk0 = 1; kk0 <= NS; kk0++) if (gs[kk0] == null) gs[kk0] = gs[kk0 - 1]; for (kk0 = NS - 1; kk0 >= 0; kk0--) if (gs[kk0] == null) gs[kk0] = gs[kk0 + 1];
       var floorH = o.end && o.end.land != null ? o.end.land + 3 : -1e9, cur = Math.max(floorH, Math.min(A.start - 3, (gs[0] == null ? A.start : gs[0]) - A.margin)), run = cur;
       lv = [[0, A.start], [2 / NS, cur]];
-      for (kk0 = 3; kk0 <= NS; kk0++) { var tg = Math.max(floorH, (gs[kk0] == null ? cur : gs[kk0]) - A.margin); run = Math.min(run, tg); if (run < cur - 0.01 && kk0 < NS - 2) { cur = Math.max(floorH, run - (A.step || 2.5)); if (kk0 / NS - lv[lv.length - 1][0] < 4 / NS) lv[lv.length - 1][1] = cur; else lv.push([kk0 / NS, cur]); run = cur; } }   // 太近的兩次下降合成一道瀑布
+      var kH = 2;
+      if (A.hold) {   // hold：{ to:[x,z], h }＝到這個位置以前保持固定高度（分流點：要和旁邊村莊的河面同高）
+        var bH = 1e9; Pp.forEach(function (q, k) { var d = Math.hypot(q.x - A.hold.to[0], q.z - A.hold.to[1]); if (d < bH) { bH = d; kH = k; } }); cur = run = A.hold.h; lv[1][1] = cur;
+      }
+      for (kk0 = kH + 1; kk0 <= NS; kk0++) { var tg = Math.max(floorH, (gs[kk0] == null ? cur : gs[kk0]) - A.margin); run = Math.min(run, tg); if (run < cur - 0.01 && kk0 < NS - 2) { cur = Math.max(floorH, run - (A.step || 2.5)); if (kk0 / NS - lv[lv.length - 1][0] < 4 / NS) lv[lv.length - 1][1] = cur; else lv.push([kk0 / NS, cur]); run = cur; } }   // 太近的兩次下降合成一道瀑布
       this.valleyLevels = (this.valleyLevels || []).concat([lv.map(function (q) { return [+q[0].toFixed(2), +q[1].toFixed(1)]; })]);
     }
     var lvAt = function (t) { var h = lv[0][1]; for (var k = 0; k < lv.length; k++) if (t >= lv[k][0] - 1e-6) h = lv[k][1]; return h; };
@@ -418,8 +422,9 @@
       if (au < WW / 2) y -= D0; else if (au < WW / 2 + 2.8) y -= D0 * (1 - sstep(WW / 2, WW / 2 + 2.8, au));
       return y + 0.7 * sstep(WW / 2 + 3, sc.hw, au) * sstep(0, 14, sc.s);
     };
+    var cutF = o.cut ? this.carveDepthFn(o.cut) : null, topAt = function (c, u) { var y = prof(c, u); if (cutF) { var D = cutF(c.x + c.nx * u, c.z + c.nz * u); if (D.y < -0.02) y = Math.min(y, c.h + D.y); } return y; };   // cut：支流的河道從河岸切出去
     var GL = { pos: [], col: [], uv: [], idx: [] }, GR = { pos: [], col: [], uv: [], idx: [] }, V = [];
-    for (k = 0; k <= NS; k++) { V.push([]); for (j = 0; j <= J; j++) { var sc = S[k], u = U[j] * sc.hw; V[k].push([sc.x + sc.nx * u, prof(sc, u), sc.z + sc.nz * u, Math.abs(u) < WW / 2 + 1.5 ? 1 - sstep(WW / 2, WW / 2 + 1.5, Math.abs(u)) : 0]); } }
+    for (k = 0; k <= NS; k++) { V.push([]); for (j = 0; j <= J; j++) { var sc = S[k], u = U[j] * sc.hw; V[k].push([sc.x + sc.nx * u, topAt(sc, u), sc.z + sc.nz * u, Math.abs(u) < WW / 2 + 1.5 ? 1 - sstep(WW / 2, WW / 2 + 1.5, Math.abs(u)) : 0]); } }
     var push = function (G, p, rock) { var id = G.pos.length / 3; G.pos.push(p[0], p[1], p[2]); if (rock) G.col.push(p[1] + 3, 0, 0); else { var g = 1 - p[3] * 0.62; G.col.push(g * 0.95, g * (1 - p[3] * 0.12), g * (1 - p[3] * 0.25)); } G.uv.push(p[0] / 5.04, p[2] / 5.04); return id; };
     for (k = 0; k < NS; k++) for (j = 0; j < J; j++) {
       var q = [V[k][j], V[k + 1][j], V[k][j + 1], V[k + 1][j + 1]], dy = Math.max(Math.abs(q[0][1] - q[1][1]), Math.abs(q[2][1] - q[3][1])), rock = dy > 1.6, G = rock ? GR : GL;
@@ -434,7 +439,7 @@
     var below = function (x, z, y) { var g = ph.groundAt(x, z, y - 1.5); return g == null ? -1e9 : g; };
     var cols = [];
     for (k = 0; k <= NS; k++) { var row = []; [-1, 1].forEach(function (sd) {
-        var c = S[k], ex = c.x + c.nx * c.hw * sd, ez = c.z + c.nz * c.hw * sd, top = prof(c, c.hw * sd), lim = top - below(ex, ez, top) - 0.6, ids = [];
+        var c = S[k], ex = c.x + c.nx * c.hw * sd, ez = c.z + c.nz * c.hw * sd, top = topAt(c, c.hw * sd), lim = top - below(ex, ez, top) - 0.6, ids = [];
         var kD = Math.max(0.05, Math.min(LAY[NL - 1][0], lim)) / LAY[NL - 1][0];   // 下方有別的地面時整體壓淺
         for (var l = 0; l < NL; l++) { var dd = Math.max(0.05, LAY[l][0] * kD * (l > 1 ? 1 + (r() - 0.5) * 0.3 : 1)), ii = LAY[l][1] * Math.min(1, kD * 1.5) + (l ? (r() - 0.5) * 1.6 * kD : 0);
           ids.push(sp.length / 3); sp.push(ex - c.nx * sd * ii, top - dd, ez - c.nz * sd * ii); sc2.push(top + 2.5, 0, 0); }
@@ -453,7 +458,7 @@
     var hts = new Float32Array(n * n).fill(NaN), wet = new Uint8Array(n * n), bits = new Uint8Array(Math.ceil(n * n / 8)), setBit = function (qq) { bits[qq >> 3] |= 1 << (qq & 7); };
     var locate = function (x, z) { var bk = -1, bd = 1e9; for (var kk = 0; kk <= NS; kk += 1) { var d = (x - S[kk].x) * (x - S[kk].x) + (z - S[kk].z) * (z - S[kk].z); if (d < bd) { bd = d; bk = kk; } } var c = S[bk], u = (x - c.x) * c.nx + (z - c.z) * c.nz, w = (x - c.x) * c.tx + (z - c.z) * c.tz; if ((bk === 0 && w < -2.2) || (bk === NS && w > 0.2) || Math.abs(w) > 2.5 || Math.abs(u) > c.hw - 0.2) return null; return { c: c, u: u }; };
     this.valleyY = this.valleyY || []; var yAtV = function (x, z) { var Lc = locate(x, z); return Lc ? prof(Lc.c, Lc.u) : null; }; this.valleyY.push(yAtV);
-    for (j = 0; j < n; j++) for (var i = 0; i < n; i++) { var cxp = x0 + (i + 0.5) * cell, czp = z0 + (j + 0.5) * cell, Lc = locate(cxp, czp); if (!Lc) continue; var qq = j * n + i; hts[qq] = Lc.c.h; if (Math.abs(Lc.u) < WW / 2 + 0.6) { setBit(qq); wet[qq] = 1; } }
+    for (j = 0; j < n; j++) for (var i = 0; i < n; i++) { var cxp = x0 + (i + 0.5) * cell, czp = z0 + (j + 0.5) * cell, Lc = locate(cxp, czp); if (!Lc) continue; var qq = j * n + i; hts[qq] = Lc.c.h; if (Math.abs(Lc.u) < WW / 2 + 0.6 || (cutF && o.cut(cxp, czp).e < 0.6)) { setBit(qq); wet[qq] = 1; } }
     for (j = 1; j < n - 1; j++) for (i = 1; i < n - 1; i++) { var q2 = j * n + i; if (hts[q2] !== hts[q2]) continue; [1, -1, n, -n].forEach(function (dq) { var v2 = hts[q2 + dq]; if (v2 === v2 && Math.abs(v2 - hts[q2]) > 1.2) setBit(q2); }); }
     ph.addGridObstacle({ x: gx, z: gz, rot: 0, n: n, cell: cell, half: half, bits: bits, hts: hts, floor: lv[lv.length - 1][1], base: Math.min.apply(null, lv.map(function (q) { return q[1]; })) - 1, top: lv[0][1] + 40, clear: 2.2, tag: "valley" });   // clear：從河谷上方跨過的橋不能被擋住（B-31）
     // ── 水：每一層一段寫實河面；層與層之間一道小瀑布；終點一道大瀑布 ──
@@ -464,24 +469,57 @@
       self.realRiver(pts, WW, WW, function () { return wy; }, function (t) { return 0.1 + (si2 > 0 ? Math.max(0, 1 - t / 0.15) * 0.9 : 0) + Math.max(0, (t - 0.85) / 0.15) * 0.5; });
       if (si2 + 1 < segs.length) { var c = S[k1], drop = sg[2] - segs[si2 + 1][2], zO = []; for (var v0 = 0; v0 <= 6; v0++) zO.push(0.15 + Math.sqrt(v0 / 6) * Math.min(2.2, drop * 0.25));
         self.realFallLayers(c.x, wy + 0.03, c.z, Math.atan2(c.tz, c.tx), WW * 0.92, drop + 0.15, zO, 6, segs[si2 + 1][2] - 0.45, null, Math.min(0.7, 0.2 + drop * 0.06)); }
-      for (var kk2 = k0 + 1; kk2 < k1; kk2 += 3) [-1, 1].forEach(function (sd3) { if (r() < 0.45 || lowq) return; var c3 = S[kk2], ps = 0.4 + r() * 0.7, off = WW / 2 + 0.4 + r() * 1.2; self.put(self.geo("pebble", function () { return new THREE.IcosahedronGeometry(1, 0); }), rockC, c3.x + c3.nx * off * sd3, sg[2] - 0.35 + ps * 0.12, c3.z + c3.nz * off * sd3, r() * 6, ps, ps * 0.55, ps, { cast: false }, r() * 3, r() * 3); });
+      for (var kk2 = k0 + 1; kk2 < k1; kk2 += 3) [-1, 1].forEach(function (sd3) { if (r() < 0.45 || lowq) return; var c3 = S[kk2], ps = 0.4 + r() * 0.7, off = WW / 2 + 0.4 + r() * 1.2; if (cutF && o.cut(c3.x + c3.nx * off * sd3, c3.z + c3.nz * off * sd3).e < 0.5) return; self.put(self.geo("pebble", function () { return new THREE.IcosahedronGeometry(1, 0); }), rockC, c3.x + c3.nx * off * sd3, sg[2] - 0.35 + ps * 0.12, c3.z + c3.nz * off * sd3, r() * 6, ps, ps * 0.55, ps, { cast: false }, r() * 3, r() * 3); });
     });
     var cl = S[NS], ang = Math.atan2(cl.tz, cl.tx), wyE = lv[lv.length - 1][1] - 0.45, cxh = cl.x - Math.cos(ang) * 100, czh = cl.z - Math.sin(ang) * 100;
     self.waterfall(cl.x, wyE + 0.03, cl.z, ang, WW * 0.95, o.end && o.end.land != null ? 10 : 34, { real: true, vert: true, land: o.end && o.end.land != null ? o.end.land : null, hug: { cx: cxh, cz: czh, f: function () { return 100 - 0.6; } } });
     // ── 護欄（兩側，遇到層高變化就斷開）＋河岸灌木與幾棵樹 ──
     this.railJobs.push(function () {
       [-1, 1].forEach(function (sd) { var run = [], hNow = null, flush = function () { if (run.length > 1) self.realRail(run, null, run[0][2], 12, function () { return true; }); run = []; };
-        for (var kk = 1; kk <= NS; kk++) { var c = S[kk]; if (hNow != null && c.h !== hNow) flush(); hNow = c.h; var u = (c.hw - 0.9) * sd, x = c.x + c.nx * u, z = c.z + c.nz * u; if (kk < 4) continue;
+        for (var kk = 1; kk <= NS; kk++) { var c = S[kk]; if (hNow != null && c.h !== hNow) flush(); hNow = c.h; var u = (c.hw - 0.9) * sd, x = c.x + c.nx * u, z = c.z + c.nz * u; if (kk < 4) continue; if (cutF && o.cut(x, z).e < 0.6) { flush(); continue; }
           if (o.auto && ph.groundAt(c.x + c.nx * (c.hw + 3) * sd, c.z + c.nz * (c.hw + 3) * sd, 400) != null) { flush(); continue; }   // 旁邊是別的島（岩壁比河谷高）：不用護欄
           run.push([x, z, prof(c, u)]); }
         flush(); });
       var clumps = [], Q = self.realQ();
       for (var kk3 = 3; kk3 < NS - 2; kk3 += 2) [-1, 1].forEach(function (sd) { var c = S[kk3], u = (WW / 2 + 3 + r() * Math.max(0.5, c.hw - WW / 2 - 6)) * sd, x = c.x + c.nx * u, z = c.z + c.nz * u; if (r() < 0.35) return;
+        if (cutF && o.cut(x, z).e < 2.5) return;
         var over = ph.groundAt(x, z, 400), roof = over != null && over > c.h + 2;   // 上方有橋或別的平台：不種（樹會穿過橋面）；亂數照樣用掉，其他植栽位置不變
         if (r() < 0.12 && !ph.blocked(x, z, c.h, 3)) { var cyp = r() < 0.5, th = cyp ? 9 + r() * 4 : 0, tw = cyp ? 1.5 + r() * 0.3 : 0, ph2 = cyp ? 0 : 10 + r() * 4; if (roof) return; if (cyp) self.realCypress(x, prof(c, u), z, th, tw, 9500 + kk3); else self.realPine(x, prof(c, u), z, ph2, 2.6, 9500 + kk3); }
         else clumps.push([x, z, 0.6 + r() * 0.5, prof(c, u)]); });
       if (clumps.length) { self.realBush(clumps, lv[0][1], Math.round(clumps.length * 70 * Q), r, 1.1); [[0xffffff, 14, 0.055, 10], [0xd987ff, 5, 0.045, 6]].forEach(function (F) { self.realFlowers(clumps, lv[0][1], Math.round(clumps.length * F[3] * Q), F[0], F[1], F[2], r, true); }); }
     });
     return { start: S[0], end: S[NS] };
+  };
+
+  /* ===================== 池塘／河道用的小塊土地（補在島與島、島與河谷之間） =====================
+   * o = { outline: [[x,z],...]（公尺）, h（地面高度）, field（河道形狀，草地往下挖）, core: { x, z, R }（已經有草地的圓形村莊，不重畫）, depth, seed }
+   * 只有外觀：可走範圍仍由村莊與河谷決定。 */
+  P.waterLand = function (o) {
+    var THREE = this.THREE, self = this, M = this.realMats(), ph = this.phys, r = rng(o.seed || 55), O = o.outline, h = o.h, C = o.core, dfn = this.carveDepthFn(o.field), cs = this.low || this.phone ? 2 : 1.5;
+    var x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; O.forEach(function (p) { x0 = Math.min(x0, p[0]); z0 = Math.min(z0, p[1]); x1 = Math.max(x1, p[0]); z1 = Math.max(z1, p[1]); });
+    x0 -= cs; z0 -= cs; var nx = Math.ceil((x1 - x0) / cs) + 2, nz = Math.ceil((z1 - z0) / cs) + 2, pos = [], col = [], uv = [], idx = [], In = [], i, j;
+    for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) {
+      var x = x0 + i * cs, z = z0 + j * cs, sd = sdPoly(O, x, z), nr; if (sd < 0 && -sd < cs * 1.5) { nr = polyNear(O, x, z); x = nr[1]; z = nr[2]; }
+      var D = dfn(x, z), g = 1 - D.wet * 0.62; In.push(sd > 0 && (!C || Math.hypot(x - C.x, z - C.z) > C.R - 0.3) ? 1 : 0);
+      pos.push(x, h - 0.07 + D.y, z); col.push(g * 0.95, g * (1 - D.wet * 0.12), g * (1 - D.wet * 0.25)); uv.push(x / 5.04, z / 5.04);
+    }
+    for (j = 0; j < nz - 1; j++) for (i = 0; i < nx - 1; i++) { var a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; if (In[a] || In[b] || In[c] || In[d]) idx.push(a, c, b, b, c, d); }
+    var lawn = this.mats.valleyLawn || (this.mats.valleyLawn = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, 1, 1); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, 1, 1); m.vertexColors = true; return m; })());
+    var mk = function (p, c2, u, ix, mat) { var g2 = new THREE.BufferGeometry(); g2.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g2.setAttribute("color", new THREE.Float32BufferAttribute(c2, 3)); if (u) g2.setAttribute("uv", new THREE.Float32BufferAttribute(u, 2)); g2.setIndex(ix); g2.computeVertexNormals(); var m = new THREE.Mesh(g2, mat); m.receiveShadow = true; self.live.add(m); };
+    mk(pos, col, uv, idx, lawn);
+    // 島緣岩壁＋往下收的島底
+    var ring = [], cx = 0, cz = 0; for (i = 0; i < O.length; i++) { var p = O[i], q = O[(i + 1) % O.length], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3)); for (j = 0; j < n; j++) ring.push([p[0] + (q[0] - p[0]) * j / n, p[1] + (q[1] - p[1]) * j / n]); }
+    ring.forEach(function (v) { cx += v[0] / ring.length; cz += v[1] / ring.length; });
+    var dep = o.depth || 26, LAY = [[0.08, -0.02], [0.05, 0.02], [0.2, 0.1], [0.5, 0.3], [1, 0.75]], sp = [], sc = [], si = [], K = LAY.length;
+    ring.forEach(function (v) { var t0 = h + dfn(v[0], v[1]).y; LAY.forEach(function (L, l) { var f = 1 - L[1] + (l > 1 ? (r() - 0.5) * 0.06 : 0); sp.push(cx + (v[0] - cx) * f, t0 - (l ? dep * L[0] * (0.9 + r() * 0.2) : 0.08), cz + (v[1] - cz) * f); sc.push(h + 2.5, 0, 0); }); });
+    for (i = 0; i < ring.length; i++) for (var l = 0; l < K - 1; l++) { var A = i * K + l, B = ((i + 1) % ring.length) * K + l; si.push(A, A + 1, B, B, A + 1, B + 1); }
+    var bc = sp.length / 3; sp.push(cx, h - dep * 1.15, cz); sc.push(0, 0, 0); for (i = 0; i < ring.length; i++) si.push(i * K + K - 1, bc, ((i + 1) % ring.length) * K + K - 1);
+    var rk = this.triRock ? this.triRock({ weights: true }) : this.mat("rockDark"), rk2 = this.mats.waterLandRock || (this.mats.waterLandRock = (function () { var m = rk.clone(); m.onBeforeCompile = rk.onBeforeCompile; m.customProgramCacheKey = rk.customProgramCacheKey; m.side = THREE.DoubleSide; return m; })());
+    mk(sp, sc, null, si, rk2);
+    // 岸邊的灌木與花
+    this.railJobs.push(function () {
+      var cl = [], Q = self.realQ(); for (var t = 0; t < 90 && cl.length < (o.bushes || 14); t++) { var x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0); if (sdPoly(O, x, z) < 1.2 || dfn(x, z).e < 1.8 || (C && Math.hypot(x - C.x, z - C.z) < C.R) || ph.groundAt(x, z, 400) != null) continue; cl.push([x, z, 0.6 + r() * 0.5, h - 0.05]); }
+      if (cl.length) { self.realBush(cl, h, Math.round(cl.length * 70 * Q), r, 1.1); self.realFlowers(cl, h, Math.round(cl.length * 10 * Q), 0xffffff, 14, 0.055, r, true); }
+    });
   };
 })(window);

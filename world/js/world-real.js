@@ -677,7 +677,10 @@
       pad = pad || 0.7; if (Math.hypot(x - X, z - Z) < o.pave + pad) return true;
       return (o.keep || []).some(function (k) { var dx = k[2] - k[0], dz = k[3] - k[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - k[0]) * dx + (z - k[1]) * dz) / L2)); return Math.hypot(x - k[0] - dx * t, z - k[1] - dz * t) < (o.pathW || 6) / 2 + pad; });
     };
-    this.railJobs.unshift(function () { var n = Math.round(Math.PI * 2 * Rr / 2), pts = []; for (var k = 0; k <= n; k++) { var a = k / n * Math.PI * 2; pts.push([X + Math.cos(a) * Rr, Z + Math.sin(a) * Rr]); } self.realRail(pts, reg, h, 16); });
+    this.railJobs.unshift(function () { var n = Math.round(Math.PI * 2 * Rr / 2), pts = []; for (var k = 0; k <= n; k++) { var a = k / n * Math.PI * 2; pts.push([X + Math.cos(a) * Rr, Z + Math.sin(a) * Rr]); }
+      if (!o.railGap || !o.carve || !o.carve.field) { self.realRail(pts, reg, h, 16); return; }
+      var run = [], flush = function () { if (run.length > 1) self.realRail(run, reg, h, 16); run = []; };   // 河道、池塘通過的地方護欄斷開（水面本身不能走進去）
+      pts.forEach(function (p) { if (o.carve.field(p[0], p[1]).e < 0.4) flush(); else run.push(p); }); flush(); });
     // 樹與花叢要等建築、橋都建好（才知道哪裡要避開）
     this.railJobs.unshift(function () {
       var kinds = o.kinds || ["zelkova"], nT = o.trees || 6, placed = 0, a0 = r() * 6.283;

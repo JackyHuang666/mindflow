@@ -11,7 +11,9 @@
   var NS = w.MFWorld; if (!NS || !NS.Ctx) return; var P = NS.Ctx.prototype;
   var FL = [["1F 品質認證委員會", 0.889], ["2F", 10.988], ["3F", 21.239], ["4F", 31.307], ["5F", 41.364], ["6F", 51.485], ["7F", 61.694]], DECK = 71.572, RF = 15, RD = 22.5;
   var SH = { x: 13.25, z: 0, r: 1.5 };                 // 電梯（取代模型裡的實心電梯方塊）
-  var POND = { x: -50, z: 30, r: 24 };                 // 島上的水潭（貼圖畫的水面，不能走）
+  // 水源（世界座標，公尺）：樹旁的池塘 → 沿模型原本的溪溝流到西側島緣 → 瀑布落到岩台 → 再落進下方的土地
+  var SRC = { lv: 48.8, pond: [[127, -333], [140, -339], [150, -343], [159, -338], [163, -328], [162, -311], [158, -298], [151, -289.5], [142, -286], [131, -288], [122.5, -293.5], [117.5, -302], [118.5, -314], [121, -326]],
+    river: [[121, -302], [115, -299.5], [109, -296.8], [102.5, -293], [96, -289], [89.6, -284.7]], ry: [48.8, 48.75, 48.3, 47, 45.7, 44.7], w: 5.5, ang: Math.atan2(0.52, -0.854) };
   var LAND = { a: 76 * Math.PI / 180, r: 99 };          // 橋的落點（模型角度、距離）
   // 傳送門（模型 [x, z]）：島面樹幹正前方 ↔ 1F 地下大廳
   var GATE = { out: [10.6, 57], outTo: [10.9, 61], in: [0, 11.5], inTo: [0, 7] };
@@ -22,6 +24,18 @@
     var tree = null, slabs = []; g.updateMatrixWorld(true);
     g.traverse(function (m) { if (!m.isMesh) return; if (m.name === "世界樹") tree = m; else slabs.push(m); });
     if (!tree) return null;
+    // ── 0. 水源：把模型裡畫上去的水潭、溪溝往下壓成真的河床（後面的碰撞也用壓過的形狀） ──
+    var water = !!(o.water && this.realLake && this.smoothPoly), srcE = null, lake = null;
+    if (water) {
+      lake = this.smoothPoly(SRC.pond); var RV = SRC.river, pe = this.polyEdge, at = tree.geometry.attributes.position, vw = new THREE.Vector3();
+      srcE = function (x, z) {   // 到水邊的距離、這裡的水面高度
+        var e = pe(lake, x, z), y = SRC.lv; for (var k = 0; k < RV.length - 1; k++) { var ax = RV[k][0], az = RV[k][1], bx = RV[k + 1][0] - ax, bz = RV[k + 1][1] - az, u = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz))), d = Math.hypot(x - ax - bx * u, z - az - bz * u) - SRC.w / 2; if (d < e) { e = d; y = SRC.ry[k] + (SRC.ry[k + 1] - SRC.ry[k]) * u; } } return { e: e, y: y };
+      };
+      if (!g._srcCut) { g._srcCut = true; var ox = o.x, oz = o.z;
+        for (var q0 = 0; q0 < at.count; q0++) { vw.fromBufferAttribute(at, q0).applyMatrix4(tree.matrixWorld); var wy = vw.y + oy; if (wy < 41 || wy > 64) continue; var wp = [ox + vw.x * c + vw.z * s, oz - vw.x * s + vw.z * c], E0 = srcE(wp[0], wp[1]); if (E0.e > 5) continue;
+          var bed = E0.y - 1.2, kb = Math.max(0, Math.min(1, (E0.e - 1.2) / 3.8)); kb = kb * kb * (3 - 2 * kb); if (wy > bed) at.setY(q0, at.getY(q0) - (wy - bed) * (1 - kb)); }
+        at.needsUpdate = true; }
+    }
     // ── 1. 直向剖面：每格（1 公尺）記錄樹與浮島網格的所有表面 [高度, 朝上 1／朝下 -1] ──
     var C = 1, N = 262, H = N * C / 2, cols = new Array(N * N), p = tree.geometry.attributes.position, ix = tree.geometry.index, nt = (ix ? ix.count : p.count) / 3, V = new Float32Array(p.count * 3), v3 = new THREE.Vector3(), i, j, q, t;
     for (i = 0; i < p.count; i++) { v3.fromBufferAttribute(p, i).applyMatrix4(tree.matrixWorld); V[i * 3] = v3.x; V[i * 3 + 1] = v3.y; V[i * 3 + 2] = v3.z; }
@@ -55,7 +69,7 @@
     var bad = new Uint8Array(N * N), NB = [1, -1, N, -N];
     for (q = 0; q < N * N; q++) { if (G[q] !== G[q]) continue; var m1 = 0, edge = false;
       for (i = 0; i < 4; i++) { var g2 = G[q + NB[i]]; if (g2 !== g2) edge = true; else m1 = Math.max(m1, Math.abs(g2 - G[q])); }
-      if (edge || m1 > C * 0.85) bad[q] = 1; var px = -H + (q % N + 0.5) * C, pz = -H + (Math.floor(q / N) + 0.5) * C; if (Math.hypot(px - POND.x, pz - POND.z) < POND.r) bad[q] = 1; }
+      if (edge || m1 > C * 0.85) bad[q] = 1; var px = -H + (q % N + 0.5) * C, pz = -H + (Math.floor(q / N) + 0.5) * C; if (water ? srcE(W(px, pz)[0], W(px, pz)[1]).e < 1.2 : Math.hypot(px + 50, pz - 30) < 24) bad[q] = 1; }
     // 從橋的落點往外走：走不到的地方（石頭頂、樹根頂）一律擋住
     var cellOf = function (x, z) { return Math.floor((z + H) / C) * N + Math.floor((x + H) / C); }, L0 = [Math.cos(LAND.a) * LAND.r, Math.sin(LAND.a) * LAND.r], seen = new Uint8Array(N * N), st = [cellOf(L0[0], L0[1])]; seen[st[0]] = 1;
     while (st.length) { q = st.pop(); for (i = 0; i < 4; i++) { var nq = q + NB[i]; if (nq < 0 || nq >= N * N || seen[nq] || bad[nq] || G[nq] !== G[nq] || Math.abs(G[nq] - G[q]) > C * 0.9) continue; seen[nq] = 1; st.push(nq); } }
@@ -104,6 +118,17 @@
     // 樓板厚度的地方套一圈深色金屬井壁（不然從樓下往上看會從樓板的切口看到天空）
     var slv = new THREE.MeshStandardMaterial({ color: 0x2a3348, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide, emissive: 0x16243a, emissiveIntensity: 0.6 });
     FL.slice(1).map(function (f) { return f[1]; }).concat([DECK]).forEach(function (y) { var m = new THREE.Mesh(new THREE.CylinderGeometry(SH.r + 0.12, SH.r + 0.12, 1.42, 32, 1, true), slv); m.position.set(sp[0], oy + y - 0.7, sp[1]); self.live.add(m); });
+    // ── 水面、溪流、兩段瀑布 ──
+    if (water) {
+      var ca = Math.cos(SRC.ang), sa = Math.sin(SRC.ang), lipX = RV[RV.length - 1][0], lipZ = RV[RV.length - 1][1], hug = function (x, z, f) { return { cx: x - ca * 100, cz: z - sa * 100, f: f }; };
+      this.realLake(lake, SRC.lv);
+      this.realRiver(RV.slice(0), SRC.w, SRC.w, function (t) { var u = t * (RV.length - 1), k = Math.min(RV.length - 2, Math.floor(u)); return SRC.ry[k] + (SRC.ry[k + 1] - SRC.ry[k]) * (u - k); }, function (t) { return 0.12 + Math.max(0, t - 0.35) * 0.9; }, [lake]);
+      this.waterfall(lipX, SRC.ry[RV.length - 1] + 0.03, lipZ, SRC.ang, SRC.w * 0.95, 10, { real: true, vert: true, land: oy - 31.9, hug: hug(lipX, lipZ, function (yy) { return 100 + Math.max(0, Math.min(1, (oy - 15 - yy) / 17)) * 3.4; }) });
+      var l1 = [lipX + ca * 3.2, lipZ + sa * 3.2], l2 = [lipX + ca * 9.2, lipZ + sa * 9.2];   // 島緣下方的岩台（高約 27～28 公尺）
+      this.realRiver([l1, [(l1[0] + l2[0]) / 2, (l1[1] + l2[1]) / 2], l2], SRC.w * 0.95, SRC.w * 1.05, function () { return oy - 31.9; }, function () { return 0.8; });
+      this.waterfall(l2[0], oy - 31.87, l2[1], SRC.ang, SRC.w, 10, { real: true, vert: true, land: o.water.land, hug: hug(l2[0], l2[1], function () { return 100.4; }) });
+      this.srcFall = l2;
+    }
     // ── 5. 電梯：螺旋光梯，每層都停 ──
     var lift = this.spiralLift({ x: sp[0], z: sp[1], y0: oy + FL[0][1], y1: oy + DECK, r: SH.r, stops: FL.slice(1).map(function (f) { return oy + f[1]; }), names: FL.map(function (f) { return f[0]; }).concat(["頂層 觀景台"]) });
     var lp = W(L0[0], L0[1]), dW = W(GATE.outTo[0], GATE.outTo[1]);
