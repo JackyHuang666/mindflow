@@ -1,5 +1,5 @@
 /*!
- * GaleBurst — 風元素的等級特效：範圍魔法「天穹風暴」與能量球命中（目前完成 Lv.5；其他等級在 PRESETS 補上規模即可）
+ * GaleBurst — 風元素的等級特效：範圍魔法「天穹風暴」與能量球命中（Lv.1～5，規模由 PRESETS 決定）
  *   節奏與介面共用 FireNova，這裡只換主題：風紋法陣、龍捲風、氣流環、小旋風，另加弧形風刃與飛旋落葉
  *   MFChar.WindOrb.SKIN  風元素能量球的外觀（飛行邏輯共用 EarthOrb）
  * 配色：跟法杖水晶一致的淡青色（0xbff0ff）＋白色刃光，暗部灰藍青；落葉維持綠色。風是半透明的細帶，看得到後面的東西
@@ -13,6 +13,14 @@
   function smooth(a, b, x) { x = c01((x - a) / (b - a)); return x * x * (3 - 2 * x); }
   /* 欄位同 FireNova.PRESETS：pil 龍捲風高度、wall 氣流環高度、gey 周圍小旋風；另加 blade 風刃數、leaf 落葉比例 */
   var PRESETS = {
+    aoe1: { det: 1, dark: 0.55, dim: 0, shake: 0.03, hs: 0, pil: 0, pw: 0, wall: 0, gey: 1, res: 0, ring: 0, spk: 0.2, smk: 0.2, burn: 0.45, imp: 0.7, after: 0.7, halo: 0.45, blade: 0, leaf: 0.2 },
+    aoe2: { det: 2, dark: 0.62, dim: 0, shake: 0.05, hs: 0, pil: 0, pw: 0, wall: 0.45, gey: 4, res: 0, ring: 0, spk: 0.35, smk: 0.35, burn: 0.6, imp: 0.8, after: 0.9, halo: 0.55, blade: 0, leaf: 0.35 },
+    aoe3: { det: 3, dark: 0.68, dim: 0.1, shake: 0.08, hs: 0, pil: 0.62, pw: 0.13, wall: 0.55, gey: 0, res: 0, ring: 0, spk: 0.5, smk: 0.5, burn: 0.76, imp: 0.95, after: 1.15, halo: 0.65, blade: 0.18, leaf: 0.6 },
+    aoe4: { det: 4, dark: 0.75, dim: 0.2, shake: 0.11, hs: 0.04, pil: 0.96, pw: 0.22, wall: 0.85, gey: 5, res: 0, ring: 0, spk: 0.65, smk: 0.65, burn: 0.9, imp: 1.1, after: 1.35, halo: 0.72, blade: 0.8, leaf: 0.8 },
+    orb1: { det: 0, dark: 0.38, dim: 0, shake: 0, hs: 0, pil: 0, pw: 0, wall: 0, gey: 1, res: 0, ring: 0, spk: 0.15, smk: 0.15, burn: 0.55, imp: 0.45, after: 0.5, halo: 0.6, blade: 0, leaf: 0.08 },
+    orb2: { det: 0, dark: 0.46, dim: 0, shake: 0.02, hs: 0, pil: 0, pw: 0, wall: 0.25, gey: 3, res: 0, ring: 0, spk: 0.28, smk: 0.25, burn: 0.7, imp: 0.5, after: 0.6, halo: 0.68, blade: 0.13, leaf: 0.15 },
+    orb3: { det: 0, dark: 0.54, dim: 0, shake: 0.03, hs: 0, pil: 0, pw: 0, wall: 0.4, gey: 4, res: 0, ring: 0, spk: 0.4, smk: 0.3, burn: 0.85, imp: 0.6, after: 0.75, halo: 0.75, blade: 0.38, leaf: 0.25 },
+    orb4: { det: 0, dark: 0.64, dim: 0, shake: 0.06, hs: 0, pil: 1.0, pw: 0.24, wall: 0.5, gey: 2, res: 0, ring: 0, spk: 0.5, smk: 0.4, burn: 0.95, imp: 0.72, after: 0.85, halo: 0.82, blade: 0.5, leaf: 0.38 },
     aoe5: { det: 5, dark: 0.8, dim: 0.32, shake: 0.15, hs: 0.06, pil: 1.2, pw: 0.27, wall: 1.0, gey: 6, res: 0, ring: 0, spk: 0.8, smk: 0.8, burn: 1, imp: 1.25, after: 1.6, halo: 0.8, blade: 1, leaf: 1 },
     orb5: { det: 2, dark: 0.72, dim: 0.1, shake: 0.09, hs: 0.04, pil: 1.35, pw: 0.3, wall: 0.6, gey: 3, res: 0, ring: 0, spk: 0.6, smk: 0.5, burn: 1, imp: 0.85, after: 1.0, halo: 0.9, blade: 0.6, leaf: 0.5 }
   };
@@ -43,7 +51,7 @@
     "  for (int i = 0; i < 6; i++) { float a = float(i) * PI / 3.0 + 0.3 - uT * 0.25; vec2 g = rot(q, -a) - vec2(0.725, 0.0); add(s, arc(rot(g, 0.8), 0.038, 2.3, 0.0065 + tk, aa), step(2.5, uDet)); add(s, arc(rot(g, 0.8 + PI), 0.038, 2.3, 0.0065 + tk, aa) * 0.0 + stroke(length(g) - 0.075, 0.0016 + tk, aa), 0.6 * step(3.5, uDet)); }" +
     "  float ang = fract(th / (2.0 * PI) + qr * 0.8), prog = uDraw * 2.0 - qr * 0.8, vis = smoothstep(ang - 0.08, ang + 0.08, prog), head = exp(-abs(prog - ang) * 12.0) * step(uDraw, 0.995);" +
     "  s *= vis * uLine; vec3 lc = mix(vec3(0.46, 0.74, 0.83), vec3(0.74, 0.95, 1.00), clamp(s.x * 0.45 + head + uFlow * 0.4, 0.0, 1.0)); col = mix(col, lc, s.x); al = mix(al, 1.0, s.x); col += vec3(0.23, 0.50, 0.59) * s.y * (0.45 + head * 0.9 + uFlow * 0.4);" +
-    "  float st = wi * smoothstep(1.0, 0.7, qr) * uFlow * uLine; col += vec3(0.63, 0.81, 0.88) * st * 0.5; al = max(al, st * 0.4); }" +
+    "  float st = wi * min(1.0, 0.15 + 0.17 * uDet) * smoothstep(1.0, 0.7, qr) * uFlow * uLine; col += vec3(0.63, 0.81, 0.88) * st * 0.5; al = max(al, st * 0.4); }" +
     " float sd = r - uShock - (n0 - 0.5) * 0.03; float sh = exp(-abs(sd) * (sd > 0.0 ? 70.0 : 12.0)) * uShockA * edge; col += vec3(0.74, 0.95, 1.00) * sh * 0.7; al = max(al, sh * 0.5);" +
     " gl_FragColor = vec4(col, clamp(al, 0.0, 1.0)); }";
   function groundMesh(THREE) { var g = F.groundMesh(THREE), u = g.material.uniforms; g.material.dispose(); var m = E.glowMaterial(THREE, G_VS, G_FS, u); m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; g.material = m; return g; }
@@ -67,8 +75,8 @@
     " vec3 e = vec3(cos(a), 0.0, sin(a)), tg = vec3(-e.z, 0.0, e.x); vec3 up = normalize(e * cos(aC.y) + vec3(0.0, sin(aC.y), 0.0)); float sz = aC.z * uZ * (0.55 + 0.75 * o); vec3 p = e * r + vec3(0.0, aB.z * uZ + 0.25, 0.0) + tg * position.x * sz + up * position.y * sz * 0.62; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }";
   var B_FS = NOISE + "varying vec2 vU; varying float vK; void main(){ if (vK <= 0.0) discard; float x = vU.x, y = vU.y; float e = y - (0.72 - 0.95 * x * x); float w_ = 0.62 * (1.0 - x * x); if (e > 0.0 || e < -w_) discard; float q = 1.0 + e / max(w_, 0.01); float n = vn(vec2(x * 5.0, y * 16.0)); float a = pow(q, 1.7) * (0.65 + 0.5 * n) * smoothstep(0.0, 0.03, -e) * min(1.0, vK * 2.2); float hot = smoothstep(0.80, 0.97, q);" +
     " vec3 c = mix(vec3(0.21, 0.47, 0.56), vec3(0.71, 0.91, 1.00), q); c = mix(c, vec3(1.0), hot); gl_FragColor = vec4(c * a * 1.15, a * 0.8); }";
-  var L_VS = "attribute vec4 aL; attribute vec3 aM; uniform float uT, uR, uH, uLift, uIn, uA, uN; varying vec2 vU; varying float vS; varying float vL; void main(){ vU = uv * 2.0 - 1.0; vS = aL.w; float on = aM.z < uN ? uA : 0.0; float hf = aL.z; float a = aL.x + uT * (2.0 + 3.2 * (1.0 - aL.y * 0.5) * (0.35 + 0.65 * uLift) + aL.w); float ro = mix(aL.y, 0.22, uIn), rt = 0.10 + 0.46 * pow(hf, 1.3) + 0.10 * aL.w; float r = uR * mix(ro, rt, uLift);" +
-    " float h = mix(0.12 + 0.55 * aL.w + 0.12 * sin(uT * 3.0 + aL.x * 5.0), 0.3 + hf * uH, uLift); vec3 c = vec3(cos(a) * r, h, sin(a) * r); float u = uT * aM.x + aL.x * 7.0, v = uT * aM.y + aL.w * 9.0; vec3 ax = vec3(cos(u), sin(u) * 0.6, sin(u) * 0.8), ay = vec3(-sin(u) * cos(v), cos(u) * 0.8, sin(v)); vL = 0.65 + 0.35 * abs(normalize(cross(ax, ay)).y); float sz = (0.055 + 0.05 * aL.w) * on;" +
+  var L_VS = "attribute vec4 aL; attribute vec3 aM; uniform float uT, uR, uH, uLift, uIn, uA, uN, uZ; varying vec2 vU; varying float vS; varying float vL; void main(){ vU = uv * 2.0 - 1.0; vS = aL.w; float on = aM.z < uN ? uA : 0.0; float hf = aL.z; float a = aL.x + uT * (2.0 + 3.2 * (1.0 - aL.y * 0.5) * (0.35 + 0.65 * uLift) + aL.w); float ro = mix(aL.y, 0.22, uIn), rt = 0.10 + 0.46 * pow(hf, 1.3) + 0.10 * aL.w; float r = uR * mix(ro, rt, uLift);" +
+    " float h = mix(0.12 + 0.55 * aL.w + 0.12 * sin(uT * 3.0 + aL.x * 5.0), 0.3 + hf * uH, uLift); vec3 c = vec3(cos(a) * r, h, sin(a) * r); float u = uT * aM.x + aL.x * 7.0, v = uT * aM.y + aL.w * 9.0; vec3 ax = vec3(cos(u), sin(u) * 0.6, sin(u) * 0.8), ay = vec3(-sin(u) * cos(v), cos(u) * 0.8, sin(v)); vL = 0.65 + 0.35 * abs(normalize(cross(ax, ay)).y); float sz = (0.055 + 0.05 * aL.w) * on * (0.35 + 0.65 * uZ);" +
     " gl_Position = projectionMatrix * modelViewMatrix * vec4(c + ax * position.x * sz * 1.7 + ay * position.y * sz * 0.8, 1.0); }";
   var L_FS = "varying vec2 vU; varying float vS; varying float vL; void main(){ float e = abs(vU.y) - (1.0 - vU.x * vU.x) * 0.95; if (e > 0.0) discard; float v = smoothstep(0.03, 0.10, abs(vU.y)); vec3 c = mix(vec3(0.16, 0.50, 0.20), vec3(0.60, 0.82, 0.34), vS); c = mix(vec3(0.85, 0.96, 0.66), c, v) * vL; gl_FragColor = vec4(c, 1.0); }";
   function extra(nv, G) {
@@ -79,11 +87,11 @@
     for (i = 0; i < nL; i++) { aL.set([i * GOLD, rnd(0.3, 0.98), Math.random(), Math.random()], i * 4); aM.set([rnd(3, 8), rnd(2, 6), i / nL], i * 3); }
     var bu = { uTI: nv.ti, uR: { value: 5 }, uZ: nv.uz, uN: { value: 1 } }, bg = inst(nB); bg.setAttribute("aB", new THREE.InstancedBufferAttribute(aB, 4)); bg.setAttribute("aC", new THREE.InstancedBufferAttribute(aC, 3));
     var blades = new THREE.Mesh(bg, E.glowMaterial(THREE, B_VS, B_FS, bu)); blades.frustumCulled = false; blades.renderOrder = 20; G.add(blades);
-    var lu = { uT: nv.tm, uR: { value: 5 }, uH: { value: 5 }, uLift: { value: 0 }, uIn: { value: 0 }, uA: { value: 0 }, uN: { value: 1 } }, lg = inst(nL); lg.setAttribute("aL", new THREE.InstancedBufferAttribute(aL, 4)); lg.setAttribute("aM", new THREE.InstancedBufferAttribute(aM, 3));
+    var lu = { uT: nv.tm, uR: { value: 5 }, uH: { value: 5 }, uLift: { value: 0 }, uIn: { value: 0 }, uA: { value: 0 }, uN: { value: 1 }, uZ: nv.uz }, lg = inst(nL); lg.setAttribute("aL", new THREE.InstancedBufferAttribute(aL, 4)); lg.setAttribute("aM", new THREE.InstancedBufferAttribute(aM, 3));
     var leaves = new THREE.Mesh(lg, new THREE.ShaderMaterial({ vertexShader: L_VS, fragmentShader: L_FS, uniforms: lu, side: THREE.DoubleSide })); leaves.frustumCulled = false; G.add(leaves);
     var L0 = PRESETS.aoe5;
     return {
-      start: function (R, L) { L0 = L; bu.uR.value = lu.uR.value = R; bu.uN.value = L.blade; lu.uN.value = L.leaf; lu.uH.value = R * L.pil * 0.85; lu.uLift.value = lu.uIn.value = lu.uA.value = 0; },
+      start: function (R, L) { L0 = L; bu.uR.value = lu.uR.value = R; bu.uN.value = L.blade; lu.uN.value = L.leaf; lu.uH.value = R * (L.pil || 0.35 + 0.2 * L.burn) * 0.85; lu.uLift.value = lu.uIn.value = lu.uA.value = 0; },
       update: function (ti, t, k) {
         if (ti < 0) { lu.uA.value = smooth(0.08, 0.35, k); lu.uIn.value = smooth(0.55, 1, k); lu.uLift.value = 0; }
         else { lu.uA.value = Math.min(1, ti / 0.1) * (1 - smooth(L0.imp + L0.after * 0.55, L0.imp + L0.after * 0.98, ti)); lu.uIn.value = 1 - smooth(0.2, 0.8, ti); lu.uLift.value = smooth(0, 0.35, ti) * (1 - smooth(L0.imp * 0.7, L0.imp + L0.after * 0.75, ti)); }   // 先捲上天，風停後慢慢飄落
@@ -106,7 +114,13 @@
   NS.WindOrb = {
     VX: { core: 0x9fe8ff, glow: 0x5ab8d8, hot: 0xf6fdff, charge: { color: [0xd8f8ff, 0x6fcfea], rate: 32 }, trail: { color: [0xd8f8ff, 0x6fcfea], rate: 26, size: [0.08, 0.02] }, explode: { color: [0xd8f8ff, 0x6fcfea], count: 0, ring: 0x9fe8ff, flash: 0xd8f8ff }, fizzle: { color: [0xd8f8ff, 0x4a8aa0], count: 14 }, smoke: [0xe8fbff, 0xa8c8d0] },
     SKIN: {
-      LV: { 5: { size: 1.4, len: 3.8, wid: 1.6, halo: 3.6, shards: 5, side: 2, rings: 2, tails: 3, circle: 1.5, det: 5 } },
+      LV: {
+        1: { size: 0.95, len: 1.1, wid: 1.0, halo: 2.4, shards: 0, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        2: { size: 1.08, len: 2.1, wid: 1.25, halo: 2.8, shards: 0, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        3: { size: 1.18, len: 2.6, wid: 1.35, halo: 3.0, shards: 4, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        4: { size: 1.28, len: 3.1, wid: 1.45, halo: 3.3, shards: 3, side: 2, rings: 1, tails: 1, circle: 0.95, det: 2 },
+        5: { size: 1.4, len: 3.8, wid: 1.6, halo: 3.6, shards: 5, side: 2, rings: 2, tails: 3, circle: 1.5, det: 5 }
+      },
       tail: [[0.14, 0.42, 0.54], [0.50, 0.84, 0.95], [0.95, 1.0, 1.0]], ember: [0xd8f8ff, 0x6fcfea], halo: [[0.45, 0.82, 0.96], [0.92, 1.0, 1.0]], ringFS: RING_FS,
       make: function (THREE, E2, rock) {
         rock.dispose(); var time = { value: 0 }, chip = new THREE.RingGeometry(0.72, 1.25, 20, 1, 0.2, 2.6), a = chip.attributes.position, i;   // 伴隨物＝弧形風刃片：兩端收尖
