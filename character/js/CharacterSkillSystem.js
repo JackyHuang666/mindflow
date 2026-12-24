@@ -75,7 +75,7 @@
     if (this.terrain || this.lift) this.initTerrainUI();
     // 防禦法陣（type: "ward"，地元素特殊技能 3「不動明王陣」）＋角色狀態（霸體、護盾；隊友之後由 o.allies() 提供）
     var wsk = this.list.filter(function (s) { return s.type === "ward"; })[0];
-    this.ward = NS.EarthWard && wsk ? new NS.EarthWard({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, regen: wsk.ward.regen }) : null;
+    this.ward = NS.EarthWard && wsk ? new NS.EarthWard({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, regen: wsk.ward.regen, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
     this.status = this.player.status = this.player.status || { armor: false, shield: 0, shieldMax: 100 };   // armor＝霸體（免疫擊退、吹飛與打斷）
     // 震地脈衝（type: "pulse"，地元素特殊技能 4「大地脈衝」）：採集點與資源掉落物由外部提供（o.resourceNodes、o.resourceDrops），吸到的資源交給 o.onCollect
     // 庇護岩壁（type: "bulwark"，地元素特殊技能 5「厚土庇護壁」）：回復生命交給 o.heal(member, 比例)（沒有生命值系統的頁面只有特效）

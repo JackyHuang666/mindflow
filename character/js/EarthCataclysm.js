@@ -177,16 +177,16 @@
     var h = new THREE.Mesh(quad || new THREE.PlaneGeometry(2, 2), glowMat(THREE, H_VS, H_FS, { uS: { value: 1 }, uA: { value: 0 }, uHot: { value: 0 }, uK0: { value: new THREE.Color().fromArray(k ? k[0] : [1, 0.56, 0.14]) }, uK1: { value: new THREE.Color().fromArray(k ? k[1] : [1, 0.93, 0.72]) } })); h.renderOrder = 21; h.frustumCulled = false; return h;
   }
   /** 岩石材質：岩層＋發光裂紋（heat＝亮度 uniform；ball＝整顆都有裂紋，給能量球） */
-  function rockMaterial(THREE, heat, ball) {
+  function rockMaterial(THREE, heat, ball, jade) {                 // jade＝裂紋透碧綠光（特殊技能用），預設是琥珀熔光
     var rm = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x8b6a48).convertSRGBToLinear(), roughness: 0.82, metalness: 0.02, flatShading: true, side: THREE.DoubleSide });
     rm.onBeforeCompile = function (sh) {
       sh.uniforms.uHeat = heat;
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLp; varying float vId;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLp = position; vId = 0.0;\n#ifdef USE_INSTANCING\nvId = fract(instanceMatrix[3].x * 3.17 + instanceMatrix[3].z * 5.31);\n#endif");
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uHeat; varying vec3 vLp; varying float vId;\n" + NOISE)
         .replace("#include <color_fragment>", "#include <color_fragment>\nfloat la = atan(vLp.z, vLp.x); vec2 ruv = vec2(la * 1.3 + vId * 9.0, vLp.y * 5.0 + vId * 17.0); float rn = fbm(ruv * 2.2); float strata = smoothstep(0.35, 0.65, vn(vec2(vId * 9.0, vLp.y * 13.0 + rn * 2.0)));\ndiffuseColor.rgb *= mix(0.5, 1.15, rn) * mix(0.72, 1.08, strata) * " + (ball ? "0.95" : "mix(0.55, 1.12, smoothstep(0.0, 0.75, vLp.y))") + ";")
-        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nfloat vein = 1.0 - smoothstep(0.006, 0.026, abs(fbm(ruv * 0.8 + 4.0) - 0.5)); " + (ball ? "float rootGlow = 0.12;" : "vein *= 1.0 - smoothstep(0.35, 0.95, vLp.y + rn * 0.25); float rootGlow = exp(-max(vLp.y, 0.0) * 9.0);") + "\ntotalEmissiveRadiance += (vec3(1.0, 0.34, 0.035) * vein * 1.9 + vec3(0.85, 0.24, 0.02) * rootGlow * 0.75) * uHeat;");
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nfloat vein = 1.0 - smoothstep(0.006, 0.026, abs(fbm(ruv * 0.8 + 4.0) - 0.5)); " + (ball ? "float rootGlow = 0.12;" : "vein *= 1.0 - smoothstep(0.35, 0.95, vLp.y + rn * 0.25); float rootGlow = exp(-max(vLp.y, 0.0) * 9.0);") + "\ntotalEmissiveRadiance += (" + (jade ? "vec3(0.05, 0.95, 0.48) * vein * 1.7 + vec3(0.02, 0.55, 0.26)" : "vec3(1.0, 0.34, 0.035) * vein * 1.9 + vec3(0.85, 0.24, 0.02)") + " * rootGlow * 0.75) * uHeat;");
     };
-    rm.customProgramCacheKey = function () { return ball ? "earthRockBall" : "earthRock"; };
+    rm.customProgramCacheKey = function () { return (ball ? "earthRockBall" : "earthRock") + (jade ? "Jade" : ""); };
     return rm;
   }
 
