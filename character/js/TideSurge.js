@@ -1,5 +1,5 @@
 /*!
- * TideSurge — 水元素的等級特效：範圍魔法「滄海狂瀾」與能量球命中（目前完成 Lv.5；其他等級在 PRESETS 補上規模即可）
+ * TideSurge — 水元素的等級特效：範圍魔法「滄海狂瀾」與能量球命中（Lv.1～5，規模由 PRESETS 決定）
  *   節奏與介面共用 FireNova，這裡只換主題：水紋法陣與漩渦水面、龍捲水柱、捲浪、噴泉、水霧、落雨
  *   MFChar.WaterOrb.SKIN  水元素能量球的外觀（飛行邏輯共用 EarthOrb）
  * 配色：深海藍為底、青碧色水體、白色浪花；水的亮度來自浪花與水面光紋，不是發光
@@ -10,6 +10,14 @@
   var EXT = E.EXT, NOISE = E.NOISE;
   /* 欄位同 FireNova.PRESETS：pil 水柱高度、wall 捲浪高度（公尺）、gey 周圍噴泉、ring 蓄力時外圈小水花、smk 水霧、burn 水面範圍 */
   var PRESETS = {
+    aoe1: { det: 1, dark: 0.5, dim: 0, shake: 0.03, hs: 0, pil: 0, pw: 0, wall: 0, gey: 1, res: 0, ring: 0, spk: 0.25, smk: 0.15, burn: 0.42, imp: 0.65, after: 0.8, halo: 0.45 },
+    aoe2: { det: 2, dark: 0.58, dim: 0, shake: 0.05, hs: 0, pil: 0, pw: 0, wall: 0.55, gey: 5, res: 0, ring: 6, spk: 0.45, smk: 0.3, burn: 0.64, imp: 0.8, after: 1, halo: 0.55 },
+    aoe3: { det: 3, dark: 0.66, dim: 0.1, shake: 0.08, hs: 0, pil: 0.58, pw: 0.13, wall: 0.8, gey: 3, res: 0, ring: 9, spk: 0.65, smk: 0.45, burn: 0.8, imp: 0.9, after: 1.25, halo: 0.65 },
+    aoe4: { det: 4, dark: 0.74, dim: 0.22, shake: 0.12, hs: 0.04, pil: 0.8, pw: 0.17, wall: 1.1, gey: 6, res: 0, ring: 12, spk: 0.8, smk: 0.65, burn: 0.9, imp: 1, after: 1.5, halo: 0.75 },
+    orb1: { det: 0, dark: 0.35, dim: 0, shake: 0, hs: 0, pil: 0, pw: 0, wall: 0, gey: 1, res: 0, ring: 0, spk: 0.2, smk: 0.1, burn: 0.5, imp: 0.45, after: 0.55, halo: 0.6 },
+    orb2: { det: 0, dark: 0.42, dim: 0, shake: 0.02, hs: 0, pil: 0, pw: 0, wall: 0.3, gey: 3, res: 0, ring: 0, spk: 0.35, smk: 0.2, burn: 0.65, imp: 0.5, after: 0.7, halo: 0.7 },
+    orb3: { det: 0, dark: 0.5, dim: 0, shake: 0.03, hs: 0, pil: 0, pw: 0, wall: 0.6, gey: 6, res: 0, ring: 0, spk: 0.5, smk: 0.3, burn: 0.8, imp: 0.6, after: 0.85, halo: 0.75 },
+    orb4: { det: 0, dark: 0.6, dim: 0, shake: 0.06, hs: 0, pil: 0.9, pw: 0.2, wall: 0.75, gey: 4, res: 0, ring: 0, spk: 0.65, smk: 0.4, burn: 0.9, imp: 0.7, after: 1, halo: 0.85 },
     aoe5: { det: 5, dark: 0.8, dim: 0.34, shake: 0.17, hs: 0.07, pil: 1.0, pw: 0.21, wall: 1.45, gey: 9, res: 0, ring: 14, spk: 1, smk: 0.8, burn: 1, imp: 1.1, after: 1.8, halo: 0.85 },
     orb5: { det: 2, dark: 0.7, dim: 0.12, shake: 0.1, hs: 0.04, pil: 1.2, pw: 0.25, wall: 0.95, gey: 5, res: 0, ring: 0, spk: 0.8, smk: 0.5, burn: 1, imp: 0.8, after: 1.2, halo: 0.95 }
   };
@@ -82,7 +90,13 @@
   NS.WaterOrb = {
     VX: { core: 0x3aa8f0, glow: 0x1a5cc0, hot: 0xeafcff, charge: { color: [0x9fe8ff, 0x1f6fd0], rate: 32 }, trail: { color: [0xa8ecff, 0x1f6fd0], rate: 30, size: [0.09, 0.02] }, explode: { color: [0xb0e8ff, 0x2f6fe0], count: 0, ring: 0x4ab8ff, flash: 0x9fe0ff }, fizzle: { color: [0xb0e8ff, 0x10284a], count: 14 }, smoke: [0xa8d8ff, 0x8aa8c8] },
     SKIN: {
-      LV: { 5: { size: 1.45, len: 3.4, wid: 1.8, halo: 3.6, shards: 6, side: 2, rings: 2, tails: 3, circle: 1.5, det: 5 } },
+      LV: {
+        1: { size: 0.95, len: 0.9, wid: 1.1, halo: 2.4, shards: 0, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        2: { size: 1.1, len: 1.7, wid: 1.4, halo: 2.8, shards: 0, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        3: { size: 1.2, len: 2.2, wid: 1.5, halo: 3.0, shards: 4, side: 0, rings: 0, tails: 1, circle: 0, det: 0 },
+        4: { size: 1.3, len: 2.7, wid: 1.6, halo: 3.3, shards: 4, side: 2, rings: 1, tails: 1, circle: 0.95, det: 2 },
+        5: { size: 1.45, len: 3.4, wid: 1.8, halo: 3.6, shards: 6, side: 2, rings: 2, tails: 3, circle: 1.5, det: 5 }
+      },
       tail: [[0.03, 0.22, 0.52], [0.08, 0.60, 0.86], [0.88, 0.99, 1.0]], ember: [0xa8ecff, 0x1f6fd0], halo: [[0.18, 0.62, 0.95], [0.80, 0.97, 1.0]], ringFS: RING_FS,
       make: function (THREE, E2, rock) {
         rock.dispose(); var time = { value: 0 }, mk = function () { return new THREE.ShaderMaterial({ vertexShader: O_VS, fragmentShader: O_FS, uniforms: { uT: time } }); };
