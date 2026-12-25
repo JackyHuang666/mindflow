@@ -66,8 +66,15 @@
     NS.SkillBook.on(function () { refresh(cur); });   // 換技能書：特殊技能只在元素書顯示，技能欄換成那本書的內容
     // 播放技能動作，回傳 Promise<動作秒數>（手感：緩衝、冷卻、瞄準、提示由 SkillCaster 處理）
     var playN = 0;
+    // 生活技能「釣魚」：要在池塘、溪流邊
+    var fishing = NS.Fishing ? new NS.Fishing({ THREE: THREE, scene: o.scene, player: player, base: BASE, toast: toast, waterAt: o.waterAt, cam: o.cam, loadClip: function (id) { return bakeClip(id); }, keyText: function () { return input.touchUI ? "釣魚鈕" : "Q"; } }) : null;
+    function bakeClip(id) {
+      var e = (w.MFCHAR_ANIMS || []).filter(function (x) { return x.id === id && x.file; })[0], rig = player.rig; if (!src[id]) src[id] = NS.MixamoClip.load(THREE, BASE + e.file);
+      return src[id].then(function (s) { rig.__mfAnims = rig.__mfAnims || {}; if (!rig.__mfAnims[id]) rig.__mfAnims[id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror, cast: e.cast }); return rig.__mfAnims[id].clip; });
+    }
     function play(e) {
       var rig = player.rig; if (!rig) return Promise.reject(null);
+      if (e.act === "fishing") { var why = o.blinkBlock && o.blinkBlock(); if (why) { toast("先站起來再釣魚"); return Promise.resolve(0.2); } return fishing ? fishing.use() : Promise.reject(null); }
       if (!src[e.id]) src[e.id] = NS.MixamoClip.load(THREE, BASE + e.file);
       return src[e.id].then(function (s) {
         rig.__mfAnims = rig.__mfAnims || {};
@@ -137,8 +144,8 @@
     player.on("character", applyBase);
     applyBase();
     refresh(null);
-    w.__mfSkills = { player: player, cast: cast, slots: SS.slots, sks: sks };   // 除錯用
-    function update(dt, camera, renderer) { if (sks) sks.update(dt); if (vfx) vfx.update(dt, camera, renderer); }
+    w.__mfSkills = { player: player, fishing: fishing, cast: cast, slots: SS.slots, sks: sks };   // 除錯用
+    function update(dt, camera, renderer) { if (sks) sks.update(dt); if (vfx) vfx.update(dt, camera, renderer); if (fishing) fishing.update(dt); }
     /** Lv.4／5 範圍魔法命中瞬間的頓幀 */
     function timeScale(dt) { return sks && sks.lvfx ? sks.lvfx.timeScale(dt) : dt; }
     /** 後製（線性緩衝）開啟時，等級特效的顏色要換算，畫面才會和練習場一致 */

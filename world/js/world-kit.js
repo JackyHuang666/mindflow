@@ -1415,6 +1415,8 @@
   /** 島上的水：泉眼 → 河道（可多條）→ 島緣（瀑布由 island() 的 falls:{vert:true} 產生，角度要對上河道出口）。
    *  o：{ x, z（島中心）, h, rivers:[{ pts:[[x,z],…]（島中心相對座標）, w0, w1 }], springs:[[x,z],…], ponds:[[x, z, r, 出水口方向]] }，單位＝配置單位（× S）。
    *  水面略高於草皮；河道登記成障礙（只擋到地面上 1.2 公尺，高過這個高度的橋可以從上面通過）；兩岸放石頭。 */
+  /** 這個位置的水面高度（沒有水＝null）；同一處有上下兩層水時取最接近 y 的（釣魚用） */
+  P.waterAt = function (x, z, y) { var b = null, W = this.waters || []; for (var i = 0; i < W.length; i++) { var q = W[i](x, z); if (q != null && (b == null || Math.abs(q - y) < Math.abs(b - y))) b = q; } return b; };
   P.pondStream = function (o) {
     var S = this.S, THREE = this.THREE, self = this, cx = o.x * S, cz = o.z * S, h = o.h * S, rr = rng(((o.x * 11 + o.z * 5) | 0) + 9);
     var wM = this.streamMat(), G = S > 1 ? 1.7 : 1;
@@ -1435,7 +1437,7 @@
     (o.ponds || []).forEach(function (pd) { if (pd.poly) { if (realOK) { pd.shape = self.smoothPoly(pd.poly.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; })); carve.push({ poly: pd.shape, d: pd.d || 1.6 }); } return; } if (pd.real && realOK) carve.push({ pond: [cx + pd[0] * S, cz + pd[1] * S, pd[2] * S], d: (pd.d || 1.2) }); });
     (o.rivers || []).forEach(function (rv) { if (!(rv.real && realOK)) return; if (typeof rv.lip === "number") { var e9 = rv.pts[rv.pts.length - 1], bk = Math.max(1.1, (rv.w1 || rv.w0) * 0.45); rv.pts = rv.pts.slice(0, -1).concat([[e9[0] - Math.cos(rv.lip) * bk, e9[1] - Math.sin(rv.lip) * bk], e9]); }   // lip＝瀑布方向（角度）：最後一段先轉正再流出去
       rv.line = self.splineLine(rv.pts.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; }), 2.5); carve.push({ pts: rv.line, w0: rv.w0 * S, w1: (rv.w1 || rv.w0) * S, d: rv.d || WD, taper0: rv.taper0, taper1: rv.taper1, lip: rv.lip }); });
-    if (carve.length) { field = this.carveField(carve, o.inflow); dfn = this.carveDepthFn(field); this.realSheet(field, h - 0.45, function (x, z) { return -0.45 - dfn(x, z).y; }); }   // 同一高度的河與池塘＝一整片水面
+    if (carve.length) { field = this.carveField(carve, o.inflow); dfn = this.carveDepthFn(field); this.realSheet(field, h - 0.45, function (x, z) { return -0.45 - dfn(x, z).y; }); (this.waters = this.waters || []).push(function (x, z) { return field(x, z).e < -0.3 ? h - 0.45 : null; }); }   // 同一高度的河與池塘＝一整片水面；waters：釣魚用
     var bankStones = function (x0, z0) { if (self.low) return; for (var q9 = 0; q9 < 2; q9++) { if (rr() < 0.42) continue; var ps = (0.22 + Math.pow(rr(), 2) * 0.95) * G, ox = (rr() - 0.5) * 2, oz = (rr() - 0.5) * 2, D = dfn(x0 + ox, z0 + oz); if (o.noStone && o.noStone(x0, z0)) continue; self.put(self.boulders ? self.boulders()[Math.floor(rr() * 3)] : stones, rockM, x0 + ox, h + D.y + ps * 0.1, z0 + oz, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3); } };
     var WS = -0.45;                                                                // 寫實水面：比草地低 0.45 公尺
     (o.ponds || []).forEach(function (pd) { if (pd.poly) {   // 不規則的池塘（poly＝湖岸控制點）
@@ -1460,7 +1462,7 @@
       var pp = [0, 0, 0], pi = [], puv = [0, 0];
       for (var i = 0; i <= NP; i++) { var a = i / NP * Math.PI * 2, rd = rad(a); pp.push(Math.cos(a) * rd, 0, Math.sin(a) * rd); puv.push(Math.cos(a) * rd / 8, Math.sin(a) * rd / 8); if (i < NP) pi.push(0, i + 2, i + 1); }
       var pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pp, 3)); pg.setAttribute("uv", new THREE.Float32BufferAttribute(puv, 2)); pg.setIndex(pi); pg.computeVertexNormals();
-      var pm = new THREE.Mesh(pg, wM.pond); pm.position.set(px, h + 0.075, pz); pm.renderOrder = 1; self.live.add(pm);
+      var pm = new THREE.Mesh(pg, wM.pond); pm.position.set(px, h + 0.075, pz); pm.renderOrder = 1; self.live.add(pm); (self.waters = self.waters || []).push(function (x, z) { return Math.hypot(x - px, z - pz) < pr * 0.82 ? h + 0.075 : null; });
       var bed = new THREE.Mesh(pg, self.mats.pondBed || (self.mats.pondBed = new THREE.MeshStandardMaterial({ color: self.lin("#2d3a33"), roughness: 1 }))); bed.position.set(px, h + 0.04, pz); bed.scale.set(1.08, 1, 1.08); self.live.add(bed);
       self.phys.addCircleObstacle(px, pz, pr * 0.95, h - 0.5, h + 1.2);
       self.glowSprite(px, h + 1.5 * (S > 1 ? 2 : 1), pz, pr * 1.6, "#f2fbff", 0.45);   // 瀑布落水處的水霧

@@ -57,12 +57,13 @@
   };
   w.addEventListener("storage", function (e) { if (e.key === BOOKKEY) bookSubs.forEach(function (f) { try { f(NS.SkillBook.get()); } catch (er) {} }); });
 
-  /** 可以放進技能欄的動作：技能姿態＋月・情緒的八種情緒（練習場、3D 學院共用） */
+  /** 可以放進技能欄的動作：技能姿態＋日・生活技能＋月・情緒的八種情緒（練習場、3D 學院共用） */
   NS.slotSkills = function () {
-    var EM = BD().emotions || {};
-    return (w.MFCHAR_ANIMS || []).filter(function (e) { return e.file && (e.cat === "skill" || EM[e.id]); }).map(function (e) {
+    var EM = BD().emotions || {}, LF = BD().life || {};
+    var life = Object.keys(LF).map(function (id) { var m = LF[id]; return { id: id, label: m.name, emo: m, act: m.act, cd: 0.3, busy: 0.1 }; });   // 生活技能（釣魚…）：由專用系統處理，不是單一動作
+    return life.concat((w.MFCHAR_ANIMS || []).filter(function (e) { return e.file && (e.cat === "skill" || EM[e.id]); }).map(function (e) {
       var m = EM[e.id]; return m ? Object.assign({}, e, { label: m.name, emo: m, face: m.face, cd: 2, busy: 0.5 }) : e;   // 情緒：冷卻 2 秒，動作還沒做完也能換下一種
-    });
+    }));
   };
 
   function SkillSlots(o) {

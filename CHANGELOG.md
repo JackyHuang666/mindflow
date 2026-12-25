@@ -26,6 +26,15 @@
 - **影響功能**：世界樹 1F 外觀與部分障礙物位置；核心價值立柱移到傳送門兩側。
 - **修改檔案**：新增 `world/js/world-hall-grove.js`；修改 `world/js/world-tree-hall-s.js`、`world/index.html`、`PROJECT_MAP.md`。
 - **測試結果**：無頭瀏覽器：1F 所有座位與互動點走得到、19 個座位起立不卡；世界樹各樓層可走；中、低畫質與夜間無 JS 錯誤；中畫質貼圖 631 → 651 MB。未在實機測試。
+## 2026-12-25 生活技能 1「釣魚」：坐在釣魚椅上甩竿釣魚
+- **修改內容**：
+  - 日・生活技能第 1 格放進「釣魚」。按下後放出釣魚椅、坐下、甩竿；浮標下沉時再按一次收竿，釣起鯽魚、鱒魚、錦鯉或黃金魚並顯示大小，之後自動再甩竿。移動或跳躍就收起椅子。
+  - 鏡頭在坐下時轉到側後方。上鉤時角色驚訝，釣到魚時開心。導師釣魚時先收起法杖和書。
+  - 3D 學院要在池塘或溪流邊才能釣；練習場的竹林溪澗釣真的溪水，其他場景在前方出現練習用小水池。
+  - 所有造型都能用。技能樹改為先打開「日・生活技能」。
+- **影響功能**：日・生活技能書、練習場與 3D 學院。釣到的魚目前只顯示，還沒有放進背包或給獎勵。
+- **修改檔案**：`character/js/Fishing.js`（新增）、`character/models/props/fishing_chair.glb`（新增）、`character/skills/life/`（新增貼圖與預覽）、`character/skills/books.js`、`character/js/SkillSlots.js`、`character/js/lab.js`、`character/scenes/water-bamboo.js`、`world/js/`（`world`、`world-skills`、`world-kit`）、`index.html`、`character/lab.html`、`world/index.html`
+- **測試結果**：練習場地元素導師、光元素導師、女背包客（手機版）完整流程、走動與跳躍中斷；竹林溪澗溪水；3D 學院三處岸邊與沒有水的地方；地元素特殊技能回歸。皆無程式錯誤。
 
 ## 2026-12-25 技能樹改為新的七本技能書：日・月・地・水・火・風・光
 - **修改內容**：

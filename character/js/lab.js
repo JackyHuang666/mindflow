@@ -376,7 +376,13 @@
   var skillPlaying = {};
   // 技能施放手感（點一下／拖曳瞄準／輸入緩衝／冷卻／名稱提示）：共用 SkillCaster
   var caster = NS.SkillCaster({ input: input, player: player, n: SS.N, camYaw: function () { return cam.yaw; }, entry: SS.entry, enabled: canSlots, keyIndex: SS.keyIndex,
-    play: function (e) { skillPlaying["mx_" + e.id] = 1; return preview(e, true); } });
+    play: function (e) { if (e.act === "fishing") return fishing ? fishing.use() : Promise.reject(new Error("釣魚未載入")); skillPlaying["mx_" + e.id] = 1; return preview(e, true); } });
+  // 生活技能「釣魚」：有水的場景釣真的水面，沒有水就在前方出現練習用小水池
+  var fishing = NS.Fishing ? new NS.Fishing({ THREE: THREE, scene: scene, player: player, base: "", toast: function (t) { toast(t); },
+    loadClip: function (id) { var e = LIB.list.filter(function (x) { return x.id === id; })[0]; return srcOf(e).then(function (s) { return baked(e, s).clip; }); },
+    waterAt: function (x, z) { var h = SCN && SCN.h; return h && h.waterAt ? h.waterAt(x, z) : null; }, groundAt: function (x, z) { return player.controller.groundAt ? player.controller.groundAt(x, z) : 0; }, practice: function () { return true; }, cam: function () { return cam; },
+    keyText: function () { return input.touchUI ? "釣魚鈕" : "Q"; } }) : null;
+  w.__fish = fishing;                                        // 除錯用
   function castSkill(i) { caster.request(i, null); }
   setInterval(function () {   // 技能鈕放完回到待機（不要停在最後一格）
     var n = player.anim.cur, a = player.anim.curAction;
@@ -941,6 +947,7 @@
     cam.pitch = Math.max(PITCH[0], Math.min(PITCH[1], cam.pitch + (s.cameraDeltaY || 0) * 0.005));   // 上下拖曳：往下拉＝俯視、往上拉＝仰角
     var C = player.controller, wasAir = !C.grounded;
     player.update(dt, cam.yaw, s);
+    if (fishing) fishing.update(dt);                           // 生活技能「釣魚」
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
     if (mons) mons.update(dt);                                 // 測試怪獸（偵測、追擊、攻擊、血條）；只有目前場景的怪獸會動

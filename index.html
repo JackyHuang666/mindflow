@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261225-041515"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261225-041651"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=13"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -1383,7 +1383,7 @@
 <script src="cloud.js?v=11"></script>
 <script src="character/skills/skills.js?v=31"></script>
 <script src="character/skills/skillLevels.js?v=12"></script>
-<script src="character/skills/books.js?v=3"></script>
+<script src="character/skills/books.js?v=4"></script>
 <link rel="stylesheet" href="intro/intro.css?v=3">
 <script src="intro/intro.js?v=8"></script>
 <script src="q11/q11-data.js?v=1"></script>
@@ -4097,7 +4097,7 @@
   //   上方書本切換 → 技能大格（4×2，順序＝電腦按鍵 QWER／ASDF）→ 說明固定在下方
   //   內容和練習場、3D 學院同一份：character/skills/books.js（書名、封面、日與月的技能）、skills.js（元素技能）、skillLevels.js（等級）
   var BK = window.MFCHAR_BOOKS || { names: [], tabs: [], els: {}, covers: [], books: {}, emotions: {} };
-  var BK_DEF = 2, BK_SUB = { 1: "把學到的智慧用在每天的生活", 2: "認識並表達自己的情緒" };      // 預設打開月・情緒（日・生活技能還沒有內容）
+  var BK_DEF = 1, BK_SUB = { 1: "把學到的智慧用在每天的生活", 2: "認識並表達自己的情緒" };      // 預設打開第 1 本
   var SP_ORDER = ["earth", "water", "fire", "wind", "light"], EL_ZH = { earth: "地", water: "水", fire: "火", wind: "風", light: "光" }, EL_C = { earth: "#6fc98a", water: "#5fb2ff", fire: "#ff8a6c", wind: "#8fd3e8", light: "#b79bff" };
   function bookNo() { return renderSkillTree.book || BK_DEF; }
   function bookTabsHTML(b) {
@@ -4129,7 +4129,7 @@
   function bookSkill(p, b, n) {
     var el = BK.els[b], m, k, t;
     if (!el) {
-      m = b === 2 && n === 9 ? BK.happy : BK.emotions[(BK.books[b] || {})[n]]; if (!m) return null;
+      var id0 = (BK.books[b] || {})[n]; m = b === 2 && n === 9 ? BK.happy : BK.emotions[id0] || (BK.life || {})[id0]; if (!m) return null;
       return { name: m.name, pic: m.icon, clip: m.icon.replace(/\.png.*$/, "_" + (p.wd && p.wd.g === "f" ? "f" : "m") + ".webp?v=1"), brief: m.brief, key: n === 9 ? "X" : "QWERASDF".charAt(n - 1) };
     }
     k = ((window.MFCHAR_SKILLS || {}).skills || []).filter(function (x) { return x.ready === true && x.pos === n && (!x.only || x.only === el); })[0]; if (!k) return null;

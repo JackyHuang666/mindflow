@@ -15,8 +15,12 @@ w.MFCHAR_BOOKS = {
   covers: ["sun", "moon", "earth", "water", "fire", "wind", "light"].map(function (n) { return root + "scenes/books/" + n + ".webp?v=1"; }),
   defaultBook: 7,     // 元素書：實際顯示的是目前造型的元素（背包客顯示月・情緒），見 SkillSlots.js 的 SkillBook
   books: {
-    1: {},   // 日・生活技能（待規劃）
+    1: { 1: "fishing" },   // 日・生活技能：內容在下面的 life（2～8 待規劃）
     2: { 1: "angry", 2: "sad", 3: "excited", 4: "defeated", 5: "scared", 6: "surprised", 7: "wipeSweat", 8: "thinking" }   // 月・情緒：八種情緒表情
+  },
+  // 生活技能：代號 → 名稱、說明、貼圖。act＝施放時由哪個系統處理（fishing＝character/js/Fishing.js）。所有造型都能用
+  life: {
+    fishing: { act: "fishing", name: "釣魚", brief: "放下釣魚椅坐著甩竿。浮標下沉時再按一次就能收竿。", icon: dir + "life/fishing.png?v=1" }
   },
   // 情緒表情：動作庫 id → 表情代號（FaceDecal）、名稱、說明、貼圖（character/tools/emotion_icons.html 產生）。所有造型（含背包客）都能用
   emotions: {

@@ -230,6 +230,7 @@
 
     return {
       root: root, groundAt: groundAt, obstacles: obstacles,
+      waterAt: function (x, z) { return streamD(x, z) < HW - 0.2 ? waterY(z) : null; },   // 釣魚用：水面高度
       stats: function () { return { culms: culms.length, groves: groves.length, rocks: banks.length, mist: mists.length, sparks: NP, waterRows: NZ, landingY: +HC.toFixed(2) }; },
       update: function (dt, t, focus) {
         U.value = t; wMat.uniforms.uT.value = t; pMat.uniforms.uT.value = t;
