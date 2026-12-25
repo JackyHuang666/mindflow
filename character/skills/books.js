@@ -20,7 +20,7 @@ w.MFCHAR_BOOKS = {
   },
   // 生活技能：代號 → 名稱、說明、貼圖。act＝施放時由哪個系統處理（fishing＝character/js/Fishing.js）。所有造型都能用
   life: {
-    fishing: { act: "fishing", name: "釣魚", brief: "到池塘或河邊坐下甩竿。浮標下沉時按一次，再抓準時機收竿。", icon: dir + "life/fishing.png?v=2" }
+    fishing: { act: "fishing", name: "釣魚", brief: "到池塘或河邊坐下甩竿。等魚時按住吸氣、放開吐氣，讓蓮花開在水面，稀有的魚更容易來。浮標下沉時按一次，再抓準時機收竿。", icon: dir + "life/fishing.png?v=2" }
   },
   // 情緒表情：動作庫 id → 表情代號（FaceDecal）、名稱、說明、貼圖（character/tools/emotion_icons.html 產生）。所有造型（含背包客）都能用
   emotions: {

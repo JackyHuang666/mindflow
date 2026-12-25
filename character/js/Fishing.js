@@ -52,7 +52,7 @@
   Hook.prototype.hit = function () { if (this.res || this.t < CFG.hook.lock) return; this.res = this.x >= this.lo && this.x <= this.lo + this.w ? "win" : "miss"; };
 
   /* ---------- 拉鉤介面：游標、綠色區間、剩餘時間、收竿鈕 ---------- */
-  var ui = null, held = {};
+  var ui = null, held = {}, cur = null;                    // cur：正在等魚的釣魚系統（按住＝吸氣）
   function buildUI() {
     var d = w.document, st = d.createElement("style"); st.textContent =
       ".mffi{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;width:min(440px,56vw);padding:10px 16px 14px;border-radius:16px;background:rgba(8,20,44,.84);color:#fff;font:600 15px/1.4 system-ui,sans-serif;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer}.mffi[hidden],.mffi-b[hidden]{display:none}" +
@@ -65,15 +65,19 @@
     var box = d.createElement("div"); box.className = "mffi"; box.hidden = true; box.setAttribute("data-mfc-pass", ""); box.innerHTML = '<div class="h" role="status"></div><div class="bar"><div class="ok"></div><div class="pt"></div></div><div class="tm"><i></i></div>';
     var btn = d.createElement("button"); btn.type = "button"; btn.className = "mffi-b"; btn.hidden = true; btn.setAttribute("data-mfc-pass", ""); btn.textContent = "收竿"; d.body.appendChild(box); d.body.appendChild(btn);
     var q = function (c) { return box.querySelector(c); }; ui = { box: box, btn: btn, h: q(".h"), ok: q(".ok"), pt: q(".pt"), tm: q(".tm i"), hook: null };
-    var tap = function () { if (!box.hidden && ui.hook) ui.hook.hit(); };
+    var tap = function (id) { if (!box.hidden && ui.hook) ui.hook.hit(); else if (cur && cur.state === "bite") cur.press(); else if (cur && id != null) held["p" + id] = 1; };
     [box, btn].forEach(function (e) {                      // 按下的瞬間就判定（不等放開），時機才準
-      e.addEventListener("pointerdown", function (v) { v.preventDefault(); v.stopPropagation(); tap(); }); e.addEventListener("contextmenu", function (v) { v.preventDefault(); });
+      e.addEventListener("pointerdown", function (v) { v.preventDefault(); v.stopPropagation(); tap(v.pointerId); }); e.addEventListener("contextmenu", function (v) { v.preventDefault(); });
       ["touchstart", "mousedown"].forEach(function (n) { e.addEventListener(n, function (v) { v.stopPropagation(); if (v.cancelable) v.preventDefault(); }, { passive: false }); });
     });
     // 技能欄 1 的按鍵（LoL 介面會把 Q 轉成 F 鍵送出）。一直按著不放只算一次，也不會把「第一次按 Q」算成第二次
-    w.addEventListener("keydown", function (v) { if (v.code !== "KeyF" && v.code !== "KeyQ") return; var rep = held[v.code] || v.repeat; held[v.code] = 1; if (box.hidden) return; v.preventDefault(); v.stopPropagation(); if (!rep) tap(); }, true);
-    w.addEventListener("keyup", function (v) { delete held[v.code]; }, true); w.addEventListener("blur", function () { held = {}; });
+    w.addEventListener("keydown", function (v) { if (v.code !== "KeyF" && v.code !== "KeyQ") return; var rep = held[v.code] || v.repeat; held[v.code] = 1; var br = cur && cur.state === "wait"; if (br) { if (!rep) held.key = v.code; } else if (box.hidden) return; v.preventDefault(); v.stopPropagation(); if (!rep && !br) tap(); }, true);
+    ["pointerup", "pointercancel"].forEach(function (n) { w.addEventListener(n, function (v) { delete held["p" + v.pointerId]; }, true); });
+    w.addEventListener("keyup", function (v) { delete held[v.code]; if (held.key === v.code) delete held.key; }, true); w.addEventListener("blur", function () { held = {}; });
   }
+
+  /** 等魚時按住（從等魚開始後才按下的才算） */
+  function breathing() { if (held.key) return true; for (var k in held) if (k.charAt(0) === "p" && held[k]) return true; return false; }
 
   /* ---------- 模型 ---------- */
   P.build = function () {
@@ -106,12 +110,13 @@
     if (rim) { for (i = 5; i >= 0; i--) fishPath(0.92 + i * 0.07, 0.9 + i * 0.02, 0.3, "#b8fff0"); q2.globalCompositeOperation = "destination-out"; fishPath(0.8, 0.86, 1, "#000"); q2.globalCompositeOperation = "source-over"; for (i = 3; i >= 0; i--) fishPath(0.72 + i * 0.05, 0.83 + i * 0.02, i ? 0.35 : 1, "#02100f"); }   // rim：深色、有波紋的水面（3D 學院），影子外圍加淡淡水光才看得到
     else for (i = 7; i >= 0; i--) fishPath(0.72 + i * 0.045, 0.86 + i * 0.02, i ? 0.16 : 0.75, "#06202c");
     var st2 = new T.CanvasTexture(sc); st2.encoding = T.sRGBEncoding; var gc = w.document.createElement("canvas"); gc.width = gc.height = 32; q2 = gc.getContext("2d"); var g3 = q2.createRadialGradient(16, 16, 1, 16, 16, 15); g3.addColorStop(0, "rgba(255,250,200,1)"); g3.addColorStop(0.3, "rgba(255,205,50,1)"); g3.addColorStop(0.6, "rgba(255,170,20,.55)"); g3.addColorStop(1, "rgba(255,160,0,0)"); q2.fillStyle = g3; q2.fillRect(0, 0, 32, 32); var gt = new T.CanvasTexture(gc);
-    this.shadows = []; for (i = 0; i <= CFG.shadow.mates[1]; i++) {
+    this.shadows = []; for (i = 0; i < 1 + CFG.shadow.mates[1] + (NS.FishingBreath ? 4 : 0); i++) {      // 多 4 條：靜心開花時陸續游來
       var fg = new T.BufferGeometry(), fp = new Float32Array(SHN * 2 * 3), fu = [], fi = []; for (j = 0; j < SHN; j++) { fu.push(0, j / (SHN - 1), 1, j / (SHN - 1)); if (j < SHN - 1) { var b0 = j * 2; fi.push(b0, b0 + 2, b0 + 1, b0 + 1, b0 + 2, b0 + 3); } }
       fg.setAttribute("position", new T.BufferAttribute(fp, 3)); fg.setAttribute("uv", new T.Float32BufferAttribute(fu, 2)); fg.setIndex(fi);
       var sm2 = add(new T.Mesh(fg, new T.MeshBasicMaterial({ map: st2, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))); sm2.renderOrder = 4; sm2.visible = false; this.shadows.push({ m: sm2, a: 0, on: false });
     }
     this.sparks = []; for (i = 0; i < 6; i++) { var sk = add(new T.Sprite(new T.SpriteMaterial({ map: gt, transparent: true, depthWrite: false }))); sk.renderOrder = 6; sk.visible = false; this.sparks.push(sk); }
+    if (NS.FishingBreath) this.br = new NS.FishingBreath(T, G, { rim: rim });      // 靜心釣魚：呼吸光圈與蓮花
     // 椅子（只下載一次）
     this.chairDef = NS.Chairs[CFG.chair]; this.sit = new NS.SitPose(T, this.o.player);
     this.chairReady = new Promise(function (ok, no) { new T.GLTFLoader().load(self.o.base + self.chairDef.glb, function (gl) { gl.scene.traverse(function (m) { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; } }); gl.scene.rotation.y = self.chairDef.rotY || 0; self.chair.add(gl.scene); ok(); }, null, no); });
@@ -159,24 +164,37 @@
   P.setState = function (s) {
     this.state = s; this.t = 0; var pl = this.o.player;
     if (s === "cast") { this.ct = CFG.cast.from; var a = pl.anim.playUpper("fish_cast", { fade: 0.35, once: true, time: this.ct }); if (a) a.timeScale = 0; }
-    if (s === "wait") { this.waitT = lerp(CFG.wait[0], CFG.wait[1], Math.random()); this.nib = 1.8 + Math.random() * 1.2; this.fishK = this.pick(); this.spawnShadows(); if (this.fishK.spark) this.say("✨ " + (this.fishK.hint || "水裡有閃著金光的影子…")); }
-    if (s === "bite") { this.splash(0.6); this.face("surprised", CFG.bite); this.say((this.fishK && this.fishK.find ? "❗ 勾到東西了！快按 " : "❗ 魚上鉤了！快按 ") + this.key()); if (w.navigator.vibrate) try { w.navigator.vibrate(60); } catch (e) {} }
+    cur = s === "wait" || s === "bite" ? this : null; var touch = this.key() !== "Q"; if (s !== "wait") { delete held.key; if (this.br) this.br.hideBar(); }
+    if (s === "wait") { this.waitT = lerp(CFG.wait[0], CFG.wait[1], Math.random()); this.nib = 1.8 + Math.random() * 1.2; this.fishK = this.pick(this.br ? this.br.b.n : 0); this.spawnShadows(); if (this.fishK.spark) this.say("✨ " + (this.fishK.hint || "水裡有閃著金光的影子…")); if (this.br) { this.br.start(this.spot, this.wet.bind(this), touch ? "「呼吸」" : " Q "); if (touch) { ui.btn.textContent = "呼吸"; ui.btn.hidden = false; } } }
+    if (s === "bite") { this.splash(0.6); this.face("surprised", CFG.bite); this.say((this.fishK && this.fishK.find ? "❗ 勾到東西了！快按" : "❗ 魚上鉤了！快按") + (touch && this.br ? "「收竿」" : " " + this.key())); if (touch && this.br) { ui.btn.textContent = "收竿"; ui.btn.hidden = false; } if (w.navigator.vibrate) try { w.navigator.vibrate(60); } catch (e) {} }
     if (s === "hook") {
-      if (!this.fishK) this.fishK = this.pick(); this.hook = ui.hook = new Hook(this.fishK.k); ui.box.className = "mffi"; ui.box.hidden = false; ui.btn.hidden = this.key() === "Q"; ui.ok.style.left = this.hook.lo * 100 + "%"; ui.ok.style.width = this.hook.w * 100 + "%"; ui.pt.style.left = "0%";
+      if (!this.fishK) this.fishK = this.pick(); this.hook = ui.hook = new Hook(this.fishK.k); ui.box.className = "mffi"; ui.box.hidden = false; ui.btn.textContent = "收竿"; ui.btn.hidden = !touch; ui.ok.style.left = this.hook.lo * 100 + "%"; ui.ok.style.width = this.hook.w * 100 + "%"; ui.pt.style.left = "0%";
       ui.h.textContent = (this.fishK.k > 0.7 ? "大傢伙！" : "") + "游標到綠色區間時，按" + (ui.btn.hidden ? " Q " : "「收竿」"); this.fx = this.fz = null; this.splash(1);
     }
-    if (s !== "hook") this.hideHook();
+    if (s !== "hook") { this.hideHook(); if (touch && this.br && (s === "wait" || s === "bite")) ui.btn.hidden = false; }
     if (s === "pull") { if (!this.fishK) this.fishK = this.pick(); this.pullA = this.bob.position.clone(); this.splash(1); }
-    if (s === "show") { this.face("happy", CFG.show); if (this.fishK.find) return this.gotFind(this.fishK.find); var got = NS.onFish ? NS.onFish(this.fishK) : ""; this.say("🐟 釣到" + this.fishK.name + "，" + this.fishK.cm + " 公分！" + got); }
+    if (s === "show") { if (this.br && !this.fishK.find) this.br.reset(); this.face("happy", CFG.show); if (this.fishK.find) return this.gotFind(this.fishK.find); var got = NS.onFish ? NS.onFish(this.fishK) : ""; this.say("🐟 釣到" + this.fishK.name + "，" + this.fishK.cm + " 公分！" + got); }
   };
   P.hideHook = function () { if (ui) { ui.box.hidden = ui.btn.hidden = true; ui.hook = null; } };
+  P.shadowLen = function (cm) { var S = CFG.shadow; return lerp(S.len[0], S.len[1], Math.pow(c01((cm - 3) / 85), 0.6)) * (this.o.rim ? 1.5 : 1); };
   /** 等魚時：1 條真正會上鉤的魚影＋幾條陪游的；大小就是等一下釣到的魚 */
   P.spawnShadows = function () {
-    var self = this, sp = this.spot, S = CFG.shadow, n = S.mates[0] + Math.floor(Math.random() * (S.mates[1] - S.mates[0] + 1)), L = function (cm) { return lerp(S.len[0], S.len[1], Math.pow(c01((cm - 3) / 85), 0.6)) * (self.o.rim ? 1.5 : 1); };
+    var self = this, sp = this.spot, S = CFG.shadow, n = S.mates[0] + Math.floor(Math.random() * (S.mates[1] - S.mates[0] + 1)), L = function (cm) { return self.shadowLen(cm); };
     this.shadows.forEach(function (f, i) {
       f.on = i <= n; f.main = i === 0; f.flee = 0; f.len = L(i ? 8 + Math.random() * 22 : self.fishK.cm); f.find = i ? null : self.fishK.find; if (f.find) { f.len = 0.5; f.gold = f.find !== "bottle"; } f.gold = !i && self.fishK.spark; f.a = 0; f.v = 0.3; f.ph = Math.random() * 6; f.wt = 0;
       var a = Math.random() * 6.28, d = 0.9 + Math.random() * 0.6, k; for (k = 0; k < 8; k++, a += 0.8) { f.x = sp.x + Math.sin(a) * d; f.z = sp.z + Math.cos(a) * d; if (self.wet(f.x, f.z) != null) break; } if (k === 8) { f.x = sp.x; f.z = sp.z; } f.h = a + PI / 2;
     });
+  };
+  /** 靜心呼吸：魚群跟著靠近散開；開花時多來一條魚，並重新決定會上鉤的魚（只會更好，不會變差） */
+  P.breathe = function (dt) {
+    var e = this.br.update(dt, true, breathing()), b = this.br.b; if (e === "in" && this.waitT < 3) this.waitT = 3;
+    if (e === "bloom") {
+      this.ripT = 0; this.ripK = 0.9; this.face("happy", 1.4); if (w.navigator.vibrate) try { w.navigator.vibrate(25); } catch (x) {}
+      var old = this.fishK, sp = this.spot; if (!old.find) { var nw = this.pick(b.n); if (nw.rar < old.rar || nw.rar === old.rar && nw.cm < old.cm) nw = old; this.fishK = nw; this.sizeFish(nw); var m = this.shadows[0]; m.len = this.shadowLen(nw.cm); m.gold = nw.spark; if (nw.spark && !old.spark) this.say("✨ " + (nw.hint || "水裡有閃著金光的影子…")); }
+      var f = this.shadows.filter(function (q) { return !q.on; })[0]; if (f) { var a = Math.random() * 6.28, d = 1.7, y = null; for (; d > 0.4; d -= 0.2) { y = this.wet(sp.x + Math.sin(a) * d, sp.z + Math.cos(a) * d); if (y != null) break; } f.on = true; f.main = f.gold = false; f.find = null; f.flee = 0; f.a = 0; f.v = 0.3; f.wt = 0; f.ph = a; f.h = a + PI; f.len = this.shadowLen(10 + Math.random() * 20); f.x = sp.x + Math.sin(a) * d; f.z = sp.z + Math.cos(a) * d; }
+    }
+    if (e === "end" || e === "bloom" && b.done) { this.waitT = e === "end" ? CFG.shadow.near + 0.2 : 3.2; this.nib = 9; }
+    return b.busy();
   };
   P.wet = function (x, z) { return this.o.waterAt ? this.o.waterAt(x, z) : this.spot.y; };
   P.fleeShadows = function () { this.shadows.forEach(function (f) { if (f.on && !f.flee) { f.flee = 0.001; f.h += (Math.random() - 0.5) * 1.5; } }); };
@@ -187,7 +205,8 @@
       var tx, tz, v = 0.32, turn = 2.6, stop = 0, show = self.o.rim ? 0.92 : CFG.shadow.dark;
       if (s === "show" || s === "pull" || s === "cast") { if (f.main && s !== "cast") { f.on = false; f.m.visible = false; return; } if (!f.flee) f.flee = 0.001; }
       if (f.flee) { f.flee += dt; tx = f.x + Math.sin(f.h); tz = f.z + Math.cos(f.h); v = 1.5; show = 0; if (f.flee > 0.8) { f.on = false; f.m.visible = false; return; } }
-      else if (f.main && (s === "bite" || s === "hook" || s === "wait" && (self.waitT < CFG.shadow.near || self.nib < 1.0 && self.waitT > 1.6))) { tx = bob.x; tz = bob.z; v = 1.0; turn = 7; stop = f.len * 0.46; }       // 靠近浮標：試探、咬鉤
+      else if (f.main && !self.calm && (s === "bite" || s === "hook" || s === "wait" && (self.waitT < CFG.shadow.near || self.nib < 1.0 && self.waitT > 1.6))) { tx = bob.x; tz = bob.z; v = 1.0; turn = 7; stop = f.len * 0.46; }       // 靠近浮標：試探、咬鉤
+      else if (self.calm) { var bv = self.br.b.v, ca = i * 2.399 + self.T * 0.55, cr = lerp(1.35, 0.55, c01(bv)) * (self.o.rim ? 1.35 : 1); tx = sp.x + Math.sin(ca) * cr; tz = sp.z + Math.cos(ca) * cr; v = 0.85; turn = 4.5; }      // 跟著呼吸：吸氣靠近、吐氣散開，繞著浮標游
       else { f.wt -= dt; if (f.wt <= 0 || f.tx == null) { f.wt = 1.4 + Math.random() * 1.6; var a = Math.random() * 6.28, d = (f.main ? 0.55 : 0.8) + Math.random() * 0.7; f.tx = sp.x + Math.sin(a) * d; f.tz = sp.z + Math.cos(a) * d; } tx = f.tx; tz = f.tz; }
       var dx = tx - f.x, dz = tz - f.z, ds = Math.hypot(dx, dz), want = Math.atan2(dx, dz), dh = Math.atan2(Math.sin(want - f.h), Math.cos(want - f.h)); if (ds > 0.03) f.h += Math.max(-turn * dt, Math.min(turn * dt, dh));
       if (stop) v *= c01((ds - stop) * 5) * (Math.abs(dh) > 1.2 ? 0.35 : 1); f.v += (v - f.v) * Math.min(1, dt * 6);
@@ -205,12 +224,12 @@
   };
   P.face = function (n, sec) { var f = this.rig && this.rig.__face; if (f) f.play(n, sec); };
   /** 依地點決定下一條魚 */
-  P.pick = function () {
-    var fd = this.pickFind(); if (fd) return fd;
-    var L = w.MFFishes.at(this.place || "pond", !!(this.o.night && this.o.night())), sum = 0, r, i = 0; L.forEach(function (f) { sum += f.w; }); r = Math.random() * sum; while (i < L.length - 1 && r >= L[i].w) { r -= L[i].w; i++; }
+  P.pick = function (calm) {                               // calm：靜心開了幾朵蓮花
+    var fd = calm ? null : this.pickFind(); if (fd) return fd;
+    var L = w.MFFishes.at(this.place || "pond", !!(this.o.night && this.o.night())), sum = 0, r, i = 0; if (calm) { if (calm >= 5) { var R = L.filter(function (q) { return q.f.rar >= 3; }); if (R.length) L = R; } L.forEach(function (q) { q.w *= q.f.rar >= 3 ? 1 + 0.6 * calm : q.f.rar === 1 ? 1 - 0.12 * calm : 1; }); } L.forEach(function (f) { sum += f.w; }); r = Math.random() * sum; while (i < L.length - 1 && r >= L[i].w) { r -= L[i].w; i++; }
     var f = L[i].f, cm = Math.max(f.cm[0], Math.round(lerp(f.cm[0], f.cm[1], Math.pow(Math.random(), 1.5))));
-    this.fish.scale.setScalar(0.13 + 0.4 * Math.pow(c01(cm / 100), 0.7));
-    return { id: f.id, key: f.key, name: f.name, cm: cm, spark: !!f.spark, hint: f.hint, k: c01(0.55 * Math.pow(c01((cm - 5) / 80), 0.7) + [0, 0.1, 0.25, 0.7][f.rar - 1]) };   // k：越大、越稀有越難拉
+    this.sizeFish({ cm: cm });
+    return { id: f.id, key: f.key, rar: f.rar, name: f.name, cm: cm, spark: !!f.spark, hint: f.hint, k: c01(0.55 * Math.pow(c01((cm - 5) / 80), 0.7) + [0, 0.1, 0.25, 0.7][f.rar - 1]) };   // k：越大、越稀有越難拉
   };
   /** 偶爾不是魚：漂流瓶、星光碎片（每天有上限，到了就不再出現） */
   P.pickFind = function () {
@@ -226,6 +245,7 @@
     } else this.say("✨ 撈到星光碎片" + (r ? " ×" + r.n + "！已放進背包" : "！從主畫面進入才能放進背包"));
   };
   P.openNote = function () { var n = this.note; this.note = null; if (n) NS.FishingFinds.card(n); };
+  P.sizeFish = function (k) { this.fish.scale.setScalar(0.13 + 0.4 * Math.pow(c01(k.cm / 100), 0.7)); };
   P.showFish = function (id) {
     if (this.fishOn === id) return; var m = this.fishM[id], f = w.MFFishes.by(id), F = this.fish; if (!m) m = this.fishM[id] = f ? NS.FishModels.build(this.o.THREE, f.m) : { group: NS.FishingFinds.build(this.o.THREE, id), tail: null };
     while (F.children.length) F.remove(F.children[0]); F.add(m.group); this.tail = m.tail; this.fishOn = id;
@@ -233,7 +253,7 @@
   /** 釣魚中按技能鈕 */
   P.press = function () {
     if (this.state === "bite") return this.setState("hook");
-    if (this.state === "wait") this.say("浮標還沒動，等魚咬住再收竿");
+    if (this.state === "wait" && !this.br) this.say("浮標還沒動，等魚咬住再收竿");
   };
   P.splash = function (k) {
     var b = this.bob.position; this.ripT = 0; this.ripK = k;
@@ -241,7 +261,7 @@
   };
   /** 結束：站起來、椅子收小消失 */
   P.end = function () {
-    if (!this.active) return; if (this.note) this.openNote(); this.active = false; this.closing = true; this.hideHook(); this.out = 0; this.camD = null; this.camP = 0;
+    if (!this.active) return; if (this.note) this.openNote(); this.active = false; this.closing = true; cur = null; held = {}; if (this.br) this.br.hide(); this.calm = false; this.hideHook(); this.out = 0; this.camD = null; this.camP = 0;
     var pl = this.o.player, rig = this.rig; this.sit.end(0.28);
     if (pl.rig === rig) { if (pl.anim.upperName === "fish_cast") pl.anim.stopUpper(0.25); if (pl.anim.cur === "fish_sit" && pl.sm.state === "IDLE") pl.anim.play("idle", { fade: 0.35 }); var f = rig.__face; if (f && f.timed) f.set("normal"); }
     this.rod.visible = this.reel.visible = this.line.visible = this.bob.visible = this.fish.visible = false; this.shadows.concat().forEach(function (f) { f.on = false; f.m.visible = false; }); this.sparks.forEach(function (k) { k.visible = false; }); this.drops.forEach(function (d) { d.m.visible = false; }); this.rings.forEach(function (m) { m.material.opacity = 0; });
@@ -269,7 +289,7 @@
     }
     if (s === "sit") pitch = 52;
     if (s === "wait") {
-      pitch = 34 + Math.sin(this.T * 1.3) * 1.2; this.ct = H.hold + Math.sin(this.T * 0.9) * 0.06; this.waitT -= dt; this.nib -= dt;
+      pitch = 34 + Math.sin(this.T * 1.3) * 1.2; this.ct = H.hold + Math.sin(this.T * 0.9) * 0.06; this.calm = !!this.br && this.breathe(dt); if (!this.calm) { this.waitT -= dt; this.nib -= dt; }
       if (this.nib < 0 && this.waitT > 1) { this.nib = 1.6 + Math.random() * 2; this.ripT = 0; this.ripK = 0.35; this.nibT = 0.3; }          // 偶爾輕輕動一下（還沒咬住）
       if (this.waitT <= 0) { this.setState("bite"); s = "bite"; t = 0; }
     }
@@ -302,6 +322,7 @@
       var pa = this.pullA || sp; bob.position.set(lerp(pa.x, hang.x, k), lerp(pa.y, hang.y, k) + Math.sin(k * PI) * 0.25, lerp(pa.z, hang.z, k));
       this.showFish(this.fishK.id); var F = this.fish, sc = F.scale.x; F.visible = true; F.position.copy(bob.position); F.position.y -= 0.05 + sc * 0.5; F.rotation.set(Math.sin(this.T * 14) * 0.12 * (s === "show" ? Math.exp(-t * 0.7) : 1), this.yaw - 0.82 + Math.sin(this.T * 2.2) * 0.35, Math.sin(this.T * 18) * 0.22 * (s === "show" ? Math.exp(-t * 0.6) : 1)); if (this.tail) this.tail.rotation.z = Math.sin(this.T * 16) * 0.35;
     }
+    if (s !== "wait") { this.calm = false; if (this.br) this.br.update(dt, false, false); }
     this.moveShadows(dt, s);
     this.drawLine(tip, bob.position, s === "wait" ? 0.12 : s === "cast" && this.ct >= H.release ? 0.06 : 0);
     // 水波、水花
