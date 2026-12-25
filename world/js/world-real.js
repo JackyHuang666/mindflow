@@ -632,8 +632,6 @@
       self.realUnderstory(b.x, h + 0.4, b.z, 900 + k);
       if (b.kind === "cherry") self.realPetals(b.x, h, b.z, rr + 4, Math.round(1500 * Q), r);
     });
-    var reg = o.reg, Rr = R + 0.1;
-    this.railJobs.push(function () { var n = Math.round(Math.PI * 2 * Rr / 2), pts = []; for (var k = 0; k <= n; k++) { var a = k / n * Math.PI * 2; pts.push([X + Math.cos(a) * Rr, Z + Math.sin(a) * Rr]); } self.realRail(pts, reg, h, 16); });
   };
 
 
@@ -672,15 +670,10 @@
       self.put(pl, m, cx, h + 0.012, cz, yaw, PW, 1, L1, { cast: false });
       [-1, 1].forEach(function (sd) { self.put(G.box, M.gold, cx + ux * sd * PW / 2, h + 0.02, cz + uz * sd * PW / 2, yaw, 0.06, 0.02, L1, { cast: false }); });
     });
-    var reg = o.reg, Rr = o.r + 0.1;
     var onVPave = function (x, z, pad) {   // 村莊中庭鋪面＋橋頭步道（含邊緣 pad）
       pad = pad || 0.7; if (Math.hypot(x - X, z - Z) < o.pave + pad) return true;
       return (o.keep || []).some(function (k) { var dx = k[2] - k[0], dz = k[3] - k[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - k[0]) * dx + (z - k[1]) * dz) / L2)); return Math.hypot(x - k[0] - dx * t, z - k[1] - dz * t) < (o.pathW || 6) / 2 + pad; });
     };
-    this.railJobs.unshift(function () { var n = Math.round(Math.PI * 2 * Rr / 2), pts = []; for (var k = 0; k <= n; k++) { var a = k / n * Math.PI * 2; pts.push([X + Math.cos(a) * Rr, Z + Math.sin(a) * Rr]); }
-      if (!o.railGap || !o.carve || !o.carve.field) { self.realRail(pts, reg, h, 16); return; }
-      var run = [], flush = function () { if (run.length > 1) self.realRail(run, reg, h, 16); run = []; };   // 河道、池塘通過的地方護欄斷開（水面本身不能走進去）
-      pts.forEach(function (p) { if (o.carve.field(p[0], p[1]).e < 0.4) flush(); else run.push(p); }); flush(); });
     // 樹與花叢要等建築、橋都建好（才知道哪裡要避開）
     this.railJobs.unshift(function () {
       var kinds = o.kinds || ["zelkova"], nT = o.trees || 6, placed = 0, a0 = r() * 6.283;
@@ -743,12 +736,6 @@
     (o.trees || []).forEach(function (t, k) { self.realTree({ x: t.x, y: h, z: t.z, kind: t.kind, seed: 100 + k * 17 }); if (t.kind === "cherry") self.realUnderstory(t.x, h, t.z, 300 + k); });
     // 寫實草葉：集中在步道、廣場、花台與樹的周圍（離路越遠越稀）
     this.railJobs.push(function () { self.realBlades(X, Z, o.r - 1, h, function (x, z) { var dz = Math.max(0, z - Z), dp = Math.hypot(x - X, dz > 0 ? z - Z : 0); var d1 = Math.hypot(x - X, z - Z) - PR, d2 = (z < z0 && z > z1) ? Math.abs(x - X) - AW : 1e9, d = Math.min(Math.max(0, d1), Math.max(0, d2)); (o.trees || []).forEach(function (t) { d = Math.min(d, Math.max(0, Math.hypot(x - t.x, z - t.z) - 2)); }); return Math.exp(-d / 7); }); });
-    // 島緣鏤空大理石護欄（每 16 公尺一座水晶燈）
-    var reg = o.reg, Rr = o.r + 0.1;
-    this.railJobs.unshift(function () {
-      var n = Math.round(Math.PI * 2 * Rr / 2), pts = []; for (var k = 0; k <= n; k++) { var a = k / n * Math.PI * 2; pts.push([X + Math.cos(a) * Rr, Z + Math.sin(a) * Rr]); }
-      self.realRail(pts, reg, h, 16);
-    });
   };
 
   /** 弧形大階梯（貝茲曲線）：真人尺寸的台階（每階約 28 公分）、每階前緣金線、兩側鏤空護欄；物理是沿曲線的平滑坡道（可以走上走下）。

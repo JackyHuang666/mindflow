@@ -120,3 +120,4 @@
 1. 修改 → `git push` 到 `main`（GitHub Pages 自動上線）。
 2. 需要玩家強制更新時：`python3 tools/stamp-version.py`（同時改 `index.html` 的 `app-version` 與 `version.json`），另外 commit「更新版本號」。
 3. 被引用的 JS／CSS 以 `?v=N` 控制快取，改檔時同步加號。
+- **3D 學院柵欄規則（2026-12-25）**：水晶柵欄只放在橋、階梯與殿堂平台；浮島邊緣不放。島緣由物理控制：`Physics.openEdges()` 把可走範圍延伸到離島緣 0.8 公尺，`overEdge()` 擋住會掉到下方的一步。

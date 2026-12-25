@@ -132,7 +132,7 @@
       var lf = c.island({ x: -35.5, z: -26, r: 11.5, h: 3.2, pave: 6.5, depth: 18, seed: 13, rail: !REAL, grass: !REAL, noTop: !!PCGV, rimGap: PCGV ? [166 * PI / 180, 318 * PI / 180] : null, paveMat: REAL ? c.realPaveMat(6.5 * S) : undefined,
         falls: PCGV ? [{ a: PI * 0.5, w: 2.45, len: 5.2, vert: true, real: true, land: -1.2 - 0.09 }]   // 新土地：只留南緣接智慧村的瀑布（其他島緣瀑布變成陸地內側）
           : [{ a: PI, w: 4, len: 24 }, { a: PI * 0.75, w: 3, len: 20 }, { a: PI * 1.3, w: 3.5, len: 22 }, { a: PI * 0.5, w: 2.6, len: 5.2, vert: true, real: true, land: -1.2 - 0.09 }, { a: PI * 1.5, w: 4, len: 26 }] });
-      c.bridge({ pts: [[-16, -24, 2.4], [-20.6, -24.6, 2.8], [-25.6, -25, 3.2]], w: 3.6, lampEvery: 5, real: REAL });
+      c.bridge({ pts: [[-16, -24, 2.4], [-19.5, -24.45, 2.85], [-22.2, -24.75, 3.2], [-25.6, -25, 3.2]], w: 3.6, lampEvery: 5, real: REAL });
       var VWp = [[-96, -150], [-97, -132], [-101, -116], [-106, -101]], VEp = [[86, -189.5], [92, -181], [96.5, -168], [99, -153], [100, -139], [101, -122], [101, -92], [103, -55], [99, -20], [84, 15], [71, 45], [61, 70]], VWl = PCGV && c.splineLine(VWp, 2), VEl = PCGV && c.splineLine(VEp, 2);   // 東、西河谷的中心線（上游的河、分流的支流都接在這條線上）
       var LFW = [-279, -185];   // 新土地西緣：通往後山梯田藥圃的橋頭（公尺）
       if (PCGV) {

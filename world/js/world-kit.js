@@ -100,10 +100,21 @@
   Physics.prototype.walkable = function (x, z, y, r) {
     var m = r * 0.85;
     if (this.grids && this.gridHit(x, z, y, m)) return false;
+    if (this.edges && this.overEdge(x, z, y)) return false;
     if (this.groundAt(x, z, y, m) != null) return true;
     // 兩塊相鄰的區域（例如聖殿平台和兩側中段平台）接縫處：腳底四周都有地面就能走（原本只看單一區域，接縫會變成看不見的牆）
     if (this.groundAt(x, z, y) == null) return false;
     return this.groundAt(x + m, z, y) != null && this.groundAt(x - m, z, y) != null && this.groundAt(x, z + m, y) != null && this.groundAt(x, z - m, y) != null;
+  };
+  /** 島緣沒有柵欄：可走範圍延伸到島緣；浮島的岩體擋住從下方村莊走進來的人。要等地圖全部蓋好才做（河谷高度、植栽位置都是用原本的範圍算的） */
+  Physics.prototype.openEdges = function () {
+    var self = this; this.edges = this.regions.filter(function (g) { return g.edgeR; });
+    this.edges.forEach(function (g) { g.r = Math.max(g.r, g.edgeR); self.addCircleObstacle(g.x, g.z, g.rockR, g.h - 150, g.h - 2.5); });
+  };
+  /** 站在島緣、往外一步會掉到 2 公尺以下：不能走（不會從島緣掉到下方的村莊或池塘裡） */
+  Physics.prototype.overEdge = function (x, z, y) {
+    for (var i = 0; i < this.edges.length; i++) { var g = this.edges[i], d; if (y < g.h - 0.6 || y > g.h + 5) continue; d = Math.hypot(x - g.x, z - g.z); if (d < g.r - 1 || d > g.r + 2.5) continue; var gy = this.groundAt(x, z, y); if (gy == null || gy < g.h - 2) return true; }
+    return false;
   };
   /** 格狀障礙（外部模型用，例如世界樹的岩石與樹根）：g = { x, z, rot, n, cell, half, bits(Uint8Array), base, top } */
   Physics.prototype.addGridObstacle = function (g) {
@@ -763,6 +774,7 @@
       falls: (o.falls || []).map(function (f) { return { a: f.a, w: (f.w || 3) * S, len: f.len ? f.len * S : 0, vert: !!f.vert, real: !!f.real, land: f.land != null ? f.land * S : null }; }) });
     var THREE = this.THREE, r = o.r, h = o.h, R = r + o.rim, sx = o.sx || 1, sz = o.sz || 1, self = this;
     var reg = o.walk === false ? null : this.phys.addCircle(o.x, o.z, r, h, o.tag);
+    if (reg && this.realMode && S > 1) { reg.edgeR = R - 0.8; reg.rockR = R * 0.97; }   // 島緣沒有柵欄：地圖蓋好後可走範圍延伸到離島緣 0.8 公尺（openEdges）
     if (o.grass === true || (o.walk !== false && o.grass !== false)) (this.grassAreas || (this.grassAreas = [])).push({ x: o.x, z: o.z, R: R - 0.25, sx: o.sx, sz: o.sz, h: h - (o.grassDrop || 0.04), top: h, pave: o.pave || 0 });
     // 草地頂面
     var top = this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; });
@@ -1006,7 +1018,7 @@
           var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.sqrt(dx * dx + dz * dz) || 1;
           return [p[0] - dz / l * (wd / 2 + 0.05) * sd, p[1] + dx / l * (wd / 2 + 0.05) * sd, p[2]];
         });
-        var keepRail = function (x, z, y) { var R2 = self.phys.regions; for (var q = 0; q < R2.length; q++) { var g = R2[q]; if (g === reg) continue; var hh = self.phys.heightIn(g, x, z, 0); if (hh != null && Math.abs(hh - y) < 0.8) return false; } return true; };   // 橋面高過底下的地面（跨過島緣、河道）時護欄照樣接上
+        var keepRail = function (x, z, y) { var R2 = self.phys.regions; for (var q = 0; q < R2.length; q++) { var g = R2[q]; if (g === reg) continue; var hh = g.edgeR ? (Math.hypot(x - g.x, z - g.z) < g.edgeR ? g.h : null) : self.phys.heightIn(g, x, z, 0); if (hh != null && Math.abs(hh - y) < 0.8) return false; } return true; };   // 橋面高過底下的地面（跨過島緣、河道）時護欄照樣接上
         if (o.real && self.realRail) self.realRail(side, reg, side[0][2], 16, keepRail);   /* 每個點帶自己的高度：護欄順著拱橋起伏（原本整條用橋頭高度，拱橋時護欄懸空） */ else self.railLine(side, reg, false, o.lampEvery || 7);
       });
     });
@@ -1844,7 +1856,7 @@
   };
   /** 地圖建完後呼叫：產生欄杆、合併靜態網格 */
   P.finish = function () {
-    this.railJobs.forEach(function (f) { f(); }); this.railJobs = [];
+    this.railJobs.forEach(function (f) { f(); }); this.railJobs = []; this.phys.openEdges();
     (this.lateJobs || []).forEach(function (f) { f(); }); this.lateJobs = [];   // 最後才跑（例如把散布的寫實樹葉、灌木合成一個 InstancedMesh）
     this._lampGlows();
     this.grassField();

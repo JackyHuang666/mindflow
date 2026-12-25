@@ -238,18 +238,6 @@
     var sk = new THREE.BufferGeometry(); sk.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)); sk.setAttribute("color", new THREE.Float32BufferAttribute(sc, 3)); sk.setIndex(si); sk.computeVertexNormals();
     var skm = new THREE.Mesh(sk, rockM); skm.castShadow = false; skm.receiveShadow = true; this.live.add(skm);
     this.phys.solids.push({ x: (minx + maxx) / 2, z: (minz + maxz) / 2, rx: (maxx - minx) / 2, rz: (maxz - minz) / 2, top: h0 - 1, bottom: h0 - 60 });   // 鏡頭碰撞：只到中層地面下方
-    // ── 護欄：沿外框內縮 1 公尺；和村莊重疊處、橋頭留缺口 ──
-    this.railJobs.push(function () {
-      var run = [], flush = function () { if (run.length > 1) self.realRail(run, null, h0, 14, function () { return true; }); run = []; };
-      for (var k3 = 0; k3 <= ring.length; k3++) {
-        var p3 = ring[k3 % ring.length], pa3 = ring[(k3 + ring.length - 1) % ring.length], pb3 = ring[(k3 + 1) % ring.length], tx3 = pb3[0] - pa3[0], tz3 = pb3[1] - pa3[1], tl3 = Math.hypot(tx3, tz3) || 1, nx3 = tz3 / tl3, nz3 = -tx3 / tl3;
-        if (!inPoly(O, p3[0] + nx3 * 2, p3[1] + nz3 * 2)) { nx3 = -nx3; nz3 = -nz3; }   // 往內
-        var rx = p3[0] + nx3 * 1.0, rz = p3[1] + nz3 * 1.0;
-        if (Math.hypot(rx - CX, rz - CZ) < CR + 1.5 || gapD(rx, rz) < 0) { flush(); continue; }
-        run.push([rx, rz, landY(rx, rz)]);
-      }
-      flush();
-    });
     // ── 高台邊緣的瀑布（落進下方池塘） ──
     (o.falls || []).forEach(function (f) {   // 岩壁形狀（給水流留間隙）：fall 點往後 100 公尺當圓心，岩面距離＝100＋往外的偏移
       var cx = f.x - Math.cos(f.a) * 100, cz = f.z - Math.sin(f.a) * 100;
@@ -473,13 +461,8 @@
     });
     var cl = S[NS], ang = Math.atan2(cl.tz, cl.tx), wyE = lv[lv.length - 1][1] - 0.45, cxh = cl.x - Math.cos(ang) * 100, czh = cl.z - Math.sin(ang) * 100;
     self.waterfall(cl.x, wyE, cl.z, ang, WW + 1.1, o.end && o.end.land != null ? 10 : 34, { real: true, vert: true, land: o.end && o.end.land != null ? o.end.land : null, hug: { cx: cxh, cz: czh, f: function (yy) { return yy < wyE - 12 ? null : 100 - 0.5; } } });
-    // ── 護欄（兩側，遇到層高變化就斷開）＋河岸灌木與幾棵樹 ──
+    // ── 河岸灌木與幾棵樹 ──
     this.railJobs.push(function () {
-      [-1, 1].forEach(function (sd) { var run = [], hNow = null, flush = function () { if (run.length > 1) self.realRail(run, null, run[0][2], 12, function () { return true; }); run = []; };
-        for (var kk = 1; kk <= NS; kk++) { var c = S[kk]; if (hNow != null && c.h !== hNow) flush(); hNow = c.h; var u = (c.hw - 0.9) * sd, x = c.x + c.nx * u, z = c.z + c.nz * u; if (kk < 4) continue; if (cutF && o.cut(x, z).e < 0.6) { flush(); continue; }
-          if (o.auto && ph.groundAt(c.x + c.nx * (c.hw + 3) * sd, c.z + c.nz * (c.hw + 3) * sd, 400) != null) { flush(); continue; }   // 旁邊是別的島（岩壁比河谷高）：不用護欄
-          run.push([x, z, prof(c, u)]); }
-        flush(); });
       var clumps = [], Q = self.realQ();
       for (var kk3 = 3; kk3 < NS - 2; kk3 += 2) [-1, 1].forEach(function (sd) { var c = S[kk3], u = (WW / 2 + 3 + r() * Math.max(0.5, c.hw - WW / 2 - 6)) * sd, x = c.x + c.nx * u, z = c.z + c.nz * u; if (r() < 0.35) return;
         if (cutF && o.cut(x, z).e < 2.5) return;
