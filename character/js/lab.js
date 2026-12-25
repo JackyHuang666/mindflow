@@ -409,10 +409,10 @@
   // 技能施放手感（點一下／拖曳瞄準／輸入緩衝／冷卻／名稱提示）：共用 SkillCaster
   var caster = NS.SkillCaster({ input: input, player: player, n: SS.N, camYaw: function () { return cam.yaw; }, entry: SS.entry, enabled: canSlots, keyIndex: SS.keyIndex,
     play: function (e) { if (e.act === "fishing") return fishing ? fishing.use() : Promise.reject(new Error("釣魚未載入")); skillPlaying["mx_" + e.id] = 1; return preview(e, true); } });
-  // 生活技能「釣魚」：有水的場景釣真的水面，沒有水就在前方出現練習用小水池
+  // 生活技能「釣魚」：只有池塘和河流能釣（原練習場的釣魚池、竹林溪澗的溪水）
   var fishing = NS.Fishing ? new NS.Fishing({ THREE: THREE, scene: scene, player: player, base: "", toast: function (t) { toast(t); },
     loadClip: function (id) { var e = LIB.list.filter(function (x) { return x.id === id; })[0]; return srcOf(e).then(function (s) { return baked(e, s).clip; }); },
-    waterAt: function (x, z) { if (inField()) return POND.at(x, z); var h = SCN.h; return h && h.waterAt ? h.waterAt(x, z) : null; }, groundAt: function (x, z) { return player.controller.groundAt ? player.controller.groundAt(x, z) : 0; }, practice: function () { return true; }, cam: function () { return cam; },
+    waterAt: function (x, z) { if (inField()) return POND.at(x, z); var h = SCN.h; return h && h.waterAt ? h.waterAt(x, z) : null; }, cam: function () { return cam; },
     keyText: function () { return input.touchUI ? "釣魚鈕" : "Q"; } }) : null;
   w.__fish = fishing;                                        // 除錯用
   function castSkill(i) { caster.request(i, null); }

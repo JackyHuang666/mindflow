@@ -123,6 +123,7 @@
       var ca = Math.cos(SRC.ang), sa = Math.sin(SRC.ang), lipX = RV[RV.length - 1][0], lipZ = RV[RV.length - 1][1], hug = function (x, z, f) { return { cx: x - ca * 100, cz: z - sa * 100, f: f }; };
       var sf = this.carveField([{ poly: lake, d: 1.8 }, { pts: this.splineLine(RV, 2.5), w0: SRC.w, w1: SRC.w, d: 1, lip: true }], [[150, -332]]);   // 池塘＋溪流＝一整片水面，順著溪溝往下斜
       this.realSheet(sf, function (x, z) { return srcE(x, z).y; }, function (x, z) { var e = sf(x, z).e; return e > 1.3 ? -0.1 : Math.min(1.9, (1.3 - e) * 0.32); });
+      (this.waters = this.waters || []).push(function (x, z) { return sf(x, z).e < -0.3 ? srcE(x, z).y : null; });   // 釣魚用：世界樹旁的池塘與溪流
       this.waterSound({ seg: RV.map(function (q, i) { return [q[0], SRC.ry[i], q[1]]; }), r: 30, vol: 0.3 });
       this.waterfall(lipX, SRC.ry[RV.length - 1], lipZ, SRC.ang, SRC.w + 1.2, 10, { real: true, vert: true, land: oy - 31.9, hug: hug(lipX, lipZ, function (yy) { return 100 + Math.max(0, Math.min(1, (oy - 15 - yy) / 17)) * 3.4; }) });
       var l1 = [lipX + ca * 3.2, lipZ + sa * 3.2], l2 = [lipX + ca * 9.2, lipZ + sa * 9.2];   // 島緣下方的岩台（高約 27～28 公尺）
