@@ -70,7 +70,7 @@
     var washT = K.gradTex(THREE, "vert", [[0, "rgba(255,255,255,1)"], [0.3, "rgba(255,255,255,.4)"], [1, "rgba(255,255,255,0)"]]);
     [[96.6, 214], [314, 392], [62, 83.4]].forEach(function (q) { arc(W - 0.07, q[0], q[1], 4.7, 2.1, glow(washT, 0xffc070, 0.3, THREE.BackSide)); });
 
-    var lw = add(new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.66, L.h, 20, 1, true, -5 * D, 190 * D), rep(std({ map: slT, roughness: 0.55, side: THREE.BackSide, emissiveMap: slT, emissive: 0xffffff, emissiveIntensity: 0.12 }), 3, 2))); lw.position.set(L.lift.r, L.h / 2, 0);   // 光梯井背後的木格柵（遮住樹殼）
+    var lw = add(new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.66, L.h, 20, 1, true, -5 * D, 190 * D), rep(std({ map: slT, roughness: 0.55, side: THREE.BackSide, emissiveMap: slT, emissive: 0xffffff, emissiveIntensity: 0.12 }), 3, 2))); lw.position.set(L.lift.r, L.h / 2, 0); var ljM = rep(std({ map: slT, roughness: 0.55, side: THREE.DoubleSide, emissiveMap: slT, emissive: 0xffffff, emissiveIntensity: 0.12 }), 1, 2); [-1, 1].forEach(function (z) { var m = add(new THREE.Mesh(new THREE.PlaneGeometry(1.6, L.h), ljM)); m.position.set(13.85, L.h / 2, z * 1.67); });   // 光梯井背後的木格柵（遮住樹殼）
 
     // ── 3. 落地景觀窗（鏤空，直接看到戶外的 3D 學院；擋住視線的樹幹由 world-tree-isle.js 的 VIEW 處理；細金屬框、上下木作） ──
     var mull = [], glassM = bas({ color: 0xcfe8ff, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.BackSide });   // 淡淡的玻璃
