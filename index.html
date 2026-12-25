@@ -1400,7 +1400,7 @@
 <script src="character/fishes.js?v=3"></script>
 <script src="character/fishes-special.js?v=1"></script>
 <script src="character/fishing-gear.js?v=4"></script>
-<script src="bag/bag.js?v=11"></script>
+<script src="bag/bag.js?v=12"></script>
 <link rel="stylesheet" href="chat/msgDock.css?v=6">
 <script src="chat/academyChat.js?v=4"></script>
 <script src="chat/msgDock.js?v=5"></script>
@@ -4231,6 +4231,7 @@
       pickup: function (src) { var id = MFBag.drop(curP(), 1, src || "在 3D 學院撿到", "world"); return id ? { id: id, label: MFBag.label(id), item: MFBag.ITEMS[id] } : null; },
       fish: function (id, cm) { return MFBag.catchFish(curP(), id, cm); },   // 釣魚
       find: function (key) { return MFBag.catchFind(curP(), key); }, findLeft: function (key) { return MFBag.findLeft(curP(), key); },   // 漂流瓶、星光碎片
+      daily: function (key, id, src) { return MFBag.daily(curP(), key, id, src); },                          // 每天限領一次的寶物（解謎機關）
       chair: function () { return gearCur(curP(), "chair"); },                                               // 釣魚坐的椅子
       gear: function () { var p = curP(), b = MFBag.bait(p); return { rod: gearCur(p, "rod"), bait: b, left: b ? MFBag.count(p, b) : 0 }; }, eatBait: function (id) { return MFBag.eatBait(curP(), id); }, useRod: function () { return useRod(curP()); }   // 釣竿、魚餌
     };

@@ -663,7 +663,8 @@
     HIDDEN.push({ id: "weak1", kind: "weak", name: "機關弱點", x: 9.2, z: -7.2, y: 1.1, obj: weak, pillar: pillar, pillarOb: pillarOb, touchR: 1.2 });
   })();
   /* 解除隱藏後的效果：水元素導師碰到顯形中的物件 */
-  var LOOT = {}, tweens = [], portal = null, portalSaid = false;
+  function gem(key, src) { return NS.dailyLoot ? NS.dailyLoot(key, "g_water", "水之結晶", src) : { ok: false, msg: "" }; }      // 水之結晶放進背包，每個來源每天一次
+  var tweens = [], portal = null, portalSaid = false;
   function tween(dur, fn) { tweens.push({ t: 0, dur: dur, fn: fn }); if (tweens.length === 1) w.requestAnimationFrame(tweenTick); }
   var tLast = 0;
   function tweenTick(now) {
@@ -691,10 +692,10 @@
     else if (h.kind === "trap") { tween(0.5, function (k) { h.spikes.position.y = -0.24 * k; }); toast("💧 水流封住尖刺：陷阱已解除"); }
     else if (h.kind === "chest") {
       tween(0.7, function (k) { h.hinge.rotation.x = -1.9 * (1 - Math.pow(1 - k, 3)); });
-      LOOT[h.loot] = (LOOT[h.loot] || 0) + 1;
+      var r = gem("chest", "打開隱藏寶箱");
       if (vfx) vfx.burst({ pos: new THREE.Vector3(h.x, 0.6, h.z), count: 18, speed: [0.5, 1.6], life: [0.5, 1], size: [0.1, 0.02], color: [0xfff1b0, 0x3fe0ff], up: 1.8, drag: 1.5 });
-      popNum(new THREE.Vector3(h.x, 1.2, h.z), "+1 " + h.loot, false, "heal");
-      toast("🎁 打開隱藏寶箱：獲得「" + h.loot + "」×1（共 " + LOOT[h.loot] + "）");
+      if (r.ok) popNum(new THREE.Vector3(h.x, 1.2, h.z), "+1 " + h.loot, false, "heal");
+      toast("🎁 打開隱藏寶箱！" + r.msg);
     } else if (h.kind === "weak") {
       toast("⚙️ 機關解鎖：石柱沉入地面，隱藏關卡入口出現");
       var ob = h.pillarOb, P0 = h.pillar.position.y, W0 = h.obj.position.y;
@@ -755,7 +756,7 @@
   // 解謎練習區（水元素特殊技能 3「水鏡回溯」）：左前方的水紋密碼陣
   var PUZZLE = NS.RunePuzzle && NS.MechLog ? new NS.RunePuzzle({ THREE: THREE, parent: field, x: -11, z: -5.2, vfx: vfx, toast: function (t) { toast(t); }, obstacles: inter.obstacles,
     onSolved: function (z) {
-      LOOT["水之結晶"] = (LOOT["水之結晶"] || 0) + 1; popNum(new THREE.Vector3(z.o.x, 1.4, z.o.z), "+1 水之結晶", false, "heal");
+      var r = gem("rune", "解開水紋密碼陣"); if (r.ok) popNum(new THREE.Vector3(z.o.x, 1.4, z.o.z), "+1 水之結晶", false, "heal"); toast("🌊 密碼解開了！" + r.msg);
       if (vfx) vfx.burst({ pos: new THREE.Vector3(z.o.x, 0.5, z.o.z), count: 26, speed: [0.8, 2.2], life: [0.6, 1.2], size: [0.12, 0.02], color: [0xffffff, 0x3fc8ff], up: 2.4, drag: 1.4 });
     } }) : null;
   function mech(name, glyph, obj, h) { if (NS.MechLog) NS.MechLog.rec({ name: name, glyph: glyph, obj: obj, h: h }); }      // 機關變化記一筆，水鏡回溯可以重看

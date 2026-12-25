@@ -33,7 +33,7 @@
     var r = this.runes[i], self = this; if (r.ok) return;
     if (this.code[this.got] === i) {
       r.ok = true; this.got++;
-      if (this.got === 5) { this.state = "solved"; this.t = 0; this.say("🌊 密碼解開了！"); if (this.o.vfx) this.o.vfx.shockwave({ pos: new this.o.THREE.Vector3(this.o.x, 0.15, this.o.z), color: 0x5fe0ff, r0: 0.4, r1: 4, dur: 0.9, opacity: 0.9 }); if (this.o.onSolved) this.o.onSolved(this); }
+      if (this.got === 5) { this.state = "solved"; this.t = 0; if (!this.o.onSolved) this.say("🌊 密碼解開了！"); if (this.o.vfx) this.o.vfx.shockwave({ pos: new this.o.THREE.Vector3(this.o.x, 0.15, this.o.z), color: 0x5fe0ff, r0: 0.4, r1: 4, dur: 0.9, opacity: 0.9 }); if (this.o.onSolved) this.o.onSolved(this); }
     } else { this.got = 0; this.err = 0.7; this.runes.forEach(function (q) { q.ok = false; }); this.say("順序不對，從第一個重新開始"); }
   };
   P.update = function (dt, pos) {

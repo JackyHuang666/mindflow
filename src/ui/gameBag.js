@@ -29,6 +29,13 @@
     return (r.first ? "✨ 新發現！" : r.record ? "🏆 刷新最大紀錄！" : "") + (r.freed ? "牠是保育類，已經放回水裡，記進圖鑑了" : r.kept ? "已放進背包（今天 " + r.n + "／" + r.max + "）" : "今天的魚簍滿了，放回水裡") + (r.xp ? "・經驗值 +" + r.xp : "");
   };
 
+  /** 解謎機關的寶物，每天每個來源限領一次；回傳提示文字（id、名稱見 bag/bag.js） */
+  w.MFChar.dailyLoot = function (key, id, name, src) {
+    var b = B(); if (!b || !b.daily) return { ok: false, msg: "從主畫面進入，才能把「" + name + "」放進背包" };
+    var r = b.daily(key, id, src); if (r && !pan.hidden) render();
+    return r ? { ok: true, msg: "獲得「" + name + "」×1，已放進背包（共 " + r.n + "）" + (r.first ? "・✨ 新發現！" : "") } : { ok: false, msg: "今天已經領過「" + name + "」了，明天再來" };
+  };
+
   // 釣魚坐的椅子：玩家在商店「釣魚」換上的那張（id 對應 character/chairs.js）；單獨開啟時用 ?chair= 測試
   w.MFChar.chairOf = function () { var b = B(), m = /[?&]chair=(\w+)/.exec(location.search); return b && b.chair ? b.chair() : m ? m[1] : ""; };
 
