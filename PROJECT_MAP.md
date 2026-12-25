@@ -50,7 +50,7 @@
 | `memory/` | **記憶星球**（養生村第 2 款，9 星球 × 5 關，單檔） | `memory/index.html` |
 | `weather/` | **情緒氣象站**（養生村第 3 款，2.5D，27 關、3 座空中島） | `weather/index.html` → `weather/play.html` |
 | `q11/` | 學習地圖 11Q 雷達圖與計分引擎（`node q11/test.js` 自動測試） | 由 `index.html` 載入 |
-| `wardrobe/` | 我的穿搭（360° 試衣間、調色盤）；`img/` 時裝四視圖 | 由 `index.html` 載入 |
+| `wardrobe/` | 我的穿搭（360° 試衣間、六個欄位）；`img/` 時裝四視圖，`img/r/` 3D 角色拍的 12 角度圖（角色、髮型、道具改了要重拍） | 由 `index.html` 載入 |
 | `bag/` | 背包 `bag.js/.css`（`window.MFBag`）：道具目錄、存檔 `p.bag`、主畫面背包面板、掉落 | 由 `index.html` 載入；遊戲頁用 `window.parent.__mfBag` |
 | `chat/` | 主畫面左下角訊息列 `msgDock.js/.css`（`window.MFDock`）：增益小圖示＋系統消息（聊天第 1 步，不連雲端） | 由 `index.html` 載入 |
 | `chat/academyChat.js` | 學院頻道（`window.MFAcad`）：40 句快捷語、雲端讀取與發言；真實夥伴、夥伴頻道、名字確認；雲端設定備份 `chat/academy_chat.sql`、`chat/friends.sql`、`chat/typing.sql`（都已套用，不要重跑） | 在 `msgDock.js` 之前載入 |

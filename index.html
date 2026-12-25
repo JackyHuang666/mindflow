@@ -1445,8 +1445,8 @@
 <script src="q11/q11-data.js?v=1"></script>
 <script src="q11/q11.js?v=3"></script>
 <script src="character/monsters/monsters.js?v=18"></script>
-<link rel="stylesheet" href="wardrobe/wardrobe.css?v=16">
-<script src="wardrobe/wardrobe.js?v=22"></script>
+<link rel="stylesheet" href="wardrobe/wardrobe.css?v=17">
+<script src="wardrobe/wardrobe.js?v=23"></script>
 <link rel="stylesheet" href="bag/bag.css?v=3">
 <script src="bag/bag.js?v=5"></script>
 <link rel="stylesheet" href="chat/msgDock.css?v=5">
@@ -4334,6 +4334,7 @@
       (window.parent === window ? '<button class="pd-btn" data-pa="devpreview">📱 裝置預覽（手機／平板／電腦）</button>' : '') +
       '</div><p class="pd-muted">測試模式下：所有已有遊戲網址的關卡都能進入、迷霧全開，商店公仔免費領取，寵物食物免費，餵食不限次數，導師級升級不需認證。可在遊戲授權中心取消勾選「測試模式」。</p></div>';
     h += '<p class="pd-muted">第一階段：角色資料存在這台裝置與瀏覽器；接上雲端後會跨裝置同步。</p>';
+    pdEl.classList.toggle("pd-wd", pdTab === "me" && pdSub === "wd");   // 我的穿搭：整頁剛好一個畫面高
     pdEl.classList.toggle("pd-book", pdTab === "skill" && renderSkillTree.book === 2);
     pdBody.innerHTML = h;
     if (window.MFWardrobe) MFWardrobe.mount(pdBody);
@@ -4453,7 +4454,7 @@
       ["ttl", "🏅", "等級與稱謂", titleOf(p.level)], ["growth", "📈", "成長紀錄", msNew(p) ? msNew(p) + " 項新達成" : "", msNew(p) > 0], ["rule", "📜", "獎勵規則"], ["edit", "✎", "編輯資料"]];   // 成長紀錄：2026-12-25 從主畫面操作列移到這裡
     if (pdSub && (S[pdSub] || pdSub === "edit")) {
       var nm = TILES.filter(function (x) { return x[0] === pdSub; })[0];
-      return '<button class="pd-back" data-psub="">← 返回角色　<small>' + (nm ? nm[2] : "") + "</small></button>" + S[pdSub];
+      return (pdSub === "wd" ? "" : '<button class="pd-back" data-psub="">← 返回角色　<small>' + (nm ? nm[2] : "") + "</small></button>") + S[pdSub];   // 我的穿搭自己有返回鈕
     }
     return h + hero + '<div class="pd-tiles">' + TILES.filter(function (x) { return x[0] === "edit" || x[0] === "growth" || S[x[0]]; }).map(function (x) {
       return '<button type="button" ' + (x[0] === "edit" ? 'data-pa="edit"' : x[0] === "growth" ? 'data-pa="growth"' : 'data-psub="' + x[0] + '"') + '><i aria-hidden="true">' + x[1] + "</i><b>" + x[2] + "</b>" + (x[3] ? "<small>" + esc(x[3]) + "</small>" : "") + (x[4] ? '<em class="pd-dot" aria-label="待處理"></em>' : "") + "</button>"; }).join("") + "</div>";

@@ -12,6 +12,8 @@
  * 髮型（只有元素導師的 3D 角色能換）：p.wd.hs = { m: 款式, f: 款式, own: { 款式: 1 } }，空＝原本髮型；買一次，同性別的五套導師共用。
  * 兌換：用智慧星星 p.stars（測試模式免費）。兌換一次，男生版與女生版都會收進衣櫥。
  *
+ * 版面（2026-12-25）：人物固定在上方，左右六個欄位（頭飾、眼飾、髮型、主武器、副武器、套裝）；點欄位，下方橫排換成該類選項，最下面是操作按鈕。
+ *
  * 用法（index.html）：
  *   MFWardrobe.init({ getP, save, testMode, toast, log, onChange });
  *   renderMe 裡放 MFWardrobe.html()，pdBody.innerHTML 之後呼叫 MFWardrobe.mount(pdBody)。
@@ -72,7 +74,7 @@
   var ANG = [["正面", 0], ["右前方", 60], ["右側", 120], ["背面", 180], ["左側", 240], ["左前方", 300]];
 
   var H = { openShop: null, getP: null, save: function () {}, testMode: function () { return false; }, toast: function (m) { try { alert(m); } catch (e) {} }, log: function () {}, onChange: function () {} };
-  var S = { open: (function () { try { return localStorage.getItem("swt-wd-open") === "1"; } catch (e) { return false; } })(), frame: 0, auto: true, tab: "set", sub: 0, cat: "全部", try: null, msg: "", timer: 0, last: 0, root: null };
+  var S = { slot: "set", hp: null, frame: 0, auto: true, try: null, msg: "", timer: 0, last: 0, root: null };
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function outOf(id) { for (var i = 0; i < OUT.length; i++) if (OUT[i].id === id) return OUT[i]; return OUT[0]; }
@@ -103,7 +105,6 @@
   function progress(p, id, g) { var gs = needG(id, g); return [gs.filter(function (G) { return hasPart(p, id, G.id); }).length, gs.length]; }
   function src(id, g) { return BASE + "img/" + id + "_" + g + ".webp?v=" + VER; }
   function fits(pg, g) { return pg === "U" || (pg === "M" && g === "m") || (pg === "F" && g === "f"); }
-  function badge(pg) { return pg === "U" ? ["男女共用", "u"] : pg === "M" ? ["男生", "m"] : ["女生", "f"]; }
   // 縮圖：預先裁好的縮圖集 img/thumbs_<m|f>.webp（每格 152×152、每列 10 格），順序＝每套［全身、臉、該性別可穿的配件…］
   //   只載入一張小圖，不必為了縮圖把 11 張四視角大圖都解碼（手機記憶體不足會造成網頁閃退）
   var TS = 152, TCOLS = 10, ATL = { m: {}, f: {} }, AROWS = { m: 0, f: 0 };
@@ -128,6 +129,48 @@
     return [[0, 0], [1, d[0] !== 1], [3, d[1] !== 1], [2, 0], [3, d[1] !== -1], [1, d[0] !== -1]];
   }
 
+  // ---- 預先拍好的 3D 角色圖（img/r/<套裝>_<m|f>_<base|髮型>.webp，6×2 格＝12 個角度，每格 300×544）：試衣間看到的就是遊戲裡的樣子
+  //   有拍的才列在 SHOT；沒列到的套裝照舊用四視角設定圖。重拍：角色、髮型、道具有改時要一起重做
+  var SHOT = { light_m: 1 }, SVER = "1";
+  var ANG12 = ["正面", "右前方", "右前方", "右側", "右後方", "右後方", "背面", "左後方", "左後方", "左側", "左前方", "左前方"].map(function (n, i) { return [n, i * 30]; });
+  function isShot(id, g) { return !!SHOT[id + "_" + g]; }
+  function shotSrc(id, g, hair) { return BASE + "img/r/" + id + "_" + g + "_" + (hair || "base") + ".webp?v=" + SVER; }
+  /** 小圖：有拍 3D 圖的套裝用 img/r/…_thumb.webp（三格：全身、主武器、副武器），其他用縮圖集 */
+  function pic(id, g, key, size, slotId) {
+    var k = { set: 0, main: 1, side: 2 }[slotId];
+    if (k == null || !isShot(id, g)) return thumb(id, g, key, size, "");
+    return '<i class="wd-th" aria-hidden="true" style="width:' + size + "px;height:" + size + "px;background:url('" + BASE + "img/r/" + id + "_" + g + "_thumb.webp?v=" + SVER + "') " + k * 50 + '% 0/300% 100%"></i>';
+  }
+  function angs(id, g) { return isShot(id, g) ? ANG12 : ANG; }
+  /** 舞台上要顯示的圖與格子 */
+  function view(p) {
+    var g = wd(p).g, id = shown(p), A = angs(id, g), n = A.length, f = (S.frame % n + n) % n;
+    if (isShot(id, g)) return { src: shotSrc(id, g, S.hp != null && canHair(p) ? S.hp : hairCur(p, g)), n: n, a: A[f], size: "600% 200%", pos: (f % 6) * 20 + "% " + (f / 6 | 0) * 100 + "%", flip: false, shot: true };
+    var q = seq(outOf(id), g)[f]; return { src: src(id, g), n: n, a: A[f], size: "400% 100%", pos: bgx(q[0]) + " 0", flip: !!q[1], shot: false };
+  }
+  var IMG = {};   // 載好的圖才換上，換髮型時人物不會閃一下消失
+  function need1(u, cb) {
+    var m = IMG[u]; if (m && m.ok) return cb && cb(true);
+    if (!m) { m = IMG[u] = { cb: [], im: new Image() }; m.im.onload = function () { m.ok = true; done(true); }; m.im.onerror = function () { done(false); delete IMG[u]; }; m.im.src = u; }
+    if (cb) m.cb.push(cb);
+    function done(ok) { var c = m.cb; m.cb = []; c.forEach(function (f) { f(ok); }); }
+  }
+  function paint() {
+    var el = S.root && S.root.querySelector("#wd-card .wd-fig"), p = H.getP && H.getP(); if (!el || !p) return;
+    var v = view(p), fr = el.firstChild, sp = fr.firstChild;
+    el.classList.toggle("shot", v.shot); fr.classList.toggle("flip", v.flip);
+    sp.style.backgroundSize = v.size; sp.style.backgroundPosition = v.pos;
+    el.setAttribute("aria-label", figLab(p, v));
+    if (sp.dataset.u === v.src) return;
+    var put = function () { sp.dataset.u = v.src; sp.style.backgroundImage = "url('" + v.src + "')"; el.classList.remove("load"); S.lastSrc = v.src; };
+    if (IMG[v.src] && IMG[v.src].ok) return put();
+    // 同一套換髮型：先留著原本的圖；換成別套：先空著，避免舊圖用錯格子
+    if (S.lastSrc && v.shot && S.lastSrc.replace(/_[^_]*$/, "") === v.src.replace(/_[^_]*$/, "")) sp.style.backgroundImage = "url('" + S.lastSrc + "')"; else sp.style.backgroundImage = "none";
+    el.classList.add("load");
+    need1(v.src, function (ok) { var now = S.root && S.root.querySelector("#wd-card .wd-sp"), q = H.getP(); if (now !== sp || view(q).src !== v.src) return; if (ok) put(); else { el.classList.remove("load"); S.msg = "圖片載入失敗，請檢查網路後再點一次"; var t = S.root.querySelector("#wd-card .wd-tip"); if (t) t.textContent = S.msg; } });
+  }
+  function figLab(p, v) { return outOf(shown(p)).zh + "，" + v.a[0]; }
+
   // ---- 髮型（元素導師的 3D 角色專用，character/js/Hair.js）：擁有任一套該性別的導師就能換；每人免費一款，其他每款 50 智慧星星
   var HPRICE = 50, HAIR = {
     m: [["", "原本髮型"], ["neat", "俐落短髮", 1], ["pomp", "側分油頭"], ["spiky", "尖刺短髮"], ["wavy", "波浪中長髮"]],
@@ -139,136 +182,162 @@
   function ownsHair(p, g, id) { var d = hairDef(g, id); return !!d && (!id || !!d[2] || !!hsOf(p).own[id]); }
   function hairCur(p, g) { var id = hsOf(p)[g] || ""; return id && ownsHair(p, g, id) && hasTutor(p, g) ? id : ""; }
   function hairQS(p) { if (!p) return ""; var m = hairCur(p, "m"), f = hairCur(p, "f"); return m || f ? (m || "0") + "_" + (f || "0") : ""; }
+  /** 目前舞台上的角色能不能換髮型（元素導師，而且玩家擁有任一套導師） */
+  function canHair(p) { return !!outOf(shown(p)).c3d && hasTutor(p, wd(p).g); }
   function wearHair(p, id) {
-    var g = wd(p).g, d = hairDef(g, id); if (!d) return;
-    S.hp = null;
-    if (!ownsHair(p, g, id)) { S.hp = id; S.hmsg = ""; return; }
-    hsOf(p)[g] = id; S.hmsg = "已換上「" + d[1] + "」，進入練習場或 3D 學院就看得到"; H.save(); H.onChange();
+    var g = wd(p).g, d = hairDef(g, id); if (!d || !canHair(p)) return;
+    if (!ownsHair(p, g, id)) { S.hp = id; S.msg = "試戴「" + d[1] + "」中"; return; }
+    S.hp = null; hsOf(p)[g] = id; S.msg = "已換上「" + d[1] + "」"; H.save();
   }
   function buyHair(p) {
     var g = wd(p).g, id = S.hp, d = id && hairDef(g, id); if (!d || ownsHair(p, g, id) || !hasTutor(p, g)) return;
     var cost = H.testMode() ? 0 : HPRICE;
     if (typeof p.stars !== "number") p.stars = 0;
-    if (p.stars < cost) { S.hmsg = "智慧星星不夠：「" + d[1] + "」需要 ⭐ " + cost + "，目前有 ⭐ " + p.stars + "。完成迷宮尋寶、記憶星球的關卡可以獲得星星。"; return; }
+    if (p.stars < cost) { S.msg = "智慧星星不夠：需要 ⭐ " + cost + "，目前有 ⭐ " + p.stars; return; }
     p.stars -= cost; hsOf(p).own[id] = 1;
     try { H.log(p, "購買髮型「" + d[1] + "」" + (cost ? "（⭐ −" + cost + "）" : "（測試模式）")); } catch (e) {}
     H.toast("💇 已購買「" + d[1] + "」"); wearHair(p, id);
   }
-  function hairHtml(p, g) {
-    if (!hasTutor(p, g)) return "";
-    var cur = hairCur(p, g), open = !!S.hair, free = H.testMode(), pk = S.hp && hairDef(g, S.hp);
-    return '<button type="button" class="wd-fold' + (open ? " open" : "") + '" data-wd="hfold" aria-expanded="' + open + '" aria-controls="wd-hair"><b>導師髮型</b><small>' + hairDef(g, cur)[1] + "</small><span>" + (open ? "收起" : "展開") + '<i aria-hidden="true"></i></span></button>' +
-      '<div id="wd-hair"' + (open ? "" : " hidden") + ">" + (!open ? "" :
-        '<div class="wd-grid">' + HAIR[g].map(function (x, i) {
-          var ow = ownsHair(p, g, x[0]), on = cur === x[0], sel = S.hp === x[0] && !ow, t = on ? "使用中" : ow ? (x[2] ? "免費" : "已擁有") : free ? "免費" : "⭐ " + HPRICE;
-          return '<button type="button" class="wd-it wd-hit' + (on ? " on" : "") + (sel ? " pick" : "") + '" data-wd="hair" data-v="' + x[0] + '" aria-pressed="' + on + '"><i class="wd-hi" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hair_" + g + ".webp?v=1');background-position:" + i * 25 + '% 0"></i><b>' + x[1] + "</b><small>" + t + "</small></button>";
-        }).join("") + "</div>" +
-        (pk && !ownsHair(p, g, S.hp) ? '<div class="wd-hbuy"><button type="button" class="wd-buy" data-wd="hbuy">' + (free ? "免費取得" : "購買　⭐ " + HPRICE) + "　" + pk[1] + "</button></div>" : "") +
-        '<p class="wd-note" role="status">' + esc(S.hmsg || "五套元素導師共用，買一次就能一直換。髮型只出現在練習場和 3D 學院，上方試衣間的圖片不會改變。") + "</p>") + "</div>";
-  }
 
-  function html() { return '<div class="pd-card wd-card" id="wd-card" aria-label="我的穿搭"></div>'; }
+  // ---- 人物周圍的六個欄位（2026-12-25）：點欄位，下方橫排就換成該類的選項。
+  //   只是顯示分類；商店分部位購買與存檔 p.wd.pt 仍用上面的 GROUPS，不能混用
+  var SLOTS = [
+    { id: "hat", zh: "頭飾", side: "l", sub: "hat" }, { id: "eye", zh: "眼飾", side: "l", sub: "glasses" }, { id: "hair", zh: "髮型", side: "l", sub: "hair" },
+    { id: "main", zh: "主武器", side: "r", sub: "held" }, { id: "side", zh: "副武器", side: "r", sub: "book" }, { id: "set", zh: "套裝", side: "r" }
+  ];
+  var ICO = {
+    hat: '<path d="M4 17h16M6 17l-1.500-9 4.500 3.500L12 6l3 5.500L19.500 8 18 17"/>',
+    eye: '<circle cx="7" cy="13" r="3.500"/><circle cx="17" cy="13" r="3.500"/><path d="M10.500 12.500q1.500-1.200 3 0M3.500 12l1-4M20.500 12l-1-4"/>',
+    hair: '<path d="M5 14c-1-7 3-10 7-10s8 3 7 10M5 14c2-1 3-3 3.500-5 2 2 6 3 10.500 5"/>',
+    main: '<path d="M5 20L16 9M16 4l1.200 2.800L20 8l-2.800 1.200L16 12l-1.200-2.800L12 8l2.800-1.200z"/>',
+    side: '<path d="M5 5.500A2.500 2.500 0 0 1 7.500 3H19v15H7.500A2.500 2.500 0 0 0 5 20.500zM5 20.500A2.500 2.500 0 0 0 7.500 21H19M9 7.500h6"/>',
+    set: '<path d="M8 4l4 2 4-2 5 4-2.500 3.500L17 10.500V20H7v-9.500l-1.500 1L3 8z"/>'
+  };
+  function ico(id) { return '<svg class="wd-ic" viewBox="0 0 24 24" aria-hidden="true">' + ICO[id] + "</svg>"; }
+  function hairCell(g, i) { return '<i class="wd-hi" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hair_" + g + ".webp?v=1');background-position:" + i * 25 + '% 0"></i>'; }
+  function hairIdx(g, id) { for (var i = 0; i < HAIR[g].length; i++) if (HAIR[g][i][0] === id) return i; return 0; }
+
+  function html() { return '<div class="wd-card" id="wd-card" aria-label="我的穿搭"></div>'; }
+
+  /** 一張選項卡。st：on＝使用中、pick＝試戴／待購買 */
+  function card(act, val, im, name, tag, st) {
+    return '<button type="button" class="wd-it' + (st ? " " + st : "") + '" data-wd="' + act + '" data-v="' + val + '" aria-pressed="' + (st === "on" || st === "pick") + '">' + im + "<b>" + esc(name) + "</b><small>" + tag + "</small></button>";
+  }
+  /** 下方橫排：回傳 { tip 說明, items 選項, act 主要按鈕 } */
+  function tray(p, c) {
+    var g = c.g, cid = c.cid, o = c.o, r = { tip: "", items: "", act: "" }, free = H.testMode();
+    if (c.slot.id === "set") {
+      if (!c.full) {   // 試穿中：分部位購買，買齊才能存成造型
+        var pg = progress(p, cid, g);
+        r.tip = "試穿「" + o.zh + "」：已購 " + pg[0] + "/" + pg[1] + " 個部位，買齊就能換上並轉動";
+        r.items = needG(cid, g).map(function (G) {
+          var keys = G.subs.map(function (q) { return q[1]; }), ps = c.parts.filter(function (x) { return keys.indexOf(x[1]) >= 0; }), got = hasPart(p, cid, G.id);
+          return card(got ? "none" : "pick", G.id, thumb(cid, g, ps[0][5], 60, ""), G.zh, got ? "✓ 已購買" : free ? "免費" : "⭐ " + partPrice(cid, g, G.id), got ? "got" : S.pick === G.id ? "pick" : "");
+        }).join("");
+        var P = GROUPS.filter(function (G) { return G.id === S.pick; })[0];
+        r.act = (P ? '<button type="button" class="wd-buy" data-wd="buy">' + (free ? "免費取得" : "購買　⭐ " + partPrice(cid, g, S.pick)) + "　" + P.zh + "</button>" : "") + '<button type="button" class="wd-cancel" data-wd="untry">取消試穿</button>';
+        return r;
+      }
+      var n = 0;
+      OUT.forEach(function (x) {
+        var pr = progress(p, x.id, g), ow = owns(p, x.id, g); if (ow) n++;
+        if (!ow && !pr[0]) return;   // 只陳列已擁有或已購買部位的套裝；其他到商店「時裝」選購
+        var on = x.id === cid, it = card("wear", x.id, pic(x.id, g, "whole", 60, "set"), x.zh, on ? "穿戴中" : ow ? "已擁有" : "已購 " + pr[0] + "/" + pr[1], on ? "on" : "");
+        r.items += it;
+      });
+      r.items += card("shop", "", '<span class="wd-more2" aria-hidden="true">🛍️</span>', "更多套裝", "到商店選購", "add");
+      r.tip = "已擁有 " + n + " / " + OUT.length + " 套，點一下就換上";
+      return r;
+    }
+    if (c.slot.id === "hair" && canHair(p)) {
+      var cur = hairCur(p, g), sel = S.hp != null ? S.hp : cur;
+      r.items = HAIR[g].map(function (x, i) {
+        var ow = ownsHair(p, g, x[0]), on = cur === x[0];
+        return card("hair", x[0], hairCell(g, i), x[1], on ? "使用中" : ow ? (x[2] ? "免費" : "已擁有") : free ? "免費" : "⭐ " + HPRICE, sel !== x[0] ? "" : on ? "on" : "pick");
+      }).join("");
+      r.tip = isShot(cid, g) ? "點一下就換上；還沒買的可以先試戴，五套元素導師共用" : "這位導師的即時預覽還在製作，換好後進練習場就看得到";
+      if (S.hp != null) r.act = '<button type="button" class="wd-buy" data-wd="hbuy">' + (free ? "免費取得" : "購買　⭐ " + HPRICE) + "　" + hairDef(g, S.hp)[1] + '</button><button type="button" class="wd-cancel" data-wd="unhair">取消試戴</button>';
+      return r;
+    }
+    // 頭飾、眼飾、主副武器（以及非導師的髮型）：目前跟著套裝，之後可以單獨更換
+    var ps = c.parts.filter(function (x) { return x[1] === c.slot.sub; }), k = c.slot.id;
+    r.items = ps.map(function (x) { return card("none", "", pic(cid, g, x[5], 60, k), x[0], "跟著套裝", "on"); }).join("");
+    if (k === "hair") {
+      var t = OUT.filter(function (x) { return x.c3d && owns(p, x.id, g); })[0];
+      r.tip = t ? "髮型在元素導師身上才能更換" : "擁有任一套元素導師，就能更換髮型";
+      r.items += t ? card("wear", t.id, pic(t.id, g, "whole", 60, "set"), t.zh, "換上後挑髮型", "add") : card("shop", "", '<span class="wd-more2" aria-hidden="true">🛍️</span>', "元素導師", "到商店看看", "add");
+    } else {
+      r.items += '<div class="wd-soon">' + ico(k) + "<b>更多" + c.slot.zh + "</b><small>即將推出</small></div>";
+      r.tip = ps.length ? "目前跟著套裝搭配" : "「" + o.zh + "」沒有" + c.slot.zh;
+    }
+    return r;
+  }
 
   function render() {
     var el = S.root && S.root.querySelector("#wd-card"); if (!el || !H.getP) return;
-    var p = H.getP(), w = wd(p), g = w.g, cid = shown(p), o = outOf(cid), sq = seq(o, g);
-    var parts = PARTS[cid].map(function (x, k) { return x.concat([k]); }).filter(function (x) { return fits(x[2], g); });
-    var full = owns(p, cid, g), need = needG(cid, g);
+    var p = H.getP(), w = wd(p), g = w.g, cid = shown(p), o = outOf(cid), full = owns(p, cid, g), need = needG(cid, g);
     if (!full && (!S.pick || !need.some(function (G) { return G.id === S.pick && !hasPart(p, cid, G.id); }))) {
       var nx = need.filter(function (G) { return !hasPart(p, cid, G.id); })[0]; S.pick = nx ? nx.id : null;
     }
-    function slot(G) {
-      var keys = G.subs.map(function (s) { return s[1]; }), ps = parts.filter(function (x) { return keys.indexOf(x[1]) >= 0; });
-      var buyable = !full && ps.length, got = buyable && hasPart(p, cid, G.id), pick = buyable && !got && S.pick === G.id;
-      var tag = !buyable ? "" : got ? '<b class="wd-own" aria-hidden="true">✓</b>' : '<b class="wd-pr" aria-hidden="true">' + (H.testMode() ? "免費" : "⭐" + partPrice(cid, g, G.id)) + "</b>";
-      var lab = G.zh + (ps.length ? "：" + ps.map(function (x) { return x[0]; }).join("、") : "：未裝備") + (!buyable ? "" : got ? "（已購買）" : "（未購買，⭐ " + partPrice(cid, g, G.id) + "）");
-      return '<button type="button" class="wd-slot' + (pick ? " pick" : S.tab === G.id && full ? " on" : "") + (buyable && !got ? " lock" : "") + (got ? " got" : "") + '" data-wd="' + (buyable && !got ? "pick" : "slot") + '" data-v="' + G.id + '" aria-label="' + lab + '"' + (pick ? ' aria-pressed="true"' : "") + ">" +
-        '<span class="wd-sbox">' + tag + (ps.length ? thumb(cid, g, ps[0][5], 44, ps[0][0]) : '<i class="wd-plus" aria-hidden="true"></i>') + (ps.length > 1 ? '<b class="wd-more">+' + (ps.length - 1) + "</b>" : "") + "</span><span class=\"wd-sl\">" + G.zh + "</span></button>";
+    if (!full) { S.frame = 0; S.auto = false; S.slot = "set"; }
+    if (S.hp != null && !canHair(p)) S.hp = null;
+    var c = { g: g, cid: cid, o: o, full: full, parts: partsFor(cid, g), slot: SLOTS.filter(function (s) { return s.id === S.slot; })[0] || SLOTS[5] };
+    var T = tray(p, c), bdg = o.g === "U" ? ["男女共用", "u"] : g === "m" ? ["男生版", "m"] : ["女生版", "f"], A = angs(cid, g), a = A[(S.frame % A.length + A.length) % A.length];
+    function slot(s) {
+      var ps = s.sub ? c.parts.filter(function (x) { return x[1] === s.sub; }) : [], tut = s.id === "hair" && canHair(p), hid = tut ? (S.hp != null ? S.hp : hairCur(p, g)) : "";
+      var im = s.id === "set" ? pic(cid, g, "whole", 50, "set") : tut ? hairCell(g, hairIdx(g, hid)) : ps.length ? pic(cid, g, ps[0][5], 50, s.id) : ico(s.id);
+      var nm = s.id === "set" ? o.zh : tut ? hairDef(g, hid)[1] : ps.length ? ps.map(function (x) { return x[0]; }).join("、") : "未裝備";
+      var empty = s.id !== "set" && !tut && !ps.length;
+      return '<button type="button" class="wd-slot' + (c.slot === s ? " on" : "") + (empty ? " empty" : "") + '" data-wd="slot" data-v="' + s.id + '" aria-pressed="' + (c.slot === s) + '" aria-label="' + esc(s.zh + "：" + nm) + '"><span class="wd-sbox">' + im + '</span><span class="wd-sl">' + s.zh + "</span></button>";
     }
-    if (!full) { S.frame = 0; S.auto = false; }
-    var q0 = sq[S.frame], frames = '<div class="wd-fr on' + (q0[1] ? " flip" : "") + '"><i class="wd-sp" style="background-image:url(\'' + src(cid, g) + '\');background-position:' + bgx(q0[0]) + ' 0"></i></div>';
-    var tried = !full, pg = progress(p, cid, g), bdg = o.g === "U" ? ["男女共用", "u"] : g === "m" ? ["男生版", "m"] : ["女生版", "f"];
-    var h = '<div class="wd-head"><h3>👕 我的穿搭<small>' + (tried ? (pg[0] ? "已購買 " + pg[0] + "/" + pg[1] + " 個部位" : "試穿中") : "左右拖曳可以 360° 轉動") + '</small></h3>' +
-      '<div class="wd-seg" role="group" aria-label="角色性別"><button type="button" data-wd="g" data-v="m"' + (g === "m" ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>男生</button><button type="button" data-wd="g" data-v="f"' + (g === "f" ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + ">女生</button></div></div>";
-    h += '<div class="wd-stage' + (full ? "" : " locked") + '"' + (full ? " data-wd-stage" : "") + ">" +
-      '<div class="wd-floor" aria-hidden="true"></div><div class="wd-fig" role="img" aria-label="' + esc(o.zh + "（" + bdg[0] + "），" + ANG[S.frame][0]) + '">' + frames + "</div>" +
-      '<div class="wd-name"><span class="wd-b ' + bdg[1] + '">' + bdg[0] + "</span>" + esc(o.zh) + "</div>" +
-      '<div class="wd-col l">' + GROUPS.filter(function (G) { return G.side === "L"; }).map(slot).join("") + "</div>" +
-      '<div class="wd-col r">' + GROUPS.filter(function (G) { return G.side === "R"; }).map(slot).join("") +
-      (full ? '<button type="button" class="wd-auto' + (S.auto ? " on" : "") + '" data-wd="auto" aria-pressed="' + S.auto + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>' + (S.auto ? "自動旋轉中" : "自動旋轉") + "</button>" : "") + "</div>" +
-      (tried ? '<div class="wd-try">' + (S.pick ? '<button type="button" class="wd-buy" data-wd="buy">' + (H.testMode() ? "免費購買" : "⭐ " + partPrice(cid, g, S.pick)) + "　" + GROUPS.filter(function (G) { return G.id === S.pick; })[0].zh + "</button>" : "") +
-        (S.try ? '<button type="button" class="wd-cancel" data-wd="untry">取消試穿</button>' : "") + "</div>" : "") +
-      '<div class="wd-nav' + (full ? "" : " off") + '"><button type="button" class="wd-arw" data-wd="turn" data-v="-1" aria-label="往左轉"' + (full ? "" : " disabled") + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
-      '<div class="wd-ang"><b>' + (full ? "360°・" + ANG[S.frame][0] + "・" + ANG[S.frame][1] + "°" : "🔒 360° 解鎖進度 " + pg[0] + "/" + pg[1]) + '</b><span>' + ANG.map(function (a, i) { return '<button type="button" data-wd="fr" data-v="' + i + '" aria-label="' + a[0] + '"' + (i === S.frame ? ' class="on"' : "") + (full ? "" : " disabled") + "></button>"; }).join("") + "</span></div>" +
-      '<button type="button" class="wd-arw" data-wd="turn" data-v="1" aria-label="往右轉"' + (full ? "" : " disabled") + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>';
-    h += hairHtml(p, g);
-    // 清單
-    S.tab = "set";   // 清單只保留「整套造型」，裝備分類分頁已移除
-    var tabs = [{ id: "set", zh: "整套造型" }];
-    // 整套造型清單可以展開／收起（預設收起，畫面不用拉太長）
-    var nOwn = OUT.filter(function (x) { return owns(p, x.id, g); }).length;
-    h += '<button type="button" class="wd-fold' + (S.open ? " open" : "") + '" data-wd="fold" aria-expanded="' + !!S.open + '" aria-controls="wd-list"><b>整套造型</b><small>已擁有 ' + nOwn + " / " + OUT.length + " 套</small><span>" + (S.open ? "收起" : "展開") + '<i aria-hidden="true"></i></span></button>';
-    var chips = "", cards = [];
-    if (S.tab === "set") {
-      chips = CATS.map(function (c) { return '<button type="button" data-wd="cat" data-v="' + c + '"' + (S.cat === c ? ' class="on"' : "") + ">" + c + "</button>"; }).join("");
-      OUT.forEach(function (x) {
-        if (S.cat !== "全部" && x.cat !== S.cat) return;
-        var b = x.g === "U" ? ["男女共用", "u"] : g === "m" ? ["男生版", "m"] : ["女生版", "f"], on = x.id === cid;
-        var pr = progress(p, x.id, g), ow = owns(p, x.id, g);
-        if (!ow && !pr[0]) return;   // 只陳列已擁有或已購買部位的套裝；還沒買的到商店「時裝」選購
-        var tag = on ? (ow ? "穿戴中" : "試穿中") : ow ? "已擁有" : pr[0] ? "已購 " + pr[0] + "/" + pr[1] + " 部位" : "⭐ " + x.price;
-        cards.push('<button type="button" class="wd-it' + (on ? " on" : "") + '" data-wd="wear" data-v="' + x.id + '"><span class="wd-b ' + b[1] + '">' + b[0] + "</span>" + thumb(x.id, g, "whole", 76, x.zh) + "<b>" + esc(x.zh) + "</b><small>" + tag + "</small></button>");
-      });
-    } else {
-      var G = GROUPS.filter(function (q) { return q.id === S.tab; })[0], key = G.subs[S.sub] ? G.subs[S.sub][1] : G.subs[0][1];
-      chips = G.subs.map(function (s, i) { return '<button type="button" data-wd="sub" data-v="' + i + '"' + (S.sub === i ? ' class="on"' : "") + ">" + s[0] + "</button>"; }).join("");
-      OUT.forEach(function (x) {
-        PARTS[x.id].forEach(function (pt, pk) {
-          if (pt[1] !== key || !fits(pt[2], g)) return;
-          var b = badge(pt[2]), on = x.id === cid;
-          cards.push('<button type="button" class="wd-it' + (on ? " on" : "") + '" data-wd="wear" data-v="' + x.id + '"><span class="wd-b ' + b[1] + '">' + b[0] + "</span>" + thumb(x.id, g, pk, 76, pt[0]) + "<b>" + esc(pt[0]) + "</b><small>" + (on ? "穿戴中" : "來自「" + esc(x.zh) + "」" + (owns(p, x.id, g) ? "" : "・⭐ " + x.price)) + "</small></button>");
-        });
-      });
-    }
-    h += '<div id="wd-list"' + (S.open ? "" : " hidden") + '><div class="wd-chips">' + chips + "</div>" +
-      '<p class="wd-note">' + "只顯示你已經擁有或已購買部位的" + (g === "m" ? "男生" : "女生") + "時裝（含男女共用）。點一下就會換上；還沒買齊的可以在這裡補買部位。</p>" +
-      (cards.length ? '<div class="wd-grid">' + cards.join("") + "</div>" : '<div class="wd-empty">' + (S.cat === "全部" ? "還沒有購買時裝" : "這個分類還沒有購買的時裝") + "</div>") +
-      '<button type="button" class="wd-shop" data-wd="shop">🛍️ 到商店「時裝」選購更多造型 →</button></div>' +
-      (S.msg ? '<p class="wd-msg" role="status">' + esc(S.msg) + "</p>" : "");
-    el.innerHTML = h;
+    function col(k) { return '<div class="wd-col ' + k + '">' + SLOTS.filter(function (s) { return s.side === k; }).map(slot).join("") + "</div>"; }
+    var c3 = full && o.c3d && o.c3d[g], dis = full ? "" : " disabled";
+    var act = T.act || '<span class="wd-using">✓ 使用中</span>';
+    if (S.hp == null && c3) act += '<button type="button" class="wd-go" data-pa="lab-' + c3 + '">進練習場看看</button>';
+    // 記住橫排捲動位置與鍵盤焦點，重畫後放回去
+    var old = el.querySelector(".wd-row"), sl = old && S.rowOf === S.slot ? old.scrollLeft : null, fo = el.contains(document.activeElement) && document.activeElement.dataset, fk = fo && fo.wd ? [fo.wd, fo.v || ""] : null;
+    el.innerHTML = '<div class="wd-head"><button type="button" class="wd-back" data-psub="" aria-label="返回角色">‹</button><h3>我的穿搭</h3>' +
+      '<div class="wd-seg" role="group" aria-label="角色性別"><button type="button" data-wd="g" data-v="m"' + (g === "m" ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>男生</button><button type="button" data-wd="g" data-v="f"' + (g === "f" ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + ">女生</button></div></div>" +
+      '<div class="wd-stage' + (full ? "" : " locked") + (S.slot === "hair" && canHair(p) && isShot(cid, g) ? " wd-near" : "") + '"' + (full ? " data-wd-stage" : "") + '><div class="wd-floor" aria-hidden="true"></div>' +
+      '<div class="wd-fig" role="img"><div class="wd-fr on"><i class="wd-sp"></i></div></div>' +
+      '<div class="wd-name"><span class="wd-b ' + bdg[1] + '">' + bdg[0] + "</span>" + esc(o.zh) + "</div>" + col("l") + col("r") +
+      '<div class="wd-nav' + (full ? "" : " off") + '"><button type="button" class="wd-arw" data-wd="turn" data-v="-1" aria-label="往左轉"' + dis + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+      '<b class="wd-ang">' + (full ? a[0] + "・" + a[1] + "°" : "🔒 買齊後可轉動") + "</b>" +
+      '<button type="button" class="wd-arw" data-wd="turn" data-v="1" aria-label="往右轉"' + dis + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' +
+      '<button type="button" class="wd-arw wd-auto' + (S.auto ? " on" : "") + '" data-wd="auto" aria-label="自動旋轉" title="自動旋轉" aria-pressed="' + S.auto + '"' + dis + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button></div></div>' +
+      '<div class="wd-tray"><p class="wd-tip" role="status"><b>' + c.slot.zh + "</b>" + esc(S.msg || T.tip) + '</p><div class="wd-row">' + T.items + '</div><div class="wd-act">' + act + "</div></div>";
+    var row = el.querySelector(".wd-row"), cur1 = row.querySelector(".on,.pick");
+    if (sl != null) row.scrollLeft = sl;
+    if (cur1 && (sl == null || cur1.offsetLeft < row.scrollLeft || cur1.offsetLeft + cur1.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = cur1.offsetLeft - row.clientWidth / 2 + cur1.offsetWidth / 2;
+    S.rowOf = S.slot;
+    if (fk) { var fe = [].filter.call(el.querySelectorAll("[data-wd]"), function (b) { return b.dataset.wd === fk[0] && (b.dataset.v || "") === fk[1]; })[0]; if (fe) fe.focus({ preventScroll: true }); }
+    paint();
+    if (S.slot === "hair" && canHair(p) && isShot(cid, g)) HAIR[g].forEach(function (x) { need1(shotSrc(cid, g, x[0])); });   // 打開髮型就先載好其他款，點了立刻換
     if (S.dirty) { S.dirty = false; H.save(); }
   }
 
   function setFrame(i) {
-    S.frame = (i % 6 + 6) % 6;
-    var el = S.root && S.root.querySelector("#wd-card"); if (!el) return;
-    var fr = el.querySelector(".wd-fr"), p = H.getP && H.getP();
-    if (fr && p) { var q = seq(outOf(shown(p)), wd(p).g)[S.frame]; fr.classList.toggle("flip", !!q[1]); fr.firstChild.style.backgroundPosition = bgx(q[0]) + " 0"; }
-    var k, dots = el.querySelectorAll(".wd-ang span button"); for (k = 0; k < dots.length; k++) dots[k].classList.toggle("on", k === S.frame);
-    var b = el.querySelector(".wd-ang b"); if (b) b.textContent = "360°・" + ANG[S.frame][0] + "・" + ANG[S.frame][1] + "°";
-    var fig = el.querySelector(".wd-fig"); if (fig) fig.setAttribute("aria-label", fig.getAttribute("aria-label").replace(/，[^，]*$/, "，" + ANG[S.frame][0]));
+    var el = S.root && S.root.querySelector("#wd-card"), p = H.getP && H.getP(); if (!el || !p) return;
+    var A = angs(shown(p), wd(p).g), n = A.length; S.frame = (i % n + n) % n; paint();
+    var b = el.querySelector(".wd-ang"); if (b) b.textContent = A[S.frame][0] + "・" + A[S.frame][1] + "°";
   }
-  function syncAuto() {
-    var b = S.root && S.root.querySelector("#wd-card .wd-auto"); if (!b) return;
-    b.classList.toggle("on", S.auto); b.setAttribute("aria-pressed", String(S.auto));
-    b.lastChild.nodeValue = S.auto ? "自動旋轉中" : "自動旋轉";
-  }
+  function syncAuto() { var b = S.root && S.root.querySelector("#wd-card .wd-auto"); if (b) { b.classList.toggle("on", S.auto); b.setAttribute("aria-pressed", String(S.auto)); } }
   function visible() { var el = S.root && S.root.querySelector("#wd-card"); if (!el || !el.isConnected) return false; var d = el.closest("#pdraw"); return !d || (!d.hidden && d.classList.contains("show")); }
   function tick() {
     var el = S.root && S.root.querySelector("#wd-card");
     if (!el) { clearInterval(S.timer); S.timer = 0; return; }
     // 抽屜關閉或切到背景時清空卡片、釋放圖片記憶體；回來時再畫
     var vis = visible() && !document.hidden;
-    if (!vis) { if (!S.cleared && el.firstChild) { el.innerHTML = ""; S.cleared = true; } return; }
+    if (!vis) { if (!S.cleared && el.firstChild) { el.innerHTML = ""; S.cleared = true; S.hp = null; S.msg = ""; IMG = {}; } return; }   // 離開時取消試戴
     if (S.cleared) { S.cleared = false; render(); return; }
     var pp = H.getP && H.getP(); if (pp && !owns(pp, shown(pp))) return;
-    if (S.auto && !S.drag && !document.hidden && visible() && Date.now() - S.last > 2500) setFrame(S.frame + 1);
+    if (S.auto && !S.drag && !document.hidden && visible() && Date.now() - S.last > (isShot(shown(pp), wd(pp).g) ? 1000 : 2500)) setFrame(S.frame + 1);
   }
 
   function wear(p, id) {
     var w = wd(p), o = outOf(id); S.pick = null;
     if (owns(p, id)) { w.cur = id; S.try = null; S.msg = "已換上「" + o.zh + "」"; H.save(); }
-    else { var pg = progress(p, id, w.g); S.try = id; S.msg = "試穿「" + o.zh + "」中：點有價格的裝備格，分別購買 " + pg[1] + " 個部位，買齊就能 360° 轉動並存成你的造型"; }
+    else { S.try = id; S.msg = ""; }
     S.frame = 0;
   }
   // ---- 給商店「時裝」分頁用：一次購買一個或多個部位（星星不夠就整筆不買）
@@ -340,21 +409,26 @@
     e.stopPropagation();
     var p = H.getP(), a = b.dataset.wd, v = b.dataset.v;
     var lockd = !owns(p, shown(p));
-    if ((a === "fr" || a === "turn" || a === "auto") && lockd) { S.msg = "買齊所有部位才能 360° 轉動"; return render(); }
-    if (a === "fr") { S.auto = false; S.last = Date.now(); syncAuto(); return setFrame(+v); }
+    if ((a === "turn" || a === "auto") && lockd) { S.msg = "買齊所有部位才能 360° 轉動"; return render(); }
     if (a === "turn") { S.auto = false; S.last = Date.now(); syncAuto(); return setFrame(S.frame + (+v)); }
-    if (a === "auto") { S.auto = !S.auto; S.last = 0; }
-    else if (a === "g") { wd(p).g = v === "f" ? "f" : "m"; H.save(); S.msg = ""; S.hp = null; S.hmsg = ""; }
-    else if (a === "hfold") S.hair = !S.hair;
+    if (a === "none") return;
+    if (a === "auto") { S.auto = !S.auto; S.last = 0; syncAuto(); return; }
+    S.msg = "";
+    if (a === "g") { wd(p).g = v === "f" ? "f" : "m"; H.save(); S.hp = null; S.frame = 0; }
     else if (a === "hair") wearHair(p, v || "");
     else if (a === "hbuy") buyHair(p);
-    else if (a === "slot") { return; }
+    else if (a === "unhair") S.hp = null;
+    else if (a === "slot") {
+      if (lockd && v !== "set") S.msg = "買齊「" + outOf(shown(p)).zh + "」或取消試穿後，才能看其他欄位";
+      else {
+        if (v === "hair" && S.slot !== "hair") { S.autoWas = S.auto; S.auto = false; S.frame = 0; }   // 挑髮型時停在正面，方便比較
+        if (v !== "hair" && S.slot === "hair") { S.hp = null; S.auto = !!S.autoWas; S.last = Date.now(); }
+        S.slot = v;
+      }
+    }
     else if (a === "shop") { if (H.openShop) H.openShop(); return; }
-    else if (a === "fold") { S.open = !S.open; try { localStorage.setItem("swt-wd-open", S.open ? "1" : "0"); } catch (er) {} }   // 已擁有或已購買的裝備格只是顯示，不切換分頁
-    else if (a === "sub") S.sub = +v;
-    else if (a === "cat") S.cat = v;
-    else if (a === "wear") wear(p, v);
-    else if (a === "untry") { S.try = null; S.msg = ""; S.frame = 0; }
+    else if (a === "wear") { wear(p, v); S.hp = null; }
+    else if (a === "untry") { S.try = null; S.frame = 0; }
     else if (a === "buy") { buy(p); }
     else if (a === "pick") { S.pick = v; if (!S.try && !owns(p, shown(p))) S.try = shown(p); }
     render();
@@ -363,7 +437,7 @@
   var drag = null;
   function onDown(e) {
     var st = e.target.closest("[data-wd-stage]"); if (!st || e.target.closest("button")) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, f: S.frame, h: e.pointerType === "mouse" ? true : null, el: st };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, f: S.frame, l: S.frame, h: e.pointerType === "mouse" ? true : null, el: st };
     if (drag.h) { S.drag = true; try { st.setPointerCapture(e.pointerId); } catch (er) {} }
   }
   function onMove(e) {
@@ -371,7 +445,7 @@
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (drag.h === null) { if (Math.abs(dx) + Math.abs(dy) < 8) return; drag.h = Math.abs(dx) > Math.abs(dy); if (!drag.h) { drag = null; return; } S.drag = true; try { drag.el.setPointerCapture(e.pointerId); } catch (er) {} }
     if (S.auto) { S.auto = false; syncAuto(); } S.last = Date.now();
-    var f = drag.f + Math.round(-dx / 36); if (((f % 6) + 6) % 6 !== S.frame) setFrame(f);
+    var f = drag.f + Math.round(-dx / 36); if (f !== drag.l) { drag.l = f; setFrame(f); }
     e.preventDefault();
   }
   function onUp(e) { if (drag && e.pointerId === drag.id) { drag = null; S.drag = false; S.last = Date.now(); } }
