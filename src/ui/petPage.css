@@ -1,0 +1,122 @@
+/* 寵物頁：一個畫面看完（2026-12-25）。左邊寵物與成長，右邊名單、餵食、技能；index.html 的 renderPet() 產生內容，#pdraw 加 pd-pet 類別時生效 */
+#pdraw.pd-pet #pd-body{padding:8px 16px calc(10px + env(safe-area-inset-bottom)) 18px}
+#pdraw.pd-pet .pd-tabs{position:static;height:40px;margin:0 0 8px;padding:0;background:none}
+#pdraw.pd-pet .pd-tabs button{padding:0 4px;min-width:0}
+#pdraw.pd-pet .pd-foot{display:none}
+#pdraw.pd-pet .pd-test{margin-top:16px}
+.pt-page{height:calc(100% - 48px);display:flex;flex-direction:column;gap:8px}
+.pt-page,.pt-pick,.pt-page *{box-sizing:border-box}
+.pt-card{min-width:0;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+/* 左：寵物 */
+.pt-l{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px}
+.pt-l .pet-name{flex:none;margin:0;gap:6px;min-width:0;flex-wrap:nowrap}
+.pt-l .pet-name b{font-size:19px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-l .pet-name .pd-chip{flex:none;font-size:12px}
+.pt-l .pet-name input{flex:1;min-width:0;max-width:180px;height:36px}
+.pt-ib{flex:none;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:400 15px/1 var(--round);cursor:pointer}
+.pt-box{flex:1 1 0;min-height:70px;display:flex;align-items:center;justify-content:center;container-type:size}
+.pt-l .pet-stage{width:min(100cqw,100cqh);margin:0}
+.pt-l .pet-say{right:auto;left:68%;top:0;max-width:min(132px,34cqw)}
+.pt-l .pet-exp{flex:none;width:100%;max-width:none;margin:0}
+.pt-evo{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pt-evo div{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;padding:2px;white-space:nowrap;border-radius:10px;background:rgba(4,10,32,.35);border:1px solid transparent;font-size:12px;line-height:1.25}
+.pt-evo .p3{flex:none;width:34px}
+.pt-evo div.on{border-color:#ffd36b}
+.pt-evo div.lock .pet-svg,.pt-evo div.lock .p3 canvas{filter:brightness(.3) saturate(0)}
+.pt-evo small{display:block;font-size:11px;color:#c6d4f5;white-space:nowrap}
+/* 右：名單、餵食、技能 */
+.pt-r{position:relative;flex:none;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+.pt-h{display:flex;align-items:center;gap:8px;margin:0 0 5px;font:400 14px/1.3 var(--round);color:#ffe7a6;white-space:nowrap}
+.pt-h small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font:400 12px/1.3 var(--body);color:#c6d4f5}
+.pt-h small b{color:#ffd36b}
+.pt-h .pd-mini{min-height:32px}
+.pt-r .pet-roster{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent;padding-bottom:2px}
+.pt-r .pet-mini{flex:0 0 58px;padding:2px 3px 4px;gap:0}
+.pt-r .pet-mini .p3{width:36px}
+.pt-r .pet-mini b{font-size:12px;line-height:1.3}.pt-r .pet-mini small{font-size:11px;line-height:1.2}
+.pt-r .pet-mini.add{flex-basis:92px}.pt-r .pet-mini.add i{font-size:20px;line-height:1.3}
+.pt-feed{position:relative}
+.pt-r .pet-bag{margin:0;gap:6px}
+.pt-buy i{font-style:normal}
+.pt-buy{position:absolute;right:10px;top:4px;min-height:32px}
+.pt-feed .pt-h{min-height:28px}
+.pt-r .pet-food{grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;column-gap:6px;padding:5px 6px;min-height:48px;text-align:left}
+.pt-r .pet-food i{grid-row:1/3;font-size:23px}
+.pt-r .pet-food b{font-size:13px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-r .pet-food small{white-space:nowrap;font-size:12px;line-height:1.2}
+.pt-r .pet-food em{position:static;display:inline;margin-left:4px;font-size:12px}
+.pt-r .sk-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pt-r .sk-row{gap:6px;padding:5px 6px;min-height:50px}
+.pt-r .sk-ic{width:22px;font-size:18px}
+.pt-r .sk-tx{gap:1px}
+.pt-r .sk-tx b{display:block;font-size:13px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-r .sk-tx small{font-size:11.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-r .sk-up{flex:none;width:36px;height:36px}
+/* 說明：蓋在右欄上，不佔版面 */
+.pt-help{position:absolute;inset:0;z-index:3;overflow-y:auto;padding:10px 14px;border-radius:16px;background:#1c2e66;border:1px solid #ffd36b;font-size:13px;line-height:1.55}
+.pt-help b{display:block;margin-top:6px;color:#ffe7a6;font-weight:600}.pt-help p{margin:0}
+.pt-help .pt-ib{position:sticky;float:right;top:0}
+/* 領養：選寵物、選品種 */
+.pt-pick{height:calc(100% - 48px);display:flex;flex-direction:column}
+.pt-pick .pet-grid{flex:1;min-height:0;align-content:center}
+.pt-pick .pet-pick{min-width:0;padding:6px 4px 8px}
+.pt-pick .pet-pick .p3{width:min(100%,24vh);margin:0 auto}
+.pt-pick .pet-pick b{font-size:15px}.pt-pick .pet-pick small{font-size:12px}
+.pt-pick .pt-h{margin-bottom:8px;font-size:16px}
+.pt-page button:focus-visible,.pt-pick button:focus-visible{outline:2px solid #ffd36b;outline-offset:2px}
+#pdraw.pd-pet{width:min(860px,96vw)}
+/* 橫式：左右兩欄 */
+@media (orientation:landscape){
+  .pt-page{flex-direction:row}
+  .pt-l{flex:1 1 40%}
+  .pt-r{flex:1 1 60%}
+  .pt-r{overflow-y:auto}
+  .pt-r .pet-bag{grid-template-columns:repeat(3,minmax(0,1fr)) auto}
+  .pt-feed .pt-h{min-height:0}.pt-buy{position:static;border-radius:14px;width:52px;padding:2px;line-height:1.35}
+  .pt-buy i{display:block}
+  .pt-r .pt-sk{flex:1 0 auto;min-height:0;display:flex;flex-direction:column}
+  .pt-r .sk-list{flex:1;min-height:0;grid-auto-rows:minmax(44px,1fr);max-height:190px}
+}
+@media (min-width:700px) and (min-height:561px){
+  .pt-r{gap:10px}.pt-card{padding:12px}
+  .pt-r .pet-mini{flex-basis:76px}.pt-r .pet-mini .p3{width:56px}
+  .pt-r .pet-food{min-height:64px}.pt-r .pet-food i{font-size:30px}.pt-r .pet-food b,.pt-r .sk-tx b{font-size:15px}.pt-r .sk-tx small{font-size:12.5px}.pt-r .sk-ic{width:30px;font-size:24px}
+  .pt-l .pet-name b{font-size:22px}
+}
+/* 較窄的畫面：收掉已解鎖技能的圖示，字才放得下 */
+@media (max-width:799px) and (orientation:landscape),(max-width:480px){.pt-r .sk-row:not(.lock) .sk-ic{display:none}.pt-r .sk-tx small{font-size:11px}.pt-evo .p3{display:none}.pt-r .pet-food{column-gap:3px;padding-left:4px;padding-right:4px}.pt-r .pet-food i{font-size:20px}.pt-r .pet-food b{font-size:12px}}
+/* 手機：名單改成橫式小卡 */
+@media (max-height:560px) and (orientation:landscape),(max-width:599px) and (orientation:portrait){
+  .pt-r .pet-mini,.pt-r .pet-mini.add{flex:0 0 auto;max-width:118px;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;column-gap:4px;padding:2px 6px 2px 3px;text-align:left}
+  .pt-r .pet-mini .p3{width:34px;grid-row:1/3}
+  .pt-r .pet-mini.add{max-width:none}.pt-r .pet-mini.add i{grid-row:1/3}
+}
+/* 手機直放：寵物在左、名字與成長在右 */
+@media (max-width:599px) and (orientation:portrait){
+  .pt-l{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:6px 10px;align-items:center;min-height:128px}
+  .pt-l .pt-box{grid-row:1/4;grid-column:1;height:100%;min-height:0}
+  .pt-l .pet-name{flex-wrap:wrap;justify-content:flex-start;gap:4px 6px}.pt-l .pet-name b{flex:1 1 calc(100% - 44px)}.pt-l .pet-name .pt-ib{order:1}.pt-l .pet-name .pd-chip{order:2}
+  .pt-l .pet-say{left:auto;right:0;top:-6px;max-width:104px;font-size:12px;padding:4px 8px}
+  .pt-evo{gap:4px;align-self:start}.pt-evo div{white-space:normal;text-align:center}
+}
+/* 手機橫放：標題列併進分頁列，把高度留給內容 */
+@media (max-height:560px) and (orientation:landscape){
+  #pdraw.pd-pet .pd-top{position:absolute;right:10px;top:6px;z-index:4;padding:0;border:0}
+  #pdraw.pd-pet .pd-top h2{display:none}
+  #pdraw.pd-pet .pd-x{width:40px;height:40px}
+  #pdraw.pd-pet #pd-body{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  #pdraw.pd-pet .pd-tabs{height:38px;margin:0 44px 6px 0}
+  .pt-page,.pt-pick{height:calc(100% - 44px)}
+  .pt-page,.pt-r{gap:6px}.pt-card{padding:4px 8px}
+  .pt-h{margin-bottom:3px}
+  .pt-r .pet-food{min-height:42px;padding:3px 6px}
+  .pt-r .sk-row{min-height:44px;padding:2px 6px}
+  .pt-pick .pet-grid.six{grid-template-columns:repeat(6,1fr)}
+  .pt-pick .pet-pick .p3{width:min(100%,36vh)}
+}
+/* 有瀏覽器網址列的矮螢幕：再收一點 */
+@media (max-height:350px) and (orientation:landscape){
+  .pt-r .sk-pips{display:none}.pt-r .sk-row{min-height:36px}.pt-r .sk-list{grid-auto-rows:minmax(36px,1fr);gap:4px}.pt-r .sk-up{width:32px;height:32px}
+  .pt-r .pet-food{min-height:38px;padding:1px 6px}.pt-page,.pt-r{gap:4px}.pt-r .pt-ib{width:32px;height:32px}
+  .pt-evo .p3{display:none}
+}
