@@ -122,7 +122,10 @@
       // 五種顏色＝地、水、火、風、光元素導師法杖水晶的顏色（skills.js 的 crystalGlow）；各自守護一座同色的水晶礦脈（vein），參數共用
       variants: [{ key: "earth", zh: "地", map: "guard_color_earth.jpg", color: 0x23d06a, home: [8.2, 16.0] },
                  { key: "water", zh: "水", map: "guard_color_water.jpg", color: 0x4aa8ff, home: [-15.6, -9.0] },
-                 { key: "fire", zh: "火", map: "guard_color_fire.jpg", color: 0xff4a2a, home: [17.9, -1.9] },
+                 { key: "fire", zh: "火", map: "guard_color_fire.jpg", color: 0xff4a2a, home: [17.9, -1.9],
+                   // 專屬技能「焚天炎環」（GuardSkills.js）：雙拳砸地 → 火牆往外擴散（跳起來躲過）→ 留下燃燒地面；狂暴時連放兩圈
+                   special: { id: "special", name: "焚天炎環", min: 0, max: 7, cd: 9, chance: 0.7, first: true,
+                     seq: [{ act: "attack", speed: 1.45, hitAt: 0.44, end: 0.68, noHit: true, skill: { type: "fire", r: 8, speed: 6.5, core: 2, dmg: 45, n: 6, pr: 1.25, dps: 15, dur: 4.5, rings: 1, rage: 2, gap: 0.75 } }] } },
                  { key: "wind", zh: "風", map: "guard_color_wind.jpg", color: 0x9fe8ff, home: [-10.6, 14.6] },
                  { key: "light", zh: "光", map: "guard_color_light.jpg", color: 0xffe9a0, home: [3.7, -17.6] }],
       model: "guard_model.fbx", clips: { move: "guard_run.fbx", attack: "guard_jump.fbx", death: "guard_death.fbx", combo: "guard_jab.fbx", hook: "guard_hook.fbx" },
@@ -161,6 +164,11 @@
            { k: "moves.0.cd", label: "水晶衝撞冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
            { k: "moves.1.seq.0.dmg", label: "水晶突刺傷害", unit: "", min: 0, max: 999, step: 1 },
            { k: "moves.1.cd", label: "水晶突刺冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
+           { k: "variants.2.special.seq.0.skill.dmg", label: "火・焚天炎環傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "variants.2.special.seq.0.skill.r", label: "火・焚天炎環半徑", unit: "m", min: 3, max: 14, step: 0.5 },
+           { k: "variants.2.special.seq.0.skill.speed", label: "火・火牆擴散速度", unit: "m/s", min: 2, max: 15, step: 0.5 },
+           { k: "variants.2.special.seq.0.skill.dps", label: "火・燃燒地面每秒傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "variants.2.special.cd", label: "火・焚天炎環冷卻", unit: "秒", min: 2, max: 60, step: 0.5 },
            { k: "enrage.at", label: "狂暴血量門檻", unit: "", min: 0, max: 1, step: 0.05 },
            { k: "leash", label: "追擊範圍（礦脈半徑）", unit: "m", min: 2, max: 30, step: 0.5, note: "玩家離礦脈超過這個距離，守護獸回去守護（受的傷不回補）" }] },
     // BOSS：模型只有骨架，動作與狀態在 character/js/DragonBoss.js；seq 只是讓共用程式讀得到（不使用）
@@ -236,6 +244,10 @@
   function extras(d) {
     var t = "", mv = d.moves || [];
     if (mv.length) t += "招式池（依距離挑招、各自冷卻，出招時頭上顯示招式名稱）：" + mv.map(function (m, i) { return "①②③④⑤"[i] + " " + moveText(d, m); }).join("");
+    (d.variants || []).forEach(function (v) {
+      if (!v.special) return; var k = v.special.seq[0].skill;
+      if (k.type === "fire") t += "【" + v.zh + "守護獸專屬】" + v.special.name + "（玩家在 " + n(v.special.max) + " m 內）：地上標出半徑 " + n(k.r) + " m 的預警圈，雙拳砸地後火牆往外擴散，掃到扣 " + n(k.dmg) + "，跳起來可以躲過；近身 " + n(k.core) + " m 內會被爆炸打中。沿路留下 " + n(k.n) + " 塊燃燒地面 " + n(k.dur) + " 秒，踩到每秒扣 " + n(k.dps) + "。狂暴時連放 " + n(k.rage) + " 圈；冷卻 " + n(v.special.cd) + " 秒。";
+    });
     if (d.enrage) t += "血量低於 " + n(d.enrage.at * 100) + "% 時狂暴：身體泛紅、冒火星，移動 ×" + n(d.enrage.speed) + "、出招 ×" + n(d.enrage.anim) + "、冷卻 ×" + n(d.enrage.cd) + (d.enrage.seq ? "，連段加長為 " + d.enrage.seq.length + " 段" : "") + "。";
     if (d.strafe) t += "冷卻中會繞著玩家走位。";
     if (d.kite) t += "冷卻中玩家靠近到 " + n(d.kite) + " m 內會往後退，保持距離。";

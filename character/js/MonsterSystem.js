@@ -57,11 +57,12 @@
       def.variants.forEach(function (v) {                    // 同一種怪獸的不同顏色（水晶守護獸：地水火風光），參數共用、各自一隻
         var d = JSON.parse(JSON.stringify(def)); delete d.variants;
         d.id = def.id + "_" + v.key; d.name = def.name + "（" + v.zh + "）"; d.home = v.home.slice(); d.tex = { map: v.map }; d.vein = v.color; d.veinKey = v.key; d.veinZh = v.zh;
+        if (v.special) { d.moves = [v.special].concat(d.moves || []); if (NS.GuardSkills) { self.gskill = self.gskill || new NS.GuardSkills(self); self.gskill.prepare(site); } }   // 該屬性的專屬技能：放在招式池最前面
         self.spawn(d);
       });
     });
   };
-  P.setSite = function (s) { this.site = s; };
+  P.setSite = function (s) { if (s !== this.site && this.gskill) this.gskill.clear(); this.site = s; };
   P.parentFor = function (site) { return this.o.parentFor ? this.o.parentFor(site || "field") : this.o.scene; };
   P.obsFor = function (site) { return this.o.obstaclesFor ? this.o.obstaclesFor(site || "field") : this.o.obstacles; };
   P.siteVeins = function () { var s = this.site; return (this.veins || []).filter(function (v) { return v.site === s; }); };
@@ -358,7 +359,7 @@
         if (C.vel) { C.vel.x = C.vel.y = C.vel.z = 0; } this.hp = this.hpMax; this.hits = [];
         var pl = this.o.player; if (pl.sm && pl.sm.state === "HURT") pl.sm.go(pl.sm.locomotion()); this.drawHp(); if (this.o.toast) this.o.toast("已復活"); }
     }
-    this.updateMarks(dt); this.updateErupts(dt); this.updateDrains(dt); this.updateRocks(dt); this.updateDizzy(dt); this.updateMining(dt); this.updateVeins(dt); this.veinHint();
+    this.updateMarks(dt); this.updateErupts(dt); if (this.gskill) this.gskill.update(dt); this.updateDrains(dt); this.updateRocks(dt); this.updateDizzy(dt); this.updateMining(dt); this.updateVeins(dt); this.veinHint();
     if (this.hurtT > 0) { this.hurtT = Math.max(0, this.hurtT - dt * 2.2); this.hurt.style.opacity = this.hurtT.toFixed(2); }
     var cam = this.o.camera, cv = this.o.dom, W = cv ? cv.clientWidth : 0, H = cv ? cv.clientHeight : 0, v = new THREE.Vector3();
     this.list.forEach(function (m) {
@@ -397,7 +398,10 @@
           }
           if (def.kite && dp < def.kite && m.cd > 0) { self.kite(m, C, dt, spd); break; }   // 遠距離型：冷卻中玩家太近就往後退，保持距離
           if (dp <= def.reach) {
-            if (m.cd <= 0) { self.startSeq(m, m.enraged && def.enrage && def.enrage.seq ? def.enrage.seq : def.seq, null); break; }   // 狂暴後連段加長
+            if (m.cd <= 0) {
+              var sp = (def.moves || []).filter(function (x) { return x.first && !(m.mcd[x.id] > 0) && dp <= (x.max || 99); })[0];   // 專屬技能（first）：冷卻好了就優先放，不會一直重複基本連段
+              if (sp) self.startSeq(m, sp.seq, sp); else self.startSeq(m, m.enraged && def.enrage && def.enrage.seq ? def.enrage.seq : def.seq, null); break;
+            }   // 狂暴後連段加長
             if (def.strafe) { self.strafe(m, C, dt, spd); break; }   // 冷卻中：繞著玩家走位，不站著挨打
             self.pose(m); break;
           }
@@ -428,6 +432,7 @@
             m.hitDone = true;
             var chained = ph.chain && m.phHit;                    // 上一段命中 → 這一段必定命中（樹之巨人：被踢中必定吃到手部攻擊）
             m.phHit = false;
+            if (ph.skill && alive && self.gskill) self.gskill.cast(m, ph);   // 水晶守護獸專屬技能（GuardSkills.js）
             if (ph.erupt && alive) self.erupt(m, ph);               // 地裂火柱：砸地的瞬間，事先標好的火圈開始倒數
             if (alive && !ph.noHit && (chained || self.inHit(m, ph))) { m.phHit = true; self.hurtPlayer(m, ph.dmg ? { dmg: ph.dmg } : null); if (ph.fx === "claw") self.clawMark(); if (ph.fx === "drain") self.drainFx(m); if (ph.punch) self.punchFx(m, ph); }
             if (ph.area && m.aim) self.impact(m);
@@ -944,7 +949,7 @@
   /** 每段攻擊開始：有 leap＋area 的段落鎖定落點（玩家目前位置，最遠 leap.max），顯示紅色範圍 */
   P.beginPhase = function (m, ph) {
     var C = this.o.player.controller;
-    m.aim = null;
+    m.aim = null; if (ph.skill && this.gskill) this.gskill.begin(m, ph);
     if (ph.start) { var ac = m.act[ph.act]; this._startAt = { a: ac, t: ph.start * ac.getClip().duration }; }
     if (!ph.area) return;
     var dx = C.pos.x - m.x, dz = C.pos.z - m.z, d = Math.hypot(dx, dz), mx = ph.leap ? ph.leap.max : 0, k = d > mx ? mx / d : 1;
