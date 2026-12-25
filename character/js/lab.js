@@ -157,6 +157,7 @@
       rig.keep = true; glbCache[c.id] = rig; rig.__locoLimit = c.glb.locoLimit;
       if (c.glb.face && NS.FaceDecal) NS.FaceDecal.load(THREE, rig, c.glb.face).catch(function (e) { console.error(e); });   // 表情貼片
       if (c.glb.cloak && NS.Cloak) NS.Cloak.attach(THREE, rig, c.glb.cloak, function () { var n = rig === player.rig && player.anim && player.anim.cur || ""; return /^run/.test(n) ? 1 : /^walk/.test(n) ? 0.35 : 0; }, { color: c.glb.cloakColor }).catch(function (e) { console.error(e); });   // 斗篷飄動
+      if (NS.Glasses) NS.Glasses.wear(THREE, rig, c.glb);                                                                // 眼飾（我的穿搭）
       if (NS.Hair) NS.Hair.attach(THREE, rig, c.glb, "models/");                                                         // 換髮型（我的穿搭）
       if (c.glb.props && NS.Props) {                                                                                   // 手持道具＋拿道具的手勢
         var pr = NS.Props.attach(THREE, rig, c.glb.props, { base: "models/", style: c.glb.style });

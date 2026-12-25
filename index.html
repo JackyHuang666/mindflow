@@ -1389,10 +1389,10 @@
 <script src="q11/q11-data.js?v=1"></script>
 <script src="q11/q11.js?v=3"></script>
 <script src="character/monsters/monsters.js?v=21"></script>
-<link rel="stylesheet" href="wardrobe/wardrobe.css?v=18">
+<link rel="stylesheet" href="wardrobe/wardrobe.css?v=19">
 <link rel="stylesheet" href="src/ui/petPage.css?v=1">
 <link rel="stylesheet" href="src/ui/drawerPage.css?v=1">
-<script src="wardrobe/wardrobe.js?v=25"></script>
+<script src="wardrobe/wardrobe.js?v=26"></script>
 <link rel="stylesheet" href="bag/bag.css?v=4">
 <script src="bag/bag.js?v=6"></script>
 <link rel="stylesheet" href="chat/msgDock.css?v=6">
@@ -4233,6 +4233,7 @@
     var box = document.createElement("div"); box.id = "mfc-lab";
     var src = url || "character/lab.html?embed=1&char=" + (/^[a-z-]+$/.test(ch) ? ch : "boy-ai") + ownQS();
     if (window.MFWardrobe && MFWardrobe.hairQS && !/[?&]hair=/.test(src)) { var hq = MFWardrobe.hairQS(curP()); if (hq) src += (src.indexOf("?") < 0 ? "?" : "&") + "hair=" + hq; }   // 元素導師的髮型帶進練習場、3D 學院
+    if (window.MFWardrobe && MFWardrobe.eyeQS && !/[?&]eye=/.test(src)) { var eq = MFWardrobe.eyeQS(curP()); if (eq) src += (src.indexOf("?") < 0 ? "?" : "&") + "eye=" + eq; }   // 眼飾
     // 加上網站版本號：遊戲頁（3D 學院、迷宮、氣象站…）更新後不會讀到瀏覽器快取的舊版（GitHub Pages 的頁面會快取 10 分鐘）
     var mv = document.querySelector('meta[name="app-version"]'); if (mv) src += (src.indexOf("?") < 0 ? "?" : "&") + "_v=" + encodeURIComponent(mv.getAttribute("content"));
     box.innerHTML = '<iframe title="' + (url ? "裝置預覽" : "練習場") + '" allow="fullscreen; vibrate" src="' + src + '"></iframe>';
