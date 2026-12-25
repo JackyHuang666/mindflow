@@ -29,6 +29,9 @@
     office_leather: { name: "委員皮椅", seat: { front: 0.27, top: 0.52, slope: 0 }, back: { y: 0.52, z: -0.17, slope: -0.13 }, side: 0.235, arm: 0.67 },
     office_mesh: { name: "網背辦公椅", seat: { front: 0.24, top: 0.51, slope: 0 }, back: { y: 0.6, z: -0.2, slope: -0.14 }, side: 0.24, arm: 0.66 },
     office_box: { name: "會議椅", seat: { front: 0.28, top: 0.525, slope: 0 }, back: { y: 0.86, z: -0.205, slope: -0.12 }, side: 0.27, arm: 0.63 },
-    lounge: { name: "訪談單人沙發", seat: { front: 0.37, top: 0.485, slope: 0 }, back: { y: 0.6, z: -0.2, slope: -0.12 }, side: 0.33, arm: 0.6 }
+    lounge: { name: "訪談單人沙發", seat: { front: 0.37, top: 0.485, slope: 0 }, back: { y: 0.6, z: -0.2, slope: -0.12 }, side: 0.33, arm: 0.6 },
+    cocreate: { name: "共創椅", seat: { front: 0.26, top: 0.505, slope: 0 }, back: { y: 0.6, z: -0.215, slope: -0.16 }, side: 0.29, arm: 0.6 },
+    pod: { name: "討論座艙", seat: { front: 0.36, top: 0.47, slope: 0 }, back: { y: 0.6, z: -0.22, slope: 0 }, side: 0.4, arm: 0.3 },
+    sofa: { name: "弧形沙發", seat: { front: 0.32, top: 0.46, slope: 0 }, back: { y: 0.6, z: -0.26, slope: -0.1 }, side: 0.4, arm: 0.3 }
   };
 })(window);

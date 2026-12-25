@@ -9,3 +9,4 @@
 | `tree_logo.webp` | 世界樹標誌（金色生命樹，使用者 2026-12-25 提供）：透明底，裁邊縮成 640×640；全世界樹統一用這張（`hallKit.emblem`／`onLogo`） |
 | `cave_deep.jpg` | 1F 藍光洞穴背景（程式繪製、沒有樹，1536×720；樹木由 world-hall-grove.js 做成立體）。`cave_view.jpg` 只剩舊大廳使用 |
 | `marble_amber.jpg` | 3F 琥珀色大理石地坪（程式生成、可平鋪，1024×1024） |
+| `marble_cream.jpg` | 4F 奶油色大理石地坪（程式生成、可平鋪，1024×1024） |

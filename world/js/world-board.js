@@ -1,6 +1,6 @@
 /*!
  * MFWorld Board — 世界樹室內「可編輯看板」：內容設定、畫面繪製、GM 編輯面板，2026-12-25
- *   目前的看板：世界樹 2F 營運市場中心：market＝即時營運數據看板（world-tree-hall2.js）、world＝全球市場地圖牆、goals＝今日目標白板、brand＝品牌展示桌的印刷品（world-tree-hall2-team.js）；3F 內容傳播中心：calendar＝社群內容行事曆（world-tree-hall3.js）。
+ *   目前的看板：世界樹 2F 營運市場中心：market＝即時營運數據看板（world-tree-hall2.js）、world＝全球市場地圖牆、goals＝今日目標白板、brand＝品牌展示桌的印刷品（world-tree-hall2-team.js）；3F 內容傳播中心：calendar＝社群內容行事曆（world-tree-hall3.js）；4F 課程研發中心：path＝十階成長路徑白板、kmap＝課程知識地圖（world-tree-hall4.js）。
  *   內容來源：localStorage「swt-board-<id>」（主畫面 index.html 從雲端 DB.rw.brd[id] 寫進來）；沒有設定過就用下面的 DEF 示意內容。
  *   GM（網址 gm=1）：走到看板前按「✏️ 編輯」，或設定選單「📊 看板名稱（GM）」→ 改完按「套用」：牆面立刻更新，並請主畫面上傳雲端（只有 GM 帳號會成功）。
  *   要加新欄位：DEF 補預設值 → FORM 補一列 → 在 draw 裡用；要加新看板：BOARDS 加一筆 { name, def, form, draw, w, h }。
@@ -170,6 +170,44 @@
     if (d.plan.on) { rr(g, sx, yb + 6, sw, H - yb - 34, 14); g.fillStyle = "rgba(255,255,255,.9)"; g.fill(); g.strokeStyle = "rgba(120,100,70,.4)"; g.lineWidth = 2; g.stroke(); txt(g, d.plan.label, sx + 26, yb + 58, sw - 50, 38, "900", "#2c2620"); var n = d.plan.rows.length, u = Math.min(58, (H - yb - 110) / n); d.plan.rows.forEach(function (o, k) { var y = yb + 84 + k * u + u / 2, z = u * 0.5; rr(g, sx + 28, y - z / 2, z, z, 5); g.lineWidth = 3; g.strokeStyle = "#4a4236"; g.stroke(); if (o[1] === "已完成") { g.strokeStyle = "#2f8f4c"; g.lineWidth = 5; g.beginPath(); g.moveTo(sx + 28 + z * 0.2, y); g.lineTo(sx + 28 + z * 0.45, y + z * 0.28); g.lineTo(sx + 28 + z, y - z * 0.45); g.stroke(); } txt(g, o[0], sx + 44 + z, y + u * 0.2, sw - 80 - z, Math.round(u * 0.56), "700", "#3a342a"); }); }
   }
 
+  // ── 4F 十階成長路徑白板 ──────────────────────────────────
+  var DEFP = {
+    head: { title: "晁海十階成長路徑", en: "ChaoHai 10-Level Growth Pathway" },
+    stage: { rows: [["探索期", "Exploration"], ["啟動期", "Activation"], ["學習期", "Learning"], ["實踐期", "Practice"], ["精進期", "Refinement"], ["整合期", "Integration"], ["創造期", "Creation"], ["影響期", "Impact"], ["領導期", "Leadership"], ["共創期", "Co-Creation"]] },
+    proc: { on: 1, title: "課程研發流程", en: "Course R&D Process", rows: [["需求分析", "Needs Analysis"], ["學習目標設計", "Learning Objectives"], ["課程架構設計", "Course Structure"], ["教學活動設計", "Learning Activities"], ["教材與資源開發", "Material & Resources"], ["測試與優化", "Testing & Optimization"], ["成效評估與迭代", "Evaluation & Iteration"]] },
+    note: { on: 1, rows: [["黃", "學員訪談"], ["粉", "痛點整理"], ["藍", "能力指標"], ["黃", "暖身活動"], ["綠", "小組共創"], ["粉", "反思提問"], ["黃", "教具原型"], ["藍", "評量規準"], ["橘", "試教回饋"], ["綠", "版本修正"]] },
+    sketch: { on: 1 }
+  };
+  var FORMP = [
+    { k: "head", t: "標題", f: [["title", "主標題"], ["en", "英文標題"]] },
+    { k: "stage", t: "成長階段（由左下到右上）", cols: [{ n: "名稱" }, { n: "英文" }], min: 3, max: 10 },
+    { k: "proc", t: "課程研發流程", f: [["title", "名稱"], ["en", "英文"]], cols: [{ n: "步驟" }, { n: "英文" }], min: 1, max: 8 },
+    { k: "note", t: "便利貼", cols: [{ n: "顏色", opt: Object.keys(NOTE), w: 66 }, { n: "內容" }], min: 0, max: 15 },
+    { k: "sketch", t: "研發框架草圖（背景手繪線稿）" }
+  ];
+  function drawPath(cv, d) {
+    var W = 2400, H = 800, g = cv.getContext("2d"), S = cv.width / W, i, k, GR = "#1f6b4a", INK = "#1d3a2c"; g.setTransform(S, 0, 0, S, 0, 0); g.textBaseline = "alphabetic"; g.lineCap = g.lineJoin = "round"; var b = g.createLinearGradient(0, 0, W, H); b.addColorStop(0, "#f6faf6"); b.addColorStop(0.45, "#eaf2ec"); b.addColorStop(0.55, "#f7fbf8"); b.addColorStop(1, "#eef5f0"); g.fillStyle = b; g.fillRect(0, 0, W, H);
+    var X1 = d.proc.on ? 1900 : 2340, n = d.stage.rows.length, px = function (t) { return 130 + (X1 - 250) * t; }, py = function (t) { return 560 - 400 * t - Math.sin(t * 12.57) * 16; };
+    if (d.sketch.on) { var q = 11, rn = function () { q = q * 16807 % 2147483647; return q / 2147483647; }; g.strokeStyle = "rgba(60,80,70,.42)"; g.lineWidth = 1.8;   // 手繪線稿：方塊、連線、圓圈
+      [[60, 190, 270, 170], [400, 210, 240, 150], [720, 170, 250, 120], [400, 640, 280, 130], [830, 600, 300, 150], [1240, 590, 230, 170], [1050, 150, 230, 110], [1690, 360, 210, 170], [1700, 580, 200, 170]].forEach(function (a) { if (a[0] + a[2] > X1 - 10) return; var bx = []; for (i = 0; i < 6; i++) { var w0 = 44 + rn() * 34, h0 = 20 + rn() * 12, x = a[0] + (i % 3) * a[2] / 3 + rn() * 14, y = a[1] + Math.floor(i / 3) * a[3] / 2 + rn() * 18; bx.push([x + w0 / 2, y + h0 / 2]); rr(g, x, y, w0, h0, 5); g.stroke(); g.beginPath(); for (k = 0; k < 2; k++) { g.moveTo(x + 7, y + 8 + k * 8); g.lineTo(x + w0 - 8 - rn() * 14, y + 8 + k * 8); } g.stroke(); } for (i = 1; i < 6; i++) { var p = bx[i - 1], c = bx[i]; if (i === 3) p = bx[1]; g.beginPath(); g.moveTo(p[0], p[1] + 14); g.quadraticCurveTo((p[0] + c[0]) / 2, Math.max(p[1], c[1]) + 26, c[0], c[1] + 14); g.stroke(); } g.beginPath(); g.ellipse(a[0] + a[2] * 0.5, a[1] + a[3] * 0.45, a[2] * 0.56, a[3] * 0.62, 0, 0, 5.9); g.setLineDash([9, 8]); g.stroke(); g.setLineDash([]); }); }
+    txt(g, d.head.title, 640, 92, 900, 66, "900", INK, "center"); txt(g, d.head.en, 640, 138, 900, 32, "700", "#2f5a45", "center");
+    g.strokeStyle = GR; g.lineWidth = 5; g.beginPath(); for (i = 0; i <= 120; i++) g[i ? "lineTo" : "moveTo"](px(i / 120), py(i / 120)); g.stroke(); g.fillStyle = GR; for (i = 0; i < n - 1; i++) for (k = 1; k < 3; k++) { var tt = (i + k / 3) / (n - 1); g.beginPath(); g.arc(px(tt), py(tt), 7, 0, 6.2832); g.fill(); }
+    var cw = (X1 - 250) / Math.max(1, n - 1); d.stage.rows.forEach(function (o, j) { var t = n > 1 ? j / (n - 1) : 0, x = px(t), y = py(t); g.fillStyle = "#f4faf6"; g.beginPath(); g.arc(x, y, 37, 0, 6.2832); g.fill(); g.strokeStyle = GR; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 33, -0.9, 4.9); g.stroke(); txt(g, String(j + 1), x, y + 14, 60, 40, "900", INK, "center"); g.fillStyle = "rgba(244,250,246,.82)"; g.fillRect(x - cw * 0.42, y + 46, cw * 0.84, 82); txt(g, o[0], x, y + 86, cw * 0.96, 38, "900", INK, "center"); txt(g, o[1], x, y + 118, cw * 0.96, 24, "600", "#2f4a3c", "center"); });
+    if (d.note.on) d.note.rows.forEach(function (o, j) { var z = 84, x = 1432 + (j % 5) * (z + 8) - (d.proc.on ? 0 : -300), y = 520 + Math.floor(j / 5) * (z + 8); g.save(); g.translate(x + z / 2, y + z / 2); g.rotate(((j * 7) % 5 - 2) * 0.025); g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 7 * S; g.shadowOffsetY = 3 * S; g.fillStyle = NOTE[o[0]] || NOTE["黃"]; g.fillRect(-z / 2, -z / 2, z, z); g.shadowColor = "transparent"; g.fillStyle = "#3d3524"; g.textAlign = "left"; g.font = "700 17.5px " + HAND; wrap(g, o[1], -z / 2 + 6, -z / 2 + 36, z - 10, 24, 2); g.restore(); });
+    if (d.proc.on) { rr(g, 1956, 40, 404, 720, 20); g.fillStyle = "rgba(255,255,255,.78)"; g.fill(); g.strokeStyle = "#2f5a45"; g.lineWidth = 3; g.stroke(); txt(g, d.proc.title, 2158, 100, 370, 46, "900", INK, "center"); txt(g, d.proc.en, 2158, 136, 370, 27, "700", "#2f5a45", "center"); var m = d.proc.rows.length, u = Math.min(92, 596 / m); d.proc.rows.forEach(function (o, j) { var y = 160 + j * u; txt(g, String(j + 1), 1992, y + u * 0.42, 40, u * 0.4, "900", GR); txt(g, o[0], 2040, y + u * 0.42, 300, u * 0.37, "900", INK); txt(g, o[1], 2040, y + u * 0.74, 300, u * 0.26, "600", "#3c5548"); }); }
+  }
+  // ── 4F 課程知識地圖 ──────────────────────────────────
+  var KC = { "金": "#ffc861", "綠": "#4be0a0", "藍": "#5ab8ff", "紫": "#b48cff", "粉": "#ff8fb0" };
+  var DEFK = { head: { title: "課程知識地圖", en: "Curriculum Knowledge Map" }, core: { name: "身心智慧", sub: "核心課程" }, node: { rows: [["自我覺察", "認識情緒與身體", "金"], ["情緒管理", "感受・表達・調節", "粉"], ["正念靜心", "呼吸與專注", "綠"], ["健康養生", "飲食・運動・作息", "綠"], ["溝通表達", "傾聽與對話", "藍"], ["人際關係", "家庭・朋友・團隊", "藍"], ["創意思考", "提問與發想", "紫"], ["問題解決", "分析與行動", "紫"], ["生涯探索", "天賦與志向", "金"], ["社會影響", "服務與共好", "粉"]] } };
+  var FORMK = [{ k: "head", t: "標題", f: [["title", "主標題"], ["en", "英文標題"]] }, { k: "core", t: "中心主題", f: [["name", "名稱"], ["sub", "說明"]] }, { k: "node", t: "知識節點", cols: [{ n: "名稱" }, { n: "說明" }, { n: "顏色", opt: Object.keys(KC), w: 66 }], min: 2, max: 12 }];
+  function drawKmap(cv, d) {
+    var W = 1280, H = 720, g = cv.getContext("2d"), S = cv.width / W, i; g.setTransform(S, 0, 0, S, 0, 0); g.textBaseline = "alphabetic"; g.lineCap = "round"; var b = g.createRadialGradient(640, 400, 40, 640, 400, 780); b.addColorStop(0, "#123f42"); b.addColorStop(0.5, "#0a2430"); b.addColorStop(1, "#050d16"); g.fillStyle = b; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "rgba(90,220,200,.09)"; g.lineWidth = 1; for (i = 0; i < 26; i++) { g.beginPath(); g.moveTo(i * 52, 0); g.lineTo(i * 52, H); g.stroke(); if (i < 14) { g.beginPath(); g.moveTo(0, i * 52); g.lineTo(W, i * 52); g.stroke(); } }
+    txt(g, d.head.title, 640, 62, 900, 46, "900", "#f2fffb", "center"); txt(g, d.head.en, 640, 96, 900, 25, "600", "#9fe6d6", "center");
+    var R = d.node.rows, nl = Math.ceil(R.length / 2), cx = 640, cy = 410; R.forEach(function (o, j) { var L = j < nl, k = L ? j : j - nl, m = L ? nl : R.length - nl, y = 160 + (k + 0.5) * 520 / m, mid = 1 - Math.abs((k + 0.5) / m - 0.5) * 1.2, x = L ? 250 - mid * 60 : 1030 + mid * 60, c = KC[o[2]] || KC["金"], bw = 250, bh = Math.min(76, 480 / m); g.strokeStyle = c; g.shadowColor = c; g.shadowBlur = 14 * S; g.lineWidth = 3.5; g.beginPath(); g.moveTo(cx, cy); g.bezierCurveTo(cx + (L ? -190 : 190), cy, x + (L ? 260 : -260), y, x + (L ? bw / 2 : -bw / 2), y); g.stroke(); rr(g, x - bw / 2, y - bh / 2, bw, bh, 12); g.fillStyle = "rgba(8,34,42,.94)"; g.fill(); g.lineWidth = 2; g.stroke(); g.shadowBlur = 0; g.fillStyle = c; g.beginPath(); g.arc(x - bw / 2 + 30, y, 11, 0, 6.2832); g.fill(); txt(g, o[0], x - bw / 2 + 56, y - 1, bw - 66, Math.min(28, bh * 0.4), "800", "#f4fffc"); txt(g, o[1], x - bw / 2 + 56, y + bh * 0.32, bw - 66, Math.min(19, bh * 0.27), "500", "#a9d6cc"); });
+    g.shadowColor = "#4be0a0"; g.shadowBlur = 40 * S; g.fillStyle = "#0f5a4c"; g.beginPath(); g.arc(cx, cy, 98, 0, 6.2832); g.fill(); g.shadowBlur = 0; g.strokeStyle = "#8ff5d2"; g.lineWidth = 5; g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, 116, 0, 6.2832); g.stroke(); txt(g, d.core.name, cx, cy + 4, 176, 40, "900", "#ffffff", "center"); txt(g, d.core.sub, cx, cy + 38, 170, 22, "600", "#bdf5e2", "center");
+  }
+
   // ── 品牌展示桌：六件印刷品與螢幕畫在同一張圖（CELLS），桌上各物件取用自己那一格 ──────────
   var DEFB = {
     poster: { t1: "共創未來", t2: "影響世界", text: "每一份善意都是一顆種子。我們邀請您一起參與，讓身心智慧在更多地方發芽。", foot: "晁海・身心智慧學院" },
@@ -214,6 +252,8 @@
     world: { name: "全球市場地圖牆", def: DEFW, form: FORMW, draw: drawWorld, w: WW, h: WH, pages: function (d) { return d.cards.on ? d.cards.rows.length : 0; }, page: pageWorld },
     goals: { name: "今日目標白板", def: DEFG, form: FORMG, draw: drawGoals, w: 1536, h: 640 },
     calendar: { name: "社群內容行事曆", def: DEFC, form: FORMC, draw: drawCal, w: 2048, h: 760, rename: function (d, k, ci, a, b) { if (k === "chan" && ci === 1) d.posts.rows.forEach(function (p) { if (p[0] === a) p[0] = b; }); } },   // 頻道改名時，排程內容跟著改
+    path: { name: "十階成長路徑白板", def: DEFP, form: FORMP, draw: drawPath, w: 2400, h: 800 },
+    kmap: { name: "課程知識地圖", def: DEFK, form: FORMK, draw: drawKmap, w: 1280, h: 720 },
     brand: { name: "品牌展示桌", def: DEFB, form: FORMB, draw: drawBrand, w: 1600, h: 960, only: true, pages: function () { return PAGES.length; }, page: pageBrand }   // only：查看時只有分頁，沒有總覽
   };
 
