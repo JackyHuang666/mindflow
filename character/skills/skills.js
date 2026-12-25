@@ -11,10 +11,14 @@
  * 狀態：ready＝已完成可施放；ready: "lab"＝試做中，只在練習場出現（確認後改成 true）；planned＝架構已預留，尚未實作。
  * 同步：ready 的技能會自動出現在技能樹（角色檔案 → 技能樹）、練習場、3D 學院（三處都讀這個檔案）。
  *   pos＝技能欄位位置編號（1 能量球、2 瞬移、3 範圍魔法、4～8＝元素導師特殊技能 1～5）；special＋element＝技能樹該元素技能書的第幾個特殊技能。
+ * 圖示：ico＝圖示代號，圖檔是 character/skills/icons/<元素>-<代號>.webp（tools/skill_icons.py 產生）；同一招在每個元素各有一張。icon 是沒有圖檔時的備用符號。
  */
 (function (w) {
   "use strict";
+  var dir = ((w.document && w.document.currentScript && w.document.currentScript.src) || "").replace(/skills\.js.*$/, "");
   w.MFCHAR_SKILLS = {
+    /** 技能在某個元素的圖示網址；沒有就回傳空字串 */
+    picOf: function (sk, el) { return sk && sk.ico && (el || sk.element) ? dir + "icons/" + (el || sk.element) + "-" + sk.ico + ".webp?v=1" : ""; },
     version: 1,
     // crystal／glow＝各元素導師法杖水晶的顏色（和 character/models/models.js 的 style 一致）。
     // 技能系統用「目前法杖水晶的顏色最接近哪個元素」判斷施放者的元素，新造型不用另外接線。
@@ -35,7 +39,7 @@
           rows: [["傷害", "10～30"], ["距離", "14 m，爆炸半徑 0.6～1.3 m"]],
           pc: "按住 Q 蓄力，放開發射", mobile: "按住 1 蓄力，放開發射"
         },
-        label: "能量球", short: "能量球", icon: "🔮", key: "KeyF", pos: 1,   // pos：技能欄位位置編號
+        label: "能量球", short: "能量球", icon: "🔮", ico: "energy", key: "KeyF", pos: 1,   // pos：技能欄位位置編號
         anim: { charge: "castSpell2H", cast: "magicAttack1", releaseAt: 0.42, speed: 1 },
         charge: { min: 0.2, full: 1.4, autoRelease: 4 },          // 秒：短於 min＝點擊施展（最小火球）；full＝蓄滿；按住超過 autoRelease 自動發射
         cooldown: 3,                                              // 秒（發射後開始計算）
@@ -81,7 +85,7 @@
           rows: [["傷害", "25"], ["範圍", "半徑 5 m，最遠 10 m"]],
           pc: "按住 E 用滑鼠選範圍，放開施放", mobile: "按住 3 拖曳選範圍，放開施放"
         },
-        label: "範圍魔法", short: "範圍魔法", icon: "💥", key: "KeyG", pos: 3,
+        label: "範圍魔法", short: "範圍魔法", icon: "💥", ico: "area", key: "KeyG", pos: 3,
         anim: { cast: "areaAttack1", releaseAt: 0.5, speed: 1.4, dur: 3 },   // 動作庫「範圍魔法 1」（原長約 3 秒，1.4 倍速 → 出手約 1.06 秒，整段特效約 2.5 秒）
         charge: { autoRelease: 5 },                              // 按住瞄準超過 5 秒自動施放
         cooldown: 6,
@@ -94,7 +98,7 @@
       {
         // 基礎技能 2「瞬移」（技能欄位 2）：五元素導師共用規則，特效依元素（character/js/BlinkFX.js）；els＝已做好特效的元素
         id: "blink_step", type: "blink", ready: true, els: ["earth", "water", "fire", "wind", "light"],
-        label: "瞬移", short: "瞬移", icon: "💨", key: "Digit5", pos: 2, treeNo: 2,   // 技能欄 2 的按鍵（電腦的 LoL 操作介面＝W）
+        label: "瞬移", short: "瞬移", icon: "💨", ico: "blink", key: "Digit5", pos: 2, treeNo: 2,   // 技能欄 2 的按鍵（電腦的 LoL 操作介面＝W）
         names: { earth: "遁地行", water: "流影步", fire: "焰閃", wind: "乘風步", light: "光躍" },
         cooldown: 2,
         blink: { dist: 6, min: 0.4, up: 0.45, drop: 1.5, out: 0.08, go: 0.1, in: 0.18 },   // 公尺：距離、最短、可上的高度、可下的高度；秒：起步、移動、現身（起步＋移動期間免疫傷害）
@@ -114,7 +118,7 @@
           pc: "按 R 進入，滑鼠選位置；按住左鍵上下拖調高度，放開施放；右鍵取消",
           mobile: "按住 4 拖曳選位置，放開；再按住 4 上下拖調高度，放開施放"
         },
-        label: "大地藍圖", short: "大地藍圖", icon: "🟩", key: "Digit1", pos: 4,
+        label: "大地藍圖", short: "大地藍圖", icon: "🟩", ico: "blueprint", key: "Digit1", pos: 4,
         anim: { cast: "magicAttack2", releaseAt: 0.42, speed: 1.2, dur: 1.6 },   // 動作庫「單手魔法攻擊 2」
         charge: { autoRelease: 6 },                               // 按住瞄準超過 6 秒自動施放
         cooldown: 5,
@@ -131,7 +135,7 @@
           pc: "按住 A 用滑鼠選物體，放開舉起；左鍵投擲，右鍵放下",
           mobile: "按住 5 拖曳選物體，放開舉起；再按住 5 拖曳選落點，放開投擲"
         },
-        label: "巨岩搬運", short: "巨岩搬運", icon: "🪨", key: "Digit2", pos: 5,
+        label: "巨岩搬運", short: "巨岩搬運", icon: "🪨", ico: "boulder", key: "Digit2", pos: 5,
         anim: { hold: "castSpell2H" },                             // 動作庫「雙手施咒」：舉起時做一次（移動中＝上半身），之後不再重複
         cooldown: 8,                                              // 投擲後開始冷卻
         aimAssist: { range: 10 },
@@ -141,7 +145,7 @@
       {
         // 地元素特殊技能 3（技能欄位 6）
         id: "earth_immovable_ward", element: "earth", only: "earth", type: "ward", special: 3, ready: true,
-        label: "不動明王陣", short: "不動明王陣", icon: "🏵️", key: "Digit3", pos: 6,
+        label: "不動明王陣", short: "不動明王陣", icon: "🏵️", ico: "array", key: "Digit3", pos: 6,
         anim: { cast: "areaAttack2", releaseAt: 0.45, speed: 1.3, dur: 2.4, recover: 0.4 },   // 動作庫「範圍魔法 2」：猛踏地面的瞬間展開法陣
         cooldown: 18,
         ward: { radius: 2, duration: 5, regen: 20 },             // 半徑（公尺）、持續（秒）、護盾每秒回復
@@ -155,7 +159,7 @@
       {
         // 地元素特殊技能 4（技能欄位 7）
         id: "earth_pulse", element: "earth", only: "earth", type: "pulse", special: 4, ready: true,
-        label: "大地脈衝", short: "大地脈衝", icon: "💠", key: "Digit4", pos: 7,
+        label: "大地脈衝", short: "大地脈衝", icon: "💠", ico: "pulse", key: "Digit4", pos: 7,
         anim: { cast: "magicAttack2H", releaseAt: 0.45, speed: 1.2, dur: 2, recover: 0.4 },   // 動作庫「雙手魔法攻擊」：擊掌的瞬間發出震地波
         cooldown: 12,
         pulse: { radius: 5 },
@@ -169,7 +173,7 @@
       {
         // 地元素特殊技能 5（技能欄位 8）
         id: "earth_bulwark", element: "earth", only: "earth", type: "bulwark", special: 5, ready: true,
-        label: "厚土庇護壁", short: "庇護壁", icon: "🛡️", key: "KeyR", pos: 8,
+        label: "厚土庇護壁", short: "庇護壁", icon: "🛡️", ico: "wall", key: "KeyR", pos: 8,
         anim: { cast: "magicHeal", releaseAt: 0.4, speed: 1.2, dur: 2.4, recover: 0.4 },   // 動作庫「治癒魔法」
         cooldown: 30,
         bulwark: { radius: 2, span: 360, height: 1.2, thick: 0.5, duration: 7, healRadius: 3, healPct: 5 },
@@ -183,7 +187,7 @@
       {
         // 水元素特殊技能 1（技能欄位 4；水元素技能書）
         id: "water_tidal_eye", element: "water", only: "water", type: "scan", special: 1, ready: true,
-        label: "潮汐之眼", short: "潮汐之眼", icon: "👁️", key: "Digit1", pos: 4,
+        label: "潮汐之眼", short: "潮汐之眼", icon: "👁️", ico: "eye", key: "Digit1", pos: 4,
         anim: { cast: "magicAttack2", releaseAt: 0.42, speed: 1.2, dur: 1.6, recover: 0.35 },   // 動作庫「單手魔法攻擊 2」：出手的瞬間推出水波
         cooldown: 12,
         scan: { range: 12, fan: 90, sweep: 1.2, reveal: 6 },
@@ -197,7 +201,7 @@
       {
         // 水元素特殊技能 2（技能欄位 5）
         id: "water_spring_sonar", element: "water", only: "water", type: "sonar", special: 2, ready: true,
-        label: "靈泉聲納", short: "靈泉聲納", icon: "🔊", key: "Digit2", pos: 5,
+        label: "靈泉聲納", short: "靈泉聲納", icon: "🔊", ico: "sonar", key: "Digit2", pos: 5,
         anim: { cast: "castSpell2H", recover: 0.6 },              // 動作庫「雙手施咒」：按住時持續施咒，放開發出聲納
         cooldown: 10,
         sonar: { radius: 10, mark: 8 },

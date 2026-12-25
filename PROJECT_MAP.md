@@ -45,6 +45,7 @@
 | `character/fishes.js` | 魚種資料表：名稱、稀有度、尺寸、出現地點與機率、收購價、外形（釣魚、背包、圖鑑、商店共用） |
 | `character/js/FishModels.js` | 依資料產生 3D 魚模型；`character/fishes-special.js` 是星光魚 10 種、月光魚 12 種的資料與造型 |
 | `character/chairs.js` | 椅子資料表（釣魚椅、辦公椅、之後的造型椅）：椅面、椅背、扶手尺寸與商店欄位 |
+| `character/tools/skill_icons.py` → `character/skills/icons/` | 五元素技能圖示產生器與圖檔（`<元素>-<代號>.webp`，代號＝`skills.js` 的 `ico`） |
 | `character/fishing-gear.js` | 釣竿、魚餌資料（價格、效果、外觀）；圖示在 `bag/rods/`、`bag/baits/` |
 | `character/js/ChairModels.js` | 造型椅模型（蘑菇、荷葉、貝殼、月亮，程式建模）；商店圖示在 `bag/chairs/<id>.png` |
 | `character/js/SitPose.js` | 共用坐姿：依腿長貼合椅子、衣服與背包不穿過椅子（釣魚、3D 學院 `c.requestSit` 共用） |

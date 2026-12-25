@@ -151,7 +151,7 @@
           return '<button type="button" data-mentor="' + i + '" class="' + (i === s.mentor ? "on" : "") + '" style="--c:' + MFUI.elementColor(x.id) + '">' + esc(x.zh) + "</button>";
         }).join("") + "</div>" +
         list.map(function (k) {
-          return '<div class="mfs-mrow' + (k.ready ? "" : " off") + '"><em>' + k.key + "<small>" + k.slot + '</small></em><span>' + k.icon + '</span><div><b>' + esc(k.name) + "</b>" +
+          return '<div class="mfs-mrow' + (k.ready ? "" : " off") + '"><em>' + k.key + "<small>" + k.slot + '</small></em><span>' + (k.pic ? '<img src="' + k.pic + '" alt="" width="26" height="26">' : k.icon) + '</span><div><b>' + esc(k.name) + "</b>" +
             (k.ready ? "<small>冷卻 " + k.cooldown + " 秒</small>" : "<small>尚未開放</small>") + (k.desc ? "<p>" + esc(k.desc) + "</p>" : "") + "</div></div>";
         }).join("");
     }

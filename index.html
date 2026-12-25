@@ -1383,7 +1383,7 @@
 
 <link rel="stylesheet" href="q11/q11.css?v=2">
 <script src="cloud.js?v=11"></script>
-<script src="character/skills/skills.js?v=31"></script>
+<script src="character/skills/skills.js?v=32"></script>
 <script src="character/skills/skillLevels.js?v=12"></script>
 <script src="character/skills/books.js?v=7"></script>
 <link rel="stylesheet" href="intro/intro.css?v=3">
@@ -4159,13 +4159,13 @@
     }
     k = ((window.MFCHAR_SKILLS || {}).skills || []).filter(function (x) { return x.ready === true && x.pos === n && (!x.only || x.only === el); })[0]; if (!k) return null;
     t = !SLV ? "" : SLV.skills.orb === k.id ? "orb" : SLV.skills.aoe === k.id ? "aoe" : "";
-    return { name: k.label, icon: k.icon, brief: (k.tree && k.tree.brief) || "", rows: (k.tree && k.tree.rows) || [], cd: k.cooldown, lv: t, key: "QWERASDF".charAt(n - 1),
+    return { name: k.label, icon: k.icon, pic: MFCHAR_SKILLS.picOf ? MFCHAR_SKILLS.picOf(k, el) : "", brief: (k.tree && k.tree.brief) || "", rows: (k.tree && k.tree.rows) || [], cd: k.cooldown, lv: t, key: "QWERASDF".charAt(n - 1),
       sub: t ? slvInfo(t, el, slvGet(p, t, el)).name : (k.names && k.names[el]) || "" };
   }
   function bookDetailHTML(p, b, n) {
     var m = bookSkill(p, b, n), el = BK.els[b], h = "";
     if (!m) return '<div class="pd-bkd none" aria-live="polite"><div><h4>第 ' + n + " 格・還沒有技能</h4><p>這一格保留給之後的新技能。</p></div></div>";
-    if (m.pic) h = '<picture><source media="(prefers-reduced-motion: reduce)" srcset="' + m.pic + '"><img class="mv" src="' + m.clip + '" alt="' + m.name + '的動作"></picture>';
+    if (m.clip) h = '<picture><source media="(prefers-reduced-motion: reduce)" srcset="' + m.pic + '"><img class="mv" src="' + m.clip + '" alt="' + m.name + '的動作"></picture>';
     h += "<div><h4><span>" + m.name + (m.sub ? "<small>" + m.sub + "</small>" : "") + "</span><em>" + (m.cd ? "冷卻 " + m.cd + " 秒" : "") + "</em><kbd>" + m.key + "</kbd></h4><p>" + m.brief + "</p>";
     if (m.rows) h += "<dl>" + m.rows.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>"; }).join("") + "</dl>";
     if (m.lv) {
@@ -4174,7 +4174,7 @@
         "<p class=\"nx\">" + (max ? "已達最高等級" : "下一級「" + nx.name + "」：傷害 ×" + nx.mult + "・暴擊 " + nx.crit + "%") + "</p>";
       h += '<div class="pd-bka"><button class="pd-btn" data-pa="lab-book">去練習場試試</button>' + (max ? "" : '<button class="pd-btn gold" data-slup="' + m.lv + ":" + el + '"' + (pts < cost ? " disabled" : "") + ">升級<small>需 " + cost + " 點・剩 " + pts + " 點</small></button>") + "</div>";
     } else h += '<button class="pd-btn gold" data-pa="lab-book">去練習場試試</button>';
-    return '<div class="pd-bkd' + (m.pic ? "" : " txt") + '" aria-live="polite">' + h + "</div></div>";
+    return '<div class="pd-bkd' + (m.clip ? "" : " txt") + '" aria-live="polite">' + h + "</div></div>";
   }
   function renderSkillTree(p) {
     var b = bookNo(), el = BK.els[b], sel = renderSkillTree.slot || 1, h = "";

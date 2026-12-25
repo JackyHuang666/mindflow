@@ -100,7 +100,7 @@
       var slot = KEY_SLOT[key], s;
       {
         var k = list.filter(function (x) { return x.ready && x.pos === slot && (!x.only || x.only === m.id); })[0];
-        if (k) s = skillInfo(k.id);
+        if (k) { s = skillInfo(k.id); s.pic = w.MFCHAR_SKILLS.picOf ? w.MFCHAR_SKILLS.picOf(k, m.id) : ""; }
         else s = skillInfo(m.fallback && slot >= 4 && slot <= 7 ? m.fallback[slot - 4] : null);
         if (k == null && s.id) s.ready = false;
       }

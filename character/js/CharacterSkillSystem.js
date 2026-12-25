@@ -203,6 +203,11 @@
   };
   /** 把有固定位置（sk.pos：1＝能量球、3＝範圍魔法、4～8＝元素導師特殊技能 1～5）的技能鈕放到技能欄位；目前不能用的（別的元素）位置還給技能格 */
   P.placeSlots = function (SS) {
+    var MS = w.MFCHAR_SKILLS, el = this.elementNow();
+    if (MS && MS.picOf && el) this.list.forEach(function (k) {      // 圖示：依目前角色的元素換成專屬貼圖（和情緒技能同一套 .emo 樣式）
+      var b = this.btn(k), pic = MS.picOf(k, el); if (!b || b.el.dataset.emo === pic) return;
+      b.el.classList.toggle("emo", !!pic); b.el.dataset.emo = pic; if (pic) b.el.style.setProperty("--emo", 'url("' + pic + '")');
+    }, this);
     var self = this, on = !this.o.enabled || this.o.enabled();
     // 元素技能書：同一個位置可以有不同元素的特殊技能（例：位置 4＝地「大地藍圖」／水「潮汐之眼」），依目前角色的元素放對應的那一個
     var used = {};

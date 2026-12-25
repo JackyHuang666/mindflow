@@ -506,7 +506,7 @@
   if (AI.length) { player.object.visible = false; applyChar(function () { player.object.visible = true; ready(); }); } else ready();
   function frame(now) {
     requestAnimationFrame(frame);
-    var rawDt = Math.min((now - last) / 1000, 0.25), dt = Math.min(rawDt, 0.05); last = now; clockT += dt;
+    var rawDt = Math.max(0, Math.min((now - last) / 1000, 0.25)), dt = Math.min(rawDt, 0.05); last = now; clockT += dt;   // 第一格的時間戳可能早於 last（載入很久時差好幾秒），不能是負的
     if (WSK && WSK.timeScale) dt = WSK.timeScale(dt);                         // 技能命中瞬間的頓幀
     var s = input.sample(dt);
     // 「進入」鍵（E／Enter／右手 🚪）不交給抓取系統
