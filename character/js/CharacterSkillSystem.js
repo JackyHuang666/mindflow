@@ -78,6 +78,9 @@
     // 烈焰反制（type: "parry"，火元素特殊技能 3）：任何攻擊、陷阱發生前先問 player.parry(種類, 來源)，回傳 true＝完全免疫並反擊；特效在 FlameGuard
     this.guard = NS.FlameGuard && this.list.some(function (s) { return s.type === "parry"; }) ? new NS.FlameGuard({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, heat: function (p, R, dur, a) { if (self0.brand) { self0.brand.build(); self0.brand.heat(p, R, dur, a); } }, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
     this.waveHits = []; if (this.guard) o.player.parry = function (kind, from) { return self0.parry(kind, from); };
+    // 浴火涅槃（type: "phoenix"，火元素特殊技能 4）：代價（o.payHp）、解除負面（o.cleanse）、3 秒前的安全立足點；特效在 PhoenixRise
+    this.phx = NS.PhoenixRise && this.list.some(function (s) { return s.type === "phoenix"; }) ? new NS.PhoenixRise({ THREE: THREE, scene: o.scene, vfx: o.vfx, player: o.player, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, blast: function (p, R) { if (self0.guard) self0.guard.counter(p, null, R, true); }, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
+    this.safe = []; this.safeT = 0; this.clk = 0;
     this.chgs = {};                                              // 充能型技能：{ 技能 id: { n 目前次數, next 下一次補滿的時間 } }
     this.tz = 0; this.availKey = "";
     // 搬運技（type: "lift"，地元素特殊技能 2「巨岩搬運」）：場景裡可以舉起的物體與機關壓板由外部提供（o.liftObjects、o.plates）
@@ -257,6 +260,7 @@
   P.begin = function (sk) {
     if (sk.type === "blink") return this.beginBlink(sk);
     if (sk.type === "dash") return this.beginDash(sk);
+    if (sk.type === "phoenix") return this.beginPhoenix(sk);
     var why = this.reason(sk);
     if (why) { this.say(sk, why, "no"); return false; }
     var self = this, el = this.cfg.elements[sk.element] || {};
@@ -426,6 +430,7 @@
     var sk = this.sk;
     if (this.bl) this.endBlink();
     if (this.ds) this.endDash(true);
+    if (this.px) this.endPhoenix();
     if (this.orb) {
       var fz = (this.vx || (sk && sk.vfx) || {}).fizzle;
       if (sk && fz) this.vfx.burst({ pos: this.orb.obj.position, count: fz.count, speed: [0.4, 1.4], life: [0.25, 0.5], size: [0.1, 0.02], color: fz.color, up: 0.6, drag: 2 });
@@ -628,7 +633,7 @@
     if (this.terrain) this.terrain.update(dt);
     if ((this._avT = (this._avT || 0) + dt) > 0.5) {           // 換法杖（元素）後：只限某元素的技能顯示／隱藏
       this._avT = 0; var ak = this.availList().join();
-      if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) { this.dashFx.warm(); if (this.guard) this.guard.warm(); }
+      if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) { this.dashFx.warm(); if (this.guard) this.guard.warm(); if (this.phx) this.phx.warm(); }
       if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
     }
     if (this.lift) this.updateLift(dt);
@@ -644,8 +649,10 @@
     if (this.dashFx) { this.dashFx.update(dt); this.updateCharges(); }
     if (this.brand) this.brand.update(dt);
     if (this.guard) this.updateGuard(dt);
+    if (this.phx) { this.recordSafe(dt); this.phx.update(dt); }
     if (sk && sk.type === "blink") this.updateBlink(dt);
     else if (sk && sk.type === "brand") this.updateBrand(dt);
+    else if (sk && sk.type === "phoenix") { this.t += dt; if (!this.px) this.finish(); }
     else if (sk && sk.type === "parry") { this.t += dt; if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish(); }
     else if (sk && sk.type === "dash") this.updateDash(dt);
     else if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
@@ -712,7 +719,7 @@
       var left = (self.cdEnd[s.id] || 0) - t;
       self.act.setCooldown("sk_" + s.id, left > 0 ? left / s.cooldown : 0, left > 0 ? Math.ceil(left) : 0);
       var held = pl.interaction && (pl.interaction.held || pl.interaction.pending);
-      self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state === "JUMP" && s.type !== "dash") || pl.sm.state === "CLIMB"));
+      self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state === "JUMP" && s.type !== "dash" && s.type !== "phoenix") || pl.sm.state === "CLIMB"));
     });
   };
   /* ---------- 範圍技（技能 3「範圍魔法」）---------- */
@@ -1033,6 +1040,44 @@
   };
   /** 結束或中斷；stop＝中斷：停在目前位置 */
   P.endDash = function (stop) { var D = this.ds; this.ds = null; this.dashQ = false; if (this.status) this.status.immune = false; if (stop && D && !D.done) { D.done = true; D.land = false; } };
+  /* ---------- 浴火涅槃（火元素特殊技能 4）---------- */
+  /** 每 0.1 秒記一次安全立足點：站穩在地上、沒在受擊或位移中、腳下不是危險地形（o.unsafe）；換場景、傳送時清空 */
+  P.recordSafe = function (dt) {
+    var C = this.player.controller, p = C.pos, st = this.player.sm.state, L = this.safe, q = this.lastP; this.clk += dt;
+    if (q && Math.hypot(p.x - q.x, p.z - q.z) > 6 && !this.px) L.length = 0; this.lastP = { x: p.x, z: p.z };
+    if ((this.safeT -= dt) > 0) return; this.safeT = 0.1; while (L.length && this.clk - L[0].t > 12) L.shift();
+    if (!C.grounded || C.jumpPhase !== "none" || C.kinematic || st === "HURT" || st === "CLIMB" || (this.o.unsafe && this.o.unsafe())) return; L.push({ t: this.clk, x: p.x, y: p.y, z: p.z });
+  };
+  /** back 秒前（或更早一點）的安全立足點；地形已經改變的跳過，都沒有就取最早的一個，再沒有＝原地 */
+  P.safeSpot = function (back) {
+    var C = this.player.controller, L = this.safe, i, q, g, self = this; function ok(a) { g = C.groundAt ? C.groundAt(a.x, a.z, a.y + 0.3) : 0; return g != null && Math.abs(g - a.y) < 0.35 && !(self.o.unsafe && self.o.unsafe(a)); }
+    for (i = L.length - 1; i >= 0; i--) if (this.clk - L[i].t >= back && ok(L[i])) return L[i]; for (i = 0; i < L.length; i++) if (ok(q = L[i])) return q; return null;
+  };
+  P.beginPhoenix = function (sk) {
+    var self = this, pl = this.player, C = pl.controller, B = sk.phoenix, st = pl.sm.state, it = pl.interaction, left = (this.cdEnd[sk.id] || 0) - now(), why = null;
+    if (this.o.enabled && !this.o.enabled()) why = "這個造型沒有技能"; else if (!this.avail(sk)) why = "這是" + ((this.cfg.elements[sk.only] || {}).zh || "") + "元素導師的技能"; else if (left > 0) why = "冷卻中，還要 " + Math.ceil(left) + " 秒";
+    else if (this.bl || this.ds || this.px || st === "CLIMB") why = "移動中不能施放"; else if (it && (it.held || it.pending)) why = "先放下手上的物品"; else if (this.o.blinkBlock && (why = this.o.blinkBlock())) why = why.replace("瞬移", "施放"); else if (this.o.downed && this.o.downed()) why = "已經倒下了";
+    if (why) { this.say(sk, why, "no"); return false; }
+    if (this.state !== S.IDLE) this.cancel();                    // 危機技能：受擊、暈眩、跳躍、施法中都能用，直接打斷
+    var to = this.safeSpot(B.back) || { x: C.pos.x, y: C.pos.y, z: C.pos.z }, from = { x: C.pos.x, y: C.pos.y, z: C.pos.z }, yaw = C.yaw, X = this.px = { t: 0, done: false, boom: false, moved: false }, W = B.wrap, G = W + B.gone, R = G + B.rise;
+    this.sk = sk; this.state = S.CASTING; this.t = 0; this.chg = 0; this.clipName = null; this.lock = null; this.aimPt = null; this.aimTo = null; this.elem = this.elementNow(); this.cdEnd[sk.id] = now() + sk.cooldown;
+    var paid = this.o.payHp ? this.o.payHp(B.cost) : 0; if (this.o.cleanse) this.o.cleanse(); C.envScale = 1; this.status.immune = true;
+    if (this.phx) this.phx.start(from, yaw, B); this.say(sk, sk.label, "ok"); this.act.vibrate([15, 40, 30]);
+    pl.sm.go("CLIMB", { quiet: true, segs: [{ clip: "idle", loop: true, fade: 0.08, yaw: yaw, tick: function (dt, pos) {
+      if (X.done) return true; X.t += dt;
+      if (!X.boom && X.t >= W) { X.boom = true; if (self.phx) self.phx.boom(from, B.radius); self.phoenixHit(sk, from); }
+      if (X.t < G) { pos.x = from.x; pos.y = from.y; pos.z = from.z; return false; }
+      if (!X.moved) { X.moved = true; pos.x = to.x; pos.y = to.y; pos.z = to.z; if (self.phx) self.phx.land(to, yaw); } return X.t >= R;
+    } }], onEnd: function () { if (!X.done) self.endPhoenix(); } });
+    this.note("PHOENIX pay=" + paid + " back=" + Math.hypot(to.x - from.x, to.z - from.z).toFixed(1) + "m"); return true;
+  };
+  P.phoenixHit = function (sk, c) {
+    var self = this, B = sk.phoenix, L = w.MFCHAR_SKILL_LEVELS, el = (L && L.elements[sk.element]) || { dmg: 1 }, dmg = Math.round(B.power * el.dmg), n = 0;
+    (this.o.targets ? this.o.targets() : []).forEach(function (t) { var dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz); if (t.down || d > B.radius + (t.r || 0.3) || Math.abs(self.targetY(t) - c.y) > 2.5) return; n++; t.hit(dmg, c, new self.THREE.Vector3(dx / (d || 1), 0, dz / (d || 1)), { damage: dmg, crit: false, level: 1, element: sk.element, skill: "phoenix", mult: 1, base: B.power }); });
+    this.note("PHOENIX BOOM hits=" + n);
+  };
+  /** 現身完成或被中斷：無敵再留一下，讓玩家站穩 */
+  P.endPhoenix = function () { var X = this.px, self = this; if (!X) return; this.px = null; X.done = true; this.lastP = null; this.safe.length = 0; setTimeout(function () { if (!self.px && !self.ds && !self.bl) self.status.immune = false; }, 350); };
   /* ---------- 烈焰反制（火元素特殊技能 3）---------- */
   /** 受到攻擊、陷阱、灼燒、拉扯之前呼叫；護罩期間一律免疫，並炸出反擊火浪（兩次火浪至少隔 gap 秒） */
   P.parry = function (kind, from) {
@@ -1491,6 +1536,7 @@
     if (this.dashFx) this.dashFx.dispose();
     if (this.brand) this.brand.dispose();
     if (this.guard) this.guard.dispose();
+    if (this.phx) this.phx.dispose();
     w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("wheel", this.onWheel);
     if (this.onTPDown) { w.removeEventListener("pointerdown", this.onTPDown, true); w.removeEventListener("pointermove", this.onTPMove); w.removeEventListener("pointerup", this.onTPUp, true); w.removeEventListener("contextmenu", this.onCtx, true); if (this.tPanel.parentNode) this.tPanel.parentNode.removeChild(this.tPanel); } w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);

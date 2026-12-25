@@ -55,9 +55,10 @@
     if (!this.on) return; this.on = false; this.shell.visible = this.foot.visible = false;
     if (this.o.vfx && pos) this.o.vfx.burst({ pos: new this.o.THREE.Vector3(pos.x, pos.y + 0.6, pos.z), count: this.o.low ? 10 : 24, speed: [0.6, 1.8], life: [0.35, 0.8], size: [0.07, 0.012], color: [0xffe9b0, 0xff6a1a], up: 1.2, drag: 1.8 });
   };
-  P.counter = function (pos, from, R) {
-    var T = this.o.THREE, dx = from ? from.x - pos.x : 0, dz = from ? from.z - pos.z : 1, d = Math.hypot(dx, dz) || 1, W = this.wv.filter(function (q) { return !q.on; })[0] || this.wv[0], p = { x: pos.x, y: pos.y, z: pos.z }; dx /= d; dz /= d;
-    this.su.uH.value.set(dx, 0.15, dz).normalize(); this.su.uHt.value = 0; this.follow = null; this.star(p.x + dx * 0.7, p.y + 0.68, p.z + dz * 0.7, 1.9, 0.5);
+  /** 反擊火浪；center＝true：從中心炸開（浴火涅槃），和護罩無關 */
+  P.counter = function (pos, from, R, center) {
+    this.build(); var T = this.o.THREE, dx = from ? from.x - pos.x : 0, dz = from ? from.z - pos.z : 1, d = Math.hypot(dx, dz) || 1, W = this.wv.filter(function (q) { return !q.on; })[0] || this.wv[0], p = { x: pos.x, y: pos.y, z: pos.z }; dx /= d; dz /= d;
+    this.follow = null; if (center) this.star(p.x, p.y + 0.7, p.z, 1.25, 0.26); else { this.su.uH.value.set(dx, 0.15, dz).normalize(); this.su.uHt.value = 0; this.star(p.x + dx * 0.7, p.y + 0.68, p.z + dz * 0.7, 1.9, 0.5); }
     W.on = true; W.t = 0; W.R = R; W.gm.position.set(p.x, p.y + 0.035, p.z); W.wm.position.set(p.x, p.y, p.z); W.gm.scale.setScalar(R); var dy = E.drape(T, W.gm, p, R, this.o.groundAt, true); E.ghFill(W.gh, dy, R * 1.1);
     if (this.o.shake) this.o.shake(0.1, 0.35); if (this.o.heat) this.o.heat(new T.Vector3(p.x, p.y + 0.7, p.z), R * 0.95, 0.6, 1);
     if (this.o.vfx) { var c = new T.Vector3(p.x, p.y + 0.6, p.z); this.o.vfx.burst({ pos: c, count: this.o.low ? 20 : 48, speed: [4, 9.5], life: [0.25, 0.6], size: [0.12, 0.015], color: [0xfffbe8, 0xff7a1e], up: 0.7, drag: 2.6 }); }

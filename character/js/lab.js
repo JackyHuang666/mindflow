@@ -834,6 +834,11 @@
     onSkillHit: function (r, t) { if (r.crit) popNum(new THREE.Vector3(t.x, sks.targetY(t) + (t.h || 1.6) + 0.75, t.z), "暴擊！", false, "crit"); },
     ground: ground, onAvail: function () { placeSpecial(); },
     slowables: slowables, cores: CORES,
+    payHp: function (k) { return mons ? mons.payHp(k) : 0; }, cleanse: function () { if (mons) mons.cleanse(); }, downed: function () { return !!(mons && mons.dead); },      // 浴火涅槃：代價＝目前生命的一半、解除負面狀態
+    unsafe: function (q) {                                    // 不算安全立足點：熔岩、火徑、泥沼、龍火（q＝檢查某個點，省略＝角色現在的位置）
+      var P0 = q || player.controller.pos, h = SCN && SCN.h; if (h && h.hazardAt && h.hazardAt(P0.x, P0.z, P0.y)) return true;
+      return !q && !!((WALK && inField() && (WALK.h.inside.fire || WALK.h.inside.swamp)) || (TRIAL && inField() && TRIAL.mp.standing(player.controller) && TRIAL.mp.standing(player.controller).move) || (mons && mons.fire > 0));
+    },
     monsters: function () { return mons ? mons.sensed() : []; },   // 包含隱形中的怪獸（靈泉聲納會讓它現形）   // 厚土庇護壁：附近有怪獸不能施放
     heal: function (mb, frac) {                               // 厚土庇護壁：每秒回復最大生命的 frac（生命值在 MonsterSystem）
       if (mb.id !== "me" || !mons || mons.dead) return;
@@ -945,7 +950,7 @@
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
     var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, CORES, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
-    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
     function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
       if (!T) { C.groundAt = h ? h.groundAt : null; return; }

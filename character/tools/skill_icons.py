@@ -187,6 +187,11 @@ b=glow(128,128,116,o=.9)+''.join(f'<g transform="rotate({t} 128 128)">'+flame(12
 b+=path('M128 44C152 58 176 64 198 64C200 128 184 178 128 214C72 178 56 128 58 64C80 64 104 58 128 44Z','#ff5a1f',OUT,9)+path('M128 60C148 72 166 77 183 78C183 128 170 168 128 196C86 168 73 128 73 78C90 77 108 72 128 60Z','#ffb02e')+path('M128 60C148 72 166 77 183 78C183 128 170 168 128 196Z','#ff8a2a')
 b+=pol(starP(128,122,62,15,4),'#fffdf0',OUT,7)+pol(starP(128,122,34,12,4,-pi/4),'#fff0b8',OUT,5)+f'<circle cx="128" cy="122" r="11" fill="#ffffff"/>'
 I['fire-parry']=b
+b=glow(128,120,118,o=.95)+flame(128,226,1.25)
+W='M124 150C96 150 60 128 34 60C52 74 60 76 66 74C58 58 58 48 58 36C74 58 86 66 96 68C92 56 94 46 98 38C108 66 122 92 126 118Z'
+for m in ('','transform="matrix(-1 0 0 1 256 0)"'): b+=f'<g {m}>'+path(W,'#ffb02e',OUT,8)+path('M120 142C98 136 72 112 52 80M122 128C104 116 86 96 72 66M124 114C114 100 106 84 101 62',s='#fff6d0',w=7)+'</g>'
+b+=path('M128 78C140 90 144 104 142 122C152 140 150 166 128 194C106 166 104 140 114 122C112 104 116 90 128 78Z','#ff5a1f',OUT,8)+path('M128 108C138 126 138 148 128 172C118 148 118 126 128 108Z','#ffe9a0')+f'<circle cx="128" cy="74" r="17" fill="#ffd34d" stroke="{OUT}" stroke-width="7"/>'+path('M118 58Q116 42 106 36M128 55Q128 38 128 30M138 58Q140 42 150 36',s=OUT,w=13)+path('M118 58Q116 42 106 36M128 55Q128 38 128 30M138 58Q140 42 150 36',s='#ffe08a',w=6)
+I['fire-phoenix']=b
 # ---------- 風 ----------
 b=orbC('#ffffff','#e2fcff','#7fd6e4','#2b7f9c')+glow(128,126,112,o=.7)
 for t in (0,180): b+=f'<g transform="rotate({t} 128 128)">'+path('M40 150C20 84 78 24 150 30C98 44 66 88 74 142C64 136 52 138 40 150Z','#f4feff',OUT,7)+path('M54 126C54 88 82 56 116 44',s='#9fdfea',w=6)+'</g>'
@@ -212,7 +217,7 @@ I['light-area']=b
 
 NAMES=dict(earth=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('blueprint','大地藍圖'),('boulder','巨岩搬運'),('array','不動明王陣'),('pulse','大地脈衝'),('wall','厚土庇護壁')],
  water=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('eye','潮汐之眼'),('sonar','靈泉聲納'),('mirror','水鏡回溯'),('still','止水領域'),('fluid','柔水化勁')],**{e:[('energy','能量球'),('blink','瞬移'),('area','範圍魔法')] for e in ('fire','wind','light')})
-NAMES['fire']+=[('dash','瞬燃衝刺'),('brand','炎陽鎖定'),('parry','烈焰反制')]
+NAMES['fire']+=[('dash','瞬燃衝刺'),('brand','炎陽鎖定'),('parry','烈焰反制'),('phoenix','浴火涅槃')]
 if __name__=='__main__':
     import os,sys,io,base64
     from PIL import Image

@@ -103,6 +103,10 @@
     } else { d.speed = 1.3; if (ex && ex.stun) d.dur = ex.stun; }   // 暈眩：只在這段時間內不能移動
     pl.sm.hurt(d);
   };
+  /** 付出目前生命的 frac 當代價（浴火涅槃），至少留 1；回傳扣了多少 */
+  P.payHp = function (frac) { var a = Math.min(this.hp - 1, Math.floor(this.hp * frac)); if (this.dead || a <= 0) return 0; this.hp -= a; this.drawHp(); var C = this.o.player.controller; if (this.o.popNum) this.o.popNum(new this.THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), "-" + a, false, "hurt"); return a; };
+  /** 解除玩家身上的負面狀態：暈眩、受擊硬直、連續受擊累計（擊飛）、灼燒計時 */
+  P.cleanse = function () { this.hits = []; this.burnT = 0; this.hurtT = 0; if (this.hurt) this.hurt.style.opacity = 0; if (this.dizzy) this.dizzy.g.visible = false; };
   P.drawHp = function () {
     var k = Math.max(0, Math.round(this.hp));
     this.php.innerHTML = "❤ 生命 " + k + " / " + this.hpMax + '<i><b style="width:' + Math.round(k / this.hpMax * 100) + '%"></b></i>';

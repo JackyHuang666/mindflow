@@ -57,18 +57,23 @@
   };
   /** 依目前造型建立身體的火焰與殘影（換造型後重建） */
   P.build = function () {
-    var T = this.o.THREE, self = this, rig = this.o.player.rig; if (!rig || this.rig === rig) return; this.drop(); this.rig = rig; var src = [];
-    rig.root.traverse(function (m) { if (m.isSkinnedMesh && m.visible && m.geometry.attributes.normal && !m.userData.waterSkin && !m.userData.fireSkin) src.push(m); });
+    var T = this.o.THREE, rig = this.o.player.rig; if (!rig || this.rig === rig) return; this.drop(); this.rig = rig;
     for (var k = 0; k <= (this.o.low ? 2 : 3); k++) {
-      var L = { k: k, ms: [], u: { uFT: this.tm, uFA: { value: 0 }, uOut: { value: k ? 0 : 0.016 }, uDrag: { value: k ? 0.12 : 0.34 }, uOff: { value: new T.Vector3() }, uDir: { value: new T.Vector3(0, 0, 1) }, uGhost: { value: k ? 1 : 0 } } };
-      src.forEach(function (m) {
-        var m0 = Array.isArray(m.material) ? m.material[0] : m.material, sh = { uniforms: {}, vertexShader: KV, fragmentShader: "#include <map_fragment>\n#include <common>" }; try { if (m0.onBeforeCompile) m0.onBeforeCompile(sh, self.o.renderer); } catch (e) { sh.uniforms = {}; sh.vertexShader = KV; }      // 沿用原材質的頂點變形（斗篷飄動），火焰才貼著身體
-        var U = {}; Object.keys(sh.uniforms).forEach(function (n) { if (sh.uniforms[n]) U[n] = sh.uniforms[n]; }); Object.keys(L.u).forEach(function (n) { U[n] = L.u[n]; });
-        var mt = E.glowMaterial(T, sh.vertexShader, KF, U); mt.skinning = true; mt.side = T.FrontSide; var q = new T.SkinnedMesh(m.geometry, mt); q.userData.fireSkin = true; q.frustumCulled = false; q.renderOrder = k ? 11 : 13; m.parent.add(q); q.position.copy(m.position); q.quaternion.copy(m.quaternion); q.scale.copy(m.scale); q.bind(m.skeleton, m.bindMatrix); q.bindMode = m.bindMode; q.visible = false; L.ms.push(q);
-      });
-      this.skins.push(L);
+      var u = { uFT: this.tm, uFA: { value: 0 }, uOut: { value: k ? 0 : 0.016 }, uDrag: { value: k ? 0.12 : 0.34 }, uOff: { value: new T.Vector3() }, uDir: { value: new T.Vector3(0, 0, 1) }, uGhost: { value: k ? 1 : 0 } };
+      this.skins.push({ k: k, u: u, ms: FireDash.layer(T, rig, this.o.renderer, KV, KF, u, k ? 11 : 13) });
     }
   };
+  /** 沿著角色的蒙皮模型外包一層特效材質（骨架、斗篷飄動共用）；回傳網格清單，預設隱藏。浴火涅槃也用這一份 */
+  FireDash.layer = function (T, rig, renderer, vs, fs, u, order) {
+    var src = [], out = []; rig.root.traverse(function (m) { if (m.isSkinnedMesh && m.visible && m.geometry.attributes.normal && !m.userData.waterSkin && !m.userData.fireSkin) src.push(m); });
+    src.forEach(function (m) {
+      var m0 = Array.isArray(m.material) ? m.material[0] : m.material, sh = { uniforms: {}, vertexShader: vs, fragmentShader: "#include <map_fragment>\n#include <common>" }; try { if (m0.onBeforeCompile) m0.onBeforeCompile(sh, renderer); } catch (e) { sh.uniforms = {}; sh.vertexShader = vs; }      // 沿用原材質的頂點變形（斗篷飄動），火焰才貼著身體
+      var U = {}; Object.keys(sh.uniforms).forEach(function (n) { if (sh.uniforms[n]) U[n] = sh.uniforms[n]; }); Object.keys(u).forEach(function (n) { U[n] = u[n]; });
+      var mt = E.glowMaterial(T, sh.vertexShader, fs, U); mt.skinning = true; mt.side = T.FrontSide; var q = new T.SkinnedMesh(m.geometry, mt); q.userData.fireSkin = true; q.frustumCulled = false; q.renderOrder = order; m.parent.add(q); q.position.copy(m.position); q.quaternion.copy(m.quaternion); q.scale.copy(m.scale); q.bind(m.skeleton, m.bindMatrix); q.bindMode = m.bindMode; q.visible = false; out.push(q);
+    });
+    return out;
+  };
+  FireDash.BODY_VS = KV;
   P.drop = function () { this.skins.forEach(function (L) { L.ms.forEach(function (q) { if (q.parent) q.parent.remove(q); q.material.dispose(); }); }); this.skins = []; this.rig = null; };
   P.show = function (on) { if (this.shown === on) return; this.shown = on; this.skins.forEach(function (L) { L.ms.forEach(function (q) { q.visible = on; }); }); };
   /** 火元素導師登場時先把所有材質畫一次（透明），第一次衝刺才不會卡頓 */
