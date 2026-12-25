@@ -71,9 +71,11 @@
           new THREE.Vector3(Math.cos(a) * 0.04, top + 0.06, Math.sin(a) * 0.04), new THREE.Vector3(Math.cos(a) * 0.022, top + 0.11, Math.sin(a) * 0.022));
         g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.0035, 5, false), gold));
       }
-      var body = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.07, 6), cm); body.position.y = top + 0.085;
-      var tip = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.05, 6), cm); tip.position.y = top + 0.145;
-      var bot = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.03, 6), cm); bot.rotation.x = Math.PI; bot.position.y = top + 0.035;
+      // 三段都直接用法杖座標（不另外位移），漸層才能從下到上連續
+      var body = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.07, 6, 1, true).translate(0, top + 0.085, 0), cm);
+      var tip = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.05, 6, 1, true).translate(0, top + 0.145, 0), cm);
+      var bot = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.03, 6, 1, true).rotateX(Math.PI).translate(0, top + 0.035, 0), cm);
+      if (!S.crystal) earthGrad(THREE, cm, top);
       g.add(body, tip, bot);
     }
     if (S.extra === "wings") {
@@ -99,6 +101,26 @@
     }
     g.userData.crystal = cm;
     return g;
+  }
+
+  /** 地元素水晶的漸層（依女導師設定圖）：底部深綠→薄荷綠→中段淡金黃→尖端琥珀棕，邊緣較深、中間通透。
+      只改畫面，材質主色不動：技能系統靠 crystal.color 判斷導師屬性 */
+  function earthGrad(THREE, m, y0) {
+    var c = [0x136b38, 0x68bd78, 0xf2c054, 0xb0683a, 0xcc8028].map(function (h) { return lin(THREE, h); });
+    m.onBeforeCompile = function (sh) {
+      sh.uniforms.eC = { value: c };
+      sh.vertexShader = "varying float vCy;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvCy = position.y - " + y0.toFixed(4) + ";");
+      sh.fragmentShader = "varying float vCy;\nuniform vec3 eC[5];\n" + sh.fragmentShader
+        .replace("#include <map_fragment>", ["#include <map_fragment>",
+          "vec3 eG = mix(eC[0], eC[1], smoothstep(0.035, 0.066, vCy));",
+          "eG = mix(eG, eC[2], smoothstep(0.060, 0.088, vCy));",
+          "float eR = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));",
+          "eG = mix(eG, eC[4], smoothstep(0.35, 0.95, eR) * 0.6 * smoothstep(0.070, 0.095, vCy));",
+          "eG = mix(eG, eC[3], smoothstep(0.122, 0.160, vCy) * 0.85);",
+          "diffuseColor.rgb = eG; diffuseColor.a *= mix(0.72, 0.95, eR);"].join("\n"))
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance = eG * max(max(totalEmissiveRadiance.r, totalEmissiveRadiance.g), totalEmissiveRadiance.b);");
+    };
+    m.customProgramCacheKey = function () { return "mfearth" + y0.toFixed(4); };
   }
 
   /** 魔法書：原點在書背中間，書立著，封面朝 +Z */
