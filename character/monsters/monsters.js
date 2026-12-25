@@ -165,7 +165,7 @@
            { k: "leash", label: "追擊範圍（礦脈半徑）", unit: "m", min: 2, max: 30, step: 0.5, note: "玩家離礦脈超過這個距離，守護獸回去守護（受的傷不回補）" }] },
     // BOSS：模型只有骨架，動作與狀態在 character/js/DragonBoss.js；seq 只是讓共用程式讀得到（不使用）
     { id: "dragon", no: "101", name: "噴火龍", boss: "dragon", hp: 2000, damage: 40, detect: 14, lose: 34, reach: 8, height: 4.2, radius: 1.5,
-      home: [24, -19], speed: 2.4, wander: 1.2, respawn: 30, model: "dragon.glb", clips: {}, seq: [{}], tex: {},
+      home: [24, -19], speed: 2.4, wander: 1.2, respawn: 1800, model: "dragon.glb", clips: {}, seq: [{}], tex: {},
       fly: { height: 6, speed: 8, patrol: 16 },                                                  // 飛行高度、速度、閒置時的空中巡邏秒數
       breath: { warn: 1.1, dur: 2.6, range: 10, arc: 40, dps: 45, cd: 2.2, times: 2 },           // 烈焰吐息：扇形；噴 times 次後起飛
       strafe: { warn: 1.3, len: 24, width: 6, speed: 11, dmg: 50 },                              // 天火燎原：空中俯衝，長條火海
@@ -198,7 +198,7 @@
     { k: "lose", label: "放棄追擊距離", unit: "m", min: 1, max: 50, step: 0.5, note: "玩家離開這個距離，怪獸回出生點（受的傷不回補）" },
     { k: "reach", label: "開始攻擊距離", unit: "m", min: 0.3, max: 10, step: 0.05, note: "追到這個距離內就發動攻擊" },
     { k: "damage", label: "每一下攻擊傷害", unit: "", min: 0, max: 9999, step: 1 },
-    { k: "respawn", label: "重生時間", unit: "秒", min: 1, max: 3600, step: 1, note: "被打倒後幾秒在出生點重生一隻新的（滿血），預設 30 秒；水晶守護獸重生後礦脈恢復" }
+    { k: "respawn", label: "重生時間", unit: "秒", min: 1, max: 3600, step: 1, note: "被打倒後幾秒在出生點重生一隻新的（滿血），預設 30 秒（BOSS 噴火龍 1800 秒＝30 分鐘）；水晶守護獸重生後礦脈恢復" }
   ];
 
   function get(o, k) { return String(k).split(".").reduce(function (a, p) { return a == null ? a : a[p]; }, o); }
@@ -245,7 +245,7 @@
   function describe(d) {
     if (d.boss === "dragon") {
       var b = d.breath, f = d.strafe, l = d.land, e = d.enrage;
-      return { attack: "BOSS，位在練習場「熔岩裂谷」東北側的岩台。平時在地面休息、散步，偶爾起飛盤旋巡邏。玩家進入 " + n(d.detect) + " m 內（或被技能打到）就吼叫開戰；離開 " + n(d.lose) + " m 外，飛回出生點（受的傷不會回補）。① 烈焰吐息：走近後向前方扇形噴火，由一側掃到另一側，被燒到每秒扣 " + n(b.dps) + "；每噴 " + n(b.times) + " 次就起飛。② 天火燎原：飛到空中瞄準，沿長條路線俯衝噴火，扣 " + n(f.dmg) + "。③ 隕落震擊：降落時砸地，扣 " + n(l.dmg) + "（跳起來可以躲過）；落地後有 " + n(l.rest) + " 秒空檔。燒過的地面會繼續燃燒 " + n(d.burn.dur) + " 秒以上，踩到每秒扣 " + n(d.burn.dps) + "。血量低於 " + n(e.at * 100) + "% 時狂暴：動作 ×" + n(e.speed) + "、傷害 ×" + n(e.dmg) + "，天火燎原連續 " + n(e.runs) + " 次。飛行中也能被技能打中。被打倒 " + n(d.respawn) + " 秒後重生。",
+      return { attack: "BOSS，位在練習場「熔岩裂谷」東北側的岩台。平時在地面休息、散步，偶爾起飛盤旋巡邏。玩家進入 " + n(d.detect) + " m 內（或被技能打到）就吼叫開戰；離開 " + n(d.lose) + " m 外，飛回出生點（受的傷不會回補）。① 烈焰吐息：走近後向前方扇形噴火，由一側掃到另一側，被燒到每秒扣 " + n(b.dps) + "；每噴 " + n(b.times) + " 次就起飛。② 天火燎原：飛到空中瞄準，沿長條路線俯衝噴火，扣 " + n(f.dmg) + "。③ 隕落震擊：降落時砸地，扣 " + n(l.dmg) + "（跳起來可以躲過）；落地後有 " + n(l.rest) + " 秒空檔。燒過的地面會繼續燃燒 " + n(d.burn.dur) + " 秒以上，踩到每秒扣 " + n(d.burn.dps) + "。血量低於 " + n(e.at * 100) + "% 時狂暴：動作 ×" + n(e.speed) + "、傷害 ×" + n(e.dmg) + "，天火燎原連續 " + n(e.runs) + " 次。飛行中也能被技能打中。被打倒 " + n(d.respawn / 60) + " 分鐘後重生（用實際時間計算，離開場景或重新整理照樣倒數）。",
                range: "地上都會先出現紅色預警。① 烈焰吐息：前方 " + n(b.range) + " m、左右各 " + n(b.arc) + "°，預警 " + n(b.warn) + " 秒。② 天火燎原：長 " + n(f.len) + " m、寬 " + n(f.width) + " m，預警 " + n(f.warn) + " 秒。③ 隕落震擊：落點半徑 " + n(l.r) + " m，預警 " + n(l.warn) + " 秒。" };
     }
     var r = describe0(d); r.attack += extras(d); return r;

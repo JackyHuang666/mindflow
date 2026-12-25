@@ -70,7 +70,8 @@
         var a = B["bone_" + L[1]].w0, b = B["bone_" + L[2]].w0, c = B["bone_" + L[3]].w0, l = LEG[L[0]] = { n: L, H: a, F: c, l1: Math.hypot(b.y - a.y, b.z - a.z), l2: Math.hypot(c.y - b.y, c.z - b.z), a1: ang(b.z - a.z, b.y - a.y), a2: ang(c.z - b.z, c.y - b.y) };
         l.s = Math.sign(wrap(l.a1 - ang(c.z - a.z, c.y - a.y))) || 1;
       });
-      S = def.height / 0.537; g.scale.setScalar(S); wrapG.add(g); wrapG.rotation.order = "YXZ"; parent.add(wrapG); m.obj = wrapG; m.ready = true; api.reset();
+      S = def.height / 0.537; g.scale.setScalar(S); wrapG.add(g); wrapG.rotation.order = "YXZ"; parent.add(wrapG); m.obj = wrapG; m.ready = true; var lf = left(); api.reset(lf > 0);
+      if (lf > 0) { m.down = true; m.obstacle.r = 0; m.fade = 1; go("DEAD"); t = 99; Q.dead = G.dead = 1; if (o.toast) o.toast("🐉 " + m.name + "已被擊倒，" + span(lf) + "後重生"); }
     }, undefined, function (e) { console.error(e); if (o.toast) o.toast(def.name + " 載入失敗：" + (e && e.message || e)); });
 
     /* ---------------- 姿勢 ---------------- */
@@ -246,7 +247,7 @@
         case "REST": G.air = G.flap = 0; G.crouch = t < 0.35 ? 1 : 0; if (t > (m.aggro ? def.land.rest : 0.8)) { wait = 2.5; go(m.aggro ? "HUNT" : "IDLE"); } break;   // 落地後的空檔：玩家反擊的機會
         case "DEAD":
           G.dead = 1; G.air = G.flap = 0; if (lift > 0) { m.vy = (m.vy || 0) + 14 * dt; lift = Math.max(0, lift - m.vy * dt); if (!lift) { shake(0.1, 0.5); dust(40, 1.6); } }
-          m.fade = t > 5 ? Math.min(1, t - 5) : 0; if (t > def.respawn) api.reset(); break;
+          m.fade = t > 5 ? Math.min(1, t - 5) : 0; if (t > 6 && left() <= 0) api.reset(); break;
       }
       // 腳下的燃燒地面、噴流：交給 MonsterSystem.burn 扣血（踩進去立刻一次，之後每秒一次；護盾先吸收）
       if (st !== "DEAD" && alive && !fdps && fx.burning(P0.x, P0.z) && P0.y < at(P0.x, P0.z) + 0.8) fdps = def.burn.dps;
@@ -264,15 +265,22 @@
     }
     function setLane(P0) { var d = Math.max(3.5, Math.hypot(P0.x - m.x, P0.z - m.z) - lane.len * 0.42); lane.x = m.x + Math.sin(lane.yaw) * d; lane.z = m.z + Math.cos(lane.yaw) * d; warn.lane(lane.x, lane.z, lane.yaw, lane.len, def.strafe.width); }
 
+    /* 重生用實際時間計算，記在本機：離開場景、重新整理都照樣倒數 */
+    var DK = "mf-boss-" + def.id, diedAt = 0; try { diedAt = +w.localStorage.getItem(DK) || 0; } catch (e) {}
+    function left() { return diedAt ? Math.max(0, def.respawn - (Date.now() - diedAt) / 1000) : 0; }
+    function mark(v) { diedAt = v; try { if (v) w.localStorage.setItem(DK, String(v)); else w.localStorage.removeItem(DK); } catch (e) {} }
+    function span(s) { return s >= 60 ? Math.ceil(s / 60) + " 分鐘" : Math.ceil(s) + " 秒"; }
+
     var api = {
       get state() { return st; }, get lift() { return lift; }, get flying() { return lift > 1; }, fx: fx, go: go, mouth: mouth, debug: function () { return { st: st, t: t, lift: lift, Q: Q, lane: lane, spot: spot }; },
       force: function (s) { var P0 = o.player.controller.pos; m.aggro = true; if (s === "RUN") { after = "RUN"; if (lift > 1) prepRun(P0); else go("TAKEOFF"); } else if (s === "BREATH") { aim = m.yaw; breaths++; go("BREATH"); } else if (s === "PATROL") { m.aggro = false; after = "PATROL"; go("TAKEOFF"); } else if (s === "LAND") { spot = landSpot(P0, 6.5); go("LAND"); } else go(s); },
-      reset: function () {
+      reset: function (keep) {
+        if (!keep) mark(0);
         m.x = home.x; m.z = home.z; m.hp = def.hp; m.down = false; m.aggro = false; m.yaw = Math.atan2(-home.x, -home.z); m.fade = 1; m.vy = 0; m.enraged = false; m.hidden = false; m.obstacle.r = m.r * 0.85;
         m.mats.forEach(function (x) { x.emissive.setRGB(1, 1, 1); x.emissiveIntensity = 0.12; }); lift = 0; vx = vz = 0; bank = 0; gy = at(m.x, m.z); breaths = 0; cd = 0; wait = 3; want = null; K.forEach(function (k) { G[k] = Q[k] = 0; }); go("IDLE");
       },
       chase: function () { if (!m.aggro && alive0()) notice(); },
-      die: function () { m.down = true; m.aggro = false; m.obstacle.r = 0; m.vy = 0; m.side = Math.random() < 0.5 ? 1 : -1; sys.fire = 0; fx.stop(); bar.style.display = "none"; go("DEAD"); if (o.toast) o.toast("🐉 " + m.name + "被擊倒了！"); },
+      die: function () { m.down = true; m.aggro = false; m.obstacle.r = 0; m.vy = 0; m.side = Math.random() < 0.5 ? 1 : -1; sys.fire = 0; fx.stop(); bar.style.display = "none"; mark(Date.now()); go("DEAD"); if (o.toast) o.toast("🐉 " + m.name + "被擊倒了！" + span(def.respawn) + "後重生"); },
       enrage: function () {
         var e = def.enrage; if (m.enraged || !e || m.hp > def.hp * e.at) return; m.enraged = true; m.mats.forEach(function (x) { x.emissive.setRGB(1, 0.55, 0.4); x.emissiveIntensity = 0.42; });
         say("狂暴！"); if (/^(HUNT|REST)$/.test(st)) go("ROAR");
