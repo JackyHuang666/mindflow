@@ -69,6 +69,13 @@
 .wd-gl{position:absolute;left:0;top:25.342%;width:100%;height:13.699%;background-size:600% 1400%;background-repeat:no-repeat}
 .wd-ei{display:block;width:60px;height:60px;border-radius:12px;background-color:rgba(222,231,252,.34);background-size:800% 100%;background-repeat:no-repeat}
 .wd-sbox .wd-ei{width:50px;height:50px}
+.wd-ei.wd-ti{background-size:700% 400%}
+.wd-hd{position:absolute;left:0;top:9.2466%;width:100%;height:35.274%;background-size:600% 200%;background-repeat:no-repeat}
+.wd-info{display:flex;align-items:center;gap:8px;margin-bottom:6px}.wd-info .wd-tip{flex:1;min-width:0;margin:0}
+.wd-cols{flex:none;display:flex}
+.wd-cols button{display:flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:0;background:none;cursor:pointer}
+.wd-cols i{display:block;width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.45);box-sizing:border-box}
+.wd-cols [aria-pressed="true"] i{width:30px;height:30px;border:3px solid #ffd36b;box-shadow:0 0 0 2px rgba(13,18,34,.8) inset}
 .wd-hi{display:block;width:60px;height:60px;background-size:500% 100%;background-repeat:no-repeat}
 .wd-sbox .wd-hi{width:50px;height:50px}
 .wd-more2{display:flex;align-items:center;justify-content:center;width:60px;height:60px;font-size:26px}

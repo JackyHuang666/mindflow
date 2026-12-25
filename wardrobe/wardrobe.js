@@ -146,8 +146,8 @@
   /** 舞台上要顯示的圖與格子 */
   function view(p) {
     var g = wd(p).g, id = shown(p), A = angs(id, g), n = A.length, f = (S.frame % n + n) % n;
-    if (isShot(id, g)) { var hr = S.hp != null && canHair(p) ? S.hp : hairCur(p, g), en = canHair(p) ? eyeNow(p) : "", er = (eyeIdx(en) - 1) * 2 + (f / 6 | 0), rows = (EYE.length - 1) * 2;
-      return { eye: en ? eyeSrc(id, g, hr) : "", epos: (f % 6) * 20 + "% " + er * 100 / (rows - 1) + "%", src: shotSrc(id, g, hr), n: n, a: A[f], size: "600% 200%", pos: (f % 6) * 20 + "% " + (f / 6 | 0) * 100 + "%", flip: false, shot: true }; }
+    if (isShot(id, g)) { var hr = S.hp != null && canHair(p) ? S.hp : hairCur(p, g), en = canHair(p) ? eyeNow(p) : "", ht = hatNow(p, g), er = (eyeIdx(en) - 1) * 2 + (f / 6 | 0), rows = (EYE.length - 1) * 2;
+      return { eye: en ? eyeSrc(id, g, hr, ht) : "", epos: (f % 6) * 20 + "% " + er * 100 / (rows - 1) + "%", hpos: (f % 6) * 20 + "% " + (f / 6 | 0) * 100 + "%", src: ht ? hatSrc(id, hr, ht, hatCol(p, ht)) : shotSrc(id, g, hr), set: id + "_" + g, n: n, a: A[f], size: "600% 200%", pos: (f % 6) * 20 + "% " + (f / 6 | 0) * 100 + "%", flip: false, shot: true }; }
     var q = seq(outOf(id), g)[f]; return { src: src(id, g), n: n, a: A[f], size: "400% 100%", pos: bgx(q[0]) + " 0", flip: !!q[1], shot: false };
   }
   var IMG = {};   // 載好的圖才換上，換髮型時人物不會閃一下消失
@@ -157,25 +157,31 @@
     if (cb) m.cb.push(cb);
     function done(ok) { var c = m.cb; m.cb = []; c.forEach(function (f) { f(ok); }); }
   }
+  /** 一張或疊在一起的多張圖（用 | 隔開，前面的在上層）：全部載好才回報 */
+  function needAll(u, cb) { var a = u.split("|"), n = a.length, good = true; a.forEach(function (x) { need1(x, function (ok) { good = good && ok; if (!--n && cb) cb(good); }); }); }
+  function ready(u) { return u.split("|").every(function (x) { return IMG[x] && IMG[x].ok; }); }
+  function lay(sp, hd, u) { var a = u.split("|"); sp.style.backgroundImage = "url('" + a[0] + "')"; hd.style.backgroundImage = a[1] ? "url('" + a[1] + "')" : "none"; }   // 身體在上、戴頭飾的頭在下
+  /** 只留最近用到的幾張圖，其他放掉（小記憶體手機連續試戴、換色才不會累積） */
+  function trim(u) { u.split("|").forEach(function (x) { var m = IMG[x]; if (m) { delete IMG[x]; IMG[x] = m; } }); Object.keys(IMG).slice(0, -6).forEach(function (k) { if (IMG[k].ok) delete IMG[k]; }); }
   function paint() {
     var el = S.root && S.root.querySelector("#wd-card .wd-fig"), p = H.getP && H.getP(); if (!el || !p) return;
-    var v = view(p), fr = el.firstChild, sp = fr.firstChild;
+    var v = view(p), fr = el.firstChild, hd = fr.firstChild, sp = hd.nextSibling;
     el.classList.toggle("shot", v.shot); fr.classList.toggle("flip", v.flip);
-    sp.style.backgroundSize = v.size; sp.style.backgroundPosition = v.pos;
+    sp.style.backgroundSize = v.size; sp.style.backgroundPosition = v.pos; hd.style.backgroundPosition = v.hpos || "0 0";
     el.setAttribute("aria-label", figLab(p, v));
     var gl = fr.lastChild; gl.style.backgroundPosition = v.epos || "0 0";
     if (!v.eye) { gl.style.backgroundImage = "none"; gl.dataset.u = ""; }
     else if (gl.dataset.u !== v.eye) {   // 角色圖和眼鏡疊圖都載好才顯示，避免眼鏡浮在舊髮型上
       gl.style.backgroundImage = "none"; gl.dataset.u = "";
-      need1(v.eye, function (ok) { if (!ok) { gl.dataset.u = ""; return; } need1(v.src, function () { var q = H.getP(), n = S.root && S.root.querySelector("#wd-card .wd-gl"); if (n !== gl || !q || view(q).eye !== v.eye) return; gl.dataset.u = v.eye; gl.style.backgroundImage = "url('" + v.eye + "')"; }); });
+      need1(v.eye, function (ok) { if (!ok) { gl.dataset.u = ""; return; } needAll(v.src, function () { var q = H.getP(), n = S.root && S.root.querySelector("#wd-card .wd-gl"); if (n !== gl || !q || view(q).eye !== v.eye) return; gl.dataset.u = v.eye; gl.style.backgroundImage = "url('" + v.eye + "')"; }); });
     }
     if (sp.dataset.u === v.src) return;
-    var put = function () { sp.dataset.u = v.src; sp.style.backgroundImage = "url('" + v.src + "')"; el.classList.remove("load"); S.lastSrc = v.src; };
-    if (IMG[v.src] && IMG[v.src].ok) return put();
+    var put = function () { sp.dataset.u = v.src; lay(sp, hd, v.src); trim(v.src + (v.eye ? "|" + v.eye : "")); el.classList.remove("load"); S.lastSrc = v.src; S.lastSet = v.set; };
+    if (ready(v.src)) return put();
     // 同一套換髮型：先留著原本的圖；換成別套：先空著，避免舊圖用錯格子
-    if (S.lastSrc && v.shot && S.lastSrc.replace(/_[^_]*$/, "") === v.src.replace(/_[^_]*$/, "")) sp.style.backgroundImage = "url('" + S.lastSrc + "')"; else sp.style.backgroundImage = "none";
+    if (S.lastSrc && v.shot && S.lastSet === v.set) lay(sp, hd, S.lastSrc); else sp.style.backgroundImage = hd.style.backgroundImage = "none";
     el.classList.add("load");
-    need1(v.src, function (ok) { var now = S.root && S.root.querySelector("#wd-card .wd-sp"), q = H.getP(); if (now !== sp || view(q).src !== v.src) return; if (ok) put(); else { el.classList.remove("load"); S.msg = "圖片載入失敗，請檢查網路後再點一次"; var t = S.root.querySelector("#wd-card .wd-tip"); if (t) t.textContent = S.msg; } });
+    needAll(v.src, function (ok) { var now = S.root && S.root.querySelector("#wd-card .wd-sp"), q = H.getP(); if (now !== sp || view(q).src !== v.src) return; if (ok) put(); else { el.classList.remove("load"); S.msg = "圖片載入失敗，請檢查網路後再點一次"; var t = S.root.querySelector("#wd-card .wd-tip"); if (t) t.textContent = S.msg; } });
   }
   function figLab(p, v) { return outOf(shown(p)).zh + "，" + v.a[0]; }
 
@@ -215,9 +221,51 @@
   }
   function eyeCell(i) { return '<i class="wd-ei" aria-hidden="true" style="background-image:url(\'' + BASE + "img/eye.webp?v=1');background-position:" + (i * 100 / (EYE.length - 1)).toFixed(3) + '% 0"></i>'; }
   /** 眼鏡疊圖：img/r/g/<元素>_<m|f>_<髮型>.webp，每款兩列、每列 6 格（300×80），疊在角色圖每格的 148～228 像素高度 */
-  function eyeSrc(id, g, hair) { return BASE + "img/r/g/" + id + "_" + g + "_" + (hair || "base") + ".webp?v=" + SVER; }
-  /** 髮型、眼飾：拉近頭部、停在正面、先載好圖 */
-  function near() { return S.slot === "hair" || S.slot === "eye"; }
+  function eyeSrc(id, g, hair, hat) { return BASE + "img/r/g/" + id + "_" + g + "_" + (hair || "base") + (hat ? "_hat" : "") + ".webp?v=" + SVER; }
+  // ---- 頭飾（元素導師男生專用，character/js/Hats.js）：五套導師共用同一頂，每款 50 智慧星星。存檔 p.wd.ht = { on, own, c: { 款式: 顏色編號 } }
+  //   預覽圖分層：img/r/h/<元素>_<髮型>.webp（身體，頭的位置挖空）疊在 img/r/h/head_<髮型>_<頭飾>_<顏色>.webp 上（每格 300×206，對應角色圖 54～260 像素高度）；戴頭飾時法杖握得較低，眼鏡疊圖用 …_hat.webp
+  var TPRICE = 50, HAT = [["", "不戴頭飾", 1],   // 第四欄：四種顏色 [名稱, 色票]（買一頂四色都能換），順序和 Hats.js 的 alt 一致
+    ["fedora", "紳士帽", 0, [["原色", "#8a6a56"], ["炭灰", "#45474d"], ["藏青", "#3d5078"], ["酒紅", "#7d373c"]]],
+    ["cap", "山形棒球帽", 0, [["原色", "#2f6a50"], ["藏青", "#344c7c"], ["紅", "#c04345"], ["黑", "#2b2c30"]]],
+    ["beanie", "羅紋毛線帽", 0, [["原色", "#6b6a70"], ["芥末黃", "#cf9c38"], ["藏青", "#3d5580"], ["磚紅", "#a04645"]]],
+    ["straw", "草編紳士帽", 0, [["原色", "#e0c38f,#3a2f29"], ["藍帶", "#e0c38f,#2f467a"], ["紅帶", "#e0c38f,#a8383a"], ["米白綠帶", "#f1e9d8,#2f6a50"]]],
+    ["beret", "貝雷帽", 0, [["原色", "#2a3764"], ["酒紅", "#9c363c"], ["黑", "#2b2c30"], ["橄欖綠", "#5a6b45"]]],
+    ["headband", "運動頭帶", 0, [["原色", "#333130"], ["紅", "#c04345"], ["藍", "#365a9a"], ["白", "#ece8e0"]]]];
+  function htOf(p) { var w = wd(p); if (!w.ht || typeof w.ht !== "object") w.ht = {}; if (!w.ht.own || typeof w.ht.own !== "object") w.ht.own = {}; return w.ht; }
+  function hatIdx(id) { for (var i = 0; i < HAT.length; i++) if (HAT[i][0] === id) return i; return 0; }
+  function hatDef(id) { return HAT.filter(function (x) { return x[0] === id; })[0]; }
+  function ownsHat(p, id) { var d = hatDef(id); return !!d && (!!d[2] || !!htOf(p).own[id]); }
+  function hatCur(p) { var id = htOf(p).on || ""; return id && ownsHat(p, id) ? id : ""; }
+  function hatColOf(p, id) { var d = hatDef(id), c = htOf(p).c, n = c && c[id] | 0; return d && d[3] && d[3][n] ? n : 0; }
+  function hatCol(p, id) { return S.tp === id && S.tc != null ? S.tc : hatColOf(p, id); }                       // 舞台上的顏色（含試色）
+  function hatQS(p) { var id = p ? hatCur(p) : "", n = id ? hatColOf(p, id) : 0; return id + (n ? "." + n : ""); }
+  function saveCol(p, id, n) { var t = htOf(p); if (!t.c || typeof t.c !== "object") t.c = {}; if (n) t.c[id] = n; else delete t.c[id]; }
+  function pickCol(p, n) {
+    var id = hatNow(p, "m"), d = hatDef(id); if (!canHat(p) || !id || !d[3][n]) return;
+    if (S.tp != null) { S.tc = n; S.msg = "試戴「" + d[1] + "・" + d[3][n][0] + "」中"; return; }
+    saveCol(p, id, n); S.msg = "已換成" + d[3][n][0]; H.save();
+  }
+  function canHat(p) { return wd(p).g === "m" && canHair(p); }
+  function hatNow(p, g) { return g === "m" && canHair(p) ? (S.tp != null ? S.tp : hatCur(p)) : ""; }   // 舞台上要顯示的（含試戴）
+  function hatHead(hair, hat, n) { return BASE + "img/r/h/head_" + (hair || "base") + "_" + hat + "_" + n + ".webp?v=" + SVER; }
+  function hatSrc(id, hair, hat, n) { return BASE + "img/r/h/" + id + "_" + (hair || "base") + ".webp?v=" + SVER + "|" + hatHead(hair, hat, n); }
+  function hatCell(i, n) { return '<i class="wd-ei wd-ti" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hat.webp?v=1');background-position:" + (i * 100 / (HAT.length - 1)).toFixed(3) + '% ' + (n * 100 / 3).toFixed(3) + '%"></i>'; }
+  function wearHat(p, id) {
+    var d = hatDef(id); if (!d || !canHat(p)) return;
+    if (!ownsHat(p, id)) { if (S.tp !== id) S.tc = null; S.tp = id; S.msg = "試戴「" + d[1] + "」中"; return; }
+    S.tp = S.tc = null; htOf(p).on = id; S.msg = id ? "已戴上「" + d[1] + "」" : "已拿下頭飾"; H.save();
+  }
+  function buyHat(p) {
+    var id = S.tp, d = id && hatDef(id); if (!d || ownsHat(p, id) || !canHat(p)) return;
+    var cost = H.testMode() ? 0 : TPRICE;
+    if (typeof p.stars !== "number") p.stars = 0;
+    if (p.stars < cost) { S.msg = "智慧星星不夠：需要 ⭐ " + cost + "，目前有 ⭐ " + p.stars; return; }
+    p.stars -= cost; htOf(p).own[id] = 1; saveCol(p, id, hatCol(p, id));
+    try { H.log(p, "購買頭飾「" + d[1] + "」" + (cost ? "（⭐ −" + cost + "）" : "（測試模式）")); } catch (e) {}
+    H.toast("🎩 已購買「" + d[1] + "」"); wearHat(p, id);
+  }
+  /** 頭飾、髮型、眼飾：拉近頭部、停在正面、先載好圖 */
+  function near() { return S.slot === "hair" || S.slot === "eye" || S.slot === "hat"; }
 
   /** 目前舞台上的角色能不能換髮型（元素導師，而且玩家擁有任一套導師） */
   function canHair(p) { return !!outOf(shown(p)).c3d && hasTutor(p, wd(p).g); }
@@ -306,16 +354,27 @@
       if (S.ep != null) r.act = '<button type="button" class="wd-buy" data-wd="ebuy">' + (free ? "免費取得" : "購買　⭐ " + EPRICE) + "　" + eyeDef(S.ep)[1] + '</button><button type="button" class="wd-cancel" data-wd="uneye">取消試戴</button>';
       return r;
     }
+    if (c.slot.id === "hat" && canHat(p)) {
+      var tc = hatCur(p), ts = hatNow(p, g);
+      r.items = HAT.map(function (x, i) {
+        var ow = ownsHat(p, x[0]), on = tc === x[0];
+        return card("hat", x[0], hatCell(i, x[0] ? hatCol(p, x[0]) : 0), x[1], on ? "使用中" : !x[0] ? "拿下頭飾" : ow ? "已擁有" : free ? "免費" : "⭐ " + TPRICE, ts !== x[0] ? "" : on ? "on" : "pick");
+      }).join("");
+      r.tip = ts ? "買一頂，四種顏色都能換" : "點一下就戴上；還沒買的可以先試戴，五套男生元素導師共用";
+      if (ts) r.cols = '<div class="wd-cols" role="group" aria-label="頭飾顏色">' + hatDef(ts)[3].map(function (q, n) { var u = q[1].split(","); return '<button type="button" data-wd="hcol" data-v="' + n + '" aria-label="' + q[0] + '" title="' + q[0] + '" aria-pressed="' + (n === hatCol(p, ts)) + '"><i style="background:' + (u[1] ? "linear-gradient(" + u[0] + " 50%," + u[1] + " 50%)" : u[0]) + '"></i></button>'; }).join("") + "</div>";
+      if (S.tp != null) r.act = '<button type="button" class="wd-buy" data-wd="tbuy">' + (free ? "免費取得" : "購買　⭐ " + TPRICE) + "　" + hatDef(S.tp)[1] + '</button><button type="button" class="wd-cancel" data-wd="unhat">取消試戴</button>';
+      return r;
+    }
     // 頭飾、眼飾、主副武器（以及非導師的髮型）：目前跟著套裝，之後可以單獨更換
     var ps = c.parts.filter(function (x) { return x[1] === c.slot.sub; }), k = c.slot.id;
     r.items = ps.map(function (x) { return card("none", "", pic(cid, g, x[5], 60, k), x[0], "跟著套裝", "on"); }).join("");
-    if (k === "hair" || k === "eye") {
+    if (k === "hair" || k === "eye" || (k === "hat" && g === "m")) {
       var t = OUT.filter(function (x) { return x.c3d && owns(p, x.id, g); })[0];
       r.tip = t ? "在元素導師身上才能更換" : "擁有任一套元素導師，就能更換" + c.slot.zh;
       r.items += t ? card("wear", t.id, pic(t.id, g, "whole", 60, "set"), t.zh, "換上後挑" + c.slot.zh, "add") : card("shop", "", '<span class="wd-more2" aria-hidden="true">🛍️</span>', "元素導師", "到商店看看", "add");
     } else {
       r.items += '<div class="wd-soon">' + ico(k) + "<b>更多" + c.slot.zh + "</b><small>即將推出</small></div>";
-      r.tip = ps.length ? "目前跟著套裝搭配" : "「" + o.zh + "」沒有" + c.slot.zh;
+      r.tip = k === "hat" && c.o.c3d ? "目前的頭飾是男生款，女生款即將推出" : ps.length ? "目前跟著套裝搭配" : "「" + o.zh + "」沒有" + c.slot.zh;
     }
     return r;
   }
@@ -327,32 +386,32 @@
       var nx = need.filter(function (G) { return !hasPart(p, cid, G.id); })[0]; S.pick = nx ? nx.id : null;
     }
     if (!full) { S.frame = 0; S.auto = false; S.slot = "set"; }
-    if (!canHair(p)) S.hp = S.ep = null;
+    if (!canHair(p)) S.hp = S.ep = S.tp = S.tc = null;
     var c = { g: g, cid: cid, o: o, full: full, parts: partsFor(cid, g), slot: SLOTS.filter(function (s) { return s.id === S.slot; })[0] || SLOTS[5] };
     var T = tray(p, c), bdg = o.g === "U" ? ["男女共用", "u"] : g === "m" ? ["男生版", "m"] : ["女生版", "f"], A = angs(cid, g), a = A[(S.frame % A.length + A.length) % A.length];
     function slot(s) {
-      var ps = s.sub ? c.parts.filter(function (x) { return x[1] === s.sub; }) : [], tut = s.id === "hair" && canHair(p), eyt = s.id === "eye" && canHair(p), hid = tut ? (S.hp != null ? S.hp : hairCur(p, g)) : "";
-      var im = s.id === "set" ? pic(cid, g, "whole", 50, "set") : tut ? hairCell(g, hairIdx(g, hid)) : eyt ? eyeCell(eyeIdx(eyeNow(p))) : ps.length ? pic(cid, g, ps[0][5], 50, s.id) : ico(s.id);
-      var nm = s.id === "set" ? o.zh : tut ? hairDef(g, hid)[1] : eyt ? eyeDef(eyeNow(p))[1] : ps.length ? ps.map(function (x) { return x[0]; }).join("、") : "未裝備";
-      var empty = s.id !== "set" && !tut && !eyt && !ps.length;
+      var ps = s.sub ? c.parts.filter(function (x) { return x[1] === s.sub; }) : [], tut = s.id === "hair" && canHair(p), eyt = s.id === "eye" && canHair(p), htt = s.id === "hat" && canHat(p), hid = tut ? (S.hp != null ? S.hp : hairCur(p, g)) : "";
+      var im = s.id === "set" ? pic(cid, g, "whole", 50, "set") : tut ? hairCell(g, hairIdx(g, hid)) : eyt ? eyeCell(eyeIdx(eyeNow(p))) : htt && hatNow(p, g) ? hatCell(hatIdx(hatNow(p, g)), hatCol(p, hatNow(p, g))) : ps.length ? pic(cid, g, ps[0][5], 50, s.id) : ico(s.id);
+      var nm = s.id === "set" ? o.zh : tut ? hairDef(g, hid)[1] : eyt ? eyeDef(eyeNow(p))[1] : htt ? hatDef(hatNow(p, g))[1] : ps.length ? ps.map(function (x) { return x[0]; }).join("、") : "未裝備";
+      var empty = s.id !== "set" && !tut && !eyt && !(htt && hatNow(p, g)) && !ps.length;
       return '<button type="button" class="wd-slot' + (c.slot === s ? " on" : "") + (empty ? " empty" : "") + '" data-wd="slot" data-v="' + s.id + '" aria-pressed="' + (c.slot === s) + '" aria-label="' + esc(s.zh + "：" + nm) + '"><span class="wd-sbox">' + im + '</span><span class="wd-sl">' + s.zh + "</span></button>";
     }
     function col(k) { return '<div class="wd-col ' + k + '">' + SLOTS.filter(function (s) { return s.side === k; }).map(slot).join("") + "</div>"; }
     var c3 = full && o.c3d && o.c3d[g], dis = full ? "" : " disabled";
     var act = T.act || '<span class="wd-using">✓ 使用中</span>';
-    if (S.hp == null && S.ep == null && c3) act += '<button type="button" class="wd-go" data-pa="lab-' + c3 + '">進練習場看看</button>';
+    if (S.hp == null && S.ep == null && S.tp == null && c3) act += '<button type="button" class="wd-go" data-pa="lab-' + c3 + '">進練習場看看</button>';
     // 記住橫排捲動位置與鍵盤焦點，重畫後放回去
     var old = el.querySelector(".wd-row"), sl = old && S.rowOf === S.slot ? old.scrollLeft : null, st = old && S.rowOf === S.slot ? old.scrollTop : null, fo = el.contains(document.activeElement) && document.activeElement.dataset, fk = fo && fo.wd ? [fo.wd, fo.v || ""] : null;
     el.innerHTML = '<div class="wd-head"><button type="button" class="wd-back" data-psub="" aria-label="返回角色">‹</button><h3>我的穿搭</h3>' +
       '<div class="wd-seg" role="group" aria-label="角色性別"><button type="button" data-wd="g" data-v="m"' + (g === "m" ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>男生</button><button type="button" data-wd="g" data-v="f"' + (g === "f" ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + ">女生</button></div></div>" +
       '<div class="wd-stage' + (full ? "" : " locked") + (near() && canHair(p) && isShot(cid, g) ? " wd-near" : "") + '"' + (full ? " data-wd-stage" : "") + '><div class="wd-floor" aria-hidden="true"></div>' +
-      '<div class="wd-fig" role="img"><div class="wd-fr on"><i class="wd-sp"></i><i class="wd-gl"></i></div></div>' +
+      '<div class="wd-fig" role="img"><div class="wd-fr on"><i class="wd-hd"></i><i class="wd-sp"></i><i class="wd-gl"></i></div></div>' +
       '<div class="wd-name"><span class="wd-b ' + bdg[1] + '">' + bdg[0] + "</span>" + esc(o.zh) + "</div>" + col("l") + col("r") +
       '<div class="wd-nav' + (full ? "" : " off") + '"><button type="button" class="wd-arw" data-wd="turn" data-v="-1" aria-label="往左轉"' + dis + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
       '<b class="wd-ang">' + (full ? a[0] + "・" + a[1] + "°" : "🔒 買齊後可轉動") + "</b>" +
       '<button type="button" class="wd-arw" data-wd="turn" data-v="1" aria-label="往右轉"' + dis + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' +
       '<button type="button" class="wd-arw wd-auto' + (S.auto ? " on" : "") + '" data-wd="auto" aria-label="自動旋轉" title="自動旋轉" aria-pressed="' + S.auto + '"' + dis + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button></div></div>' +
-      '<div class="wd-tray"><p class="wd-tip" role="status"><b>' + c.slot.zh + "</b>" + esc(S.msg || T.tip) + '</p><div class="wd-row">' + T.items + '</div><div class="wd-act">' + act + "</div></div>";
+      '<div class="wd-tray"><div class="wd-info"><p class="wd-tip" role="status"><b>' + c.slot.zh + "</b>" + esc(S.msg || T.tip) + "</p>" + (T.cols || "") + '</div><div class="wd-row">' + T.items + '</div><div class="wd-act">' + act + "</div></div>";
     var row = el.querySelector(".wd-row"), cur1 = row.querySelector(".on,.pick");
     if (sl != null) row.scrollLeft = sl;
     if (st != null) row.scrollTop = st; else if (cur1) row.scrollTop = cur1.offsetTop - row.clientHeight / 2 + cur1.offsetHeight / 2;   // 橫式全畫面：選項換行排列，上下滑
@@ -360,7 +419,7 @@
     S.rowOf = S.slot;
     if (fk) { var fe = [].filter.call(el.querySelectorAll("[data-wd]"), function (b) { return b.dataset.wd === fk[0] && (b.dataset.v || "") === fk[1]; })[0]; if (fe) fe.focus({ preventScroll: true }); }
     paint();
-    if (S.slot === "hair" && canHair(p) && isShot(cid, g)) HAIR[g].forEach(function (x) { need1(shotSrc(cid, g, x[0])); });   // 打開髮型就先載好其他款，點了立刻換
+    if (S.slot === "hair" && canHair(p) && isShot(cid, g)) { if (!hatNow(p, g)) HAIR[g].forEach(function (x) { need1(shotSrc(cid, g, x[0])); }); }   // 打開髮型就先載好其他款，點了立刻換
     if (S.dirty) { S.dirty = false; H.save(); }
   }
 
@@ -376,7 +435,7 @@
     if (!el) { clearInterval(S.timer); S.timer = 0; return; }
     // 抽屜關閉或切到背景時清空卡片、釋放圖片記憶體；回來時再畫
     var vis = visible() && !document.hidden;
-    if (!vis) { if (!S.cleared && el.firstChild) { el.innerHTML = ""; S.cleared = true; S.hp = S.ep = null; S.msg = ""; IMG = {}; } return; }   // 離開時取消試戴
+    if (!vis) { if (!S.cleared && el.firstChild) { el.innerHTML = ""; S.cleared = true; S.hp = S.ep = S.tp = S.tc = null; S.msg = ""; IMG = {}; } return; }   // 離開時取消試戴
     if (S.cleared) { S.cleared = false; render(); return; }
     var pp = H.getP && H.getP(); if (pp && !owns(pp, shown(pp))) return;
     if (S.auto && !S.drag && !document.hidden && visible() && Date.now() - S.last > (isShot(shown(pp), wd(pp).g) ? 1000 : 2500)) setFrame(S.frame + 1);
@@ -462,24 +521,28 @@
     if (a === "none") return;
     if (a === "auto") { S.auto = !S.auto; S.last = 0; syncAuto(); return; }
     S.msg = "";
-    if (a === "g") { wd(p).g = v === "f" ? "f" : "m"; H.save(); S.hp = S.ep = null; S.frame = 0; }
+    if (a === "g") { wd(p).g = v === "f" ? "f" : "m"; H.save(); S.hp = S.ep = S.tp = S.tc = null; S.frame = 0; }
     else if (a === "hair") wearHair(p, v || "");
     else if (a === "hbuy") buyHair(p);
     else if (a === "unhair") S.hp = null;
     else if (a === "eye") wearEye(p, v || "");
     else if (a === "ebuy") buyEye(p);
     else if (a === "uneye") S.ep = null;
+    else if (a === "hat") wearHat(p, v || "");
+    else if (a === "tbuy") buyHat(p);
+    else if (a === "unhat") S.tp = S.tc = null;
+    else if (a === "hcol") pickCol(p, v | 0);
     else if (a === "slot") {
       if (lockd && v !== "set") S.msg = "買齊「" + outOf(shown(p)).zh + "」或取消試穿後，才能看其他欄位";
       else {
         var was = near(), hold = S.slot; S.slot = v;
         if (near() && !was) { S.autoWas = S.auto; S.auto = false; S.frame = 0; }   // 挑髮型、眼飾時停在正面，方便比較
         if (!near() && was) { S.auto = !!S.autoWas; S.last = Date.now(); }
-        if (hold !== v) S.hp = S.ep = null;
+        if (hold !== v) S.hp = S.ep = S.tp = S.tc = null;
       }
     }
     else if (a === "shop") { if (H.openShop) H.openShop(); return; }
-    else if (a === "wear") { wear(p, v); S.hp = S.ep = null; }
+    else if (a === "wear") { wear(p, v); S.hp = S.ep = S.tp = S.tc = null; }
     else if (a === "untry") { S.try = null; S.frame = 0; }
     else if (a === "buy") { buy(p); }
     else if (a === "pick") { S.pick = v; if (!S.try && !owns(p, shown(p))) S.try = shown(p); }
@@ -529,5 +592,5 @@
   }
   function current(p) { var w = wd(p); return { id: w.cur, g: w.g, name: outOf(w.cur).zh, img: src(w.cur, w.g) }; }
 
-  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, owns: function (p, id, g) { return owns(p, id, g); }, chars3d: chars3d, hairQS: hairQS, eyeQS: eyeQS, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
+  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, owns: function (p, id, g) { return owns(p, id, g); }, chars3d: chars3d, hairQS: hairQS, eyeQS: eyeQS, hatQS: hatQS, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
 })(window);

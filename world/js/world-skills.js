@@ -100,7 +100,7 @@
       if (m.face && NS.FaceDecal) NS.FaceDecal.load(THREE, rig, BASE + m.face).catch(function (e) { console.error(e); });
       if (m.cloak && NS.Cloak) NS.Cloak.attach(THREE, rig, BASE + m.cloak, function () { var n = rig === player.rig && player.anim && player.anim.cur || ""; return /^run/.test(n) ? 1 : /^walk/.test(n) ? 0.35 : 0; }, { color: m.cloakColor }).catch(function (e) { console.error(e); });   // 斗篷飄動
       if (NS.Glasses) NS.Glasses.wear(THREE, rig, m);                 // 眼飾（我的穿搭）
-      if (NS.Hair) NS.Hair.attach(THREE, rig, m, BASE + "models/");   // 換髮型（我的穿搭）
+      (NS.Hair ? NS.Hair.attach(THREE, rig, m, BASE + "models/") : Promise.resolve()).then(function () { if (NS.Hats) NS.Hats.wear(THREE, rig, m); });   // 換髮型、頭飾（我的穿搭）：頭髮掛好才戴
       if (m.props && NS.Props) {
         var pr = NS.Props.attach(THREE, rig, m.props, { base: BASE + "models/", style: m.style });
         pr.holdFn = function () { return rig === player.rig && /^(idle|walk|run|turn|jump)/.test(player.anim && player.anim.cur || "") && !player.anim.upperOn && !(player.interaction && player.interaction.held); };
