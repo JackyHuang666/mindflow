@@ -266,29 +266,14 @@
     for (var i = 0; i < txt.length; i++) { var t = line + txt[i]; if (g.measureText(t).width > maxW && line) { lines.push(line); line = txt[i]; } else line = t; }
     lines.push(line); lines.forEach(function (l, k) { g.fillText(l, x, y + k * lh); }); return lines.length;
   }
-  // 金色生命樹徽章（正面）
-  function emblem(g, N, ring) {
-    var C = N / 2, R = N / 2 * 0.96; g.clearRect(0, 0, N, N);
-    var gr = g.createRadialGradient(C, C * 0.8, R * 0.1, C, C, R); gr.addColorStop(0, "#fff1c2"); gr.addColorStop(0.55, "#e2b04e"); gr.addColorStop(1, "#8a5a14");
-    g.fillStyle = gr; g.beginPath(); g.arc(C, C, R, 0, 6.2832); g.fill();
-    g.strokeStyle = "#fff4cf"; g.lineWidth = N * 0.012; g.beginPath(); g.arc(C, C, R * 0.93, 0, 6.2832); g.stroke();
-    g.strokeStyle = "rgba(90,55,10,.65)"; g.lineWidth = N * 0.006; g.beginPath(); g.arc(C, C, R * 0.86, 0, 6.2832); g.stroke();
-    // 盾形底＋生命樹
-    g.fillStyle = "rgba(70,40,5,.18)"; g.beginPath(); g.moveTo(C, C - R * 0.62); g.quadraticCurveTo(C + R * 0.55, C - R * 0.6, C + R * 0.5, C - R * 0.1); g.quadraticCurveTo(C + R * 0.42, C + R * 0.45, C, C + R * 0.66); g.quadraticCurveTo(C - R * 0.42, C + R * 0.45, C - R * 0.5, C - R * 0.1); g.quadraticCurveTo(C - R * 0.55, C - R * 0.6, C, C - R * 0.62); g.fill();
-    g.strokeStyle = "#5a3608"; g.lineCap = "round";
-    var r = rng(3);
-    function br(x, y, a, len, wd, dep) {
-      var nx = x + Math.cos(a) * len, ny = y + Math.sin(a) * len; g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
-      if (dep <= 0) { g.fillStyle = "#5a3608"; g.beginPath(); g.arc(nx, ny, N * 0.012, 0, 6.2832); g.fill(); return; }
-      br(nx, ny, a - 0.42 - r() * 0.2, len * 0.72, wd * 0.68, dep - 1); br(nx, ny, a + 0.42 + r() * 0.2, len * 0.72, wd * 0.68, dep - 1);
-    }
-    br(C, C + R * 0.35, -Math.PI / 2, R * 0.3, N * 0.03, 5);
-    for (var k = -2; k <= 2; k++) br(C, C + R * 0.35, Math.PI / 2 + k * 0.35, R * 0.16, N * 0.016, 1);   // 根
-    if (ring) {   // 外圈字
-      g.fillStyle = "#4a2c06"; g.font = "700 " + Math.round(N * 0.055) + "px " + FONT; g.textAlign = "center"; g.textBaseline = "middle";
-      var t = "晁海品質認證委員會 ・ CHAOHAI QUALITY ・ ", L = t.length;
-      for (var i = 0; i < L; i++) { var a = -Math.PI / 2 + (i - L / 2) / L * 6.2832; g.save(); g.translate(C + Math.cos(a) * R * 0.895, C + Math.sin(a) * R * 0.895); g.rotate(a + Math.PI / 2); g.fillText(t[i], 0, 0); g.restore(); }
-    }
+  // 世界樹標誌（使用者提供的金色生命樹，tex/hall/tree_logo.webp）：全世界樹統一用這一張。
+  //   onLogo(fn)：圖好了才畫；已載入就立刻執行，否則載入後再執行（貼圖要自己設 needsUpdate）。
+  var LOGO = new Image(), logoQ = []; LOGO.onload = function () { LOGO.ok = true; logoQ.splice(0).forEach(function (f) { f(); }); }; LOGO.src = (w.WORLD_TEX_BASE || "tex/") + "hall/tree_logo.webp";
+  function onLogo(fn) { if (LOGO.ok) fn(); else logoQ.push(fn); }
+  function emblem(g, N, disc) {   // disc：深色圓底（掛在牆上的徽章用）；不給＝透明底
+    g.clearRect(0, 0, N, N);
+    if (disc) { var gr = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2); gr.addColorStop(0, "#24344e"); gr.addColorStop(1, "#0b1424"); g.fillStyle = gr; g.beginPath(); g.arc(N / 2, N / 2, N / 2, 0, 6.2832); g.fill(); }
+    if (LOGO.ok) g.drawImage(LOGO, N * 0.01, N * 0.01, N * 0.98, N * 0.98);
   }
   function paper(g, W, H) {
     var gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#fbf4e2"); gr.addColorStop(1, "#efe2c2"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -372,9 +357,9 @@
 
     // ── 1. 主背牆：徽章、字樣、樹藤拱柱、發光蘑菇 ─────────────────────
     var mw = H.mainWall, er = mw.r - 0.25;
-    var ec = cv(low ? 512 : 1024, low ? 512 : 1024); emblem(ec.getContext("2d"), ec.width, true);
+    var ec = cv(low ? 512 : 1024, low ? 512 : 1024); var ecT = tex(ec); onLogo(function () { emblem(ec.getContext("2d"), ec.width, true); ecT.needsUpdate = true; });
     var emG = new THREE.Group(); emG.position.copy(at(180, er, 8.4)); face(emG, 180); G.add(emG);
-    var emFace = new THREE.Mesh(new THREE.CircleGeometry(1.8, 64), new THREE.MeshStandardMaterial({ map: tex(ec), emissiveMap: tex(ec), emissive: 0xffd88a, emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.3 })); emFace.position.z = 0.09; emG.add(emFace);
+    var emFace = new THREE.Mesh(new THREE.CircleGeometry(1.8, 64), new THREE.MeshStandardMaterial({ map: ecT, emissiveMap: ecT, emissive: 0xffffff, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3 })); emFace.position.z = 0.09; emG.add(emFace);
     var rim = new THREE.Mesh(new THREE.TorusGeometry(1.86, 0.1, 10, 64), M.gold); rim.position.z = 0.06; emG.add(rim);
     var halo = new THREE.Mesh(new THREE.RingGeometry(1.95, 2.9, 64), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.22, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending })); emG.add(halo);
     var tc = cv(2048, 640), g = tc.getContext("2d"); g.textAlign = "center";
@@ -419,7 +404,7 @@
     var wr = H.sideWall.r, AW = low ? 1024 : 2048, cols = 4, cw = AW / cols, ch = Math.round(cw * 0.72), rows = Math.ceil(ITEMS.length / cols);
     var atlas = cv(AW, ch * rows), ag = atlas.getContext("2d"), tmp = document.createElement("canvas");
     ITEMS.forEach(function (it, i) { drawCert(tmp, cw, ch, it); ag.drawImage(tmp, (i % cols) * cw, Math.floor(i / cols) * ch); });
-    var atlasT = tex(atlas);
+    var atlasT = tex(atlas); if (!LOGO.ok) onLogo(function () { ITEMS.forEach(function (it, i) { drawCert(tmp, cw, ch, it); ag.drawImage(tmp, (i % cols) * cw, Math.floor(i / cols) * ch); }); atlasT.needsUpdate = true; });
     var nC = ITEMS.length / 2, pos = [], uv = [], idx = [], fw = 1.9, fh2 = 1.37, slots = [];
     for (var q = 0; q < ITEMS.length; q++) {
       var col = q % nC, row = Math.floor(q / nC), deg = 270 + (col - (nC - 1) / 2) * 3.05, y = row ? 3.35 : 5.35, a = deg * D2, rr = wr - 0.17;
@@ -772,5 +757,5 @@
     ctx.anims.push(function (t) { coneM.opacity = 0.045 + Math.sin(t * 1.2) * 0.012; fogM.opacity = 0.13 + Math.sin(t * 0.8) * 0.04; crysM.opacity = 0.8 + Math.sin(t * 2.4) * 0.15; });
   }
   // 給新世界樹 1F 的小廳版（world-tree-hall-s.js）共用的畫布貼圖與資料
-  NS.hallKit = { canvasTex: canvasTex, darkStone: darkStone, wood: wood, medallion: medallion, sector: sector, emblem: emblem, drawCert: drawCert, promisePanel: promisePanel, pillarSide: pillarSide, landscape: landscape, gradTex: gradTex, fit: fit, ITEMS: ITEMS, PROMISES: PROMISES, FONT: FONT, SANS: SANS, GOLD: GOLD, GOLD2: GOLD2 };
+  NS.hallKit = { canvasTex: canvasTex, darkStone: darkStone, wood: wood, medallion: medallion, sector: sector, emblem: emblem, onLogo: onLogo, drawCert: drawCert, promisePanel: promisePanel, pillarSide: pillarSide, landscape: landscape, gradTex: gradTex, fit: fit, ITEMS: ITEMS, PROMISES: PROMISES, FONT: FONT, SANS: SANS, GOLD: GOLD, GOLD2: GOLD2 };
 })(window);

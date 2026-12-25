@@ -49,10 +49,9 @@
     var off = function (q, k) { q.polygonOffset = true; q.polygonOffsetFactor = q.polygonOffsetUnits = -k; return q; }, ringMs = [];
     L.rings.forEach(function (q) { var m = bas(off({ color: q[2] === 0x7fe9ff ? 0x38c8ff : 0xffb040, transparent: true, opacity: 0.9, depthWrite: false }, 3)); m.color.multiplyScalar(1.3); ringMs.push(m);
       var gap = q[0] > 11 ? 9.5 : 0; flat(new THREE.RingGeometry(q[0] - q[1] / 2, q[0] + q[1] / 2, 96, 1, gap * D, (360 - gap * 2) * D), m, 0.03); });   // 外圈在光梯口斷開
-    var medT = K.canvasTex(THREE, N, function (g, n) { K.medallion(g, n, 7); }, true);
-    flat(new THREE.RingGeometry(1.2, L.medal, 72, 1), std(off({ map: medT, emissiveMap: medT, emissive: 0x8a6420, emissiveIntensity: 0.6, metalness: 0.75, roughness: 0.3, transparent: true, alphaTest: 0.25 }, 2)), 0.025).receiveShadow = true;
-    var ec = cv(N, N); K.emblem(ec.getContext("2d"), N, true); var emT = tex(ec);
-    flat(new THREE.CircleGeometry(1.2, 48), std(off({ map: emT, emissiveMap: emT, emissive: 0xffd88a, emissiveIntensity: 0.25, metalness: 0.6, roughness: 0.35 }, 3)), 0.028).rotation.z = Math.PI;
+    // 世界樹標誌（統一標誌）：地坪是透明底的整幅拼花，牆上徽章是深色圓底；圖載入後才畫
+    var mc = cv(N, N), medT = tex(mc), ec = cv(N, N), emT = tex(ec); K.onLogo(function () { K.emblem(mc.getContext("2d"), N); K.emblem(ec.getContext("2d"), N, true); medT.needsUpdate = emT.needsUpdate = true; });
+    flat(new THREE.CircleGeometry(L.medal, 72), std(off({ map: medT, emissiveMap: medT, emissive: 0xffffff, emissiveIntensity: 0.3, metalness: 0.45, roughness: 0.35, transparent: true, depthWrite: false }, 2)), 0.025).receiveShadow = true;
     var guideM = bas({ color: 0xe8c36a, transparent: true, opacity: 0.55, depthWrite: false }); [-0.9, 0.9].forEach(function (sx) { var m = flat(new THREE.PlaneGeometry(0.06, 6.2), guideM, 0.03); m.position.x = sx; m.position.z = 7.4; });   // 傳送門 → 中央
     [-1.2, 1.2].forEach(function (sz) { var m = flat(new THREE.PlaneGeometry(2.9, 0.06), guideM, 0.03); m.position.x = 9.9; m.position.z = sz; });   // 光梯口
 
@@ -95,7 +94,7 @@
     if (RT) { blueM.map = RT("../hall/main_slate_diff.jpg", 1, 1); blueM.emissiveMap = RT("../hall/main_slate_emit.jpg", 1, 1); blueM.normalMap = RT("../hall/main_slate_nor.jpg", 0, 1); blueM.normalScale = new THREE.Vector2(1.2, 1.2); blueM.emissive = new THREE.Color(0xffffff); blueM.emissiveIntensity = 1.25; blueM.color = new THREE.Color(0xffffff); }
     arc(M.r, M.a0, M.a1, 0, M.h, blueM, 40).receiveShadow = true; arc(M.r - 0.05, M.a0, M.a1, 0.08, 0.08, ledM, 40); arc(M.r - 0.05, M.a0, M.a1, M.h - 0.08, 0.08, ledM, 40); boxArc(M.a0, M.a1, M.r, 0.6, M.h);
     var emG = new THREE.Group(); emG.position.copy(at(180, M.r - 0.22, 5.2)); G.add(emG);   // 朝 +Z（面向大廳）
-    var emF = new THREE.Mesh(new THREE.CircleGeometry(1.05, 56), std({ map: emT, emissiveMap: emT, emissive: 0xffd88a, emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.3 })); emF.position.z = 0.08; emG.add(emF);
+    var emF = new THREE.Mesh(new THREE.CircleGeometry(1.05, 56), std({ map: emT, emissiveMap: emT, emissive: 0xffffff, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.35 })); emF.position.z = 0.08; emG.add(emF);
     var rim = new THREE.Mesh(new THREE.TorusGeometry(1.09, 0.06, 8, 56), goldM); rim.position.z = 0.05; emG.add(rim);
     var halo = new THREE.Mesh(new THREE.RingGeometry(1.14, 1.7, 56), bas({ color: 0xffd27a, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending })); emG.add(halo);
     var tc = cv(low ? 1024 : 2048, low ? 320 : 640), g = tc.getContext("2d"); g.scale(tc.width / 2048, tc.width / 2048); g.textAlign = "center"; g.shadowColor = "rgba(255,200,90,.65)"; g.shadowBlur = 18; g.fillStyle = K.GOLD; K.fit(g, "晁海品質認證委員會", 1900, 230, K.FONT, "900"); g.fillText("晁海品質認證委員會", 1024, 250);
@@ -129,7 +128,7 @@
       var deg = C.deg + (q % C.n - (C.n - 1) / 2) * C.step, y = C.y[Math.floor(q / C.n)], c0 = at(deg, W - 0.16, y), rx = -Math.cos(deg * D), rz = Math.sin(deg * D), b0 = ps.length / 3;
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) { ps.push(c0.x + rx * e[0] * C.fw / 2, y + e[1] * C.fh / 2, c0.z + rz * e[0] * C.fw / 2); });
       var u0 = (q % 4) / 4, v1 = 1 - Math.floor(q / 4) * ch / atl.height, v0 = v1 - ch / atl.height; uv.push(u0, v0, u0 + 0.25, v0, u0 + 0.25, v1, u0, v1); ix.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3); slots.push([deg, y]); });
-    var cG = new THREE.BufferGeometry(); cG.setAttribute("position", new THREE.Float32BufferAttribute(ps, 3)); cG.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); cG.setIndex(ix); cG.computeVertexNormals(); var atT = tex(atl);
+    var cG = new THREE.BufferGeometry(); cG.setAttribute("position", new THREE.Float32BufferAttribute(ps, 3)); cG.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); cG.setIndex(ix); cG.computeVertexNormals(); var atT = tex(atl); K.onLogo(function () { IT.forEach(function (it, q) { K.drawCert(tmp, cw, ch, it); ag.drawImage(tmp, (q % 4) * cw, Math.floor(q / 4) * ch); }); atT.needsUpdate = true; });
     var faces = add(new THREE.Mesh(cG, std({ map: atT, roughness: 0.6, emissiveMap: atT, emissive: 0xffffff, emissiveIntensity: 0.3 })));
     inst(new THREE.BoxGeometry(C.fw + 0.12, C.fh + 0.12, 0.06), goldM, slots, function (q) { dm.position.copy(at(q[0], W - 0.11, q[1])); dm.rotation.y = q[0] * D; });
     inst(new THREE.BoxGeometry(0.7, 0.05, 0.09), goldM, slots, function (q) { dm.position.copy(at(q[0], W - 0.28, q[1] + 0.62)); dm.rotation.y = q[0] * D; });

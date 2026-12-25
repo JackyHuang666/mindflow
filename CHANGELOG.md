@@ -5,6 +5,7 @@
 
 ---
 
+<<<<<<< HEAD
 ## 2026-12-25 學院頻道（聊天功能第 2 步：快捷語聊天）
 - **修改內容**：
   - 左下角訊息列點開後分成「學院」「系統」兩個分頁；收合時顯示兩者中最新的一則與未讀總數。
@@ -34,6 +35,18 @@
 - **影響功能**：技能樹第 2 本、練習場與 3D 學院的技能列。電腦版 X 鍵改為固定的慶祝鍵，不能再另外放技能。
 - **修改檔案**：`character/skills/books.js`、`character/skills/emotion/`（新增）、`character/tools/emotion_icons.html`（新增）、`character/js/`（`FaceDecal`、`SkillSlots`、`SkillCaster`、`SkillKeyboard`、`lab`）、`world/js/`（`world`、`world-skills`）、`src/ui/`（`GameHUD.js`、`gameBridge.js`、`gameBridge.css`、`hud-demo.html`）、`index.html`、`character/lab.html`、`character/cloak-test.html`、`world/index.html`
 - **測試結果**：練習場地男、背包客男電腦版八種情緒、走路中施放、慶祝與換回平常；水女、背包客女手機版；3D 學院風女電腦版、背包客男手機版；技能樹 1280 與 375 寬畫面；第 7 本技能按鍵回歸。皆無程式錯誤。
+=======
+## 2026-12-25 世界樹 2F「營運市場中心」第 1 步、世界樹標誌統一
+- **修改內容**：
+  1. 2F 整體空間：米色碎拼石地坪＋弧形木紋拼花、木格柵環牆、落地景觀窗、三層弧形木作天花（暖光槽、天窗、垂藤）。
+  2. 2F 第 1 區：中央巨樹（扭轉樹幹、枝幹撐天花、藤葉、小燈、圓形花台）與「營運市場中心」圓形徽章，靠近可按「查看」。
+  3. 數據看板、世界地圖、今日目標三面牆先放標題佔位（籌備中），後續步驟換成完整內容。
+  4. 世界樹標誌統一用使用者提供的金色生命樹：1F 主背牆徽章、地坪拼花、證書與獎章，2F 徽章。原本程式畫的標誌移除（徽章外圈小字一併移除）。
+  5. 光梯樓層名稱改為「2F 營運市場中心」。
+- **影響功能**：世界樹 1F、2F 外觀；人不在 2F 附近時 2F 不繪製。
+- **修改檔案**：新增 `world/js/world-tree-hall2.js`、`world/tex/hall/tree_logo.webp`；修改 `world/js/world-tree-hall.js`、`world-tree-hall-s.js`、`world-tree-isle.js`、`world/index.html`、`PROJECT_MAP.md`、`world/tex/hall/README.md`。
+- **測試結果**：無頭瀏覽器：1F～7F、頂層與光梯都走得到；中、低畫質與夜間無 JS 錯誤；中畫質貼圖用量 572 → 607 MB。未在實機測試。
+>>>>>>> e702cf5 (世界樹 2F 營運市場中心第 1 步（整體空間、中央巨樹與徽章）；世界樹標誌統一)
 
 ## 2026-12-25 3D 學院：水晶柵欄只留在橋的兩側
 - **修改內容**：
