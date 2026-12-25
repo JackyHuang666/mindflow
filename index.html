@@ -1440,8 +1440,8 @@
 <script src="q11/q11-data.js?v=1"></script>
 <script src="q11/q11.js?v=3"></script>
 <script src="character/monsters/monsters.js?v=17"></script>
-<link rel="stylesheet" href="wardrobe/wardrobe.css?v=15">
-<script src="wardrobe/wardrobe.js?v=21"></script>
+<link rel="stylesheet" href="wardrobe/wardrobe.css?v=16">
+<script src="wardrobe/wardrobe.js?v=22"></script>
 <link rel="stylesheet" href="bag/bag.css?v=3">
 <script src="bag/bag.js?v=5"></script>
 <link rel="stylesheet" href="chat/msgDock.css?v=2">
@@ -4322,6 +4322,7 @@
     slvSync();                                                   // 技能等級帶進練習場、3D 學院
     var box = document.createElement("div"); box.id = "mfc-lab";
     var src = url || "character/lab.html?embed=1&char=" + (/^[a-z-]+$/.test(ch) ? ch : "boy-ai") + ownQS();
+    if (window.MFWardrobe && MFWardrobe.hairQS && !/[?&]hair=/.test(src)) { var hq = MFWardrobe.hairQS(curP()); if (hq) src += (src.indexOf("?") < 0 ? "?" : "&") + "hair=" + hq; }   // 元素導師的髮型帶進練習場、3D 學院
     // 加上網站版本號：遊戲頁（3D 學院、迷宮、氣象站…）更新後不會讀到瀏覽器快取的舊版（GitHub Pages 的頁面會快取 10 分鐘）
     var mv = document.querySelector('meta[name="app-version"]'); if (mv) src += (src.indexOf("?") < 0 ? "?" : "&") + "_v=" + encodeURIComponent(mv.getAttribute("content"));
     box.innerHTML = '<iframe title="' + (url ? "裝置預覽" : "練習場") + '" allow="fullscreen; vibrate" src="' + src + '"></iframe>';

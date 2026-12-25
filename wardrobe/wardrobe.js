@@ -9,6 +9,7 @@
  *
  * 玩家資料：p.wd = { g: "m"|"f", cur: 套裝 id, own: { 套裝 id: 1 }, pt: { 套裝 id: { 裝備格 id: 1 } } }，隨 mf-player-v1 同步雲端。
  *   own：整套擁有（預設背包客、舊版整套兌換）；pt：分部位購買的紀錄，目前性別需要的部位都買齊＝擁有。
+ * 髮型（只有元素導師的 3D 角色能換）：p.wd.hs = { m: 款式, f: 款式, own: { 款式: 1 } }，空＝原本髮型；買一次，同性別的五套導師共用。
  * 兌換：用智慧星星 p.stars（測試模式免費）。兌換一次，男生版與女生版都會收進衣櫥。
  *
  * 用法（index.html）：
@@ -127,6 +128,45 @@
     return [[0, 0], [1, d[0] !== 1], [3, d[1] !== 1], [2, 0], [3, d[1] !== -1], [1, d[0] !== -1]];
   }
 
+  // ---- 髮型（元素導師的 3D 角色專用，character/js/Hair.js）：擁有任一套該性別的導師就能換；每人免費一款，其他每款 50 智慧星星
+  var HPRICE = 50, HAIR = {
+    m: [["", "原本髮型"], ["neat", "俐落短髮", 1], ["pomp", "側分油頭"], ["spiky", "尖刺短髮"], ["wavy", "波浪中長髮"]],
+    f: [["", "原本髮型"], ["bob", "瀏海鮑伯", 1], ["pony", "馬尾"], ["buns2", "雙丸子"], ["bunslow", "側邊低丸子"]]
+  };
+  function hsOf(p) { var w = wd(p); if (!w.hs || typeof w.hs !== "object") w.hs = {}; if (!w.hs.own || typeof w.hs.own !== "object") w.hs.own = {}; return w.hs; }
+  function hairDef(g, id) { return HAIR[g].filter(function (x) { return x[0] === id; })[0]; }
+  function hasTutor(p, g) { return H.testMode() || OUT.some(function (o) { return o.c3d && owns(p, o.id, g); }); }
+  function ownsHair(p, g, id) { var d = hairDef(g, id); return !!d && (!id || !!d[2] || !!hsOf(p).own[id]); }
+  function hairCur(p, g) { var id = hsOf(p)[g] || ""; return id && ownsHair(p, g, id) && hasTutor(p, g) ? id : ""; }
+  function hairQS(p) { if (!p) return ""; var m = hairCur(p, "m"), f = hairCur(p, "f"); return m || f ? (m || "0") + "_" + (f || "0") : ""; }
+  function wearHair(p, id) {
+    var g = wd(p).g, d = hairDef(g, id); if (!d) return;
+    S.hp = null;
+    if (!ownsHair(p, g, id)) { S.hp = id; S.hmsg = ""; return; }
+    hsOf(p)[g] = id; S.hmsg = "已換上「" + d[1] + "」，進入練習場或 3D 學院就看得到"; H.save(); H.onChange();
+  }
+  function buyHair(p) {
+    var g = wd(p).g, id = S.hp, d = id && hairDef(g, id); if (!d || ownsHair(p, g, id) || !hasTutor(p, g)) return;
+    var cost = H.testMode() ? 0 : HPRICE;
+    if (typeof p.stars !== "number") p.stars = 0;
+    if (p.stars < cost) { S.hmsg = "智慧星星不夠：「" + d[1] + "」需要 ⭐ " + cost + "，目前有 ⭐ " + p.stars + "。完成迷宮尋寶、記憶星球的關卡可以獲得星星。"; return; }
+    p.stars -= cost; hsOf(p).own[id] = 1;
+    try { H.log(p, "購買髮型「" + d[1] + "」" + (cost ? "（⭐ −" + cost + "）" : "（測試模式）")); } catch (e) {}
+    H.toast("💇 已購買「" + d[1] + "」"); wearHair(p, id);
+  }
+  function hairHtml(p, g) {
+    if (!hasTutor(p, g)) return "";
+    var cur = hairCur(p, g), open = !!S.hair, free = H.testMode(), pk = S.hp && hairDef(g, S.hp);
+    return '<button type="button" class="wd-fold' + (open ? " open" : "") + '" data-wd="hfold" aria-expanded="' + open + '" aria-controls="wd-hair"><b>導師髮型</b><small>' + hairDef(g, cur)[1] + "</small><span>" + (open ? "收起" : "展開") + '<i aria-hidden="true"></i></span></button>' +
+      '<div id="wd-hair"' + (open ? "" : " hidden") + ">" + (!open ? "" :
+        '<div class="wd-grid">' + HAIR[g].map(function (x, i) {
+          var ow = ownsHair(p, g, x[0]), on = cur === x[0], sel = S.hp === x[0] && !ow, t = on ? "使用中" : ow ? (x[2] ? "免費" : "已擁有") : free ? "免費" : "⭐ " + HPRICE;
+          return '<button type="button" class="wd-it wd-hit' + (on ? " on" : "") + (sel ? " pick" : "") + '" data-wd="hair" data-v="' + x[0] + '" aria-pressed="' + on + '"><i class="wd-hi" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hair_" + g + ".webp?v=1');background-position:" + i * 25 + '% 0"></i><b>' + x[1] + "</b><small>" + t + "</small></button>";
+        }).join("") + "</div>" +
+        (pk && !ownsHair(p, g, S.hp) ? '<div class="wd-hbuy"><button type="button" class="wd-buy" data-wd="hbuy">' + (free ? "免費取得" : "購買　⭐ " + HPRICE) + "　" + pk[1] + "</button></div>" : "") +
+        '<p class="wd-note" role="status">' + esc(S.hmsg || "五套元素導師共用，買一次就能一直換。髮型只出現在練習場和 3D 學院，上方試衣間的圖片不會改變。") + "</p>") + "</div>";
+  }
+
   function html() { return '<div class="pd-card wd-card" id="wd-card" aria-label="我的穿搭"></div>'; }
 
   function render() {
@@ -161,6 +201,7 @@
       '<div class="wd-nav' + (full ? "" : " off") + '"><button type="button" class="wd-arw" data-wd="turn" data-v="-1" aria-label="往左轉"' + (full ? "" : " disabled") + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
       '<div class="wd-ang"><b>' + (full ? "360°・" + ANG[S.frame][0] + "・" + ANG[S.frame][1] + "°" : "🔒 360° 解鎖進度 " + pg[0] + "/" + pg[1]) + '</b><span>' + ANG.map(function (a, i) { return '<button type="button" data-wd="fr" data-v="' + i + '" aria-label="' + a[0] + '"' + (i === S.frame ? ' class="on"' : "") + (full ? "" : " disabled") + "></button>"; }).join("") + "</span></div>" +
       '<button type="button" class="wd-arw" data-wd="turn" data-v="1" aria-label="往右轉"' + (full ? "" : " disabled") + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>';
+    h += hairHtml(p, g);
     // 清單
     S.tab = "set";   // 清單只保留「整套造型」，裝備分類分頁已移除
     var tabs = [{ id: "set", zh: "整套造型" }];
@@ -303,7 +344,10 @@
     if (a === "fr") { S.auto = false; S.last = Date.now(); syncAuto(); return setFrame(+v); }
     if (a === "turn") { S.auto = false; S.last = Date.now(); syncAuto(); return setFrame(S.frame + (+v)); }
     if (a === "auto") { S.auto = !S.auto; S.last = 0; }
-    else if (a === "g") { wd(p).g = v === "f" ? "f" : "m"; H.save(); S.msg = ""; }
+    else if (a === "g") { wd(p).g = v === "f" ? "f" : "m"; H.save(); S.msg = ""; S.hp = null; S.hmsg = ""; }
+    else if (a === "hfold") S.hair = !S.hair;
+    else if (a === "hair") wearHair(p, v || "");
+    else if (a === "hbuy") buyHair(p);
     else if (a === "slot") { return; }
     else if (a === "shop") { if (H.openShop) H.openShop(); return; }
     else if (a === "fold") { S.open = !S.open; try { localStorage.setItem("swt-wd-open", S.open ? "1" : "0"); } catch (er) {} }   // 已擁有或已購買的裝備格只是顯示，不切換分頁
@@ -359,5 +403,5 @@
   }
   function current(p) { var w = wd(p); return { id: w.cur, g: w.g, name: outOf(w.cur).zh, img: src(w.cur, w.g) }; }
 
-  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, owns: function (p, id, g) { return owns(p, id, g); }, chars3d: chars3d, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
+  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, owns: function (p, id, g) { return owns(p, id, g); }, chars3d: chars3d, hairQS: hairQS, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
 })(window);
