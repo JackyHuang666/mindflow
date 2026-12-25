@@ -303,13 +303,13 @@
         id: "fire_phoenix", element: "fire", only: "fire", type: "phoenix", special: 4, ready: true,
         label: "浴火涅槃", short: "浴火涅槃", icon: "🪽", ico: "phoenix", key: "Digit4", pos: 7,
         cooldown: 30,
-        phoenix: { cost: 0.5, back: 3, radius: 3, power: 50, wrap: 0.34, gone: 0.26, rise: 0.42 },   // cost 目前生命的比例；back 回到幾秒前；radius、power 引爆的半徑與基礎傷害；秒：羽翼包裹、化灰、重新凝聚
+        phoenix: { cost: 0, back: 3, radius: 3, power: 50, wrap: 0.34, gone: 0.26, rise: 0.42 },   // cost 施放代價＝目前生命的比例（0＝不扣，GM 決定只靠冷卻限制）；back 回到幾秒前；radius、power 引爆的半徑與基礎傷害；秒：羽翼包裹、化灰、重新凝聚
         tree: {
-          brief: "以目前生命的一半為代價引爆火焰，解除負面狀態，回到 3 秒前的安全立足點。",
-          rows: [["代價", "目前生命的一半（不會倒下）"], ["引爆", "半徑 3 m，傷害約 55"], ["無敵", "施放到現身"]],
+          brief: "引爆周身火焰、解除負面狀態，化為火鳳凰回到 3 秒前的安全立足點。",
+          rows: [["引爆", "半徑 3 m，傷害約 55"], ["無敵", "施放到現身"]],
           pc: "按 D 施放，暈眩、受擊、墜落中也能用", mobile: "點 7 施放，暈眩、受擊、墜落中也能用"
         },
-        desc: "主動引爆、瞬發：消耗目前生命的一半引爆周身火焰，立刻解除所有負面狀態，化為灰燼後在 3 秒前的安全立足點浴火重生。施放到現身期間無敵，暈眩、受擊、墜落中也能使用。"
+        desc: "主動引爆、瞬發：引爆周身火焰，立刻解除所有負面狀態，化為灰燼後在 3 秒前的安全立足點浴火重生。施放到現身期間無敵，暈眩、受擊、墜落中也能使用。"
       },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
