@@ -9,7 +9,7 @@
 (function (w) {
   "use strict";
   var NS = w.MFWorld; if (!NS || !NS.Ctx) return; var P = NS.Ctx.prototype;
-  var FL = [["1F 品質認證委員會", 0.889], ["2F 營運市場中心", 10.988], ["3F", 21.239], ["4F", 31.307], ["5F", 41.364], ["6F", 51.485], ["7F", 61.694]], DECK = 71.572, RF = 15, RD = 22.5;
+  var FL = [["1F 品質認證委員會", 0.889], ["2F 營運市場中心", 10.988], ["3F 內容傳播中心", 21.239], ["4F", 31.307], ["5F", 41.364], ["6F", 51.485], ["7F", 61.694]], DECK = 71.572, RF = 15, RD = 22.5;
   var SH = { x: 13.25, z: 0, r: 1.5 };                 // 電梯（取代模型裡的實心電梯方塊）
   // 水源（世界座標，公尺）：樹旁的池塘 → 沿模型原本的溪溝流到西側島緣 → 瀑布落到岩台 → 再落進下方的土地
   var SRC = { lv: 48.8, pond: [[127, -333], [140, -339], [150, -343], [159, -338], [163, -328], [162, -311], [158, -298], [151, -289.5], [142, -286], [131, -288], [122.5, -293.5], [117.5, -302], [118.5, -314], [121, -326]],
@@ -137,6 +137,7 @@
     (this.indoors || (this.indoors = [])).push({ x: o.x, z: o.z, r: 14.8, y0: oy - 1, y1: oy + 70.5 });   // 鏡頭在樹裡：外面的地名牌隱藏
     if (this.treeHallS) this.treeHallS({ x: o.x, z: o.z, y: oy + FL[0][1], rot: rot });   // 1F 晁海品質認證委員會（world-tree-hall-s.js）
     if (this.treeHall2) this.treeHall2({ x: o.x, z: o.z, y: oy + FL[1][1], rot: rot });   // 2F 營運市場中心（world-tree-hall2.js）
+    if (this.treeHall3) this.treeHall3({ x: o.x, z: o.z, y: oy + FL[2][1], rot: rot });   // 3F 內容傳播中心（world-tree-hall3.js）
     // ── 6. 傳送門：島面 ↔ 1F ──
     var gA = W(GATE.out[0], GATE.out[1]), gB = W(GATE.in[0], GATE.in[1]), tA = W(GATE.outTo[0], GATE.outTo[1]), tB = W(GATE.inTo[0], GATE.inTo[1]), gy = function (q3) { return G[cellOf(q3[0], q3[1])] + oy; }, y1 = oy + FL[0][1];
     this.warpGate({ x: gA[0], z: gA[1], y: gy(GATE.out), to: [tB[0], y1, tB[1]], yaw: rot + Math.PI, face: rot, msg: "傳送門：進入世界樹 1F 晁海品質認證委員會" });

@@ -23,6 +23,7 @@
     // 世界樹的辦公椅（模型在 world-tree-hall*.js，尺寸改了要一起改）
     office_leather: { name: "委員皮椅", seat: { front: 0.27, top: 0.52, slope: 0 }, back: { y: 0.52, z: -0.17, slope: -0.13 }, side: 0.235, arm: 0.67 },
     office_mesh: { name: "網背辦公椅", seat: { front: 0.24, top: 0.51, slope: 0 }, back: { y: 0.6, z: -0.2, slope: -0.14 }, side: 0.24, arm: 0.66 },
-    office_box: { name: "會議椅", seat: { front: 0.28, top: 0.525, slope: 0 }, back: { y: 0.86, z: -0.205, slope: -0.12 }, side: 0.27, arm: 0.63 }
+    office_box: { name: "會議椅", seat: { front: 0.28, top: 0.525, slope: 0 }, back: { y: 0.86, z: -0.205, slope: -0.12 }, side: 0.27, arm: 0.63 },
+    lounge: { name: "訪談單人沙發", seat: { front: 0.37, top: 0.485, slope: 0 }, back: { y: 0.6, z: -0.2, slope: -0.12 }, side: 0.33, arm: 0.6 }
   };
 })(window);

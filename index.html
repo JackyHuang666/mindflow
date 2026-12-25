@@ -3158,7 +3158,7 @@
   }
   function brdClean(x, dep) {   // 只留數字、短字串、陣列、物件
     if (typeof x === "number") return isFinite(x) ? x : 0; if (typeof x === "string") return x.slice(0, 200); if (dep > 4 || !x || typeof x !== "object") return undefined;
-    if (Array.isArray(x)) return x.slice(0, 20).map(function (y) { return brdClean(y, dep + 1); });
+    if (Array.isArray(x)) return x.slice(0, 48).map(function (y) { return brdClean(y, dep + 1); });
     var o = {}; Object.keys(x).slice(0, 30).forEach(function (k) { if (/^[a-z][a-z0-9]{0,15}$/i.test(k)) o[k] = brdClean(x[k], dep + 1); }); return o;
   }
   window.addEventListener("message", function (e) {   // 3D 學院看板按「✓ 套用」→ 上傳內容
