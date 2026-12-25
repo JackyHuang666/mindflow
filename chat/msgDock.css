@@ -58,3 +58,15 @@
 .mdk-cn{margin:6px 4px 4px;font-size:13px;line-height:1.5;color:#ffe7a6}
 .mdk-none .mdk-sb{margin-top:10px}
 .mdk-cf{background:linear-gradient(180deg,#ffe08a,#f2b33d)!important;color:#3a2300!important;border-color:#ffe7a6!important;text-shadow:none}
+/* 打字、檢舉、頻道管理（2026-12-25） */
+.mdk-cat button{position:relative}
+.mdk-cat em{position:absolute;right:2px;top:2px;min-width:16px;padding:0 3px;border-radius:8px;font:600 11px/16px var(--fun,inherit);background:#d8342a;color:#fff}
+.mdk-av{display:flex;gap:6px;margin:4px 0 8px}
+.mdk-av button{flex:1;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);font-size:13px!important}
+.mdk-av button[aria-pressed=true]{background:rgba(255,211,107,.26);border-color:#ffd36b;color:#ffe7a6}
+.mdk-rc{margin:0 0 10px;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(4,10,32,.45)}
+.mdk-rh{font-size:12.5px;color:#ffe7a6}
+.mdk-m.dim{opacity:.7;padding:3px 0;font-size:12.5px}
+.mdk-rb,.mdk-ws{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.mdk.kb .mdk-panel{height:min(300px,var(--mdk-kb,200px))}
+.mdk.kb header,.mdk.kb .mdk-cat,.mdk.kb .mdk-cn{display:none}
