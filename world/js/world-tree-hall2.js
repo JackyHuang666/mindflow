@@ -1,8 +1,8 @@
 /*!
- * MFWorld Tree Hall 2F — 世界樹 2F「營運市場中心」，2026-12-25（第 1 步：整體空間＋中央巨樹與徽章；第 2 步：即時營運數據看板）
+ * MFWorld Tree Hall 2F — 世界樹 2F「營運市場中心」，2026-12-25（第 1 步：整體空間＋中央巨樹與徽章；第 2 步：即時營運數據看板；第 3 步：地圖牆、白板、工作站）
  *   c.treeHall2({ x, z, y, rot })（公尺）：由 world-tree-isle.js 呼叫；共用 world-tree-hall.js 的 NS.hallKit。
  *   座標：以樹中心為原點，角度 φ 從 +Z 往 +X（光梯）量；主視角＝從光梯（90°）往中央看：左手邊 0°、右手邊 180°、正後方 270°。
- *     90° 光梯｜322～26° 數據看板牆（world-board.js）｜156～208° 世界地圖牆（第 3 步）｜128～150° 今日目標白板（第 3 步）｜214～314° 落地景觀窗｜光梯與巨樹之間：品牌展示桌（第 4 步）
+ *     90° 光梯｜322～26° 數據看板牆（world-board.js）｜158～206° 世界地圖牆｜119～147° 今日目標白板、書架｜靠牆長桌與兩張中島桌（world-tree-hall2-team.js）｜214～314° 落地景觀窗｜光梯與巨樹之間：品牌展示桌（第 4 步）
  *   人不在 2F 附近時整層不畫（keep）。
  */
 (function (w) {
@@ -127,6 +127,8 @@
     for (i = 0; i < (low ? 14 : 30); i++) { var fd = i / (low ? 14 : 30) * 360 + r() * 9, fp2 = at(fd, 2.35 + r() * 0.45, 0); bed(fp2.x, fp2.z, 0.22, 0.75 + r() * 0.4); }
     [[320, 388], [214, 226], [300, 314]].forEach(function (q) { add(new THREE.Mesh(K.sector(THREE, W - 1.15, W - 0.1, q[0], q[1], 0.32), woodM(0.4, 0.4))); add(new THREE.Mesh(K.sector(THREE, W - 1.05, W - 0.12, q[0] + 0.4, q[1] - 0.4, 0.02), soil)).position.y = 0.31;   // 牆邊花槽
       for (var d = q[0] + 2; d < q[1] - 1; d += low ? 6 : 3.4) { var p = at(d, W - 0.7 + (r() - 0.5) * 0.3); bed(p.x, p.z, 0.32, 0.8 + r() * 0.35); } for (d = q[0]; d < q[1]; d += 6) { var e = Math.min(6, q[1] - d), bp = toW(d + e / 2, W - 0.62); self.phys.addBoxObstacle(bp[0], bp[1], 2 * W * Math.sin(e / 2 * D) + 0.05, 1.1, (d + e / 2) * D + o.rot, o.y, o.y + 1.4); } });
+    // 第 3 區：世界地圖牆、今日目標白板、書架、團隊工作站（world-tree-hall2-team.js；盆栽共用這裡的蕨葉）
+    if (this.treeHall2Team) this.treeHall2Team({ o: o, G: G, W: W, low: low, at: at, toW: toW, add: add, arc: arc, std: std, bas: bas, tex: tex, flip: flip, woodM: woodM, goldM: goldM, ledM: ledM, bed: bed });
     tint(inst(fg, leafM(fernT, 0.18), fr, function (q) { dm.position.set(q[0], q[1], q[2]); dm.rotation.set(q[5], q[3], 0, "YXZ"); dm.scale.setScalar(q[4]); }), 0.7, 0.45);
     var broadT = leafC(function (g) { var gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, "#2f6b2c"); gr.addColorStop(0.5, "#6aa845"); gr.addColorStop(1, "#2f6b2c"); g.fillStyle = gr; g.beginPath(); g.moveTo(64, 2); g.quadraticCurveTo(116, 48, 88, 104); g.quadraticCurveTo(64, 130, 40, 104); g.quadraticCurveTo(12, 48, 64, 2); g.fill(); g.strokeStyle = "rgba(215,235,160,.8)"; g.lineWidth = 3; g.beginPath(); g.moveTo(64, 6); g.lineTo(64, 126); g.stroke(); g.lineWidth = 1.3; for (var a = 0; a < 7; a++) [-1, 1].forEach(function (s) { g.beginPath(); g.moveTo(64, 110 - a * 13); g.lineTo(64 + s * 26, 92 - a * 13); g.stroke(); }); });
     var bg = new THREE.PlaneGeometry(0.34, 0.6, 1, 3), bpp = bg.attributes.position; for (i = 0; i < bpp.count; i++) { var bt = bpp.getY(i) / 0.6 + 0.5; bpp.setXYZ(i, bpp.getX(i), bt * 0.5, bt * bt * 0.3 + bt * 0.08); } bg.computeVertexNormals(); var bl = []; for (i = 0; i < (low ? 26 : 90); i++) { var q9 = at(r() * 360, 2.0 + r() * 0.85, 0.24 + r() * 0.2); bl.push([q9.x, q9.y, q9.z, r() * 6.28, 0.7 + r() * 0.6]); }
@@ -151,10 +153,6 @@
     var wb = function (n) { for (var j = 0; j < n; j++) { var a = r() * 6.283; if (Math.abs(Math.sin(a)) > 0.93) continue; fairy.push(1.8 + r() * 0.12, 2.05 + Math.sin(a) * (BR + 0.55 + r() * 0.15), Math.cos(a) * (BR + 0.55 + r() * 0.15)); } }; wb(26);
     var fG = new THREE.BufferGeometry(); fG.setAttribute("position", new THREE.Float32BufferAttribute(fairy, 3)); var flM = new THREE.PointsMaterial({ color: 0xffdc94, map: this.softDotTex ? this.softDotTex() : null, size: 0.11, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }); G.add(new THREE.Points(fG, flM));
     var ip = toW(90, 4.6), ep = null; (this.interacts || (this.interacts = [])).push(ep = { x: ip[0], z: ip[1], y: o.y, r: 1.7, name: "營運市場中心", sub: "創造價值・連結市場・擴大影響", btn: "🌿 查看", act: function () { self.viewer && self.viewer({ n: 1, i: 0, draw: function (c3) { c3.width = c3.height = 900; c3.getContext("2d").drawImage(fc, 0, 0, 900, 900); return "營運市場中心"; } }); } });
-
-    // ── 8. 後續分區的預留位置（第 2、3 步會換成完整內容） ──
-    var ph = function (deg, span, y, h, col, ink, a, b) { var c = cv(1024, Math.round(1024 * h / (span * D * W))), g = c.getContext("2d"), H = c.height; g.fillStyle = col; g.fillRect(0, 0, 1024, H); g.strokeStyle = ink; g.globalAlpha = 0.35; g.lineWidth = 5; g.strokeRect(20, 20, 984, H - 40); g.globalAlpha = 1; g.fillStyle = ink; g.textAlign = "center"; g.font = "800 62px " + K.SANS; g.fillText(a, 512, H / 2, 900); g.globalAlpha = 0.7; g.font = "500 32px " + K.SANS; g.fillText(b, 512, H / 2 + 62, 900); var t = flip(tex(c)); arc(W - 0.2, deg - span / 2, deg + span / 2, y, h, std({ map: t, side: THREE.BackSide, roughness: 0.5, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.4 })); };
-    ph(182, 48, 1.3, 4.7, "#efe4d0", "#5a3a20", "連結全球市場・擴大晁海影響力", "籌備中"); ph(134, 30, 1.2, 2.7, "#fbf7ee", "#4a3a2a", "今日目標", "籌備中");
 
     // ── 第 2 區：即時營運數據看板（弧形 LED 牆；內容與 GM 編輯在 world-board.js） ──
     if (NS.Board) {

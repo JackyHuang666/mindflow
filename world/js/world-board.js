@@ -1,8 +1,8 @@
 /*!
  * MFWorld Board — 世界樹室內「可編輯看板」：內容設定、畫面繪製、GM 編輯面板，2026-12-25
- *   目前的看板：market＝2F 營運市場中心「即時營運數據看板」（world-tree-hall2.js 貼到牆上）。
+ *   目前的看板（都在世界樹 2F 營運市場中心）：market＝即時營運數據看板（world-tree-hall2.js）、world＝全球市場地圖牆、goals＝今日目標白板（world-tree-hall2-team.js）。
  *   內容來源：localStorage「swt-board-<id>」（主畫面 index.html 從雲端 DB.rw.brd[id] 寫進來）；沒有設定過就用下面的 DEF 示意內容。
- *   GM（網址 gm=1）：走到看板前按「✏️ 編輯」，或設定選單「📊 看板內容（GM）」→ 改完按「套用」：牆面立刻更新，並請主畫面上傳雲端（只有 GM 帳號會成功）。
+ *   GM（網址 gm=1）：走到看板前按「✏️ 編輯」，或設定選單「📊 看板名稱（GM）」→ 改完按「套用」：牆面立刻更新，並請主畫面上傳雲端（只有 GM 帳號會成功）。
  *   要加新欄位：DEF 補預設值 → FORM 補一列 → 在 draw 裡用；要加新看板：BOARDS 加一筆 { name, def, form, draw, w, h }。
  *   API：MFWorld.Board.get(id)、draw(id, canvas, data)、onChange(id, fn)、edit(id)、isGM
  *   地圖輪廓：Natural Earth 1:110m（公有領域）。
@@ -77,16 +77,83 @@
       rows.forEach(function (o, n) { var y = ry + n * rh; txt(g, o[0], rx, y + rh * 0.5, lw - 92, 24, "600", "#dcecff"); txt(g, o[1], rx + lw - 18, y + rh * 0.5, 86, 26, "800", "#f6d98c", "right"); g.fillStyle = "rgba(140,190,240,.18)"; g.fillRect(rx, y + rh * 0.5 + 8, lw - 18, 4); g.fillStyle = "#e9b85c"; g.fillRect(rx, y + rh * 0.5 + 8, (lw - 18) * Math.max(0, Math.min(1, num(o[1]) / mxp)), 4); }); }
     if (on("kpi")) d.kpi.rows.forEach(function (o, n) { var q = R["k" + n]; card.apply(null, q); var m = q[1] + q[3] / 2, x = q[0] + 22; rr(g, x, m - 38, 76, 76, 16); g.fillStyle = "rgba(80,160,230,.28)"; g.fill(); g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "42px " + SANS; g.fillText(o[0], x + 38, m + 15); x += 92; var a = q[2] - 92 - 40; txt(g, o[1], x, m - 26, a, 23, "600", "#dcecff"); txt(g, o[2], x, m + 16, a, 38, "800", "#ffffff"); delta(g, o[3], x, m + 50, a, 22); });
   }
+  // ── 全球市場地圖牆：連線地點、五張分類卡（文字為示意，可改） ──────────────────
+  var DEFW = {
+    head: { title: "連結全球市場・擴大晁海影響力", sub: "Connecting the World, Expanding Chaohai's Impact" },
+    hubs: { on: 1, rows: [["總部", "台灣"], ["日本", "日本"], ["東南亞", "東南亞"], ["印度", "印度"], ["澳洲", "澳洲"], ["歐洲", "歐洲"], ["非洲", "非洲"], ["北美", "北美"], ["中南美", "中南美"]] },
+    cards: { on: 1, rows: [["合作夥伴", "與理念相近的企業、學校與社群攜手，把身心智慧帶給更多人。"], ["共創據點", "在各地建立共學與體驗空間，讓夥伴有地方聚在一起。"], ["市場開發", "認識不同市場的需要，找到合適的合作方式與服務內容。"], ["品牌推廣", "用故事、影音與活動，讓更多人認識晁海的理念。"], ["在地連結", "走進社區，與在地文化和店家一起創造長久的影響。"]] }
+  };
+  var FORMW = [
+    { k: "head", t: "標題", f: [["title", "主標題"], ["sub", "副標題"]] },
+    { k: "hubs", t: "地圖連線（第一列是起點）", cols: [{ n: "名稱" }, { n: "地圖位置", opt: Object.keys(POS) }], min: 1, max: 12 },
+    { k: "cards", t: "下方分類牌與說明", cols: [{ n: "名稱", w: 104 }, { n: "說明（玩家按「查看」時看得到）", len: 160 }], min: 1, max: 6 }
+  ];
+  var WW = 1800, WH = 770, WK = 3.62, WX = (WW - 360 * WK) / 2, WY = 146, hubXY = function (n) { var p = POS[n]; return p && [WX + (p[0] + 172) * WK, WY + (82 - p[1]) * WK]; };
+  function land(g, x, y, k) { g.beginPath(); LANDP().forEach(function (P) { for (var n = 0; n < P.length; n += 2) g[n ? "lineTo" : "moveTo"](x + (P[n] + 172) * k, y + (82 - P[n + 1]) * k); g.closePath(); }); }
+  function stone(g, W, H, seed) { var q = NS.util.rng(seed), n, b = g.createLinearGradient(0, 0, W, H); b.addColorStop(0, "#f3e9d8"); b.addColorStop(0.5, "#ece0ca"); b.addColorStop(1, "#f1e6d3"); g.fillStyle = b; g.fillRect(0, 0, W, H);
+    for (n = 0; n < 260; n++) { var x = q() * W, y = q() * H, r = 20 + q() * 110, c = g.createRadialGradient(x, y, 0, x, y, r); c.addColorStop(0, q() < 0.5 ? "rgba(255,250,238,.2)" : "rgba(190,160,116,.12)"); c.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    g.lineWidth = 1.2; for (n = 0; n < 26; n++) { var a = q() * W, e = q() * H, t = q() * 6.28; g.strokeStyle = "rgba(160,126,82," + (0.1 + q() * 0.16) + ")"; g.beginPath(); g.moveTo(a, e); for (var k = 0; k < 9; k++) { t += (q() - 0.5) * 1.1; a += Math.cos(t) * 26; e += Math.sin(t) * 26; g.lineTo(a, e); } g.stroke(); } }
+  function wood(g, x, y, W, H, seed) { var q = NS.util.rng(seed); g.fillStyle = "#7a4e2b"; g.fillRect(x, y, W, H); for (var n = 0; n < H * 0.55; n++) { var yy = y + q() * H; g.strokeStyle = q() < 0.55 ? "rgba(58,32,14," + (0.12 + q() * 0.3) + ")" : "rgba(190,130,76," + (0.1 + q() * 0.25) + ")"; g.lineWidth = 0.6 + q() * 2; g.beginPath(); g.moveTo(x, yy); g.bezierCurveTo(x + W * 0.3, yy + (q() - 0.5) * 26, x + W * 0.65, yy + (q() - 0.5) * 26, x + W, yy + (q() - 0.5) * 12); g.stroke(); } }
+  function pills(g, d, cur) { var R = d.cards.on ? d.cards.rows : [], n = R.length, pw = Math.min(236, (WW - 200) / Math.max(1, n) - 24), x = WW / 2 - (n * (pw + 24) - 24) / 2; R.forEach(function (o, i) { g.save(); g.shadowColor = "rgba(60,34,12,.5)"; g.shadowBlur = 12; g.shadowOffsetY = 5; rr(g, x, 680, pw, 58, 29); g.fillStyle = i === cur ? "#c98a2c" : "#5a3820"; g.fill(); g.restore(); rr(g, x + 3, 683, pw - 6, 52, 26); g.strokeStyle = "rgba(246,217,140,.55)"; g.lineWidth = 2; g.stroke(); txt(g, o[0], x + pw / 2, 720, pw - 30, 32, "700", "#fff2d8", "center"); x += pw + 24; }); }
+  function drawWorld(cv, d, onWall) {
+    var g = cv.getContext("2d"), S = cv.width / WW; g.setTransform(S, 0, 0, S, 0, 0); g.textBaseline = "alphabetic"; g.lineJoin = g.lineCap = "round"; stone(g, WW, WH, 12);
+    txt(g, d.head.title, WW / 2, 82, WW - 240, 62, "900", "#3f2a18", "center"); txt(g, d.head.sub, WW / 2, 128, WW - 300, 33, "600", "#5d4026", "center");
+    g.save(); g.shadowColor = "rgba(70,40,14,.6)"; g.shadowBlur = 16 * S; g.shadowOffsetX = 5 * S; g.shadowOffsetY = 11 * S; land(g, WX, WY, WK); g.fillStyle = "#7a4e2b"; g.fill(); g.restore();   // 陰影＝木片浮在石牆上
+    g.save(); land(g, WX, WY, WK); g.clip(); wood(g, WX - 10, WY - 10, 380 * WK, 150 * WK, 9); g.restore(); g.save(); g.translate(1.5, 2.5); land(g, WX, WY, WK); g.strokeStyle = "rgba(40,20,6,.6)"; g.lineWidth = 3; g.stroke(); g.restore(); land(g, WX, WY, WK); g.strokeStyle = "#e9b85c"; g.lineWidth = 2; g.stroke();
+    if (d.hubs.on) { var H = d.hubs.rows.map(function (o) { return hubXY(o[1]); }), A = H[0];
+      if (!onWall && A) H.slice(1).forEach(function (p) { if (!p) return; var l = Math.hypot(p[0] - A[0], p[1] - A[1]); [[9, "rgba(255,190,70,.28)"], [3, "#ffc64e"]].forEach(function (q) { g.lineWidth = q[0]; g.strokeStyle = q[1]; g.beginPath(); g.moveTo(A[0], A[1]); g.quadraticCurveTo((A[0] + p[0]) / 2, (A[1] + p[1]) / 2 - l * 0.4, p[0], p[1]); g.stroke(); }); });
+      H.forEach(function (p, n) { if (!p) return; var r = n ? 24 : 38, h = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); h.addColorStop(0, "rgba(255,236,170,1)"); h.addColorStop(0.3, "rgba(255,196,80,.7)"); h.addColorStop(1, "rgba(255,180,60,0)"); g.fillStyle = h; g.beginPath(); g.arc(p[0], p[1], r, 0, 6.2832); g.fill(); });
+      d.hubs.rows.forEach(function (o, n) { var p = H[n]; if (!p || !o[0]) return; g.font = (n ? "600 19px " : "800 23px ") + SANS; g.lineWidth = 5; g.strokeStyle = "rgba(50,26,8,.85)"; g.textAlign = "center"; g.strokeText(o[0], p[0], p[1] + 34); g.fillStyle = "#fff0cc"; g.fillText(o[0], p[0], p[1] + 34); }); }
+    pills(g, d, -1);
+  }
+  function wrap(g, s, x, y, W, lh, max) { var L = [""], c = Array.from(String(s)); c.forEach(function (k) { if (k === "\n" || g.measureText(L[L.length - 1] + k).width > W) L.push(k === "\n" ? "" : k); else L[L.length - 1] += k; }); L = L.slice(0, max); L.forEach(function (l, n) { g.fillText(l, x, y + n * lh); }); return L.length; }
+  function pageWorld(cv, d, i) {   // 玩家「查看」的分類說明頁
+    var g = cv.getContext("2d"), S = cv.width / WW, o = d.cards.rows[i]; g.setTransform(S, 0, 0, S, 0, 0); g.textBaseline = "alphabetic"; stone(g, WW, WH, 12); g.save(); g.globalAlpha = 0.16; land(g, WX, WY - 30, WK); g.fillStyle = "#7a4e2b"; g.fill(); g.restore();
+    txt(g, o[0], WW / 2, 250, WW - 300, 96, "900", "#3f2a18", "center"); g.fillStyle = "#c98a2c"; g.fillRect(WW / 2 - 90, 290, 180, 6); g.font = "500 50px " + SANS; g.fillStyle = "#4a321e"; g.textAlign = "center"; wrap(g, o[1], WW / 2, 390, 1240, 76, 4); pills(g, d, i); return o[0];
+  }
+
+  // ── 今日目標白板 ───────────────────────────────────────
+  var NOTE = { "黃": "#ffe680", "藍": "#a9dcf5", "綠": "#c5e8a0", "粉": "#ffc4d0", "橘": "#ffcf96", "紫": "#dccbf5" }, HAND = '"Kaiti TC","BiauKai","DFKai-SB","KaiTi",' + SANS;
+  var DEFG = {
+    head: { title: "今日目標", note: "示意內容" },
+    goals: { on: 1, rows: [["提升曝光量", "進行中"], ["提高轉換率", "進行中"], ["擴大合作夥伴", "待開始"]] },
+    plan: { on: 1, label: "行動計畫", rows: [["社群貼文與短影音排程", "每日"], ["優化報名頁面流程", "本週"], ["拜訪在地合作夥伴", "本月"]] },
+    notes: { on: 1, label: "靈感便利貼", rows: [["黃", "拍一支學院導覽短片"], ["藍", "整理訪客常見問題"], ["黃", "邀請學員分享心得"], ["綠", "規劃戶外共學活動"], ["粉", "更新品牌簡介"], ["橘", "準備月會簡報"], ["黃", "聯絡合作店家"], ["藍", "收集活動照片"]] }
+  };
+  var FORMG = [
+    { k: "head", t: "標題", f: [["title", "白板標題"], ["note", "右上角標示（清空就不顯示）"]] },
+    { k: "goals", t: "目標清單", cols: [{ n: "目標" }, { n: "狀態", opt: ["待開始", "進行中", "已完成"], w: 104 }], min: 1, max: 6 },
+    { k: "plan", t: "行動計畫", f: [["label", "名稱"]], cols: [{ n: "項目" }, { n: "時間", w: 92 }], min: 1, max: 6 },
+    { k: "notes", t: "便利貼", f: [["label", "名稱"]], cols: [{ n: "顏色", opt: Object.keys(NOTE), w: 66 }, { n: "內容" }], min: 1, max: 12 }
+  ];
+  function drawGoals(cv, d) {
+    var W = 1536, H = 640, g = cv.getContext("2d"), S = cv.width / W, on = function (k) { return !!d[k].on; }; g.setTransform(S, 0, 0, S, 0, 0); g.textBaseline = "alphabetic"; g.lineCap = "round"; var b = g.createLinearGradient(0, 0, W, H); b.addColorStop(0, "#fdfcf8"); b.addColorStop(0.5, "#f4f2ec"); b.addColorStop(1, "#fbfaf6"); g.fillStyle = b; g.fillRect(0, 0, W, H);
+    txt(g, d.head.title, 48, 84, 700, 56, "900", "#3a2a1c"); g.fillStyle = "#e0a63c"; g.fillRect(50, 102, 120, 6); if (d.head.note) txt(g, d.head.note, W - 40, 54, 300, 24, "600", "#b08a4e", "right");
+    var notes = on("notes"), Lw = notes ? 690 : W - 96, rowsN = (on("goals") ? d.goals.rows.length : 0) + (on("plan") ? d.plan.rows.length * 0.8 + 1.3 : 0), u = Math.min(64, (H - 140) / Math.max(1, rowsN)), y = 124;
+    if (on("goals")) d.goals.rows.forEach(function (o, n) { var done = o[1] === "已完成", cy = y + u * 0.5, bx = u * 0.5; rr(g, 50, cy - bx / 2, bx, bx, 6); g.lineWidth = 3; g.strokeStyle = done ? "#3f9a55" : "#8a7a66"; g.stroke(); if (done) { g.lineWidth = 6; g.beginPath(); g.moveTo(50 + bx * 0.2, cy); g.lineTo(50 + bx * 0.45, cy + bx * 0.28); g.lineTo(50 + bx * 1.0, cy - bx * 0.45); g.stroke(); }
+      var fs = Math.round(u * 0.6), tw = txt(g, (n + 1) + ". " + o[0], 66 + bx, cy + fs * 0.36, Lw - 210, fs, "700", done ? "#8d8577" : "#2f2a24"); if (done) { g.strokeStyle = "rgba(63,154,85,.8)"; g.lineWidth = 3; g.beginPath(); g.moveTo(66 + bx, cy); g.lineTo(66 + bx + tw, cy); g.stroke(); }
+      var C = done ? ["#dff2e0", "#2f7d43"] : o[1] === "進行中" ? ["#fdebc6", "#9a6410"] : ["#e9e6df", "#6d6558"], ph = Math.min(38, u * 0.66); rr(g, 48 + Lw - 118, cy - ph / 2, 112, ph, ph / 2); g.fillStyle = C[0]; g.fill(); txt(g, o[1], 48 + Lw - 62, cy + ph * 0.22, 100, Math.round(ph * 0.6), "700", C[1], "center"); y += u; });
+    if (on("plan")) { y += u * 0.35; g.strokeStyle = "rgba(120,100,70,.35)"; g.lineWidth = 2; g.setLineDash([8, 8]); if (on("goals")) { g.beginPath(); g.moveTo(50, y); g.lineTo(48 + Lw, y); g.stroke(); } g.setLineDash([]); txt(g, d.plan.label, 50, y + u * 0.7, Lw, Math.round(u * 0.56), "800", "#3a2a1c"); y += u * 0.95; d.plan.rows.forEach(function (o) { var cy = y + u * 0.4, fs = Math.round(u * 0.46); g.fillStyle = "#4a90c4"; g.beginPath(); g.arc(62, cy, 6, 0, 6.2832); g.fill(); txt(g, o[0], 82, cy + fs * 0.36, Lw - 190, fs, "600", "#33424f"); txt(g, o[1], 42 + Lw, cy + fs * 0.36, 120, fs, "700", "#4a90c4", "right"); y += u * 0.8; }); }
+    if (notes) { var N = d.notes.rows.length, any = on("goals") || on("plan"), nx = any ? 790 : 48, nw = W - 40 - nx, cols = any ? (N > 9 ? 4 : N > 6 ? 4 : 3) : 6, rn = Math.ceil(N / cols), cs = Math.min(nw / cols, (H - 130) / rn), sz = cs - 22; txt(g, d.notes.label, nx + 6, 84, 420, 34, "800", "#3a2a1c");
+      if (any) { g.strokeStyle = "rgba(120,100,70,.25)"; g.lineWidth = 2; g.beginPath(); g.moveTo(762, 40); g.lineTo(762, H - 40); g.stroke(); }
+      d.notes.rows.forEach(function (o, n) { var x = nx + (nw - cs * cols) / 2 + (n % cols + 0.5) * cs, yy = 112 + (H - 130 - cs * rn) / 2 + (Math.floor(n / cols) + 0.5) * cs; g.save(); g.translate(x, yy); g.rotate(((n * 37) % 9 - 4) * 0.012); g.save(); g.shadowColor = "rgba(0,0,0,.28)"; g.shadowBlur = 10 * S; g.shadowOffsetY = 5 * S; g.fillStyle = NOTE[o[0]] || NOTE["黃"]; g.fillRect(-sz / 2, -sz / 2, sz, sz); g.restore(); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(-sz / 2, -sz / 2, sz, sz * 0.14);
+        var L = Array.from(o[1]).length, fs = Math.min(sz * 0.2, 34); while (fs > 12 && Math.ceil(L * fs / (sz - 22)) * fs * 1.25 > sz * 0.62) fs -= 1; g.font = "700 " + Math.round(fs) + "px " + HAND; g.fillStyle = "#3d3524"; g.textAlign = "left"; wrap(g, o[1], -sz / 2 + 11, -sz / 2 + sz * 0.16 + fs, sz - 20, fs * 1.25, 6); g.restore(); }); }
+  }
+
   var LP = null; function LANDP() { return LP || (LP = LAND.split(";").map(function (s) { return s.split(",").map(Number); })); }
 
-  var BOARDS = { market: { name: "即時營運數據看板", def: DEF, form: FORM, draw: drawMarket, w: 2048, h: 660 } };
+  var BOARDS = {
+    market: { name: "即時營運數據看板", def: DEF, form: FORM, draw: drawMarket, w: 2048, h: 660 },
+    world: { name: "全球市場地圖牆", def: DEFW, form: FORMW, draw: drawWorld, w: WW, h: WH, pages: function (d) { return d.cards.on ? d.cards.rows.length : 0; }, page: pageWorld },
+    goals: { name: "今日目標白板", def: DEFG, form: FORMG, draw: drawGoals, w: 1536, h: 640 }
+  };
 
   // ── 讀寫：缺的欄位補預設、型別不對的丟掉（舊存檔加新欄位也不會壞） ─────────────
-  var copy = function (o) { return JSON.parse(JSON.stringify(o)); }, str = function (s) { return String(s == null ? "" : s).slice(0, 60); }, subs = {};
+  var copy = function (o) { return JSON.parse(JSON.stringify(o)); }, str = function (s, n) { return String(s == null ? "" : s).slice(0, n || 60); }, subs = {};
   function norm(id, s) {
     var B = BOARDS[id], d = copy(B.def); if (!s || typeof s !== "object") return d;
     B.form.forEach(function (F) { var o = s[F.k]; if (!o || typeof o !== "object") return; if ("on" in d[F.k]) d[F.k].on = o.on === 0 || o.on === false ? 0 : 1; (F.f || []).forEach(function (q) { if (o[q[0]] != null) d[F.k][q[0]] = str(o[q[0]]); });
-      if (F.cols && Array.isArray(o.rows)) { var r = o.rows.filter(Array.isArray).slice(0, F.max).map(function (a) { return F.cols.map(function (c, n) { return str(a[n]); }); }); if (r.length >= F.min) d[F.k].rows = r; } });
+      if (F.cols && Array.isArray(o.rows)) { var r = o.rows.filter(Array.isArray).slice(0, F.max).map(function (a) { return F.cols.map(function (c, n) { return str(a[n], c.len); }); }); if (r.length >= F.min) d[F.k].rows = r; } });
     if (s.at) d.at = str(s.at); return d;
   }
   function get(id) { var s = null; try { s = JSON.parse(localStorage.getItem("swt-board-" + id) || "null"); } catch (e) {} return norm(id, s); }
@@ -103,7 +170,7 @@
     ".bdE *{box-sizing:border-box;font-family:inherit}.bdE header{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bdE header b{flex:1;font-size:17px;min-width:130px}.bdE button{font-size:15px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(160,200,255,.35);background:rgba(255,255,255,.08);color:inherit;cursor:pointer}.bdE button:disabled{opacity:.35}.bdE button.ok{background:#e0b050;color:#2c1c00;border-color:#ffe2a0;font-weight:700}" +
     ".bdE .fm{overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-right:4px}.bdE .pv{overflow:auto;display:flex;flex-direction:column;gap:8px;justify-content:center;align-items:center}.bdE canvas{width:100%;height:auto;border-radius:8px;border:2px solid #7a5c2c}.bdE .pv small{opacity:.7}" +
     ".bdE details{border:1px solid rgba(160,200,255,.22);border-radius:12px;margin-bottom:8px;background:rgba(255,255,255,.04)}.bdE summary{cursor:pointer;padding:12px;font-weight:700}.bdE .in{padding:0 12px 12px;display:grid;gap:8px}.bdE label{display:grid;gap:3px;font-size:13px;color:#a9c4e6}.bdE label.ck{display:flex;align-items:center;gap:8px;font-size:15px;color:inherit}.bdE .ck input{width:22px;height:22px}" +
-    ".bdE input:not([type=checkbox]),.bdE select{width:100%;min-width:0;height:40px;font-size:16px;padding:0 9px;border-radius:8px;border:1px solid rgba(160,200,255,.35);background:#0d1c32;color:#fff;user-select:text}.bdE .rw{display:flex;gap:6px;align-items:center}.bdE .rw>*{flex:1}.bdE .rw>button{flex:0 0 40px;padding:0}.bdE .rw.h{font-size:12px;color:#a9c4e6}.bdE .rw.h>i{flex:0 0 40px}" +
+    ".bdE textarea{width:100%;font-size:16px;padding:6px 9px;border-radius:8px;border:1px solid rgba(160,200,255,.35);background:#0d1c32;color:#fff;user-select:text;resize:vertical}.bdE input:not([type=checkbox]),.bdE select{width:100%;min-width:0;height:40px;font-size:16px;padding:0 9px;border-radius:8px;border:1px solid rgba(160,200,255,.35);background:#0d1c32;color:#fff;user-select:text}.bdE .rw{display:flex;gap:6px;align-items:center}.bdE .rw>*{flex:1}.bdE .rw>button{flex:0 0 40px;padding:0}.bdE .rw.h{font-size:12px;color:#a9c4e6}.bdE .rw.h>i{flex:0 0 40px}" +
     "@media(max-width:640px){.bdE{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}.bdE .pv{order:1}.bdE .fm{order:2}.bdE .pv small{display:none}}";
   function el(t, p, x) { var e = document.createElement(t); if (x) for (var k in x) e[k] = x[k]; if (p) p.appendChild(e); return e; }
   function edit(id) {
@@ -119,7 +186,7 @@
         if ("on" in o) { var l = el("label", I, { className: "ck" }), c = el("input", l, { type: "checkbox", checked: !!o.on }); l.appendChild(document.createTextNode("顯示這個面板")); c.onchange = function () { o.on = c.checked ? 1 : 0; ch(); form(); }; }
         (F.f || []).forEach(function (q) { var l = el("label", I, { textContent: q[1] }), n = el("input", l, { value: o[q[0]], maxLength: 60 }); n.oninput = function () { o[q[0]] = n.value; ch(); }; });
         if (!F.cols) return; var h = el("div", I, { className: "rw h" }), wd = function (e, c) { if (c.w) e.style.flex = "0 0 " + c.w + "px"; }; F.cols.forEach(function (c) { wd(el("span", h, { textContent: c.n }), c); }); el("i", h);
-        o.rows.forEach(function (r, ri) { var R = el("div", I, { className: "rw" }); F.cols.forEach(function (c, ci) { var n; if (c.opt) { n = el("select", R); (c.opt.indexOf(r[ci]) < 0 ? c.opt.concat(r[ci]) : c.opt).forEach(function (v) { el("option", n, { value: v, textContent: v || c.none }); }); n.value = r[ci]; } else { n = el("input", R, { value: r[ci], maxLength: 60 }); if (c.num) n.inputMode = "decimal"; } n.setAttribute("aria-label", c.n); wd(n, c); n.oninput = function () { r[ci] = n.value; ch(); }; });
+        o.rows.forEach(function (r, ri) { var R = el("div", I, { className: "rw" }); F.cols.forEach(function (c, ci) { var n; if (c.opt) { n = el("select", R); (c.opt.indexOf(r[ci]) < 0 ? c.opt.concat(r[ci]) : c.opt).forEach(function (v) { el("option", n, { value: v, textContent: v || c.none }); }); n.value = r[ci]; } else { n = el(c.len ? "textarea" : "input", R, { value: r[ci], maxLength: c.len || 60 }); if (c.len) n.rows = 3; if (c.num) n.inputMode = "decimal"; } n.setAttribute("aria-label", c.n); wd(n, c); n.oninput = function () { r[ci] = n.value; ch(); }; });
           var x = el("button", R, { textContent: "✕", disabled: o.rows.length <= F.min }); x.setAttribute("aria-label", "刪除這一列"); x.onclick = function () { o.rows.splice(ri, 1); ch(); form(); }; });
         el("button", I, { textContent: "＋ 新增一列（最多 " + F.max + "）", disabled: o.rows.length >= F.max }).onclick = function () { o.rows.push(F.cols.map(function (c) { return c.opt ? c.opt[0] : c.num ? "0" : ""; })); ch(); form(); }; });
       fm.scrollTop = y;
@@ -129,6 +196,8 @@
     bX.onclick = cancel; bDef.onclick = function () { d = copy(B.def); ch(); form(); }; bOk.onclick = function () { save(id, norm(id, d)); close(); };
     form(); document.body.appendChild(box); paint();
   }
-  if (GM) w.addEventListener("load", function () { var L = document.getElementById("wMenuList"); if (!L) return; Object.keys(BOARDS).forEach(function (id) { var b = el("button", L, { className: "wbtn", textContent: "📊 看板內容（GM）" }); b.setAttribute("data-mfc-pass", ""); b.setAttribute("data-close", ""); b.onclick = function () { var m = document.getElementById("wMenu"); if (m) m.hidden = true; edit(id); }; }); });
-  NS.Board = { isGM: GM, get: get, edit: edit, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d) { BOARDS[id].draw(cv, d || get(id)); }, onChange: function (id, f) { (subs[id] || (subs[id] = [])).push(f); } };
+  if (GM) w.addEventListener("load", function () { var L = document.getElementById("wMenuList"); if (!L) return; Object.keys(BOARDS).forEach(function (id) { var b = el("button", L, { className: "wbtn", textContent: "📊 " + BOARDS[id].name + "（GM）" }); b.setAttribute("data-mfc-pass", ""); b.setAttribute("data-close", ""); b.onclick = function () { var m = document.getElementById("wMenu"); if (m) m.hidden = true; edit(id); }; }); });
+  NS.Board = { isGM: GM, get: get, edit: edit, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land,
+    hubs: function (d) { return d.hubs.on ? d.hubs.rows.map(function (o) { return hubXY(o[1]); }).filter(Boolean).map(function (p) { return [p[0] / WW, p[1] / WH]; }) : []; },   // 連線地點在畫面上的比例座標
+    view: function (id, c) { var B = BOARDS[id], d = get(id); c.viewer && c.viewer({ n: 1 + (B.pages ? B.pages(d) : 0), i: 0, draw: function (cv, i) { cv.width = 1800; cv.height = Math.round(1800 * B.h / B.w); if (i) return B.page(cv, d, i - 1); B.draw(cv, d); return d.head.title; } }); }, onChange: function (id, f) { (subs[id] || (subs[id] = [])).push(f); } };
 })(window);

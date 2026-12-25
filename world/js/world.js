@@ -349,8 +349,8 @@
     cam.yaw = seat.yaw + Math.PI; cam.manualT = 0; toast("坐上" + seat.it.name + "（移動或按「起立」離開）");
   };
   function standUp() {
-    if (!SIT) return; var s0 = SIT; SIT = null;
-    C.pos.x = s0.x + Math.sin(s0.yaw) * 0.75; C.pos.z = s0.z + Math.cos(s0.yaw) * 0.75; C.pos.y = s0.y; C.vel.x = C.vel.y = C.vel.z = 0;
+    if (!SIT) return; var s0 = SIT, sf = s0.back ? -s0.back : 0.75; SIT = null;   // back：前面是桌子的座位，往後站起來
+    C.pos.x = s0.x + Math.sin(s0.yaw) * sf; C.pos.z = s0.z + Math.cos(s0.yaw) * sf; C.pos.y = s0.y; C.vel.x = C.vel.y = C.vel.z = 0;
   }
   function sitPose() {                                                        // 兩腿彎成坐姿、身體降到椅面（任何骨架都用世界方向算，不依賴骨頭軸向）
     var rig = player.rig, B = rig && rig.bones; if (!B || !B.LeftUpLeg) return;
