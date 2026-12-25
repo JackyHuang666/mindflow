@@ -738,8 +738,8 @@
   }) : null;
   if (NS.SkillLevelPanel && sks && sks.lvfx) NS.SkillLevelPanel({ sks: sks });   // 技能等級測試台（Lv.1～5）
   /* ---- 測試怪獸（技能測試對象）：樹妖（血量 100、攻擊 10）、吸血鬼（血量 200、攻擊 20），3 m 內發現玩家會追過來攻擊 ---- */
-  /* 怪獸分場地（site）：原練習場＝field；樹之巨人、地晶怪在「青苔古林」（各 10 隻）；熔岩樹妖在「熔岩裂谷」（30 隻）。第一次進入時生成，見下方「多場景」 */
-  var MOVED = ["tree", "giant", "crystal", "dragon"], MDEFS = w.MF_MONSTERS ? w.MF_MONSTERS.merged(w.MF_MONSTERS.load()) : null;
+  /* 怪獸分場地（site）：原練習場＝field；樹之巨人、地晶怪在「青苔古林」（各 10 隻）；熔岩樹妖在「熔岩裂谷」（30 隻）；五色水晶守護獸在「水晶洞窟」。第一次進入時生成，見下方「多場景」 */
+  var MOVED = ["tree", "giant", "crystal", "dragon", "guard"], MDEFS = w.MF_MONSTERS ? w.MF_MONSTERS.merged(w.MF_MONSTERS.load()) : null;
   var SITES = {
     "earth-moss": { group: new THREE.Group(), obs: [], spawned: false, kinds: ["giant", "crystal"], each: 10, seed: 314, minDist: 8 },
     "fire-lava": { group: new THREE.Group(), obs: [], spawned: false, kinds: ["tree"], each: 30, seed: 271, minDist: 7, boss: ["dragon"],   // BOSS 噴火龍：位置在 monsters.js 的 home
@@ -748,7 +748,8 @@
         if (!h.hazardAt) return 1;
         for (var a = 0; a < 6.28; a += 1.05) { var px = x + Math.cos(a) * 1.5, pz = z + Math.sin(a) * 1.5; if (h.hazardAt(px, pz, h.groundAt(px, pz))) return 0; }
         return h.hazardAt(x, z, h.groundAt(x, z)) ? 0 : 1;
-      } }
+      } },
+    "light-crystal": { group: new THREE.Group(), obs: [], spawned: false, kinds: [], each: 0, seed: 1, minDist: 8, boss: ["guard"] }   // 五色水晶守護獸：位置在 monsters.js 的 variants（boss＝固定位置的怪獸）
   };
   var mons = NS.MonsterSystem ? new NS.MonsterSystem({ THREE: THREE, scene: scene,
     defs: MDEFS ? MDEFS.filter(function (dd) { return MOVED.indexOf(dd.id) < 0; }) : undefined,

@@ -116,15 +116,15 @@
            { k: "enrage.at", label: "狂暴血量門檻", unit: "", min: 0, max: 1, step: 0.05 },
            { k: "call", label: "呼叫同伴範圍", unit: "m", min: 0, max: 30, step: 1, note: "0＝不呼叫" }] },
     { id: "guard", no: "005", name: "水晶守護獸", hp: 250, damage: 40, detect: 3, lose: 9, reach: 2.6, height: 2.5, radius: 0.55,
-      home: [7.2, -19.7], speed: 2.5, wander: 0.5, cd: 1.5,
+      home: [3.7, -17.6], speed: 2.5, wander: 0.5, cd: 1.5,
       patrol: 5, leash: 10, respawn: 30,                     // 在礦脈半徑 5 m 內巡邏；玩家靠近礦脈（5 m 內）就追擊；追擊範圍＝礦脈半徑 10 m；被打倒 30 秒後重生
-      // 練習場擴大成半徑 30 m 後，九隻怪獸沿半徑約 17～21 m 的外圈分開放（相鄰約 13 m），守護範圍不重疊
+      // 2026-12-25 移到「光｜水晶洞窟」：五隻沿半徑 18 m 的一圈平均分開（相鄰約 21 m），守護範圍不重疊；光在入口正前方
       // 五種顏色＝地、水、火、風、光元素導師法杖水晶的顏色（skills.js 的 crystalGlow）；各自守護一座同色的水晶礦脈（vein），參數共用
-      variants: [{ key: "earth", zh: "地", map: "guard_color_earth.jpg", color: 0x23d06a, home: [7.2, -19.7] },
-                 { key: "water", zh: "水", map: "guard_color_water.jpg", color: 0x4aa8ff, home: [-7.2, -19.7] },
-                 { key: "fire", zh: "火", map: "guard_color_fire.jpg", color: 0xff4a2a, home: [-18.2, -10.5] },
-                 { key: "wind", zh: "風", map: "guard_color_wind.jpg", color: 0x9fe8ff, home: [-20.7, 3.6] },
-                 { key: "light", zh: "光", map: "guard_color_light.jpg", color: 0xffe9a0, home: [-13.5, 16.1] }],
+      variants: [{ key: "earth", zh: "地", map: "guard_color_earth.jpg", color: 0x23d06a, home: [8.2, 16.0] },
+                 { key: "water", zh: "水", map: "guard_color_water.jpg", color: 0x4aa8ff, home: [-15.6, -9.0] },
+                 { key: "fire", zh: "火", map: "guard_color_fire.jpg", color: 0xff4a2a, home: [17.9, -1.9] },
+                 { key: "wind", zh: "風", map: "guard_color_wind.jpg", color: 0x9fe8ff, home: [-10.6, 14.6] },
+                 { key: "light", zh: "光", map: "guard_color_light.jpg", color: 0xffe9a0, home: [3.7, -17.6] }],
       model: "guard_model.fbx", clips: { move: "guard_run.fbx", attack: "guard_jump.fbx", death: "guard_death.fbx", combo: "guard_jab.fbx", hook: "guard_hook.fbx" },
       moveScale: 1, wanderScale: 0.5, roar: false,           // 站立待機：出拳架式（Lead Jab 第一格）
       // 複合式攻擊：① 跳躍攻擊（紅色範圍）→ ② 左拳（Lead Jab）→ ③ 右拳（Hook）；每一下各自判定、各扣 40，玩家中途可以閃開
@@ -259,7 +259,7 @@
     }
     if (d.id === "guard") {
       var j = d.seq[0], l = d.seq[1], h2 = d.seq[2];
-      return { attack: "任務：守護地、水、火、風、光五種水晶礦脈，防止玩家採集；共五隻，水晶顏色分別對應五位元素導師法杖上的水晶（參數共用）。平時在礦脈半徑 " + n(d.patrol) + " m 內巡邏，玩家靠近礦脈（" + n(d.patrol) + " m 內）或進入 " + n(d.detect) + " m 內就追擊；玩家離礦脈超過 " + n(d.leash) + " m 就回去守護（受的傷不會回補）。被打倒 " + n(d.respawn) + " 秒後重生。採集：打倒礦脈的守護獸後，靠近礦脈按 E（抓取），法杖換成十字鎬，由上往下敲擊水晶 3 下，礦脈裂開後消失，獲得 3～8 顆同色水晶；地元素導師也可以用「大地脈衝」直接震碎礦脈，立刻獲得水晶。守護獸全部重生後礦脈恢復。" + "以 " + n(d.speed) + " m/s 追擊；追到 " + n(d.reach) + " m 內發動攻擊。複合式攻擊：① 跳躍攻擊 → ② 左拳 → ③ 右拳，每一下各扣 " + n(d.damage) + "、各自判定（不會因為前一下命中就必中），玩家中途可以閃開；連段結束後間隔 " + n(d.cd) + " 秒。每一下各算一次被擊中。",
+      return { attack: "任務：守護地、水、火、風、光五種水晶礦脈，防止玩家採集；位在練習場「光｜水晶洞窟」，共五隻，各守護一座同色的水晶礦，水晶顏色分別對應五位元素導師法杖上的水晶（參數共用）。平時在礦脈半徑 " + n(d.patrol) + " m 內巡邏，玩家靠近礦脈（" + n(d.patrol) + " m 內）或進入 " + n(d.detect) + " m 內就追擊；玩家離礦脈超過 " + n(d.leash) + " m 就回去守護（受的傷不會回補）。被打倒 " + n(d.respawn) + " 秒後重生。採集：打倒礦脈的守護獸後，靠近礦脈按 E（抓取），法杖換成十字鎬，由上往下敲擊水晶 3 下，礦脈裂開後消失，獲得 3～8 顆同色水晶；地元素導師也可以用「大地脈衝」直接震碎礦脈，立刻獲得水晶。守護獸全部重生後礦脈恢復。" + "以 " + n(d.speed) + " m/s 追擊；追到 " + n(d.reach) + " m 內發動攻擊。複合式攻擊：① 跳躍攻擊 → ② 左拳 → ③ 右拳，每一下各扣 " + n(d.damage) + "、各自判定（不會因為前一下命中就必中），玩家中途可以閃開；連段結束後間隔 " + n(d.cd) + " 秒。每一下各算一次被擊中。",
                range: "① 跳躍攻擊：起跳時以玩家位置為中心顯示紅色圓圈（半徑 " + n(j.area) + " m），跳向圓心（最遠 " + n(j.leap.max) + " m），落地時在圈內才被打中。② 左拳：前方 " + n(l.range) + " m、左右各 " + n(l.arc) + "°。③ 右拳：前方 " + n(h2.range) + " m、左右各 " + n(h2.arc) + "°。" };
     }
     if (d.id === "crystal") {

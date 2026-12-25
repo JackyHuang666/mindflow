@@ -22,7 +22,7 @@
       sun: { color: "#fff3d0", intensity: 0.65 },
       fill: { color: "#b48cff", intensity: 0.4 },
       exposure: 1.1, far: 140,
-      bloom: { strength: 1.15, radius: 0.7, threshold: 0.62 }
+      bloom: { strength: 0.32, radius: 0.5, threshold: 0.8 }   // 2026-12-25 調暗（原 1.15／0.7／0.62，太刺眼）
     },
     create: create
   });
@@ -110,20 +110,23 @@
     })();
     var PAL = [0x6ff0ff, 0xb98cff, 0xffe9a0, 0x9fd8ff];
     var cMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.84, flatShading: true, toneMapped: false });
-    cMat.onBeforeCompile = function (sh) {                       // 自發光＝晶體顏色 × 呼吸脈動（相位依位置），亮部超過 1 讓 Bloom 有層次
+    cMat.onBeforeCompile = function (sh) {                       // 自發光＝晶體顏色 × 呼吸脈動（相位依位置）；峰值 0.46，保留顏色、不燒成白色
       sh.uniforms.uT = U;
       sh.vertexShader = "varying vec3 vIC; varying float vPh;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vIC = instanceColor; vPh = instanceMatrix[3][0] * 0.21 + instanceMatrix[3][2] * 0.17 + instanceMatrix[3][1] * 0.3;");
       sh.fragmentShader = "uniform float uT; varying vec3 vIC; varying float vPh;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>",
-        "#include <emissivemap_fragment>\n totalEmissiveRadiance += vIC * (0.55 + 0.45 * sin(uT * 1.3 + vPh)) * 1.35;");
+        "#include <emissivemap_fragment>\n totalEmissiveRadiance += vIC * (0.32 + 0.14 * sin(uT * 1.3 + vPh));");
     };
     var CR = [];                                                 // [x, y, z, 寬, 高, ry, rx, rz, 顏色]
+    // 水晶守護獸的地盤（位置在 monsters.js 的 guard.variants）：周圍不放晶簇，礦脈才看得清楚、守護獸也不會穿過水晶
+    var gd = w.MF_MONSTERS ? w.MF_MONSTERS.list.filter(function (q) { return q.id === "guard"; })[0] : null, KEEP = gd ? gd.variants.map(function (v) { return v.home; }) : [];
     function cluster(cx, cz, size, palIdx, hang, cy) {
+      var free = hang || !KEEP.some(function (p) { return Math.hypot(p[0] - cx, p[1] - cz) < 5 + size * 0.5; });
       var n = 4 + (R() * 6 | 0), base = hang ? cy : groundAt(cx, cz) - 0.15, colr = PAL[palIdx];
       for (var q = 0; q < n; q++) {
         var main = q === 0, a = R() * 6.28, lean = main ? R() * 0.2 : 0.35 + R() * 0.45, s = size * (main ? 1 : 0.35 + R() * 0.45), off = main ? 0 : size * (0.15 + R() * 0.2);
-        CR.push([cx + Math.cos(a) * off, base, cz + Math.sin(a) * off, s * 0.42, s * (main ? 2.4 : 1.6 + R()), a, hang ? Math.PI + Math.cos(a) * lean : Math.cos(a) * lean, Math.sin(a) * lean, colr]);
+        if (free) CR.push([cx + Math.cos(a) * off, base, cz + Math.sin(a) * off, s * 0.42, s * (main ? 2.4 : 1.6 + R()), a, hang ? Math.PI + Math.cos(a) * lean : Math.cos(a) * lean, Math.sin(a) * lean, colr]);
       }
-      if (!hang && size > 1.2) obstacles.push({ x: cx, z: cz, r: size * 0.5, h: base + size * 2.2, id: "crystal" });
+      if (!hang && free && size > 1.2) obstacles.push({ x: cx, z: cz, r: size * 0.5, h: base + size * 2.2, id: "crystal" });
     }
     var spots = K.scatter({ count: low ? 30 : 52, seed: 41, minDist: 4.5, landing: 10, margin: 6, weight: function (x, z) { var r = Math.hypot(x, z); return r < WALL - 6 ? 1 : 0; } });
     spots.forEach(function (s, i) { var r = Math.hypot(s.x, s.z), big = r > 28 ? 1.4 + s.k * 2.6 : 0.6 + s.k * 1.6; cluster(s.x, s.z, big, i % 4, false); });

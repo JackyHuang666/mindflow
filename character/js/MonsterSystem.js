@@ -489,7 +489,7 @@
   /** 水晶礦脈：岩座＋6 根同色六角水晶（發光），玩家不能穿過 */
   P.makeVein = function (def) {
     var THREE = this.THREE, g = new THREE.Group(), h = def.home, d = Math.hypot(h[0], h[1]) || 1, x = h[0] + h[0] / d * 1.4, z = h[1] + h[1] / d * 1.4;
-    var col = new THREE.Color(def.vein);
+    var col = new THREE.Color(def.vein).convertSRGBToLinear();   // 轉成線性色彩：礦脈顏色才飽和、不泛白，看得出屬性
     var rockM = new THREE.MeshStandardMaterial({ color: 0x4f4b55, roughness: 0.95, flatShading: true });
     var cryM = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.3, roughness: 0.3, metalness: 0, flatShading: true, transparent: true, opacity: 1 });
     var base = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7, 0), rockM); base.scale.set(1.25, 0.45, 1.05); base.position.y = 0.18; base.castShadow = base.receiveShadow = true; g.add(base);
