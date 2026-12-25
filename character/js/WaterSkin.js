@@ -40,13 +40,19 @@
   P.drop = function () { this.meshes.forEach(function (q) { if (q.parent) q.parent.remove(q); q.material.dispose(); }); this.meshes = []; this.rig = null; };
   P.start = function (dur) {
     this.build(); this.on = true; this.t = 0; this.dur = dur; this.boost = 0; this.h.forEach(function (v) { v.w = 1; }); var C = this.o.player.controller.pos, T = this.o.THREE;
-    if (this.o.vfx) { this.o.vfx.converge({ to: new T.Vector3(C.x, C.y + 0.55, C.z), count: this.o.low ? 12 : 26, radius: 1.3, life: [0.3, 0.55], size: [0.11, 0.03], color: [0xd8fbff, 0x2fc8d8] }); this.o.vfx.shockwave({ pos: new T.Vector3(C.x, C.y + 0.08, C.z), color: 0x4fe0e8, r0: 0.2, r1: 1.5, dur: 0.6, opacity: 0.8 }); }
+    var fx = this.o.fx; if (fx) { fx.ripple(C, 1.7, { dur: 1.1, teal: 0.6 }); fx.crown(C, 0.55, 0.55, { teal: 0.6, drops: 14 }); }
+    else if (this.o.vfx) { this.o.vfx.converge({ to: new T.Vector3(C.x, C.y + 0.55, C.z), count: this.o.low ? 12 : 26, radius: 1.3, life: [0.3, 0.55], size: [0.11, 0.03], color: [0xd8fbff, 0x2fc8d8] }); this.o.vfx.shockwave({ pos: new T.Vector3(C.x, C.y + 0.08, C.z), color: 0x4fe0e8, r0: 0.2, r1: 1.5, dur: 0.6, opacity: 0.8 }); }
     this.hit({ x: C.x, y: C.y + 0.1, z: C.z }, 0);
   };
-  P.stop = function () { this.on = false; this.u.uWA.value = 0; this.drop(); };
+  P.stop = function () { var fx = this.o.fx, c0 = this.o.player.controller.pos; if (fx && this.on) { fx.drops({ x: c0.x, y: c0.y + 0.1, z: c0.z }, 26, { r0: 0.14, r1: 0.26, h: 0.95, speed: [0, 0.3], up: [-0.2, 0.4], floor: c0.y }); fx.ripple(c0, 1.2, { dur: 1.1, teal: 0.6 }); } this.on = false; this.u.uWA.value = 0; this.drop(); };
   /** 泛起波紋；k > 0 時往外噴水珠 */
   P.hit = function (p, k, from) {
-    if (!this.on) return; var v = this.h[this.k = (this.k + 1) % N], T = this.o.THREE, vfx = this.o.vfx, C = this.o.player.controller.pos; v.set(p.x, p.y, p.z, 0); if (!k || !vfx) return;
+    if (!this.on) return; var v = this.h[this.k = (this.k + 1) % N], T = this.o.THREE, vfx = this.o.vfx, C = this.o.player.controller.pos; v.set(p.x, p.y, p.z, 0); if (!k) return;
+    if (this.o.fx) {                                            // 受擊：水珠往撞擊方向的反側甩出、腳下水波與水花
+      var fx = this.o.fx, ox = p.x - C.x, oz = p.z - C.z, ol = Math.hypot(ox, oz) || 1, big = k >= 0.7; fx.drops(p, big ? 26 : 8, { r1: 0.1, speed: [0.5, 1.5], up: [0.8, 2.4], dir: { x: ox / ol * 1.6 * k, z: oz / ol * 1.6 * k }, floor: C.y });
+      fx.ripple(C, big ? 2 : 1, { dur: big ? 1 : 0.7, teal: 1, a: big ? 1 : 0.7 }); if (big) { fx.crown(C, 0.7, 0.8, { teal: 1, drops: 12 }); fx.shell({ x: C.x, y: C.y, z: C.z }, 1.6, { dur: 0.5, teal: 1 }); } return;
+    }
+    if (!vfx) return;
     var n = Math.round((this.o.low ? 9 : 18) * k) + 3; vfx.burst({ pos: new T.Vector3(p.x, p.y, p.z), count: n, speed: [0.9, 2.6], life: [0.35, 0.75], size: [0.13, 0.03], color: [0xeafffa, 0x22d8c0], up: 1.5, drag: 1.8 });
     vfx.burst({ pos: new T.Vector3(C.x, C.y + 0.6, C.z), count: Math.round(n * 0.6), speed: [1.2, 2.8], life: [0.3, 0.6], size: [0.08, 0.02], color: [0xc8fff4, 0x1fb8e0], up: 0.5, drag: 2 });
     if (k >= 0.7) vfx.shockwave({ pos: new T.Vector3(C.x, C.y + 0.5, C.z), color: 0x2fe0c8, r0: 0.35, r1: 1.7, dur: 0.45, opacity: 0.85 });
@@ -55,7 +61,9 @@
     if (!this.on) return false; this.t += dt; if (this.t >= this.dur) { this.stop(); return false; } if (this.o.player.rig !== this.rig) this.build();
     var u = this.u, C = this.o.player.controller, k = c01(this.t / 0.4), e = k * k * (3 - 2 * k), left = this.dur - this.t; u.uWT.value += dt; u.uOut.value = 1 + 2.2 * (1 - e); u.uWA.value = e * c01(left / 0.5) * (left < 1.6 ? 0.8 + 0.2 * Math.sin(this.t * 11) : 1); u.uC.value.set(C.pos.x, C.pos.y, C.pos.z);
     u.uBoost.value += ((this.boost ? 1 : 0) - u.uBoost.value) * Math.min(1, dt * 5); this.h.forEach(function (v) { if (v.w < 1) v.w = Math.min(1, v.w + dt * 1.25); });
-    this.T += dt; var vfx = this.o.vfx, sp = Math.hypot(C.vel.x, C.vel.z); if (vfx && this.T > (this.boost && sp > 1 ? 0.05 : 0.4)) { this.T = 0; var a = Math.random() * 6.28; vfx.burst({ pos: new this.o.THREE.Vector3(C.pos.x + Math.cos(a) * 0.22, C.pos.y + 0.15 + Math.random() * 0.7, C.pos.z + Math.sin(a) * 0.22), count: 1, speed: [0.02, 0.15], life: [0.4, 0.7], size: [0.075, 0.02], color: [0xd8fff8, 0x2fc8e0], up: -0.2, drag: 1 }); }
+    this.T += dt; var vfx = this.o.vfx, sp = Math.hypot(C.vel.x, C.vel.z);
+    if (this.o.fx) { var run = this.boost && sp > 1; if (this.T > (run ? 0.26 : 0.45)) { this.T = 0; this.o.fx.drops({ x: C.pos.x, y: C.pos.y + 0.15, z: C.pos.z }, run ? 5 : 1, { r0: 0.18, r1: 0.26, h: 0.7, speed: [0, 0.3], up: [0, run ? 1 : 0.2], floor: C.pos.y, dir: run ? { x: -C.vel.x * 0.1, z: -C.vel.z * 0.1 } : null }); if (run && C.grounded !== false) this.o.fx.ripple(C.pos, 0.55, { dur: 0.7, teal: 0.8, a: 0.8 }); } return true; }      // 移動加速時一路踏出水波
+    if (vfx && this.T > (this.boost && sp > 1 ? 0.05 : 0.4)) { this.T = 0; var a = Math.random() * 6.28; vfx.burst({ pos: new this.o.THREE.Vector3(C.pos.x + Math.cos(a) * 0.22, C.pos.y + 0.15 + Math.random() * 0.7, C.pos.z + Math.sin(a) * 0.22), count: 1, speed: [0.02, 0.15], life: [0.4, 0.7], size: [0.075, 0.02], color: [0xd8fff8, 0x2fc8e0], up: -0.2, drag: 1 }); }
     return true;
   };
   NS.WaterSkin = WaterSkin;

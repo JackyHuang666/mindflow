@@ -53,7 +53,8 @@
     for (i = 0; i < n; i++) { var u = Math.pow(Math.random(), 0.4) * R * 0.93, th = Math.random() * PI * 2, ph = Math.acos(rnd(0.02, 0.98)); dr.push({ x: Math.sin(ph) * Math.cos(th) * u, y: Math.max(0.25, Math.cos(ph) * u), z: Math.sin(ph) * Math.sin(th) * u, s: rnd(0.02, 0.062), p: rnd(0, 6), v: 0 }); }
     g.add(im);
     F = { g: g, s: s, d: d, rings: rings, im: im, dr: dr, t: 0, q: q, R: R, zone: NS.SlowZones ? NS.SlowZones.add({ x: q.c.x, y: q.c.y, z: q.c.z, r: R, k: q.k }) : null }; this.fields.push(F);
-    if (this.o.vfx) { var P0 = new T.Vector3(q.c.x, q.c.y + 0.4, q.c.z); this.o.vfx.burst({ pos: P0, count: this.o.low ? 16 : 34, speed: [2, 5.5], life: [0.4, 0.9], size: [0.13, 0.02], color: [0xeaffff, 0x2f9cf0], up: 1.6, drag: 2.2 }); this.o.vfx.shockwave({ pos: new T.Vector3(q.c.x, q.c.y + 0.1, q.c.z), color: 0x5fd8ff, r0: 0.4, r1: R, dur: 0.6, opacity: 0.9 }); }
+    var fx = this.o.fx; if (fx) { fx.crown(q.c, R * 0.42, 1.9, { dur: 0.95, drops: 46 }); fx.ripple(q.c, R * 1.3, { dur: 1.5 }); }
+    else if (this.o.vfx) { var P0 = new T.Vector3(q.c.x, q.c.y + 0.4, q.c.z); this.o.vfx.burst({ pos: P0, count: this.o.low ? 16 : 34, speed: [2, 5.5], life: [0.4, 0.9], size: [0.13, 0.02], color: [0xeaffff, 0x2f9cf0], up: 1.6, drag: 2.2 }); this.o.vfx.shockwave({ pos: new T.Vector3(q.c.x, q.c.y + 0.1, q.c.z), color: 0x5fd8ff, r0: 0.4, r1: R, dur: 0.6, opacity: 0.9 }); }
     if (q.cb) q.cb(F.zone);
   };
   P.kill = function (F) { if (F.zone) { NS.SlowZones.remove(F.zone); F.zone = null; } this.o.scene.remove(F.g); F.s.material.dispose(); F.d.material.dispose(); F.rings.forEach(function (m) { m.material.dispose(); }); if (F.im.dispose) F.im.dispose(); };
@@ -65,12 +66,13 @@
       q.t += dt; var k = Math.min(1, q.t / FLY), a = q.a, c = q.c, h = 1.3 + Math.hypot(c.x - a.x, c.z - a.z) * 0.09; this.b.position.set(a.x + (c.x - a.x) * k, a.y + (c.y + 0.2 - a.y) * k + 4 * h * k * (1 - k), a.z + (c.z - a.z) * k);
       this.core.material.uniforms.uT.value += dt * 9; this.core.scale.setScalar(0.24 * (1 + 0.08 * Math.sin(q.t * 30)));
       this.b.children.forEach(function (d, i) { if (d === self.core) return; var g = q.t * 9 + d.userData.a * 1.05; d.position.set(Math.cos(g) * 0.33, Math.sin(g * 1.3) * 0.2, Math.sin(g) * 0.33); });
-      if (this.o.vfx && Math.random() < dt * 60) this.o.vfx.burst({ pos: this.b.position.clone(), count: 1, speed: [0, 0.3], life: [0.25, 0.45], size: [0.1, 0.02], color: [0xd8fbff, 0x2f8ae8], drag: 2 });
+      if (this.o.fx) { if (Math.random() < dt * 45) this.o.fx.drops(this.b.position, 1, { r1: 0.12, speed: [0, 0.4], up: [-0.2, 0.6], size: [0.02, 0.055], life: 0.6 }); }
+      else if (this.o.vfx && Math.random() < dt * 60) this.o.vfx.burst({ pos: this.b.position.clone(), count: 1, speed: [0, 0.3], life: [0.25, 0.45], size: [0.1, 0.02], color: [0xd8fbff, 0x2f8ae8], drag: 2 });
       if (k >= 1) { this.ball = null; this.b.visible = false; this.open(q); }
     }
     for (var i = this.fields.length - 1; i >= 0; i--) {
       var F = this.fields[i]; F.t += dt; var left = F.q.dur - F.t; if (left <= 0) { this.kill(F); this.fields.splice(i, 1); continue; }
-      var o = c01(left / OUT), a1 = es(F.t / IN), sc = F.R * Math.max(0.02, back(F.t / IN)); if (left < OUT * 0.5 && F.zone) { NS.SlowZones.remove(F.zone); F.zone = null; }
+      if (left < OUT * 0.45 && !F.rp && this.o.fx) { F.rp = 1; for (var z = 0; z < 3; z++) { var an = z * 2.1 + F.t; this.o.fx.ripple({ x: F.q.c.x + Math.cos(an) * F.R * 0.5, y: F.q.c.y, z: F.q.c.z + Math.sin(an) * F.R * 0.5 }, F.R * 0.45, { dur: 1.2, delay: z * 0.08, a: 0.8 }); } } var o = c01(left / OUT), a1 = es(F.t / IN), sc = F.R * Math.max(0.02, back(F.t / IN)); if (left < OUT * 0.5 && F.zone) { NS.SlowZones.remove(F.zone); F.zone = null; }
       F.s.scale.setScalar(sc * (1 + 0.05 * (1 - o))); F.s.material.uniforms.uT.value += dt; F.s.material.uniforms.uA.value = a1 * o; F.d.scale.setScalar(sc * 0.985); F.d.material.uniforms.uT.value += dt; F.d.material.uniforms.uA.value = a1 * o;
       F.rings.forEach(function (m) { m.scale.setScalar(m.userData.r * a1); m.material.uniforms.uT.value += dt; m.material.uniforms.uA.value = 0.55 * a1 * o; });
       var M = this._m || (this._m = new T.Matrix4()), fall = left < OUT;

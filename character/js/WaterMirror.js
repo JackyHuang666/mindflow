@@ -83,7 +83,8 @@
     this.face.material.uniforms.uP.value = 1; var self = this;
     this.ghosts = events.map(function (e, i) { var k = seen.filter(function (o) { return o === (e.obj || e.name); }).length; seen.push(e.obj || e.name); return self.ghost(e, i, k); });
     this.draw(-1, 0);
-    if (this.o.vfx) { var to = new T.Vector3(pos.x, pos.y, pos.z); for (var i = 0; i < 3; i++) this.o.vfx.converge({ to: to, count: this.o.low ? 6 : 12, radius: 1.1 + i * 0.35, life: [0.35, 0.6], size: [0.1, 0.03], color: [0xd8fbff, 0x2f8ae8] }); }
+    var fx = this.o.fx; this.fT = 0.9; this.fEnd = false; if (fx) { var ft = this.foot.position; this.foot.visible = false; fx.rise(ft, pos, this.R, { x: Math.cos(yaw), z: -Math.sin(yaw) }, 0.62); fx.crown(ft, 0.42, 0.85); fx.ripple(ft, 1.7, { dur: 1.3 }); }      // 水從地面湧起，沿兩側繞成鏡框
+    else if (this.o.vfx) { var to = new T.Vector3(pos.x, pos.y, pos.z); for (var i = 0; i < 3; i++) this.o.vfx.converge({ to: to, count: this.o.low ? 6 : 12, radius: 1.1 + i * 0.35, life: [0.35, 0.6], size: [0.1, 0.03], color: [0xd8fbff, 0x2f8ae8] }); }
     return n;
   };
   P.clear = function () {
@@ -113,12 +114,17 @@
   P.update = function (dt, cam) {
     var C = this.cur; if (!C) return; var T = this.THREE, self = this, IN = 0.55, OUT = 0.6;
     C.t += dt; this.t += dt; if (C.t >= C.dur) return this.clear();
-    var k = es(C.t / IN), o = c01((C.dur - C.t) / OUT), g = this.g, u = this.face.material.uniforms;
+    var fx = this.o.fx, k = es((C.t - (fx ? 0.22 : 0)) / IN), o = c01((C.dur - C.t) / OUT), g = this.g, u = this.face.material.uniforms;
     if (cam) { var want = Math.atan2(cam.position.x - g.position.x, cam.position.z - g.position.z), dy = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)); g.rotation.y += dy * Math.min(1, dt * 5); }      // 鏡面緩緩轉向觀看的人
     g.position.y = C.base.y + Math.sin(this.t * 1.5) * 0.035; u.uT.value = this.rim.material.uniforms.uT.value = this.beam.material.uniforms.uT.value = this.t;
     u.uK.value = 1.03 * k; u.uA.value = o; this.rim.material.uniforms.uA.value = k * o; this.rim.scale.setScalar(Math.max(0.01, k) * (1 + 0.12 * (1 - o)));
     if (u.uP.value < 1) u.uP.value = Math.min(1, u.uP.value + dt * 1.6);
     this.drops.forEach(function (d) { var a = d.a + self.t * d.v, r = self.R * d.r * (k + (1 - k) * 1.8) * (1 + 0.5 * (1 - o)); d.m.position.set(Math.cos(a) * r, Math.sin(a) * r, Math.sin(self.t * 2 + d.a) * 0.07); d.m.scale.setScalar(d.s * k * o + 1e-4); });
+    if (fx) {                                                   // 腳下水波；結束時整面鏡子化成水落下
+      var ft = this.foot.position; this.fT -= dt; if (this.fT <= 0 && o >= 1) { this.fT = 1.5; fx.ripple(ft, 1.1, { dur: 1.5, a: 0.75 }); }
+      if (o < 1 && !this.fEnd) { this.fEnd = true; fx.drops({ x: g.position.x, y: g.position.y - this.R * 0.7, z: g.position.z }, 46, { r0: 0, r1: this.R * 0.55, h: this.R * 1.4, speed: [0.05, 0.5], up: [-0.3, 0.9], size: [0.022, 0.06], floor: ft.y }); }
+      if (o < 0.45 && this.fEnd === true) { this.fEnd = 2; fx.crown(ft, 0.55, 0.6); fx.ripple(ft, 1.9, { dur: 1.3 }); }
+    }
     var fr = (this.t * 0.5) % 1; this.foot.scale.setScalar(0.35 + fr * 0.75); this.foot.material.opacity = 0.5 * (1 - fr) * k * o;
     // 重播
     var i = -1, q = 0, pt = C.t - 0.75; if (C.n && pt >= 0 && C.t < C.dur - OUT) { var lt = pt % C.loop; i = Math.floor(lt / C.step); q = (lt - i * C.step) / C.step; if (i >= C.n) { i = C.n - 1; q = 1; } }

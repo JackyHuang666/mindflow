@@ -89,13 +89,13 @@
     this.scan = NS.WaterScan && this.list.some(function (s) { return s.type === "scan"; }) ? new NS.WaterScan({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low, hidden: o.hiddenObjects || [], onReveal: o.onReveal, onUnlock: o.onUnlock }) : null;
     // 水波聲納（type: "sonar"，水元素特殊技能 2「靈泉聲納」）：敵人＝o.monsters()、任務目標＝o.targets() 裡不是怪獸的（練習靶）、陷阱與隱藏物件＝o.hiddenObjects（同潮汐之眼）
     // 水鏡回溯（type: "mirror"，水元素特殊技能 3）：重現 MechLog 紀錄的機關變化
-    this.mirror = NS.WaterMirror && NS.MechLog && this.list.some(function (s) { return s.type === "mirror"; }) ? new NS.WaterMirror({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
+    this.mirror = NS.WaterMirror && NS.MechLog && this.list.some(function (s) { return s.type === "mirror"; }) ? new NS.WaterMirror({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low }) : null;
     // 止水領域（type: "still"，水元素特殊技能 4）：減速範圍登記在 SlowZones，機關、平台、怪獸更新時自己查
-    this.still = NS.StillField && this.list.some(function (s) { return s.type === "still"; }) ? new NS.StillField({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
+    this.still = NS.StillField && this.list.some(function (s) { return s.type === "still"; }) ? new NS.StillField({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low }) : null;
     // 柔水化勁（type: "fluid"，水元素特殊技能 5）：擊退、暈眩、灼燒、泥沼、墜落發生前都先問 player.absorb(種類, 來源)，回傳 true＝化解掉了
-    this.skin = NS.WaterSkin && this.list.some(function (s) { return s.type === "fluid"; }) ? new NS.WaterSkin({ THREE: THREE, scene: o.scene, vfx: o.vfx, player: o.player, low: o.vfx && o.vfx.low }) : null;
+    this.skin = NS.WaterSkin && this.list.some(function (s) { return s.type === "fluid"; }) ? new NS.WaterSkin({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, player: o.player, low: o.vfx && o.vfx.low }) : null;
     if (this.skin) { var me = this; o.player.absorb = function (kind, from) { return me.absorb(kind, from); }; }
-    this.sonar = NS.WaterSonar && this.list.some(function (s) { return s.type === "sonar"; }) ? new NS.WaterSonar({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
+    this.sonar = NS.WaterSonar && this.list.some(function (s) { return s.type === "sonar"; }) ? new NS.WaterSonar({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low }) : null;
     this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, low: o.vfx && o.vfx.low,
       nodes: o.resourceNodes || [], drops: o.resourceDrops || [], onCollect: o.onCollect, onPulse: o.onPulse, groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null),
       target: function () { var P0 = self0.player.controller.pos; return { x: P0.x, y: P0.y + 0.6, z: P0.z }; } }) : null;
@@ -705,7 +705,8 @@
       if (this.mouseMode()) this.mouseAim(true);              // 電腦：範圍跟著游標下的地面（不鎖定目標）
       this.lock = null;
       var c = this.aoeCenter(this.aoeC), ps = 1 + Math.sin(now() * 6) * 0.03, C = this.player.controller;
-      this.area.visible = true; this.layFlat(this.area, c.x, c.y, c.z, this.aoeR(sk) * ps);
+      if (sk.type === "still" && this.wfx) { this.layFlat(this.wfx.aimMesh(), c.x, c.y, c.z, sk.area.radius); this.wfx.aimOn(sk.area.radius); }      // 止水領域：水波瞄準圈
+      else { this.area.visible = true; this.layFlat(this.area, c.x, c.y, c.z, this.aoeR(sk) * ps); }
       if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.6) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);   // 角色面向範圍
       if (sk.type === "aoe") this.showHitMarks(c, this.aoeR(sk));
       if (this.t > sk.charge.autoRelease) this.release();
@@ -719,7 +720,7 @@
   };
   /* ---------- 柔水化勁（水元素特殊技能 5）---------- */
   P.updateFluidCast = function (dt) {
-    var sk = this.sk; this.t += dt;
+    var sk = this.sk; this.t += dt; if (this.wfx && this.state === S.CASTING && this.t - dt <= 0) this.wfx.cast(this.impactAt);
     if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) { this.deployed = true; this.fluidCfg = sk; this.status.fluid = true; this.status.boost = false; this.skin.start(sk.fluid.duration); this.state = S.RECOVERY; this.note("FLUID on"); }
     else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
   };
@@ -737,7 +738,7 @@
   /* ---------- 水鏡回溯（水元素特殊技能 3）---------- */
   P.updateMirrorCast = function (dt) {
     var sk = this.sk, C = this.player.controller, m = sk.mirror;
-    this.t += dt;
+    this.t += dt; if (this.wfx && this.state === S.CASTING && this.t - dt <= 0) this.wfx.cast(this.impactAt);
     if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) {
       this.deployed = true; var ev = this.mirEv || [], y = C.yaw;
       var cy = this.o.camYaw ? this.o.camYaw() : y + Math.PI, sn = Math.sin(cy), cs = Math.cos(cy);      // 以畫面方向擺放：鏡頭怎麼轉都在角色左前方
@@ -1213,7 +1214,7 @@
     this.area.visible = false; this.mark.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
     this.castDur = (sk.anim.dur || 1.6) / spd; this.impactAt = this.castDur * sk.anim.releaseAt; this.state = S.CASTING; this.t = 0; this.lock = null; this.aimPt = null; this.aoeDrag = null;
     this.anim(sk.anim.cast, true, spd).then(function (cl) { if (self.sk === sk && cl && self.state !== S.IDLE) self.clipName = cl.name; });
-    this.cdEnd[sk.id] = now() + sk.cooldown; this.say(sk, sk.label, "ok"); this.note("CASTING still");
+    this.cdEnd[sk.id] = now() + sk.cooldown; this.say(sk, sk.label, "ok"); this.note("CASTING still"); if (this.wfx) this.wfx.cast(this.impactAt);
   };
   P.throwStill = function () {
     var sk = this.sk, self = this, F = sk.still, R = sk.area.radius;
