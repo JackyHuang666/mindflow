@@ -192,6 +192,7 @@
       (NS.Hair ? NS.Hair.attach(THREE, rig, c.glb, "models/") : Promise.resolve()).then(function () { if (NS.Hats) NS.Hats.wear(THREE, rig, c.glb); });   // 換髮型、頭飾（我的穿搭）：頭髮掛好才戴
       if (c.glb.props && NS.Props) {                                                                                   // 手持道具＋拿道具的手勢
         var pr = NS.Props.attach(THREE, rig, c.glb.props, { base: "models/", style: c.glb.style });
+        pr.idleFn = function () { return /^(idle|turn)/.test(player.anim && player.anim.cur || ""); };          // 站著不動（挺拔站姿用）
         pr.holdFn = function () { return rig === player.rig && /^(idle|walk|run|turn|jump)/.test(player.anim && player.anim.cur || "") && !player.anim.upperOn && !(player.interaction && player.interaction.held); };
       }
       if (CHARS[charIdx] === c) player.setCharacter({ rig: rig });

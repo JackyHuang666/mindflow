@@ -563,7 +563,7 @@
     if (dt && this.aimTo != null) C.yaw = NS.math.dampAngle(C.yaw, this.aimTo, 14, dt);
     C.targetYaw = C.yaw; C.faceOverride = C.yaw;
   };
-  /** 發射點：法杖頂端（導師造型），沒有法杖就用右手 */
+  /** 發射點：法杖頂端（導師造型）；沒有法杖就用右手，右手拿著東西（職場菁英的筆電）就用空著的左手 */
   P.tipPos = function (out) {
     var rig = this.player.rig, staff = rig && rig.props && rig.props.staff;
     if (staff && staff.visible !== false) {
@@ -574,7 +574,7 @@
       }
       return staff.localToWorld(out.set(0, this.tipY, 0));
     }
-    var hand = rig && rig.bones && rig.bones.RightHand;
+    var hand = rig && rig.bones && (rig.props && rig.props.book && rig.bones.LeftHand || rig.bones.RightHand);
     if (hand) return hand.getWorldPosition(out);
     var c = this.player.controller.pos; return out.set(c.x, c.y + 1.2, c.z);
   };

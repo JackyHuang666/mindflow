@@ -103,6 +103,7 @@
       (NS.Hair ? NS.Hair.attach(THREE, rig, m, BASE + "models/") : Promise.resolve()).then(function () { if (NS.Hats) NS.Hats.wear(THREE, rig, m); });   // 換髮型、頭飾（我的穿搭）：頭髮掛好才戴
       if (m.props && NS.Props) {
         var pr = NS.Props.attach(THREE, rig, m.props, { base: BASE + "models/", style: m.style });
+        pr.idleFn = function () { return /^(idle|turn)/.test(player.anim && player.anim.cur || ""); };          // 站著不動（挺拔站姿用）
         pr.holdFn = function () { return rig === player.rig && /^(idle|walk|run|turn|jump)/.test(player.anim && player.anim.cur || "") && !player.anim.upperOn && !(player.interaction && player.interaction.held); };
       }
     }

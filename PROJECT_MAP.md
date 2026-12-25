@@ -35,6 +35,7 @@
 | `character/js/Glasses.js` | 元素導師眼飾（程式產生模型，網址 `eye=<款式>`）；選購介面在 `wardrobe/wardrobe.js` 的 `EYE`（`p.wd.ey`）。改款式要重拍 `wardrobe/img/r/g/`（每張＝一位導師一款髮型；每款眼鏡兩列、每列 6 格 300×80，順序同 `EYE`）與 `wardrobe/img/eye.webp` |
 | `character/models/wiz_*`、`bald_wiz_*`、`prop_book_wiz_*` | 時裝「星空魔法師」的貼圖與書封（身體共用 `earth_boy`／`earth_girl`）。`models.js` 的 `anyBook: true`＝不分屬性，五本元素技能書都能用（規則在 `SkillSlots.js` 的 `castEl`） |
 | `character/models/sage_*`、`bald_sage_*`、`prop_book_sage.jpg` | 時裝「古風學者」的貼圖與書封（身體共用 `earth_boy`／`earth_girl`）；鑰匙（`style.shape: "key"`）與側背包（`props` 的 `bag`）在 `Props.js` |
+| `character/models/biz_*`、`bald_biz_*` | 時裝「職場菁英」：自己的身體模型（頭、手、骨架同導師，衣服與鞋是新的），貼圖寫在 `.gltf.json` 裡，`models.js` 不用 `tex`／`cloak`；`bald_` 是換髮型用。這類套裝要列進 `Hair.js` 的 `own` |
 | `character/js/Hats.js` | 元素導師頭飾（男生六款帽子、女生六款髮箍，程式產生模型，網址 `hat=<款式>.<顏色>`，頭髮掛好後才呼叫）；選購介面在 `wardrobe/wardrobe.js` 的 `HATM`／`HATF`（`p.wd.ht`）。改款式、顏色、髮型或法杖要重拍 `wardrobe/img/r/h/`（身體、頭部分層）、`img/r/g/*_hat.webp` 與 `img/hat.webp` |
 | `character/mindflow-character.js` | 上述模組的**合併版**（遊戲頁實際載入的檔案） | — |
 | `character/models/` | Tripo 生成角色（`boy`／`girl`／`earth_boy`／`earth_girl` 的 `.gltf.json`＋臉部／斗篷資料）；`models.js` 為造型清單 | — |

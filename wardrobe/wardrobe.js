@@ -34,7 +34,7 @@
     { id: "sci", zh: "小小科學家", cat: "學院", price: 120, g: "U", d: [[1, -1], [-1, -1]] },
     { id: "sage", zh: "古風學者", cat: "學院", price: 140, g: "U", d: [[-1, 1], [-1, 1]], c3d: { m: "sage-boy", f: "sage-girl" }, any: 1 },
     { id: "teach", zh: "溫柔老師", cat: "職業", price: 120, g: "MF", d: [[-1, 1], [1, -1]] },
-    { id: "biz", zh: "職場菁英", cat: "職業", price: 130, g: "MF", d: [[1, -1], [-1, 1]] },
+    { id: "biz", zh: "職場菁英", cat: "職業", price: 130, g: "MF", d: [[1, -1], [-1, 1]], c3d: { m: "biz-boy", f: "biz-girl" }, any: 1 },
     { id: "wiz", zh: "星空魔法師", cat: "奇幻", price: 180, g: "MF", d: [[-1, 1], [1, -1]], c3d: { m: "wiz-boy", f: "wiz-girl" }, any: 1 },
     { id: "earth", zh: "地元素導師", cat: "奇幻", price: 300, g: "MF", d: [[1, 1], [1, -1]], c3d: { m: "earth-boy", f: "earth-girl" } },   // c3d：買了之後練習場、3D 學院可以換成的 3D 角色
     { id: "water", zh: "水元素導師", cat: "奇幻", price: 300, g: "MF", d: [[1, 1], [1, -1]], c3d: { m: "water-boy", f: "water-girl" } },
@@ -132,7 +132,7 @@
   // ---- 預先拍好的 3D 角色圖（img/r/<套裝>_<m|f>_<base|髮型>.webp，6×2 格＝12 個角度，每格 300×584）：試衣間看到的就是遊戲裡的樣子
   //   有拍的才列在 SHOT；沒列到的套裝照舊用四視角設定圖。重拍：角色、髮型、道具有改時要一起重做
   var SHOT = {}, SVER = "4";
-  ["earth", "water", "fire", "wind", "light", "wiz", "sage"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
+  ["earth", "water", "fire", "wind", "light", "wiz", "sage", "biz"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
   var ANG12 = ["正面", "右前方", "右前方", "右側", "右後方", "右後方", "背面", "左後方", "左後方", "左側", "左前方", "左前方"].map(function (n, i) { return [n, i * 30]; });
   function isShot(id, g) { return !!SHOT[id + "_" + g]; }
   function shotSrc(id, g, hair) { return BASE + "img/r/" + id + "_" + g + "_" + (hair || "base") + ".webp?v=" + SVER; }
@@ -380,7 +380,7 @@
     r.items = ps.map(function (x) { return card("none", "", pic(cid, g, x[5], 60, k), x[0], "跟著套裝", "on"); }).join("");
     if (k === "hair" || k === "eye" || k === "hat") {
       var t = OUT.filter(function (x) { return x.c3d && owns(p, x.id, g); })[0];
-      r.tip = t ? "換上元素導師、星空魔法師或古風學者才能更換" : "擁有元素導師、星空魔法師或古風學者，就能更換" + c.slot.zh;
+      r.tip = t ? "換上有 3D 角色的套裝（例如元素導師）才能更換" : "擁有任一套 3D 角色套裝（例如元素導師），就能更換" + c.slot.zh;
       r.items += t ? card("wear", t.id, pic(t.id, g, "whole", 60, "set"), t.zh, "換上後挑" + c.slot.zh, "add") : card("shop", "", '<span class="wd-more2" aria-hidden="true">🛍️</span>', "元素導師", "到商店看看", "add");
     } else {
       r.items += '<div class="wd-soon">' + ico(k) + "<b>更多" + c.slot.zh + "</b><small>即將推出</small></div>";
