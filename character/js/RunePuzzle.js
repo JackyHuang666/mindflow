@@ -37,7 +37,8 @@
     } else { this.got = 0; this.err = 0.7; this.runes.forEach(function (q) { q.ok = false; }); this.say("順序不對，從第一個重新開始"); }
   };
   P.update = function (dt, pos) {
-    var self = this, o = this.o, red = this._red || (this._red = new o.THREE.Color(1, 0.08, 0.04)); this.T += dt; this.t += dt; if (this.err > 0) this.err -= dt;
+    var self = this, o = this.o, red = this._red || (this._red = new o.THREE.Color(1, 0.08, 0.04)); if (NS.SlowZones) dt *= NS.SlowZones.at(o.x, 0.5, o.z);      // 止水領域：符文亮得比較慢，更容易看清楚
+    this.T += dt; this.t += dt; if (this.err > 0) this.err -= dt;
     // 角色踩在哪一塊：0～4 踏板、"hub" 提示石（跳過去也算離開再踩）
     var at = null; if (pos.y < 0.45) { if (Math.hypot(pos.x - o.x, pos.z - o.z) < 0.5) at = "hub"; this.runes.forEach(function (r, i) { if (Math.hypot(pos.x - r.x, pos.z - r.z) < 0.46) at = i; }); }
     if (at !== this.inside) {

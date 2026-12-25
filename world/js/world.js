@@ -520,7 +520,7 @@
     phys.prev.x = C.pos.x; phys.prev.z = C.pos.z;
     player.update(dt, cam.yaw, s);
     if (SIT) { C.pos.x = SIT.x; C.pos.z = SIT.z; C.pos.y = SIT.y; C.yaw = SIT.yaw; player.object.position.set(SIT.x, SIT.y, SIT.z); player.object.rotation.y = SIT.yaw; sitPose(dt); }
-    if (c.lifts) for (var li = 0; li < c.lifts.length; li++) c.lifts[li].update(dt, C.pos);   // 光梯（升降平台）
+    if (c.lifts) for (var li = 0; li < c.lifts.length; li++) c.lifts[li].update(dt * (NS.SlowZones ? NS.SlowZones.at(c.lifts[li].x, c.lifts[li].y, c.lifts[li].z) : 1), C.pos);   // 光梯（升降平台）
     liftPanel();
     var wp = c.warps ? c.updateWarps(dt, C.pos) : null, warped = !!wp;            // 光門：走進去就傳送到另一邊（世界樹頂層：電梯廳 ↔ 外側觀景台）
     if (wp) { C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = wp.yaw; cam.yaw = wp.yaw + Math.PI; phys.prev.x = C.pos.x; phys.prev.z = C.pos.z; if (wp.msg) toast(wp.msg); }

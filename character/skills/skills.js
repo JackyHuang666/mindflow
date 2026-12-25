@@ -226,6 +226,22 @@
         },
         desc: "定點召喚、持續 8 秒：空中凝聚一面水波鏡，依順序重現過去 10 秒內的機關順序或環境變化；機關原本的位置同時浮現藍色殘影與編號。過去 10 秒沒有變化時，鏡子很快散去，冷卻只要 3 秒。"
       },
+      {
+        // 水元素特殊技能 4（技能欄位 7）
+        id: "water_still", element: "water", only: "water", type: "still", special: 4, ready: true,
+        label: "止水領域", short: "止水領域", icon: "🫧", ico: "still", key: "Digit4", pos: 7,
+        anim: { cast: "magicAttack2", releaseAt: 0.42, speed: 1.2, dur: 1.6, recover: 0.35 },   // 動作庫「單手魔法攻擊 2」：揮出的瞬間丟出水球
+        charge: { autoRelease: 5 },
+        cooldown: 20,
+        area: { radius: 4, range: 10, dist: 5 },                 // 半徑 4 公尺（直徑 8）、最遠投擲距離、沒拖曳時丟在鏡頭正前方幾公尺
+        still: { duration: 8, speed: 0.7 },                      // speed：結界內機關、平台、敵人的動作速度倍率（0.7＝減緩 30%）
+        tree: {
+          brief: "丟出水球，在目標點展開水球結界；結界內的機關、平台與敵人動作變慢，自己不受影響。",
+          rows: [["範圍", "直徑 8 m，最遠 10 m"], ["減速", "30%"], ["持續", "8 秒"]],
+          pc: "按住 D 用滑鼠選位置，放開丟出", mobile: "按住 7 拖曳選位置，放開丟出"
+        },
+        desc: "範圍投擲、持續 8 秒：丟出一顆水球，在目標點炸開形成直徑 8 公尺的球形結界，結界內所有機關、平台與敵人的動作速度減緩 30%，玩家不受影響。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

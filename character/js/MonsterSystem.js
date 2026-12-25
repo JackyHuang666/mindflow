@@ -363,8 +363,10 @@
     this.updateMarks(dt); this.updateErupts(dt); if (this.gskill) this.gskill.update(dt); this.updateDrains(dt); this.updateRocks(dt); this.updateDizzy(dt); this.updateMining(dt); this.updateVeins(dt); this.veinHint();
     if (this.hurtT > 0) { this.hurtT = Math.max(0, this.hurtT - dt * 2.2); this.hurt.style.opacity = this.hurtT.toFixed(2); }
     var cam = this.o.camera, cv = this.o.dom, W = cv ? cv.clientWidth : 0, H = cv ? cv.clientHeight : 0, v = new THREE.Vector3();
+    var dt0 = dt, SZ = NS.SlowZones && NS.SlowZones.any() ? NS.SlowZones : null;
     this.list.forEach(function (m) {
       if (!m.ready) return;
+      var dt = SZ ? dt0 * SZ.at(m.x, (m.y || 0) + 0.8, m.z) : dt0;      // 止水領域內：整隻怪獸（移動、動作、招式時間）一起變慢
       if (m.site !== self.site) { m.bar.style.display = "none"; if (m.ctl && !m.slept) { m.slept = true; m.ctl.sleep(); } return; }   // 其他場地的怪獸：不動
       if (m.ctl) { m.slept = false; m.ctl.update(dt, C, Math.hypot(C.pos.x - m.x, C.pos.z - m.z), !self.dead); return; }
       var def = m.def, dp = Math.hypot(C.pos.x - m.x, C.pos.z - m.z), alive = !self.dead;
@@ -1209,11 +1211,12 @@
       (self.rocks = self.rocks || []).push({ m: m, mesh: mesh, v: vv, g: G, flown: 0, max: t.max, dmg: ph.dmg, stun: ph.stun, r: 0.5 * (t.size || 1), spin: new THREE.Vector3(Math.random() * 9, Math.random() * 9, 0) });
     }
   };
-  P.updateRocks = function (dt) {
+  P.updateRocks = function (dt0) {
+    var SZ = NS.SlowZones && NS.SlowZones.any() ? NS.SlowZones : null;
     var list = this.rocks; if (!list || !list.length) return;
     var C = this.o.player.controller, THREE = this.THREE;
     for (var i = list.length - 1; i >= 0; i--) {
-      var k = list[i], p = k.mesh.position, step = k.v.length() * dt;
+      var k = list[i], p = k.mesh.position; var dt = SZ ? dt0 * SZ.at(p.x, p.y, p.z) : dt0, step = k.v.length() * dt;      // 飛進止水領域的石頭也變慢
       k.v.y -= k.g * dt; p.addScaledVector(k.v, dt); k.flown += step;
       k.mesh.rotation.x += k.spin.x * dt; k.mesh.rotation.y += k.spin.y * dt;
       var hit = !this.dead && Math.hypot(p.x - C.pos.x, p.z - C.pos.z) < (k.r || 0.5) && p.y > C.pos.y - 0.1 && p.y < C.pos.y + 1.2;

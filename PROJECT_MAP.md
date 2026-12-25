@@ -49,6 +49,8 @@
 | `character/tools/skill_icons.py` → `character/skills/icons/` | 五元素技能圖示產生器與圖檔（`<元素>-<代號>.webp`，代號＝`skills.js` 的 `ico`） |
 | `character/js/MechLog.js` | 機關紀錄器：機關、環境變化記一筆，水鏡回溯重現 |
 | `character/js/WaterMirror.js` | 水元素特殊技能 3「水鏡回溯」特效與重播 |
+| `character/js/SlowZones.js`、`StillField.js` | 減速區（共用）與水元素特殊技能 4「止水領域」特效 |
+| `character/js/MovingPlatforms.js` | 會載人的移動平台（練習場「止水試煉」使用） |
 | `character/js/RunePuzzle.js` | 解謎機關「水紋密碼陣」（練習場使用，可放進其他地圖） |
 | `character/fishing-gear.js` | 釣竿、魚餌資料（價格、效果、外觀）；圖示在 `bag/rods/`、`bag/baits/` |
 | `character/js/ChairModels.js` | 造型椅模型（蘑菇、荷葉、貝殼、月亮，程式建模）；商店圖示在 `bag/chairs/<id>.png` |

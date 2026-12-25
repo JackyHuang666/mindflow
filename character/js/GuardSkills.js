@@ -93,9 +93,10 @@
   P.update = function (dt) {
     var self = this, s = this.sys, o = s.o, C = o.player.controller, THREE = s.THREE, site = s.site, fx = this.fx[site], vfx = o.vfx, low = !!(vfx && vfx.low), at = o.groundAt || function () { return 0; };
     if (!fx) return; this.t += dt; var P0 = C.pos, gy = at(P0.x, P0.z), dps = 0;
+    var dt0 = dt, SZ = w.MFChar.SlowZones && w.MFChar.SlowZones.any() ? w.MFChar.SlowZones : null; function slow(q) { var m = q.m; return SZ && m ? dt0 * SZ.at(m.x, (m.y || 0) + 0.8, m.z) : dt0; }      // 施法的怪獸在止水領域內：招式一起變慢
     /* 蓄力：預警圈＋雙拳聚火 */
     this.warns = this.warns.filter(function (q) {
-      var m = q.m; q.t += dt; if (m.site !== site || m.down || m.state !== "ATTACK" || q.t > q.dur + 0.3) { q.W.hide(); return false; }
+      var m = q.m, dt = slow(q); q.t += dt; if (m.site !== site || m.down || m.state !== "ATTACK" || q.t > q.dur + 0.3) { q.W.hide(); return false; }
       q.W.show(Math.min(1, q.t / q.dur), Math.min(1, q.t * 5)); var T = TYPES[q.ph.skill.type];
       if (T && T.follow) { q.W.n = 0; T.warn(self, m, q.ph.skill, q.W); }
       if (T) { self.hands(m).forEach(function (b) { if (vfx && vfx.converge && Math.random() < dt * 22) vfx.converge({ to: b.getWorldPosition(new THREE.Vector3()), count: 3, radius: 1.1, life: [0.25, 0.45], size: [0.13, 0.03], color: T.hands }); }); return true; }
@@ -106,12 +107,12 @@
     });
     /* 其他屬性的技能 */
     var E = { P0: P0, gy: gy, low: P0.y < gy + JUMP, vfx: vfx, lite: low, fx: fx, THREE: THREE, C: C };
-    this.acts = this.acts.filter(function (q) { q.t += dt; if (q.site !== site || q.T.step(self, q, dt, E) === false) { q.T.stop(self, q); return false; } return true; });
+    this.acts = this.acts.filter(function (q) { var dt = slow(q); q.t += dt; if (q.site !== site || q.T.step(self, q, dt, E) === false) { q.T.stop(self, q); return false; } return true; });
     this.shields(dt, site);
     /* 火牆 */
     this.waves = this.waves.filter(function (q) {
       var k = q.k, m = q.m; if (m.site !== site) { if (q.f) { q.f.on = false; q.f.mesh.visible = false; } return false; }
-      q.t += dt; if (q.t < 0) return true;
+      var dt = slow(q); q.t += dt; if (q.t < 0) return true;
       if (!q.f) {                                              // 砸地：近身爆炸
         q.f = self.ring(site); var c = new THREE.Vector3(q.x, at(q.x, q.z), q.z), i, n = low ? 12 : 26;
         for (i = 0; i < n; i++) { var a = i / n * PI2; fx.puff(q.x + Math.sin(a) * 0.5, c.y + 0.3, q.z + Math.cos(a) * 0.5, Math.sin(a) * rnd(1, 3), rnd(3, 6.5), Math.cos(a) * rnd(1, 3), rnd(0.45, 0.8), 0.35, rnd(0.7, 1.1), false); }

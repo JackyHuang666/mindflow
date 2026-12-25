@@ -759,6 +759,25 @@
       var r = gem("rune", "解開水紋密碼陣"); if (r.ok) popNum(new THREE.Vector3(z.o.x, 1.4, z.o.z), "+1 水之結晶", false, "heal"); toast("🌊 密碼解開了！" + r.msg);
       if (vfx) vfx.burst({ pos: new THREE.Vector3(z.o.x, 0.5, z.o.z), count: 26, speed: [0.8, 2.2], life: [0.6, 1.2], size: [0.12, 0.02], color: [0xffffff, 0x3fc8ff], up: 2.4, drag: 1.4 });
     } }) : null;
+  // 平台練習區（水元素特殊技能 4「止水領域」）：止水試煉，左後方。踏上台階 → 兩座快速來回的平台 → 終點的水之結晶
+  var TRIAL = null;
+  if (NS.MovingPlatforms) (function () {
+    var st = new THREE.MeshStandardMaterial({ color: lin(0x8d99a6), roughness: 0.85 }), mv = new THREE.MeshStandardMaterial({ color: lin(0x3f7fb8), roughness: 0.45 }), ed = new THREE.MeshBasicMaterial({ color: lin(0x7fe6ff) });
+    var L = [[-4, 0.4], [-4.95, 0.8], [-5.9, 1.2]].map(function (p) { return { a: [p[0], p[1], 11], w: 1, d: 1.6, h: p[1] }; });
+    L.push({ a: [-7.15, 1.5, 11], w: 1.5, d: 1.6, h: 1.5 }, { a: [-9.05, 1.5, 9.7], b: [-9.05, 1.5, 12.3], w: 1.4, d: 1.4, period: 2.3 }, { a: [-10.9, 1.5, 12.3], b: [-10.9, 1.5, 9.7], w: 1.4, d: 1.4, period: 1.9 }, { a: [-12.85, 1.5, 11], w: 1.6, d: 1.8, h: 1.5 });
+    var MP = new NS.MovingPlatforms({ THREE: THREE, parent: field, material: st, moveMat: mv, edgeMat: ed, list: L }), g = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ color: lin(0x7fe0ff), emissive: lin(0x1a8ad0), emissiveIntensity: 0.9, roughness: 0.1 }));
+    g.scale.set(0.8, 1.5, 0.8); g.position.set(-13.05, 2.1, 11); field.add(g);
+    [[-7.15, 0.75, 1.5], [-12.85, 0.75, 1.6]].forEach(function (p) { [-0.35, 0.35].forEach(function (z) { [-1, 1].forEach(function (s) { inter.obstacles.push({ x: p[0] + s * 0.35, z: 11 + z, r: 0.42, h: 1.15 }); }); }); });      // 高台底部擋路，要從台階上去
+    var wait = 0;
+    TRIAL = { mp: MP, update: function (dt, C) {
+      MP.update(dt, C); g.rotation.y += dt * 1.6; if (wait > 0) { wait -= dt; g.visible = wait <= 0; return; }
+      if (C.pos.y > 1.3 && Math.hypot(C.pos.x - g.position.x, C.pos.z - g.position.z) < 0.75) {
+        wait = 8; g.visible = false; var r = gem("still", "通過止水試煉"); toast("🫧 通過止水試煉！" + r.msg); if (r.ok) popNum(new THREE.Vector3(g.position.x, 2.6, 11), "+1 水之結晶", false, "heal");
+        if (vfx) vfx.burst({ pos: g.position.clone(), count: 22, speed: [0.8, 2], life: [0.5, 1], size: [0.12, 0.02], color: [0xffffff, 0x3fc8ff], up: 1.6, drag: 1.5 });
+      } } };
+  })();
+  /** 止水領域範圍內有幾個機關、平台（提示用） */
+  function slowables(z) { var n = 0, q = function (x, y, c) { if (Math.hypot(x - z.x, y - z.y, c - z.z) < z.r) n++; }; if (inField()) { if (TRIAL) TRIAL.mp.list.forEach(function (p) { if (p.move) q(p.x, p.y, p.z); }); if (PUZZLE) q(PUZZLE.o.x, 0.5, PUZZLE.o.z); } return n; }
   function mech(name, glyph, obj, h) { if (NS.MechLog) NS.MechLog.rec({ name: name, glyph: glyph, obj: obj, h: h }); }      // 機關變化記一筆，水鏡回溯可以重看
   function onPlate(pl, on) {                                    // 機關壓板：有重物壓著＝下沉、發光
     pl.top.position.y = on ? 0.06 : 0.1; pl.top.material.emissiveIntensity = on ? 1.4 : 0.2; pl.top.material.emissive.set(on ? 0x2fe39a : 0x0e5a34).convertSRGBToLinear();
@@ -770,6 +789,7 @@
     levels: true, drape: true,                                               // 技能等級 Lv.1～5（和 3D 學院同步）
     onSkillHit: function (r, t) { if (r.crit) popNum(new THREE.Vector3(t.x, sks.targetY(t) + (t.h || 1.6) + 0.75, t.z), "暴擊！", false, "crit"); },
     ground: ground, onAvail: function () { placeSpecial(); },
+    slowables: slowables,
     monsters: function () { return mons ? mons.sensed() : []; },   // 包含隱形中的怪獸（靈泉聲納會讓它現形）   // 厚土庇護壁：附近有怪獸不能施放
     heal: function (mb, frac) {                               // 厚土庇護壁：每秒回復最大生命的 frac（生命值在 MonsterSystem）
       if (mb.id !== "me" || !mons || mons.dead) return;
@@ -863,7 +883,9 @@
     if (sks.terrain) {                                         // 大地藍圖改變的地形：角色站得上去、被岩塊擋住、掉進坑裡
       player.controller.groundAt = function (x, z) { return sks.terrain.groundAt(x, z); };
       player.controller.collider = function (P, v, r, c) { sks.terrain.collide(P, v, r, c); };
+      if (TRIAL) player.controller.groundAt = function (x, z, y) { var g = sks.terrain.groundAt(x, z), p = inField() ? TRIAL.mp.groundAt(x, z, y) : null; return p != null && p > g ? p : g; };      // 站得上移動平台
       buildClimbCourse(sks.terrain);
+      if (TRIAL && player.controller.climbCheck) { var cc1 = player.controller.climbCheck; player.controller.climbCheck = function (c) { return inField() && TRIAL.mp.standing(c) ? null : cc1(c); }; }      // 站在平台上按跳躍＝跳躍，不攀附邊緣
     }
   }
 
@@ -878,7 +900,7 @@
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
     var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
-    function stash() { if (sks && sks.mirror) sks.mirror.clear(); if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function stash() { if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
     function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
       if (!T) { C.groundAt = h ? h.groundAt : null; return; }
@@ -988,7 +1010,9 @@
     cam.yaw -= s.cameraDelta * 0.006;
     cam.pitch = Math.max(PITCH[0], Math.min(PITCH[1], cam.pitch + (s.cameraDeltaY || 0) * 0.005));   // 上下拖曳：往下拉＝俯視、往上拉＝仰角
     var C = player.controller, wasAir = !C.grounded;
+    if (TRIAL && inField()) TRIAL.update(dt, C);
     player.update(dt, cam.yaw, s);
+    if (TRIAL && inField()) TRIAL.mp.after(C);
     if (inField()) POND.update(dt);
     if (PUZZLE && inField()) PUZZLE.update(dt, player.controller.pos);
     if (fishing) fishing.update(dt);                           // 生活技能「釣魚」
@@ -1049,7 +1073,7 @@
   w.requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  w.__lab = { puzzle: PUZZLE, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
+  w.__lab = { puzzle: PUZZLE, trial: TRIAL, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
   // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
   if (QS.aoetest && sks && sks.aoe) {
     var AOE_EL = ["earth", "water", "fire", "wind", "light"];
