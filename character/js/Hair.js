@@ -6,7 +6,7 @@
   "use strict";
   var NS = w.MFChar = w.MFChar || {};
   var STYLES = { m: ["pomp", "spiky", "neat", "wavy"], f: ["bob", "pony", "buns2", "bunslow"] };
-  var VER = "1", COLOR = 0x8d6c56, cache = {};
+  var VER = "2", COLOR = 0x9c6a4a, cache = {};
 
   function get(url) { return w.fetch(url).then(function (r) { if (!r.ok) throw new Error(url + " " + r.status); return r.json(); }); }
   function load(url) { return cache[url] || (cache[url] = get(url).catch(function () { return get(url); }).catch(function (e) { delete cache[url]; throw e; })); }   // 網路不穩時再試一次，避免角色光頭

@@ -55,6 +55,14 @@
 - **修改檔案**：`character/js/Fishing.js`（新增）、`character/models/props/fishing_chair.glb`（新增）、`character/skills/life/`（新增貼圖與預覽）、`character/skills/books.js`、`character/js/SkillSlots.js`、`character/js/lab.js`、`character/scenes/water-bamboo.js`、`world/js/`（`world`、`world-skills`、`world-kit`）、`index.html`、`character/lab.html`、`world/index.html`
 - **測試結果**：練習場地元素導師、光元素導師、女背包客（手機版）完整流程、走動與跳躍中斷；竹林溪澗溪水；3D 學院三處岸邊與沒有水的地方；地元素特殊技能回歸。皆無程式錯誤。
 
+## 2026-12-25 女導師脖子、立領校正與導師髮色調整（B-42）
+- **修改內容**：四款新髮型的下巴、脖子、立領依設定圖校正，五套導師一起修正。女導師（含原本髮型）脖子加長、改回完整膚色。
+  - 髮色依使用者提供的水元素女導師示意圖改為暖棕色 `#9c6a4a`（男、女、原本與八款新髮型一致）。
+  - 「我的穿搭」50 張髮型圖、全身小圖和選項縮圖重拍。
+- **影響功能**：練習場、3D 學院、我的穿搭的女導師；男導師只改髮色。
+- **修改檔案**：`character/models/`（女導師模型、導師貼圖、`models.js`）、`character/js/Hair.js`、`wardrobe/img/r/`、`wardrobe/img/hair_{m,f}.webp`、`wardrobe/wardrobe.js`、`index.html`、`character/lab.html`、`world/index.html`。
+- **測試結果**：待機、走路、跑步、四種表情正常；練習場與 3D 學院實際載入無錯誤；穿搭 50 種搭配圖片都正確。未在實機測試。
+
 ## 2026-12-25 技能樹改為新的七本技能書：日・月・地・水・火・風・光
 - **修改內容**：
   - 七本書改為日（生活技能）、月（情緒）、地、水、火、風、光，用新的書本封面；每本統一 8 格，共用技能書頁版型。

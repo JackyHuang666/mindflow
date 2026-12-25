@@ -131,7 +131,7 @@
 
   // ---- 預先拍好的 3D 角色圖（img/r/<套裝>_<m|f>_<base|髮型>.webp，6×2 格＝12 個角度，每格 300×584）：試衣間看到的就是遊戲裡的樣子
   //   有拍的才列在 SHOT；沒列到的套裝照舊用四視角設定圖。重拍：角色、髮型、道具有改時要一起重做
-  var SHOT = {}, SVER = "2";
+  var SHOT = {}, SVER = "3";
   ["earth", "water", "fire", "wind", "light"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
   var ANG12 = ["正面", "右前方", "右前方", "右側", "右後方", "右後方", "背面", "左後方", "左後方", "左側", "左前方", "左前方"].map(function (n, i) { return [n, i * 30]; });
   function isShot(id, g) { return !!SHOT[id + "_" + g]; }
@@ -215,7 +215,7 @@
     set: '<path d="M8 4l4 2 4-2 5 4-2.500 3.500L17 10.500V20H7v-9.500l-1.500 1L3 8z"/>'
   };
   function ico(id) { return '<svg class="wd-ic" viewBox="0 0 24 24" aria-hidden="true">' + ICO[id] + "</svg>"; }
-  function hairCell(g, i) { return '<i class="wd-hi" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hair_" + g + ".webp?v=1');background-position:" + i * 25 + '% 0"></i>'; }
+  function hairCell(g, i) { return '<i class="wd-hi" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hair_" + g + ".webp?v=2');background-position:" + i * 25 + '% 0"></i>'; }
   function hairIdx(g, id) { for (var i = 0; i < HAIR[g].length; i++) if (HAIR[g][i][0] === id) return i; return 0; }
 
   function html() { return '<div class="wd-card" id="wd-card" aria-label="我的穿搭"></div>'; }
