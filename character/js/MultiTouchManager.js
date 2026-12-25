@@ -93,6 +93,11 @@
 
   MultiTouchManager.prototype.onMove = function (e) {
     var o = this.owners.get(e.pointerId);
+    // 滑鼠同時按兩個鍵時，瀏覽器只會在「全部放開」才送 pointerup：左鍵已放開就立刻解除（不然鏡頭會黏著滑鼠一直轉）；先按右鍵再按左鍵也要認得
+    if (e.pointerType === "mouse") {
+      if (o && !(e.buttons & 1)) { this.onUp(e, false); return; }
+      if (!o && e.button === 0 && (e.buttons & 1)) { this.onDown(e); return; }
+    }
     if (!o) return;
     if (e.cancelable) e.preventDefault();
     var p = o.p;

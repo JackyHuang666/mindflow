@@ -180,6 +180,18 @@
     }
     return false;
   };
+  /** 跟隨鏡頭用：細的東西（樹幹、柱子、燈、欄杆、桌椅）不算，經過時鏡頭不會被拉近又彈開；牆、建築、浮島照算 */
+  Physics.prototype.camSolid = function (x, y, z) {
+    var c = this.circles, b = this.boxes; if (!this._cc || this._cn !== c.length + b.length) { this._cn = c.length + b.length; this._cc = c.filter(function (q) { return q.r >= 2; }); this._cb = b.filter(function (q) { return Math.min(q.hw, q.hd) >= 0.7 && Math.max(q.hw, q.hd) >= 1.2; }); }
+    this.circles = this._cc; this.boxes = this._cb; var h = this.solidAt(x, y, z); this.circles = c; this.boxes = b; return h;
+  };
+  /** 跟隨鏡頭用：這個點是否在高的細東西裡（樹幹、柱子：高 4 公尺以上、半徑 0.3～2 公尺；立牌：高 2～8 公尺的薄板） */
+  Physics.prototype.camPillar = function (x, y, z) {
+    var c = this.circles; if (this._pn !== c.length + this.boxes.length) { this._pn = c.length + this.boxes.length; this._pb = this.boxes.filter(function (q) { return Math.min(q.hw, q.hd) < 0.7 && Math.max(q.hw, q.hd) > 0.5 && q.top - q.base > 2 && q.top - q.base < 8; }); this._pc = c.filter(function (q) { return q.r >= 0.3 && q.r < 2 && q.top - q.base > 4; }); }
+    for (var i = 0; i < this._pc.length; i++) { var q = this._pc[i], dx = x - q.x, dz = z - q.z; if (y < q.top && y > q.base - 1 && dx * dx + dz * dz < (q.r + 0.3) * (q.r + 0.3)) return true; }
+    for (i = 0; i < this._pb.length; i++) { var b = this._pb[i], cs = Math.cos(b.rot), sn = Math.sin(b.rot), ox = x - b.x, oz = z - b.z; if (y < b.top && y > b.base && Math.abs(ox * cs - oz * sn) < b.hw + 0.2 && Math.abs(ox * sn + oz * cs) < b.hd + 0.2) return true; }
+    return false;
+  };
   NS.Physics = Physics;
 
   /* ================================================================ 靜態網格合併（同材質合成一個網格，減少繪製次數） */

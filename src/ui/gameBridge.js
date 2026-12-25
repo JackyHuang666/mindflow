@@ -274,7 +274,7 @@
       prog.t += dt || 0.016; if (Lh < prog.d - 0.2) { prog.d = Lh; prog.t = 0; } else if (prog.t > 1.5) { store.set({ moveTo: null }); return s; }   // 卡住 1.5 秒就停
       dx /= Lh; dz /= Lh;
       var cy = cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy), rx = -fz, rz = fx;
-      s.moveX = dx * rx + dz * rz; s.moveY = dx * fx + dz * fz; s.mag = 1;
+      s.moveX = dx * rx + dz * rz; s.moveY = dx * fx + dz * fz; s.mag = 1; s.clickMove = true;   // clickMove：點地移動時鏡頭不自動轉到背後
       return s;
     };
     // 目的地標記（畫面上的綠色圓圈）
