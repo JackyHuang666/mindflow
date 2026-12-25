@@ -1,8 +1,9 @@
 /*!
  * MFWorld Hall Grove — 室內森林工具：盤根樹幹、藤葉、蕨類、闊葉、苔石、發光蘑菇、水晶叢、小燈，2026-12-25
- *   var g = NS.hallGrove(ctx, { G, low, seed, top 樹枝最高高度 })；加完東西後呼叫 g.flush()，同一種東西合併成一次繪製。
+ *   var g = NS.hallGrove(ctx, { G, low, seed })；加完東西後呼叫 g.flush()，同一種東西合併成一次繪製。
  *   g.vine(點陣列, 粗細, { leaf, light, end })  一條藤（end＝末端粗細比例）
- *   g.tree(x, z, { s, up, tw, tops, roots, leaf, light })  大樹：主幹、交錯根條、細藤、貼地盤根，沿 tops 散成會分叉的枝幹；樹皮材質見 NS.hallBark
+ *   g.column(x, z, { s, up, tw, roots, leaf, light })  樹柱（結構柱的樹造型）：從地面撐到天花；g.beam(點陣列, 粗細, 股數)  樹樑：兩端接在柱子或天花框上
+ *     規則（使用者 2026-12-25）：樹幹是柱、樹枝是樑，用來支撐主結構，不可以有懸空、插出來的短枝。樹皮材質見 NS.hallBark
  *   g.fern／g.broad／g.rock／g.mush／g.coral(x, y, z, 大小)；g.put(種類, 幾何, 矩陣, 顏色) 合併單色件；g.sweep 弧形牆上的框
  *   單位公尺，座標＝G 的區域座標。目前由世界樹 1F（world-tree-hall-s.js）使用。
  */
@@ -43,25 +44,24 @@
     var leafM = function (k, e) { return new THREE.MeshStandardMaterial({ map: tex(k), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8, envMapIntensity: 0.35, emissiveMap: tex(k), emissive: 0xffffff, emissiveIntensity: e }); };
     var inst = function (geo, mat, list, put, tint) { if (!list.length) return null; var im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(function (q, n) { dm.position.set(0, 0, 0); dm.rotation.set(0, 0, 0, "YXZ"); dm.scale.set(1, 1, 1); put(q, n); dm.updateMatrix(); im.setMatrixAt(n, dm.matrix); if (tint) { var s = tint[0] + r() * tint[1]; nc.setRGB(s * (0.9 + r() * 0.25), s, s * (0.8 + r() * 0.25)); im.setColorAt(n, nc); } }); im.receiveShadow = true; im.frustumCulled = false; G.add(im); return im; };
 
-    var wob = function (p, k) { return new V3(p.x + (r() - 0.5) * k, p.y + (r() - 0.5) * k * 0.6, p.z + (r() - 0.5) * k); };
     A.vine = function (pts, R, o) { tubes.push([new THREE.CatmullRomCurve3(pts), R, o || {}]); };
-    // 從一條枝幹（curve）的 t0～t1 段長出小分枝；葉子集中在末端
-    var twigs = function (cu, R, t0, t1, n) { for (var k = 0; k < n; k++) { var t = t0 + (t1 - t0) * (k + r()) / n, p = cu.getPointAt(t), d = cu.getTangentAt(t), sd = new V3(-d.z, 0, d.x).normalize().multiplyScalar(r() < 0.5 ? 1 : -1), L = 0.5 + r() * 0.95, up = -0.25 + r() * 0.7, pts = [p.clone()], q = p.clone(), dir = d.clone().multiplyScalar(0.8).addScaledVector(sd, 0.6 + r() * 0.5); dir.y += up; dir.normalize();
-      for (var m = 1; m <= 4; m++) { dir.x += (r() - 0.5) * 0.42; dir.y += (r() - 0.5) * 0.36; dir.z += (r() - 0.5) * 0.42; dir.normalize(); q = q.clone().addScaledVector(dir, L / 4); if (H.top && q.y > H.top) { q.y = H.top; dir.y = -0.1; } var rr = Math.hypot(q.x, q.z); if (rr > 14.1) { q.x *= 14.1 / rr; q.z *= 14.1 / rr; } pts.push(q); }
-      tubes.push([new THREE.CatmullRomCurve3(pts), Math.min(0.09, R * 0.42) * (0.7 + r() * 0.5), { prof: [[0, 1], [1, 0.18]], leaf: Math.round(4 + r() * 6), tipLeaf: 1, light: r() < 0.6 ? 1 : 0, rs: 5 }]); } };
-    /* 大樹：深色樹心＋粗主幹（接 tops 散成枝幹，帶分枝）＋中細根條交錯纏繞＋貼地盤根。o＝{ s 整體大小, up 樹幹高, tw 扭轉方向, tops 每股後段路徑, roots 盤根數, leaf, light } */
-    A.tree = function (x, z, o) {
-      var S = o.s || 1, up = o.up || 5, tw = (o.tw || 1) * 0.3, ax = [x, z, up], j, y, tops = o.tops || [], nT = tops.length + 4, wa = function (y) { return S * (0.42 + 0.3 * Math.pow(Math.max(0, 1 - y / 1.5), 2) + 0.05 * Math.sin(y * 1.7 + x) + 0.22 * Math.pow(Math.max(0, y / up - 0.72) / 0.28, 2)); };
-      var strand = function (a0, R, dir, bulge, y0, y1, amp) { var pts = [], w1 = r() * 6, w2 = r() * 6; for (var y = y0; y <= y1 + 0.01; y += 0.42) { var t = a0 + y * tw * dir + Math.sin(y * 0.9 + w1) * amp * Math.min(1, (y1 - y) / 1.5) + Math.sin(y * 2.1 + w2) * amp * 0.4, s = wa(y) * bulge + Math.sin(y * 1.5 + w2) * 0.05 * S; pts.push(new V3(x + Math.cos(t) * s, y, z + Math.sin(t) * s)); } return pts; };
-      var co = []; for (y = -0.1; y <= up + 0.3; y += 0.5) co.push(new V3(x + Math.sin(y) * 0.05, y, z + Math.cos(y * 1.3) * 0.05)); tubes.push([new THREE.CatmullRomCurve3(co), 0.44 * S, { core: 1, prof: [[0, 1.4], [0.2, 1], [0.8, 0.95], [1, 0.6]], ax: ax, rs: 10 }]);
-      for (j = 0; j < nT; j++) { var R = (0.2 + (j % 3 === 0 ? 0.075 : j % 3 === 1 ? 0.03 : 0) + r() * 0.03) * S, tl = tops[j], a1 = tl ? Math.atan2(tl[0].z - z, tl[0].x - x) - up * tw : (j - tops.length) * 1.5708 + 0.5, pts = strand(a1 + (r() - 0.5) * 0.25, R, 1, 1, -0.15, up, 0.16), n0 = pts.length;
-        if (tl) { var last = pts[n0 - 1], f = tl[0]; pts.push(new V3((last.x + f.x) / 2 + (r() - 0.5) * 0.2, (last.y * 0.45 + f.y * 0.55), (last.z + f.z) / 2 + (r() - 0.5) * 0.2)); tl.forEach(function (p, m) { var e = m === tl.length - 1; pts.push(wob(p, e ? 0.1 : 0.2)); if (!e) { var nx = tl[m + 1]; pts.push(wob(new V3((p.x + nx.x) / 2, (p.y + nx.y) / 2 + (m % 2 ? -0.14 : 0.16), (p.z + nx.z) / 2), 0.26)); } }); }
-        var cu = new THREE.CatmullRomCurve3(pts), Lt = cu.getLength(), tu = Math.min(0.9, up / Lt); tubes.push([cu, R, { ax: ax, ridge: 1, prof: tl ? [[0, 1.5], [tu * 0.25, 1.05], [tu, 0.92], [tu + (1 - tu) * 0.5, 0.6], [1, 0.2]] : [[0, 1.5], [0.25, 1], [1, 0.4]], leaf: o.leaf == null ? 16 : o.leaf, leafFrom: tu * 0.7, light: o.light == null ? 26 : o.light, rs: low ? 7 : 13 }]);
-        if (tl) twigs(cu, R * 0.7, tu + (1 - tu) * 0.12, 0.97, low ? 3 : 7); }
-      for (j = 0; j < (low ? 4 : 9); j++) { var y1 = up * (0.7 + r() * 0.35), R2 = (0.06 + r() * 0.06) * S; tubes.push([new THREE.CatmullRomCurve3(strand(r() * 6.28, R2, j % 2 ? -0.9 : 1.6, 1.2 + r() * 0.12, -0.1, y1, 0.3)), R2, { ax: ax, ridge: 0.6, prof: [[0, 1.7], [0.3, 1], [1, 0.35]], leaf: j % 3 ? 0 : 8, light: 5, rs: low ? 5 : 8 }]); }   // 交錯的中根
-      for (j = 0; j < (low ? 3 : 7); j++) tubes.push([new THREE.CatmullRomCurve3(strand(r() * 6.28, 0.02, j % 2 ? -2.4 : 2.1, 1.42, 0, up * (0.6 + r() * 0.4), 0.4)), 0.03 * S, { ax: ax, prof: [[0, 1.4], [1, 0.6]], leaf: 12, light: 2, rs: 4, green: 0.35 }]);   // 細藤
-      var nr = o.roots == null ? (low ? 6 : 11) : o.roots; for (j = 0; j < nr; j++) { var a = j / nr * 6.2832 + r() * 0.35, Ln = S * (0.95 + r() * 0.85), rp = [], bend = (r() - 0.5) * 1.1, h0 = S * (0.75 + r() * 0.55); for (var k = 0; k <= 6; k++) { var t = k / 6, ds = wa(h0) * 0.75 + Ln * Math.pow(t, 0.85), aa = a + bend * t * t + Math.sin(t * 7 + j) * 0.07, px = x + Math.cos(aa) * ds, pz = z + Math.sin(aa) * ds, pr = Math.hypot(px, pz); if (pr > 14.1) { px *= 14.1 / pr; pz *= 14.1 / pr; } rp.push(new V3(px, h0 * Math.pow(1 - t, 2.1) + 0.05 * S - t * 0.07 + Math.sin(t * 9 + j) * 0.02, pz)); }
-        tubes.push([new THREE.CatmullRomCurve3(rp), (0.15 + r() * 0.06) * S, { ax: ax, ridge: 0.9, root: 1, prof: [[0, 0.9], [0.35, 1.05], [0.75, 0.6], [1, 0.12]], light: 3, rs: low ? 6 : 10 }]); }
+    /* 樹柱：從地面一路撐到天花（up 要略高於天花板；柱頂由大廳加木質柱頭收邊），兩端都在結構裡，沒有懸空的斷頭。o＝{ s 整體大小, up, tw 扭轉方向, roots 盤根數, leaf, light } */
+    A.column = function (x, z, o) {
+      var S = o.s || 1, up = o.up, tw = (o.tw || 1) * 0.3, ax = [x, z, up + 9], j, y, wa = function (y) { return S * (0.42 + 0.26 * Math.pow(Math.max(0, 1 - y / 1.5), 2) + 0.04 * Math.sin(y * 1.7 + x) + 0.13 * Math.pow(Math.max(0, y / up - 0.62) / 0.38, 2)); };
+      var strand = function (a0, dir, bulge, amp) { var pts = [], w1 = r() * 6, w2 = r() * 6; for (var y = -0.2; y <= up + 0.01; y += 0.42) { var t = a0 + y * tw * dir + Math.sin(y * 0.9 + w1) * amp + Math.sin(y * 2.1 + w2) * amp * 0.4, s = wa(y) * bulge + Math.sin(y * 1.5 + w2) * 0.05 * S; pts.push(new V3(x + Math.cos(t) * s, y, z + Math.sin(t) * s)); } return new THREE.CatmullRomCurve3(pts); };
+      var co = []; for (y = -0.1; y <= up; y += 0.5) co.push(new V3(x + Math.sin(y) * 0.05, y, z + Math.cos(y * 1.3) * 0.05)); tubes.push([new THREE.CatmullRomCurve3(co), 0.46 * S, { core: 1, prof: [[0, 1.4], [0.2, 1], [0.7, 1], [1, 1.5]], ax: ax, rs: 10 }]);
+      for (j = 0; j < 9; j++) { var R = (0.2 + (j % 3 === 0 ? 0.07 : j % 3 === 1 ? 0.03 : 0) + r() * 0.03) * S; tubes.push([strand(j / 9 * 6.2832 + r() * 0.25, 1, 1, 0.14), R, { ax: ax, ridge: 1, prof: [[0, 1.45], [0.16, 1.05], [0.6, 0.92], [1, 1.15]], leaf: o.leaf == null ? 14 : o.leaf, light: o.light == null ? 18 : o.light, rs: low ? 7 : 12 }]); }
+      for (j = 0; j < (low ? 3 : 8); j++) { var R2 = (0.06 + r() * 0.06) * S; tubes.push([strand(r() * 6.28, j % 2 ? -0.9 : 1.6, 1.2 + r() * 0.12, 0.28), R2, { ax: ax, ridge: 0.6, prof: [[0, 1.5], [0.25, 1], [1, 1]], leaf: j % 3 ? 0 : 8, light: 5, rs: low ? 5 : 8 }]); }   // 交錯的中根
+      for (j = 0; j < (low ? 2 : 5); j++) tubes.push([strand(r() * 6.28, j % 2 ? -2.2 : 2, 1.42, 0.4), 0.03 * S, { ax: ax, prof: [[0, 1.3], [1, 1]], leaf: 16, light: 2, rs: 4, green: 0.35 }]);   // 細藤
+      var nr = o.roots == null ? (low ? 7 : 11) : o.roots; for (j = 0; j < nr; j++) { var a = j / nr * 6.2832 + r() * 0.3, Ln = S * (0.42 + r() * 0.34), rp = [], bend = (r() - 0.5) * 0.7, h0 = S * (0.6 + r() * 0.4); for (var k = 0; k <= 6; k++) { var t = k / 6, ds = wa(h0) * 0.75 + Ln * Math.pow(t, 0.9), aa = a + bend * t * t; rp.push(new V3(x + Math.cos(aa) * ds, h0 * Math.pow(1 - t, 1.7) + 0.06 * S - t * t * 0.3, z + Math.sin(aa) * ds)); }
+        tubes.push([new THREE.CatmullRomCurve3(rp), (0.16 + r() * 0.05) * S, { ax: ax, ridge: 0.9, root: 1, prof: [[0, 0.9], [0.4, 1.05], [1, 0.75]], light: 3, rs: low ? 6 : 10 }]); }   // 柱腳盤根：末端斜插進地面
+    };
+    /* 樹樑：n 股枝幹沿 pts 交纏，頭尾放進柱子或天花木框裡；靠兩端較粗（托肩）。回傳中心曲線，可拿來掛藤 */
+    A.beam = function (pts, R, n, o) {
+      o = o || {}; var cu = new THREE.CatmullRomCurve3(pts), N = Math.max(8, Math.round(cu.getLength() / 0.8)), up = new V3(0, 1, 0), sd = new V3(), vt = new V3(); n = low ? Math.max(2, n - 1) : n;
+      for (var j = 0; j < n; j++) { var sp = [], a0 = j / n * 6.2832 + r() * 0.4, dr = j % 3 === 2 ? -1 : 1, w1 = r() * 6; for (var k = 0; k <= N; k++) { var t = k / N, p = cu.getPointAt(t), T = cu.getTangentAt(t); sd.crossVectors(T, up).normalize(); vt.crossVectors(sd, T); var a = a0 + dr * t * N * 0.42 + Math.sin(t * N * 0.7 + w1) * 0.25, q = R * (0.52 + 0.1 * Math.sin(t * N * 0.9 + w1)) * (n > 1 ? 1 : 0); sp.push(new V3().copy(p).addScaledVector(sd, Math.cos(a) * q).addScaledVector(vt, Math.sin(a) * q)); }
+        tubes.push([new THREE.CatmullRomCurve3(sp), R * (n > 1 ? 0.62 : 1) * (0.85 + r() * 0.3), { ridge: 1, prof: o.prof || [[0, 1.35], [0.16, 1], [0.5, 0.86], [0.84, 1], [1, 1.35]], leaf: Math.round(cu.getLength() * (o.leaf == null ? 3.2 : o.leaf)), light: Math.round(cu.getLength() * 1.6), rs: low ? 6 : 11 }]); }
+      return cu;
     };
     A.fern = function (x, y, z, s) { var n = low ? 6 : 9, a = r() * 6.28; for (var j = 0; j < n; j++) ferns.push([x, y, z, a + j / n * 6.283 + r() * 0.4, s * (0.75 + r() * 0.45), (r() - 0.5) * 0.35]); };
     A.broad = function (x, y, z, s) { var n = low ? 6 : 11, a = r() * 6.28; for (var j = 0; j < n; j++) broads.push([x, y, z, a + j * 2.4, s * (0.7 + r() * 0.5), -0.25 + r() * 0.6]); };
