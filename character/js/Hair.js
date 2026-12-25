@@ -16,7 +16,7 @@
   function dress(spec) {
     var a = String(spec || "").split("_"), want = { m: a[0], f: a[1] };
     (w.MFCHAR_LAB_MODELS || []).forEach(function (m) {
-      var k = /^(earth|water|fire|wind|light|wiz)-(boy|girl)$/.exec(m.id); if (!k) return;
+      var k = /^(earth|water|fire|wind|light|wiz|sage)-(boy|girl)$/.exec(m.id); if (!k) return;
       var g = k[2] === "girl" ? "f" : "m", st = want[g]; if (STYLES[g].indexOf(st) < 0) return;
       m.hair = st;
       m.url = "models/bald_" + k[2] + ".gltf.json?v=" + VER;

@@ -359,13 +359,13 @@
       head.children.forEach(function (c) { if (c.name === "HairStyle") tuck(THREE, c, new THREE.Matrix4().copy(B).invert(), d); });
     }
     head.add(G);
-    // 戴頭飾時法杖往下握一點，水晶才不會穿過帽簷（整支沿杖身下移，握法不變；六款一致）
-    var st = rig.props && rig.props.staff; if (st) st.children.forEach(function (c) { if (!/^Prop_(grip|sleeve)/.test(c.name)) c.position.y -= STAFF; });
+    // 戴頭飾時法杖往下握一點，水晶才不會穿過帽簷（整支沿杖身下移，握法不變；六款一致）。短的主武器（古風學者的鑰匙）碰不到帽簷，不用移
+    var st = rig.props && rig.props.staff; if (st && !st.userData.short) st.children.forEach(function (c) { if (!/^Prop_(grip|sleeve)/.test(c.name)) c.position.y -= STAFF; });
     return G;
   }
   var spec = ""; try { spec = new URLSearchParams(w.location.search).get("hat") || ""; } catch (e) {}
   function wear(THREE, rig, m) {
-    var g = m && /^(earth|water|fire|wind|light|wiz)-(boy|girl)$/.exec(m.id), d = DEF[spec.split(".")[0]];
+    var g = m && /^(earth|water|fire|wind|light|wiz|sage)-(boy|girl)$/.exec(m.id), d = DEF[spec.split(".")[0]];
     if (!g || !spec || !d || (d.g === "f") !== (g[2] === "girl")) return null;   // 男女款各戴各的
     try { return attach(THREE, rig, spec); } catch (e) { console.error("頭飾載入失敗", e); return null; }
   }

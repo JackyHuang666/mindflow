@@ -22,24 +22,25 @@
     var g = new THREE.Group(); g.name = "Prop_staff";
     var wood = std(THREE, 0x7a4b2a, { roughness: 0.8 }), wrap = std(THREE, S.wrap || 0xa86a3c, { roughness: 0.85 });
     var gold = std(THREE, S.metal || 0xd9a93f, { roughness: 0.35, metalness: 0.55 });
-    var bottom = -0.12, top = 0.2;                                  // 短杖：全長約為原本一半，握把在下段
+    var isKey = S.shape === "key"; if (isKey) wood = gold;             // 古鑰匙：整支都是古銅金屬
+    var bottom = isKey ? -0.062 : -0.12, top = isKey ? 0.074 : 0.2;                                  // 短杖：全長約為原本一半，握把在下段
     // 杖身：下細上粗、微微不規則的木頭
     var pts = [], n = 14;
-    for (var i = 0; i <= n; i++) { var t = i / n, y = bottom + (top - bottom) * t; pts.push(new THREE.Vector2(0.0078 + 0.0045 * t + 0.0008 * Math.sin(t * 19), y)); }
+    for (var i = 0; i <= n; i++) { var t = i / n, y = bottom + (top - bottom) * t; pts.push(new THREE.Vector2(isKey ? 0.0058 : 0.0078 + 0.0045 * t + 0.0008 * Math.sin(t * 19), y)); }
     var shaft = new THREE.Mesh(new THREE.LatheGeometry(pts, 10), wood); g.add(shaft);
     // 底部金色杖尾
-    var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0085, 0.022, 12), gold); cap.position.y = bottom - 0.008; g.add(cap);
+    var cap = new THREE.Mesh(new THREE.CylinderGeometry(isKey ? 0.0066 : 0.0095, isKey ? 0.006 : 0.0085, isKey ? 0.008 : 0.022, 12), gold); cap.position.y = bottom - 0.008; g.add(cap);
     // 綁繩握把
-    for (var k = 0; k < 9; k++) {
+    for (var k = 0; k < (isKey ? 0 : 9); k++) {
       var ring = new THREE.Mesh(new THREE.TorusGeometry(0.0092, 0.0022, 6, 14), wrap);
       ring.rotation.x = Math.PI / 2; ring.position.y = -0.02 + k * 0.0105; g.add(ring);
     }
     // 金色雕紋帶
-    [0.09, 0.15].forEach(function (y) {
+    (isKey ? [] : [0.09, 0.15]).forEach(function (y) {
       var band = new THREE.Mesh(new THREE.TorusGeometry(0.0128, 0.002, 6, 16), gold); band.rotation.x = Math.PI / 2; band.position.y = y; g.add(band);
     });
     // 金球
-    if (S.shape !== "flame") { var ball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 12), gold); ball.position.y = top + 0.015; g.add(ball); }
+    if (S.shape !== "flame" && !isKey) { var ball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 12), gold); ball.position.y = top + 0.015; g.add(ball); }
     var cm = new THREE.MeshStandardMaterial({ color: lin(THREE, S.crystal || 0x1f9e55), emissive: lin(THREE, S.glow || 0x23d06a), emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 });
     if (S.shape === "flame") {
       // 火（2026-12-15 新版）：金色杯形托＋兩道金環，6 片尖瓣金冠向上張開，托著一顆拉長的紅色多面水晶，
@@ -71,6 +72,15 @@
         var sa = (q + 0.5) / 8 * Math.PI * 2, sl = 0.022, sp1 = new THREE.Mesh(new THREE.ConeGeometry(0.0055, sl, 5), gold); sp1.position.set(0, cy + Math.cos(sa) * 0.050, Math.sin(sa) * 0.050); sp1.rotation.x = sa; hd.add(sp1);
       }
       hd.rotation.y = Math.PI * 0.40; g.add(hd);                                        // 星面朝前，稍微側一點看得到厚度
+    } else if (isKey) {
+      // 古風學者：古董鑰匙（依設定圖，全長約身高的五分之一，握在鑰匙柄中段）。頂端三葉環（中間鑲一顆小琥珀，施法時發光）、頸部環飾、底端鑰匙齒
+      var kh = new THREE.Group(), ky = top + 0.026, tor = function (y, z) { var m = new THREE.Mesh(new THREE.TorusGeometry(0.0112, 0.0036, 8, 20), gold); m.rotation.y = Math.PI / 2; m.position.set(0, y, z); kh.add(m); };
+      tor(ky + 0.0195, 0); tor(ky - 0.0035, 0.0168); tor(ky - 0.0035, -0.0168);
+      var kr = new THREE.Mesh(new THREE.CylinderGeometry(0.0090, 0.0090, 0.0075, 16), gold); kr.rotation.z = Math.PI / 2; kr.position.set(0, ky + 0.002, 0); kh.add(kr);
+      var kg = new THREE.Mesh(new THREE.SphereGeometry(0.0064, 12, 8), cm); kg.position.set(0, ky + 0.002, 0); kh.add(kg);
+      [[0.006, 0.0088, 0.010], [-0.006, 0.0104, 0.006], [-0.016, 0.0080, 0.005]].forEach(function (q) { var m = new THREE.Mesh(new THREE.CylinderGeometry(q[1], q[1] * 0.88, q[2], 14), gold); m.position.y = top + q[0]; kh.add(m); });
+      [[0.004, 0.022, 0.0075], [0.017, 0.017, 0.0065]].forEach(function (q) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.0062, q[2], q[1]), gold); m.position.set(0, bottom + q[0], q[1] / 2); kh.add(m); });
+      kh.rotation.y = Math.PI * 0.40; g.add(kh);
     } else if (S.shape === "drop") {
       // 水滴水晶：下圓上尖，底下一圈金屬托
       var dp = [], m = 16;
@@ -113,7 +123,7 @@
       star.position.set(0, top + 0.09, -0.004); g.add(star);
       var star2 = star.clone(); star2.rotation.y = Math.PI / 2; star2.position.set(-0.004, top + 0.09, 0); g.add(star2);
     }
-    g.userData.crystal = cm;
+    g.userData.crystal = cm; g.userData.short = isKey;
     return g;
   }
 
@@ -150,6 +160,25 @@
     // 材質順序：+x（書口）、-x（書背）、+y、-y（書頁上下緣）、+z（封面）、-z（封底）
     var box = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), [pages, green, pages, pages, cover, green]);
     box.position.x = W / 2; g.add(box);
+    return g;
+  }
+
+  /** 側背包：皮革書包＋兩個紙卷，掛在角色左側腰際（背帶畫在衣服貼圖上）。原點在包背（貼身體那面）中央，+X 朝外、+Z 朝前 */
+  function makeBag(THREE) {
+    var g = new THREE.Group(); g.name = "Prop_bag";
+    var lea = std(THREE, 0x5b3427, { roughness: 0.6 }), flapM = std(THREE, 0x6a3e2e, { roughness: 0.55 }), brass = std(THREE, 0xb58a48, { roughness: 0.4, metalness: 0.5 }), paper = std(THREE, 0xd9c49a, { roughness: 0.9 }), dark = std(THREE, 0x7a5a38, { roughness: 0.8 });
+    var slab = function (wd, ht, dp, r, m, x, y, z) {
+      var s = new THREE.Shape(), a = wd / 2 - r, b = ht / 2 - r, e = 0.004; s.absarc(a, b, r, 0, Math.PI / 2); s.absarc(-a, b, r, Math.PI / 2, Math.PI); s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5); s.absarc(a, -b, r, Math.PI * 1.5, Math.PI * 2);
+      var o = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: dp, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 3, curveSegments: 5 }), m); o.rotation.y = Math.PI / 2; o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+    slab(0.098, 0.078, 0.036, 0.014, lea, 0.002, 0, 0); slab(0.102, 0.046, 0.005, 0.012, flapM, 0.041, 0.018, 0);
+    [-0.026, 0.026].forEach(function (z) {
+      slab(0.011, 0.040, 0.003, 0.003, lea, 0.049, 0.002, z);
+      var b = new THREE.Mesh(new THREE.TorusGeometry(0.0072, 0.0018, 6, 4), brass); b.rotation.set(0, Math.PI / 2, Math.PI / 4, "YXZ"); b.position.set(0.055, -0.012, z); g.add(b);
+    });
+    [[-0.026, 0.055, -0.5, 0.0115, 0.085], [0.004, 0.050, -0.28, 0.0095, 0.070]].forEach(function (q) {
+      var r = new THREE.Group(), c = new THREE.Mesh(new THREE.CylinderGeometry(q[3], q[3], q[4], 14), paper), i = new THREE.Mesh(new THREE.CylinderGeometry(q[3] * 0.55, q[3] * 0.55, 0.0015, 12), dark), t = new THREE.Mesh(new THREE.CylinderGeometry(q[3] * 1.06, q[3] * 1.06, 0.008, 14, 1, true), dark);
+      i.position.y = q[4] / 2 + 0.0004; t.position.y = 0.012; c.castShadow = true; r.add(c, i, t); r.position.set(0.018, q[1], q[0]); r.rotation.x = q[2]; g.add(r);
+    });
     return g;
   }
 
@@ -527,6 +556,10 @@
       mount(THREE, B[BS + "Hand"], bk, wp(B[BS + "Hand"]), rq.clone(), rs.x);
       onFirstHold(bk, held, function () { placeBook(THREE, bk, rig, B[BS + "Hand"], FB, fB, bs); grip(bk, BS, "clasp", false); });
       props.book = bk; props.fistBook = fB && fB.state;
+    }
+    if (list.indexOf("bag") >= 0 && B.Hips) {
+      var bg = makeBag(THREE), bp = (opts.style && opts.style.bag) || [0.158, 0.322, -0.012];
+      mount(THREE, B.Hips, bg, root.localToWorld(V(bp[0], bp[1], bp[2])), rq.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, bp[3] || 0, bp[4] || 0))), rs.x * 1.28); props.bag = bg;
     }
     props.glow = function (k) { if (props.staff) props.staff.userData.crystal.emissiveIntensity = 0.55 * (k == null ? 1 : k); };
     props.bareHands = function (on) { bareHands(THREE, rig, on); };
