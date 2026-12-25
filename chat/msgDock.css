@@ -53,3 +53,8 @@
 .mdk-dot{flex:none;width:36px;height:36px;margin:-8px -6px -8px 0;border:0;background:transparent;font-size:18px!important}
 .mdk-mh{display:flex;align-items:center;justify-content:space-between;padding:4px 0;color:#ffe7a6;font-size:14px}
 @media (min-height:560px){.mdk-panel{height:min(430px,calc(100vh - 120px))}.mdk-ph{flex-wrap:wrap;overflow:visible}}
+/* 夥伴頻道、名字確認（2026-12-25） */
+.mdk-tabs button{padding:0 9px}
+.mdk-cn{margin:6px 4px 4px;font-size:13px;line-height:1.5;color:#ffe7a6}
+.mdk-none .mdk-sb{margin-top:10px}
+.mdk-cf{background:linear-gradient(180deg,#ffe08a,#f2b33d)!important;color:#3a2300!important;border-color:#ffe7a6!important;text-shadow:none}

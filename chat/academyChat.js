@@ -2,6 +2,8 @@
  * MFAcad — 學院頻道（聊天第 2 步，2026-12-25）：同學院的學員用快捷語聊天，不能自由打字
  * 雲端（Supabase）：chat_msgs、chat_users 兩張表不開放前端，只能用 RPC：chat_feed、chat_send、chat_mod、chat_muted、chat_unmute（SQL 見 chat/academy_chat.sql）
  * 雲端只存「第幾句」：⚠ 快捷語編號＝陣列順序＋1，已上線的句子不可刪除、改意思或調順序，新句子一律加在最後並放進 CATS（最多 200 句）
+ * 夥伴（第 3 步，SQL 見 chat/friends.sql）：friends、friend_blocks、friend_msgs 三張表同樣不開放前端，只能用 RPC：chat_confirm（確認顯示名字）、friend_sync、friend_invite、friend_act、friend_send。
+ *   玩家之間只用代號 k（chat_users.pub）指稱，不會拿到對方的帳號、Email 或遊戲 ID。
  * 更新頻率：展開學院頻道時 10 秒、其他時候 60 秒；切到背景、開著遊戲、訊息列隱藏時停止。
  */
 (function (w) {
@@ -17,6 +19,8 @@
   var CATS = [["use", "⭐", "常用", null], ["hi", "👋", "打招呼", seq(1)], ["go", "💛", "鼓勵", seq(9)], ["mind", "🌿", "覺察", seq(17)], ["game", "🎮", "遊戲", seq(25)], ["re", "🙌", "回應", seq(33)]];
   var DEF = [1, 9, 10, 12, 17, 25, 33, 36];
   var H = {}, S = { on: false, acad: null, msgs: [], gm: false, muted: null, next: null, err: "" }, busy = false, lastTry = 0, gen = 0, uid = null;
+  function blankF() { return { on: false, ok: false, name: "", friends: [], inbox: [], blocks: [], msgs: [], muted: null, err: "" }; }
+  var F = blankF(), fbusy = false, lastF = 0, fgen = 0, fuid = null;
   function cloud() { return w.MFCloud && MFCloud.rpc && MFCloud.user && MFCloud.user() ? MFCloud : null; }
   function text(n) { return P[n - 1] || "（新的快捷語，重新整理後就看得到）"; }
   function common(p) {
@@ -29,22 +33,51 @@
     if (busy) return Promise.resolve();
     if (uid !== c.user().id) { uid = c.user().id; S.msgs = []; S.on = false; }
     busy = true; var g = ++gen, who = uid;
-    return c.rpc("chat_feed", { p_acad: p.academy || "earth", p_name: p.name || "", p_limit: H.isOpen() ? 50 : 30 }).then(function (r) {
+    return c.rpc("chat_feed", { p_acad: p.academy || "earth", p_name: p.name || "", p_limit: H.isOpen("ac") ? 50 : 30 }).then(function (r) {
       busy = false; if (g !== gen || !cloud() || cloud().user().id !== who) return;
-      S = { on: true, acad: r.acad, msgs: r.msgs || [], gm: !!r.gm, muted: r.muted, next: r.next, err: "" }; H.onChange();
+      S = { on: true, acad: r.acad, msgs: r.msgs || [], gm: !!r.gm, muted: r.muted, next: r.next, ok: !!r.ok, name: r.name, err: "" }; H.onChange();
     }).catch(function (e) { busy = false; S.err = "目前連不上學院頻道，稍後會自動再試。"; console.warn("[MFAcad]", e); H.onChange(); });
   }
   function send(n) {
     var c = cloud(); if (!c) return Promise.reject(new Error("請先登入學員帳號"));
-    return c.rpc("chat_send", { p_phrase: n }).then(function () { var p = H.getP(); p.chatUse = p.chatUse || {}; p.chatUse[n] = (p.chatUse[n] || 0) + 1; gen++; busy = false; return feed(); });
+    return c.rpc("chat_send", { p_phrase: n }).then(function () { use(n); gen++; busy = false; return feed(); });
   }
+  /** 夥伴清單、邀請、夥伴頻道 */
+  function sync() {
+    var c = cloud(), p = H.getP(); lastF = Date.now();
+    if (!c) { if (F.on) { F = blankF(); H.onChange(); } return Promise.resolve(); }
+    if (fbusy) return Promise.resolve();
+    if (fuid !== c.user().id) { fuid = c.user().id; F = blankF(); }
+    fbusy = true; var g = ++fgen, who = fuid, st = H.stats(p);
+    return c.rpc("friend_sync", { p_lv: st.lv, p_week: st.week, p_streak: st.streak, p_share: st.share, p_limit: H.isOpen("fr") ? 50 : 30 }).then(function (r) {
+      fbusy = false; if (g !== fgen || !cloud() || cloud().user().id !== who) return;
+      F = { on: true, ok: !!r.ok, name: r.name, friends: r.friends || [], inbox: r.inbox || [], blocks: r.blocks || [], msgs: r.msgs || [], muted: r.muted, err: "" };
+      news(p); H.onChange();
+    }).catch(function (e) { fbusy = false; F.err = "目前連不上夥伴資料，稍後會自動再試。"; console.warn("[MFAcad]", e); H.onChange(); });
+  }
+  function news(p) {   // 新夥伴、收到加油：各記一筆系統消息（每則只記一次）
+    var known = p.mateKnown || (p.mateKnown = {}), got = p.cheerGot || (p.cheerGot = {}), now = {}, ch = false;
+    F.friends.forEach(function (f) {
+      now[f.k] = 1; if (!known[f.k]) { known[f.k] = 1; ch = true; H.log(p, "你和「" + f.n + "」成為夥伴了！"); }
+      if (f.got && (!got[f.k] || Date.parse(f.got) > Date.parse(got[f.k]))) { got[f.k] = f.got; ch = true; H.log(p, "「" + f.n + "」為你加油！"); }
+    });
+    Object.keys(known).forEach(function (k) { if (!now[k]) { delete known[k]; ch = true; } });
+    if (ch) H.save();
+  }
+  function after(q) { return q.then(function (r) { fgen++; fbusy = false; return sync().then(function () { return r; }); }); }
+  function need() { var c = cloud(); return c ? null : Promise.reject(new Error("請先登入學員帳號")); }
+  function invite(o) { return need() || after(cloud().rpc("friend_invite", o.k ? { p_k: o.k } : { p_game_id: o.id })); }
+  function act(k, a) { return need() || after(cloud().rpc("friend_act", { p_k: k, p_act: a })).then(function () { if (a === "block" || a === "unblock") { gen++; busy = false; return feed(); } }); }
+  function fsend(n) { return need() || after(cloud().rpc("friend_send", { p_phrase: n }).then(function () { use(n); })); }
+  function confirmName(n) { return need() || cloud().rpc("chat_confirm", { p_name: n }).then(function (r) { S.ok = F.ok = true; S.name = F.name = r; gen++; fgen++; busy = fbusy = false; H.onChange(); feed(); sync(); return r; }); }
+  function use(n) { var p = H.getP(); p.chatUse = p.chatUse || {}; p.chatUse[n] = (p.chatUse[n] || 0) + 1; }
   function mod(id, act, days, name) { return cloud().rpc("chat_mod", { p_id: id, p_act: act, p_days: days || null, p_name: name || null }).then(function () { gen++; busy = false; return feed(); }); }
   function init(o) {
     H = o;
-    setInterval(function () { if (document.hidden || !H.active()) return; if (Date.now() - lastTry >= (H.isOpen() && !S.err ? 10000 : 60000)) feed(); }, 2000);
-    document.addEventListener("visibilitychange", function () { if (!document.hidden && H.active() && Date.now() - lastTry > 10000) feed(); });
-    setTimeout(feed, 3000);
+    setInterval(function () { if (document.hidden || !H.active()) return; if (Date.now() - lastTry >= (H.isOpen("ac") && !S.err ? 10000 : 60000)) feed(); if (Date.now() - lastF >= (H.isOpen("fr") && !F.err ? 10000 : 60000)) sync(); }, 2000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && H.active() && Date.now() - lastTry > 10000) { feed(); sync(); } });
+    setTimeout(function () { feed(); sync(); }, 3000);
   }
-  w.MFAcad = { init: init, feed: feed, send: send, mod: mod, text: text, common: common, CATS: CATS, PHRASES: P, state: function () { return S; }, signedIn: function () { return !!cloud(); },
+  w.MFAcad = { init: init, sync: sync, mates: function () { return F; }, invite: invite, act: act, fsend: fsend, confirmName: confirmName, feed: feed, send: send, mod: mod, text: text, common: common, CATS: CATS, PHRASES: P, state: function () { return S; }, signedIn: function () { return !!cloud(); },
     muted: function () { return cloud().rpc("chat_muted", {}); }, unmute: function (g) { return cloud().rpc("chat_unmute", { p_game_id: g }); } };
 })(window);

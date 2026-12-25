@@ -80,6 +80,7 @@
 - **戰利品合成與圖鑑（2026-12-25）**：都在 `bag/bag.js`：`RECIPES`（配方）、`BOOK`（圖鑑分頁與獎勵）、`roll(tag)`（tag＝遊戲元素，或 hall／world 隨機元素）；存檔 `p.bag.seen`（拿到過）、`p.bag.book`（已領獎）。新增戰利品時：`ITEMS`、`ORDER` 加一筆，並放進 `BOOK` 的一頁。
 - **左下角訊息列（2026-12-25）**：`chat/msgDock.js`（`window.MFDock`）。消息來源是玩家紀錄 `p.log`（`plog()` 寫入），已讀位置 `p.dockSeen`；`renderBuffs()` 整理增益後呼叫 `MFDock.buffs()`、`refresh()`；位置與寬度由 `layoutHud()` 以 `MFDock.place()` 設定（實際像素，不跟著 HUD 縮放）。聊天規劃：2 學院頻道（快捷語）→ 3 真實夥伴 → 4 自由打字（需先有過濾、檢舉、禁言）。
 - **學院頻道（2026-12-25）**：`chat/academyChat.js`（`window.MFAcad`）＋`msgDock.js` 的「學院」分頁；雲端呼叫走 `MFCloud.rpc()`。快捷語編號＝`PHRASES` 順序＋1，已上線的句子不可刪除、改意思或調順序，新句子加在最後並放進 `CATS`。限制都在雲端檢查：5 秒 1 則、每天 200 則、7 天換一次學院（第一次與 GM 不限；有加入碼的成員以 `members.academy` 為準）、訊息保留 30 天。展開時 10 秒更新一次，其他 60 秒，背景或開遊戲時停止。存檔：`p.chatSeen`、`p.chatUse`、`p.acadAt`。
+- **真實夥伴（2026-12-25）**：同在 `chat/academyChat.js`（`MFAcad.mates()`、`invite`、`act`、`fsend`、`confirmName`、`sync`）；夥伴頁 `renderMates()`／`mateAct()` 在 `index.html`。玩家之間只用代號 `k`（`chat_users.pub`）指稱，不傳帳號、Email、遊戲 ID；邀請一律回覆成功，不透露對方是否存在或封鎖。聊天、加夥伴前必須先確認顯示名稱（`chat_users.name_ok`），避免 Google 帳號的真實姓名外流；名字只在 `chat_confirm` 時更新。等級、本週經驗值、連續天數由玩家端上報（`p.privacy.partnersSee` 關閉時不上報）。存檔：`p.mateSeen`、`p.mateKnown`、`p.cheerGot`；舊的 `p.partners` 示範資料不再使用。
 - **造型**：`character/models/models.js` 一行一造型。背包客 `boy`/`girl`；元素導師（地／水／火／風／光）共用 `earth_boy`/`earth_girl` 模型，以參考圖投影貼圖區分；道具與技能只給導師造型。
 - **模型修補**：權重與貼圖問題在模型源頭用 `character/tools/neckfix.py` 修（先 `pack_weights` 再補色），不以限制動作角度代替。
 - **3D 防護**：`character/gl-guard.js` — `MFGLGuard.watch(renderer)`：WebGL 被回收時提示、`pagehide` 立即 dispose＋forceContextLoss，錯誤轉傳主程式 diag。
@@ -111,6 +112,7 @@
 | `grants`、`org`、`game_status`、`rpc/set_status` | 遊戲授權中心（GM）：授權、組織、遊戲開放狀態 |
 | `logs`、`comments` | 紀錄、留言 |
 | `chat_msgs`、`chat_users` | 學院頻道的訊息（只存第幾句快捷語）、聊天玩家（學院、顯示名稱、禁言到期）；**不開放前端直接讀寫**，只能用 `rpc/chat_feed`、`chat_send`、`chat_mod`、`chat_muted`、`chat_unmute`（後三個限 GM） |
+| `friends`、`friend_blocks`、`friend_msgs` | 夥伴關係（一對一列，`wait`／`ok`／`no`）、封鎖名單、夥伴頻道訊息；**不開放前端直接讀寫**，只能用 `rpc/friend_sync`、`friend_invite`、`friend_act`、`friend_send`、`chat_confirm` |
 | `org` 的 `rw.mon` | GM「👾 怪獸資訊」調整的怪獸參數（只存和預設不同的）；主程式寫進本機 `swt-mon`，練習場的 `MonsterSystem` 讀取 |
 | `org` 的 `rw.lay` | GM 在 3D 學院「🛠 佈置模式」按「✓ 套用」的佈置，依地圖 id 存（`rw.lay["academy-hub"]` = `{ at, by, items, removed, mv }`）；3D 學院用 postMessage `mf-layout-save` 交給主程式（只收 GM），主程式寫進 DB.rw 並同步雲端；每台裝置 `layApply()` 寫進本機 `swt-layout-<地圖>` 給 `world-layout.js` 讀取（下次進入 3D 學院生效；這台有比雲端新、還沒上傳成功的佈置時先保留） |
 | `crash_logs` | 閃退紀錄（diag.js 上傳；授權中心「🩺 閃退紀錄」查看） |
