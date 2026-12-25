@@ -11,7 +11,7 @@
 <!-- LoL 風格操作介面（電腦版）：src/ui/，由 gameBridge.js 接到 3D 學院 -->
 <link rel="stylesheet" href="../src/ui/GameHUD.css?v=6">
 <link rel="stylesheet" href="../src/ui/uiAdaptation.css?v=7">
-<link rel="stylesheet" href="../src/ui/gameBridge.css?v=10">
+<link rel="stylesheet" href="../src/ui/gameBridge.css?v=11">
 <link rel="stylesheet" href="../src/ui/partyHUD.css?v=1">
 <link rel="stylesheet" href="../src/ui/gameBag.css?v=2">
 </head>
@@ -45,12 +45,12 @@
   </div>
   <div id="wToast" class="wtoast" aria-live="polite"></div>
   <div id="wLift" class="wlift" data-mfc-pass hidden><b id="wLiftT">光梯</b><div id="wLiftBtns"></div></div>
-  <div class="wkeys desk-only">W A S D／方向鍵 移動　Shift 跑步　Space 跳躍　E 進入　C 慶祝　滑鼠拖曳 轉鏡頭　滾輪 縮放</div>
+  <div class="wkeys desk-only">W A S D／方向鍵 移動　Shift 跑步　Space 跳躍　E 進入　X 慶祝　滑鼠拖曳 轉鏡頭　滾輪 縮放</div>
   <div id="wHelpBox" class="whelp" data-mfc-pass hidden>
     <div class="card">
       <h3>操作說明</h3>
       <p><b>手機／平板</b>：左手推搖桿移動（推到底會跑步），右手按「跳躍」和技能（從技能鈕往外拖可以瞄準方向）；右半邊畫面拖曳轉動鏡頭，兩指捏合縮放。右上「⚙️ 設定」可以換角色、調整按鈕大小與位置、時段、鏡頭。</p>
-      <p><b>電腦</b>：WASD／方向鍵移動、Shift 跑步、Space 跳躍、1～6 技能、C 慶祝；滑鼠拖曳轉動鏡頭、滾輪縮放。</p>
+      <p><b>電腦</b>：WASD／方向鍵移動、Shift 跑步、Space 跳躍、1～6 技能、X 慶祝；滑鼠拖曳轉動鏡頭、滾輪縮放。</p>
       <p>走到各學院大門前，按「🚪 進入」（電腦按 E）就會回到學院主畫面並進入該村莊。</p>
       <p class="small">點一下關閉</p>
     </div>
@@ -79,13 +79,13 @@
 <script src="../character/models/models.js?v=54"></script>
 <script src="../character/js/MixamoClip.js?v=18"></script>
 <script src="../character/js/Props.js?v=34"></script>
-<script src="../character/js/FaceDecal.js?v=8"></script>
+<script src="../character/js/FaceDecal.js?v=9"></script>
 <script src="../character/js/Cloak.js?v=11"></script>
 <script src="../character/anims/library.js?v=29"></script>
-<script src="../character/js/SkillCaster.js?v=4"></script>
-<script src="../character/js/SkillKeyboard.js?v=5"></script>
-<script src="../character/skills/books.js?v=1"></script>
-<script src="../character/js/SkillSlots.js?v=14"></script>
+<script src="../character/js/SkillCaster.js?v=5"></script>
+<script src="../character/js/SkillKeyboard.js?v=6"></script>
+<script src="../character/skills/books.js?v=2"></script>
+<script src="../character/js/SkillSlots.js?v=15"></script>
 <script src="../character/js/VFXManager.js?v=1"></script>
 <script src="../character/js/ElementalAoEManager.js?v=4"></script>
 <script src="../character/js/EarthCataclysm.js?v=8"></script>
@@ -108,7 +108,7 @@
 <script src="../character/js/WaterSonar.js?v=4"></script>
 <script src="../character/skills/skills.js?v=29"></script>
 <script src="../character/skills/skillLevels.js?v=12"></script>
-<script src="js/world-skills.js?v=28"></script>
+<script src="js/world-skills.js?v=29"></script>
 <script src="../character/gl-guard.js?v=4"></script>
 <script src="js/world-tex.js?v=1"></script>
 <script src="js/world-kit.js?v=55"></script>
@@ -127,13 +127,13 @@
 <script src="js/maps/academy-hub.js?v=40"></script>
 <script src="js/maps/demo-bridge-isle.js?v=3"></script>
 <script src="models/world_tree_grid.js?v=9"></script>
-<script src="js/world.js?v=54"></script>
+<script src="js/world.js?v=55"></script>
 <script src="js/world-layout.js?v=18"></script>
 <script src="../src/ui/uiStateConfig.js?v=9"></script>
 <script src="../src/ui/useLoLInput.js?v=7"></script>
-<script src="../src/ui/GameHUD.js?v=9"></script>
+<script src="../src/ui/GameHUD.js?v=10"></script>
 <script src="../src/ui/partyHUD.js?v=1"></script>
-<script src="../src/ui/gameBridge.js?v=13"></script>
+<script src="../src/ui/gameBridge.js?v=14"></script>
 <script src="../src/ui/gameBag.js?v=2"></script>
 <script>if (/[?&]perf=1(&|$)/.test(location.search)) { var __pf = document.createElement("script"); __pf.src = "js/world-perf.js?v=15"; document.body.appendChild(__pf); }</script>
 </body>

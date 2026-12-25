@@ -27,8 +27,8 @@
   // 電腦版：技能欄（位置編號）→ 按鍵（2026-12-13，和手機 1～8 號鈕對應）
   //   技能欄 2 的內部按鍵＝數字 5（LoL 介面的 W 轉送到這裡；E 仍是抓取／進入）
   var SLOTKEY = { 1: "KeyF", 2: "Digit5", 3: "KeyG", 4: "Digit1", 5: "Digit2", 6: "Digit3", 7: "Digit4", 8: "KeyR" };
-  // 其他可另外放技能的鍵（只在電腦）
-  var EXTRA = ["Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "KeyQ", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "KeyH", "KeyJ", "KeyK", "KeyL", "KeyZ", "KeyX", "KeyV", "KeyB", "KeyN", "KeyM"];
+  // 其他可另外放技能的鍵（只在電腦）；X＝慶祝（開心），2026-12-25 起固定
+  var EXTRA = ["Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "KeyQ", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "KeyH", "KeyJ", "KeyK", "KeyL", "KeyZ", "KeyV", "KeyB", "KeyN", "KeyM"];
   function posOfKey(code) { for (var p in SLOTKEY) if (SLOTKEY[p] === code) return +p; return 0; }
 
   function load(k, def) { try { var v = JSON.parse(w.localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
@@ -46,6 +46,14 @@
     template: function (n) { return (BD().books || {})[n] || {}; }
   };
   w.addEventListener("storage", function (e) { if (e.key === BOOKKEY) bookSubs.forEach(function (f) { try { f(NS.SkillBook.get()); } catch (er) {} }); });
+
+  /** 可以放進技能欄的動作：技能姿態＋情緒平衡的八種情緒（練習場、3D 學院共用） */
+  NS.slotSkills = function () {
+    var EM = BD().emotions || {};
+    return (w.MFCHAR_ANIMS || []).filter(function (e) { return e.file && (e.cat === "skill" || EM[e.id]); }).map(function (e) {
+      var m = EM[e.id]; return m ? Object.assign({}, e, { label: m.name, emo: m, face: m.face, cd: 2, busy: 0.5 }) : e;   // 情緒：冷卻 2 秒，動作還沒做完也能換下一種
+    });
+  };
 
   function SkillSlots(o) {
     var input = o.input, list = o.list || [], fixed = o.fixed || {}, subs = [], lastOn = false;
@@ -76,17 +84,26 @@
       var k = EXTRA.indexOf(code); return k >= 0 && extraKeys.indexOf(code) >= 0 && extra[code] ? N + k : -1;
     }
     function short(e) { return e ? e.label.replace(/\s+/g, "").replace(/^單手魔法攻擊/, "魔攻").replace(/^雙手/, "") : ""; }
-    function refresh(on) {
+    var lastBook = false;
+    function refresh(on, bookOn) {   // bookOn：沒有技能的造型（背包客）也能切換技能書，使用情緒平衡
+      if (bookOn !== undefined) lastBook = !!bookOn;
       lastOn = !!on;
       var cb = input.actions.buttons.celebrate; if (cb) cb.el.style.display = on ? "none" : "";
       for (var i = 0; i < N; i++) {
         var b = input.actions.buttons["skill" + (i + 1)]; if (!b) continue;
         var vis = on && !(taken[POS[i]] && NS.SkillBook.isMain());   // 位置被固定技能佔用就隱藏（只有第 7 本有特殊技能）
         b.el.style.display = vis ? "" : "none"; b.handler.enabled = !!vis;
-        b.el.querySelector(".mfc-btn-lb").textContent = short(entry(i));   // 空白格只顯示編號
+        var en = entry(i); b.el.querySelector(".mfc-btn-lb").textContent = short(en);   // 空白格只顯示編號
+        var pic = en && en.emo ? en.emo.icon : ""; b.el.classList.toggle("emo", !!pic); b.el.dataset.emo = pic;   // 情緒：整顆按鈕換成貼圖
+        if (pic) b.el.style.setProperty("--emo", 'url("' + pic + '")');
       }
-      bookUI(on);
+      bookUI(on || lastBook); joyBtn.hidden = !on;
     }
+    // 開心（預設情緒）：慶祝。手機在 📖 旁邊一顆小貼圖鈕；電腦按 X 或點技能列的貼圖
+    var joyBtn = w.document.createElement("button"); joyBtn.type = "button"; joyBtn.className = "mfc-book mfc-happy"; joyBtn.hidden = true; joyBtn.setAttribute("data-mfc-pass", ""); joyBtn.setAttribute("aria-label", "慶祝（開心）");
+    if (BD().happy) joyBtn.style.setProperty("--emo", 'url("' + BD().happy.icon + '")');
+    var cbt = input.actions.buttons.celebrate; if (cbt && BD().happy) { cbt.el.classList.add("emo"); cbt.el.style.setProperty("--emo", 'url("' + BD().happy.icon + '")'); }   // 沒有技能鈕時的慶祝鈕也用同一張貼圖
+    input.actions.el.appendChild(joyBtn); joyBtn.addEventListener("click", function (e) { e.stopPropagation(); input.push("celebrate", "touch"); });
     /* ----- 📖 技能書切換鈕（手機：右手技能圈上方；點一下展開 7 本書） ----- */
     var bk = null, bkMenu = null, bq = 0;
     function bookUI(on) {
@@ -96,6 +113,8 @@
           "transform:translate(-50%,-50%) translate(var(--bx,0px),var(--by,0px));border:1.5px solid rgba(255,255,255,.75);background:rgba(30,46,62,.55);color:#fff;font:700 12px/1 system-ui,sans-serif;" +
           "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 3px 10px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto;touch-action:manipulation;opacity:var(--mfc-op,1)}" +
           ".mfc-book i{font-style:normal;font-size:16px;line-height:1}.mfc-book[hidden],.mfc-topbook[hidden]{display:none!important}" +
+          ".mfc-actions .mfc-book.mfc-happy.mfc-happy{background:var(--emo) center/100% 100% no-repeat!important;border:0!important}" +
+          "html .mfc-actions .mfc-btn.emo.emo{background:var(--emo) center/100% 100% no-repeat!important}.mfc-btn.emo .mfc-btn-ic{display:none!important}.mfc-btn.emo .mfc-btn-lb{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:rgba(20,32,44,.78);white-space:nowrap}" +
           ".mfc-bkmenu{position:fixed;z-index:75;min-width:150px;padding:6px;border-radius:14px;background:rgba(14,30,52,.94);border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 26px rgba(0,0,0,.35);font-family:'Noto Sans TC',system-ui,sans-serif}" +
           ".mfc-bkmenu[hidden]{display:none}.mfc-bkmenu b{display:block;color:#fff2cf;font-size:13px;padding:4px 8px 6px}" +
           ".mfc-bkmenu button{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:#fff;font:600 14px/1.2 inherit;font-family:inherit;text-align:left}" +
@@ -137,6 +156,7 @@
       setTimeout(function () {
         var R = input.actions.radiusPx || 150, s = (input.actions.buttons.jump && input.actions.buttons.jump.el.offsetWidth) || 60;
         bk.style.setProperty("--by", (-(R + s * 0.95)).toFixed(0) + "px"); bk.style.setProperty("--bx", "0px");
+        joyBtn.style.setProperty("--by", (-(R + s * 0.95)).toFixed(0) + "px"); joyBtn.style.setProperty("--bx", (-s * 0.95).toFixed(0) + "px");
       }, 0);
     }
     function openMenu(anchor, below) {   // below：電腦版上方按鈕，選單往下開

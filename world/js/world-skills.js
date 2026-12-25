@@ -10,7 +10,7 @@
   // 右手技能鈕（位置編號、空白格、電腦鍵盤設定）和練習場共用同一份程式與設定：character/js/SkillSlots.js
   function init(o) {
     var THREE = o.THREE, player = o.player, input = o.input, toast = o.toast, BASE = o.base;
-    var LIST = (w.MFCHAR_ANIMS || []).filter(function (e) { return e.cat === "skill" && e.file; });
+    var LIST = NS.slotSkills();                              // 技能姿態＋情緒平衡的八種情緒
     var cur = null, src = {};
     // 技能 1「能量球」（和練習場相同的 CharacterSkillSystem＋VFXManager；火元素導師＝火球，其他元素＝法杖水晶色的能量球）
     var vfx = NS.VFXManager && o.scene ? new NS.VFXManager({ THREE: THREE, scene: o.scene, low: !!o.low }) : null;
@@ -28,7 +28,7 @@
           var nm = "mx_" + e.id; player.lib.clips[nm] = rig.__mfAnims[e.id].clip; return { name: nm, duration: rig.__mfAnims[e.id].clip.duration };
         });
       },
-      enabled: function () { return on() && NS.SkillBook.isMain(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
+      enabled: function () { return !!(cur && cur.props) && NS.SkillBook.isMain(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
       blinkNoGap: true, blinkBlock: o.blinkBlock, blinkLand: o.blinkLand,               // 瞬移：不能穿過欄杆、越過浮島邊緣；坐著時不能用
       drape: true, levels: true,                                             // 能量球、範圍魔法 Lv.1～5：等級和練習場共用同一份（character/skills/skillLevels.js 的 storageKey）
       targets: function () { return []; }, obstacles: [], bounds: 1e6
@@ -55,15 +55,16 @@
     w.document.addEventListener("pointerdown", function (e) { if (!pop.hidden && !e.target.closest(".wskpop") && e.target !== btn) pop.hidden = true; }, true);   // 點其他地方收起
     function render() { pop.innerHTML = "<b>技能設定</b>" + SS.panelHTML(!!sks); }
     SS.bindPanel(pop);
-    function on() { return !!(cur && cur.props); }
+    function on() { return !!(cur && (cur.props || NS.SkillBook.get() === 2 && cur.face)); }   // 情緒平衡：有表情貼片的造型都能用（含背包客）
     function refresh(m) {
       cur = m || null; var v = on();
       btn.hidden = !v; if (!v) pop.hidden = true;
-      SS.refresh(v);
+      SS.refresh(v, !!(cur && cur.face));
       if (sks) { sks.refresh(); placeAll(); }                  // 技能鈕跟著造型（元素）顯示／隱藏
     }
     NS.SkillBook.on(function () { refresh(cur); });   // 換技能書：特殊技能只在第 7 本顯示，技能欄換成那本書的範本
     // 播放技能動作，回傳 Promise<動作秒數>（手感：緩衝、冷卻、瞄準、提示由 SkillCaster 處理）
+    var playN = 0;
     function play(e) {
       var rig = player.rig; if (!rig) return Promise.reject(null);
       if (!src[e.id]) src[e.id] = NS.MixamoClip.load(THREE, BASE + e.file);
@@ -74,10 +75,11 @@
         if (player.rig !== rig || (player.sm.state === "JUMP" || player.sm.state === "CLIMB")) return 0;
         if (player.sm.state !== "IDLE" && player.anim.playUpper) player.anim.playUpper(nm, { fade: 0.2, once: true });   // 移動中：上半身施法，下半身繼續走／跑
         else if (player.sm.state !== "IDLE") return 0;
-        else player.anim.play(nm, { fade: 0.2, once: true, restart: true, upperOnMove: true });   // 站著：全身動作；途中開始移動改由上半身接著播
+        else { if (e.emo && player.anim.stopUpper) player.anim.stopUpper(0.2); player.anim.play(nm, { fade: 0.2, once: true, restart: true, upperOnMove: true }); }   // 站著：全身動作；途中開始移動改由上半身接著播
         var dur = player.lib.clips[nm].duration;   // 招式放完回到待機（不要停在最後一格；換角色時 anim 會換新，所以用計時而不是事件）
-        setTimeout(function () { if (player.rig === rig && player.anim.cur === nm && player.sm.state === "IDLE") player.anim.play("idle", { fade: 0.35 }); }, dur * 1000 + 150);
-        if (rig.props && rig.props.glow) { rig.props.glow(2); setTimeout(function () { if (rig.props) rig.props.glow(1); }, 1600); }
+        var pn = ++playN; setTimeout(function () { if (pn === playN && player.rig === rig && player.anim.cur === nm && player.sm.state === "IDLE") player.anim.play("idle", { fade: 0.35 }); }, dur * 1000 + 150);
+        if (e.face && rig.__face) rig.__face.play(e.face, dur);      // 情緒：換臉到動作結束
+        else if (rig.props && rig.props.glow) { rig.props.glow(2); setTimeout(function () { if (rig.props) rig.props.glow(1); }, 1600); }
         return dur;
       });
     }
@@ -129,6 +131,7 @@
         }, function (err) { console.error(err); });
       });
     }
+    if (NS.FaceDecal) NS.FaceDecal.bindCelebrate(player);      // 慶祝＝開心（預設情緒）
     player.on("character", applyBase);
     applyBase();
     refresh(null);

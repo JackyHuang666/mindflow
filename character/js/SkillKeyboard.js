@@ -14,7 +14,7 @@
   var NS = w.MFChar, d = w.document;
 
   // 固定按鍵（不能放技能）
-  var BASE_FIXED = { KeyW: "前進", KeyA: "左移", KeyS: "後退", KeyD: "右移", ShiftLeft: "跑步", Space: "跳躍", KeyC: "慶祝",
+  var BASE_FIXED = { KeyW: "前進", KeyA: "左移", KeyS: "後退", KeyD: "右移", ShiftLeft: "跑步", Space: "跳躍", KeyC: "慶祝", KeyX: "慶祝",
     ArrowUp: "前進", ArrowDown: "後退", ArrowLeft: "左移", ArrowRight: "右移" };
   var ROWS = [
     ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0"],
@@ -105,7 +105,7 @@
         var p = SLOT[code], inf = o.slotInfo(p) || {}, e = byId(inf.id), nm = inf.fixed || (e ? short(e) : "空白");
         cls += " slot" + (inf.fixed || e ? "" : " empty") + (p === hlPos ? " sel" : "");
         inner += '<span class="n" style="margin-top:12px">技能欄' + p + '</span><span class="s">' + nm + "</span>"; tip += "：技能欄" + p + "（" + nm + "）";
-      } else if (FIXED[code]) { cls += " fixed"; inner += '<span class="i">' + (LAY && LAY.icons && LAY.icons[code] ? LAY.icons[code] : code === "Space" ? "⤒" : code === "ShiftLeft" ? "»" : code === "KeyC" ? "🎉" : "🕹️") + '</span><span class="n">' + FIXED[code] + "</span>"; tip += "：" + FIXED[code] + "（固定）"; }
+      } else if (FIXED[code]) { cls += " fixed"; inner += '<span class="i">' + (LAY && LAY.icons && LAY.icons[code] ? LAY.icons[code] : code === "Space" ? "⤒" : code === "ShiftLeft" ? "»" : code === "KeyC" || code === "KeyX" ? "🎉" : "🕹️") + '</span><span class="n">' + FIXED[code] + "</span>"; tip += "：" + FIXED[code] + "（固定）"; }
       else if (!isExtra(code)) cls += " na";
       else {                                              // 其他鍵：可另外放技能（只在電腦）
         var e2 = byId(o.getExtra(code));
@@ -147,7 +147,7 @@
         '<div class="mfkb-kbd"><div class="mfkb-main">' + ROWS.map(function (r) { return '<div class="mfkb-row">' + r.map(keyHtml).join("") + "</div>"; }).join("") + "</div>" +
         '<div class="mfkb-arr">' + ARROWS.map(function (r) { return r.map(keyHtml).join(""); }).join("") + "</div></div>" +
         '<div class="mfkb-lib"><h4>技能設定' + bookTabs() + '</h4><div class="mfkb-set">' + setRows() + "</div></div>" +
-        '<div class="mfkb-ft"><span>設定記在這台裝置，練習場與 3D 學院共用。導師造型才能施放技能。</span></div>';
+        '<div class="mfkb-ft"><span>設定記在這台裝置，練習場與 3D 學院共用。導師造型才能施放技能；情緒平衡的八種情緒所有造型都能用。</span></div>';
     }
     function build() {
       if (!d.getElementById("mfkb-css")) { var st = d.createElement("style"); st.id = "mfkb-css"; st.textContent = CSS; d.head.appendChild(st); }

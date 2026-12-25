@@ -28,10 +28,10 @@
   NS.lockBrowserGestures(stage);
 
   /* ================= 輸入 ================= */
-  var input = new NS.InputManager({ root: stage, uiParent: stage, actionKeys: { KeyC: "celebrate" } });
+  var input = new NS.InputManager({ root: stage, uiParent: stage, actionKeys: { KeyC: "celebrate", KeyX: "celebrate" } });
   input.actions.addButton({ id: "celebrate", label: "慶祝", icon: "🎉", mode: "tap", slot: 3 });   // 示範：新增技能只要一行
   // 導師技能：右手技能鈕（位置編號 1～8、空白格、電腦鍵盤設定）和 3D 學院共用同一份程式與設定：character/js/SkillSlots.js
-  var SS = NS.SkillSlots({ input: input, list: (w.MFCHAR_ANIMS || []).filter(function (x) { return x.cat === "skill" && x.file; }), toast: function (t) { toast(t); }, fixed: NS.CharacterSkillSystem && w.MFCHAR_SKILLS ? NS.CharacterSkillSystem.fixedKeys(w.MFCHAR_SKILLS) : {} });
+  var SS = NS.SkillSlots({ input: input, list: NS.slotSkills(), toast: function (t) { toast(t); }, fixed: NS.CharacterSkillSystem && w.MFCHAR_SKILLS ? NS.CharacterSkillSystem.fixedKeys(w.MFCHAR_SKILLS) : {} });
 
   /* ================= 場景 ================= */
   var device = input.device;
@@ -233,10 +233,11 @@
     return srcOf(e).then(function (src) {
       var r = baked(e, src), nm = "mx_" + e.id;
       player.lib.clips[nm] = r.clip;
-      if (quiet && player.sm.state !== "IDLE") { if ((player.sm.state === "JUMP" || player.sm.state === "CLIMB") || !player.anim.playUpper) return 0; player.anim.playUpper(nm, { fade: 0.2, once: true }); return r.info.duration; }   // 移動中：上半身施法
+      if (quiet && player.sm.state !== "IDLE") { if ((player.sm.state === "JUMP" || player.sm.state === "CLIMB") || !player.anim.playUpper) return 0; player.anim.playUpper(nm, { fade: 0.2, once: true }); emoFace(e, r); return r.info.duration; }   // 移動中：上半身施法
       if (player.sm.state !== "IDLE") return 0;
-      player.anim.play(nm, { fade: 0.25, once: !e.loop, restart: true, upperOnMove: !!quiet });
-      setFace(e.face);
+      if (quiet && e.emo && player.anim.stopUpper) player.anim.stopUpper(0.2);      // 換情緒：剛才邊走邊做的上半身動作讓位
+      player.anim.play(nm, { fade: 0.25, once: quiet || !e.loop, restart: true, upperOnMove: !!quiet });
+      if (quiet) emoFace(e, r); else setFace(e.face);
       if (!quiet) toast("▶ " + e.label + "（" + r.info.duration.toFixed(1) + " 秒）" + (e.loop ? "｜移動就會停止" : "") + (e.note ? "｜" + e.note : ""));
       return r.info.duration;
     }, function (err) { console.error(err); if (!quiet) toast("「" + e.label + "」載入失敗：" + (err && err.message || err)); throw err; });
@@ -258,9 +259,12 @@
     var EX = NS.FaceDecal ? NS.FaceDecal.EXPR : {};               // 表情按鈕
     $("#face-row").innerHTML = '<span>表情</span><button data-face="normal">平常</button>' + Object.keys(EX).map(function (k) { return '<button data-face="' + k + '">' + EX[k].label + "</button>"; }).join("");
   }
+  function emoFace(e, r) { var f = player.rig && player.rig.__face; if (f && e.face) f.play(e.face, r.info.duration); }   // 技能鈕施放的情緒：換臉到動作結束（邊走邊做也維持）
+  function timedFace() { var f = player.rig && player.rig.__face; return !!(f && f.timed); }
   function setFace(n) { var f = player.rig && player.rig.__face; if (f) f.set(n || "normal"); }
-  function onFinished(name) { if (/^mx_/.test(name) && player.sm.state === "IDLE") { player.sm.locoClip = null; setFace("normal"); } }   // 預覽播完回到待機
-  player.on("state", function (e) { if (e && e.to !== "IDLE") setFace("normal"); });   // 開始移動就換回平常的臉
+  function onFinished(name) { if (/^mx_/.test(name) && player.sm.state === "IDLE") { player.sm.locoClip = null; if (!timedFace()) setFace("normal"); } }   // 預覽播完回到待機
+  player.on("state", function (e) { if (e && e.to !== "IDLE" && !timedFace()) setFace("normal"); });   // 開始移動就換回平常的臉
+  if (NS.FaceDecal) NS.FaceDecal.bindCelebrate(player);           // 慶祝＝開心（預設情緒）
   player.anim.on("finished", onFinished);
   player.on("character", function () { player.anim.on("finished", onFinished); applyBase(); });   // 換角色後重新套用
   renderAnims(); refreshSkillUI();
@@ -367,9 +371,10 @@
   // 工具列
   var openPop = null;
   function hasSkills() { var c = CHARS[charIdx]; return !!(c && c.glb && c.glb.props); }
+  function canSlots() { var c = CHARS[charIdx]; return hasSkills() || NS.SkillBook.get() === 2 && !!(c && c.glb && c.glb.face); }   // 情緒平衡：有表情貼片的造型都能用（含背包客）
   var skillPlaying = {};
   // 技能施放手感（點一下／拖曳瞄準／輸入緩衝／冷卻／名稱提示）：共用 SkillCaster
-  var caster = NS.SkillCaster({ input: input, player: player, n: SS.N, camYaw: function () { return cam.yaw; }, entry: SS.entry, enabled: hasSkills, keyIndex: SS.keyIndex,
+  var caster = NS.SkillCaster({ input: input, player: player, n: SS.N, camYaw: function () { return cam.yaw; }, entry: SS.entry, enabled: canSlots, keyIndex: SS.keyIndex,
     play: function (e) { skillPlaying["mx_" + e.id] = 1; return preview(e, true); } });
   function castSkill(i) { caster.request(i, null); }
   setInterval(function () {   // 技能鈕放完回到待機（不要停在最後一格）
@@ -379,7 +384,7 @@
   function refreshSkillUI() {
     var on = hasSkills(), btn = $('[data-cmd="skills"]'); if (btn) btn.hidden = !on;
     if (!on && !$("#skills").hidden) $("#skills").hidden = true;
-    SS.refresh(on);
+    var ch = CHARS[charIdx]; SS.refresh(canSlots(), !!(ch && ch.glb && ch.glb.face));
     if (sks) { sks.refresh(); placeSpecial(); }   // 有位置編號的技能（能量球 1、範圍魔法 3、元素導師特殊技能 4～8）   // 技能 1 能量球、技能 3 範圍魔法（CharacterSkillSystem）跟著顯示／隱藏
   }
   function renderSkills() { $("#skill-slots").innerHTML = SS.panelHTML(!!sks); }

@@ -49,9 +49,9 @@
     NS.KeyLayout = {
       active: function () { return active(); },
       slots: { 1: "KeyQ", 2: "KeyW", 3: "KeyE", 4: "KeyR", 5: "KeyA", 6: "KeyS", 7: "KeyD", 8: "KeyF" },
-      fixed: { KeyG: "抓取／進入", Space: "跳躍", KeyC: "技能書", KeyY: "鏡頭鎖定", KeyH: "純淨模式", KeyB: "回世界樹", ShiftLeft: "跑步",
+      fixed: { KeyG: "抓取／進入", Space: "跳躍", KeyC: "技能書", KeyX: "慶祝", KeyY: "鏡頭鎖定", KeyH: "純淨模式", KeyB: "回世界樹", ShiftLeft: "跑步",
         Digit1: "停用", Digit2: "停用", Digit3: "停用", Digit4: "停用", Digit5: "停用", ArrowUp: "前進", ArrowDown: "後退", ArrowLeft: "左移", ArrowRight: "右移" },
-      icons: { KeyG: "✋", KeyC: "📖", KeyY: "🎥", KeyH: "🍃", KeyB: "🌳", Digit1: "·", Digit2: "·", Digit3: "·", Digit4: "·", Digit5: "·" },
+      icons: { KeyG: "✋", KeyC: "📖", KeyX: "🎉", KeyY: "🎥", KeyH: "🍃", KeyB: "🌳", Digit1: "·", Digit2: "·", Digit3: "·", Digit4: "·", Digit5: "·" },
       tip: "LoL 操作介面：Q W E R＝技能欄 1～4、A S D F＝技能欄 5～8（和手機右下角的 1～8 號鈕相同），G＝抓取／進入（不佔技能欄），C 切換技能書（長按跳出選單），右鍵或方向鍵移動。<br>" +
         "在下方「技能設定」先選技能書，再選每一欄要放的技能。其他空白鍵（6～0、T、U…）也能另外放技能，只在電腦上使用。灰色是固定操作。",
       label: function (code) { return OLD2LOL[code] || String(code || "").replace(/^Key|^Digit/, ""); }
@@ -173,7 +173,7 @@
       Object.keys(KEY_SLOT).forEach(function (k) {
         var b = findBtn(KEY_SLOT[k]), lb = b && b.el.querySelector(".mfc-btn-lb"), name = lb ? lb.textContent : "";
         var cd = !!(b && b.el.classList.contains("cd")), t = cd && b.el.querySelector(".mfc-btn-cd");
-        hud.setSlot(k, { name: name, icon: iconOf(name), empty: !name, off: !!(b && b.el.classList.contains("unavail")),
+        hud.setSlot(k, { name: name, icon: iconOf(name), img: b && b.el.dataset.emo || "", empty: !name, off: !!(b && b.el.classList.contains("unavail")),
           cd: cd, deg: cd ? b.el.style.getPropertyValue("--cd") || "0deg" : "0deg", text: t ? t.textContent : "" });
       });
       syncPos();
@@ -183,6 +183,13 @@
       if (Math.abs(s.player.x - C.pos.x) > 0.05 || Math.abs(s.player.z - C.pos.z) > 0.05) patch.player = { x: C.pos.x, z: C.pos.z };
       var H = playerHp(); if (s.energy !== H.hp || s.energyMax !== H.max) { patch.energy = H.hp; patch.energyMax = H.max; }
       if (Object.keys(patch).length) store.set(patch);
+    }
+    // 開心（預設情緒）：慶祝，不佔技能欄；技能列最右邊的貼圖，按鍵 X
+    var HP = w.MFCHAR_BOOKS && w.MFCHAR_BOOKS.happy, axEl = hud.root.querySelector(".mfs-aux");
+    if (HP && axEl) {
+      var jb = d.createElement("button"); jb.type = "button"; jb.className = "mfs-auto mfs-happy"; jb.setAttribute("aria-label", "慶祝（開心）"); jb.title = "慶祝（開心）";
+      jb.innerHTML = '<img src="' + HP.icon + '" alt=""><em class="mfs-key">X</em>'; axEl.appendChild(jb);
+      jb.addEventListener("click", function () { jb.blur(); input.push("celebrate", "click"); });
     }
     hud.root.classList.add("mfs-hp");
     /* ---------- 玩家生命值：練習場讀怪獸系統；3D 學院還沒有會扣血的東西，固定顯示滿血（基礎生命 300） ---------- */

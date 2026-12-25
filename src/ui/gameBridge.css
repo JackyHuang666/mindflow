@@ -79,6 +79,7 @@ html.mfs-zen .hud-top, html.mfs-zen .whud, html.mfs-zen .wmap, html.mfs-zen .mfc
   html.mfs-lolm .mfc-actions .mfc-book { --bx: 40px !important; --by: -42px !important; width: 28px !important; height: 28px !important; border-color: rgba(214,190,120,.7); background: rgba(14,22,38,.9); }
   html.mfs-lolm .mfc-actions .mfc-book { font-size: 8px; gap: 0; }
   html.mfs-lolm .mfc-actions .mfc-book i { font-size: 11px; }
+  html.mfs-lolm .mfc-actions .mfc-happy { --by: -76px !important; }
   /* 搖桿：展示頁的半透明樣式 */
   html.mfs-lolm .mfc-joy { --mfc-joy: 116px; }
   html.mfs-lolm .mfc-joy-base { background: radial-gradient(circle, rgba(10,18,32,.22), rgba(10,18,32,.12) 65%, transparent 70%) !important; border: 2px solid rgba(255,255,255,.5) !important;   /* 練習場地面較亮：比展示頁深一點才看得到 */
@@ -109,3 +110,12 @@ html.mfs-port .mfs-portlock { display: flex; flex-direction: column; align-items
   color: #fff; font-size: 16px; text-align: center; pointer-events: none; }
 html.mfs-port .mfs-portlock b { font-size: 30px; }
 html.mfs-port .mfs-portlock small { font-size: 12px; opacity: .75; }
+
+/* 情緒技能貼圖（情緒平衡）與「開心」慶祝鈕 */
+.mfs-pic .mfs-ic { position: absolute; inset: 0; background: center/100% 100% no-repeat; }
+.mfs-root .mfs-sk.mfs-pic { border-radius: 50%; border-color: transparent; }
+.mfs-root .mfs-sk.mfs-pic .mfs-cd { border-radius: 50%; }
+.mfs-happy { position: relative; width: 32px; height: 32px; padding: 0; margin-left: 4px; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.mfs-happy img { display: block; width: 100%; height: 100%; }
+.mfs-happy:hover { filter: brightness(1.12); }
+.mfs-touchgame .mfs-happy { display: none; }

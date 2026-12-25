@@ -18,7 +18,7 @@
   /* ===== 輸入（沿用角色系統：左手搖桿、右手技能；電腦 WASD） ===== */
   var stage = $("stage");
   NS.lockBrowserGestures(stage);
-  var input = new NS.InputManager({ root: stage, uiParent: stage, actionKeys: { KeyC: "celebrate", Enter: "action" } });
+  var input = new NS.InputManager({ root: stage, uiParent: stage, actionKeys: { KeyC: "celebrate", KeyX: "celebrate", Enter: "action" } });
   input.actions.addButton({ id: "celebrate", label: "慶祝", icon: "🎉", mode: "tap", slot: 3 });
   var device = input.device;
 

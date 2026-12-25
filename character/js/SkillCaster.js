@@ -14,7 +14,7 @@
  *   var sc = MFChar.SkillCaster({
  *     input, player, n: 6,
  *     camYaw: function () { return cam.yaw; },
- *     entry: function (i) { return { id, label, cd? } 或 null },   // 第 i 格（0 起算）目前的技能
+ *     entry: function (i) { return { id, label, cd?, busy? } 或 null },   // 第 i 格（0 起算）目前的技能
  *     enabled: function () { return 有技能的造型; },
  *     play: function (entry, i) { return Promise<動作秒數> }          // 真正播放動作
  *   });
@@ -87,7 +87,7 @@
         loading = false;
         dur = +dur || 1;
         var t = now(), cd = e.cd != null ? e.cd : Math.max(CD_MIN, dur + 0.5);
-        busyEnd = t + dur; cdEnd[e.id] = t + cd; cdLen[e.id] = cd;
+        busyEnd = t + (e.busy != null ? e.busy : dur); cdEnd[e.id] = t + cd; cdLen[e.id] = cd;
         feedback(i, e.label, "ok");
       }, function (err) { loading = false; if (err) console.error(err); feedback(i, "「" + e.label + "」載入失敗", "no"); });
     }

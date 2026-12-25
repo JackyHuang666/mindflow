@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>情緒技能貼圖產生工具</title>
+<!-- 用 FaceDecal 的五官畫出九張情緒技能貼圖（character/skills/emotion/<表情>.png，192×192）。
+     開啟後按右鍵另存，或由程式呼叫 icon("angry") 取得 PNG。五官改了就重新產生。 -->
+<body style="background:#dfe8ee"><script>window.MFChar = {};</script><script src="../js/FaceDecal.js"></script><script>
+var BG = { happy: ["#eaf6dc", "#8fc46c"], angry: ["#ffe0db", "#e8776a"], sad: ["#dcecfb", "#6ea6dc"], excited: ["#ffeccf", "#f2a53c"], defeated: ["#e6e0f5", "#9a86cc"], scared: ["#d8f1ef", "#58b3ad"], surprised: ["#fdf3c4", "#dfb32e"], tired: ["#e2e6ef", "#8391ad"], thinking: ["#fbe9d6", "#c98d55"] };
+var F = MFChar.FaceDecal, S = 1024, K = S / 400;
+var META = { res: 400, eyes: [{ cx: 116, cy: 204 }, { cx: 284, cy: 204 }], brows: [{ x0: 91, x1: 141, y0: 118, y1: 140 }, { x0: 259, x1: 309, y0: 118, y1: 140 }], mouth: { cx: 200, cy: 300 }, color: { feature: [99, 62, 39], skin: [247, 203, 160] } };
+// 角落符號（縮到 24 px 也分得出來）：先白邊、再上色
+function ink(q, col, lw, path, fill) { q.beginPath(); path(); q.strokeStyle = "#fffaf0"; q.lineWidth = (fill ? 0 : lw) + 9; q.stroke(); if (fill) { q.fillStyle = col; q.fill(); } else { q.strokeStyle = col; q.lineWidth = lw; q.stroke(); } }
+function drop(q, x, y, r) { q.moveTo(x, y - r * 1.9); q.bezierCurveTo(x + r * .4, y - r, x + r, y - r * .5, x + r, y + r * .1); q.arc(x, y + r * .1, r, 0, Math.PI); q.bezierCurveTo(x - r, y - r * .5, x - r * .4, y - r, x, y - r * 1.9); }
+var MARK = {
+  angry: function (q) { ink(q, "#dc4437", 7, function () { [0, 1, 2, 3].forEach(function (i) { var a = i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), p = function (x, y) { return [x * c - y * s, x * s + y * c]; }, A = p(6, -20), B = p(6, -6), C = p(20, -6); q.moveTo(A[0], A[1]); q.quadraticCurveTo(B[0], B[1], C[0], C[1]); }); }); },
+  sad: function (q) { ink(q, "#4f9be0", 0, function () { drop(q, 0, 6, 15); }, true); },
+  defeated: function (q) { ink(q, "#5f8fd0", 5, function () { [[-14, 15], [0, 18], [14, 15]].forEach(function (v) { q.moveTo(v[0], v[1]); q.lineTo(v[0] - 3, v[1] + 10); }); }); ink(q, "#8a7db4", 0, function () { q.arc(-13, 0, 10, 1.57, 4.4); q.arc(-1, -8, 13, 3.6, 6); q.arc(14, 0, 10, 5, 1.57); q.closePath(); }, true); },
+  scared: function (q) { ink(q, "#3c9a94", 6, function () { [-13, 0, 13].forEach(function (x) { q.moveTo(x, -20); q.bezierCurveTo(x + 9, -9, x - 9, 3, x, 15); }); }); },
+  tired: function (q) { [[-16, 12, 12], [6, -14, 18]].forEach(function (z) { ink(q, "#66759a", 6, function () { q.moveTo(z[0], z[1]); q.lineTo(z[0] + z[2], z[1]); q.lineTo(z[0], z[1] + z[2]); q.lineTo(z[0] + z[2], z[1] + z[2]); }); }); }
+};
+function icon(n) {
+  var base = document.createElement("canvas"); base.width = base.height = S; var g = base.getContext("2d"), c = BG[n]; g.scale(K, K);
+  g.fillStyle = c[1]; g.beginPath(); g.arc(200, 200, 198, 0, 7); g.fill();                    // 外圈
+  var b = g.createRadialGradient(200, 130, 20, 200, 200, 190); b.addColorStop(0, "#fff"); b.addColorStop(1, c[0]); g.fillStyle = b; g.beginPath(); g.arc(200, 200, 182, 0, 7); g.fill();
+  g.save(); g.shadowColor = "rgba(90,50,25,.35)"; g.shadowBlur = 22; g.shadowOffsetY = 14;
+  var f = g.createRadialGradient(165, 130, 20, 200, 215, 175); f.addColorStop(0, "#ffe6c8"); f.addColorStop(.6, "#f8cda2"); f.addColorStop(1, "#e3a475"); g.fillStyle = f; g.beginPath(); g.ellipse(200, 212, 172, 160, 0, 0, 7); g.fill(); g.restore();   // 黏土圓臉
+  var cv = document.createElement("canvas"); cv.width = cv.height = S; F.draw(cv.getContext("2d"), META, base, n, { brow: [92, 54, 32] });
+  var o = document.createElement("canvas"); o.width = o.height = 192; var q = o.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(cv, 0, 0, 192, 192);
+  ({ excited: [["rays", 4, 8, 58], ["star", 136, 8, 50]], surprised: [["excl", 134, 0, 62]], thinking: [["ques", 134, 0, 62]] }[n] || []).forEach(function (s) { q.drawImage(F.symbol(s[0]), s[1], s[2], s[3], s[3]); });
+  if (MARK[n]) { q.save(); q.lineCap = q.lineJoin = "round"; q.translate(162, 34); MARK[n](q); q.restore(); }
+  return o;
+}
+Object.keys(BG).forEach(function (n) { document.body.appendChild(icon(n)); });
+</script>

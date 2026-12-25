@@ -285,11 +285,15 @@
           sp.position.set(at[0], at[1], at[2]); sp.visible = true;
         });
       }
-      var face = {
+      var timer = 0, face = {
         name: "normal", mesh: mesh,
         names: Object.keys(EXPR),
         label: function (n) { return EXPR[n] ? EXPR[n].label : "平常"; },
+        /** 播放情緒：換臉 sec 秒後自動換回平常（移動中也維持；中途換別的表情就取消計時） */
+        play: function (n, sec) { face.set(n); face.timed = true; timer = setTimeout(function () { face.set("normal"); }, sec * 1000); },
+        timed: false,
         set: function (n) {
+          clearTimeout(timer); face.timed = false;
           if (!EXPR[n]) n = "normal";
           if (n === face.name) return;
           face.name = n;
@@ -297,12 +301,21 @@
           if (n === "normal") { mesh.visible = false; return; }
           drawFace(g, meta, img, n, look); tex.needsUpdate = true; mesh.visible = true;
         },
-        dispose: function () { b.head.remove(mesh); Object.keys(syms).forEach(function (k) { b.head.remove(syms[k]); syms[k].material.map.dispose(); syms[k].material.dispose(); }); b.geo.dispose(); mat.dispose(); tex.dispose(); delete rig.__face; }
+        dispose: function () { clearTimeout(timer); b.head.remove(mesh); Object.keys(syms).forEach(function (k) { b.head.remove(syms[k]); syms[k].material.map.dispose(); syms[k].material.dispose(); }); b.geo.dispose(); mat.dispose(); tex.dispose(); delete rig.__face; }
       };
       rig.__face = face;
       return face;
     });
   }
 
-  NS.FaceDecal = { load: load, EXPR: EXPR, draw: drawFace };
+  /** 開心是預設情緒：慶祝動作一開始就換成開心，慶祝結束換回平常（練習場、3D 學院共用） */
+  function bindCelebrate(player) {
+    player.on("state", function (e) {
+      if (e && e.to === "CELEBRATE" && player.anim.stopUpper) player.anim.stopUpper(0.15);      // 還在做別的情緒：整個換成慶祝
+      var f = player.rig && player.rig.__face; if (!f || !e) return;
+      if (e.to === "CELEBRATE") f.set("happy"); else if (e.from === "CELEBRATE" && f.name === "happy") f.set("normal");
+    });
+  }
+
+  NS.FaceDecal = { load: load, EXPR: EXPR, draw: drawFace, symbol: symbolCanvas, bindCelebrate: bindCelebrate };
 })(window);

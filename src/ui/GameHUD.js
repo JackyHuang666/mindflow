@@ -213,8 +213,8 @@
       // 遊戲裡同步技能格：{ name, icon, cd, deg, text, off, empty }（名稱、冷卻來自遊戲的技能按鈕）
       setSlot: function (key, st) {
         var b = btns[key]; if (!b) return;
-        var sig = [st.name, st.icon, st.cd, st.deg, st.text, st.off, st.empty].join("|"); if (b.__sig === sig) return; b.__sig = sig;
-        b.querySelector(".mfs-ic").textContent = st.empty ? "" : st.icon || "";
+        var sig = [st.name, st.icon, st.cd, st.deg, st.text, st.off, st.empty, st.img].join("|"); if (b.__sig === sig) return; b.__sig = sig;
+        var ic = b.querySelector(".mfs-ic"); ic.textContent = st.empty || st.img ? "" : st.icon || ""; b.classList.toggle("mfs-pic", !!st.img); ic.style.backgroundImage = st.img ? 'url("' + st.img + '")' : "";   // 情緒技能：貼圖
         b.querySelector(".mfs-tip").innerHTML = st.empty ? "（空白）" : "<b>" + esc(st.name) + "</b>";
         b.setAttribute("aria-label", key + " " + (st.empty ? "空白" : st.name));
         b.classList.toggle("mfs-lock", !!(st.off || st.empty));
