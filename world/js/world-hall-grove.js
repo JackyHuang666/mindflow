@@ -2,10 +2,10 @@
  * MFWorld Hall Grove — 室內森林工具：盤根樹幹、藤葉、蕨類、闊葉、苔石、發光蘑菇、水晶叢、小燈，2026-12-25
  *   var g = NS.hallGrove(ctx, { G, low, seed, ceil 天花高度 })；加完東西後呼叫 g.flush()，同一種東西合併成一次繪製。
  *   g.vine(點陣列, 粗細, { leaf, light, end })  一條藤（end＝末端粗細比例）
- *   g.tree(x, z, { s, up, tw, tops, crown, roots, leaf, light })  大樹：粗主幹扭轉往上，沿 tops 長成由粗到細、會分叉的長枝
+ *   g.tree(x, z, { s, up, tw, tops, crown, roots, rootLen, thin, leaf, light })  大樹：粗主幹扭轉往上，沿 tops 長成由粗到細、會分叉的長枝
  *     規則（使用者 2026-12-25）：樹幹是柱、樹枝是樑，要有自然的彎曲和粗細變化（不要做成呆板的直樑），每條枝的末端都要沒入天花或木框，不可以有懸空、插出來的短枝；相鄰的兩棵樹各自獨立，樹枝不可以相連，中間要留空隙。樹皮材質見 NS.hallBark
  *   g.fern／g.broad／g.rock／g.mush／g.coral(x, y, z, 大小)；g.put(種類, 幾何, 矩陣, 顏色) 合併單色件；g.sweep 弧形牆上的框
- *   單位公尺，座標＝G 的區域座標。目前由世界樹 1F（world-tree-hall-s.js）使用。
+ *   單位公尺，座標＝G 的區域座標。目前由世界樹 1F（world-tree-hall-s.js）、2F（world-tree-hall2.js）使用。
  */
 (function (w) {
   "use strict";
@@ -58,11 +58,11 @@
       var co = []; for (y = -0.1; y <= up + 0.3; y += 0.5) co.push(new V3(x + Math.sin(y) * 0.05, y, z + Math.cos(y * 1.3) * 0.05)); tubes.push([new THREE.CatmullRomCurve3(co), 0.44 * S, { core: 1, prof: [[0, 1.4], [0.2, 1], [0.8, 0.95], [1, 0.6]], ax: ax, rs: 10 }]);
       tops.forEach(function (tl, j) { var cr = j >= tops.length - nU, R = (0.2 + (j % 3 === 0 ? 0.075 : j % 3 === 1 ? 0.03 : 0) + r() * 0.03) * S * (cr ? 0.85 : 1), pts = strand(Math.atan2(tl[0].z - z, tl[0].x - x) - up * tw + (r() - 0.5) * 0.25, 1, 1, -0.15, up, 0.16), last = pts[pts.length - 1], f = tl[0];
         pts.push(new V3((last.x + f.x) / 2 + (r() - 0.5) * 0.2, last.y * 0.45 + f.y * 0.55, (last.z + f.z) / 2 + (r() - 0.5) * 0.2)); tl.forEach(function (p, m) { var e = m === tl.length - 1; pts.push(wob(p, e ? 0.05 : 0.2)); if (!e) { var nx = tl[m + 1]; pts.push(wob(new V3((p.x + nx.x) / 2, (p.y + nx.y) / 2 + (cr ? 0 : m % 2 ? -0.14 : 0.16), (p.z + nx.z) / 2), 0.26)); } });
-        var cu = new THREE.CatmullRomCurve3(pts), tu = Math.min(0.9, up / cu.getLength()); tubes.push([cu, R, { ax: ax, ridge: 1, prof: [[0, 1.5], [tu * 0.25, 1.05], [tu, 0.92], [tu + (1 - tu) * 0.5, 0.62], [1, cr || tl[tl.length - 1].y > H.ceil ? 0.1 : 0.26]], leaf: o.leaf == null ? 18 : o.leaf, leafFrom: tu * 0.7, light: o.light == null ? 26 : o.light, rs: low ? 7 : 13 }]);
+        var cu = new THREE.CatmullRomCurve3(pts), tu = Math.min(0.9, up / cu.getLength()); tubes.push([cu, R, { ax: ax, ridge: 1, prof: [[0, 1.5], [tu * 0.25, 1.05], [tu, 0.92], [tu + (1 - tu) * 0.5, 0.62], [1, cr || o.thin || tl[tl.length - 1].y > H.ceil ? 0.1 : 0.26]], leaf: o.leaf == null ? 18 : o.leaf, leafFrom: tu * 0.7, light: o.light == null ? 26 : o.light, rs: low ? 7 : 13 }]);
         if (!cr) forks(cu, R * 0.75, tu + (1 - tu) * 0.1, 0.86, low ? 2 : 5); });
       for (j = 0; j < (low ? 4 : 9); j++) { var R2 = (0.06 + r() * 0.06) * S; tubes.push([new THREE.CatmullRomCurve3(strand(r() * 6.28, j % 2 ? -0.9 : 1.6, 1.2 + r() * 0.12, -0.15, up * (0.75 + r() * 0.3), 0.3)), R2, { ax: ax, ridge: 0.6, prof: [[0, 1.5], [0.3, 1], [1, 0.3]], leaf: j % 3 ? 0 : 8, light: 5, rs: low ? 5 : 8 }]); }   // 交錯的中根（貼著主幹收細）
       for (j = 0; j < (low ? 3 : 6); j++) tubes.push([new THREE.CatmullRomCurve3(strand(r() * 6.28, j % 2 ? -2.4 : 2.1, 1.4, -0.1, up * (0.65 + r() * 0.35), 0.4)), 0.03 * S, { ax: ax, prof: [[0, 1.4], [1, 0.5]], leaf: 12, light: 2, rs: 4, green: 0.35 }]);   // 細藤
-      var nr = o.roots == null ? (low ? 7 : 11) : o.roots; for (j = 0; j < nr; j++) { var a = j / nr * 6.2832 + r() * 0.35, Ln = S * (0.6 + r() * 0.5), rp = [], bend = (r() - 0.5) * 1.0, h0 = S * (0.7 + r() * 0.5); for (k = 0; k <= 6; k++) { var t = k / 6, ds = wa(h0) * 0.75 + Ln * Math.pow(t, 0.88), aa = a + bend * t * t + Math.sin(t * 7 + j) * 0.06; rp.push(inR(new V3(x + Math.cos(aa) * ds, h0 * Math.pow(1 - t, 1.9) + 0.06 * S - t * t * 0.28, z + Math.sin(aa) * ds), 14.1)); }
+      var nr = o.roots == null ? (low ? 7 : 11) : o.roots; for (j = 0; j < nr; j++) { var a = j / nr * 6.2832 + r() * 0.35, Ln = S * (0.6 + r() * 0.5) * (o.rootLen || 1), rp = [], bend = (r() - 0.5) * 1.0, h0 = S * (0.7 + r() * 0.5); for (k = 0; k <= 6; k++) { var t = k / 6, ds = wa(h0) * 0.75 + Ln * Math.pow(t, 0.88), aa = a + bend * t * t + Math.sin(t * 7 + j) * 0.06; rp.push(inR(new V3(x + Math.cos(aa) * ds, h0 * Math.pow(1 - t, 1.9) + 0.06 * S - t * t * 0.28, z + Math.sin(aa) * ds), 14.1)); }
         tubes.push([new THREE.CatmullRomCurve3(rp), (0.15 + r() * 0.06) * S, { ax: ax, ridge: 0.9, root: 1, prof: [[0, 0.9], [0.35, 1.05], [0.75, 0.75], [1, 0.5]], light: 3, rs: low ? 6 : 10 }]); }   // 柱腳盤根：末端沒入地面
     };
     A.fern = function (x, y, z, s) { var n = low ? 6 : 9, a = r() * 6.28; for (var j = 0; j < n; j++) ferns.push([x, y, z, a + j / n * 6.283 + r() * 0.4, s * (0.75 + r() * 0.45), (r() - 0.5) * 0.35]); };

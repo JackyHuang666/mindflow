@@ -7,7 +7,7 @@
  */
 (function (w) {
   "use strict";
-  var NS = w.MFWorld; if (!NS || !NS.Ctx || !NS.hallKit) return;
+  var NS = w.MFWorld; if (!NS || !NS.Ctx || !NS.hallKit || !NS.hallGrove) return;
   var P = NS.Ctx.prototype, K = NS.hallKit, rng = NS.util.rng, D = Math.PI / 180;
   var L = { wall: 14.45, floorR: 14.8, h: 8.85, lift: { r: 13.25, hole: 1.68 }, planter: 3.1, dash: [322, 386], map: [156, 208], board: [128, 150], win: [[214, 314], [32, 62]] };
 
@@ -38,8 +38,7 @@
     var woodM = function (u, v, q) { return rep(std(Object.assign({ map: woodC, roughness: 0.5, metalness: 0.02, emissiveMap: woodC, emissive: 0xffffff, emissiveIntensity: 0.12 }, q || {})), u, v); };
     var goldM = std({ color: 0xc99a4a, metalness: 0.85, roughness: 0.32, emissive: 0x4a3410, emissiveIntensity: 0.7 }), ledM = bas({ color: 0xffe2b0, side: THREE.DoubleSide }); ledM.color.multiplyScalar(1.25);
     var creamM = std({ color: 0xf3e9d8, roughness: 0.55, emissive: 0xffe9c8, emissiveIntensity: 0.5, side: THREE.DoubleSide });
-    var barkM = std({ color: 0xb98a5a, roughness: 0.8, metalness: 0, emissive: 0x4a2c12, emissiveIntensity: 0.55 });
-    if (RT) { var bk = RT("zelkova_bark_diff_1k.jpg", 1, 1, 3); barkM.map = bk; barkM.normalMap = RT("zelkova_bark_nor_1k.jpg", 0, 1, 3); barkM.normalScale = new THREE.Vector2(1.3, 1.3); barkM.color = new THREE.Color(0xd89c66); barkM.emissiveMap = bk; barkM.emissive = new THREE.Color(0xc07a3a); barkM.emissiveIntensity = 0.4; }
+    var barkM = std({ color: 0x5a3a20, roughness: 0.85 });   // 徽章背板（樹皮材質見 NS.hallBark）
 
     // ── 1. 地坪：米色碎拼石材＋弧形木紋拼花（從光梯流向兩側） ──
     var stT = K.canvasTex(THREE, low ? 512 : 1024, function (g, n) {   // 可平鋪的不規則石板
@@ -94,29 +93,18 @@
     var dl = []; for (i = 0; i < 24; i++) if (Math.abs(i * 15 - 90) > 8) dl.push([i * 15, 12.7, 7.13]); for (i = 0; i < 16; i++) dl.push([i * 22.5 + 11, 9.6, 7.93]); inst(new THREE.CircleGeometry(0.09, 12), bas({ color: 0xfff2d4, side: THREE.DoubleSide }), dl, function (q) { dm.position.copy(at(q[0], q[1], q[2])); dm.rotation.x = Math.PI / 2; });
 
     // ── 5. 中央巨樹：一股股扭轉的樹幹往上散成枝幹撐住天花，底部板根；藤葉、小燈 ──
-    var fairy = [], ivy = [], tubes = [];
-    var core = new THREE.LatheGeometry([[2.1, 0], [1.55, 0.7], [1.2, 1.6], [1.12, 3.2], [1.25, 5], [1.7, 6.6], [2.5, 7.9], [3.2, 8.9]].map(function (q) { return new THREE.Vector2(q[0], q[1]); }), low ? 14 : 24), cu = core.attributes.uv; for (i = 0; i < cu.count; i++) cu.setX(i, cu.getX(i) * 5); add(new THREE.Mesh(core, barkM));
-    var NSt = low ? 12 : 18, seg = low ? 18 : 34, rad = function (y, a) { return y < 1.6 ? 1.2 + Math.pow(1 - y / 1.6, 1.9) * a : y < 5 ? 1.2 + (y - 1.6) * 0.03 : 1.3 + Math.pow((y - 5) / 3.9, 1.7) * 2.6; };
-    for (i = 0; i < NSt; i++) { var b0 = i / NSt * 360 + r() * 8, tw = (i % 3 === 0 ? -1 : 1) * (26 + r() * 30), sp0 = 0.9 + r() * 0.55, pts = []; for (k = 0; k <= 12; k++) { var y = k / 12 * 8.9, dg = b0 + tw * Math.pow(k / 12, 0.8) + Math.sin(k * 0.9 + i) * 4; pts.push(at(dg, rad(y, sp0) + Math.sin(k * 1.3 + i * 2) * 0.05, y)); } tubes.push([new THREE.CatmullRomCurve3(pts), 0.2 + r() * 0.13, 1]); }
-    for (i = 0; i < (low ? 7 : 12); i++) { var bd = i / (low ? 7 : 12) * 360 + r() * 10; if (Math.abs(((bd - 90 + 540) % 360) - 180) < 9) bd += 14; tubes.push([new THREE.CatmullRomCurve3([at(bd - 12, 1.35, 5.4), at(bd - 5, 2.3, 7.0), at(bd, 4.2, 8.0), at(bd + 6, 6.4, 8.25), at(bd + 10, 8.2, 8.3)]), 0.17 + r() * 0.06, 0.8]); }   // 往天花伸展的枝幹
-    // 牆邊的樹藤柱（各分區的分界）
-    var COL = [[153, 13.9], [211, 13.9], [317, 13.9], [29, 13.9], [66, 14.0], [113, 14.0]]; COL.forEach(function (q, n) { for (var j = 0; j < 4; j++) { var ps = [], b = at(q[0], q[1]); for (var y2 = 0; y2 <= 7.2; y2 += 0.6) { var t = j * 1.571 + y2 * 0.55 * (n % 2 ? 1 : -1), s = (0.2 + (j % 2) * 0.1) * (y2 < 0.8 ? 1.7 - y2 * 0.8 : 1); ps.push(new V3(b.x + Math.cos(t) * s, y2, b.z + Math.sin(t) * s)); } tubes.push([new THREE.CatmullRomCurve3(ps), 0.13 - (j % 2) * 0.03, 0.6]); } var p = toW(q[0], q[1]); self.phys.addCircleObstacle(p[0], p[1], 0.55, o.y, o.y + 7); });
-    // 看板牆、地圖牆上緣的橫向粗藤
-    [[318, 390, 6.15], [155, 209, 6.35]].forEach(function (q, n) { for (var j = 0; j < 3; j++) { var ps = []; for (var a = 0; a <= 8; a++) ps.push(at(q[0] + (q[1] - q[0]) * a / 8, W - 0.4 - Math.sin(a * 1.7 + j) * 0.12, q[2] + Math.sin(a * 1.1 + j * 2 + n) * 0.16 + (j - 1) * 0.16)); tubes.push([new THREE.CatmullRomCurve3(ps), 0.13 - j * 0.02, 0.7]); } });
-    // 看板兩側：從花台往上纏繞的粗樹根（和上緣橫藤、兩端樹藤柱連成樹枝外框）
-    [[321.2, 1], [386.8, -1]].forEach(function (q, n) { for (var j = 0; j < 4; j++) { var ps = []; for (var a = 0; a <= 10; a++) { var y = a / 10 * 6.3, t = j * 1.571 + y * 0.8, s = 0.75 + Math.max(0, 1 - y / 1.4) * 1.1; ps.push(at(q[0] - q[1] * (0.3 + Math.max(0, y - 4.6) * 0.5) + Math.cos(t) * s, W - 0.34 + Math.sin(t) * 0.12 - Math.max(0, 1 - y / 1.4) * 0.12, y)); } tubes.push([new THREE.CatmullRomCurve3(ps), 0.15 - j * 0.015, 0.6]); } });
-    var GT = { p: [], n: [], u: [], x: [] }, nm = new V3(); tubes.forEach(function (q, qi) {   // 所有樹幹、藤合成一個網格（一次繪製）；粗細有起伏
-      var sg = Math.round(seg * (q[2] === 1 ? 1 : 0.6)), rs = low ? 5 : 8, F = q[0].computeFrenetFrames(sg, false), Ln = q[0].getLength(), b = GT.p.length / 3; for (var a = 0; a <= sg; a++) { var p = q[0].getPointAt(a / sg), R = q[1] * (1 + 0.16 * Math.sin(a * 0.9 + qi)) * (qi >= NSt && q[2] === 0.8 ? 1.15 - a / sg * 0.75 : 1); for (var c = 0; c <= rs; c++) { var th = c / rs * 6.2832; nm.set(0, 0, 0).addScaledVector(F.normals[a], Math.cos(th)).addScaledVector(F.binormals[a], Math.sin(th)); GT.p.push(p.x + nm.x * R, p.y + nm.y * R, p.z + nm.z * R); GT.n.push(nm.x, nm.y, nm.z); GT.u.push(c / rs * 0.8 + qi * 0.37, a / sg * Ln * 0.45); if (a < sg && c < rs) { var v = b + a * (rs + 1) + c; GT.x.push(v, v + rs + 1, v + 1, v + 1, v + rs + 1, v + rs + 2); } } }
-      var NL = Math.round((q[2] === 1 ? 46 : q[2] === 0.8 ? 26 : 34) * (low ? 0.35 : 1)); for (a = 0; a < NL; a++) { var t = r(), p2 = q[0].getPointAt(t); if (q[2] === 1) { var dd = Math.atan2(p2.x, p2.z) / D; if (p2.y > 0.9 && p2.y < 4 && Math.abs(((dd - 90 + 540) % 360) - 180) < 46) continue; } var o2 = new V3(p2.x, 0, p2.z).normalize().multiplyScalar(q[2] === 1 || q[2] === 0.8 ? 1 : -1); ivy.push([p2.x + o2.x * (q[1] + 0.05) + (r() - 0.5) * 0.35, p2.y + (q[2] === 0.8 ? -r() * 0.5 : (r() - 0.5) * 0.2), p2.z + o2.z * (q[1] + 0.05) + (r() - 0.5) * 0.35, Math.atan2(o2.x, o2.z) + (r() - 0.5) * 1.4, 0.75 + r() * 0.7]); }
-      for (a = 0; a < (q[2] === 1 ? 12 : 9); a++) { var p3 = q[0].getPointAt((a + r()) / 12.5), k3 = Math.hypot(p3.x, p3.z) || 1, sg2 = q[2] === 1 || q[2] === 0.8 ? 1 : -1; fairy.push(p3.x + p3.x / k3 * sg2 * (q[1] + 0.06), p3.y, p3.z + p3.z / k3 * sg2 * (q[1] + 0.06)); } });
-    var gt = new THREE.BufferGeometry(); gt.setAttribute("position", new THREE.Float32BufferAttribute(GT.p, 3)); gt.setAttribute("normal", new THREE.Float32BufferAttribute(GT.n, 3)); gt.setAttribute("uv", new THREE.Float32BufferAttribute(GT.u, 2)); gt.setIndex(GT.x); add(new THREE.Mesh(gt, barkM));
-    // 垂下的藤蔓（天花光槽、枝幹）
-    for (i = 0; i < (low ? 10 : 26); i++) { var vd = r() * 360, vr = [5.05, 7.95, 11.35][i % 3], vy = [8.6, 7.95, 7.15][i % 3], vl = 0.7 + r() * 1.5; if (vr > 11 && Math.abs(((vd - 90 + 540) % 360) - 180) < 14) continue; for (k = 0; k < vl * (low ? 6 : 14); k++) ivy.push([0, 0, 0, 0, 0].map(function (z, n) { var p = at(vd + (r() - 0.5) * 1.6, vr + (r() - 0.5) * 0.14, vy - k / (low ? 6 : 14)); return n === 0 ? p.x : n === 1 ? p.y : n === 2 ? p.z : n === 3 ? r() * 6.28 : 0.6 + r() * 0.5; })); }
+    //   樹的做法和 1F 相同（world-hall-grove.js）：樹枝自然彎曲、末端沒入天花、相鄰的樹不相連
+    var fairy = [], Tp = function (a) { return a.map(function (e) { return at(e[0], e[1], e[2]); }); }, gv = NS.hallGrove(this, { G: G, low: low, seed: 207, ceil: 8.84 }), tops = [];
+    for (i = 0; i < 9; i++) { var bd = i * 40 + 12 + (r() - 0.5) * 12, tw = (r() - 0.5) * 16; tops.push(Tp(i % 2 ? [[bd, 2.5, 6.1], [bd + tw * 0.3, 4.4, 7.25], [bd + tw * 0.6, 6.5, 7.72], [bd + tw * 0.8, 8.7, 7.84], [bd + tw, 10.7, 7.98]] : [[bd, 2.2, 6.4], [bd + tw * 0.4, 3.7, 7.6], [bd + tw * 0.7, 5.4, 8.3], [bd + tw, 7.4, 8.64]])); }   // 長枝：沒入第二、三層天花
+    gv.tree(0, 0, { s: 1.95, up: 4.7, tw: 1, tops: tops, roots: low ? 8 : 14, rootLen: 0.85, thin: 1, leaf: 26, light: 30 });
+    // 牆邊的 6 棵樹（分區的分界）：沿牆的枝往上彎進天花，不跨到隔壁
+    var gw = NS.hallGrove(this, { G: G, low: low, seed: 58, ceil: 7.15 }); [[153, 13.75, 0.62, 1], [211, 13.7, 0.72, 1], [317, 13.7, 0.76, 0.85], [29, 13.7, 0.76, 0.85], [66, 13.85, 0.55, 0.65], [113, 13.85, 0.55, 0.65]].forEach(function (q, n) { var d = q[0], p = at(d, q[1]), side = function (s) { var e = s * q[3]; return Tp([[d + e * 1.6, 13.72, 5.6], [d + e * 5, 13.86, 6.35], [d + e * 9, 13.7, 6.85], [d + e * 12.5, 13.3, 7.19]]); };
+      gw.tree(p.x, p.z, { s: q[2], up: 4.6, tw: n % 2 ? -1 : 1, tops: [side(1), side(-1), Tp([[d, 13, 5.8], [d + 2, 12.4, 6.6], [d + 4, 11.75, 7.19]])], crown: 2, roots: 6, rootLen: 0.7, thin: 1, leaf: 16, light: 12 }); var c = toW(d, q[1]); self.phys.addCircleObstacle(c[0], c[1], 0.55, o.y, o.y + 7); });
+    // 垂藤（天花三層光槽的邊緣）
+    for (i = 0; i < (low ? 9 : 24); i++) { var vd = r() * 360, vr = [5.05, 7.95, 11.35][i % 3], vy = [8.75, 8.05, 7.25][i % 3], vl = 0.7 + r() * 1.3; if (vr > 11 && Math.abs(((vd - 90 + 540) % 360) - 180) < 14) continue; var vp = at(vd, vr, vy); gv.vine([vp, new V3(vp.x + 0.05, vy - vl * 0.5, vp.z), new V3(vp.x - 0.04, vy - vl, vp.z + 0.05)], 0.014, { leaf: Math.round(vl * 15), end: 0.5 }); }
     var leafC = function (draw) { var c = cv(128, 128); draw(c.getContext("2d")); return tex(c); };
-    var ivyT = leafC(function (g) { g.translate(64, 64); [[-24, -14, -0.9, 0.62], [24, -14, 0.9, 0.62], [-15, 22, -2.4, 0.5], [15, 22, 2.4, 0.5], [0, 4, 0, 1]].forEach(function (q, n) { g.save(); g.translate(q[0], q[1]); g.rotate(q[2]); g.scale(q[3], q[3]); var gr = g.createLinearGradient(0, -50, 0, 40); gr.addColorStop(0, "#8fbf4e"); gr.addColorStop(1, "#3f7a2c"); g.fillStyle = gr; g.beginPath(); g.moveTo(0, -56); g.quadraticCurveTo(34, -18, 24, 26); g.quadraticCurveTo(0, 46, -24, 26); g.quadraticCurveTo(-34, -18, 0, -56); g.fill(); g.strokeStyle = "rgba(220,240,170,.6)"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -50); g.lineTo(0, 34); g.stroke(); g.restore(); }); });
-    var leafM = function (t, e) { return std({ map: t, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8, envMapIntensity: 0.35, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: e }); }, lg = new THREE.PlaneGeometry(0.26, 0.26); lg.translate(0, -0.06, 0.03);
+    var leafM = function (t, e) { return std({ map: t, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8, envMapIntensity: 0.35, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: e }); };
     var tint = function (im, a, b) { var c = new THREE.Color(), n = im.count; for (var j = 0; j < n; j++) { var s = a + r() * b; c.setRGB(s * (0.9 + r() * 0.25), s, s * (0.8 + r() * 0.2)); im.setColorAt(j, c); } };
-    tint(inst(lg, leafM(ivyT, 0.16), ivy, function (q) { dm.position.set(q[0], q[1], q[2]); dm.rotation.set((r() - 0.5) * 1.1, q[3], (r() - 0.5) * 1.6, "YXZ"); dm.scale.setScalar(q[4]); }), 0.65, 0.5);
 
     // ── 6. 圓形花台：木作矮緣、蕨類、闊葉 ──
     var PR = L.planter, soil = std({ color: 0x3a2a18, roughness: 1 }); add(new THREE.Mesh(K.sector(THREE, PR - 0.16, PR, 0, 360, 0.3, 72), woodM(0.5, 0.5))); flat(new THREE.CircleGeometry(PR - 0.1, 40), soil, 0.24);
@@ -135,7 +123,7 @@
     tint(inst(bg, leafM(broadT, 0.15), bl, function (q) { dm.position.set(q[0], q[1], q[2]); dm.rotation.set((r() - 0.5) * 0.4, q[3], 0, "YXZ"); dm.scale.setScalar(q[4]); }), 0.7, 0.4);
 
     // ── 7. 徽章「營運市場中心」：深木圓盤、霧金框、背光圈（面向光梯） ──
-    var BR = 1.34, B = new THREE.Group(); B.position.copy(at(90, 1.8, 2.05)); B.rotation.y = Math.PI / 2; G.add(B); var bad = function (m) { m.castShadow = false; B.add(m); return m; };
+    var BR = 1.34, B = new THREE.Group(); B.position.copy(at(90, 2.08, 2.05)); B.rotation.y = Math.PI / 2; G.add(B); var bad = function (m) { m.castShadow = false; B.add(m); return m; };
     var cyl = function (rr, d, mat, z) { var m = bad(new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, d, 64), mat)); m.rotation.x = Math.PI / 2; m.position.z = z; return m; }, darkW = std({ color: 0x3a261a, roughness: 0.55, emissive: 0x1a0f08, emissiveIntensity: 0.8 }), bronze = std({ color: 0x8f7246, metalness: 0.8, roughness: 0.42, emissive: 0x2e2008, emissiveIntensity: 0.8 });
     cyl(BR + 0.3, 0.2, darkW, -0.08); cyl(BR + 0.28, 0.06, barkM, -0.2); var mt = function (rr, tb, mat, z) { var m = bad(new THREE.Mesh(new THREE.TorusGeometry(rr, tb, 10, 72), mat)); m.position.z = z; return m; }; mt(BR + 0.3, 0.05, bronze, 0.02); mt(BR + 0.1, 0.095, goldM, 0.05); mt(BR + 0.0, 0.028, ledM, 0.07);
     [0, 90, 180, 270].forEach(function (d) { var m = bad(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.2), bronze)); m.position.set(Math.sin(d * D) * (BR + 0.3), Math.cos(d * D) * (BR + 0.3), 0); m.rotation.z = -d * D; var s = bad(new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), goldM)); s.position.set(m.position.x, m.position.y, 0.12); });
@@ -149,8 +137,9 @@
     }; paint(false); K.onLogo(function () { paint(true); });
     var haloM = glow(K.gradTex(THREE, "radial", [[0, "rgba(255,255,255,1)"], [0.55, "rgba(255,255,255,.7)"], [1, "rgba(255,255,255,0)"]]), 0xffb060, 0.2, THREE.FrontSide), hl = bad(new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), haloM)); hl.position.z = -0.26;
     // 抱住徽章的樹根
-    [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (q, n) { for (var j = 0; j < 3; j++) { var ps = []; for (var a = 0; a <= 9; a++) { var th = (12 + a / 9 * 66) * D, R = BR + 0.47 + Math.sin(a * 0.95 + j * 2.09 + n) * 0.09 + (a === 0 || a === 9 ? 0.05 : 0); ps.push(new V3(q[0] * Math.cos(th) * R, q[1] * Math.sin(th) * R, -0.06 + Math.cos(a * 0.95 + j * 2.09 + n) * 0.09 - (a === 0 || a === 9 ? 0.16 : 0))); } bad(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ps), low ? 14 : 30, 0.075, low ? 5 : 7, false), barkM)); } });
-    var wb = function (n) { for (var j = 0; j < n; j++) { var a = r() * 6.283; if (Math.abs(Math.sin(a)) > 0.93) continue; fairy.push(1.8 + r() * 0.12, 2.05 + Math.sin(a) * (BR + 0.55 + r() * 0.15), Math.cos(a) * (BR + 0.55 + r() * 0.15)); } }; wb(26);
+    for (i = 0; i < 4; i++) { var wr = [], wp = i * 1.571, wn = low ? 22 : 40; for (k = 0; k <= wn; k++) { var wa = (-90 + 360 * k / wn) * D, wq = k / wn * 6.2832 * 5 + wp, wR = BR + 0.46 + Math.sin(wq) * 0.1; wr.push(new V3(2.04 + Math.cos(wq) * 0.1, 2.05 + Math.sin(wa) * wR, -Math.cos(wa) * wR)); } gv.vine(wr, 0.085 + (i % 2) * 0.02, { ridge: 0.8, prof: [[0, 1], [1, 1]], leaf: low ? 6 : 14, light: 10, rs: low ? 5 : 9 }); }   // 一圈纏繞的樹根（接縫在下方，被蕨類遮住）
+    gv.flush(); gw.flush();
+    var wb = function (n) { for (var j = 0; j < n; j++) { var a = r() * 6.283; if (Math.abs(Math.sin(a)) > 0.93) continue; fairy.push(2.28 + r() * 0.08, 2.05 + Math.sin(a) * (BR + 0.55 + r() * 0.15), Math.cos(a) * (BR + 0.55 + r() * 0.15)); } }; wb(26);
     var fG = new THREE.BufferGeometry(); fG.setAttribute("position", new THREE.Float32BufferAttribute(fairy, 3)); var flM = new THREE.PointsMaterial({ color: 0xffdc94, map: this.softDotTex ? this.softDotTex() : null, size: 0.11, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }); G.add(new THREE.Points(fG, flM));
     var ip = toW(90, 4.6), ep = null; (this.interacts || (this.interacts = [])).push(ep = { x: ip[0], z: ip[1], y: o.y, r: 1.7, name: "營運市場中心", sub: "創造價值・連結市場・擴大影響", btn: "🌿 查看", act: function () { self.viewer && self.viewer({ n: 1, i: 0, draw: function (c3) { c3.width = c3.height = 900; c3.getContext("2d").drawImage(fc, 0, 0, 900, 900); return "營運市場中心"; } }); } });
 
@@ -167,7 +156,7 @@
     // ── 9. 只在人在 2F 附近時才畫；反射環境、呼吸燈 ──
     (this._realLod || (this._realLod = [])).push({ im: G, c: new V3(o.x, o.y + 4, o.z), r: 12, d: 30 });
     (this.indoorEnvs || (this.indoorEnvs = [])).push({ pos: new V3(o.x + 0, o.y + 4.4, o.z), mats: [floorM, goldM, bronze, inlayM], low: low });
-    this.anims.push(function (t) { if (!G.visible) return; flM.opacity = 0.82 + Math.sin(t * 2.6) * 0.15; haloM.opacity = 0.2 + Math.sin(t * 1.2) * 0.05; });
+    this.anims.push(function (t) { if (!G.visible) return; var fo = 0.82 + Math.sin(t * 2.6) * 0.15; flM.opacity = fo; if (gv.fairyM) gv.fairyM.opacity = gw.fairyM.opacity = fo; haloM.opacity = 0.2 + Math.sin(t * 1.2) * 0.05; });
     this.treeHall2G = { group: G, layout: L };
     return G;
   };
