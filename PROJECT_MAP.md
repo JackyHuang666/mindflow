@@ -62,6 +62,7 @@
 | `character/js/EnvHazards.js` | 泥沼、火徑、擺錘（練習場「化勁步道」使用，可放進其他地圖） |
 | `character/js/MovingPlatforms.js` | 會載人的移動平台（練習場「止水試煉」使用） |
 | `character/js/RunePuzzle.js` | 解謎機關「水紋密碼陣」（練習場使用，可放進其他地圖） |
+| `character/js/WindStones.js` | 解謎機關「風語石陣」：用順風傳音的信標喚醒（練習場使用，可放進其他地圖） |
 | `character/fishing-gear.js` | 釣竿、魚餌資料（價格、效果、外觀）；圖示在 `bag/rods/`、`bag/baits/` |
 | `character/js/ChairModels.js` | 造型椅模型（蘑菇、荷葉、貝殼、月亮，程式建模）；商店圖示在 `bag/chairs/<id>.png` |
 | `character/js/SitPose.js` | 共用坐姿：依腿長貼合椅子、衣服與背包不穿過椅子（釣魚、3D 學院 `c.requestSit` 共用） |

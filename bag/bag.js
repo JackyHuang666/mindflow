@@ -32,6 +32,7 @@
     r_light: { ico: "🌅", name: "曙光碎片", kind: "loot", rar: 3, sell: 40, el: "light", desc: "第一道晨光凝成的碎片。每一天，都是重新開始的機會。" },
     // 解謎機關的寶物：練習場「水紋密碼陣」與隱藏寶箱，每天各一次（daily）；不會隨機掉落
     g_water: { ico: "💧", img: "bag/water-crystal.svg?v=1", name: "水之結晶", kind: "loot", rar: 2, sell: 20, desc: "解開水之機關才能得到的結晶。水靜下來，就能照見剛才發生的事。" },
+    g_wind: { ico: "🍃", img: "bag/wind-crystal.svg?v=1", name: "風之結晶", kind: "loot", rar: 2, sell: 20, desc: "喚醒風語石陣才能得到的結晶。把心意交給風，遠方的人也聽得見。" },
     crown: { ico: "👑", name: "五元素之冠", kind: "loot", rar: 4, sell: 0, desc: "集齊五元素的力量才能合成的傳說之冠。不會掉落，只能合成。" }
   };
   // 魚獲：資料在 character/fishes.js（釣魚共用），圖示 bag/fish/<key>.png 是遊戲裡的 3D 魚；只能靠釣魚取得。free＝保育類，釣到就放生，不進背包
@@ -44,7 +45,7 @@
   // 漂流瓶的正念小語：不進背包，只記進圖鑑（seen["w_編號"]）；內容在 character/fishes.js
   var WORDS = w.MFFishes && w.MFFishes.words || [], WORD_IDS = WORDS.map(function (t, i) { var id = "w_" + (i + 1); ITEMS[id] = { ico: "💌", name: "小語 " + (i + 1), kind: "word", rar: 1, sell: 0, desc: t }; return id; });
   var ELS = ["earth", "water", "fire", "wind", "light"], ELZH = { earth: "地", water: "水", fire: "火", wind: "風", light: "光" };
-  var ORDER = ["xp2", "hp", "coinbag"].concat(BAITS, ["shard", "page", "crystal", "feather"], ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["g_water", "crown"], FISH.filter(function (id) { return !ITEMS[id].free; }));
+  var ORDER = ["xp2", "hp", "coinbag"].concat(BAITS, ["shard", "page", "crystal", "feather"], ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["g_water", "g_wind", "crown"], FISH.filter(function (id) { return !ITEMS[id].free; }));
   var DROP = [["shard", 30], ["page", 18], ["hp", 18], ["coinbag", 14], ["crystal", 10], ["xp2", 7], ["feather", 3]];   // 通用掉落權重
   var EL_COMMON = 0.45, EL_RARE = 0.08;   // 掉落時：45% 該元素普通、8% 該元素稀有、其餘照通用權重
   // 合成配方：need 材料 → out 成品
@@ -62,6 +63,7 @@
     [{ id: "crown", name: "傳說", ids: ["crown"], coin: 500, item: "xp2", n: 2 }, { id: "fish", name: "魚類圖鑑・到處都有", ids: fishAt("*"), coin: 100, item: "hp", n: 2 }], ["pool", "brook", "river", "pond"].map(function (k) { return { id: "fish_" + k, name: "魚類圖鑑・" + (w.MFFishes ? w.MFFishes.places[k] : ""), ids: fishAt(k), coin: 80, item: "coinbag" }; }), [["tree", "星光魚"], ["night", "月光魚"]].map(function (k) { return { id: "fish_" + k[0], name: "魚類圖鑑・" + k[1], ids: fishAt(k[0]), coin: 300, item: "coinbag", n: 3 }; })).filter(function (g) { return g.ids.length; });
   function fishAt(k) { return FL.filter(function (f) { return k === "*" ? f.at === "*" : f.at !== "*" && f.at.indexOf(k) >= 0; }).map(function (f) { return f.id; }); }
   BOOK.push({ id: "puzzle", name: "解謎寶物", ids: ["g_water"], coin: 50, item: "hp" });
+  BOOK.push({ id: "puzzle_wind", name: "解謎寶物・風", ids: ["g_wind"], coin: 50, item: "hp" });
   if (WORD_IDS.length) BOOK.push({ id: "words", name: "漂流瓶小語", ids: WORD_IDS, coin: 300, item: "xp2", n: 2 });
   var RAR = ["", "普通", "少見", "稀有", "傳說"];
 

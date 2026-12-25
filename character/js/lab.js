@@ -759,6 +759,11 @@
       var r = gem("rune", "解開水紋密碼陣"); if (r.ok) popNum(new THREE.Vector3(z.o.x, 1.4, z.o.z), "+1 水之結晶", false, "heal"); toast("🌊 密碼解開了！" + r.msg);
       if (vfx) vfx.burst({ pos: new THREE.Vector3(z.o.x, 0.5, z.o.z), count: 26, speed: [0.8, 2.2], life: [0.6, 1.2], size: [0.12, 0.02], color: [0xffffff, 0x3fc8ff], up: 2.4, drag: 1.4 });
     } }) : null;
+  // 信標練習區（風元素特殊技能 1「順風傳音」）：右側的風語石陣。30 秒內用信標喚醒三座風語石，中央的風之花打開，得到風之結晶
+  var STONES = NS.WindStones ? new NS.WindStones({ THREE: THREE, parent: field, x: 19, z: -4, stones: [[20, -15], [27, 1], [14, 5]], radius: 2, keep: 30, vfx: vfx, toast: function (t) { toast(t); }, obstacles: inter.obstacles,
+    onSolved: function (z) {
+      var r = NS.dailyLoot ? NS.dailyLoot("windstone", "g_wind", "風之結晶", "喚醒風語石陣") : { ok: false, msg: "" }; if (r.ok) popNum(new THREE.Vector3(z.o.x, 1.9, z.o.z), "+1 風之結晶", false, "heal"); toast("🍃 風語石全部醒了，風之花打開！" + r.msg);
+    } }) : null;
   // 平台練習區（水元素特殊技能 4「止水領域」）：止水試煉，左後方。踏上台階 → 兩座快速來回的平台 → 終點的水之結晶
   var TRIAL = null;
   if (NS.MovingPlatforms) (function () {
@@ -1093,6 +1098,7 @@
     if (WALK && inField()) { WALK.after(C); WALK.update(dt, C); }
     if (inField()) POND.update(dt);
     if (PUZZLE && inField()) PUZZLE.update(dt, player.controller.pos);
+    if (STONES && inField()) STONES.update(dt, player.controller.pos);
     if (fishing) fishing.update(dt);                           // 生活技能「釣魚」
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
@@ -1151,7 +1157,7 @@
   w.requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  w.__lab = { puzzle: PUZZLE, trial: TRIAL, walk: WALK, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
+  w.__lab = { puzzle: PUZZLE, stones: STONES, trial: TRIAL, walk: WALK, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
   // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
   if (QS.aoetest && sks && sks.aoe) {
     var AOE_EL = ["earth", "water", "fire", "wind", "light"];
