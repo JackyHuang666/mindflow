@@ -1,5 +1,5 @@
 -- 身心智慧學院：求助訊號辨識、關懷通知（聊天第 5 步）
--- 先套用 academy_chat.sql、friends.sql、typing.sql，再套用這一份。只需執行一次。
+-- 已於 2026-12-25 套用到雲端（migration：chat_care_alerts），這份是備份，不要重跑。
 alter table public.chat_words add column kind text not null default 'bad' check (kind in ('bad','care'));   -- bad 擋下的用語、care GM 自訂的求助用語
 create table public.chat_care (
   id bigint generated always as identity primary key,
