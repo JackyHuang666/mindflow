@@ -738,10 +738,11 @@
   if (NS.SkillLevelPanel && sks && sks.lvfx) NS.SkillLevelPanel({ sks: sks });   // 技能等級測試台（Lv.1～5）
   /* ---- 測試怪獸（技能測試對象）：樹妖（血量 100、攻擊 10）、吸血鬼（血量 200、攻擊 20），3 m 內發現玩家會追過來攻擊 ---- */
   /* 怪獸分場地（site）：原練習場＝field；樹之巨人、地晶怪在「青苔古林」（各 10 隻）；熔岩樹妖在「熔岩裂谷」（30 隻）。第一次進入時生成，見下方「多場景」 */
-  var MOVED = ["tree", "giant", "crystal"], MDEFS = w.MF_MONSTERS ? w.MF_MONSTERS.merged(w.MF_MONSTERS.load()) : null;
+  var MOVED = ["tree", "giant", "crystal", "dragon"], MDEFS = w.MF_MONSTERS ? w.MF_MONSTERS.merged(w.MF_MONSTERS.load()) : null;
   var SITES = {
     "earth-moss": { group: new THREE.Group(), obs: [], spawned: false, kinds: ["giant", "crystal"], each: 10, seed: 314, minDist: 8 },
-    "fire-lava": { group: new THREE.Group(), obs: [], spawned: false, kinds: ["tree"], each: 30, seed: 271, minDist: 7,
+    "fire-lava": { group: new THREE.Group(), obs: [], spawned: false, kinds: ["tree"], each: 30, seed: 271, minDist: 7, boss: ["dragon"],   // BOSS 噴火龍：位置在 monsters.js 的 home
+     
       weight: function (h, x, z) {                               // 不生在熔岩裡、也不貼著熔岩邊（周圍 1.5 m 都要是岩地）
         if (!h.hazardAt) return 1;
         for (var a = 0; a < 6.28; a += 1.05) { var px = x + Math.cos(a) * 1.5, pz = z + Math.sin(a) * 1.5; if (h.hazardAt(px, pz, h.groundAt(px, pz))) return 0; }
@@ -759,7 +760,7 @@
     },
     pushOut: function (m) { if (sks && sks.bulwark) sks.bulwark.pushOut(m, 0.4); },   // 厚土庇護壁：怪獸走不過去、隔著岩壁打不到
     blockHit: function (m) { var bw = sks && sks.bulwark, C0 = player.controller, hp = bw && bw.blockAttack(m, C0.pos); if (!hp) return false; bw.hit(hp); popNum(new THREE.Vector3(hp.x, hp.y + 0.5, hp.z), "岩壁擋下", false, "heal"); return true; },
-    obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx, interaction: inter, bounds: FIELD - 0.5,
+    obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx, renderer: renderer, shake: function (a, t) { if (sks && sks.lvfx) sks.lvfx.shake(a, t); }, interaction: inter, bounds: FIELD - 0.5,
     onReward: function (key, zh, n) { var k = "crystal_" + key; RES[k] = (RES[k] || 0) + n; toast("💎 獲得 " + zh + "水晶 ×" + n + "（共 " + RES[k] + " 顆）"); },   // 採集水晶礦的獎勵
     groundAt: function (x, z) { return sks && sks.terrain ? sks.terrain.groundAt(x, z) : 0; } }) : null;
   if (mons) player.on("character", function () { mons.preload(); });   // 換角色：受擊動作重新轉換到新骨架
@@ -855,8 +856,9 @@
       var st = SITES[def.id]; if (mons) mons.setSite(def.id); if (!st || !mons || !MDEFS) return;
       if (!st.spawned) {
         st.spawned = true;
+        var bosses = MDEFS.filter(function (dd) { return (st.boss || []).indexOf(dd.id) >= 0; });
         var n = st.kinds.length * st.each, pts = K.scatter({ count: n, seed: st.seed, minDist: st.minDist, landing: 14, margin: 5,   // 離傳送區 14 m 以外、彼此至少 minDist
-          avoid: h.obstacles.map(function (o) { return { x: o.x, z: o.z, r: o.r + 1.5 }; }), tries: 6000,
+          avoid: h.obstacles.map(function (o) { return { x: o.x, z: o.z, r: o.r + 1.5 }; }).concat(bosses.map(function (b) { return { x: b.home[0], z: b.home[1], r: 8 }; })), tries: 6000,   // BOSS 的地盤 8 m 內不放小怪
           weight: st.weight ? function (x, z) { return st.weight(h, x, z); } : null });
         var list = pts.map(function (p, i) {
           var src = MDEFS.filter(function (dd) { return dd.id === st.kinds[i % st.kinds.length]; })[0];
@@ -864,7 +866,7 @@
           dd.id = src.id + "_" + def.id + "_" + (i / st.kinds.length | 0); dd.home = [p.x, p.z]; dd.sleep = 38;   // 離玩家 38 m 以外又沒在追：休眠
           return dd;
         });
-        mons.addDefs(list, def.id);
+        mons.addDefs(list.concat(bosses), def.id);
       }
       scene.add(st.group);
       st.obs.forEach(function (o) { inter.obstacles.push(o); });

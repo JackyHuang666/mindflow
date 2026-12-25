@@ -162,11 +162,35 @@
            { k: "moves.1.seq.0.dmg", label: "水晶突刺傷害", unit: "", min: 0, max: 999, step: 1 },
            { k: "moves.1.cd", label: "水晶突刺冷卻", unit: "秒", min: 1, max: 60, step: 0.5 },
            { k: "enrage.at", label: "狂暴血量門檻", unit: "", min: 0, max: 1, step: 0.05 },
-           { k: "leash", label: "追擊範圍（礦脈半徑）", unit: "m", min: 2, max: 30, step: 0.5, note: "玩家離礦脈超過這個距離，守護獸回去守護（受的傷不回補）" }] }
+           { k: "leash", label: "追擊範圍（礦脈半徑）", unit: "m", min: 2, max: 30, step: 0.5, note: "玩家離礦脈超過這個距離，守護獸回去守護（受的傷不回補）" }] },
+    // BOSS：模型只有骨架，動作與狀態在 character/js/DragonBoss.js；seq 只是讓共用程式讀得到（不使用）
+    { id: "dragon", no: "101", name: "噴火龍", boss: "dragon", hp: 2000, damage: 40, detect: 14, lose: 34, reach: 8, height: 4.2, radius: 1.5,
+      home: [24, -19], speed: 2.4, wander: 1.2, respawn: 30, model: "dragon.glb", clips: {}, seq: [{}], tex: {},
+      fly: { height: 6, speed: 8, patrol: 16 },                                                  // 飛行高度、速度、閒置時的空中巡邏秒數
+      breath: { warn: 1.1, dur: 2.6, range: 10, arc: 40, dps: 45, cd: 2.2, times: 2 },           // 烈焰吐息：扇形；噴 times 次後起飛
+      strafe: { warn: 1.3, len: 24, width: 6, speed: 11, dmg: 50 },                              // 天火燎原：空中俯衝，長條火海
+      land: { warn: 1.3, r: 4.5, dmg: 40, rest: 1.6 },                                           // 隕落震擊：降落重擊；rest＝落地後的空檔
+      burn: { dps: 15, dur: 4 },                                                                 // 燃燒地面
+      enrage: { at: 0.35, speed: 1.25, cd: 0.6, dmg: 1.2, runs: 2 },                             // 狂暴：變快、傷害 ×1.2、俯衝連續 2 次
+      gm: [{ k: "fly.height", label: "飛行高度", unit: "m", min: 3, max: 12, step: 0.5 },
+           { k: "fly.speed", label: "飛行速度", unit: "m/s", min: 3, max: 16, step: 0.5 },
+           { k: "breath.range", label: "烈焰吐息距離", unit: "m", min: 4, max: 20, step: 0.5 },
+           { k: "breath.arc", label: "烈焰吐息角度（左右各）", unit: "°", min: 20, max: 80, step: 5 },
+           { k: "breath.dps", label: "烈焰吐息每秒傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "breath.cd", label: "烈焰吐息冷卻", unit: "秒", min: 0.5, max: 30, step: 0.1 },
+           { k: "breath.times", label: "噴幾次吐息後起飛", unit: "次", min: 1, max: 10, step: 1 },
+           { k: "strafe.len", label: "天火燎原長度", unit: "m", min: 8, max: 40, step: 1 },
+           { k: "strafe.width", label: "天火燎原寬度", unit: "m", min: 2, max: 12, step: 0.5 },
+           { k: "strafe.dmg", label: "天火燎原傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "land.r", label: "降落震擊範圍（半徑）", unit: "m", min: 1, max: 10, step: 0.5 },
+           { k: "land.dmg", label: "降落震擊傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "burn.dps", label: "燃燒地面每秒傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "burn.dur", label: "燃燒地面持續時間", unit: "秒", min: 1, max: 20, step: 0.5 },
+           { k: "enrage.at", label: "狂暴血量門檻", unit: "", min: 0, max: 1, step: 0.05, note: "血量低於這個比例時狂暴（0.35＝35%）" }] }
   ];
 
   var COMMON = [
-    { k: "height", label: "身高", unit: "m", min: 0.5, max: 4, step: 0.05 },
+    { k: "height", label: "身高", unit: "m", min: 0.5, max: 10, step: 0.05 },
     { k: "hp", label: "生命值", unit: "", min: 1, max: 99999, step: 1 },
     { k: "speed", label: "移動速度（追擊）", unit: "m/s", min: 0.1, max: 8, step: 0.1 },
     { k: "wander", label: "移動速度（閒晃）", unit: "m/s", min: 0.1, max: 4, step: 0.05 },
@@ -218,7 +242,14 @@
     if (d.call) t += "發現玩家時會呼叫 " + n(d.call) + " m 內的同伴一起追擊。";
     return t;
   }
-  function describe(d) { var r = describe0(d); r.attack += extras(d); return r; }
+  function describe(d) {
+    if (d.boss === "dragon") {
+      var b = d.breath, f = d.strafe, l = d.land, e = d.enrage;
+      return { attack: "BOSS，位在練習場「熔岩裂谷」東北側的岩台。平時在地面休息、散步，偶爾起飛盤旋巡邏。玩家進入 " + n(d.detect) + " m 內（或被技能打到）就吼叫開戰；離開 " + n(d.lose) + " m 外，飛回出生點（受的傷不會回補）。① 烈焰吐息：走近後向前方扇形噴火，由一側掃到另一側，被燒到每秒扣 " + n(b.dps) + "；每噴 " + n(b.times) + " 次就起飛。② 天火燎原：飛到空中瞄準，沿長條路線俯衝噴火，扣 " + n(f.dmg) + "。③ 隕落震擊：降落時砸地，扣 " + n(l.dmg) + "（跳起來可以躲過）；落地後有 " + n(l.rest) + " 秒空檔。燒過的地面會繼續燃燒 " + n(d.burn.dur) + " 秒以上，踩到每秒扣 " + n(d.burn.dps) + "。血量低於 " + n(e.at * 100) + "% 時狂暴：動作 ×" + n(e.speed) + "、傷害 ×" + n(e.dmg) + "，天火燎原連續 " + n(e.runs) + " 次。飛行中也能被技能打中。被打倒 " + n(d.respawn) + " 秒後重生。",
+               range: "地上都會先出現紅色預警。① 烈焰吐息：前方 " + n(b.range) + " m、左右各 " + n(b.arc) + "°，預警 " + n(b.warn) + " 秒。② 天火燎原：長 " + n(f.len) + " m、寬 " + n(f.width) + " m，預警 " + n(f.warn) + " 秒。③ 隕落震擊：落點半徑 " + n(l.r) + " m，預警 " + n(l.warn) + " 秒。" };
+    }
+    var r = describe0(d); r.attack += extras(d); return r;
+  }
   function describe0(d) {
     var head = "玩家進入 " + n(d.detect) + " m 內：怪獸" + (d.roar === false ? "立刻" : "吼叫，接著") + "以 " + n(d.speed) + " m/s 追擊（被技能打到也會追過來）；追到 " + n(d.reach) + " m 內發動攻擊。玩家離開 " + n(d.lose) + " m 外，怪獸回出生點（受的傷不會回補）。被打倒 " + n(d.respawn) + " 秒後，在出生點重生一隻新的（滿血）。";
     if (d.id === "vampire") {

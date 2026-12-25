@@ -26,6 +26,10 @@
     ".mfm-php{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:rgba(40,16,16,.66);color:#fff;font:700 13px/1.2 system-ui,sans-serif;z-index:30;pointer-events:none}" +
     ".mfm-php i{display:inline-block;width:110px;height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.mfm-php i b{display:block;height:100%;background:linear-gradient(90deg,#ffb0a0,#e8352b);transition:width .2s}" +
     ".mfm-hurt{position:fixed;inset:0;pointer-events:none;z-index:18;opacity:0;box-shadow:inset 0 0 120px 30px rgba(220,30,20,.75)}" +
+    ".mfm-boss{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);width:min(420px,44vw);z-index:19;pointer-events:none;color:#fff;font:700 14px/1.2 system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8)}" +
+    ".mfm-boss span{display:flex;align-items:baseline;gap:8px}.mfm-boss em{font-style:normal;font-size:11px;padding:2px 6px;border-radius:4px;background:#b3261a;letter-spacing:1px;text-shadow:none}.mfm-boss small{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}" +
+    ".mfm-boss i{display:block;height:11px;margin-top:4px;border-radius:4px;background:rgba(20,8,6,.72);border:1px solid rgba(255,205,150,.55);overflow:hidden}.mfm-boss u{display:block;height:100%;background:linear-gradient(180deg,#ff9a4a,#d3331a);transition:width .25s}.mfm-boss.rage u{background:linear-gradient(180deg,#ffd35a,#ff4a12)}" +
+    "@media (max-height:460px){.mfm-boss{top:calc(50px + env(safe-area-inset-top));width:min(300px,36vw);font-size:12px}.mfm-boss i{height:8px}}" +
     ".fx-num.hurt{color:#ffd0c8;-webkit-text-stroke:1px #8a0000}";
 
   function MonsterSystem(o) {
@@ -115,6 +119,7 @@
     if (def.vein != null) { m.vein = this.makeVein(def); m.vein.guards.push(m); }   // 守護的水晶礦脈（出生點後方，靠場地外側）
     m.bar = w.document.createElement("div"); m.bar.className = "mfm-bar"; m.bar.style.display = "none"; (this.o.root || w.document.body).appendChild(m.bar);
     this.list.push(m);
+    if (def.boss === "dragon") { m.ctl = NS.DragonBoss(this, m, def); return; }   // BOSS 噴火龍：自己的模型、動作與狀態（DragonBoss.js）
 
     var ML = NS.MixamoClip, tl = new THREE.TextureLoader();
     function tex(f, srgb) {                                    // 同一張貼圖多隻怪獸共用（青苔古林每種 10 隻）
@@ -203,6 +208,7 @@
   };
 
   P.reset = function (m) {
+    if (m.ctl) { m.ctl.reset(); return; }
     m.x = m.wx = m.def.home[0]; m.z = m.wz = m.def.home[1]; m.hp = m.def.hp; m.down = false; m.aggro = false; m.state = "IDLE";
     m.yaw = Math.PI; m.wait = 1 + Math.random() * 2; m.fade = 1; m.cd = 0;
     m.obstacle.r = m.r * 0.85;
@@ -245,10 +251,12 @@
     var THREE = this.THREE;
     if (this.o.popNum) this.o.popNum(new THREE.Vector3(m.x, m.y + m.h + 0.35, m.z), "-" + dmg, m.hp <= 0);
     if (m.hp <= 0) { this.die(m); return; }
+    if (m.ctl) { m.ctl.enrage(); m.ctl.chase(); return; }
     this.checkEnrage(m); m.hurtT2 = 1.2;                         // 剛被打到（1.2 秒內）：後跳等反應招式可用
     if (!m.aggro && !this.dead) this.startChase(m, true);  // 被打到：轉身追過來
   };
   P.die = function (m) {
+    if (m.ctl) { m.ctl.die(); return; }
     m.down = true; m.state = "DEAD"; m.t = 0; m.aggro = false; m.obstacle.r = 0;
     this.play(m, "death", 1, 0.15);
   };
@@ -293,6 +301,7 @@
   /** 環境傷害（熔岩灼燒）：lab 每幀呼叫，dps＞0＝玩家正站在熔岩裡。踩進去立刻扣一次，之後每秒扣 dps。
    *  不播受擊動作（持續傷害）；護盾先吸收；生命歸零照常倒地、2 秒後復活。 */
   P.burn = function (dt, dps) {
+    var byFire = this.fire > (dps || 0); if (byFire) dps = this.fire;   // 噴火龍的火焰、燃燒地面：和熔岩灼燒同一個每秒扣血
     if (!dps || this.dead) { this.burnT = 0; return; }
     if (this.o.player.status && this.o.player.status.immune) return;   // 瞬移的瞬間免疫傷害
     var THREE = this.THREE, C = this.o.player.controller, vfx = this.o.vfx;
@@ -307,7 +316,7 @@
       var pl = this.o.player, c = this.clips.flyBackDeath;
       if (c && pl.sm && pl.sm.hurt) pl.sm.hurt({ clip: c.name, dur: c.duration, hold: 9, rise: 0.6 });
       this.dead = 2; this.hits = []; this.burnT = 0;
-      if (this.o.toast) this.o.toast("你被熔岩燒傷倒下了！2 秒後復活");
+      if (this.o.toast) this.o.toast(byFire ? "你被" + (this.fireBy || "火焰") + "的火焰燒倒了！2 秒後復活" : "你被熔岩燒傷倒下了！2 秒後復活");
       this.list.forEach(function (k) { if (!k.down) { k.aggro = false; k.state = "RETURN"; } });
     }
   };
@@ -354,7 +363,8 @@
     var cam = this.o.camera, cv = this.o.dom, W = cv ? cv.clientWidth : 0, H = cv ? cv.clientHeight : 0, v = new THREE.Vector3();
     this.list.forEach(function (m) {
       if (!m.ready) return;
-      if (m.site !== self.site) { m.bar.style.display = "none"; return; }   // 其他場地的怪獸：不動
+      if (m.site !== self.site) { m.bar.style.display = "none"; if (m.ctl && !m.slept) { m.slept = true; m.ctl.sleep(); } return; }   // 其他場地的怪獸：不動
+      if (m.ctl) { m.slept = false; m.ctl.update(dt, C, Math.hypot(C.pos.x - m.x, C.pos.z - m.z), !self.dead); return; }
       var def = m.def, dp = Math.hypot(C.pos.x - m.x, C.pos.z - m.z), alive = !self.dead;
       if (def.sleep && dp > def.sleep && m.state === "IDLE") { m.obj.visible = false; m.bar.style.display = "none"; return; }   // 離玩家很遠又沒在追：休眠（不畫、不播動作，手機省效能）
       m.t += dt; m.cd = Math.max(0, m.cd - dt);
@@ -438,7 +448,7 @@
       }
       // 不和其他怪獸重疊
       self.list.forEach(function (k) {
-        if (k === m || k.down || m.down || k.site !== m.site) return;
+        if (k === m || k.down || m.down || k.site !== m.site || (k.ctl && k.ctl.flying)) return;   // 飛在空中的龍不會推開地面的怪獸
         var dx = m.x - k.x, dz = m.z - k.z, dd = Math.hypot(dx, dz), mn = m.r + k.r;
         if (dd > 0.001 && dd < mn) { m.x += dx / dd * (mn - dd) * 0.5; m.z += dz / dd * (mn - dd) * 0.5; }
       });
