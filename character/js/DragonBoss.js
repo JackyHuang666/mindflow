@@ -42,21 +42,77 @@
     }
 
     /* ---------------- 載入模型、記住每根骨頭的原始方向 ---------------- */
-    var LEG = {}, gum = null, GUM = new THREE.Color(0x3a0603), WHITE = new THREE.Color(1, 1, 1);
-    /** 模型修正（只改記憶體裡的權重，不動檔案）：① 口鼻整塊綁在 bone_26 → 上顎改綁頭骨，下顎才能單獨張開；跨過嘴線的面拆成口腔（張嘴時變暗紅）
+    var LEG = {}, oral = null, teeth = null;
+    /** 模型修正（只改記憶體，不動檔案）：① 口鼻整塊綁在 bone_26 → 上顎改綁頭骨，下顎才能單獨張開；沿嘴線切開上下唇，補上口腔、牙齒、舌頭
      *  ② 後腳踝有幾個頂點綁到身體，走路時會被拉成尖角 → 改綁小腿 */
     function fixModel(mesh) {
-      var g = mesh.geometry, P0 = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight, bn = mesh.skeleton.bones.map(function (b) { return b.name.replace(/^tripo:*_?/, ""); }), id = function (n) { return bn.indexOf(n); };
-      var jaw = id("bone_26"), head = id("Head_1"), n = P0.count, i, k, x, y, z, low = new Uint8Array(n), sn = new Uint8Array(n), JA = J.array, WA = W.array, one = W.normalized ? { "Uint8Array": 255, "Uint16Array": 65535 }[WA.constructor.name] || 1 : 1;
+      var g0 = mesh.geometry, P0 = g0.attributes.position, N0 = g0.attributes.normal, U0 = g0.attributes.uv, J0 = g0.attributes.skinIndex, W0 = g0.attributes.skinWeight;
+      var bn = mesh.skeleton.bones.map(function (q) { return q.name.replace(/^tripo:*_?/, ""); }), id = function (n) { return bn.indexOf(n); }, jaw = id("bone_26"), head = id("Head_1"), n = P0.count, i, k;
+      var one = W0.normalized ? { Uint8Array: 255, Uint16Array: 65535 }[W0.array.constructor.name] || 1 : 1, pos = [], nor = [], uv = [], ji = [], jw = [], sd = [], sn = [];
       for (i = 0; i < n; i++) {
-        x = P0.getX(i); y = P0.getY(i); z = P0.getZ(i); low[i] = y < 0.342 - (0.31 - z) * 0.12 ? 1 : 0;
-        for (k = 0; k < 4; k++) if (JA[i * 4 + k] === jaw && WA[i * 4 + k] > one * 0.02) { if (WA[i * 4 + k] > one * 0.5 && z > 0.235) sn[i] = 1; if (!low[i]) JA[i * 4 + k] = head; }
+        var x = P0.getX(i), y = P0.getY(i), z = P0.getZ(i), J = [J0.getX(i), J0.getY(i), J0.getZ(i), J0.getW(i)], W = [W0.getX(i) / one, W0.getY(i) / one, W0.getZ(i) / one, W0.getW(i) / one];
+        sd[i] = y - 0.342 + (0.31 - z) * 0.12; sn[i] = false;    // sd＞0＝嘴線以上
+        for (k = 0; k < 4; k++) if (J[k] === jaw && W[k] > 0.02) { if (W[k] > 0.5 && z > 0.235) sn[i] = true; if (sd[i] >= 0) J[k] = head; }
         var to = x > 0.1 && x < 0.145 && y > 0.1 && y < 0.122 && z < -0.155 && z > -0.18 ? "bone_12" : Math.hypot(x + 0.006, y - 0.118, z + 0.2) < 0.004 ? "bone_16" : null;
-        if (to) { JA[i * 4] = id(to); WA[i * 4] = one; for (k = 1; k < 4; k++) WA[i * 4 + k] = 0; }
+        if (to) { J = [id(to), 0, 0, 0]; W = [1, 0, 0, 0]; }
+        pos.push(x, y, z); nor.push(N0.getX(i), N0.getY(i), N0.getZ(i)); uv.push(U0.getX(i), U0.getY(i)); ji.push(J[0], J[1], J[2], J[3]); jw.push(W[0], W[1], W[2], W[3]);
       }
-      J.needsUpdate = W.needsUpdate = true;
-      var I = g.index.array, a = [], b = []; for (i = 0; i < I.length; i += 3) { var c = low[I[i]] + low[I[i + 1]] + low[I[i + 2]], s = sn[I[i]] && sn[I[i + 1]] && sn[I[i + 2]]; (s && c > 0 && c < 3 ? b : a).push(I[i], I[i + 1], I[i + 2]); }
-      g.setIndex(a); var g2 = g.clone(); g2.setIndex(b); gum = new THREE.SkinnedMesh(g2, mesh.material.clone()); gum.material.side = THREE.DoubleSide; gum.material.emissiveMap = null; gum.frustumCulled = false; gum.bind(mesh.skeleton, mesh.bindMatrix); mesh.parent.add(gum); gum.position.copy(mesh.position); gum.quaternion.copy(mesh.quaternion); gum.scale.copy(mesh.scale); m.mats.push(gum.material);
+      /* 切開跨過嘴線的三角形：嘴線上的點各做兩份，上唇跟著頭、下唇跟著下顎 */
+      var I = g0.index.array, idx = [], cut = {}, segs = [];
+      function onLine(a, c) {                                    // 邊 a（上）–c（下）與嘴線的交點 → [上唇頂點, 下唇頂點]
+        var key = a + "_" + c; if (cut[key]) return cut[key]; var f = sd[a] / (sd[a] - sd[c]), r = [];
+        [a, c].forEach(function (src) {
+          var v = pos.length / 3, q; for (q = 0; q < 3; q++) { pos.push(pos[a * 3 + q] + (pos[c * 3 + q] - pos[a * 3 + q]) * f); nor.push(nor[a * 3 + q] + (nor[c * 3 + q] - nor[a * 3 + q]) * f); }
+          for (q = 0; q < 2; q++) uv.push(uv[a * 2 + q] + (uv[c * 2 + q] - uv[a * 2 + q]) * f); for (q = 0; q < 4; q++) { ji.push(ji[src * 4 + q]); jw.push(jw[src * 4 + q]); } r.push(v);
+        });
+        return (cut[key] = r);
+      }
+      for (i = 0; i < I.length; i += 3) {
+        var t3 = [I[i], I[i + 1], I[i + 2]], up = t3.filter(function (v) { return sd[v] >= 0; }).length;
+        if (!up || up === 3 || !(sn[t3[0]] && sn[t3[1]] && sn[t3[2]])) { idx.push(t3[0], t3[1], t3[2]); continue; }
+        var lone = up === 1 ? 1 : 0; while ((sd[t3[0]] >= 0 ? 1 : 0) !== lone) t3.push(t3.shift());   // 轉到單獨一側的頂點在前，保持面的方向
+        var A = t3[0], B1 = t3[1], C1 = t3[2], e1 = lone ? onLine(A, B1) : onLine(B1, A), e2 = lone ? onLine(A, C1) : onLine(C1, A), o1 = lone ? 0 : 1, o2 = 1 - o1;
+        idx.push(A, e1[o1], e2[o1], e1[o2], B1, C1, e1[o2], C1, e2[o2]); segs.push([e1, e2]);
+      }
+      function geo(P1, N1, U1, J1, W1, X1, C) {
+        var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P1, 3)); if (N1) g.setAttribute("normal", new THREE.Float32BufferAttribute(N1, 3)); if (U1) g.setAttribute("uv", new THREE.Float32BufferAttribute(U1, 2));
+        g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(J1, 4)); g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(W1, 4)); if (C) g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); g.setIndex(X1); return g;
+      }
+      function skin(g, mt) { var q = new THREE.SkinnedMesh(g, mt); q.frustumCulled = false; mesh.parent.add(q); q.position.copy(mesh.position); q.quaternion.copy(mesh.quaternion); q.scale.copy(mesh.scale); q.updateMatrixWorld(true); q.bind(mesh.skeleton, mesh.bindMatrix); return q; }
+      mesh.geometry = geo(pos, nor, uv, ji, jw, idx);
+
+      /* 口腔：唇線往內收 → 深處；上（跟頭）下（跟下顎）兩片在下顎轉軸處相接，所以張開時內部是封閉的 */
+      var oP = [], oC = [], oJ = [], oW = [], oX = [], CX = 0.01, LIP = [0.09, 0.01, 0.007], MID = [0.13, 0.013, 0.008], BACK = [0.16, 0.016, 0.008], DEEP = [0.7, 0.13, 0.018];
+      function add(p, c, j, w4) { oP.push(p[0], p[1], p[2]); oC.push(c[0], c[1], c[2]); if (w4) { oJ.push(j[0], j[1], j[2], j[3]); oW.push(w4[0], w4[1], w4[2], w4[3]); } else { oJ.push(j, 0, 0, 0); oW.push(1, 0, 0, 0); } return oP.length / 3 - 1; }
+      var line = function (z) { return 0.342 - (0.31 - z) * 0.12; }, cnt = {}, lips = {}, kp = function (v) { return Math.round(pos[v * 3] * 2e4) + "," + Math.round(pos[v * 3 + 1] * 2e4) + "," + Math.round(pos[v * 3 + 2] * 2e4); };
+      segs.forEach(function (s) { s.forEach(function (e) { var q = kp(e[0]); cnt[q] = (cnt[q] || 0) + 1; lips[q] = e; }); });
+      [0, 1].forEach(function (u) {                              // u：0 上顎、1 下顎
+        var b1 = u ? jaw : head, dy = u ? -0.013 : 0.017, C = add([CX, line(0.25) + dy, 0.25], [0.3, 0.035, 0.01], b1), T0 = add([CX, line(0.222) + dy * 0.6, 0.222], DEEP, b1), ring = {};
+        function pair(e) {
+          var q = kp(e[0]); if (ring[q]) return ring[q]; var v = e[u] * 3, p = [pos[v], pos[v + 1], pos[v + 2]], w = e[u] * 4, js = ji.slice(w, w + 4), ws = jw.slice(w, w + 4);
+          return (ring[q] = [add(p, LIP, js, ws), add([p[0] + (CX - p[0]) * 0.3, p[1] + dy * 0.75, p[2] + (0.25 - p[2]) * 0.3], MID, js, ws)]);
+        }
+        segs.forEach(function (s) { var a1 = pair(s[0]), b2 = pair(s[1]); oX.push(a1[0], b2[0], a1[1], b2[0], b2[1], a1[1], a1[1], b2[1], C); });
+        Object.keys(cnt).filter(function (q) { return cnt[q] === 1; }).forEach(function (q) {   // 嘴角 → 轉軸
+          var e = pair(lips[q]), sx = pos[lips[q][0] * 3] > CX ? 1 : -1, hb = add([CX + sx * 0.03, 0.34, 0.212], BACK, b1); oX.push(e[0], hb, e[1], e[1], hb, T0, e[1], T0, C);
+        });
+        var hL = add([CX - 0.03, 0.34, 0.212], BACK, b1), hR = add([CX + 0.03, 0.34, 0.212], BACK, b1); oX.push(hL, hR, T0);
+      });
+      oral = skin(geo(oP, null, null, oJ, oW, oX, oC), new THREE.MeshBasicMaterial({ vertexColors: true, skinning: true, side: THREE.DoubleSide })); m.mats.push(oral.material);
+
+      /* 牙齒（沿唇線內側）與舌頭 */
+      var tP = [], tN = [], tC = [], tJ = [], tW = [], tX = [];
+      function solid(g, j, col, sk) { var o0 = tP.length / 3, q, pa = g.attributes.position, na = g.attributes.normal; for (q = 0; q < pa.count; q++) { tP.push(pa.getX(q), pa.getY(q), pa.getZ(q)); tN.push(na.getX(q), na.getY(q), na.getZ(q)); tC.push(col[0], col[1], col[2]); if (sk) { tJ.push(ji[sk * 4], ji[sk * 4 + 1], ji[sk * 4 + 2], ji[sk * 4 + 3]); tW.push(jw[sk * 4], jw[sk * 4 + 1], jw[sk * 4 + 2], jw[sk * 4 + 3]); } else { tJ.push(j, 0, 0, 0); tW.push(1, 0, 0, 0); } } for (q = 0; q < g.index.count; q++) tX.push(o0 + g.index.getX(q)); }
+      var ls = Object.keys(lips).map(function (q) { var v = lips[q][0] * 3; return { e: lips[q], x: pos[v], y: pos[v + 1], z: pos[v + 2], a: Math.atan2(pos[v] - CX, pos[v + 2] - 0.25) }; }).sort(function (a, c) { return a.a - c.a; });
+      [0, 1].forEach(function (u) {
+        var N = u ? 9 : 11, a0 = ls[0].a, a1 = ls[ls.length - 1].a;
+        for (var q = 0; q < N; q++) {
+          var ta = a0 + (a1 - a0) * (q + 0.5) / N, L1 = ls.reduce(function (a, c) { return Math.abs(c.a - ta) < Math.abs(a.a - ta) ? c : a; }), big = Math.abs(Math.abs(q - (N - 1) / 2) - 2) < 0.6 ? 1.6 : 1, h = 0.0125 * big * (u ? 0.85 : 1), g = new THREE.ConeGeometry(0.0036 * (0.6 + big * 0.4), h, 6);
+          if (!u) g.rotateX(PI); g.translate(L1.x + (CX - L1.x) * 0.13, L1.y + (u ? 1 : -1) * (h / 2 - 0.003), L1.z + (0.25 - L1.z) * 0.13); solid(g, 0, [1, 0.86, 0.6], L1.e[u]);   // 牙齒跟著所在的嘴唇動，不會穿出下巴
+        }
+      });
+      var tg = new THREE.SphereGeometry(1, 12, 8); tg.scale(0.017, 0.0045, 0.034); tg.rotateX(-0.1); tg.translate(CX, line(0.262) - 0.007, 0.262); solid(tg, jaw, [0.3, 0.025, 0.022]);
+      teeth = skin(geo(tP, tN, null, tJ, tW, tX, tC), new THREE.MeshStandardMaterial({ vertexColors: true, skinning: true, roughness: 0.5 })); m.mats.push(teeth.material);
     }
     new THREE.GLTFLoader().load(sys.base + def.model, function (gl) {
       var g = gl.scene; g.updateMatrixWorld(true); m.mats = [];
@@ -120,7 +176,7 @@
       wrapG.position.set(m.x, gy + lift, m.z); wrapG.rotation.set(pitch + air * (0.06 + 0.1 * Q.glide) - Q.flap * 0.12 * air, m.yaw, roll * gr + bank * air - 1.05 * D * (m.side || 1) * 0.35);
       wrapG.updateMatrixWorld(true);
       var h = B.Head_1; h.b.getWorldQuaternion(q1).multiply(h.Wi); mdir.set(0, -0.12, 1).normalize().applyQuaternion(q1);
-      B.bone_26.b.getWorldPosition(mouth); mouth.add(X.copy(mdir).multiplyScalar(0.085 * S));
+      B.bone_26.b.getWorldPosition(mouth); mouth.add(X.copy(mdir).multiplyScalar(0.058 * S)); mouth.y -= 0.012 * S * Math.max(Q.fire, Q.roar);   // 火從張開的嘴裡噴出
     }
 
     /* ---------------- 移動 ---------------- */
@@ -277,12 +333,12 @@
       reset: function (keep) {
         if (!keep) mark(0);
         m.x = home.x; m.z = home.z; m.hp = def.hp; m.down = false; m.aggro = false; m.yaw = Math.atan2(-home.x, -home.z); m.fade = 1; m.vy = 0; m.enraged = false; m.hidden = false; m.obstacle.r = m.r * 0.85;
-        m.mats.forEach(function (x) { x.emissive.setRGB(1, 1, 1); x.emissiveIntensity = 0.12; }); lift = 0; vx = vz = 0; bank = 0; gy = at(m.x, m.z); breaths = 0; cd = 0; wait = 3; want = null; K.forEach(function (k) { G[k] = Q[k] = 0; }); go("IDLE");
+        m.mats.forEach(function (x) { if (!x.emissiveMap) return; x.emissive.setRGB(1, 1, 1); x.emissiveIntensity = 0.12; }); lift = 0; vx = vz = 0; bank = 0; gy = at(m.x, m.z); breaths = 0; cd = 0; wait = 3; want = null; K.forEach(function (k) { G[k] = Q[k] = 0; }); go("IDLE");
       },
       chase: function () { if (!m.aggro && alive0()) notice(); },
       die: function () { m.down = true; m.aggro = false; m.obstacle.r = 0; m.vy = 0; m.side = Math.random() < 0.5 ? 1 : -1; sys.fire = 0; fx.stop(); bar.style.display = "none"; mark(Date.now()); go("DEAD"); if (o.toast) o.toast("🐉 " + m.name + "被擊倒了！" + span(def.respawn) + "後重生"); },
       enrage: function () {
-        var e = def.enrage; if (m.enraged || !e || m.hp > def.hp * e.at) return; m.enraged = true; m.mats.forEach(function (x) { x.emissive.setRGB(1, 0.55, 0.4); x.emissiveIntensity = 0.42; });
+        var e = def.enrage; if (m.enraged || !e || m.hp > def.hp * e.at) return; m.enraged = true; m.mats.forEach(function (x) { if (!x.emissiveMap) return; x.emissive.setRGB(1, 0.55, 0.4); x.emissiveIntensity = 0.42; });
         say("狂暴！"); if (/^(HUNT|REST)$/.test(st)) go("ROAR");
       },
       sleep: function () { bar.style.display = "none"; sys.fire = 0; warn.hide(); ring.hide(); if (st !== "DEAD" && st !== "IDLE" && m.ready) { m.aggro = false; api.reset(); } },
@@ -296,7 +352,7 @@
         pose(dt); if (st !== "DEAD") tail(dt); fx.update(dt, o.camera, o.renderer); drawBar(dp);
         if (st !== "DEAD") m.fade = Math.max(0, m.fade - dt * 1.5);
         var op = 1 - m.fade; wrapG.visible = op > 0.02; if (m.flash > 0 || m._op !== op) { m.flash = Math.max(0, m.flash - dt * 4); var q = m.flash; m.mats.forEach(function (x) { x.color.setRGB(1 + q * 1.2, 1 + q * 0.5, 1 + q * 0.3); x.transparent = op < 1; x.opacity = op; }); m._op = op; }
-        if (gum) { var gk = clamp(Math.max(Q.fire, Q.roar, Q.dead * 0.5) * 1.6, 0, 1); gum.material.color.copy(WHITE).lerp(GUM, gk); gum.material.emissive.setRGB(1, 0.16, 0.02); gum.material.emissiveIntensity = Q.fire * 0.55; }
+        if (oral) { var gk = 0.45 + 0.15 * Q.inhale * (1 + Math.sin(T * 23)) + Q.fire * (0.62 + 0.12 * Math.sin(T * 31)); oral.visible = teeth.visible = 0.14 * Q.inhale + 0.62 * Math.max(Q.fire, Q.roar) + 0.25 * Q.dead > 0.03; oral.material.color.setRGB(gk * (1 + Q.fire * 0.4), gk, gk); }   // 口腔：平常暗紅，吸氣、噴火時喉嚨透出火光
       }
     };
     function alive0() { return !sys.dead; }
