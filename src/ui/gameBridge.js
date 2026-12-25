@@ -176,7 +176,7 @@
         var b = findBtn(KEY_SLOT[k]), lb = b && b.el.querySelector(".mfc-btn-lb"), name = lb ? lb.textContent : "";
         var cd = !!(b && b.el.classList.contains("cd")), t = cd && b.el.querySelector(".mfc-btn-cd");
         hud.setSlot(k, { name: name, icon: iconOf(name), img: b && b.el.dataset.emo || "", empty: !name, off: !!(b && b.el.classList.contains("unavail")),
-          cd: cd, deg: cd ? b.el.style.getPropertyValue("--cd") || "0deg" : "0deg", text: t ? t.textContent : "" });
+          cd: cd, deg: cd ? b.el.style.getPropertyValue("--cd") || "0deg" : "0deg", text: t ? t.textContent : "", chg: b && b.el.querySelector(".sk-chgs") ? b.el.dataset.chg : null });
       });
       syncPos();
     }, 100);

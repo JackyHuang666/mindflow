@@ -199,7 +199,7 @@
       else if (tp) key = tp.type === "ladder" ? "按跳躍：從梯子爬下" : "按跳躍：從繩子爬下";
       else { var pw = this.planWall(c); if (pw) key = "按跳躍：攀上岩壁"; else { var pe = this.planEdge(c); if (pe && !pe.blocked) key = "按跳躍：攀著邊緣爬下"; } }
     }
-    if (pl.sm.state === "CLIMB") key = "climbing";
+    if (pl.sm.state === "CLIMB") key = pl.sm.plan && pl.sm.plan.quiet ? this.hintKey : "climbing";      // quiet：借用同一狀態的技能位移（瞬燃衝刺），不提示攀爬
     if (key !== this.hintKey) {
       this.hintKey = key;
       if (key && key !== "climbing" && this.o.hint) this.o.hint(key);

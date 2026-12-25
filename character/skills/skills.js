@@ -256,6 +256,19 @@
         },
         desc: "狀態防禦、持續 7 秒：周身包覆水膜，受到的擊退、暈眩、墜落與環境負面效果（泥沼緩速、火焰灼燒）完全無效；化解任何一次衝擊後，移動速度增加 20%，直到技能結束。怪獸攻擊本身的傷害仍會受到。"
       },
+      {
+        // 火元素特殊技能 1（技能欄位 4；火元素技能書）
+        id: "fire_dash", element: "fire", only: "fire", type: "dash", special: 1, ready: true,
+        label: "瞬燃衝刺", short: "瞬燃衝刺", icon: "☄️", ico: "dash", key: "Digit1", pos: 4,
+        cooldown: 6,                                             // 每 6 秒補 1 次充能
+        dash: { charges: 2, dist: 8, speed: 34, min: 0.6, up: 0.45, airUp: 0.6, drop: 1.5, after: 0.08 },   // 公尺：距離、最短、可上的高度（地面／空中）；speed 公尺／秒；after：衝刺結束後無敵再留幾秒
+        tree: {
+          brief: "化為赤紅流光往前衝刺，全程無敵，可以穿過怪獸，也可以在空中施放飛越峽谷。",
+          rows: [["距離", "8 m"], ["充能", "2 次，每 6 秒補 1 次"], ["無敵", "衝刺全程（約 0.3 秒）"]],
+          pc: "按 R 往游標方向衝刺，跳躍中也能用", mobile: "點 4 往面向衝刺，按住拖曳可指定方向"
+        },
+        desc: "方向瞬發、2 次充能：向準星方向極速火焰衝刺 8 公尺，衝刺全程無敵，可在空中施放以跨越寬闊的峽谷。原地爆開一圈火焰環，路徑上留下燃燒的火羽。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

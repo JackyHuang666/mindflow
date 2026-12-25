@@ -71,6 +71,9 @@
     this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
     // 瞬移（type: "blink"，基礎技能 2）：規則在這裡，特效在 BlinkFX
     this.blinkFx = NS.BlinkFX && this.list.some(function (s) { return s.type === "blink"; }) ? new NS.BlinkFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, groundAt: function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; } }) : null;
+    // 瞬燃衝刺（type: "dash"，火元素特殊技能 1）：規則在這裡，特效在 FireDash
+    this.dashFx = NS.FireDash && this.list.some(function (s) { return s.type === "dash"; }) ? new NS.FireDash({ THREE: THREE, scene: o.scene, vfx: o.vfx, player: o.player, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, groundAt: function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; } }) : null;
+    this.chgs = {};                                              // 充能型技能：{ 技能 id: { n 目前次數, next 下一次補滿的時間 } }
     this.tz = 0; this.availKey = "";
     // 搬運技（type: "lift"，地元素特殊技能 2「巨岩搬運」）：場景裡可以舉起的物體與機關壓板由外部提供（o.liftObjects、o.plates）
     this.lift = NS.GravityLift && this.list.some(function (s) { return s.type === "lift"; }) ? new NS.GravityLift({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, objects: o.liftObjects || [], plates: o.plates || [],
@@ -125,7 +128,7 @@
         if (self.sk && self.sk.type === "lift") { if (self.lSel) self.lSelectTo(r.aim); else if (self.lThrow) self.lThrow.drag = self.lDragPt(r.aim); }
         else if (self.sk && self.sk.type === "terrain") { if (self.tZtouch) self.tZtouchTo(r.aim); else self.tDragTo(r.aim); }   // 地形技：第一次拖曳＝指向 XY 位置；第二次上下拖＝Z
         else if (self.sk && (self.sk.type === "aoe" || self.sk.type === "still")) self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
-        else if (self.sk && (self.sk.type === "scan" || self.sk.type === "blink")) self.aimTo = self.aimYaw(r.aim);   // 瞬移、 潮汐之眼：拖曳＝轉向照射方向
+        else if (self.sk && (self.sk.type === "scan" || self.sk.type === "blink" || self.sk.type === "dash")) self.aimTo = self.aimYaw(r.aim);   // 瞬移、 潮汐之眼：拖曳＝轉向照射方向
         else if (self.sk && self.sk.type === "sonar") { /* 全向聲納：不需要方向 */ }
         else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
       }
@@ -135,7 +138,7 @@
     });
     this.act.on("release", function (r) {
       var sk = self.byBtn(r.id); if (!sk || self.sk !== sk) return;
-      if (sk.type === "blink" && self.state !== S.CHARGING) return;   // 已經瞬移出去了
+      if ((sk.type === "blink" || sk.type === "dash") && self.state !== S.CHARGING) return;   // 已經瞬移出去了
       if (sk.type === "lift") {                                  // 選擇時的放開＝舉起；投擲時的放開＝投到拖曳指向的地方（直接點一下＝自動選落點）
         if (self.lSel && self.state === S.CHARGING) {
           if (r.cancelled) { self.cancel("已取消"); return; }
@@ -154,7 +157,7 @@
         self.tCell = self.terrainCell(); self.tLock = true; return;   // 第一次放開＝鎖定位置（直接點一下＝正前方）
       }
       if (r.cancelled || (r.aimCancel && !self.mouseMode())) { self.cancel("已取消"); return; }   // 滑鼠移回按鈕上不算取消（滑鼠是指向目標）
-      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe" || sk.type === "still") self.aoeDragTo(r.aim); else if (sk.type === "scan" || sk.type === "blink") self.aimTo = self.aimYaw(r.aim); else if (sk.type === "sonar") {} else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
+      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe" || sk.type === "still") self.aoeDragTo(r.aim); else if (sk.type === "scan" || sk.type === "blink" || sk.type === "dash") self.aimTo = self.aimYaw(r.aim); else if (sk.type === "sonar") {} else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
       self.release();
     });
     this.keyDown = function (e) {
@@ -248,6 +251,7 @@
   function moving(pl) { var st = pl.sm && pl.sm.state; return !!st && st !== "IDLE"; }
   P.begin = function (sk) {
     if (sk.type === "blink") return this.beginBlink(sk);
+    if (sk.type === "dash") return this.beginDash(sk);
     var why = this.reason(sk);
     if (why) { this.say(sk, why, "no"); return false; }
     var self = this, el = this.cfg.elements[sk.element] || {};
@@ -388,6 +392,7 @@
     if (sk.type === "scan") return this.castScan();
     if (sk.type === "sonar") return this.castSonar();
     if (sk.type === "blink") return this.castBlink();
+    if (sk.type === "dash") return this.castDash();
     if (this.t < sk.charge.min) this.chg = 0;                   // 點一下＝最小火球
     var q0 = this.lvOf(sk); if (q0 && q0.L.circle) this.lvfx.castCircle(this.player.controller.pos, q0.el, q0.lv);   // Lv.4／5：起手法陣
     this.state = S.CASTING; this.t = 0; this.launched = false; this.note("CASTING chg=" + this.chg.toFixed(2));
@@ -402,6 +407,7 @@
   P.cancel = function (msg) {
     var sk = this.sk;
     if (this.bl) this.endBlink();
+    if (this.ds) this.endDash(true);
     if (this.orb) {
       var fz = (this.vx || (sk && sk.vfx) || {}).fizzle;
       if (sk && fz) this.vfx.burst({ pos: this.orb.obj.position, count: fz.count, speed: [0.4, 1.4], life: [0.25, 0.5], size: [0.1, 0.02], color: fz.color, up: 0.6, drag: 2 });
@@ -602,6 +608,7 @@
     if (this.terrain) this.terrain.update(dt);
     if ((this._avT = (this._avT || 0) + dt) > 0.5) {           // 換法杖（元素）後：只限某元素的技能顯示／隱藏
       this._avT = 0; var ak = this.availList().join();
+      if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) this.dashFx.warm();
       if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
     }
     if (this.lift) this.updateLift(dt);
@@ -614,7 +621,9 @@
     if (this.skin && this.status.fluid && !this.skin.update(dt)) this.endFluid();
     if (this.scan) { if (!(sk && sk.type === "scan" && this.state === S.CHARGING)) this.scan.hideAim(); this.scan.update(dt); if (this.elementNow() === "water") this.scan.touch(this.player.controller.pos); }   // 只有水元素導師碰到顯形中的物件才會解除隱藏
     if (this.blinkFx) this.blinkFx.update(dt);
+    if (this.dashFx) { this.dashFx.update(dt); this.updateCharges(); }
     if (sk && sk.type === "blink") this.updateBlink(dt);
+    else if (sk && sk.type === "dash") this.updateDash(dt);
     else if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
     else if (sk && sk.type === "ward") this.updateWard(dt);
     else if (sk && sk.type === "pulse") this.updatePulse(dt);
@@ -679,7 +688,7 @@
       var left = (self.cdEnd[s.id] || 0) - t;
       self.act.setCooldown("sk_" + s.id, left > 0 ? left / s.cooldown : 0, left > 0 ? Math.ceil(left) : 0);
       var held = pl.interaction && (pl.interaction.held || pl.interaction.pending);
-      self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state === "JUMP" || pl.sm.state === "CLIMB")));
+      self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state === "JUMP" && s.type !== "dash") || pl.sm.state === "CLIMB"));
     });
   };
   /* ---------- 範圍技（技能 3「範圍魔法」）---------- */
@@ -916,6 +925,90 @@
     if (ob) { ob.visible = b.vis; ob.scale.set(1, 1, 1); }
     if (this.status) this.status.immune = false;
   };
+  /* ---------- 瞬燃衝刺（火元素特殊技能 1）----------
+   *   操作同瞬移：電腦按一下往游標方向；手機點一下往搖桿方向或面向，按住拖曳指定方向。可在空中施放
+   *   2 次充能，用掉後每 cooldown 秒補 1 次；衝刺全程無敵。前方是峽谷時保持高度飛越，還沒到對岸就從那裡落下 */
+  P.charges = function (sk) { return this.chgs[sk.id] || (this.chgs[sk.id] = { n: sk.dash.charges, next: 0 }); };
+  P.updateCharges = function () {
+    var self = this, t = now();
+    this.list.forEach(function (sk) {
+      if (sk.type !== "dash") return; var c = self.charges(sk), M = sk.dash.charges, b = self.btn(sk);
+      while (c.n < M && t >= c.next) { c.n++; c.next = c.n < M ? c.next + sk.cooldown : 0; }
+      if (b) NS.chargeBadge(b.el, c.n, c.n < M ? Math.floor((1 - (c.next - t) / sk.cooldown) * 24) / 24 : 1);
+    });
+  };
+  /** 技能鈕右下角的充能徽章：數字＝剩幾次，外圈＝下一次充能的進度；n＝null 移除（電腦版技能列由 gameBridge.js 同步） */
+  NS.chargeBadge = function (el, n, frac) {
+    var g = el.querySelector(".sk-chgs"), key = n + "|" + frac; if (n == null) { if (g) g.remove(); return; }
+    if (!g) { g = w.document.createElement("span"); g.className = "sk-chgs"; g.innerHTML = "<b></b>"; g.style.cssText = "position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4;box-shadow:0 1px 3px rgba(0,0,0,.6)"; g.firstChild.style.cssText = "width:15px;height:15px;border-radius:50%;background:#1a1010;font:800 11px/15px system-ui,sans-serif;text-align:center;text-shadow:none"; el.appendChild(g); }
+    if (el.dataset.chg === key && g.dataset.k === key) return; el.dataset.chg = g.dataset.k = key; var d = Math.round(frac * 360);
+    g.style.background = "conic-gradient(#ffb52e " + d + "deg,#5a4038 0)"; g.firstChild.textContent = n; g.firstChild.style.color = n ? "#ffe9b0" : "#b98a7a";
+  };
+  P.beginDash = function (sk) {
+    var pl = this.player, C = pl.controller, I = C.inputDir, st = pl.sm.state, it = pl.interaction, c = this.charges(sk), why = null;
+    if (this.sk === sk && this.state === S.CASTING) { this.dashQ = true; return true; }      // 衝刺中再按一次：這一段結束馬上接第二段
+    if (this.o.enabled && !this.o.enabled()) why = "這個造型沒有技能"; else if (!this.avail(sk)) why = "這是" + ((this.cfg.elements[sk.only] || {}).zh || "") + "元素導師的技能";
+    else if (this.state !== S.IDLE && !(this.sk === sk && this.state === S.RECOVERY)) why = "上一招還沒結束"; else if (c.n < 1) why = "充能中，還要 " + Math.ceil(c.next - now()) + " 秒";
+    else if (it && (it.held || it.pending)) why = "先放下手上的物品"; else if (st === "CLIMB") why = "攀爬中不能施放"; else if (st === "HURT") why = "受擊中不能施放";
+    else if (this.o.blinkBlock && (why = this.o.blinkBlock())) why = why.replace("瞬移", "衝刺");
+    if (why) { this.say(sk, why, "no"); return false; }
+    if (this.status) this.status.immune = false;
+    this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.lock = null; this.aimPt = null; this.dragYaw = null; this.dashQ = false; this.elem = this.elementNow();
+    this.aimTo = null; this.blYaw = I && I.mag > 0.15 ? Math.atan2(I.x, I.z) : C.yaw; this.note("AIM dash");
+    if (this.ptrType !== "touch" && !(this.o.input && this.o.input.touchUI)) { if (this.mouseMode() && !this.mouse.ui) this.mouseAim(true); this.castDash(); }
+    return true;
+  };
+  /** 衝刺路徑：每 0.1 m 一步，回傳 { d 距離, h[] 每一步的腳底高度, land 終點是否踩在地上 }；牆、高台、障礙物擋住 */
+  P.dashPath = function (yaw, B) {
+    var C = this.player.controller, dx = Math.sin(yaw), dz = Math.cos(yaw), st = 0.1, n = Math.round(B.dist / st), h = C.pos.y, r = C.p.radius, hs = [h], best = 0, bestLand = C.grounded, fly = !C.grounded, noGap = this.o.blinkNoGap, vz = { x: 0, y: 0, z: 0 };
+    var G = function (d, y) { return C.groundAt ? C.groundAt(C.pos.x + dx * d, C.pos.z + dz * d, y) : 0; };
+    for (var i = 1; i <= n; i++) {
+      var d = i * st, x = C.pos.x + dx * d, z = C.pos.z + dz * d, g = G(d, h), ok = true, wall = false, k;
+      if (Math.hypot(x, z) > C.p.bounds) break;
+      if (noGap && (g == null || g < h - B.drop)) break;                       // 3D 學院：欄杆、浮島邊緣一律擋住
+      if (g != null && g > h + (fly ? B.airUp : B.up)) break;                    // 牆、岩壁、高台（在空中時邊緣多給一點，快到對岸不會撞在邊上）
+      if (g == null) fly = true; else if (g >= h - 0.02) { h = g; fly = false; }
+      else if (!fly) { var a = G(d + 0.8, h); if (a == null || a < h - 0.9 || g < h - 0.6) fly = true; else h = Math.max(g, h - 0.09); }      // 緩坡、樓梯貼著走；前面是深溝就保持高度飛過去
+      for (k = 0; k < C.obstacles.length; k++) {
+        var o = C.obstacles[k]; if (o.h != null && h > o.h - 0.02) continue;
+        if (Math.hypot(x - o.x, z - o.z) < r + o.r - 0.02) { if (/^dummy|^mon/.test(o.id || "") || (o.h != null && o.h - h < 0.7)) ok = false; else { wall = true; break; } }      // 怪獸、矮物穿過去，但不停在裡面
+      }
+      if (wall) break;
+      if (C.collider) { var q = { x: x, y: h, z: z }; C.collider(q, vz, r, null); var bx = q.x - x, bz = q.z - z; if (Math.hypot(bx, bz) > 0.04) { if (bx * dx + bz * dz < -0.02) break; ok = false; } }
+      if (ok && this.o.blinkLand && !this.o.blinkLand(x, g, z, r)) ok = false;
+      hs.push(h); if (ok) { best = i; bestLand = g != null && h - g <= 0.3; }
+    }
+    return { d: best * st, h: hs.slice(0, best + 1), land: bestLand };
+  };
+  P.castDash = function () {
+    var self = this, sk = this.sk, B = sk.dash, pl = this.player, C = pl.controller, yaw = this.aimTo != null ? this.aimTo : this.blYaw, p = this.dashPath(yaw, B), c = this.charges(sk), i;
+    if (p.d < B.min) { this.say(sk, "前面被擋住了", "no"); this.state = S.IDLE; this.sk = null; this.aimTo = null; this.note("DASH blocked"); return; }      // 沒有移動：不用掉充能
+    if (c.n === B.charges) c.next = now() + sk.cooldown; c.n--; if (!c.n) this.cdEnd[sk.id] = c.next;
+    C.yaw = C.targetYaw = yaw; C.faceOverride = null; this.aimTo = yaw; if (this.status) this.status.immune = true;
+    var dx = Math.sin(yaw), dz = Math.cos(yaw), A = { x: C.pos.x, y: C.pos.y, z: C.pos.z }, E1 = { x: A.x + dx * p.d, y: p.h[p.h.length - 1], z: A.z + dz * p.d }, hs = [], H = function (s) { var k = s * (p.h.length - 1), j = Math.min(p.h.length - 2, Math.floor(k)); return p.h[j] + (p.h[j + 1] - p.h[j]) * (k - j); };
+    for (i = 0; i < 9; i++) hs.push(H(i / 8));
+    var D = this.ds = { go: p.d / B.speed, t: 0, yaw: yaw, done: false, land: p.land };
+    this.state = S.CASTING; this.t = 0; if (this.dashFx) this.dashFx.start({ a: A, b: E1, hs: hs, yaw: yaw, ground: C.grounded }, D.go);
+    // 位置交給狀態機的「程式控制位移」（和攀爬同一條路徑），結束後落地或轉成滯空
+    pl.sm.go("CLIMB", { quiet: true, segs: [{ clip: "run", loop: true, speed: 1.7, fade: 0.05, yaw: yaw, tick: function (dt, pos) {
+      if (D.done) return true;
+      if (D.last && Math.hypot(pos.x - D.last.x, pos.z - D.last.z) > 1) { D.moved = true; return true; }      // 途中被光門、傳送移到別處：以新位置為準
+      D.t += dt; var u = Math.min(1, D.t / D.go), e = 1 - Math.pow(1 - u, 1.35); pos.x = A.x + (E1.x - A.x) * e; pos.y = H(e); pos.z = A.z + (E1.z - A.z) * e; D.last = { x: pos.x, z: pos.z }; if (self.dashFx) self.dashFx.move(e); return u >= 1;
+    } }], onEnd: function () {
+      D.done = true; if (self.dashFx) self.dashFx.end(D.land);
+      if (!D.land && !D.moved) { C.grounded = false; C.jumpPhase = "air"; C.phaseT = 0; C.vel.x = dx * 3.5; C.vel.z = dz * 3.5; C.vel.y = 0; }      // 還在空中：保留一點往前的速度再落下
+      if (self.ds === D && self.state === S.CASTING) { self.state = S.RECOVERY; self.t = 0; }
+    } });
+    this.act.vibrate(14); this.note("DASH " + p.d.toFixed(1) + "m " + (p.land ? "land" : "air") + " left=" + c.n);
+  };
+  P.updateDash = function (dt) {
+    if (this.state === S.CHARGING) { this.t += dt; var st = this.player.sm.state; if (st === "CLIMB" || st === "HURT") this.cancel(); return; }
+    if (this.state !== S.RECOVERY) { if (!this.ds) this.finish(); return; }
+    this.t += dt; if (this.dashQ) { var sk = this.sk; this.dashQ = false; if (this.beginDash(sk)) { if (this.state === S.CHARGING) this.castDash(); return; } }
+    if (this.t >= this.sk.dash.after) { this.endDash(); this.aimTo = null; this.finish(); }
+  };
+  /** 結束或中斷；stop＝中斷：停在目前位置 */
+  P.endDash = function (stop) { var D = this.ds; this.ds = null; this.dashQ = false; if (this.status) this.status.immune = false; if (stop && D && !D.done) { D.done = true; D.land = false; } };
   /* ---------- 震地脈衝（地元素特殊技能 4「大地脈衝」）---------- */
   P.updatePulse = function (dt) {
     var sk = this.sk, C = this.player.controller;
@@ -1325,6 +1418,7 @@
     this.cancel(); this.projectiles.forEach(function (p) { p.orb.release(); if (p.lx) p.lx.release(); }); this.projectiles = [];
     if (this.lvfx) this.lvfx.dispose();
     if (this.blinkFx) this.blinkFx.dispose();
+    if (this.dashFx) this.dashFx.dispose();
     w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("wheel", this.onWheel);
     if (this.onTPDown) { w.removeEventListener("pointerdown", this.onTPDown, true); w.removeEventListener("pointermove", this.onTPMove); w.removeEventListener("pointerup", this.onTPUp, true); w.removeEventListener("contextmenu", this.onCtx, true); if (this.tPanel.parentNode) this.tPanel.parentNode.removeChild(this.tPanel); } w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);
