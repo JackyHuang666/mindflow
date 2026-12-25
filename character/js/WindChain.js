@@ -25,6 +25,10 @@
   var GF = E.NOISE + COL + "uniform float uT, uO, uP, uS; varying vec2 vU; void main(){ float a0 = vU.x * 6.2831853 + uT * mix(3.0, 7.0, uP) * uS; vec2 q = vec2(cos(a0), sin(a0)); float n = fbm(q * 1.5 + vec2(3.0, vU.y * 1.3)), n2 = fbm(q * 3.6 + vec2(8.0, vU.y * 5.0)), v = 1.0 - abs(vU.y * 2.0 - 1.0); float a = smoothstep(0.36, 0.66, n) * smoothstep(0.0, 0.5, v - (1.0 - n2) * 0.4) * uO * 0.85; if (a < 0.006) discard; gl_FragColor = vec4(mix(TEAL, MIST, smoothstep(0.35, 0.75, n2 * 0.7 + v * 0.35)) * a, a * 0.8); }";
 
   function WindChain(o) { this.o = o; this.on = false; this.pull = 0; this.k = 0; var T = o.THREE; this.a = new T.Vector3(); this.b = new T.Vector3(); this.g = new T.Group(); this.g.name = "WindChain"; this.g.userData.mfFx = true; this.g.visible = false; o.scene.add(this.g); }
+  /** 提示條樣式（風脈傳送共用，.tn＝上面一排） */
+  WindChain.css = function () {
+    if (!w.document.getElementById("mfc-chain-css")) { var st = w.document.createElement("style"); st.id = "mfc-chain-css"; st.textContent = ".mfc-chain{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;pointer-events:none;display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:rgba(6,62,66,.8);color:#eafff8;font:700 13px/1.2 system-ui,'Noto Sans TC',sans-serif;white-space:nowrap;box-shadow:0 0 0 1.5px rgba(140,255,222,.7)}.mfc-chain.tn{bottom:calc(186px + env(safe-area-inset-bottom))}.mfc-chain[hidden]{display:none}.mfc-chain i{width:64px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}.mfc-chain u{display:block;height:100%;background:linear-gradient(90deg,#e6fff7,#3df0bd)}.mfc-chain span{color:#8dffdc}@media (max-height:480px){.mfc-chain{bottom:calc(14px + env(safe-area-inset-bottom));font-size:12px}.mfc-chain.tn{bottom:calc(46px + env(safe-area-inset-bottom))}}"; w.document.head.appendChild(st); }
+  };
   var P = WindChain.prototype;
   P.build = function () {
     if (this.u) return; var T = this.o.THREE, self = this, low = !!this.o.low, V = function (x) { return { value: x }; }, u = this.u = { uA: V(this.a), uB: V(this.b), uT: V(0), uLen: V(1), uP: V(0), uR: V(1), uK: V(0), uO: V(0), uPx: V(600) };
@@ -36,7 +40,7 @@
     d.onBeforeRender = function (r, s, cam) { var t = r.getRenderTarget(); u.uPx.value = (t ? t.height : r.domElement.height) * cam.projectionMatrix.elements[5] * 0.5; };
     this.rg = new T.CylinderGeometry(1, 1, 1, low ? 32 : 48, 1, true); this.rings = [1, -1].map(function (s) { var m = new T.Mesh(self.rg, mk(GV, GF, null, { uS: s })); m.frustumCulled = false; m.renderOrder = 19; self.g.add(m); return m; });
     var el = this.el = w.document.createElement("div"); el.className = "mfc-chain"; el.hidden = true; el.innerHTML = "<b></b><i><u></u></i><span></span>"; w.document.body.appendChild(el);
-    if (!w.document.getElementById("mfc-chain-css")) { var st = w.document.createElement("style"); st.id = "mfc-chain-css"; st.textContent = ".mfc-chain{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;pointer-events:none;display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:rgba(6,62,66,.8);color:#eafff8;font:700 13px/1.2 system-ui,'Noto Sans TC',sans-serif;white-space:nowrap;box-shadow:0 0 0 1.5px rgba(140,255,222,.7)}.mfc-chain[hidden]{display:none}.mfc-chain i{width:64px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}.mfc-chain u{display:block;height:100%;background:linear-gradient(90deg,#e6fff7,#3df0bd)}.mfc-chain span{color:#8dffdc}@media (max-height:480px){.mfc-chain{bottom:calc(14px + env(safe-area-inset-bottom));font-size:12px}}"; w.document.head.appendChild(st); }
+    WindChain.css();
   };
   P.warm = function () { if (this.u) return; this.build(); this.wN = 3; this.g.visible = true; this.a.set(0, -50, 0); this.b.set(1, -50, 0); };
   P.link = function (fa, fb, r) {

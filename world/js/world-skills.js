@@ -29,7 +29,7 @@
         });
       },
       enabled: function () { return !!(cur && cur.props) && NS.SkillBook.isMain(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
-      blinkNoGap: true, blinkBlock: o.blinkBlock, blinkLand: o.blinkLand,               // 瞬移：不能穿過欄杆、越過浮島邊緣；坐著時不能用
+      blinkNoGap: true, blinkBlock: o.blinkBlock, blinkLand: o.blinkLand, solidAt: o.solidAt,               // 瞬移：不能穿過欄杆、越過浮島邊緣；坐著時不能用
       drape: true, levels: true,                                             // 能量球、範圍魔法 Lv.1～5：等級和練習場共用同一份（character/skills/skillLevels.js 的 storageKey）
       targets: function () { return []; }, obstacles: [], bounds: 1e6
     }) : null;

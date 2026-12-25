@@ -356,6 +356,22 @@
         },
         desc: "指向連線、持續 10 秒：與一名隊友或可移動機關建立風之鎖鏈，雙方移動速度提升 30%。再按一次沿鎖鏈飛向對方（隊友則互相靠近），按住可以把對方拉過來。"
       },
+      {
+        // 風元素特殊技能 3（技能欄位 6）
+        id: "wind_tunnel", element: "wind", only: "wind", type: "tunnel", special: 3, ready: true,
+        label: "風脈傳送", short: "風脈傳送", icon: "🌀", ico: "tunnel", key: "Digit3", pos: 6,
+        anim: { cast: "magicAttack2H", releaseAt: 0.42, speed: 1.6, dur: 1.8, recover: 0.4 },   // 動作庫「雙手魔法攻擊」：雙手推出時射出風箭
+        charge: { autoRelease: 12 },
+        cooldown: 18,
+        area: { radius: 1.1, range: 35, dist: 16 },              // 瞄準圈半徑、最遠距離、前方沒有對岸平台時的預設距離
+        tunnel: { duration: 20, min: 4, rise: 16, speed: 24 },   // min 最短距離；rise 兩端最多高低差；speed 乘風速度（公尺／秒）
+        tree: {
+          brief: "射出風箭，在腳邊和遠處平台之間架起雙向風洞，走進洞口就能高速穿梭。",
+          rows: [["距離", "4～35 m，高低差 16 m 內"], ["持續", "20 秒，可來回搭乘"], ["對象", "所有玩家，乘風途中無敵"]],
+          pc: "按住 S 用滑鼠指向平台，放開架設；洞口旁再按 S 乘風", mobile: "點 6 連到前方平台，按住拖曳可指定；洞口旁再點 6 乘風"
+        },
+        desc: "兩點架設、持續 20 秒：從腳邊射出風箭連接遠處平台，生成一條雙向的高速氣流通道，所有玩家走進洞口就能乘風穿梭，乘風途中無敵。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

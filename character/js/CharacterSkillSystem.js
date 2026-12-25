@@ -86,6 +86,8 @@
     this.beacon = NS.WindBeacon && this.list.some(function (s) { return s.type === "beacon"; }) ? new NS.WindBeacon({ THREE: THREE, scene: o.scene, vfx: o.vfx, camera: o.camera, low: o.vfx && o.vfx.low, center: function () { return o.player.controller.pos; }, onOpen: function (q) { if (q.owner === "me" && o.onBeacon) o.onBeacon(q); }, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
     // 氣流鎖鏈（type: "chain"，風元素特殊技能 2）：連線對象＝o.linkables()（隊友、練習夥伴）＋o.liftObjects（可移動機關）；特效在 WindChain
     this.chain = NS.WindChain && this.list.some(function (s) { return s.type === "chain"; }) ? new NS.WindChain({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
+    // 風脈傳送（type: "tunnel"，風元素特殊技能 3）：風箭射到遠處平台，生成雙向風洞；所有人的風洞都在 WindTunnel.live，走進洞口就會乘風過去
+    this.tunnel = NS.WindTunnel && this.list.some(function (s) { return s.type === "tunnel"; }) ? new NS.WindTunnel({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
     this.safe = []; this.safeT = 0; this.clk = 0;
     this.chgs = {};                                              // 充能型技能：{ 技能 id: { n 目前次數, next 下一次補滿的時間 } }
     this.tz = 0; this.availKey = "";
@@ -141,7 +143,7 @@
       if (r.aim && self.state === S.CHARGING && !self.mouseMode()) {
         if (self.sk && self.sk.type === "lift") { if (self.lSel) self.lSelectTo(r.aim); else if (self.lThrow) self.lThrow.drag = self.lDragPt(r.aim); }
         else if (self.sk && self.sk.type === "terrain") { if (self.tZtouch) self.tZtouchTo(r.aim); else self.tDragTo(r.aim); }   // 地形技：第一次拖曳＝指向 XY 位置；第二次上下拖＝Z
-        else if (self.sk && (self.sk.type === "aoe" || self.sk.type === "still" || self.sk.type === "beacon")) self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
+        else if (self.sk && (self.sk.type === "aoe" || self.sk.type === "still" || self.sk.type === "beacon" || self.sk.type === "tunnel")) self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
         else if (self.sk && (self.sk.type === "scan" || self.sk.type === "blink" || self.sk.type === "dash")) self.aimTo = self.aimYaw(r.aim);   // 瞬移、 潮汐之眼：拖曳＝轉向照射方向
         else if (self.sk && self.sk.type === "sonar") { /* 全向聲納：不需要方向 */ }
         else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
@@ -171,7 +173,7 @@
         self.tCell = self.terrainCell(); self.tLock = true; return;   // 第一次放開＝鎖定位置（直接點一下＝正前方）
       }
       if (r.cancelled || (r.aimCancel && !self.mouseMode())) { self.cancel("已取消"); return; }   // 滑鼠移回按鈕上不算取消（滑鼠是指向目標）
-      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon") self.aoeDragTo(r.aim); else if (sk.type === "scan" || sk.type === "blink" || sk.type === "dash") self.aimTo = self.aimYaw(r.aim); else if (sk.type === "sonar") {} else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
+      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon" || sk.type === "tunnel") self.aoeDragTo(r.aim); else if (sk.type === "scan" || sk.type === "blink" || sk.type === "dash") self.aimTo = self.aimYaw(r.aim); else if (sk.type === "sonar") {} else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
       self.release();
     });
     this.keyDown = function (e) {
@@ -267,6 +269,7 @@
   function moving(pl) { var st = pl.sm && pl.sm.state; return !!st && st !== "IDLE"; }
   P.begin = function (sk) {
     if (sk.type === "chain" && this.ch) return this.chainDown();      // 已經連線：點一下＝自己飛過去、按住＝把對方拉過來
+    if (sk.type === "tunnel" && this.rideNear(4)) return true;             // 站在風洞口附近再按一次＝直接乘風
     if (sk.type === "blink") return this.beginBlink(sk);
     if (sk.type === "dash") return this.beginDash(sk);
     if (sk.type === "phoenix") return this.beginPhoenix(sk);
@@ -276,7 +279,7 @@
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
     var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar" || sk.type === "mirror" || sk.type === "fluid" || sk.type === "parry" || sk.type === "meteor";     // 原地部署、搬運：不鎖定敵人目標
-    if (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon") { var qw = this.lvOf(sk); if (qw) this.lvfx.warm(qw.el, qw.lv, "aoe"); if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
+    if (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon" || sk.type === "tunnel") { var qw = this.lvOf(sk); if (qw) this.lvfx.warm(qw.el, qw.lv, "aoe"); if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
     else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
     if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar" && sk.type !== "mirror" && sk.type !== "fluid" && sk.type !== "parry" && sk.type !== "meteor") this.o.dom.style.cursor = "crosshair";
@@ -380,7 +383,7 @@
       this.updateTerrain(0);
       return true;
     }
-    if (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon") {           // 範圍技：不蓄力，按住＝瞄準（地上顯示範圍圈），放開＝施放
+    if (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon" || sk.type === "tunnel") {           // 範圍技：不蓄力，按住＝瞄準（地上顯示範圍圈），放開＝施放
       var ec = this.aoe ? this.aoe.colorOf(this.elem || sk.element) : (el.crystalGlow != null ? el.crystalGlow : 0xffffff);   // 範圍圈＝該元素範圍魔法的主色
       this.area.material.color.set(ec).convertSRGBToLinear(); this.area.children[0].material.color.set(ec).convertSRGBToLinear();
       this.orb = null; this.note("AIMING");
@@ -429,6 +432,7 @@
     if (sk.type === "aoe") return this.castAoe();
     if (sk.type === "still") return this.castStill();
     if (sk.type === "beacon") return this.castBeacon();
+    if (sk.type === "tunnel") return this.castTunnel();
     if (sk.type === "terrain") return this.castTerrain();
     if (sk.type === "scan") return this.castScan();
     if (sk.type === "sonar") return this.castSonar();
@@ -453,6 +457,7 @@
     if (this.bl) this.endBlink();
     if (this.ds) this.endDash(true);
     if (this.beacon) this.beacon.drop();
+    if (this.tunnel) this.tunnel.preview(null);
     if (this.px) this.endPhoenix();
     if (this.meteor) { this.meteor.fists(0); this.meteor.fall(false); } if (this.mt) { this.mt.done = true; this.mt = null; this.status.immune = false; }
     if (this.orb) {
@@ -658,7 +663,7 @@
     if ((this._avT = (this._avT || 0) + dt) > 0.5) {           // 換法杖（元素）後：只限某元素的技能顯示／隱藏
       this._avT = 0; var ak = this.availList().join();
       if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) { this.dashFx.warm(); if (this.guard) this.guard.warm(); if (this.phx) this.phx.warm(); if (this.meteor) this.meteor.warm(); }
-      if (this.beacon && this.state === S.IDLE && this.elementNow() === "wind") { this.beacon.warm(); if (this.chain) this.chain.warm(); }
+      if (this.beacon && this.state === S.IDLE && this.elementNow() === "wind") { this.beacon.warm(); if (this.chain) this.chain.warm(); if (this.tunnel) this.tunnel.warm(); }
       if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
     }
     if (this.lift) this.updateLift(dt);
@@ -678,6 +683,7 @@
     if (this.meteor) this.meteor.update(dt);
     if (this.beacon) this.beacon.update(dt);
     if (this.chain) this.updateChain(dt);
+    if (this.tunnel) this.updateRide(dt);
     if (sk && sk.type === "blink") this.updateBlink(dt);
     else if (sk && sk.type === "brand") this.updateBrand(dt);
     else if (sk && sk.type === "chain") this.updateChainCast(dt);
@@ -694,7 +700,7 @@
     else if (sk && sk.type === "sonar") this.updateSonarCast(dt);
     else if (sk && sk.type === "scan") { if (this.state === S.CHARGING) this.updateScanAim(dt); else this.updateScanCast(dt); }
     else if (sk && sk.type === "terrain") this.updateTerrain(dt);
-    else if (sk && (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon")) this.updateAoe(dt);
+    else if (sk && (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon" || sk.type === "tunnel")) this.updateAoe(dt);
     // 蓄力
     else if (this.state === S.CHARGING) {
       this.t += dt;
@@ -729,7 +735,7 @@
     }
     // 鎖定標記：目標腳下的橘色光圈（蓄力、施展中顯示）
     var aiming = this.state === S.CHARGING || this.state === S.CASTING;
-    var lk = aiming && this.lock && !this.lock.down ? this.lock : null, ap = aiming && !lk && !(this.sk && (this.sk.type === "aoe" || this.sk.type === "still" || this.sk.type === "beacon" || this.sk.type === "terrain")) ? this.aimPt : null;   // 範圍技用範圍圈代替地點小圈
+    var lk = aiming && this.lock && !this.lock.down ? this.lock : null, ap = aiming && !lk && !(this.sk && (this.sk.type === "aoe" || this.sk.type === "still" || this.sk.type === "beacon" || this.sk.type === "tunnel" || this.sk.type === "terrain")) ? this.aimPt : null;   // 範圍技用範圍圈代替地點小圈
     this.mark.visible = !!(lk || ap);
     if (lk || ap) {
       var ps = 1 + Math.sin(now() * 8) * 0.08;
@@ -774,7 +780,7 @@
       if ((pl.sm.state === "JUMP" || pl.sm.state === "CLIMB")) { this.cancel("跳躍中斷了施法"); return; }
       if (this.mouseMode()) this.mouseAim(true);              // 電腦：範圍跟著游標下的地面（不鎖定目標）
       this.lock = null;
-      var c = this.aoeCenter(this.aoeC), ps = 1 + Math.sin(now() * 6) * 0.03, C = this.player.controller;
+      var c = sk.type === "tunnel" ? this.tunnelAim() : this.aoeCenter(this.aoeC), ps = 1 + Math.sin(now() * 6) * 0.03, C = this.player.controller;
       if (sk.type === "still" && this.wfx) { this.layFlat(this.wfx.aimMesh(), c.x, c.y, c.z, sk.area.radius); this.wfx.aimOn(sk.area.radius); }      // 止水領域：水波瞄準圈
       else { this.area.visible = true; this.layFlat(this.area, c.x, c.y, c.z, this.aoeR(sk) * ps); }
       if (Math.hypot(c.x - C.pos.x, c.z - C.pos.z) > 0.6) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);   // 角色面向範圍
@@ -782,7 +788,7 @@
       if (this.t > sk.charge.autoRelease) this.release();
     } else if (this.state === S.CASTING) {                     // 施展：動作播放到出手瞬間＝特效爆發（傷害結算）
       this.t += dt;
-      if (this.t >= this.impactAt) { this.showHitMarks(null); if (sk.type === "still") this.throwStill(); else if (sk.type === "beacon") this.sendBeacon(); this.state = S.RECOVERY; this.note("RECOVERY"); }
+      if (this.t >= this.impactAt) { this.showHitMarks(null); if (sk.type === "still") this.throwStill(); else if (sk.type === "beacon") this.sendBeacon(); else if (sk.type === "tunnel") this.shootTunnel(); this.state = S.RECOVERY; this.note("RECOVERY"); }
     } else if (this.state === S.RECOVERY) {
       this.t += dt;
       if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish();
@@ -1574,6 +1580,74 @@
     } }], onEnd: function () { self.cf = null; if (!p.land && !F.moved) { C.grounded = false; C.jumpPhase = "air"; C.phaseT = 0; C.vel.x = sn * 3; C.vel.z = cs * 3; C.vel.y = 0; } } });
     this.act.vibrate(12); this.note("CHAIN fly " + p.d.toFixed(1));
   };
+  /* ---------- 風脈傳送（風元素特殊技能 3）---------- */
+  /** 遠處的地面：回傳高度；和自己差超過 rise 公尺、沒有地面、不能站的地方回傳 null */
+  P.farGround = function (x, z, y) { var C = this.player.controller, B = this.sk.tunnel, g = C.groundAt ? C.groundAt(x, z, y == null ? C.pos.y + B.rise : y) : 0; return g == null || Math.abs(g - C.pos.y) > B.rise || Math.hypot(x, z) > (this.o.bounds || 1e6) || (this.o.voidAt && this.o.voidAt(x, z, g)) ? null : g; };
+  P.farStand = function (x, z, g) { var C = this.player.controller, r = C.p.radius, i, o; if (this.o.blinkLand && !this.o.blinkLand(x, g, z, r)) return false; for (i = 0; i < C.obstacles.length; i++) { o = C.obstacles[i]; if ((o.h == null || g < (o.y || 0) + o.h - 0.05) && Math.hypot(x - o.x, z - o.z) < r + o.r + 0.5) return false; }
+    for (i = 0; i < 4; i++) { o = this.farGround(x + [0.9, -0.9, 0, 0][i], z + [0, 0, 0.9, -0.9][i], g + 1); if (o == null || Math.abs(o - g) > 0.8) return false; } return true; };      // 四周也要有地面：不停在平台邊緣
+  /** 瞄準點：電腦＝游標下的地面（可以指到其他浮島）；手機＝拖曳方向與遠近；直接點一下＝鏡頭前方對岸的平台，沒有對岸就是前方 16 公尺 */
+  P.tunnelAim = function () {
+    var C = this.player.controller, P0 = C.pos, A = this.sk.area, B = this.sk.tunnel, out = this.aoeC, i, k, g, d, x, z;
+    if (this.mouseMode()) {
+      var m = this.mouse; this.ndc.set(m.x / m.w * 2 - 1, -(m.y / m.h) * 2 + 1); this.ray.setFromCamera(this.ndc, this.o.camera); var O = this.ray.ray.origin, D = this.ray.ray.direction, py = O.y, near = null, nd = 2.5;
+      for (k = 0.5; k < 90; k += 0.35) { x = O.x + D.x * k; z = O.z + D.z * k; var y = O.y + D.y * k; g = this.farGround(x, z, py + 0.3); if (g != null && y <= g && py >= g - 0.4) { d = Math.hypot(x - P0.x, z - P0.z); if (d <= A.range) return this.farStand(x, z, g) ? this.tnFix(out.set(x, g, z)) : this.tunnelBack(Math.atan2(x - P0.x, z - P0.z), d); break; }
+        if (g != null && y - g < nd && y > g) { d = Math.hypot(x - P0.x, z - P0.z); if (d >= B.min && d <= A.range && this.farStand(x, z, g)) { nd = y - g; near = [x, g, z]; } } py = y; if (Math.hypot(x - P0.x, z - P0.z) > A.range + 25) break; }
+      if (k < 90 && g != null) { d = Math.hypot(x - P0.x, z - P0.z); return this.tunnelBack(Math.atan2(x - P0.x, z - P0.z), Math.min(A.range, d)); }      // 太遠：拉回最遠距離以內
+      if (near) return this.tnFix(out.set(near[0], near[1], near[2]));             // 低角度掃過平台上方：取最貼近游標的位置
+      return this.tunnelBack(Math.atan2(D.x, D.z), A.range);                       // 指著天空：朝那個方向最遠的平台
+    }
+    if (this.aoeDrag) return this.tunnelBack(this.aoeDrag.yaw, this.aoeDrag.dist);
+    var cy = this.o.camYaw ? this.o.camYaw() : C.yaw + Math.PI, yaw = Math.atan2(-Math.sin(cy), -Math.cos(cy)), gap = false, last = P0.y;
+    for (d = 2; d <= A.range; d += 0.5) { x = P0.x + Math.sin(yaw) * d; z = P0.z + Math.cos(yaw) * d; g = this.farGround(x, z); if (g == null || Math.abs(g - last) > 2) gap = true; if (g != null) { last = g; if (gap && d >= B.min && this.farGround(x + Math.sin(yaw) * 1.8, z + Math.cos(yaw) * 1.8) != null) return this.tunnelBack(yaw, d + 1.8); } }
+    return this.tunnelBack(yaw, A.dist);
+  };
+  /** 從最遠處往回找第一個站得住的地方 */
+  P.tunnelBack = function (yaw, dist) { var P0 = this.player.controller.pos, d, x, z, g; for (d = dist; d > 1; d -= 0.4) { x = P0.x + Math.sin(yaw) * d; z = P0.z + Math.cos(yaw) * d; g = this.farGround(x, z); if (g != null && this.farStand(x, z, g)) return this.tnFix(this.aoeC.set(x, g, z)); } return this.tnFix(this.aoeC.copy(P0)); };
+  /** 起點、拱高與能不能架設；順便更新瞄準弧線 */
+  P.tnFix = function (c) {
+    var C = this.player.controller, P0 = C.pos, B = this.sk.tunnel, W = NS.WindTunnel, dx = c.x - P0.x, dz = c.z - P0.z, d = Math.hypot(dx, dz), q = null, why = null, g, i, h, ok, p = {};
+    if (d < B.min) why = "目標太近，至少要 " + B.min + " 公尺"; else if (!this.farStand(c.x, c.z, c.y)) why = "那裡站不住，換個位置";
+    else {
+      q = { a: { x: P0.x + dx / d, y: P0.y, z: P0.z + dz / d }, b: { x: c.x, y: c.y, z: c.z } }; g = this.farGround(q.a.x, q.a.z, P0.y + 0.6); if (g == null || Math.abs(g - P0.y) > 0.5) q.a = { x: P0.x, y: P0.y, z: P0.z }; else q.a.y = g;
+      for (h = 1.6 + d * 0.14, ok = false; h < 22 && !ok; h += 2.5) { q.h = h; ok = true; for (i = 2; i <= 22 && ok; i++) { W.at(q, i / 24, p); g = C.groundAt ? C.groundAt(p.x, p.z, p.y + 3) : 0; if ((g != null && g > p.y - 0.35) || (this.o.solidAt && this.o.solidAt(p.x, p.y, p.z))) ok = false; } }
+      if (!ok) { why = "中間被擋住了"; q = null; }
+    }
+    this.tnQ = why ? null : q; this.tnWhy = why; if (this.state === S.CHARGING) this.tunnel.preview(q && q.a, q && q.b, q && q.h); return c;
+  };
+  P.castTunnel = function () {
+    var sk = this.sk, self = this, C = this.player.controller, spd = sk.anim.speed || 1, c = this.tunnelAim(); this.tunnel.preview(null); this.area.visible = false; this.mark.visible = false; if (this.o.dom) this.o.dom.style.cursor = "";
+    if (!this.tnQ) { this.say(sk, this.tnWhy, "no"); this.state = S.IDLE; this.sk = null; this.aimTo = this.aimPt = this.aoeDrag = this.lock = null; this.note("TUNNEL none"); return; }      // 不進冷卻
+    this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z); this.castDur = (sk.anim.dur || 1.6) / spd; this.impactAt = this.castDur * sk.anim.releaseAt; this.state = S.CASTING; this.t = 0; this.lock = this.aimPt = this.aoeDrag = null;
+    this.anim(sk.anim.cast, true, spd).then(function (q) { if (self.sk === sk && q && self.state !== S.IDLE) self.clipName = q.name; });
+    this.loadRide(); this.cdEnd[sk.id] = now() + sk.cooldown; this.say(sk, sk.label, "ok"); this.note("CASTING tunnel");
+  };
+  P.shootTunnel = function () { var self = this, sk = this.sk, q = this.tnQ; q.owner = "me"; q.name = ""; q.left = sk.tunnel.duration; this.tnCfg = sk; this.tunnel.shoot(q, function (r) { var m = self.mouth(); if (m && m.d < 0.95) self.tnOut = true; self.note("TUNNEL " + r.len.toFixed(0) + "m"); if (self.o.onTunnel) self.o.onTunnel(r); }); };
+  /** 最近的洞口：{ q 通道, rev 是否從終點那邊進去, d 距離 } */
+  P.mouth = function () { var P0 = this.player.controller.pos, best = null; NS.WindTunnel.live.forEach(function (q) { [q.a, q.b].forEach(function (p, i) { var d = Math.hypot(p.x - P0.x, p.z - P0.z) + Math.max(0, Math.abs(p.y - P0.y) - 1); if (!best || d < best.d) best = { q: q, rev: !!i, d: d }; }); }); return best; };
+  P.canRide = function () { var st = this.player.sm.state, it = this.player.interaction; return !this.rd && !this.cf && this.state === S.IDLE && (st === "IDLE" || st === "WALK" || st === "RUN" || st === "JUMP") && !(it && (it.held || it.pending)) && !(this.o.blinkBlock && this.o.blinkBlock()); };
+  P.rideNear = function (r) { var m = this.tunnel && NS.WindTunnel.live.length ? this.mouth() : null; if (!m || m.d > r || !this.canRide()) return false; this.ride(m.q, m.rev); return true; };
+  P.updateRide = function (dt) {
+    this.tunnel.update(dt); if (this.rd && this.player.sm.state !== "CLIMB") { this.rd.done = true; this.rd = null; if (this.status) this.status.immune = false; }
+    if (NS.WindTunnel.live.length) this.loadRide(); var m = NS.WindTunnel.live.length ? this.mouth() : null, tag = this.tnTag; if (!m || m.d > 1.7) this.tnOut = false;
+    if (m && m.d < 0.85 && !this.tnOut && this.canRide()) this.ride(m.q, m.rev);
+    var sk = this.tnCfg || this.list.filter(function (s) { return s.type === "tunnel"; })[0], show = m && !this.rd && m.d < 12;
+    if (show && !tag) { tag = this.tnTag = w.document.createElement("div"); tag.className = "mfc-chain tn"; tag.innerHTML = "<b></b><i><u></u></i><span></span>"; w.document.body.appendChild(tag); if (NS.WindChain) NS.WindChain.css(); }
+    if (tag) { tag.hidden = !show; if (show) { var c = tag.children, mine = this.avail(sk), touch = !this.mouseMode() && this.o.input && this.o.input.touchUI, tx = mine && m.d < 4 ? "走進洞口或" + (touch ? "點 6" : "按 " + keyLab(sk.key)) + "：乘風" : "走進洞口：乘風", nm = "🍃 " + (m.q.name ? m.q.name + "的" : "") + "風脈"; if (c[0].textContent !== nm) c[0].textContent = nm; if (c[2].textContent !== tx) c[2].textContent = tx; c[1].firstChild.style.width = Math.min(100, m.q.left / sk.tunnel.duration * 100).toFixed(1) + "%"; } }
+  };
+  /** 乘風姿勢：動作庫「游泳」放慢＝身體水平、雙臂往前撥風；還沒載入或換了角色就用滯空姿勢 */
+  P.loadRide = function () { var self = this, rig = this.player.rig; if (this.rideRig === rig) return; this.rideRig = rig; this.rideClip = null; this.o.loadClip("swim").then(function (c) { if (self.player.rig === rig) self.rideClip = c.name; }, function () {}); };
+  /** 乘風：沿風洞中心線高速飛到另一端，途中無敵；出口往前走一步，不會馬上被吸回去 */
+  P.ride = function (q, rev) {
+    var self = this, pl = this.player, C = pl.controller, W = NS.WindTunnel, B = (this.tnCfg || this.list.filter(function (s) { return s.type === "tunnel"; })[0]).tunnel, e0 = rev ? q.b : q.a, e1 = rev ? q.a : q.b, dx = e1.x - e0.x, dz = e1.z - e0.z, d = Math.hypot(dx, dz) || 1, yaw = Math.atan2(dx, dz), go = 0.25 + q.len / B.speed, A = { x: C.pos.x, y: C.pos.y, z: C.pos.z }, R = this.rd = { t: 0 }, E1 = { x: e1.x + dx / d, y: e1.y, z: e1.z + dz / d }, g = C.groundAt ? C.groundAt(E1.x, E1.z, e1.y + 0.6) : 0, p = {}; this.tnOut = true;
+    if (g == null || Math.abs(g - e1.y) > 0.5 || (this.o.blinkLand && !this.o.blinkLand(E1.x, g, E1.z, C.p.radius))) E1 = { x: e1.x, y: e1.y, z: e1.z }; else E1.y = g;
+    if (this.status) this.status.immune = true; this.act.vibrate(16); this.note("RIDE " + (rev ? "back" : "go"));
+    pl.sm.go("CLIMB", { quiet: true, segs: [{ clip: this.rideClip || "jumpAir", loop: true, fade: 0.12, speed: 0.55, yaw: yaw, tick: function (dt, pos) {
+      if (R.done || (R.last && Math.hypot(pos.x - R.last.x, pos.y - R.last.y, pos.z - R.last.z) > 1)) { R.moved = true; return true; }
+      R.t += dt; var u = Math.min(1, R.t / go), e = u + (u * u * (3 - 2 * u) - u) * 0.7, a = c01(u * go / 0.18), b = c01((1 - u) * go / 0.16); a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); W.at(q, rev ? 1 - e : e, p); p.y -= 0.42;
+      pos.x = A.x + (p.x - A.x) * a; pos.y = A.y + (p.y - A.y) * a; pos.z = A.z + (p.z - A.z) * a; pos.x = E1.x + (pos.x - E1.x) * b; pos.y = E1.y + (pos.y - E1.y) * b; pos.z = E1.z + (pos.z - E1.z) * b; R.last = { x: pos.x, y: pos.y, z: pos.z };
+      if (self.vfx && Math.random() < dt * 40) self.vfx.burst({ pos: new self.THREE.Vector3(pos.x, pos.y + 0.5, pos.z), count: 1, speed: [0.2, 0.9], life: [0.35, 0.7], size: [0.09, 0.015], color: [0xf2fff9, 0x35dcb0], up: 0.1, drag: 1.5, jitter: 0.35 }); return u >= 1;
+    } }], onEnd: function () { if (self.rd === R) self.rd = null; if (self.status) self.status.immune = false; if (!R.moved) self.note("RIDE end"); } });
+  };
   P.aoeDragTo = function (aim) {
     var A = this.sk.area, rad = 30, k = Math.max(0, Math.min(1, (aim.dist - rad) / (rad * 3.5)));
     this.aoeDrag = { yaw: this.aimYaw(aim), dist: 1 + k * (A.range - 1) };
@@ -1683,6 +1757,7 @@
     if (this.meteor) this.meteor.dispose();
     if (this.beacon) this.beacon.dispose();
     if (this.chain) { this.endChain(); this.chain.dispose(); }
+    if (this.tunnel) { this.tunnel.dispose(); if (this.tnTag) this.tnTag.remove(); }
     w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("wheel", this.onWheel);
     if (this.onTPDown) { w.removeEventListener("pointerdown", this.onTPDown, true); w.removeEventListener("pointermove", this.onTPMove); w.removeEventListener("pointerup", this.onTPUp, true); w.removeEventListener("contextmenu", this.onCtx, true); if (this.tPanel.parentNode) this.tPanel.parentNode.removeChild(this.tPanel); } w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);
