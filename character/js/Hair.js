@@ -20,8 +20,8 @@
       var g = k[2] === "girl" ? "f" : "m", st = want[g]; if (STYLES[g].indexOf(st) < 0) return;
       m.hair = st;
       m.url = "models/bald_" + k[2] + ".gltf.json?v=" + VER;
-      m.height = (m.height || 1) * (g === "f" ? 0.9534 : 0.9438);               // 載入時會依總高縮放；光頭版少了頭髮的高度，補回來身體才不會變大
-      if (g === "f") m.cloak = "models/bald_girl_cloak.json?v=" + VER;         // 光頭女生的網格不同，披風資料跟著換
+      if (g === "f") m.height = (m.height || 1) * 0.9534;                       // 載入時依檔案記錄的總高縮放：女生光頭版少了頭髮高度要補回；男生檔案的總高紀錄沒變，不用補
+      if (g === "f") { m.cloak = "models/bald_girl_cloak.json?v=" + VER; m.face = "models/bald_girl?v=" + VER; }   // 光頭女生的網格不同，披風、表情貼片的頂點資料跟著換
       if (k[1] !== "earth") m.tex = "models/bald_" + k[1] + "_" + k[2] + "_basecolor.jpg?v=" + VER;
     });
   }

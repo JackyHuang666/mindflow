@@ -49,6 +49,7 @@
   - 玩家資料新增 `p.wd.hs = { m, f, own }`，隨玩家存檔同步。
   - 五套元素導師（男、女）原本髮型的髮色改成和八款新髮型相同（`#8d6c56`），只改貼圖裡的頭髮，眉眼、衣服不動；相關 `?v` 已加號。
   - 新髮型的材質光澤（亮面、粗糙度）直接沿用角色身體的設定，和原本髮型一致。
+  - 女生光頭版網格不同，另備表情貼片資料 `bald_girl_face.json/png`，換髮型後情緒表情照常顯示。日後若重做 `earth_girl_face`，這份要一起重做。
 - **影響功能**：我的穿搭；練習場、3D 學院的元素導師。背包客、試衣間圖片不變。
 - **修改檔案**：`character/js/Hair.js`（新）、`character/models/bald_*`、`character/models/hair/*.json`、`wardrobe/wardrobe.js`、`wardrobe/wardrobe.css`、`wardrobe/img/hair_{m,f}.webp`、`character/js/lab.js`、`world/js/world-skills.js`、`index.html`、`character/lab.html`、`world/index.html`。
 - **測試結果**：購買、免費、星星不足、換回原本、沒有導師時不顯示都正確；練習場與 3D 學院實際載入無錯誤，身高與原本一致。未在手機實測。
