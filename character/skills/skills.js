@@ -242,6 +242,20 @@
         },
         desc: "範圍投擲、持續 8 秒：丟出一顆水球，在目標點炸開形成直徑 8 公尺的球形結界，結界內所有機關、平台與敵人的動作速度減緩 30%，玩家不受影響。"
       },
+      {
+        // 水元素特殊技能 5（技能欄位 8）
+        id: "water_fluid", element: "water", only: "water", type: "fluid", special: 5, ready: true,
+        label: "柔水化勁", short: "柔水化勁", icon: "☯️", ico: "fluid", key: "KeyR", pos: 8,
+        anim: { cast: "magicHeal", releaseAt: 0.2, speed: 1.5, dur: 2.4, recover: 0.25 },   // 動作庫「治癒魔法」
+        cooldown: 30,
+        fluid: { duration: 7, speed: 1.2 },                      // speed：化解過衝擊之後的移動速度倍率（到技能結束，不疊加）
+        tree: {
+          brief: "身體如水，化解擊退、暈眩、墜落、泥沼與灼燒，並把承受的衝擊化成移動速度。",
+          rows: [["持續", "7 秒"], ["化解後", "移動速度 +20%，到技能結束"], ["限制", "怪獸攻擊的傷害仍會受到"]],
+          pc: "按 F 施放", mobile: "點 8 施放"
+        },
+        desc: "狀態防禦、持續 7 秒：周身包覆水膜，受到的擊退、暈眩、墜落與環境負面效果（泥沼緩速、火焰灼燒）完全無效；化解任何一次衝擊後，移動速度增加 20%，直到技能結束。怪獸攻擊本身的傷害仍會受到。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

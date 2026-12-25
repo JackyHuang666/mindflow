@@ -50,6 +50,8 @@
 | `character/js/MechLog.js` | 機關紀錄器：機關、環境變化記一筆，水鏡回溯重現 |
 | `character/js/WaterMirror.js` | 水元素特殊技能 3「水鏡回溯」特效與重播 |
 | `character/js/SlowZones.js`、`StillField.js` | 減速區（共用）與水元素特殊技能 4「止水領域」特效 |
+| `character/js/WaterSkin.js` | 水元素特殊技能 5「柔水化勁」水膜 |
+| `character/js/EnvHazards.js` | 泥沼、火徑、擺錘（練習場「化勁步道」使用，可放進其他地圖） |
 | `character/js/MovingPlatforms.js` | 會載人的移動平台（練習場「止水試煉」使用） |
 | `character/js/RunePuzzle.js` | 解謎機關「水紋密碼陣」（練習場使用，可放進其他地圖） |
 | `character/fishing-gear.js` | 釣竿、魚餌資料（價格、效果、外觀）；圖示在 `bag/rods/`、`bag/baits/` |

@@ -42,6 +42,8 @@
     this.phaseT = 0;
     this.moveScale = 1;        // 由狀態機設定（例如抓取時 0）
     this.speedScale = 1;       // 物品重量等外部倍率
+    this.envScale = 1;         // 環境（泥沼）
+    this.buffScale = 1;        // 技能加成（柔水化勁）
     this.sprinting = false;
     this.inputDir = { x: 0, z: 0, mag: 0 };
     this.faceOverride = null;  // 轉身測試用：指定面向
@@ -78,7 +80,7 @@
   CharacterController.prototype.maxSpeed = function () {
     var p = this.p;
     var base = this.sprinting ? p.runSpeed : p.walkSpeed;
-    return base * this.speedScale * this.inputDir.mag;
+    return base * this.speedScale * this.envScale * this.buffScale * this.inputDir.mag;
   };
 
   CharacterController.prototype.update = function (dt) {

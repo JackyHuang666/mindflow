@@ -157,6 +157,11 @@ b+=f'<circle cx="128" cy="118" r="82" fill="#2b9be6" fill-opacity=".45" stroke="
 b+=path('M98 72H158M98 166H158',s=OUT,w=22)+pol([(104,78),(152,78),(134,119),(152,160),(104,160),(122,119)],'#e6fcff',OUT,9)+path('M98 72H158M98 166H158',s='#ffffff',w=11)+pol([(114,92),(142,92),(128,116)],'#36b6ff')+pol([(110,156),(146,156),(128,136)],'#36b6ff')
 for x,y,q in ((74,134,.3),(182,128,.34),(172,74,.22),(88,172,.2)): b+=drop(x,y,q)
 I['water-still']=b
+b=glow(128,128,116,o=.7)+f'<circle cx="128" cy="128" r="84" fill="#eafcff" stroke="{OUT}" stroke-width="9"/>'
+b+=path('M128 44A42 42 0 0 1 128 128A42 42 0 0 0 128 212A84 84 0 0 1 128 44Z','#1f86d8',OUT,6)+path('M62 96Q80 60 114 58M54 132Q56 176 92 196',s='#8fe9ff',w=7)+path('M196 100Q206 146 176 180M178 74Q190 84 195 92',s='#9ad9f0',w=7)
+b+=drop(128,84,.62,0,('#eafcff','#ffffff'))+drop(128,172,.62,180,('#1f86d8','#8fe9ff'))
+b+=path('M22 170Q30 214 78 232M234 86Q226 42 178 24',s='#8dffe0',w=9)+drop(40,64,.34,-40)+drop(216,192,.34,140)
+I['water-fluid']=b
 # ---------- 火 ----------
 b=orbC('#ffffff','#ffe88a','#ff9a24','#d8301a')+glow(108,150,116,o=.85)+flame(84,196,1.72,46)+f'<circle cx="104" cy="152" r="50" fill="url(#o2)" stroke="{OUT}" stroke-width="7"/>'+path('M74 140Q80 118 102 112',s='#fff',w=9)+path('M88 164Q104 146 122 158T146 150',s='#fff6c8',w=7,x='opacity=".9"')
 for x,y,q,t in ((58,74,.22,-10),(204,176,.24,30),(176,214,.18,60)): b+=flame(x,y,q,t)
@@ -191,7 +196,7 @@ b+=star(52,120,17)+star(206,126,17)+star(48,62,11)+star(212,72,11)
 I['light-area']=b
 
 NAMES=dict(earth=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('blueprint','大地藍圖'),('boulder','巨岩搬運'),('array','不動明王陣'),('pulse','大地脈衝'),('wall','厚土庇護壁')],
- water=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('eye','潮汐之眼'),('sonar','靈泉聲納'),('mirror','水鏡回溯'),('still','止水領域')],**{e:[('energy','能量球'),('blink','瞬移'),('area','範圍魔法')] for e in ('fire','wind','light')})
+ water=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('eye','潮汐之眼'),('sonar','靈泉聲納'),('mirror','水鏡回溯'),('still','止水領域'),('fluid','柔水化勁')],**{e:[('energy','能量球'),('blink','瞬移'),('area','範圍魔法')] for e in ('fire','wind','light')})
 if __name__=='__main__':
     import os,sys,io,base64
     from PIL import Image

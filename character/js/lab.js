@@ -776,6 +776,30 @@
         if (vfx) vfx.burst({ pos: g.position.clone(), count: 22, speed: [0.8, 2], life: [0.5, 1], size: [0.12, 0.02], color: [0xffffff, 0x3fc8ff], up: 1.6, drag: 1.5 });
       } } };
   })();
+  // 環境練習區（水元素特殊技能 5「柔水化勁」）：化勁步道，正後方。泥沼 → 火徑 → 擺錘 → 終點的水之結晶
+  var WALK = null;
+  if (NS.EnvHazards) (function () {
+    var H = new NS.EnvHazards({ THREE: THREE, parent: field, player: player, vfx: vfx, onStrike: function (q) { if (mons) mons.hurtPlayer({ name: q.name, x: q.x, z: q.z, def: { damage: q.dmg } }, { dmg: q.dmg, knock: true }); } });
+    H.swamp({ x: 0, z: 15, w: 3.6, d: 3.4, slow: 0.45 }).fire({ x: 0, z: 18.6, w: 3.6, d: 2.6, dps: 8 }).pendulum({ x: 0, z: 21.6, len: 2.5, amp: 0.85, period: 2.6, span: 2.6, dmg: 10 });
+    var rail = clay(0x9aa4ae); [-2.05, 2.05].forEach(function (x) { for (var z = 13.2; z <= 20.1; z += 1.15) { var s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), rail); s.position.set(x, 0.12, z); s.rotation.set(z, x, 0); s.castShadow = true; field.add(s); } });
+    var g = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ color: lin(0x7fe0ff), emissive: lin(0x1a8ad0), emissiveIntensity: 0.9, roughness: 0.1 })), wait = 0, seen = {};
+    g.scale.set(0.8, 1.5, 0.8); g.position.set(0, 0.75, 24); field.add(g); var ped = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.12, 24), rail); ped.position.set(0, 0.06, 24); ped.receiveShadow = true; field.add(ped);
+    WALK = { h: H, dps: 0, update: function (dt, C) {
+      this.dps = H.update(dt); g.rotation.y += dt * 1.6; if (H.inside.swamp) seen.s = 1; if (H.inside.fire && seen.s) seen.f = 1; if (wait > 0) { wait -= dt; g.visible = wait <= 0; return; }
+      if (C.pos.y < 0.6 && Math.hypot(C.pos.x, C.pos.z - 24) < 0.7) {
+        if (!seen.f) { if (!seen.said) { seen.said = 1; toast("從泥沼那一頭開始，依序走過泥沼、火徑和擺錘"); } return; }
+        wait = 8; seen = {}; g.visible = false; var r = gem("flow", "走完化勁步道"); toast("💧 走完化勁步道！" + r.msg); if (r.ok) popNum(new THREE.Vector3(0, 1.5, 24), "+1 水之結晶", false, "heal");
+        if (vfx) vfx.burst({ pos: g.position.clone(), count: 22, speed: [0.8, 2], life: [0.5, 1], size: [0.12, 0.02], color: [0xffffff, 0x3fc8ff], up: 1.6, drag: 1.5 });
+      } else if (Math.hypot(C.pos.x, C.pos.z - 24) > 1.5) seen.said = 0;
+    } };
+    // 柔水化勁期間：可以從任何高度跳下、走下去（原本超過 1.5 m 不能往下跳）；落地時化解墜落
+    var top = null, lastY = 0; player.controller.on("land", function () { if (top != null && top - player.controller.pos.y > 1.5 && player.absorb) player.absorb("fall"); top = null; });
+    WALK.after = function (C) {
+      var st = player.status; if (st && st.fluid && C.grounded && C.jumpPhase === "none" && !C.kinematic && lastY - C.pos.y > 0.45 && lastY - C.pos.y < 9) { C.pos.y = lastY; C.grounded = false; C.jumpPhase = "air"; C.phaseT = 0; C.vel.y = 0; }
+      if (!C.grounded) top = top == null ? C.pos.y : Math.max(top, C.pos.y); lastY = C.pos.y;
+    };
+  })();
+  function fluidOn() { return !!(WALK && inField() && player.status && player.status.fluid); }
   /** 止水領域範圍內有幾個機關、平台（提示用） */
   function slowables(z) { var n = 0, q = function (x, y, c) { if (Math.hypot(x - z.x, y - z.y, c - z.z) < z.r) n++; }; if (inField()) { if (TRIAL) TRIAL.mp.list.forEach(function (p) { if (p.move) q(p.x, p.y, p.z); }); if (PUZZLE) q(PUZZLE.o.x, 0.5, PUZZLE.o.z); } return n; }
   function mech(name, glyph, obj, h) { if (NS.MechLog) NS.MechLog.rec({ name: name, glyph: glyph, obj: obj, h: h }); }      // 機關變化記一筆，水鏡回溯可以重看
@@ -882,9 +906,10 @@
     sks.refresh(); placeSpecial();
     if (sks.terrain) {                                         // 大地藍圖改變的地形：角色站得上去、被岩塊擋住、掉進坑裡
       player.controller.groundAt = function (x, z) { return sks.terrain.groundAt(x, z); };
-      player.controller.collider = function (P, v, r, c) { sks.terrain.collide(P, v, r, c); };
+      player.controller.collider = function (P, v, r, c) { sks.terrain.collide(P, v, r, fluidOn() ? null : c); };      // 柔水化勁：高處邊緣不擋
       if (TRIAL) player.controller.groundAt = function (x, z, y) { var g = sks.terrain.groundAt(x, z), p = inField() ? TRIAL.mp.groundAt(x, z, y) : null; return p != null && p > g ? p : g; };      // 站得上移動平台
       buildClimbCourse(sks.terrain);
+      if (player.controller.climbCheck) { var cc2 = player.controller.climbCheck; player.controller.climbCheck = function (c) { var p = cc2(c); return p && (p.blocked || p.kind === "edge") && fluidOn() ? null : p; }; }      // 柔水化勁：在高處邊緣按跳躍＝直接跳下去
       if (TRIAL && player.controller.climbCheck) { var cc1 = player.controller.climbCheck; player.controller.climbCheck = function (c) { return inField() && TRIAL.mp.standing(c) ? null : cc1(c); }; }      // 站在平台上按跳躍＝跳躍，不攀附邊緣
     }
   }
@@ -900,7 +925,7 @@
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
     var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
-    function stash() { if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
     function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
       if (!T) { C.groundAt = h ? h.groundAt : null; return; }
@@ -1013,6 +1038,7 @@
     if (TRIAL && inField()) TRIAL.update(dt, C);
     player.update(dt, cam.yaw, s);
     if (TRIAL && inField()) TRIAL.mp.after(C);
+    if (WALK && inField()) { WALK.after(C); WALK.update(dt, C); }
     if (inField()) POND.update(dt);
     if (PUZZLE && inField()) PUZZLE.update(dt, player.controller.pos);
     if (fishing) fishing.update(dt);                           // 生活技能「釣魚」
@@ -1020,7 +1046,7 @@
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
     if (mons) mons.update(dt);                                 // 測試怪獸（偵測、追擊、攻擊、血條）；只有目前場景的怪獸會動
     if (SCN) { SCN.update(dt, player.controller.pos); if (SCN.checkFall) SCN.checkFall(); }
-    if (mons) { var hz = SCN && SCN.h, PC = player.controller.pos; mons.burn(dt, hz && hz.hazardAt && hz.hazardAt(PC.x, PC.z, PC.y) ? (hz.burn || 10) : 0); }   // 熔岩灼燒：每秒扣 10   // 多場景：場景動畫、邊緣霧、掉下浮空島回傳送台
+    if (mons) { var hz = SCN && SCN.h, PC = player.controller.pos; mons.burn(dt, hz && hz.hazardAt && hz.hazardAt(PC.x, PC.z, PC.y) ? (hz.burn || 10) : WALK && inField() ? WALK.dps : 0); }   // 熔岩灼燒：每秒扣 10   // 多場景：場景動畫、邊緣霧、掉下浮空島回傳送台
 
     // 自動驗收偵測
     if (s.joystickActive && s.mag > 0.3) { CK.tick("mtJoy"); if (Math.abs(s.moveX) > 0.35 && Math.abs(s.moveY) > 0.35) CK.tick("mtDiag"); if (CK.flag.cancelled) CK.tick("mtRecover"); }
@@ -1073,7 +1099,7 @@
   w.requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  w.__lab = { puzzle: PUZZLE, trial: TRIAL, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
+  w.__lab = { puzzle: PUZZLE, trial: TRIAL, walk: WALK, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
   // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
   if (QS.aoetest && sks && sks.aoe) {
     var AOE_EL = ["earth", "water", "fire", "wind", "light"];

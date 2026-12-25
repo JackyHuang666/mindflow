@@ -215,7 +215,7 @@
       if (q.m.down && !q.end) q.end = q.t;                     // 被打倒：漩渦消退、不再爆開
       if (!q.end) {
         u.uA.value = Math.min(1, q.t * 3); if (q.t > k.dur - 0.9) q.W.show((q.t - k.dur + 0.9) / 0.9, 1);
-        if (!s.dead && d < k.r && d > 0.95 && P0.y < E.gy + 1 && !(st && (st.immune || st.armor))) { var v = q.pull * Math.min(1, q.t * 2) * dt / d; P0.x += dx * v; P0.z += dz * v; }   // 往中心拉；霸體、瞬移中不受影響
+        if (!s.dead && d < k.r && d > 0.95 && P0.y < E.gy + 1 && !(st && (st.immune || st.armor)) && !(s.o.player.absorb && s.o.player.absorb("pull", q))) { var v = q.pull * Math.min(1, q.t * 2) * dt / d; P0.x += dx * v; P0.z += dz * v; }   // 往中心拉；霸體、瞬移中不受影響
         if (E.vfx && Math.random() < dt * (E.lite ? 14 : 34)) { var a = rnd(0, PI2), r = k.r * rnd(0.3, 1), x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r; E.vfx.burst({ pos: new E.THREE.Vector3(x, gs.at(x, z) + 0.15, z), count: 2, speed: [0.5, 1.4], life: [0.35, 0.7], size: [0.1, 0.02], color: [0xdff4ff, 0x4aa8ff], up: 1.6, drag: 1.2, alpha: 0.9 }); }
         if (q.t >= k.dur) {                                    // 爆開：水柱
           q.end = q.t; q.W.hide(); q.col = gs.take("column", q.site, function () { var THREE = E.THREE, g = new THREE.CylinderGeometry(1.25, 0.8, 1, 26, 6, true); g.translate(0, 0.5, 0);
