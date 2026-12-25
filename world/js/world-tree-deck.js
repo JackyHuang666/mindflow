@@ -1,0 +1,43 @@
+/*!
+ * MFWorld Tree Deck — 世界樹頂層觀景台，2026-12-25
+ *   c.treeDeck({ x, z, y 地面高, rot, cut 光梯開洞的材質處理 })：由 world-tree-isle.js 呼叫，取代模型裡的「觀景台平台」「觀景台柵欄」。
+ *     中央半徑 10.2 公尺＝可以走的玻璃地板，格線對齊 7F 玻璃穹頂的 16 道木肋與同心環（world-tree-hall7.js），直接俯瞰晁海總院
+ *     外圈到 22.5 公尺＝同心弧形木地板；邊緣是 0.9 公尺高、沒有扶手的透明玻璃護欄（使用者要求：不可以擋住視野，不要在視線高度放橫桿）
+ *   回傳 { shell 外圈（地板、護欄、井壁）, glass 玻璃地板, deco 座椅與植栽 }；人在 7F 時只留 glass，玻璃外就是天空。
+ *   能不能走由 world-tree-isle.js 的 treeDeck 碰撞格決定，跟這裡的外觀無關。
+ */
+(function (w) {
+  "use strict";
+  var NS = w.MFWorld; if (!NS || !NS.Ctx || !NS.hallRoom) return;
+  NS.Ctx.prototype.treeDeck = function (o) {
+    var c = this, RI = 10.2, RO = 22.5, RG = 22.2, H7 = 9.878, R = NS.hallRoom(c, o, { name: "TreeDeckDeco", tag: "dk", seed: 811, ceil: 9, sub: "頂層觀景台" }), THREE = R.THREE, V3 = THREE.Vector3, D = R.D, K = R.K, low = R.low, put = R.put, T = R.T, at = R.at, r = R.r, gw = R.gw, PI = Math.PI, SG = low ? 72 : 144, i;
+    var deco = new THREE.Group(), shell = new THREE.Group(), glass = new THREE.Group(); deco.name = "TreeDeckDecoWrap"; shell.name = "TreeDeckShell"; glass.name = "TreeDeckGlass"; deco.add(R.G); [shell, glass].forEach(function (g) { g.position.set(o.x, o.y, o.z); g.rotation.y = o.rot; }); [deco, shell, glass].forEach(function (g) { c.live.add(g); });
+    var add = function (g, geo, mat, m, ro) { var q = new THREE.Mesh(geo, mat); if (m) q.applyMatrix4(m); q.receiveShadow = true; if (ro) q.renderOrder = ro; g.add(q); return q; }, flat = function (a, b, y) { return T(0, y, 0, 0, -PI / 2); }, bake = function (g, geo, m) { gw.put(g, geo, m); };
+    var ledM = R.bas({ color: 0xffa04a, side: THREE.DoubleSide }), goldM = R.std({ color: 0xcfa866, metalness: 0.8, roughness: 0.3, emissive: 0x6a4a1c, emissiveIntensity: 0.55, side: THREE.DoubleSide }), oakM = R.wood(0.2, THREE.DoubleSide, 0xb98a62); ledM.color.multiplyScalar(1.25);
+
+    // ── 1. 弧形木地板（同心圓排列）、下緣與底面 ──
+    var wt = K.canvasTex(THREE, low ? 256 : 1024, function (g, n) { var q = NS.util.rng(23), B = 8, h = n / B; for (var a = 0; a < B; a++) { var off = q() * n; for (var b = 0; b < 2; b++) { var x = (off + b * n / 2) % n, hu = 24 + q() * 8, li = 33 + q() * 11, st = NS.util.rng(a * 17 + b * 5 + 2), L = []; for (var k = 0; k < 34; k++) L.push([st() * h, st() * 6 - 3, 0.5 + st() * 2.2 * n / 1024, st()]); [0, -n].forEach(function (dx) { g.save(); g.beginPath(); g.rect(x + dx, a * h, n / 2, h); g.clip(); g.fillStyle = "hsl(" + hu + ",42%," + li + "%)"; g.fillRect(x + dx, a * h, n / 2, h); L.forEach(function (e) { g.strokeStyle = "hsla(" + (hu - 3 + e[3] * 6) + ",44%," + (li - 11 + e[3] * 23) + "%,.45)"; g.lineWidth = e[2]; g.beginPath(); g.moveTo(x + dx, a * h + e[0]); g.bezierCurveTo(x + dx + n / 6, a * h + e[0] + e[1], x + dx + n / 3, a * h + e[0] - e[1], x + dx + n / 2, a * h + e[0]); g.stroke(); }); g.fillStyle = "rgba(18,9,3,.75)"; g.fillRect(x + dx, a * h, 2.4 * n / 1024, h); g.restore(); }); } g.fillStyle = "rgba(18,9,3,.8)"; g.fillRect(0, a * h, n, 3 * n / 1024); g.fillStyle = "rgba(255,220,170,.12)"; g.fillRect(0, a * h + 3 * n / 1024, n, 2 * n / 1024); } }, true); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.anisotropy = c.aniso || 1;
+    var deckM = R.std({ map: wt, color: 0xffffff, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.4, emissiveMap: wt, emissive: 0xffe0b8, emissiveIntensity: 0.2, side: THREE.DoubleSide }), ring = function (a, b) { var g = new THREE.RingGeometry(a, b, SG, 3), p = g.attributes.position, u = g.attributes.uv, k = SG + 1; for (var n = 0; n < u.count; n++) u.setXY(n, (n % k) / SG * 24, Math.hypot(p.getX(n), p.getY(n)) / 1.76); return g; };
+    c.todHooks.push(function (t) { deckM.emissiveIntensity = 0.2 * (1 - 0.35 * ((t && t.night) || 0)); }); if (o.cut) o.cut(deckM);
+    add(shell, ring(RI, RO), deckM, flat(0, 0, 0)); var undM = R.std({ map: wt, color: 0x6a5a48, roughness: 0.85, envMapIntensity: 0.2 }); if (o.cut) o.cut(undM); add(shell, ring(RI, RO), undM, T(0, -0.34, 0, 0, PI / 2)); add(shell, new THREE.CylinderGeometry(RO, RO, 0.34, SG, 1, true), oakM, T(0, -0.17, 0));
+
+    // ── 2. 透明玻璃護欄：只有地面一道細槽，沒有扶手、沒有立柱 ──
+    var gla = R.std({ color: 0xe8f6ff, transparent: true, opacity: 0.09, roughness: 0.05, metalness: 0.1, envMapIntensity: 0.7, depthWrite: false, side: THREE.DoubleSide }), seam = R.bas({ color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }); add(shell, new THREE.CylinderGeometry(RG, RG, 0.86, SG, 1, true), gla, T(0, 0.49, 0), 4);
+    bake("edge", new THREE.TorusGeometry(RG, 0.007, 4, SG), T(0, 0.92, 0, 0, PI / 2)); for (i = 0; i < 48; i++) { var p = at(i * 7.5, RG); bake("edge", R.box(0.007, 0.84, 0.007), T(p.x, 0.49, p.z)); }
+    bake("sg", new THREE.CylinderGeometry(RG + 0.05, RG + 0.05, 0.07, SG, 1, true), T(0, 0.035, 0)); bake("sg", new THREE.CylinderGeometry(RG - 0.05, RG - 0.05, 0.07, SG, 1, true), T(0, 0.035, 0)); bake("sg", new THREE.RingGeometry(RG - 0.05, RG + 0.05, SG), T(0, 0.07, 0, 0, -PI / 2)); bake("sl", new THREE.RingGeometry(RG - 0.14, RG - 0.1, SG), T(0, 0.012, 0, 0, -PI / 2)); bake("sl", new THREE.CylinderGeometry(RO + 0.012, RO + 0.012, 0.035, SG, 1, true), T(0, -0.29, 0));
+    [[14.0, 0.035], [18.2, 0.035]].forEach(function (q) { bake("sg", new THREE.RingGeometry(q[0], q[0] + q[1], SG), T(0, 0.008, 0, 0, -PI / 2)); });
+    add(shell, gw.take("edge"), seam, null, 4); add(shell, gw.take("sg"), goldM); add(shell, gw.take("sl"), ledM);
+
+    // ── 3. 中央玻璃地板＝7F 穹頂的屋頂：格線對齊穹頂木肋；井壁往下接到穹頂環樑 ──
+    var pane = R.std({ color: 0xdff1ff, transparent: true, opacity: 0.07, roughness: 0.04, metalness: 0.15, envMapIntensity: 0.8, depthWrite: false, side: THREE.DoubleSide }); add(glass, new THREE.CircleGeometry(RI, SG), pane, flat(0, 0, 0.002), 4);
+    for (i = 0; i < 16; i++) { var d = (i + 0.5) * 22.5; p = at(d, (RI + 1.5) / 2); bake("gb", R.box(0.09, 0.07, RI - 1.5), T(p.x, -0.026, p.z, d * D)); } [[7.4, 0.09], [4.3, 0.09], [1.5, 0.12]].forEach(function (q) { bake("gb", new THREE.RingGeometry(q[0] - q[1] / 2, q[0] + q[1] / 2, SG), T(0, 0.009, 0, 0, -PI / 2)); bake("gb", new THREE.CylinderGeometry(q[0], q[0], 0.07, SG, 1, true), T(0, -0.026, 0)); });
+    bake("gb", new THREE.RingGeometry(RI - 0.16, RI + 0.2, SG), T(0, 0.01, 0, 0, -PI / 2)); bake("gl", new THREE.RingGeometry(RI + 0.24, RI + 0.3, SG), T(0, 0.011, 0, 0, -PI / 2)); bake("gl", new THREE.CylinderGeometry(RI - 0.02, RI - 0.02, 0.05, SG, 1, true), T(0, -0.14, 0));
+    var wh = H7 - 7.76; bake("gw", new THREE.CylinderGeometry(RI, RI, wh, SG, 1, true), T(0, -wh / 2, 0)); var wl = gw.take("gw"), wu = wl.attributes.uv; for (i = 0; i < wu.count; i++) wu.setXY(i, wu.getX(i) * 24, wu.getY(i) * 0.9); add(shell, wl, oakM); add(glass, gw.take("gb"), goldM); add(glass, gw.take("gl"), ledM);
+
+    // ── 4. 面向外的弧形長椅（尺寸＝chairs.js 的 pod）、樹腳植栽與地燈 ──
+    var free = function (x, z, m) { var q = R.wp(x, z); return c.phys.walkable(q[0], q[1], o.y, m || 0.1); }, sec = K.sector;
+    [42, 113, 222, 300].forEach(function (d) { put("top", sec(THREE, 19.22, 19.88, d - 4.6, d + 4.6, 0.06, 20), T(0, 0.41, 0)); put("oak", sec(THREE, 19.32, 19.8, d - 4.2, d + 4.2, 0.4, 20), T(0, 0.01, 0)); put("top", sec(THREE, 19.18, 19.27, d - 4.6, d + 4.6, 0.36, 20), T(0, 0.47, 0)); put("led", sec(THREE, 19.8, 19.81, d - 4.2, d + 4.2, 0.02, 20), T(0, 0.37, 0)); [-2.8, 0, 2.8].forEach(function (e) { R.sit(R.seatM(d + e, 19.5), "觀景長椅", "pod", 0.85, 0.8); }); R.ringBox(d - 4.6, d + 4.6, 19.52, 0.68, 0.8); [-6.4, 6.4].forEach(function (e, n) { var p = at(d + e, 19.5); R.pot(p.x, 0.01, p.z, 3.2, n ? "#4a4238" : "#d9c39c", n); R.post(T(p.x, 0, p.z), 0.3, 0.9); }); });
+    var ST = low ? 1.1 : 0.62; for (var x = -21; x <= 21; x += ST) for (var z = -21; z <= 21; z += ST) { var q = Math.hypot(x, z); if (q < 11.5 || q > 20.6 || Math.hypot(x - 13.25, z) < 2.6 || !free(x, z)) continue; var nb = 0, bx = 0, bz = 0; for (i = 0; i < 8; i++) { var a = i * PI / 4, ux = Math.cos(a) * 0.75, uz = Math.sin(a) * 0.75; if (Math.hypot(x + ux, z + uz) < 20.9 && !free(x + ux, z + uz)) { nb++; bx += ux; bz += uz; } } if (!nb) continue; var l = Math.hypot(bx, bz) || 1, k = r(), px = x + bx / l * 0.3 + (r() - 0.5) * 0.2, pz = z + bz / l * 0.3 + (r() - 0.5) * 0.2; if (k < 0.5) gw.fern(px, 0, pz, 0.6 + r() * 0.5); else if (k < 0.72) gw.broad(px, 0, pz, 0.5 + r() * 0.35); else if (k < 0.9) gw.rock(px, -0.03, pz, 0.24 + r() * 0.3); else { put("solid", R.cyl(0.06, 0.07, 0.1, 10), T(px, 0.05, pz), "#24211d"); put("led", new THREE.CircleGeometry(0.05, 10), T(px, 0.105, pz, 0, -PI / 2)); R.blob("glR", T(px, 0, pz), 2.4, 2.4, 0.02); } }
+    R.floorM = goldM; R.finish({}); this.treeDeckG = { shell: shell, glass: glass, deco: deco }; return this.treeDeckG;
+  };
+})(window);
