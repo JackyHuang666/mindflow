@@ -40,6 +40,7 @@
 | `character/skills/books.js` | 七本技能書（1 日・生活技能、2 月・情緒、3 地、4 水、5 火、6 風、7 光）的名稱、封面、日與月的技能；元素書內容讀 `skills.js`；`emotions`＝八種情緒，`happy`＝慶祝用的開心 |
 | `character/skills/emotion/` | 九張情緒技能貼圖，由 `character/tools/emotion_icons.html` 用 `FaceDecal` 的五官畫出；`<表情>_m／_f.webp`＝男、女背包客的動作預覽（技能樹用） |
 | `character/js/Fishing.js` | 生活技能「釣魚」（椅子、坐下、甩竿、上鉤、收竿），數值在檔案開頭的 `CFG`、魚種在 `FISH`；水面高度由場景的 `waterAt` 提供；椅子模型 `character/models/props/fishing_chair.glb`，貼圖與預覽 `character/skills/life/` |
+| `character/js/FishingFinds.js` | 釣魚驚喜物（漂流瓶、星光碎片）的模型與小語卡片；機率、每日上限、小語內容在 `character/fishes.js` |
 | `character/fishes.js` | 魚種資料表：名稱、稀有度、尺寸、出現地點與機率、收購價、外形（釣魚、背包、圖鑑、商店共用） |
 | `character/js/FishModels.js` | 依資料產生 3D 魚模型；`character/fishes-special.js` 是星光魚 10 種、月光魚 12 種的資料與造型 |
 | `character/chairs.js` | 椅子資料表（釣魚椅、辦公椅、之後的造型椅）：椅面、椅背、扶手尺寸與商店欄位 |

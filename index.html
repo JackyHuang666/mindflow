@@ -1394,9 +1394,9 @@
 <link rel="stylesheet" href="src/ui/drawerPage.css?v=2">
 <script src="wardrobe/wardrobe.js?v=29"></script>
 <link rel="stylesheet" href="bag/bag.css?v=4">
-<script src="character/fishes.js?v=2"></script>
+<script src="character/fishes.js?v=3"></script>
 <script src="character/fishes-special.js?v=1"></script>
-<script src="bag/bag.js?v=8"></script>
+<script src="bag/bag.js?v=9"></script>
 <link rel="stylesheet" href="chat/msgDock.css?v=6">
 <script src="chat/academyChat.js?v=4"></script>
 <script src="chat/msgDock.js?v=5"></script>
@@ -4224,7 +4224,8 @@
       list: function () { return MFBag.list(curP()); }, xpLeft: function () { return MFBag.xpLeft(curP()); },
       use: function (id, ctx) { return MFBag.use(curP(), id, ctx); }, sell: function (id, n) { return MFBag.sell(curP(), id, n); },
       pickup: function (src) { var id = MFBag.drop(curP(), 1, src || "在 3D 學院撿到", "world"); return id ? { id: id, label: MFBag.label(id), item: MFBag.ITEMS[id] } : null; },
-      fish: function (id, cm) { return MFBag.catchFish(curP(), id, cm); }   // 釣魚
+      fish: function (id, cm) { return MFBag.catchFish(curP(), id, cm); },   // 釣魚
+      find: function (key) { return MFBag.catchFind(curP(), key); }, findLeft: function (key) { return MFBag.findLeft(curP(), key); }   // 漂流瓶、星光碎片
     };
   }
   // ---------- 角色動作測試（嵌入 character/lab.html，與主畫面完全隔離） ----------

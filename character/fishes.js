@@ -56,7 +56,39 @@
     if (f.m.petals) { for (i = 0; i < 5; i++) { var a = 0.2 - i * 0.1, t = 1.9 + i * 0.16; f.m.fins.push([[a, 0.1], [a + Math.cos(t - 0.35) * 0.12, 0.09 + Math.sin(t - 0.35) * 0.12], [a + Math.cos(t) * 0.24, 0.09 + Math.sin(t) * 0.2], [a + Math.cos(t + 0.4) * 0.12, 0.08 + Math.sin(t + 0.4) * 0.11]]); } f.m.fins.push([[-0.05, -0.1], [-0.1, -0.22], [-0.22, -0.24], [-0.2, -0.07]]); }
   });
   var PLACE = { pool: "釣魚池", brook: "竹林溪澗", river: "學院河流", pond: "學院池塘", tree: "世界樹池塘", night: "夜晚的水域" };
-  w.MFFishes = { list: L, places: PLACE, by: function (id) { return L.filter(function (f) { return f.id === id; })[0]; }, 
+  // 驚喜物：p 每次等魚時出現的機率、day 每天最多幾次（到了就只會釣到魚）；處理在 bag/bag.js 的 catchFind，模型與卡片在 js/FishingFinds.js
+  var FINDS = [
+    { key: "bottle", name: "漂流瓶", p: 0.07, day: 3, hint: "有個瓶子漂過來了…" },
+    { key: "shard", name: "星光碎片", p: 0.08, day: 5, hint: "水底有東西在閃閃發光…" }
+  ];
+  // 漂流瓶裡的正念小語（原創）。順序就是圖鑑編號：可以改字、往後加，不要插隊或刪除
+  var WORDS = [
+    "先深深吸一口氣，再慢慢吐出來。現在，你已經做得很好了。",
+    "生氣的時候，心像起浪的水。等一等，浪會自己平下來。",
+    "不用急著變厲害，今天比昨天多懂一點點就好。",
+    "難過可以停下來坐一會兒，它不會永遠坐在你旁邊。",
+    "聽聽現在有幾種聲音？能聽見，就代表你在這裡。",
+    "犯錯不是終點，是地圖上多畫了一條路。",
+    "把謝謝說出口，兩個人的心都會變暖。",
+    "擔心明天的時候，先看看自己的雙腳，它們正穩穩站在今天。",
+    "你不需要跟別人一樣快，花開都有自己的時間。",
+    "心裡有話，可以慢慢說。願意說出來，就很勇敢。",
+    "雲會飄走，煩惱也是。你是天空，不是那朵雲。",
+    "累了就休息，休息也是往前走的一部分。",
+    "對自己說話，要像對好朋友說話一樣溫柔。",
+    "一次只做一件事，心就不會跑來跑去。",
+    "看見別人的難過，陪他坐一下，就是很大的幫忙。",
+    "害怕的時候，手放在胸口，感覺心跳正在陪你。",
+    "笑一個給自己，不需要理由。",
+    "等待不是浪費時間，是讓心安靜下來的練習。",
+    "你可以不同意，也可以好好說。",
+    "小小的善意，會像水波一樣傳到很遠的地方。",
+    "做不到的事，後面可以加上兩個字：還沒。",
+    "慢慢吃一口飯，嘗嘗看，它有幾種味道？",
+    "今天有什麼讓你微微一笑？把它記在心裡。",
+    "謝謝你花時間打開這個瓶子。你也值得被好好對待。"
+  ];
+  w.MFFishes = { finds: FINDS, words: WORDS, list: L, places: PLACE, by: function (id) { return L.filter(function (f) { return f.id === id; })[0]; }, 
     /** 某地點會釣到的魚；night＝夜晚（月光魚），當月的月光魚機率 ×5 */
     at: function (p, night) { var mo = new Date().getMonth() + 1; return L.filter(function (f) { return f.at === "*" || f.at.indexOf(p) >= 0 || night && f.at.indexOf("night") >= 0; }).map(function (f) { return { f: f, w: f.month === mo ? f.w * 5 : f.w }; }); } };
 })(window);

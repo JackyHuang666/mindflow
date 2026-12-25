@@ -36,6 +36,8 @@
   var FL = w.MFFishes ? w.MFFishes.list : [];
   FL.forEach(function (f) { ITEMS[f.id] = { ico: f.rar > 2 ? "🐠" : "🐟", img: "bag/fish/" + f.key + ".png?v=2", name: f.name, kind: "loot", rar: f.rar, sell: f.sell, fish: 1, free: f.free, cm: f.cm, desc: f.desc }; });
   var FISH = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].fish; }), FISH_DAY = 20;   // 每天最多 20 條放進背包，之後釣到的放回水裡（紀錄照算）
+  // 漂流瓶的正念小語：不進背包，只記進圖鑑（seen["w_編號"]）；內容在 character/fishes.js
+  var WORDS = w.MFFishes && w.MFFishes.words || [], WORD_IDS = WORDS.map(function (t, i) { var id = "w_" + (i + 1); ITEMS[id] = { ico: "💌", name: "小語 " + (i + 1), kind: "word", rar: 1, sell: 0, desc: t }; return id; });
   var ELS = ["earth", "water", "fire", "wind", "light"], ELZH = { earth: "地", water: "水", fire: "火", wind: "風", light: "光" };
   var ORDER = ["xp2", "hp", "coinbag", "shard", "page", "crystal", "feather"].concat(ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["crown"], FISH.filter(function (id) { return !ITEMS[id].free; }));
   var DROP = [["shard", 30], ["page", 18], ["hp", 18], ["coinbag", 14], ["crystal", 10], ["xp2", 7], ["feather", 3]];   // 通用掉落權重
@@ -54,6 +56,7 @@
   ].concat(ELS.map(function (e) { return { id: e, name: ELZH[e] + "之寶物", ids: ["e_" + e, "r_" + e], coin: 80, item: "coinbag" }; }),
     [{ id: "crown", name: "傳說", ids: ["crown"], coin: 500, item: "xp2", n: 2 }, { id: "fish", name: "魚類圖鑑・到處都有", ids: fishAt("*"), coin: 100, item: "hp", n: 2 }], ["pool", "brook", "river", "pond"].map(function (k) { return { id: "fish_" + k, name: "魚類圖鑑・" + (w.MFFishes ? w.MFFishes.places[k] : ""), ids: fishAt(k), coin: 80, item: "coinbag" }; }), [["tree", "星光魚"], ["night", "月光魚"]].map(function (k) { return { id: "fish_" + k[0], name: "魚類圖鑑・" + k[1], ids: fishAt(k[0]), coin: 300, item: "coinbag", n: 3 }; })).filter(function (g) { return g.ids.length; });
   function fishAt(k) { return FL.filter(function (f) { return k === "*" ? f.at === "*" : f.at !== "*" && f.at.indexOf(k) >= 0; }).map(function (f) { return f.id; }); }
+  if (WORD_IDS.length) BOOK.push({ id: "words", name: "漂流瓶小語", ids: WORD_IDS, coin: 300, item: "xp2", n: 2 });
   var RAR = ["", "普通", "少見", "稀有", "傳說"];
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -93,6 +96,19 @@
     if (kept) { add(p, id, 1); b.fday = { d: today(), n: ++n }; }
     if (first && H.log) H.log(p, "第一次釣到「" + ITEMS[id].name + "」（" + cm + " 公分）"); changed();
     return { kept: kept, freed: freed, n: n, max: FISH_DAY, first: first, record: !first && cm > old };
+  }
+
+  /** 釣魚的驚喜物（漂流瓶、星光碎片）：今天還能拿幾次 */
+  function findToday(p) { var f = bag(p).ffind; return f && f.d === today() ? f : { d: today() }; }
+  function findLeft(p, key) { var f = (w.MFFishes && w.MFFishes.finds || []).filter(function (x) { return x.key === key; })[0]; return f ? Math.max(0, f.day - (+findToday(p)[key] || 0)) : 0; }
+  /** 撈到驚喜物。漂流瓶 → { text, no, total, got, fresh, gift }：先給還沒看過的小語，全部看過後隨機一句並附 1 個星光碎片；星光碎片 → { n } */
+  function catchFind(p, key) {
+    if (!findLeft(p, key)) return null; var b = bag(p), f = findToday(p), r; f[key] = (+f[key] || 0) + 1; b.ffind = f;
+    if (key === "bottle") {
+      var left = WORD_IDS.filter(function (id) { return !b.seen[id]; }), pool = left.length ? left : WORD_IDS, id = pool[Math.floor(Math.random() * pool.length)], i = WORD_IDS.indexOf(id);
+      b.seen[id] = 1; r = { text: WORDS[i], no: i + 1, total: WORDS.length, got: WORDS.length - Math.max(0, left.length - 1), fresh: left.length > 0, gift: left.length ? 0 : add(p, "shard", 1) };
+    } else r = { n: add(p, key, 1 + Math.floor(Math.random() * 3)) };
+    changed(); return r;
   }
 
   /** 使用道具。ctx.heal(比例)：遊戲裡提供回復生命值（練習場） */
@@ -258,6 +274,6 @@
   d.addEventListener("keydown", function (e) { if (e.key === "Escape" && el && !el.hidden) { if (pop) { pop = null; render(); } else close(); } });
 
   function init(o) { for (var k in o) H[k] = o[k]; }
-  w.MFBag = { version: "1.0.0", init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label, icon: icon, FISH: FISH, catchFish: catchFish, fishToday: fishToday, fishBest: fishBest, FISH_DAY: FISH_DAY,
+  w.MFBag = { version: "1.0.0", init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label, icon: icon, FISH: FISH, catchFish: catchFish, catchFind: catchFind, findLeft: findLeft, fishToday: fishToday, fishBest: fishBest, FISH_DAY: FISH_DAY,
     xpMult: xpMult, xpLeft: xpLeft, newCount: newCount, RECIPES: RECIPES, BOOK: BOOK, craft: craft, canCraft: canCraft, bookClaim: bookClaim, bookClaimable: bookClaimable, XP_MULT: XP_MULT, open: open, close: close, isOpen: function () { return !!el && !el.hidden; }, render: render };
 })(window);

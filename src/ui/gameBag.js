@@ -29,6 +29,10 @@
     return (r.first ? "✨ 新發現！" : r.record ? "🏆 刷新最大紀錄！" : "") + (r.freed ? "牠是保育類，已經放回水裡，記進圖鑑了" : r.kept ? "已放進背包（今天 " + r.n + "／" + r.max + "）" : "今天的魚簍滿了，放回水裡");
   };
 
+  // 驚喜物（漂流瓶、星光碎片）：今天還有沒有、放進背包
+  w.MFChar.findLeft = function (key) { var b = B(); return b && b.findLeft ? b.findLeft(key) : 1; };
+  w.MFChar.onFind = function (key) { var b = B(), r = b && b.find ? b.find(key) : null; if (r && !pan.hidden) render(); return r; };
+
   // ---- 右上按鈕 ----
   var ref = d.querySelector(".wmenu-wrap") || d.querySelector(".hud-menu");
   var btn = d.createElement("button"); btn.type = "button"; btn.setAttribute("data-mfc-pass", ""); btn.className = "mfb-btn " + (WORLD ? "wbtn" : "hud-mbtn");
