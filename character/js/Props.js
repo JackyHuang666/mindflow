@@ -390,8 +390,19 @@
       }
       var a = g.index.array, out = [];
       for (var t = 0; t < a.length; t += 3) if (!(hit[a[t]] || hit[a[t + 1]] || hit[a[t + 2]])) out.push(a[t], a[t + 1], a[t + 2]);
+      g.userData.fullIndex = g.userData.fullIndex || g.index;          // 留著完整的手：坐下、釣魚時道具收起來，要換回來（bareHands）
       g.setIndex(new THREE.BufferAttribute(new a.constructor(out), 1));
       (g.userData.noHand = g.userData.noHand || {})[side] = true;
+    });
+  }
+  /** 道具收起來時露出原本的手（on）／換回握姿手。只換這個角色自己的索引，頂點資料共用 */
+  function bareHands(THREE, rig, on) {
+    rig.root.traverse(function (m) {
+      if (m.name === "Prop_sleeve") { m.visible = !on; return; } if (!m.isSkinnedMesh) return;
+      if (!on) { if (m.userData.cutGeo) { m.geometry = m.userData.cutGeo; m.userData.cutGeo = null; } return; }
+      var g = m.geometry; if (m.userData.cutGeo || !g.userData.fullIndex) return;
+      var f = m.userData.bareGeo; if (!f || f.__of !== g) { f = m.userData.bareGeo = new THREE.BufferGeometry(); f.__of = g; for (var k in g.attributes) f.setAttribute(k, g.attributes[k]); f.setIndex(g.userData.fullIndex); f.groups = g.groups; f.boundingSphere = g.boundingSphere; f.boundingBox = g.boundingBox; }
+      m.userData.cutGeo = g; m.geometry = f;
     });
   }
   /** 把握姿手掛在道具上；yaw：隨手腕方向繞道具長軸轉（法杖會自己保持直立，手要跟著朝向手腕） */
@@ -482,6 +493,7 @@
       props.book = bk; props.fistBook = fB && fB.state;
     }
     props.glow = function (k) { if (props.staff) props.staff.userData.crystal.emissiveIntensity = 0.55 * (k == null ? 1 : k); };
+    props.bareHands = function (on) { bareHands(THREE, rig, on); };
     rig.props = props;
     return props;
   }

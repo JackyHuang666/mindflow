@@ -487,7 +487,7 @@
       var a = deg * D2, sp = toW(Math.sin(a) * (H.chairR + 0.03), Math.cos(a) * (H.chairR + 0.03)), boss = deg === 180, k = Math.round((deg - 180) / H.chairStep);
       var nm = boss ? "主任委員席" : "審議委員席　" + (k < 0 ? "左 " + -k : "右 " + k);
       var it = { x: sp[0], z: sp[1], y: o.y, r: 0.95, name: nm, sub: "晁海品質認證委員會", btn: "🪑 坐下" };
-      it.act = function () { ctx.requestSit && ctx.requestSit({ x: sp[0], z: sp[1], y: o.y, yaw: a + Math.PI + o.rot, top: boss ? 0.62 : 0.53, it: it }); };
+      it.act = function () { ctx.requestSit && ctx.requestSit({ x: sp[0], z: sp[1], y: o.y, yaw: a + Math.PI + o.rot, chair: "office_box", oz: 0.03, scale: boss ? [1.18, 1.25, 1.18] : null, it: it }); };
       inter.push(it);
     });
     ctx.anims.push(function (t) { halo.material.opacity = 0.16 + Math.sin(t * 1.3) * 0.07; flM.opacity = 0.75 + Math.sin(t * 3.1) * 0.2; capM.opacity = 0.8 + Math.sin(t * 2) * 0.12; });

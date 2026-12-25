@@ -345,33 +345,24 @@
     }
   }
   /* ===== 室內互動：坐下（c.requestSit）、點擊物件（c.clickables）、檢視面板（c.viewer） ===== */
-  var SIT = null, _sv = new THREE.Vector3(), _sv2 = new THREE.Vector3(), _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion();
+  var SIT = null;
   c.requestSit = function (seat) {
     SIT = seat; C.vel.x = C.vel.y = C.vel.z = 0; C.pos.x = seat.x; C.pos.z = seat.z; C.pos.y = seat.y; C.yaw = C.targetYaw = seat.yaw;
     cam.yaw = seat.yaw + Math.PI; cam.manualT = 0; toast("坐上" + seat.it.name + "（移動或按「起立」離開）");
   };
   function standUp() {
-    if (!SIT) return; var s0 = SIT, sf = s0.back ? -s0.back : 0.75; SIT = null;   // back：前面是桌子的座位，往後站起來
+    if (!SIT) return; var s0 = SIT, sf = s0.back ? -s0.back : 0.75; SIT = null; if (SITP) SITP.end();   // back：前面是桌子的座位，往後站起來
     C.pos.x = s0.x + Math.sin(s0.yaw) * sf; C.pos.z = s0.z + Math.cos(s0.yaw) * sf; C.pos.y = s0.y; C.vel.x = C.vel.y = C.vel.z = 0;
   }
-  function sitPose() {                                                        // 兩腿彎成坐姿、身體降到椅面（任何骨架都用世界方向算，不依賴骨頭軸向）
-    var rig = player.rig, B = rig && rig.bones; if (!B || !B.LeftUpLeg) return;
-    var root = player.object; root.updateMatrixWorld(true);
-    var fwd = _sv.set(Math.sin(SIT.yaw), 0, Math.cos(SIT.yaw)), hip0 = new THREE.Vector3(), knee = new THREE.Vector3(), foot = new THREE.Vector3(), thigh = 0, shin = 0;
-    B.Hips.getWorldPosition(hip0); var hipRel = hip0.y - root.position.y;
-    ["Left", "Right"].forEach(function (sd) {
-      var up = B[sd + "UpLeg"], lg = B[sd + "Leg"], ft = B[sd + "Foot"]; if (!up || !lg || !ft) return;
-      var aim = function (bone, child, dir) {
-        bone.getWorldPosition(_sv2); child.getWorldPosition(knee); var cur = knee.sub(_sv2).normalize();
-        _sq.setFromUnitVectors(cur, dir); bone.getWorldQuaternion(_sq2); _sq.multiply(_sq2);
-        bone.parent.getWorldQuaternion(_sq2); bone.quaternion.copy(_sq2.invert().multiply(_sq)); bone.updateMatrixWorld(true);
-      };
-      up.getWorldPosition(_sv2); lg.getWorldPosition(knee); thigh = _sv2.distanceTo(knee); ft.getWorldPosition(foot); shin = knee.distanceTo(foot);
-      aim(up, lg, new THREE.Vector3(fwd.x, -0.12, fwd.z).normalize());
-      aim(lg, ft, new THREE.Vector3(fwd.x * 0.1, -1, fwd.z * 0.1).normalize());
-    });
-    root.position.y = SIT.y + Math.max(SIT.top + 0.07, shin + 0.03) - hipRel + (thigh ? 0 : 0);
-    root.updateMatrixWorld(true);
+  var SITP = null;                                                            // 坐姿貼合：character/js/SitPose.js（椅子尺寸在 character/chairs.js）
+  function sitPose(dt) {
+    var N = window.MFChar; if (!N || !N.SitPose || !player.rig) return; SITP = SITP || new N.SitPose(THREE, player);
+    if (!SITP.active) {
+      var ia = player.anim && player.anim.actions.idle; SIT.t = (SIT.t || 0) + dt; if (ia && ia.getEffectiveWeight() < 0.98 && SIT.t < 0.4) return;   // 等走路動作停穩，腳掌才會是平的
+      if (!SITP.begin(N.Chairs[SIT.chair] || N.Chairs.office_leather, { arms: true })) return;
+      var oz = SIT.oz || 0; SITP.place(SIT.x + Math.sin(SIT.yaw) * oz, SIT.y, SIT.z + Math.cos(SIT.yaw) * oz, SIT.yaw, SIT.scale || [1, 1, 1]);
+    }
+    SITP.update(dt, 1);
   }
   c.clickables = c.clickables || [];
   (function () {                                                              // 點擊（滑鼠或手指點一下，不是拖曳）
@@ -527,7 +518,7 @@
     }
     phys.prev.x = C.pos.x; phys.prev.z = C.pos.z;
     player.update(dt, cam.yaw, s);
-    if (SIT) { C.pos.x = SIT.x; C.pos.z = SIT.z; C.pos.y = SIT.y; C.yaw = SIT.yaw; player.object.position.set(SIT.x, SIT.y, SIT.z); player.object.rotation.y = SIT.yaw; sitPose(); }
+    if (SIT) { C.pos.x = SIT.x; C.pos.z = SIT.z; C.pos.y = SIT.y; C.yaw = SIT.yaw; player.object.position.set(SIT.x, SIT.y, SIT.z); player.object.rotation.y = SIT.yaw; sitPose(dt); }
     if (c.lifts) for (var li = 0; li < c.lifts.length; li++) c.lifts[li].update(dt, C.pos);   // 光梯（升降平台）
     liftPanel();
     var wp = c.warps ? c.updateWarps(dt, C.pos) : null, warped = !!wp;            // 光門：走進去就傳送到另一邊（世界樹頂層：電梯廳 ↔ 外側觀景台）

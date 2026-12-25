@@ -9,14 +9,14 @@
  *   cam() → 鏡頭物件（有 yaw），選填：坐下時轉到側後方，之後玩家可以自己轉
  *   waterAt(x, z) → 水面高度或 null。practice＝true：附近沒有水時，在前方出現一個練習用小水池
  *   動作：動作庫「坐下」（下半身）＋「甩竿釣魚」（上半身，時間由程式控制，所以能停在持竿、也能倒著播當作拉竿）
- *   釣竿、釣線、浮標、魚都是程式建模；椅子是 models/props/fishing_chair.glb
+ *   釣竿、釣線、浮標、魚都是程式建模；椅子資料在 chairs.js、坐姿在 SitPose.js
  */
 (function (w) {
   "use strict";
   var NS = w.MFChar = w.MFChar || {}, PI = Math.PI;
   // 數值集中在這裡調整（秒、公尺）
   var CFG = {
-    chair: { scale: 0.74, z: -0.1, lift: 0.035 },       // 椅子大小、相對角色的前後位置；坐下時身體抬高多少才剛好在椅面上
+    chair: "fishing",                                    // 用哪張椅子（character/chairs.js）；坐姿與防穿圖由 SitPose 計算
     sit: { from: 0.95, speed: 1.35 },                    // 「坐下」從第幾秒開始播（前面是站著等）
     cast: { from: 0.55, release: 2.75, hold: 4.3, speed: 1.35 },   // 「甩竿釣魚」：起手、放線、停住持竿的時間點
     wait: [4, 9], bite: 2.2, show: 2.8,                  // 等魚、上鉤後可收竿、展示魚的時間
@@ -73,7 +73,8 @@
     var sg = new T.IcosahedronGeometry(1, 1), sm = [std(0x9a9a90, 0.95), std(0x838a86, 0.95), std(0xb0a894, 0.95)];
     for (i = 0; i < 17; i++) { var an = i / 17 * PI * 2, s = 0.1 + ((i * 37) % 10) * 0.008, sn = new T.Mesh(sg, sm[i % 3]); sn.position.set(Math.cos(an) * (R + 0.03), s * 0.2, Math.sin(an) * (R + 0.03)); sn.scale.set(s * 1.25, s * 0.75, s); sn.rotation.y = i * 1.7; sn.castShadow = sn.receiveShadow = true; pond.add(sn); }
     // 椅子（只下載一次）
-    this.chairReady = new Promise(function (ok, no) { new T.GLTFLoader().load(self.o.base + "models/props/fishing_chair.glb?v=1", function (gl) { gl.scene.traverse(function (m) { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; } }); gl.scene.rotation.y = -PI / 2; self.chair.add(gl.scene); ok(); }, null, no); });
+    this.chairDef = NS.Chairs[CFG.chair]; this.sit = new NS.SitPose(T, this.o.player);
+    this.chairReady = new Promise(function (ok, no) { new T.GLTFLoader().load(self.o.base + self.chairDef.glb, function (gl) { gl.scene.traverse(function (m) { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; } }); gl.scene.rotation.y = self.chairDef.rotY || 0; self.chair.add(gl.scene); ok(); }, null, no); });
   };
 
   /* ---------- 流程 ---------- */
@@ -105,18 +106,19 @@
   };
   P.begin = function (spot, sit, cast) {
     var pl = this.o.player, C = pl.controller, L = pl.lib.clips, rig = pl.rig;
-    this.active = true; this.spot = spot; this.rig = rig; this.rootY = rig.root.position.y; this.yaw = spot.yaw; C.yaw = C.targetYaw = spot.yaw; C.vel.x = C.vel.z = 0;
+    this.active = true; this.spot = spot; this.rig = rig; this.yaw = spot.yaw; C.yaw = C.targetYaw = spot.yaw; C.vel.x = C.vel.z = 0;
     function own(n, c) { if (!L[n] || L[n].__of !== c) { delete pl.anim.actions[n]; L[n] = new pl.anim.THREE.AnimationClip(n, c.duration, c.tracks); L[n].__of = c; } }
     own("fish_sit", sit); own("fish_cast", cast);            // 用自己的名稱，動作播完不會被當成一般預覽而回到待機
     if (pl.anim.stopUpper) pl.anim.stopUpper(0.15);
+    this.sit.begin(this.chairDef);                          // 要在換動作之前：記下站著時腳掌的方向
     var a = pl.anim.play("fish_sit", { fade: 0.25, once: true, restart: true, timeScale: CFG.sit.speed }); a.time = CFG.sit.from;
-    this.hid = []; var pr = rig.props, self = this; if (pr) ["staff", "book"].forEach(function (k) { if (pr[k] && pr[k].visible) { pr[k].visible = false; self.hid.push(pr[k]); } });   // 導師：先把法杖和書收起來
     var cm = this.o.cam && this.o.cam(); if (cm) { var to = this.yaw + PI + 0.75, dy = Math.atan2(Math.sin(to - cm.yaw), Math.cos(to - cm.yaw)); this.cam0 = cm.yaw; this.camD = dy; }   // 鏡頭轉到側後方：看得到角色、釣竿和浮標
-    this.g.visible = true; this.chair.position.set(C.pos.x + Math.sin(this.yaw) * CFG.chair.z, C.pos.y, C.pos.z + Math.cos(this.yaw) * CFG.chair.z); this.chair.rotation.y = this.yaw;
+    this.g.visible = true; var S = this.sit, hz = NS.SitPose.hipZ(this.chairDef, S.legs, S.s); this.chair.position.set(C.pos.x - Math.sin(this.yaw) * hz, C.pos.y, C.pos.z - Math.cos(this.yaw) * hz); this.chair.rotation.y = this.yaw; S.place(this.chair.position.x, C.pos.y, this.chair.position.z, this.yaw); this.popChair(0.001);
     this.pond.visible = !!spot.pond; this.pond.position.set(spot.x, spot.y, spot.z);
     this.sitDur = (sit.duration - CFG.sit.from) / CFG.sit.speed; this.out = 0; this.closing = false; this.ct = CFG.cast.from; this.bend = 0; this.fishK = null; this.setState("sit");
     this.say("🎣 坐下釣魚；移動就會收起椅子");
   };
+  P.popChair = function (k) { var s = this.sit.s; k = Math.max(0.001, k); this.chair.scale.set(s[0] * k, s[1] * k, s[2] * k); };
   P.setState = function (s) {
     this.state = s; this.t = 0; var pl = this.o.player;
     if (s === "cast") { this.ct = CFG.cast.from; var a = pl.anim.playUpper("fish_cast", { fade: 0.35, once: true, time: this.ct }); if (a) a.timeScale = 0; }
@@ -144,9 +146,9 @@
   /** 結束：站起來、椅子收小消失 */
   P.end = function () {
     if (!this.active) return; this.active = false; this.closing = true; this.out = 0; this.camD = null; this.camP = 0;
-    var pl = this.o.player, rig = this.rig; this.hid.forEach(function (m) { m.visible = true; });
+    var pl = this.o.player, rig = this.rig; this.sit.end(0.28);
     if (pl.rig === rig) { if (pl.anim.upperName === "fish_cast") pl.anim.stopUpper(0.25); if (pl.anim.cur === "fish_sit" && pl.sm.state === "IDLE") pl.anim.play("idle", { fade: 0.35 }); var f = rig.__face; if (f && f.timed) f.set("normal"); }
-    this.liftFrom = rig.root.position.y; this.rod.visible = this.reel.visible = this.line.visible = this.bob.visible = this.fish.visible = false; this.drops.forEach(function (d) { d.m.visible = false; }); this.rings.forEach(function (m) { m.material.opacity = 0; });
+    this.rod.visible = this.reel.visible = this.line.visible = this.bob.visible = this.fish.visible = false; this.drops.forEach(function (d) { d.m.visible = false; }); this.rings.forEach(function (m) { m.material.opacity = 0; });
   };
 
   /* ---------- 每格 ---------- */
@@ -154,16 +156,16 @@
     if (!this.active && !this.closing) return;
     var pl = this.o.player, C = pl.controller, rig = this.rig, k;
     if (this.closing) {
-      this.out += dt; k = c01(this.out / 0.28); this.chair.scale.setScalar(Math.max(0.001, CFG.chair.scale * (1 - ease(k)))); this.pond.scale.setScalar(Math.max(0.001, 1 - ease(k)));
-      rig.root.position.y = lerp(this.liftFrom, this.rootY, ease(k)); if (k >= 1) { this.closing = false; this.g.visible = false; } return;
+      this.out += dt; k = c01(this.out / 0.28); this.popChair(1 - ease(k)); this.sit.update(dt); this.pond.scale.setScalar(Math.max(0.001, 1 - ease(k)));
+      if (k >= 1) { this.closing = false; this.g.visible = false; } return;
     }
     if (pl.rig !== rig || pl.sm.state !== "IDLE" || pl.anim.cur !== "fish_sit") return this.end();      // 移動、跳躍、受擊、換角色、改放別的技能
     this.t += dt; this.T = (this.T || 0) + dt; C.yaw = C.targetYaw = this.yaw;
     var s = this.state, t = this.t, a = pl.anim.upperName === "fish_cast" ? pl.anim.upperAction : null, H = CFG.cast, pitch, want = 0.1, sp = this.spot, bob = this.bob;
     // 椅子、水池彈出來；身體跟著坐到椅面
     if (s === "sit") { if (this.o.cam && this.camD != null) { var ck = ease(t / 1.1), cp = this.camP || 0; this.o.cam().yaw += this.camD * (ck - cp); this.camP = ck >= 1 ? 0 : ck; if (ck >= 1) this.camD = null; }
-      k = c01(t / 0.35); var pop = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); this.chair.scale.setScalar(CFG.chair.scale * Math.max(0.001, pop)); this.pond.scale.setScalar(Math.max(0.001, ease(t / 0.5))); rig.root.position.y = this.rootY + CFG.chair.lift * ease((t / this.sitDur - 0.25) / 0.6); if (t >= this.sitDur + 0.1) { this.setState("cast"); s = "cast"; t = 0; } }
-    else rig.root.position.y = this.rootY + CFG.chair.lift;
+      k = c01(t / 0.35); var pop = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); this.popChair(pop); this.pond.scale.setScalar(Math.max(0.001, ease(t / 0.5))); this.sit.update(dt, ease((t / this.sitDur - 0.2) / 0.6)); if (t >= this.sitDur + 0.1) { this.setState("cast"); s = "cast"; t = 0; } }
+    else this.sit.update(dt, 1);
     var show = s !== "sit" || t > this.sitDur * 0.75; this.rod.visible = this.reel.visible = show; this.line.visible = this.bob.visible = s !== "sit"; this.fish.visible = false;
     if (s === "cast") {
       this.ct = Math.min(H.hold, this.ct + dt * H.speed * (this.ct > 2.2 && this.ct < H.release ? 1.5 : 1)); pitch = keys(PITCH, this.ct); want = this.ct > 1.9 && this.ct < H.release ? -0.22 : 0.05;

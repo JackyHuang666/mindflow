@@ -1,0 +1,28 @@
+/*!
+ * chairs.js — 椅子資料表（釣魚椅、世界樹辦公椅；之後商店賣的造型椅也加在這裡）
+ *
+ * 新增一張椅子＝加一筆資料，坐姿、腿的位置、防穿圖都由 js/SitPose.js 依這些尺寸自動計算：
+ *   name   顯示名稱
+ *   glb    模型（相對 character/），rotY 轉到「正面朝 +Z」要轉多少；場景內建的椅子不用填
+ *   seat   椅面：front 前緣 z、top 前緣高度、slope 往後每公尺升高多少（躺椅往後是低的就填負值）
+ *   back   椅背正面：在高度 y 的地方 z 是多少，slope 每升高 1 公尺 z 改變多少（往後倒＝負值）
+ *   side   兩側扶手（或骨架）內側到中線的距離；arm 扶手高度
+ *   fit    隨身椅專用：[最小, 最大] 縮放，依角色小腿長度自動選，讓腳踩得到地；wide 寬度再乘多少
+ *   shop   商店用：price 價格、free＝免費內建（商店功能完成後使用）
+ * 單位公尺、原點在椅子正中央的地面、+Z 是坐著面對的方向。
+ */
+(function (w) {
+  "use strict";
+  var NS = w.MFChar = w.MFChar || {};
+  NS.Chairs = {
+    fishing: {
+      name: "原木釣魚椅", glb: "models/props/fishing_chair.glb?v=1", rotY: -Math.PI / 2,
+      seat: { front: 0.48, top: 0.365, slope: 0.12 }, back: { y: 0.5, z: -0.15, slope: -0.62 }, side: 0.235, arm: 0.5,
+      fit: [0.58, 0.72], wide: 1.25, shop: { free: true }
+    },
+    // 世界樹的辦公椅（模型在 world-tree-hall*.js，尺寸改了要一起改）
+    office_leather: { name: "委員皮椅", seat: { front: 0.27, top: 0.52, slope: 0 }, back: { y: 0.52, z: -0.17, slope: -0.13 }, side: 0.235, arm: 0.67 },
+    office_mesh: { name: "網背辦公椅", seat: { front: 0.24, top: 0.51, slope: 0 }, back: { y: 0.6, z: -0.2, slope: -0.14 }, side: 0.24, arm: 0.66 },
+    office_box: { name: "會議椅", seat: { front: 0.28, top: 0.525, slope: 0 }, back: { y: 0.86, z: -0.205, slope: -0.12 }, side: 0.27, arm: 0.63 }
+  };
+})(window);

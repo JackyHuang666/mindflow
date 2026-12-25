@@ -1383,7 +1383,7 @@
 <script src="cloud.js?v=11"></script>
 <script src="character/skills/skills.js?v=31"></script>
 <script src="character/skills/skillLevels.js?v=12"></script>
-<script src="character/skills/books.js?v=4"></script>
+<script src="character/skills/books.js?v=5"></script>
 <link rel="stylesheet" href="intro/intro.css?v=3">
 <script src="intro/intro.js?v=8"></script>
 <script src="q11/q11-data.js?v=1"></script>
@@ -4148,7 +4148,7 @@
     var el = BK.els[b], m, k, t;
     if (!el) {
       var id0 = (BK.books[b] || {})[n]; m = b === 2 && n === 9 ? BK.happy : BK.emotions[id0] || (BK.life || {})[id0]; if (!m) return null;
-      return { name: m.name, pic: m.icon, clip: m.icon.replace(/\.png.*$/, "_" + (p.wd && p.wd.g === "f" ? "f" : "m") + ".webp?v=1"), brief: m.brief, key: n === 9 ? "X" : "QWERASDF".charAt(n - 1) };
+      return { name: m.name, pic: m.icon, clip: m.icon.replace(/\.png.*$/, "_" + (p.wd && p.wd.g === "f" ? "f" : "m") + ".webp?v=2"), brief: m.brief, key: n === 9 ? "X" : "QWERASDF".charAt(n - 1) };
     }
     k = ((window.MFCHAR_SKILLS || {}).skills || []).filter(function (x) { return x.ready === true && x.pos === n && (!x.only || x.only === el); })[0]; if (!k) return null;
     t = !SLV ? "" : SLV.skills.orb === k.id ? "orb" : SLV.skills.aoe === k.id ? "aoe" : "";

@@ -94,7 +94,7 @@
       S(bx(0.36, 0.085, 0.05), 0, 0.043, 1.86, 0, 0, "#4a321e"); pq(0.35, 0.08, 0, boss ? 0.25 : 0, 1, boss ? 0.5 : 0.25, mul(m, TT(0, T.h + 0.044, 1.888, Math.PI)));
       gv.put("glass", cyl(0.034, 0.03, 0.11, 12), mul(m, TT(-0.36, T.h + 0.056, 1.2)));
       var sp = toW(deg, L.chairR + 0.03), j = Math.round((deg - 180) / L.chairStep), it = { x: sp[0], z: sp[1], y: o.y, r: 0.8, name: boss ? "主任委員席" : "審議委員席　" + (j < 0 ? "左 " + -j : "右 " + j), sub: "晁海品質認證委員會", btn: "🪑 坐下" };
-      it.act = function () { self.requestSit && self.requestSit({ x: sp[0], z: sp[1], y: o.y, yaw: deg * D + Math.PI + o.rot, top: boss ? 0.55 : 0.5, back: 0.7, it: it }); }; inter.push(it);
+      it.act = function () { self.requestSit && self.requestSit({ x: sp[0], z: sp[1], y: o.y, yaw: deg * D + Math.PI + o.rot, chair: "office_leather", oz: 0.03, scale: boss ? [1.12, 1.16, 1.12] : null, back: 0.7, it: it }); }; inter.push(it);
     });
     [173.2, 186.8].forEach(function (e) { var p = at(e, 5.15); gv.coral(p.x, T.h + 0.05, p.z, 0.42); gv.put("solid", cyl(0.15, 0.17, 0.06, 14), TT(p.x, T.h + 0.03, p.z), "#3a3f4a"); });
 
