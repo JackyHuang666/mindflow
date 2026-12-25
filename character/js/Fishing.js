@@ -19,7 +19,7 @@
   var NS = w.MFChar = w.MFChar || {}, PI = Math.PI;
   // 數值集中在這裡調整（秒、公尺）
   var CFG = {
-    chair: "fishing",                                    // 用哪張椅子（character/chairs.js）；坐姿與防穿圖由 SitPose 計算
+    chair: "fishing",                                    // 預設的椅子（character/chairs.js）；玩家在商店換的由 MFChar.chairOf() 決定；坐姿與防穿圖由 SitPose 計算
     sit: { from: 0.95, speed: 1.35 },                    // 「坐下」從第幾秒開始播（前面是站著等）
     cast: { from: 0.55, release: 2.75, hold: 4.3, speed: 1.35 },   // 「甩竿釣魚」：起手、放線、停住持竿的時間點
     wait: [4, 9], bite: 2.2, show: 2.8,                  // 等魚、上鉤後可按 Q、展示魚的時間
@@ -117,9 +117,15 @@
     }
     this.sparks = []; for (i = 0; i < 6; i++) { var sk = add(new T.Sprite(new T.SpriteMaterial({ map: gt, transparent: true, depthWrite: false }))); sk.renderOrder = 6; sk.visible = false; this.sparks.push(sk); }
     if (NS.FishingBreath) this.br = new NS.FishingBreath(T, G, { rim: rim });      // 靜心釣魚：呼吸光圈與蓮花
-    // 椅子（只下載一次）
-    this.chairDef = NS.Chairs[CFG.chair]; this.sit = new NS.SitPose(T, this.o.player);
-    this.chairReady = new Promise(function (ok, no) { new T.GLTFLoader().load(self.o.base + self.chairDef.glb, function (gl) { gl.scene.traverse(function (m) { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; } }); gl.scene.rotation.y = self.chairDef.rotY || 0; self.chair.add(gl.scene); ok(); }, null, no); });
+    this.chairs = {}; this.sit = new NS.SitPose(T, this.o.player);
+  };
+
+  /** 換成玩家選的椅子（每張只建一次）；載入失敗或不認識的 id 用原木釣魚椅 */
+  P.loadChair = function (id) {
+    var self = this, T = this.o.THREE, D = NS.Chairs, def = D[id]; if (!def || !def.shop || def.build && !NS.ChairModels) { id = CFG.chair; def = D[id]; }
+    var use = function (m) { while (self.chair.children.length) self.chair.remove(self.chair.children[0]); self.chair.add(m); self.chairDef = def; };
+    var c = this.chairs[id] || (this.chairs[id] = def.build ? Promise.resolve(NS.ChairModels.build(T, id)) : new Promise(function (ok, no) { new T.GLTFLoader().load(self.o.base + def.glb, function (gl) { gl.scene.traverse(function (m) { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; } }); gl.scene.rotation.y = def.rotY || 0; ok(gl.scene); }, null, no); }));
+    return c.then(use, function (e) { delete self.chairs[id]; throw e; });
   };
 
   /* ---------- 流程 ---------- */
@@ -142,7 +148,7 @@
     if (pl.sm.state !== "IDLE") { this.say("先停下來再釣魚"); return Promise.resolve(0.2); }
     var spot = this.findWater(); if (!spot) { this.say("這裡沒有水面。走到池塘或河邊、面向水，就能釣魚"); return Promise.resolve(0.2); }
     this.build(); this.loading = true; var rig = pl.rig;
-    return Promise.all([this.o.loadClip("sit"), this.o.loadClip("fishCast"), this.chairReady]).then(function (r) {
+    return Promise.all([this.o.loadClip("sit"), this.o.loadClip("fishCast"), this.loadChair(NS.chairOf ? NS.chairOf() : "")]).then(function (r) {
       self.loading = false; if (pl.rig !== rig || pl.sm.state !== "IDLE") return 0.2;
       self.begin(spot, r[0], r[1]); return 0.2;
     }, function (e) { self.loading = false; throw e; });

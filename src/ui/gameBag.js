@@ -29,6 +29,9 @@
     return (r.first ? "✨ 新發現！" : r.record ? "🏆 刷新最大紀錄！" : "") + (r.freed ? "牠是保育類，已經放回水裡，記進圖鑑了" : r.kept ? "已放進背包（今天 " + r.n + "／" + r.max + "）" : "今天的魚簍滿了，放回水裡");
   };
 
+  // 釣魚坐的椅子：玩家在商店「釣魚」換上的那張（id 對應 character/chairs.js）；單獨開啟時用 ?chair= 測試
+  w.MFChar.chairOf = function () { var b = B(), m = /[?&]chair=(\w+)/.exec(location.search); return b && b.chair ? b.chair() : m ? m[1] : ""; };
+
   // 驚喜物（漂流瓶、星光碎片）：今天還有沒有、放進背包
   w.MFChar.findLeft = function (key) { var b = B(); return b && b.findLeft ? b.findLeft(key) : 1; };
   w.MFChar.onFind = function (key) { var b = B(), r = b && b.find ? b.find(key) : null; if (r && !pan.hidden) render(); return r; };
