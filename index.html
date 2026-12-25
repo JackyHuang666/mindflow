@@ -1394,7 +1394,7 @@
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=21">
 <link rel="stylesheet" href="src/ui/petPage.css?v=1">
 <link rel="stylesheet" href="src/ui/drawerPage.css?v=2">
-<script src="wardrobe/wardrobe.js?v=30"></script>
+<script src="wardrobe/wardrobe.js?v=31"></script>
 <link rel="stylesheet" href="bag/bag.css?v=4">
 <script src="character/chairs.js?v=4"></script>
 <script src="character/fishes.js?v=3"></script>
@@ -4581,6 +4581,8 @@
       var bn = bookNo(), bel = BK.els[bn];
       if (bel) {
         var own = (window.MFWardrobe ? MFWardrobe.chars3d(p) : []).filter(function (c) { return c.id.indexOf(bel + "-") === 0; }), g3 = p.wd && p.wd.g;
+        var anyC = window.MFWardrobe ? MFWardrobe.chars3d(p).filter(function (c) { return c.any; }) : [], wear = anyC.filter(function (c) { return p.wd && c.outfit === p.wd.cur; });   // 不分屬性的套裝：正穿著就用它；沒有該元素導師時也可以用
+        if (wear.length) own = wear; else if (!own.length) own = anyC;
         if (!own.length) return toast("要先有「" + EL_ZH[bel] + "元素導師」造型才能使用這本書的技能。到「商店 → 時裝 → 整套造型」可以購買。");
         try { localStorage.setItem("mfc.skillBook", String(bn)); } catch (e) {}
         return openCharLab((own.filter(function (c) { return c.g === g3; })[0] || own[0]).id);

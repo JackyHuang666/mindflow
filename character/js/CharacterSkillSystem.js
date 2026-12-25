@@ -468,6 +468,7 @@
   };
   /** 施放者的元素：目前法杖水晶的顏色最接近設定檔哪個元素的 crystal（快取到換法杖為止）。沒有法杖＝null */
   P.elementNow = function () {
+    var any = NS.SkillBook && NS.SkillBook.castEl && NS.SkillBook.castEl(); if (any) return any;   // 不分屬性的套裝：依目前選的元素技能書
     var rig = this.player.rig, staff = rig && rig.props && rig.props.staff, cm = staff && staff.userData && staff.userData.crystal;
     if (!cm) return null;
     if (this._elStaff === staff) return this._elId;

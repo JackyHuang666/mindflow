@@ -35,19 +35,21 @@
   function save(k, v) { try { w.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   /* ===== 技能書（七本）：目前使用哪一本，練習場與 3D 學院共用（localStorage mfc.skillBook） ===== */
-  var BOOKKEY = "mfc.skillBook", bookSubs = [], myEl;           // myEl：目前造型的元素（undefined＝還沒載入角色、null＝背包客）
+  var BOOKKEY = "mfc.skillBook", bookSubs = [], myEl, ANY = "*", lastEl = null;           // myEl＝ANY：不分屬性的套裝（模型設定 anyBook），五本元素書都能用； myEl：目前造型的元素（undefined＝還沒載入角色、null＝背包客）
   function BD() { return w.MFCHAR_BOOKS || { names: [], books: {}, defaultBook: 7 }; }
   NS.SkillBook = {
     // 地水火風光（3～7）是該元素導師專用：選了元素書就顯示目前造型那一本；背包客顯示月・情緒（2026-12-25）
     get: function () {
       var n = +load(BOOKKEY, 0); if (!(n >= 1 && n <= 7)) n = BD().defaultBook || 7;
-      return this.elOf(n) && myEl !== undefined ? (myEl ? this.bookOf(myEl) : 2) : n;
+      return this.elOf(n) && myEl !== undefined && myEl !== ANY ? (myEl ? this.bookOf(myEl) : 2) : n;
     },
     elOf: function (n) { return (BD().els || {})[n] || null; },
     bookOf: function (el) { for (var n in BD().els || {}) if (BD().els[n] === el) return +n; return 2; },
     /** 目前造型的元素（由角色代號判斷，例：earth-girl）；練習場、3D 學院換角色時呼叫 */
-    setChar: function (c) { var id = String((c && c.id) || ""), el = id.split("-")[0]; myEl = c && (c.props || c.glb && c.glb.props) && this.bookOf(el) > 2 ? el : null; },
-    locked: function (n) { var el = this.elOf(n); return !!el && myEl !== undefined && el !== myEl; },
+    setChar: function (c) { var id = String((c && c.id) || ""), el = id.split("-")[0], m = c && (c.glb || c); myEl = m && m.anyBook ? ANY : c && (c.props || c.glb && c.glb.props) && this.bookOf(el) > 2 ? el : null; },
+    locked: function (n) { var el = this.elOf(n); return !!el && myEl !== undefined && myEl !== ANY && el !== myEl; },
+    /** 不分屬性的套裝目前施放的元素＝選的那本元素書（選日・生活、月・情緒時沿用上一本）；其他造型回傳 null，由法杖水晶判斷 */
+    castEl: function () { if (myEl !== ANY) return null; var el = this.elOf(this.get()); if (el) lastEl = el; else if (!lastEl) lastEl = this.elOf(7) || "light"; return lastEl; },
     lockText: function (n) { return "「" + this.name(n) + "」要穿上" + this.name(n) + "導師造型才能使用"; },
     set: function (n) { n = +n; if (!(n >= 1 && n <= 7) || this.locked(n) || n === this.get()) return; save(BOOKKEY, n); bookSubs.forEach(function (f) { try { f(n); } catch (e) { console.error(e); } }); },
     on: function (f) { bookSubs.push(f); },

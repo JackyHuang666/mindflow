@@ -35,7 +35,7 @@
     { id: "sage", zh: "古風學者", cat: "學院", price: 140, g: "U", d: [[-1, 1], [-1, 1]] },
     { id: "teach", zh: "溫柔老師", cat: "職業", price: 120, g: "MF", d: [[-1, 1], [1, -1]] },
     { id: "biz", zh: "職場菁英", cat: "職業", price: 130, g: "MF", d: [[1, -1], [-1, 1]] },
-    { id: "wiz", zh: "星空魔法師", cat: "奇幻", price: 180, g: "MF", d: [[-1, 1], [1, -1]] },
+    { id: "wiz", zh: "星空魔法師", cat: "奇幻", price: 180, g: "MF", d: [[-1, 1], [1, -1]], c3d: { m: "wiz-boy", f: "wiz-girl" }, any: 1 },
     { id: "earth", zh: "地元素導師", cat: "奇幻", price: 300, g: "MF", d: [[1, 1], [1, -1]], c3d: { m: "earth-boy", f: "earth-girl" } },   // c3d：買了之後練習場、3D 學院可以換成的 3D 角色
     { id: "water", zh: "水元素導師", cat: "奇幻", price: 300, g: "MF", d: [[1, 1], [1, -1]], c3d: { m: "water-boy", f: "water-girl" } },
     { id: "fire", zh: "火元素導師", cat: "奇幻", price: 300, g: "MF", d: [[1, 1], [1, -1]], c3d: { m: "fire-boy", f: "fire-girl" } },
@@ -350,7 +350,7 @@
         var ow = ownsHair(p, g, x[0]), on = cur === x[0];
         return card("hair", x[0], hairCell(g, i), x[1], on ? "使用中" : ow ? (x[2] ? "免費" : "已擁有") : free ? "免費" : "⭐ " + HPRICE, sel !== x[0] ? "" : on ? "on" : "pick");
       }).join("");
-      r.tip = isShot(cid, g) ? "點一下就換上；還沒買的可以先試戴，五套元素導師共用" : "這位導師的即時預覽還在製作，換好後進練習場就看得到";
+      r.tip = isShot(cid, g) ? "點一下就換上；還沒買的可以先試戴，五套元素導師共用" : "這套造型的即時預覽還在製作，換好後進練習場就看得到";
       if (S.hp != null) r.act = '<button type="button" class="wd-buy" data-wd="hbuy">' + (free ? "免費取得" : "購買　⭐ " + HPRICE) + "　" + hairDef(g, S.hp)[1] + '</button><button type="button" class="wd-cancel" data-wd="unhair">取消試戴</button>';
       return r;
     }
@@ -597,7 +597,7 @@
   // 已擁有的 3D 造型角色（練習場、3D 學院用）：[{ id: "earth-boy", outfit: "earth", g: "m" }, …]；測試模式全部可用
   function chars3d(p) {
     var out = [];
-    OUT.forEach(function (o) { if (!o.c3d) return; ["m", "f"].forEach(function (g) { if (o.c3d[g] && (H.testMode() || (p && owns(p, o.id, g)))) out.push({ id: o.c3d[g], outfit: o.id, g: g, name: o.zh }); }); });
+    OUT.forEach(function (o) { if (!o.c3d) return; ["m", "f"].forEach(function (g) { if (o.c3d[g] && (H.testMode() || (p && owns(p, o.id, g)))) out.push({ id: o.c3d[g], outfit: o.id, g: g, name: o.zh, any: !!o.any }); }); });   // any＝不分屬性：五本元素技能書都能用
     return out;
   }
   function current(p) { var w = wd(p); return { id: w.cur, g: w.g, name: outOf(w.cur).zh, img: src(w.cur, w.g) }; }

@@ -57,6 +57,20 @@
       var bodyF = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.017, 0.075, 6), cm); bodyF.position.y = top + 0.085;
       var tipF = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.075, 6), cm); tipF.position.y = top + 0.16;
       g.add(bodyF, tipF);
+    } else if (S.shape === "nova" || S.shape === "star6") {
+      // 星空魔法師：男＝菱形金晶加放射尖角、女＝立體六芒星；底下金色爪托
+      var six = S.shape === "star6", hd = new THREE.Group(), cy = top + (six ? 0.096 : 0.100), cone = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.010, 0.030, 8), gold); cone.position.y = top + 0.036; g.add(cone);
+      [-1, 1].forEach(function (e) { var cv = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, top + 0.036, e * 0.012), new THREE.Vector3(0, top + 0.054, e * 0.036), new THREE.Vector3(0, top + 0.080, e * 0.030)); hd.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 10, 0.0042, 6, false), gold)); });
+      cm.opacity = 0.97; cm.flatShading = true;
+      var PT = six ? 6 : 4, R1 = six ? 0.058 : 0.050, R2 = six ? 0.030 : 0.033, V = [0.017, 0, 0, -0.017, 0, 0], I = [], q;
+      for (q = 0; q < PT * 2; q++) { var an = q / PT * Math.PI, rr = q % 2 ? R2 : R1; V.push(0, Math.cos(an) * rr, Math.sin(an) * rr); }
+      for (q = 0; q < PT * 2; q++) { var q1 = 2 + q, q2 = 2 + (q + 1) % (PT * 2); I.push(0, q1, q2, 1, q2, q1); }
+      var sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.Float32BufferAttribute(V, 3)); sg.setIndex(I); sg = sg.toNonIndexed(); sg.computeVertexNormals();
+      var sm = new THREE.Mesh(sg, cm); sm.position.y = cy; hd.add(sm);
+      if (!six) for (q = 0; q < 8; q++) {                                            // 放射尖角：正方向短、斜方向長
+        var sa = (q + 0.5) / 8 * Math.PI * 2, sl = 0.022, sp1 = new THREE.Mesh(new THREE.ConeGeometry(0.0055, sl, 5), gold); sp1.position.set(0, cy + Math.cos(sa) * 0.050, Math.sin(sa) * 0.050); sp1.rotation.x = sa; hd.add(sp1);
+      }
+      hd.rotation.y = Math.PI * 0.40; g.add(hd);                                        // 星面朝前，稍微側一點看得到厚度
     } else if (S.shape === "drop") {
       // 水滴水晶：下圓上尖，底下一圈金屬托
       var dp = [], m = 16;

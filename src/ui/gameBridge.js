@@ -80,6 +80,7 @@
     input.on("ui", syncPort); syncPort();
 
     function mentorIdx() {
+      var ce = NS.SkillBook && NS.SkillBook.castEl && NS.SkillBook.castEl(); if (ce) return Math.max(0, ELS.indexOf(ce));   // 不分屬性的套裝：跟著目前的元素技能書
       var id = ""; if (!WORLD) try { id = w.localStorage.getItem("mf-lab-char") || ""; } catch (e) {}
       if (!id) { var m = /[?&]char=([a-z-]+)/.exec(w.location.search); id = m ? m[1] : ""; }
       var i = ELS.indexOf(id.split("-")[0]); return i < 0 ? 0 : i;
@@ -95,7 +96,7 @@
           NS.SkillBook.set(s.book); toast("📖 " + (U.bookNames()[s.book - 1] || ""));
         }
       });
-      w.setInterval(function () { var n = NS.SkillBook.get(); if (n !== store.get().book) store.set({ book: n }); }, 300);   // 右上 📖 鈕切換時同步
+      w.setInterval(function () { var n = NS.SkillBook.get(); if (n !== store.get().book) store.set({ book: n }); var mi = mentorIdx(); if (mi !== store.get().mentor) store.set({ mentor: mi }); }, 300);   // 右上 📖 鈕切換時同步
     }
 
     /* ---------- 送出遊戲原本的按鍵 ---------- */
