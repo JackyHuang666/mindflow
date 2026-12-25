@@ -658,15 +658,16 @@
     var key = "mfx|" + (f.detail ? f.detail.tex.uuid + ":" + f.detail.scale + ":" + f.detail.alb + ":" + f.detail.bump + ":" + f.detail.rough : "") + "|" + (f.cloud ? 1 : 0) + "|" + (f.sway || "");
     m.customProgramCacheKey = function () { return key; };
     m.onBeforeCompile = function (sh) {
-      sh.uniforms.uTime = U.uTime; sh.uniforms.uSway = U.uSway; sh.uniforms.uCloudK = U.uCloudK; sh.uniforms.uCloudT = U.uCloudT;
+      sh.uniforms.uTime = U.uTime; sh.uniforms.uSway = U.uSway; sh.uniforms.uCloudK = U.uCloudK; sh.uniforms.uCloudT = U.uCloudT; var WF = f.sway === "grass" && w.MFChar && w.MFChar.WindFX; if (WF) sh.uniforms.uGust = { value: WF.G };
       var V = "uniform float uTime; uniform float uSway; varying vec3 vFxW; varying vec3 vFxN;\n", Fh = "uniform float uCloudK; uniform float uCloudT; varying vec3 vFxW; varying vec3 vFxN;\n" +
         "float fxH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }" +
         "float fxN(vec2 p){ vec2 i = floor(p), q = fract(p); q = q * q * (3.0 - 2.0 * q); return mix(mix(fxH(i), fxH(i + vec2(1.0, 0.0)), q.x), mix(fxH(i + vec2(0.0, 1.0)), fxH(i + vec2(1.0, 1.0)), q.x), q.y); }\n";
-      sh.vertexShader = V + sh.vertexShader;
+      sh.vertexShader = (WF ? "uniform vec4 uGust;\n" : "") + V + sh.vertexShader;
       var wpos = "vec4 fxw = modelMatrix * vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n fxw = modelMatrix * instanceMatrix * vec4(transformed, 1.0);\n#endif\n";
       if (f.sway) sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n" + wpos +
         (f.sway === "grass" ? " float fxk = uSway * 0.12 * transformed.y;" : " float fxk = uSway * (0.05 + 0.03 * sin(fxw.x * 0.13 + fxw.z * 0.07));") +
-        " transformed.x += sin(uTime * 1.7 + fxw.x * 0.6 + fxw.z * 0.4) * fxk; transformed.z += cos(uTime * 1.3 + fxw.z * 0.6 + fxw.x * 0.3) * fxk * 0.8;");
+        " transformed.x += sin(uTime * 1.7 + fxw.x * 0.6 + fxw.z * 0.4) * fxk; transformed.z += cos(uTime * 1.3 + fxw.z * 0.6 + fxw.x * 0.3) * fxk * 0.8;" +
+        (WF ? "\n#ifdef USE_INSTANCING\n { vec3 wx = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float hh = clamp(transformed.y, 0.0, 1.0) * 0.6; " + WF.BEND + " vec3 iv = vec3(mfB.x, -length(mfB) * 0.4, mfB.y) * mat3(instanceMatrix); transformed += iv / max(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), 0.01); }\n#endif\n" : ""));
       sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n {" + wpos + " vFxW = fxw.xyz; }\n vFxN = normalize(mat3(modelMatrix) * objectNormal);");
       var F = sh.fragmentShader;
       if (f.sway === "grass") F = F.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n normal = normalize(vNormal);");   // 草葉背面也用朝上的法線（不會變黑）

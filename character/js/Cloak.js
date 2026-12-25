@@ -40,7 +40,7 @@
         var last = performance.now(), cur = 0, t = 0, qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
         mesh.onBeforeRender = function () {
           var now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
-          var tg = +getState() || 0;
+          var tg = +getState() || 0; if (opt && opt.mine && opt.mine() && NS.WindFX) tg = Math.max(tg, NS.WindFX.cloak);      // 風元素技能的陣風
           cur += (tg - cur) * Math.min(1, dt * (tg > cur ? 6 : 3));
           t += dt * (0.6 + cur);
           u.uFl.value = cur; u.uT.value = t;

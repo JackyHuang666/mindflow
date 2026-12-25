@@ -190,10 +190,11 @@
     })();
     var tuftMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
     tuftMat.onBeforeCompile = function (sh) {                    // 隨風擺動（風往 +x 吹，陣風）
-      sh.uniforms.uT = U;
-      sh.vertexShader = "uniform float uT;\n" + sh.vertexShader.replace("#include <begin_vertex>",
+      var WF = w.MFChar && w.MFChar.WindFX, GU = { value: WF ? WF.G : { x: 0, y: 1, z: 0, w: 0 } }; sh.uniforms.uT = U; sh.uniforms.uGust = GU;      // uGust：風元素技能的陣風，草往外倒
+      sh.vertexShader = "uniform float uT; uniform vec4 uGust;\n" + sh.vertexShader.replace("#include <begin_vertex>",
         "#include <begin_vertex>\n float k = clamp(position.y / 0.6, 0.0, 1.0); vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);" +
-        " float gust = 0.6 + 0.4 * sin(uT * 0.7 + ip.x * 0.05); transformed.x += (0.12 + 0.1 * sin(uT * 3.1 + ip.x * 0.9 + ip.y * 0.7)) * k * k * gust; transformed.z += 0.05 * sin(uT * 2.3 + ip.y) * k;");
+        " float gust = 0.6 + 0.4 * sin(uT * 0.7 + ip.x * 0.05); transformed.x += (0.12 + 0.1 * sin(uT * 3.1 + ip.x * 0.9 + ip.y * 0.7)) * k * k * gust; transformed.z += 0.05 * sin(uT * 2.3 + ip.y) * k;" +
+        (WF ? " { vec3 wx = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float hh = k * 0.55; " + WF.BEND + " vec3 iv = vec3(mfB.x, -length(mfB) * 0.45, mfB.y) * mat3(instanceMatrix); transformed += iv / max(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), 0.01); }" : ""));
     };
     var tufts = [];
     ISLANDS.forEach(function (I) { if (!I.walk) return; var n = Math.round(I.R * I.R * (low ? 0.9 : 2.2)); for (var t = 0; t < n; t++) { var a = R() * 6.28, rr = Math.sqrt(R()) * I.R, x = I.x + Math.cos(a) * rr, z = I.z + Math.sin(a) * rr; if ((I.id === "C" && Math.hypot(x, z) < 7.5) || !onIsland(I, x, z, 0.5)) continue; tufts.push([x, topAt(I, x, z), z]); } });

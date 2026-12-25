@@ -16,7 +16,7 @@
   function c01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function es(x) { x = c01(x); return x * x * (3 - 2 * x); }
   function oc(x) { return 1 - Math.pow(1 - c01(x), 3); }
-  var HD = E.NOISE + "const vec3 TEAL = vec3(0.10, 0.78, 0.62); const vec3 MIST = vec3(0.90, 1.0, 0.96); const vec3 DEEP = vec3(0.01, 0.30, 0.32);";
+  var HD = E.NOISE + "const vec3 TEAL = vec3(0.10, 0.80, 0.44); const vec3 MIST = vec3(0.90, 1.0, 0.96); const vec3 DEEP = vec3(0.01, 0.32, 0.20);";
   /* 光柱：永遠面向鏡頭的直立光帶；遠處加寬（最小視角）、深度夾在可視範圍內 */
   var PV = "uniform vec3 uB; uniform float uW, uK; varying vec2 vU; void main(){ vec3 c = cameraPosition - uB; c.y = 0.0; float d = length(c); vec3 r = d > 0.001 ? vec3(c.z, 0.0, -c.x) / d : vec3(1.0, 0.0, 0.0); float W = max(uW, d * 0.013); float y = position.y * " + H.toFixed(1) + " * uK; vU = vec2(position.x, y); gl_Position = projectionMatrix * viewMatrix * vec4(uB + r * position.x * W + vec3(0.0, y, 0.0), 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999); }";
   var PF = HD + "uniform float uT, uA, uGh; varying vec2 vU; void main(){ float x = abs(vU.x), y = vU.y; float sw = sin(y * 0.9 - uT * 2.2) * 0.22; float n = fbm(vec2((vU.x + sw) * 2.4, y * 0.45 - uT * 1.5)), n2 = fbm(vec2((vU.x - sw) * 5.5 + 7.0, y * 0.9 - uT * 2.6));" +

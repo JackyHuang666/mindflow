@@ -17,7 +17,7 @@
   /** 中心線：二次曲線，h＝中間控制點比較高的一端再高多少 */
   function at(q, s, o) { var a = q.a, b = q.b, y1 = Math.max(a.y, b.y) + LIFT + q.h, i = 1 - s, u = i * i, v = 2 * i * s, z = s * s; o.x = a.x * u + (a.x + b.x) * 0.5 * v + b.x * z; o.y = (a.y + LIFT) * u + y1 * v + (b.y + LIFT) * z; o.z = a.z * u + (a.z + b.z) * 0.5 * v + b.z * z; return o; }
   function len(q) { var p = {}, o = {}, L = 0, i; at(q, 0, o); for (i = 1; i <= 24; i++) { at(q, i / 24, p); L += Math.hypot(p.x - o.x, p.y - o.y, p.z - o.z); o.x = p.x; o.y = p.y; o.z = p.z; } return L; }
-  var COL = "const vec3 TEAL = vec3(0.08, 0.74, 0.60); const vec3 MIST = vec3(0.90, 1.0, 0.97); const vec3 DEEP = vec3(0.01, 0.32, 0.34);";
+  var COL = "const vec3 TEAL = vec3(0.06, 0.58, 0.80); const vec3 MIST = vec3(0.90, 1.0, 0.97); const vec3 DEEP = vec3(0.01, 0.24, 0.42);";
   // 繞一圈接得起來的雜訊（p.x 每 n 格重複）
   var WN = "float wn(vec2 p, float n){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float x0 = mod(i.x, n), x1 = mod(i.x + 1.0, n); return mix(mix(h21(vec2(x0, i.y)), h21(vec2(x1, i.y)), f.x), mix(h21(vec2(x0, i.y + 1.0)), h21(vec2(x1, i.y + 1.0)), f.x), f.y); }";
   var VS = "uniform vec3 uA, uM, uB; uniform float uL, uK, uR, uT, uFl; varying vec2 vQ; varying float vF; varying float vD; varying float vC; void main(){ float s = uv.y * uK, i = 1.0 - s; vec3 p = uA * i * i + uM * 2.0 * i * s + uB * s * s, t = normalize((uM - uA) * i + (uB - uM) * s + vec3(0.0001)); vec3 h = normalize(cross(t, vec3(0.0, 1.0, 0.0)) + vec3(0.0001, 0.0, 0.0)), u = cross(h, t); float d0 = s * uL, d1 = (1.0 - s) * uL, a = uv.x * 6.2831853;" +

@@ -10,7 +10,7 @@
   "use strict";
   var NS = w.MFChar = w.MFChar || {}, E = NS.EarthCataclysm, PI = Math.PI; if (!E) return;
   function es(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
-  var COL = "const vec3 TEAL = vec3(0.08, 0.76, 0.62); const vec3 MIST = vec3(0.90, 1.0, 0.97); const vec3 DEEP = vec3(0.01, 0.32, 0.34);";
+  var COL = "const vec3 TEAL = vec3(0.24, 0.80, 0.84); const vec3 MIST = vec3(0.90, 1.0, 0.97); const vec3 DEEP = vec3(0.01, 0.32, 0.34);";
   /* 絲帶中心線：兩端固定，中間隨風起伏；hx＝繞著中心線的螺旋 */
   var PATH = "uniform vec3 uA, uB; uniform float uT, uLen, uP, uR; vec3 pc(float s){ float e = sin(3.14159 * s), l = 1.0 - uP * 0.85; vec3 p = mix(uA, uB, s); p.y += e * (0.10 + uLen * 0.020) * l + e * sin(s * 5.0 + uT * 2.1) * 0.07 * l; vec3 d = uB - uA; vec3 h = normalize(vec3(d.z, 0.0, -d.x) + vec3(0.0001, 0.0, 0.0)); return p + h * e * sin(s * 4.0 - uT * 1.6) * 0.10 * l; }" +
     " vec3 hx(float s, float ph, float r){ vec3 d = normalize(uB - uA + vec3(0.0, 0.0001, 0.0)), h = normalize(vec3(d.z, 0.0, -d.x) + vec3(0.0001, 0.0, 0.0)), u = cross(d, h); float a = s * uLen * 2.3 - uT * mix(3.2, 8.0, uP) + ph, k = r * uR * smoothstep(0.0, 0.10, s) * smoothstep(1.0, 0.90, s) * (1.0 - uP * 0.35); return pc(s) + (h * cos(a) + u * sin(a)) * k; }";

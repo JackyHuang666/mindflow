@@ -15,7 +15,7 @@
   function c01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function es(x) { x = c01(x); return x * x * (3 - 2 * x); }
   function oc(x) { return 1 - Math.pow(1 - c01(x), 3); }
-  var COL = "const vec3 TEAL = vec3(0.08, 0.74, 0.60); const vec3 MIST = vec3(0.90, 1.0, 0.97); const vec3 DEEP = vec3(0.01, 0.32, 0.34);";
+  var COL = "const vec3 TEAL = vec3(0.34, 0.80, 0.74); const vec3 MIST = vec3(0.90, 1.0, 0.97); const vec3 DEEP = vec3(0.10, 0.42, 0.44);";
   /* 風紋陣：外圈雙環＋刻度、八道風形紋、內圈反向旋轉的捲葉、流動的渦線；uG 展開半徑 0～1、uW 往外推的風暴波前 */
   var GV = "varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
   var GF = E.NOISE + COL + "uniform float uT, uO, uG, uW, uR; varying vec2 vP; const float PI = 3.14159265; float ln(float d, float w, float aa){ return 1.0 - smoothstep(w, w + aa, abs(d)); }" +

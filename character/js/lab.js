@@ -187,7 +187,7 @@
     NS.GLBCharacterLoader.load(THREE, c.glb.url, Object.assign({ height: 1 }, c.glb, { name: c.label })).then(function (rig) {
       rig.keep = true; glbCache[c.id] = rig; rig.__locoLimit = c.glb.locoLimit;
       if (c.glb.face && NS.FaceDecal) NS.FaceDecal.load(THREE, rig, c.glb.face).catch(function (e) { console.error(e); });   // 表情貼片
-      if (c.glb.cloak && NS.Cloak) NS.Cloak.attach(THREE, rig, c.glb.cloak, function () { var n = rig === player.rig && player.anim && player.anim.cur || ""; return /^run/.test(n) ? 1 : /^walk/.test(n) ? 0.35 : 0; }, { color: c.glb.cloakColor }).catch(function (e) { console.error(e); });   // 斗篷飄動
+      if (c.glb.cloak && NS.Cloak) NS.Cloak.attach(THREE, rig, c.glb.cloak, function () { var n = rig === player.rig && player.anim && player.anim.cur || ""; return /^run/.test(n) ? 1 : /^walk/.test(n) ? 0.35 : 0; }, { color: c.glb.cloakColor, mine: function () { return rig === player.rig; } }).catch(function (e) { console.error(e); });   // 斗篷飄動
       if (NS.Glasses) NS.Glasses.wear(THREE, rig, c.glb);                                                                // 眼飾（我的穿搭）
       (NS.Hair ? NS.Hair.attach(THREE, rig, c.glb, "models/") : Promise.resolve()).then(function () { if (NS.Hats) NS.Hats.wear(THREE, rig, c.glb); });   // 換髮型、頭飾（我的穿搭）：頭髮掛好才戴
       if (c.glb.props && NS.Props) {                                                                                   // 手持道具＋拿道具的手勢
@@ -1014,7 +1014,7 @@
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
     var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, CORES, BREAKS, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
-    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.ch) sks.endChain(); if (sks && sks.tunnel) sks.tunnel.clear(); if (sks && sks.gale) sks.gale.clear(); if (sks && sks.col) { sks.col.clear(); C.glide = null; } if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.ch) sks.endChain(); if (sks && sks.tunnel) sks.tunnel.clear(); if (sks && sks.gale) sks.gale.clear(); if (sks && sks.wdfx) sks.wdfx.clear(); if (sks && sks.col) { sks.col.clear(); C.glide = null; } if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
     function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
       if (!T) { C.groundAt = h ? h.groundAt : null; return; }
