@@ -84,6 +84,8 @@
     this.meteor = NS.MeteorSlam && this.list.some(function (s) { return s.type === "meteor"; }) ? new NS.MeteorSlam({ THREE: THREE, scene: o.scene, vfx: o.vfx, player: o.player, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, hitStop: function (t) { if (self0.lvfx) self0.lvfx.hs = t; }, wave: function (p, R) { if (self0.guard) self0.guard.counter(p, null, R, true); }, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
     // 順風傳音（type: "beacon"，風元素特殊技能 1）：光蝶飛到落點展開光柱信標；o.onBeacon(信標)＝之後連線送給隊友、給解謎機關用，隊友的信標用 beacon.receive()
     this.beacon = NS.WindBeacon && this.list.some(function (s) { return s.type === "beacon"; }) ? new NS.WindBeacon({ THREE: THREE, scene: o.scene, vfx: o.vfx, camera: o.camera, low: o.vfx && o.vfx.low, center: function () { return o.player.controller.pos; }, onOpen: function (q) { if (q.owner === "me" && o.onBeacon) o.onBeacon(q); }, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
+    // 氣流鎖鏈（type: "chain"，風元素特殊技能 2）：連線對象＝o.linkables()（隊友、練習夥伴）＋o.liftObjects（可移動機關）；特效在 WindChain
+    this.chain = NS.WindChain && this.list.some(function (s) { return s.type === "chain"; }) ? new NS.WindChain({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     this.safe = []; this.safeT = 0; this.clk = 0;
     this.chgs = {};                                              // 充能型技能：{ 技能 id: { n 目前次數, next 下一次補滿的時間 } }
     this.tz = 0; this.availKey = "";
@@ -149,7 +151,7 @@
       if (self.state !== S.IDLE) { var C = self.player.controller; C.faceOverride = C.yaw; C.targetYaw = C.yaw; }
     });
     this.act.on("release", function (r) {
-      var sk = self.byBtn(r.id); if (!sk || self.sk !== sk) return;
+      var sk = self.byBtn(r.id); if (sk && sk.type === "chain" && self.chHold) { self.chainUp(); return; } if (!sk || self.sk !== sk) return;
       if ((sk.type === "blink" || sk.type === "dash") && self.state !== S.CHARGING) return;   // 已經瞬移出去了
       if (sk.type === "lift") {                                  // 選擇時的放開＝舉起；投擲時的放開＝投到拖曳指向的地方（直接點一下＝自動選落點）
         if (self.lSel && self.state === S.CHARGING) {
@@ -181,6 +183,7 @@
       self.begin(sk);
     };
     this.keyUp = function (e) { var sk = self.list.filter(function (s) { return s.key === e.code && self.avail(s); })[0];
+      if (sk && sk.type === "chain" && self.chHold) { self.chainUp(); return; }
       if (sk && self.sk === sk && (sk.type === "scan" || sk.type === "sonar") && self.state === S.CHARGING) { self.release(); return; }   // 潮汐之眼、靈泉聲納：放開按鍵＝施放
       if (sk && self.sk === sk && sk.type === "lift" && self.lSel && self.state === S.CHARGING) { self.lift.showMark(null); self.lift.showCandidates(null); self.startHold(self.lSel.ob); return; }   // 巨岩搬運：放開按鍵＝舉起選中的物體
       if (sk && self.sk === sk && sk.type !== "terrain" && sk.type !== "lift") self.release(); };
@@ -221,6 +224,7 @@
   P.refresh = function () {
     var on = !this.o.enabled || this.o.enabled(), self = this;
     if (!on && this.state !== S.IDLE) this.cancel();
+    if (this.ch && (!on || !this.avail(this.ch.sk))) this.endChain();
     this.tipObj = null; this._elStaff = undefined;
     this.list.forEach(function (sk) { var b = self.btn(sk), v = on && self.avail(sk); if (b) { b.el.style.display = v ? "" : "none"; b.handler.enabled = v; } });
     this.availKey = this.availList().join();
@@ -262,6 +266,7 @@
   };
   function moving(pl) { var st = pl.sm && pl.sm.state; return !!st && st !== "IDLE"; }
   P.begin = function (sk) {
+    if (sk.type === "chain" && this.ch) return this.chainDown();      // 已經連線：點一下＝自己飛過去、按住＝把對方拉過來
     if (sk.type === "blink") return this.beginBlink(sk);
     if (sk.type === "dash") return this.beginDash(sk);
     if (sk.type === "phoenix") return this.beginPhoenix(sk);
@@ -282,6 +287,11 @@
     if (sk.type === "brand") {                                 // 炎陽鎖定：電腦按下立刻鎖定游標附近的目標（沒有就選鏡頭前方最近的）；手機點一下自動選，按住拖曳可以指定
       this.bar.style.display = "none"; this.note("AIM brand");
       if (this.ptrType !== "touch" && !(this.o.input && this.o.input.touchUI)) { if (!this.lock) this.retarget(); this.castBrand(); }
+      return this.state !== S.IDLE;
+    }
+    if (sk.type === "chain") {                                 // 氣流鎖鏈：選目標的方式和炎陽鎖定相同
+      this.bar.style.display = "none"; this.note("AIM chain");
+      if (this.ptrType !== "touch" && !(this.o.input && this.o.input.touchUI)) { if (!this.lock) this.retarget(); this.castChain(); }
       return this.state !== S.IDLE;
     }
     if (sk.type === "meteor") {                                // 破陣火隕：按住＝雙拳蓄力，放開躍起猛擊；點一下＝立刻猛擊
@@ -425,6 +435,7 @@
     if (sk.type === "blink") return this.castBlink();
     if (sk.type === "dash") return this.castDash();
     if (sk.type === "brand") return this.castBrand();
+    if (sk.type === "chain") return this.castChain();
     if (sk.type === "meteor") return this.castMeteor();
     if (this.t < sk.charge.min) this.chg = 0;                   // 點一下＝最小火球
     var q0 = this.lvOf(sk); if (q0 && q0.L.circle) this.lvfx.castCircle(this.player.controller.pos, q0.el, q0.lv);   // Lv.4／5：起手法陣
@@ -484,7 +495,7 @@
 
   /** 輔助瞄準：沒拖曳時以「鏡頭正前方」為準（畫面上看得到的前方），拖曳時以拖曳方向為準，選角度最接近、距離最近的目標 */
   /** 可以瞄準的目標；炎陽鎖定另外包含機關核心 */
-  P.aimList = function () { var a = this.o.targets ? this.o.targets() : [], b = this.sk && this.sk.type === "brand" && this.o.cores; return b ? a.concat(b) : a; };
+  P.aimList = function () { if (this.sk && this.sk.type === "chain") return this.linkList(); var a = this.o.targets ? this.o.targets() : [], b = this.sk && this.sk.type === "brand" && this.o.cores; return b ? a.concat(b) : a; };
   P.findTarget = function () {
     var aa = (this.sk && this.sk.aimAssist) || {}, C = this.player.controller, tg = this.aimList();
     var ref, cone;
@@ -647,7 +658,7 @@
     if ((this._avT = (this._avT || 0) + dt) > 0.5) {           // 換法杖（元素）後：只限某元素的技能顯示／隱藏
       this._avT = 0; var ak = this.availList().join();
       if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) { this.dashFx.warm(); if (this.guard) this.guard.warm(); if (this.phx) this.phx.warm(); if (this.meteor) this.meteor.warm(); }
-      if (this.beacon && this.state === S.IDLE && this.elementNow() === "wind") this.beacon.warm();
+      if (this.beacon && this.state === S.IDLE && this.elementNow() === "wind") { this.beacon.warm(); if (this.chain) this.chain.warm(); }
       if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
     }
     if (this.lift) this.updateLift(dt);
@@ -666,8 +677,10 @@
     if (this.phx) { this.recordSafe(dt); this.phx.update(dt); }
     if (this.meteor) this.meteor.update(dt);
     if (this.beacon) this.beacon.update(dt);
+    if (this.chain) this.updateChain(dt);
     if (sk && sk.type === "blink") this.updateBlink(dt);
     else if (sk && sk.type === "brand") this.updateBrand(dt);
+    else if (sk && sk.type === "chain") this.updateChainCast(dt);
     else if (sk && sk.type === "meteor") this.updateMeteor(dt);
     else if (sk && sk.type === "phoenix") { this.t += dt; if (!this.px) this.finish(); }
     else if (sk && sk.type === "parry") { this.t += dt; if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish(); }
@@ -733,7 +746,7 @@
     // 冷卻遮罩
     var self = this, t = now();
     this.list.forEach(function (s) {
-      var left = (self.cdEnd[s.id] || 0) - t;
+      var left = self.ch && s.type === "chain" ? 0 : (self.cdEnd[s.id] || 0) - t;      // 連線中按鈕是「拉近」，先不顯示冷卻
       self.act.setCooldown("sk_" + s.id, left > 0 ? left / s.cooldown : 0, left > 0 ? Math.ceil(left) : 0);
       var held = pl.interaction && (pl.interaction.held || pl.interaction.pending);
       self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state === "JUMP" && s.type !== "dash" && s.type !== "phoenix" && s.type !== "meteor") || pl.sm.state === "CLIMB"));
@@ -1499,6 +1512,68 @@
     this.cdEnd[sk.id] = now() + sk.cooldown; this.say(sk, sk.label, "ok"); this.note("CASTING beacon");
   };
   P.sendBeacon = function () { var sk = this.sk, self = this; this.beacon.send(this.bcAt, sk.beacon.duration, function (q) { self.note("BEACON " + q.x.toFixed(1) + "," + q.z.toFixed(1)); }); };
+  /* ---------- 氣流鎖鏈（風元素特殊技能 2）---------- */
+  /** 可以連線的對象：隊友（o.linkables()，多人連線後由頁面提供真正的隊友）＋沒有被舉起的可移動機關 */
+  P.linkList = function () { return (this.o.linkables ? this.o.linkables() : []).concat((this.o.liftObjects || []).filter(function (b) { return !b.held && !b.flying; })); };
+  P.castChain = function () {
+    var self = this, sk = this.sk, B = sk.chain, C = this.player.controller, L = this.linkList(), t = this.lock || this.findTarget(), spd = sk.anim.speed || 1, bd = 1e9;
+    if (!t) L.forEach(function (q) { var d = Math.hypot(q.x - C.pos.x, q.z - C.pos.z); if (d < sk.aimAssist.range && d < bd) { bd = d; t = q; } });      // 正前方沒有：選範圍內最近的
+    if (!t && !L.length) {                                      // 這張地圖還沒有隊友與可移動機關（3D 學院）：連到地上的風之錨點，可以把自己拉過去
+      var yaw = this.aimTo != null ? this.aimTo : C.yaw, d0 = this.aimPt ? Math.min(sk.aimAssist.range, Math.hypot(this.aimPt.x - C.pos.x, this.aimPt.z - C.pos.z)) : 8, c = this.beaconSpot({ x: C.pos.x + Math.sin(yaw) * d0, z: C.pos.z + Math.cos(yaw) * d0 }); t = { ghost: true, name: "風之錨點", x: c.x, y: c.y, z: c.z, h: 1.2, r: 0.2 };
+    }
+    if (this.o.dom) this.o.dom.style.cursor = "";
+    if (!t) { this.say(sk, sk.aimAssist.range + " 公尺內沒有隊友或可移動機關", "no"); this.state = S.IDLE; this.sk = null; this.aimTo = null; this.mark.visible = false; this.note("CHAIN none"); return; }      // 不進冷卻
+    this.chTg = t; this.lock = null; this.aimPt = null; this.dragYaw = null; this.aimTo = Math.atan2(t.x - C.pos.x, t.z - C.pos.z);
+    this.state = S.CASTING; this.t = 0; this.deployed = false; this.castDur = (sk.anim.dur || 1.6) / spd; this.impactAt = this.castDur * sk.anim.releaseAt;
+    this.anim(sk.anim.cast, true, spd).then(function (q) { if (self.sk === sk && q && self.state !== S.IDLE) self.clipName = q.name; });
+    this.cdEnd[sk.id] = now() + sk.cooldown; this.say(sk, "連線：" + (t.name || "可移動機關"), "ok"); this.note("CASTING chain");
+  };
+  P.updateChainCast = function (dt) {
+    var st = this.player.sm.state; this.t += dt;
+    if (this.state === S.CHARGING) { if (st === "JUMP" || st === "CLIMB" || st === "HURT") return this.cancel("連線被中斷"); if (!this.lock || this.lock.down) this.retarget(); return; }
+    if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) { this.deployed = true; this.state = S.RECOVERY; this.startChain(this.sk, this.chTg); }
+    else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
+  };
+  P.startChain = function (sk, t) {
+    var self = this, C = this.player.controller, B = sk.chain; this.endChain(); this.ch = { sk: sk, tg: t, left: B.duration, v: 0, up: 0 }; C.buffScale = B.speed; if (t.link) t.link(B.speed);
+    this.chain.link(function (v) { return v.set(C.pos.x, C.pos.y + 0.55, C.pos.z); }, function (v) { return v.set(t.x, self.targetY(t) + (t.ghost ? 0.5 : (t.h || 1) * 0.55) + (self.ch ? self.ch.up : 0), t.z); }, t.r); this.note("CHAIN on " + (t.id || t.name));
+  };
+  P.endChain = function (msg) {
+    var H = this.ch; if (!H) return; this.ch = null; this.chHold = null; var st = this.status; this.player.controller.buffScale = st && st.boost && this.fluidCfg ? this.fluidCfg.fluid.speed : 1;
+    if (H.tg.unlink) H.tg.unlink(); if (H.tg.kind && this.lift) this.lift.settle(H.tg); this.chain.unlink(); if (msg) this.say(H.sk, msg, "no"); this.note("CHAIN off");
+  };
+  P.chainDown = function () { this.chHold = { t: 0, on: false }; return true; };
+  P.chainUp = function () { var h = this.chHold; this.chHold = null; if (h && this.ch && (!h.on || this.ch.tg.ghost)) this.chainFly(); };
+  P.updateChain = function (dt) {
+    var H = this.ch, C = this.player.controller; this.chain.update(dt); if (this.cf && this.player.sm.state !== "CLIMB") { this.cf.done = true; this.cf = null; } if (!H) return; var t = H.tg, B = H.sk.chain, dx = C.pos.x - t.x, dz = C.pos.z - t.z, d = Math.hypot(dx, dz), h = this.chHold, on = false, gap = (t.r || 0.4) + B.gap;
+    H.left -= dt; if (H.left <= 0) return this.endChain(); if (t.down || t.gone || t.held || t.flying) return this.endChain("對方離開，鎖鏈斷開"); if (d > B.snap) return this.endChain("距離太遠，鎖鏈斷開");
+    if (h) { h.t += dt; if (h.t > B.hold) h.on = true; }
+    if (h && h.on && !t.ghost && d > gap + 0.05) { H.v = Math.min(B.pull, H.v + B.pull * dt * 3.5); var s = Math.min(H.v * dt, d - gap), x = t.x + dx / d * s, z = t.z + dz / d * s; on = this.chainMove(t, x, z) || this.chainMove(t, x, t.z) || this.chainMove(t, t.x, z); if (!on) H.v = 0; } else H.v = 0;
+    if (t.kind && t.mesh) { H.up += ((on ? 0.14 : 0) - H.up) * Math.min(1, dt * 8); t.mesh.position.y = (t.y || 0) + H.up; if (on && this.vfx && Math.random() < dt * 22) this.vfx.burst({ pos: new this.THREE.Vector3(t.x, (t.y || 0) + 0.08, t.z), count: 1, speed: [0.4, 1.2], life: [0.3, 0.6], size: [0.10, 0.02], color: [0xf2fff9, 0x7fe8cc], up: 0.3, drag: 2 }); }
+    this.chain.pull = on || this.cf ? 1 : 0; var touch = !this.mouseMode() && this.o.input && this.o.input.touchUI, k = touch ? "再點 5" : "再按 " + keyLab(H.sk.key);
+    this.chain.text("🔗 " + (t.name || "可移動機關"), H.left / B.duration, k + (t.ghost ? "：飛過去" : t.kind ? "：飛過去｜按住：拉過來" : "：互相靠近｜按住：拉過來"));
+  };
+  /** 把對方移到 (x, z)；牆、高低差、其他障礙物擋住時回傳 false */
+  P.chainMove = function (t, x, z) {
+    if (Math.hypot(x - t.x, z - t.z) < 1e-5) return false; var C = this.player.controller, y0 = this.targetY(t), g = C.groundAt ? C.groundAt(x, z, y0 + 0.6) : 0, r = t.r || 0.3, i, o, own = t.obstacle;
+    if (g == null || Math.abs(g - y0) > 0.4) return false;
+    for (i = 0; i < C.obstacles.length; i++) { o = C.obstacles[i]; if (o === own || (o.h != null && y0 > o.h - 0.05)) continue; var a = Math.hypot(x - o.x, z - o.z), m = r + o.r - 0.04; if (a < m && a < Math.hypot(t.x - o.x, t.z - o.z)) return false; }
+    if (t.moveTo) t.moveTo(x, z, g); else { t.x = x; t.z = z; if (this.lift) this.lift.settle(t); } return true;
+  };
+  /** 自己沿著鎖鏈飛過去（隊友：雙方各走一半）；途中遇到牆會停下，可以飛越溝谷 */
+  P.chainFly = function () {
+    var self = this, H = this.ch, t = H.tg, sk = H.sk, B = sk.chain, pl = this.player, C = pl.controller, st = pl.sm.state, dx = t.x - C.pos.x, dz = t.z - C.pos.z, d = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), run = d - (t.r || 0.4) - B.gap, both = !t.kind && !t.ghost, why = null;
+    if (this.cf) return; if (this.state !== S.IDLE) why = "上一招還沒結束"; else if (st === "CLIMB") why = "攀爬中不能拉近"; else if (st === "HURT") why = "受擊中不能拉近"; else if (pl.interaction && (pl.interaction.held || pl.interaction.pending)) why = "先放下手上的物品"; else if (run < 0.4) why = "已經在旁邊了"; else if (this.o.blinkBlock && (why = this.o.blinkBlock())) why = why.replace("瞬移", "拉近");
+    if (why) { this.say(sk, why, "no"); return; }
+    if (both) run /= 2; var p = this.dashPath(yaw, { dist: run, up: 0.45, airUp: 0.6, drop: 1.5 }); if (p.d < 0.3) { this.say(sk, "前面被擋住了", "no"); return; }
+    var A = { x: C.pos.x, z: C.pos.z }, sn = Math.sin(yaw), cs = Math.cos(yaw), go = 0.12 + p.d / B.fly, F = this.cf = { t: 0 }, n = p.h.length, up = Math.min(0.5, p.d * 0.07), T0 = { x: t.x, z: t.z };
+    pl.sm.go("CLIMB", { quiet: true, segs: [{ clip: "jumpAir", loop: true, fade: 0.08, yaw: yaw, tick: function (dt, pos) {
+      if (F.done || (F.last && Math.hypot(pos.x - F.last.x, pos.z - F.last.z) > 1)) { F.moved = true; return true; }
+      F.t += dt; var u = Math.min(1, F.t / go), e = u * u * (3 - 2 * u), k = e * (n - 1), j = Math.min(n - 2, Math.floor(k)); pos.x = A.x + sn * p.d * e; pos.z = A.z + cs * p.d * e; pos.y = p.h[j] + (p.h[j + 1] - p.h[j]) * (k - j) + Math.sin(Math.PI * u) * up; F.last = { x: pos.x, z: pos.z };
+      if (both && self.ch) self.chainMove(t, T0.x - sn * run * e, T0.z - cs * run * e); return u >= 1;
+    } }], onEnd: function () { self.cf = null; if (!p.land && !F.moved) { C.grounded = false; C.jumpPhase = "air"; C.phaseT = 0; C.vel.x = sn * 3; C.vel.z = cs * 3; C.vel.y = 0; } } });
+    this.act.vibrate(12); this.note("CHAIN fly " + p.d.toFixed(1));
+  };
   P.aoeDragTo = function (aim) {
     var A = this.sk.area, rad = 30, k = Math.max(0, Math.min(1, (aim.dist - rad) / (rad * 3.5)));
     this.aoeDrag = { yaw: this.aimYaw(aim), dist: 1 + k * (A.range - 1) };
@@ -1607,6 +1682,7 @@
     if (this.phx) this.phx.dispose();
     if (this.meteor) this.meteor.dispose();
     if (this.beacon) this.beacon.dispose();
+    if (this.chain) { this.endChain(); this.chain.dispose(); }
     w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("wheel", this.onWheel);
     if (this.onTPDown) { w.removeEventListener("pointerdown", this.onTPDown, true); w.removeEventListener("pointermove", this.onTPMove); w.removeEventListener("pointerup", this.onTPUp, true); w.removeEventListener("contextmenu", this.onCtx, true); if (this.tPanel.parentNode) this.tPanel.parentNode.removeChild(this.tPanel); } w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);

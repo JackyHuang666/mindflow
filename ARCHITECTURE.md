@@ -73,6 +73,7 @@
 | 浴火涅槃 | `CharacterSkillSystem`（`type: "phoenix"`）、`PhoenixRise` | 安全立足點 `recordSafe`／`safeSpot(秒)`；頁面提供 `payHp`、`cleanse`、`unsafe(點)`、`downed`；新的危險地形要加進 `unsafe`，新的負面狀態要加進 `MonsterSystem.cleanse` |
 | 破陣火隕 | `CharacterSkillSystem`（`type: "meteor"`）、`MeteorSlam` | 可擊碎的東西由頁面放進 `breakables`：`{ id, name, x, z, y, r, down, smash() }`，範圍內直接呼叫 `smash()` |
 | 順風傳音 | `CharacterSkillSystem`（`type: "beacon"`）、`WindBeacon` | 所有信標在 `MFChar.WindBeacon.live`（小地圖、解謎機關讀這份）；自己的信標落地呼叫 `o.onBeacon(信標)`，隊友的用 `sks.beacon.receive({ owner, name, x, y, z, left })` |
+| 氣流鎖鏈 | `CharacterSkillSystem`（`type: "chain"`）、`WindChain` | 對象＝頁面的 `linkables()`（隊友：`{ id, name, x, y, z, r, h, moveTo(x, z, y), link(倍率), unlink() }`，範例見 `lab.js` 的 `PARTNER`）＋ `liftObjects`（可移動機關） |
 | 風語石陣 | `WindStones` | 讀 `WindBeacon.live` 判定；石頭位置、光圈半徑、時限由頁面傳入（見 `lab.js` 的 `STONES`） |
 | 技能同步 | `skills.js`＋`CharacterSkillSystem({ skills: "ready" })` | 技能設定檔裡 ready 的技能自動出現在技能樹（`index.html` 的 `spSkill`：element＋special）、練習場、3D 學院；`pos` 決定技能欄位，`placeSlots(SS)` 擺放，`fixedKeys` 決定佔用的按鍵 |
 | 攀爬（預設技能） | `ClimbSystem` | 不佔技能欄位：按跳躍時先問 `controller.climbCheck`，面前有梯子、繩子、0.9～1.5 m 的岩壁、0.6～1.5 m 的邊緣就攀附（狀態機 `CLIMB`，`controller.kinematic`），之後依 `controller.rawMove.y` 上下移動，到頂翻上去、到底站好；超過 1.5 m 的邊緣回傳 `blocked`（不能往下跳）。所有怪獸回出生點都不回血，只有死亡後依 `respawn` 秒數在出生點重生（滿血）。目前只接在練習場 |

@@ -573,6 +573,25 @@
       DUMMIES.push(t);
     });
   })();
+  // 練習夥伴（風元素特殊技能 2「氣流鎖鏈」）：多人連線前代替隊友的木偶。平常在右前方來回走，連線後跟著玩家走、一起加速
+  var PARTNER = (function () {
+    var g = new THREE.Group(), wood = clay(0xc99a63), dk = clay(0x8a5f38), teal = clay(0x35b99a), way = [[5.6, -11.5], [12.5, -11.5]], i = 1, wait = 0, ph = 0;
+    function m(geo, mt, x, y, z, p) { var q = new THREE.Mesh(geo, mt); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; (p || g).add(q); return q; }
+    m(new THREE.CylinderGeometry(0.13, 0.19, 0.34, 14), teal, 0, 0.44, 0); m(new THREE.SphereGeometry(0.23, 22, 16), wood, 0, 0.83, 0); m(new THREE.TorusGeometry(0.135, 0.045, 8, 20), clay(0xf2fff9), 0, 0.62, 0).rotation.x = Math.PI / 2; var tail = m(new THREE.BoxGeometry(0.1, 0.03, 0.34), clay(0xf2fff9), 0.06, 0.6, -0.27);
+    [-0.08, 0.08].forEach(function (x) { m(new THREE.SphereGeometry(0.026, 10, 8), dk, x, 0.85, 0.212); }); m(new THREE.TorusGeometry(0.05, 0.011, 6, 12, Math.PI), dk, 0, 0.785, 0.216).rotation.z = Math.PI; m(new THREE.ConeGeometry(0.07, 0.15, 8), teal, 0, 1.1, 0);
+    var legs = [-0.08, 0.08].map(function (x) { var h = new THREE.Group(); h.position.set(x, 0.29, 0); g.add(h); m(new THREE.CylinderGeometry(0.05, 0.06, 0.26, 10), dk, 0, -0.14, 0, h); return h; }), arms = [-0.2, 0.2].map(function (x) { var h = new THREE.Group(); h.position.set(x, 0.56, 0); h.rotation.z = x * 1.2; g.add(h); m(new THREE.CylinderGeometry(0.04, 0.045, 0.26, 10), wood, 0, -0.12, 0, h); return h; });
+    g.position.set(way[0][0], 0, way[0][1]); field.add(g);
+    var t = { id: "partner", name: "練習夥伴", x: way[0][0], y: 0, z: way[0][1], r: 0.26, h: 1.0, buff: 1, linked: false, yaw: Math.PI / 2, obstacle: { id: "dummy_partner", x: way[0][0], z: way[0][1], r: 0.24, h: 1.05 } }; inter.obstacles.push(t.obstacle);
+    t.moveTo = function (x, z, y) { t.x = x; t.z = z; t.y = y || 0; t.pulled = 0.15; sync(); }; t.link = function (k) { t.buff = k; t.linked = true; }; t.unlink = function () { t.buff = 1; t.linked = false; wait = 1.2; };
+    function sync() { g.position.set(t.x, t.y, t.z); t.obstacle.x = t.x; t.obstacle.z = t.z; }
+    t.update = function (dt, P0) {
+      var tx = t.linked ? P0.x : way[i][0], tz = t.linked ? P0.z : way[i][1], dx = tx - t.x, dz = tz - t.z, d = Math.hypot(dx, dz), v = 0; if (t.pulled > 0) t.pulled -= dt;
+      if (!(t.pulled > 0)) { if (wait > 0) wait -= dt; else if (d > (t.linked ? 2.6 : 0.1)) v = Math.min((t.linked ? 2.6 : 1.3) * t.buff, d / dt); else if (!t.linked) { i = 1 - i; wait = 1.2; } }
+      if (v && sks) { var x = t.x + dx / d * v * dt, z = t.z + dz / d * v * dt; if (sks.chainMove(t, x, z) || sks.chainMove(t, x, t.z) || sks.chainMove(t, t.x, z)) t.pulled = 0; else v = 0; }
+      if (d > 0.2) t.yaw = NS.math.dampAngle(t.yaw, Math.atan2(dx, dz), 8, dt); g.rotation.y = t.yaw; ph += v * dt * 6.5; var s = v ? Math.sin(ph) * 0.65 : 0, fl = t.pulled > 0 ? 1 : 0; legs[0].rotation.x = fl ? -0.5 : s; legs[1].rotation.x = fl ? -0.3 : -s; arms[0].rotation.x = fl ? -1.7 : -s; arms[1].rotation.x = fl ? -1.7 : s; g.position.y = t.y + (v ? Math.abs(Math.cos(ph)) * 0.03 : 0) + fl * 0.12; tail.rotation.x = 0.35 - (v || fl ? 0.3 : 0) + Math.sin(ph * 1.3) * 0.08;
+    };
+    return t;
+  })();
   var nums = [];
   function popNum(pos, text, big, cls) {
     var e = d.createElement("div"); e.className = "fx-num" + (big ? " big" : "") + (cls ? " " + cls : ""); e.textContent = big ? text + "  擊倒！" : text; stage.appendChild(e);
@@ -882,6 +901,7 @@
     hiddenObjects: HIDDEN, onReveal: onReveal, onUnlock: onUnlock,   // 潮汐之眼：顯形中被水元素導師碰到＝解除隱藏               // 潮汐之眼：隱藏物件、顯形時
     resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,
     onPulse: function (c, R) { return mons ? mons.pulseHit(c, R) : 0; },   // 大地脈衝：守護獸已打倒的水晶礦脈直接碎裂、獲得水晶   // 大地脈衝：採集點、散落資源、吸到時
+    linkables: function () { return inField() ? [PARTNER] : []; },      // 氣流鎖鏈的隊友；多人連線後加上真正的隊友
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
     targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: FIELD - 0.5
@@ -983,7 +1003,7 @@
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
     var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, CORES, BREAKS, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
-    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.ch) sks.endChain(); if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
     function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
       if (!T) { C.groundAt = h ? h.groundAt : null; return; }
@@ -1100,6 +1120,7 @@
     if (inField()) POND.update(dt);
     if (PUZZLE && inField()) PUZZLE.update(dt, player.controller.pos);
     if (STONES && inField()) STONES.update(dt, player.controller.pos);
+    if (inField()) PARTNER.update(dt, player.controller.pos);
     if (fishing) fishing.update(dt);                           // 生活技能「釣魚」
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
@@ -1158,7 +1179,7 @@
   w.requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  w.__lab = { puzzle: PUZZLE, stones: STONES, trial: TRIAL, walk: WALK, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
+  w.__lab = { puzzle: PUZZLE, stones: STONES, partner: PARTNER, trial: TRIAL, walk: WALK, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
   // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
   if (QS.aoetest && sks && sks.aoe) {
     var AOE_EL = ["earth", "water", "fire", "wind", "light"];

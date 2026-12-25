@@ -341,6 +341,21 @@
         },
         desc: "指向發射、持續 15 秒：指尖飛出一隻風之光蝶，在目標位置展開全地圖可見的青色光柱信標，隔著地形也看得到，並標示方向與距離，用來引導集結或解謎。"
       },
+      {
+        // 風元素特殊技能 2（技能欄位 5）
+        id: "wind_chain", element: "wind", only: "wind", type: "chain", special: 2, ready: true,
+        label: "氣流鎖鏈", short: "氣流鎖鏈", icon: "🔗", ico: "chain", key: "Digit2", pos: 5,
+        anim: { cast: "magicAttack3", releaseAt: 0.4, speed: 1.6, dur: 1.6, recover: 0.3 },
+        cooldown: 14,
+        aimAssist: { cone: 75, dragCone: 45, range: 14 },
+        chain: { duration: 10, speed: 1.3, snap: 20, hold: 0.2, pull: 5, fly: 15, gap: 0.7 },   // speed 雙方移動速度倍率；snap 超過幾公尺斷開；hold 按住幾秒算「拉過來」；pull 拉動、fly 自己飛過去的速度（公尺／秒）；gap 停在多近
+        tree: {
+          brief: "和隊友或可移動機關連上風之鎖鏈，雙方移動加速，還能互相拉近。",
+          rows: [["距離", "14 m，超過 20 m 斷開"], ["持續", "10 秒"], ["加速", "移動速度 +30%"]],
+          pc: "游標指向目標按 A 連線，再按 A 飛過去，按住 A 拉過來", mobile: "點 5 連線，再點飛過去，按住拉過來"
+        },
+        desc: "指向連線、持續 10 秒：與一名隊友或可移動機關建立風之鎖鏈，雙方移動速度提升 30%。再按一次沿鎖鏈飛向對方（隊友則互相靠近），按住可以把對方拉過來。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },
