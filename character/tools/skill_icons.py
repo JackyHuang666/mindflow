@@ -26,6 +26,7 @@ def glow(x,y,r,c='#5dffa0',o=.9): return f'<circle cx="{x}" cy="{y}" r="{r}" fil
 def el(x,y,a,b,s,w,x2=''): return f'<ellipse cx="{x}" cy="{y}" rx="{a}" ry="{b}" fill="none" stroke="{s}" stroke-width="{w}" {x2}/>'
 DEF='''<defs><radialGradient id="bg" cx=".5" cy=".42" r=".65"><stop offset="0" stop-color="#2f8f5c"/><stop offset=".55" stop-color="#14523a"/><stop offset="1" stop-color="#08261d"/></radialGradient><radialGradient id="gl"><stop offset="0" stop-color="#f2fff2"/><stop offset=".3" stop-color="#8dffb6" stop-opacity=".85"/><stop offset="1" stop-color="#3dff9a" stop-opacity="0"/></radialGradient><linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8b184"/><stop offset=".5" stop-color="#8f6642"/><stop offset="1" stop-color="#4b301e"/></linearGradient><radialGradient id="orb" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f4fff0"/><stop offset=".28" stop-color="#9dffb9"/><stop offset=".62" stop-color="#27c46c"/><stop offset="1" stop-color="#07613a"/></radialGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5784f"/><stop offset="1" stop-color="#4a2f1e"/></linearGradient><clipPath id="c"><circle cx="128" cy="128" r="106"/></clipPath></defs>'''
 
+rays=lambda x,y,n,r0,r1,w,c,o=1,ph=0: ''.join(pol([(x+r0*math.cos(a-w),y+r0*math.sin(a-w)),(x+r1*math.cos(a),y+r1*math.sin(a)),(x+r0*math.cos(a+w),y+r0*math.sin(a+w))],c,None,0,f'opacity="{o}"') for a in [ph+k*2*pi/n for k in range(n)])
 # ---------- 外框 ----------
 FR=dict(
  earth=dict(rim=('#d8b184','#8f6642','#4b301e'),bg=('#2f8f5c','#14523a','#08261d'),gl=('#f2fff2','#8dffb6','#3dff9a')),
@@ -177,6 +178,11 @@ b+=f'<g transform="translate(136 120) rotate(45) scale(1.02)">'+path(D,'#ff4a1a'
 b+=path('M196 150A64 23 45 0 1 60 120' if False else 'M139 211A66 24 45 0 1 45 117',s=OUT,w=21)+path('M139 211A66 24 45 0 1 45 117',s='#ff8a2a',w=12)+path('M139 211A66 24 45 0 1 45 117',s='#fff0b8',w=4)
 b+=feather(56,66,.46,-46,('#ff8a2a','#fff0b8'))+feather(196,196,.46,64,('#ff8a2a','#fff0b8'))+star(104,36,11,4,4,'#ffe08a',OUT,4)+star(222,142,11,4,4,'#ffe08a',OUT,4)
 I['fire-dash']=b
+b=rays(128,128,12,58,108,.13,'#ff8a2a',.9)+glow(128,128,100,o=.9)
+for rr,c,ww in ((78,'#ff6a1f',12),(48,'#ffd98a',9)): b+=el(128,128,rr,rr,OUT,ww+10)+el(128,128,rr,rr,c,ww)
+for t in range(4): b+=f'<g transform="rotate({t*90} 128 128)">'+pol([(112,26),(144,26),(128,74)],'#fff0b8',OUT,7)+path('M128 84V104',s=OUT,w=17)+path('M128 84V104',s='#fff6d0',w=8)+'</g>'
+b+=f'<circle cx="128" cy="128" r="19" fill="#ff5a1f" stroke="{OUT}" stroke-width="7"/><circle cx="128" cy="128" r="9" fill="#fff6d0"/>'
+I['fire-brand']=b
 # ---------- 風 ----------
 b=orbC('#ffffff','#e2fcff','#7fd6e4','#2b7f9c')+glow(128,126,112,o=.7)
 for t in (0,180): b+=f'<g transform="rotate({t} 128 128)">'+path('M40 150C20 84 78 24 150 30C98 44 66 88 74 142C64 136 52 138 40 150Z','#f4feff',OUT,7)+path('M54 126C54 88 82 56 116 44',s='#9fdfea',w=6)+'</g>'
@@ -190,7 +196,6 @@ for i,(y,a,h,x) in enumerate(L): b+=f'<ellipse cx="{x}" cy="{y}" rx="{a}" ry="{h
 b+=path('M52 218Q90 240 128 232T206 216',s='#e9fcff',w=8)+feather(44,150,.5,-40)+feather(210,140,.5,50)+feather(188,190,.38,100)+feather(74,196,.34,-80)
 I['wind-area']=b
 # ---------- 光 ----------
-rays=lambda x,y,n,r0,r1,w,c,o=1,ph=0: ''.join(pol([(x+r0*math.cos(a-w),y+r0*math.sin(a-w)),(x+r1*math.cos(a),y+r1*math.sin(a)),(x+r0*math.cos(a+w),y+r0*math.sin(a+w))],c,None,0,f'opacity="{o}"') for a in [ph+k*2*pi/n for k in range(n)])
 b=orbC('#ffffff','#fffbe0','#ffd95e','#e0901f')+rays(128,128,16,40,110,.12,'#fff3b0',.55)+glow(128,128,110,o=.8)+pol(starP(128,128,96,34,4),'#fff6c8',OUT,7)+pol(starP(128,128,62,26,4,-pi/4),'#ffd95e',OUT,6)+f'<circle cx="128" cy="128" r="36" fill="url(#o2)" stroke="{OUT}" stroke-width="6"/><ellipse cx="128" cy="128" rx="84" ry="24" fill="none" stroke="{OUT}" stroke-width="13" transform="rotate(-24 128 128)" stroke-dasharray="186 78" stroke-dashoffset="-6"/><ellipse cx="128" cy="128" rx="84" ry="24" fill="none" stroke="#fffef0" stroke-width="6" transform="rotate(-24 128 128)" stroke-dasharray="186 78" stroke-dashoffset="-6"/>'+path('M108 118Q112 104 126 101',s='#fff',w=7)
 I['light-energy']=b
 I['light-blink']=rush('#ffd34d','#ffeaa0','#ffffff',''.join(pol([(8,y-5),(x,y),(8,y+5)],'#fffbe0') for y,x in ((84,104),(122,74),(160,84),(204,112)))+star(74,58,20)+star(44,180,17)+star(108,222,14)+star(212,64,16))
@@ -203,7 +208,7 @@ I['light-area']=b
 
 NAMES=dict(earth=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('blueprint','大地藍圖'),('boulder','巨岩搬運'),('array','不動明王陣'),('pulse','大地脈衝'),('wall','厚土庇護壁')],
  water=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('eye','潮汐之眼'),('sonar','靈泉聲納'),('mirror','水鏡回溯'),('still','止水領域'),('fluid','柔水化勁')],**{e:[('energy','能量球'),('blink','瞬移'),('area','範圍魔法')] for e in ('fire','wind','light')})
-NAMES['fire'].append(('dash','瞬燃衝刺'))
+NAMES['fire']+=[('dash','瞬燃衝刺'),('brand','炎陽鎖定')]
 if __name__=='__main__':
     import os,sys,io,base64
     from PIL import Image

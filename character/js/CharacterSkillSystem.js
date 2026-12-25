@@ -73,6 +73,8 @@
     this.blinkFx = NS.BlinkFX && this.list.some(function (s) { return s.type === "blink"; }) ? new NS.BlinkFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, groundAt: function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; } }) : null;
     // 瞬燃衝刺（type: "dash"，火元素特殊技能 1）：規則在這裡，特效在 FireDash
     this.dashFx = NS.FireDash && this.list.some(function (s) { return s.type === "dash"; }) ? new NS.FireDash({ THREE: THREE, scene: o.scene, vfx: o.vfx, player: o.player, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, groundAt: function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; } }) : null;
+    // 炎陽鎖定（type: "brand"，火元素特殊技能 2）：標記單一目標或機關核心（o.cores），倒數後引爆；特效在 SunBrand
+    this.brand = NS.SunBrand && this.list.some(function (s) { return s.type === "brand"; }) ? new NS.SunBrand({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, hitStop: function (t) { if (self0.lvfx) self0.lvfx.hs = t; }, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
     this.chgs = {};                                              // 充能型技能：{ 技能 id: { n 目前次數, next 下一次補滿的時間 } }
     this.tz = 0; this.availKey = "";
     // 搬運技（type: "lift"，地元素特殊技能 2「巨岩搬運」）：場景裡可以舉起的物體與機關壓板由外部提供（o.liftObjects、o.plates）
@@ -266,6 +268,11 @@
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk); var qo = sk.type === "charge" ? this.lvOf(sk) : null; if (qo) { this.vx = this.lvfx.orbVx(qo.el) || this.vx; this.lvfx.warm(qo.el, qo.lv, "orb"); }   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
     el = this.cfg.elements[this.elem] || el;
+    if (sk.type === "brand") {                                 // 炎陽鎖定：電腦按下立刻鎖定游標附近的目標（沒有就選鏡頭前方最近的）；手機點一下自動選，按住拖曳可以指定
+      this.bar.style.display = "none"; this.note("AIM brand");
+      if (this.ptrType !== "touch" && !(this.o.input && this.o.input.touchUI)) { if (!this.lock) this.retarget(); this.castBrand(); }
+      return this.state !== S.IDLE;
+    }
     if (sk.type === "sonar") {                                 // 靈泉聲納：按住＝蓄力（雙手施咒、腳下水波聚攏），放開＝發出聲納；點一下＝立刻發出
       this.anim(sk.anim.cast, false).then(function (c) { if (self.sk === sk && c) self.clipName = c.name; });
       this.bar.style.display = "none"; this.note("CHARGE sonar");
@@ -393,6 +400,7 @@
     if (sk.type === "sonar") return this.castSonar();
     if (sk.type === "blink") return this.castBlink();
     if (sk.type === "dash") return this.castDash();
+    if (sk.type === "brand") return this.castBrand();
     if (this.t < sk.charge.min) this.chg = 0;                   // 點一下＝最小火球
     var q0 = this.lvOf(sk); if (q0 && q0.L.circle) this.lvfx.castCircle(this.player.controller.pos, q0.el, q0.lv);   // Lv.4／5：起手法陣
     this.state = S.CASTING; this.t = 0; this.launched = false; this.note("CASTING chg=" + this.chg.toFixed(2));
@@ -447,8 +455,10 @@
   };
 
   /** 輔助瞄準：沒拖曳時以「鏡頭正前方」為準（畫面上看得到的前方），拖曳時以拖曳方向為準，選角度最接近、距離最近的目標 */
+  /** 可以瞄準的目標；炎陽鎖定另外包含機關核心 */
+  P.aimList = function () { var a = this.o.targets ? this.o.targets() : [], b = this.sk && this.sk.type === "brand" && this.o.cores; return b ? a.concat(b) : a; };
   P.findTarget = function () {
-    var aa = (this.sk && this.sk.aimAssist) || {}, C = this.player.controller, tg = this.o.targets ? this.o.targets() : [];
+    var aa = (this.sk && this.sk.aimAssist) || {}, C = this.player.controller, tg = this.aimList();
     var ref, cone;
     if (this.dragYaw != null) { ref = this.dragYaw; cone = (aa.dragCone || 45) * Math.PI / 180; }
     else { var cy = this.o.camYaw ? this.o.camYaw() : C.yaw + Math.PI; ref = Math.atan2(-Math.sin(cy), -Math.cos(cy)); cone = (aa.cone || 70) * Math.PI / 180; }
@@ -465,7 +475,7 @@
   /** 滑鼠瞄準：最後一次操作是滑鼠（不論是按 F，或用滑鼠按住畫面上的技能鈕），且有攝影機與畫布 */
   P.mouseMode = function () { return !!(this.o.camera && this.o.dom && this.mouse && this.ptrType === "mouse"); };
   P.mouseAim = function (groundOnly) {
-    var cam = this.o.camera, m = this.mouse, C = this.player.controller, tg = groundOnly ? [] : (this.o.targets ? this.o.targets() : []);
+    var cam = this.o.camera, m = this.mouse, C = this.player.controller, tg = groundOnly ? [] : this.aimList();
     var self = this, best = null, bd = Math.max(60, m.h * 0.12), v = this.tmp2, range = (this.sk.aimAssist && this.sk.aimAssist.range) || (this.sk.projectile && this.sk.projectile.range) || 12;
     tg.forEach(function (t) {                                  // 游標附近（螢幕距離）最近的目標
       if (t.down || Math.hypot(t.x - C.pos.x, t.z - C.pos.z) > range) return;
@@ -622,7 +632,9 @@
     if (this.scan) { if (!(sk && sk.type === "scan" && this.state === S.CHARGING)) this.scan.hideAim(); this.scan.update(dt); if (this.elementNow() === "water") this.scan.touch(this.player.controller.pos); }   // 只有水元素導師碰到顯形中的物件才會解除隱藏
     if (this.blinkFx) this.blinkFx.update(dt);
     if (this.dashFx) { this.dashFx.update(dt); this.updateCharges(); }
+    if (this.brand) this.brand.update(dt);
     if (sk && sk.type === "blink") this.updateBlink(dt);
+    else if (sk && sk.type === "brand") this.updateBrand(dt);
     else if (sk && sk.type === "dash") this.updateDash(dt);
     else if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
     else if (sk && sk.type === "ward") this.updateWard(dt);
@@ -1009,6 +1021,34 @@
   };
   /** 結束或中斷；stop＝中斷：停在目前位置 */
   P.endDash = function (stop) { var D = this.ds; this.ds = null; this.dashQ = false; if (this.status) this.status.immune = false; if (stop && D && !D.done) { D.done = true; D.land = false; } };
+  /* ---------- 炎陽鎖定（火元素特殊技能 2）---------- */
+  P.castBrand = function () {
+    var self = this, sk = this.sk, B = sk.brand, C = this.player.controller, t = this.lock && !this.lock.down ? this.lock : this.findTarget(), spd = sk.anim.speed || 1;
+    if (!t && !this.aimList().length) {                          // 這張地圖沒有任何目標（3D 學院）：標記在地上，只有特效
+      var yaw = this.aimTo != null ? this.aimTo : C.yaw, d = this.aimPt ? Math.min(B.range, Math.hypot(this.aimPt.x - C.pos.x, this.aimPt.z - C.pos.z)) : 5; t = { ghost: true, x: C.pos.x + Math.sin(yaw) * d, z: C.pos.z + Math.cos(yaw) * d, h: 1.4, r: 0.3, hit: function () {} };
+    }
+    if (!t) { this.say(sk, B.range + " 公尺內沒有可以鎖定的目標", "no"); if (this.o.dom) this.o.dom.style.cursor = ""; this.state = S.IDLE; this.sk = null; this.aimTo = null; this.mark.visible = false; this.note("BRAND none"); return; }      // 不進冷卻
+    if (this.o.dom) this.o.dom.style.cursor = ""; this.brTg = t; this.lock = null; this.aimPt = null; this.dragYaw = null; this.aimTo = Math.atan2(t.x - C.pos.x, t.z - C.pos.z);
+    this.state = S.CASTING; this.t = 0; this.deployed = false; this.castDur = (sk.anim.dur || 1.6) / spd; this.impactAt = this.castDur * sk.anim.releaseAt;
+    this.anim(sk.anim.cast, true, spd).then(function (c) { if (self.sk === sk && c && self.state !== S.IDLE) self.clipName = c.name; });
+    this.cdEnd[sk.id] = now() + sk.cooldown; this.say(sk, "鎖定：" + (t.name || (t.ghost ? "地面" : "練習靶")), "ok"); this.note("CASTING brand");
+  };
+  P.updateBrand = function (dt) {
+    var self = this, sk = this.sk, st = this.player.sm.state; this.t += dt;
+    if (this.state === S.CHARGING) { if (st === "JUMP" || st === "CLIMB" || st === "HURT") return this.cancel("鎖定被中斷"); if (!this.lock || this.lock.down) this.retarget(); return; }
+    if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) {
+      this.deployed = true; this.state = S.RECOVERY; var t = this.brTg, B = sk.brand; if (t.down) return;
+      if (t.reveal) t.reveal(B.count + 0.5);                     // 會隱形的怪獸：標記期間藏不了
+      this.brand.lock(t, this.tipPos(new this.THREE.Vector3()), B.count, function (q) { return self.targetY(q); }, function (q, pos) { self.brandBoom(sk, q, pos); }, function () { self.note("BRAND lost"); });
+      this.note("BRAND lock " + (t.id || t.name || "spot"));
+    } else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
+  };
+  /** 倒數結束：必定暴擊 */
+  P.brandBoom = function (sk, t, pos) {
+    var B = sk.brand, L = w.MFCHAR_SKILL_LEVELS, el = (L && L.elements[sk.element]) || { dmg: 1 }, dmg = Math.round(B.power * el.dmg * B.crit), C = this.player.controller, dx = t.x - C.pos.x, dz = t.z - C.pos.z, d = Math.hypot(dx, dz) || 1;
+    this.note("BRAND BOOM " + dmg); if (t.ghost) return; if (t.blast) { t.blast(); return; }      // 機關核心：直接擊破
+    var r = { damage: dmg, crit: true, level: 1, element: sk.element, skill: "brand", mult: B.crit, base: B.power }; if (t.hit) t.hit(dmg, pos, new this.THREE.Vector3(dx / d, 0, dz / d), r); if (this.o.onSkillHit) this.o.onSkillHit(r, t);
+  };
   /* ---------- 震地脈衝（地元素特殊技能 4「大地脈衝」）---------- */
   P.updatePulse = function (dt) {
     var sk = this.sk, C = this.player.controller;
@@ -1419,6 +1459,7 @@
     if (this.lvfx) this.lvfx.dispose();
     if (this.blinkFx) this.blinkFx.dispose();
     if (this.dashFx) this.dashFx.dispose();
+    if (this.brand) this.brand.dispose();
     w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("wheel", this.onWheel);
     if (this.onTPDown) { w.removeEventListener("pointerdown", this.onTPDown, true); w.removeEventListener("pointermove", this.onTPMove); w.removeEventListener("pointerup", this.onTPUp, true); w.removeEventListener("contextmenu", this.onCtx, true); if (this.tPanel.parentNode) this.tPanel.parentNode.removeChild(this.tPanel); } w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);

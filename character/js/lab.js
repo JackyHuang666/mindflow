@@ -799,6 +799,26 @@
       if (!C.grounded) top = top == null ? C.pos.y : Math.max(top, C.pos.y); lastY = C.pos.y;
     };
   })();
+  // 機關核心練習（火元素特殊技能 2「炎陽鎖定」）：右後方的熔核石門，只有炎陽鎖定能擊破門上的核心；10 秒後重新封上
+  var CORES = [];
+  (function () {
+    var g = new THREE.Group(), st = clay(0x7a6c66), dk = clay(0x574a47), X = 6.5, Z = 12, ob = [{ x: X - 0.45, z: Z, r: 0.42, h: 2 }, { x: X + 0.45, z: Z, r: 0.42, h: 2 }]; g.position.set(X, 0, Z); field.add(g);
+    function box(a, b, c, m, x, y, z, p) { var q = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; (p || g).add(q); return q; }
+    [-1.15, 1.15].forEach(function (x) { box(0.42, 2.3, 0.5, st, x, 1.15, 0); box(0.54, 0.18, 0.62, dk, x, 0.09, 0); inter.obstacles.push({ x: X + x, z: Z, r: 0.32, h: 2.3 }); }); box(3, 0.34, 0.62, dk, 0, 2.42, 0);
+    var L = new THREE.Group(), R = new THREE.Group(); g.add(L); g.add(R); box(0.94, 2.2, 0.26, dk, -0.47, 1.1, 0, L); box(0.94, 2.2, 0.26, dk, 0.47, 1.1, 0, R);
+    var cm = new THREE.MeshStandardMaterial({ color: lin(0xff7a2a), emissive: lin(0xff4a10), emissiveIntensity: 1.1, roughness: 0.35 }), core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 0), cm), rg = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.055, 8, 6), st); core.position.set(0, 1.1, 0); rg.position.set(0, 1.1, -0.15); g.add(core); g.add(rg); var rg2 = rg.clone(); rg2.position.z = 0.15; g.add(rg2);
+    inter.obstacles.push(ob[0], ob[1]);
+    var t = { id: "core1", name: "機關核心", x: X, z: Z, y: 0, h: 2, r: 0.4, down: false, blast: function () {
+      if (t.down) return; t.down = true; core.visible = rg.visible = rg2.visible = false; mech("熔核石門 開啟", "gate", g, 2.4); toast("🔥 機關核心擊破！石門開啟（10 秒後重新封上）"); ob.forEach(function (o) { o.h = -1; });
+      if (vfx) vfx.burst({ pos: new THREE.Vector3(X, 1.1, Z), count: 26, speed: [1.5, 4], life: [0.5, 1], size: [0.13, 0.03], color: [0xffc060, 0x5a4038], up: 1.5, drag: 1.5 });
+      tween(0.8, function (k) { var e = k * k * (3 - 2 * k); L.position.y = R.position.y = -2.25 * e; });
+      setTimeout(function () {
+        tween(0.8, function (k) { var e = k * k * (3 - 2 * k), C = player.controller; if (inField() && Math.abs(C.pos.x - X) < 1.1 && Math.abs(C.pos.z - Z) < 0.6) C.pos.z = Z - 0.75; L.position.y = R.position.y = -2.25 * (1 - e);      // 關門時站在門口：推到門外，不會卡住
+          if (k >= 1) { ob.forEach(function (o) { o.h = 2; }); core.visible = rg.visible = rg2.visible = true; t.down = false; mech("熔核石門 關閉", "gate", g, 2.4); } });
+      }, 10000);
+    } };
+    CORES.push(t);
+  })();
   function fluidOn() { return !!(WALK && inField() && player.status && player.status.fluid); }
   /** 止水領域範圍內有幾個機關、平台（提示用） */
   function slowables(z) { var n = 0, q = function (x, y, c) { if (Math.hypot(x - z.x, y - z.y, c - z.z) < z.r) n++; }; if (inField()) { if (TRIAL) TRIAL.mp.list.forEach(function (p) { if (p.move) q(p.x, p.y, p.z); }); if (PUZZLE) q(PUZZLE.o.x, 0.5, PUZZLE.o.z); } return n; }
@@ -813,7 +833,7 @@
     levels: true, drape: true,                                               // 技能等級 Lv.1～5（和 3D 學院同步）
     onSkillHit: function (r, t) { if (r.crit) popNum(new THREE.Vector3(t.x, sks.targetY(t) + (t.h || 1.6) + 0.75, t.z), "暴擊！", false, "crit"); },
     ground: ground, onAvail: function () { placeSpecial(); },
-    slowables: slowables,
+    slowables: slowables, cores: CORES,
     monsters: function () { return mons ? mons.sensed() : []; },   // 包含隱形中的怪獸（靈泉聲納會讓它現形）   // 厚土庇護壁：附近有怪獸不能施放
     heal: function (mb, frac) {                               // 厚土庇護壁：每秒回復最大生命的 frac（生命值在 MonsterSystem）
       if (mb.id !== "me" || !mons || mons.dead) return;
@@ -923,9 +943,9 @@
   function inField() { return !SCN || SCN.cur === "field"; }
   if (w.MFSceneKit) (function () {
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
-    var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, climbSys && climbSys.climbables].filter(Boolean);
+    var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, CORES, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
-    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
     function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
       if (!T) { C.groundAt = h ? h.groundAt : null; return; }

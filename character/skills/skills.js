@@ -269,6 +269,21 @@
         },
         desc: "方向瞬發、2 次充能：向準星方向極速火焰衝刺 8 公尺，衝刺全程無敵，可在空中施放以跨越寬闊的峽谷。原地爆開一圈火焰環，路徑上留下燃燒的火羽。"
       },
+      {
+        // 火元素特殊技能 2（技能欄位 5）
+        id: "fire_sun_brand", element: "fire", only: "fire", type: "brand", special: 2, ready: true,
+        label: "炎陽鎖定", short: "炎陽鎖定", icon: "🎯", ico: "brand", key: "Digit2", pos: 5,
+        anim: { cast: "magicAttack1", releaseAt: 0.3, speed: 1.7, dur: 1.6, recover: 0.35 },   // 動作庫「單手魔法攻擊 1」：法杖指向目標
+        cooldown: 14,
+        aimAssist: { cone: 75, dragCone: 45, range: 14 },
+        brand: { range: 14, count: 5, power: 60, crit: 2 },      // count 倒數秒數；power 基礎傷害；crit 暴擊倍率（必定暴擊，一般技能是 1.5 倍）
+        tree: {
+          brief: "鎖定一個目標或機關核心，5 秒倒數結束時引爆，必定暴擊。",
+          rows: [["距離", "14 m"], ["倒數", "5 秒"], ["傷害", "約 132（必定暴擊）"]],
+          pc: "游標指向目標按 A", mobile: "點 5 鎖定前方目標，按住拖曳可指定"
+        },
+        desc: "指向瞬發、倒數 5 秒：在單一目標或機關核心身上烙下炎陽準星，倒數結束時引爆，造成必定暴擊的高額傷害，並能擊破機關核心。目標在倒數中先倒下時，準星會消散。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },
