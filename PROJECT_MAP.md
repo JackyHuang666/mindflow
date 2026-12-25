@@ -58,6 +58,7 @@
 | `character/js/FlameGuard.js` | 火元素特殊技能 3「烈焰反制」特效 |
 | `character/js/PhoenixRise.js` | 火元素特殊技能 4「浴火涅槃」火鳳凰特效 |
 | `character/js/MeteorSlam.js` | 火元素特殊技能 5「破陣火隕」特效 |
+| `character/js/WindBeacon.js` | 風元素特殊技能 1「順風傳音」光蝶、光柱信標、方向標籤 |
 | `character/js/EnvHazards.js` | 泥沼、火徑、擺錘（練習場「化勁步道」使用，可放進其他地圖） |
 | `character/js/MovingPlatforms.js` | 會載人的移動平台（練習場「止水試煉」使用） |
 | `character/js/RunePuzzle.js` | 解謎機關「水紋密碼陣」（練習場使用，可放進其他地圖） |

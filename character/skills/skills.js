@@ -325,6 +325,22 @@
         },
         desc: "蓄力猛擊／瞬發：雙拳纏繞電漿火焰躍起，猛擊地面產生半徑 5 公尺的火焰震爆，可直接擊碎赤紅結晶障礙物與大型機關鎖。躍起到落地期間無敵，跳躍中也能使用。"
       },
+      {
+        // 風元素特殊技能 1（技能欄位 4；風元素技能書）。共同風格：輕盈飄逸、三維位移、牽引與團隊連鎖；翠綠青、雲霧白、氣流漩渦、蒲公英光點、絲帶狀風軌
+        id: "wind_beacon", element: "wind", only: "wind", type: "beacon", special: 1, ready: true,
+        label: "順風傳音", short: "順風傳音", icon: "🦋", ico: "beacon", key: "Digit1", pos: 4,
+        anim: { cast: "magicAttack1", releaseAt: 0.42, speed: 1.4, dur: 1.6, recover: 0.35, hand: "RightHand" },
+        charge: { autoRelease: 8 },
+        cooldown: 8,
+        area: { radius: 1.2, range: 20, dist: 8 },               // 瞄準圈半徑、最遠距離、沒拖曳時在鏡頭正前方幾公尺
+        beacon: { duration: 15 },
+        tree: {
+          brief: "放出風之光蝶，在目標位置升起全地圖都看得到的光柱信標，指引方向。",
+          rows: [["距離", "最遠 20 m"], ["持續", "15 秒"], ["數量", "一人 1 座，新的取代舊的"]],
+          pc: "按住 R 用滑鼠選位置，放開施放", mobile: "按住 4 拖曳選位置，放開施放"
+        },
+        desc: "指向發射、持續 15 秒：指尖飛出一隻風之光蝶，在目標位置展開全地圖可見的青色光柱信標，隔著地形也看得到，並標示方向與距離，用來引導集結或解謎。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

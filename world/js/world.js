@@ -495,6 +495,9 @@
     }
     if (mapCv.width !== W || mapCv.height !== H) { mapCv.width = W; mapCv.height = H; }
     var x = mapCv.getContext("2d"); x.clearRect(0, 0, W, H); x.drawImage(mapBg, 0, 0);
+    ((NS.WindBeacon && NS.WindBeacon.live) || []).forEach(function (b) {      // 順風傳音的信標
+      var k = (now / 1400) % 1; x.strokeStyle = "rgba(20,190,150," + (1 - k).toFixed(2) + ")"; x.lineWidth = 2 * dpr; x.beginPath(); x.arc(X(b.x), Y(b.z), (4 + k * 10) * dpr, 0, 7); x.stroke(); x.fillStyle = "#19c79c"; x.strokeStyle = "#fff"; x.lineWidth = 1.5 * dpr; x.beginPath(); x.arc(X(b.x), Y(b.z), 4 * dpr, 0, 7); x.fill(); x.stroke();
+    });
     x.save(); x.translate(X(C.pos.x), Y(C.pos.z)); x.rotate(Math.PI - C.yaw); x.fillStyle = "#2f7fe0"; x.strokeStyle = "#fff"; x.lineWidth = 1.5 * dpr;
     var a = 6 * dpr; x.beginPath(); x.moveTo(0, -a); x.lineTo(a * 0.7, a * 0.7); x.lineTo(0, a * 0.3); x.lineTo(-a * 0.7, a * 0.7); x.closePath(); x.fill(); x.stroke(); x.restore();
   }

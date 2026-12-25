@@ -210,6 +210,13 @@ b+=path('M36 52C46 110 88 150 106 214Q126 226 142 212C158 148 206 112 220 52Z','
 for i,(y,a,h,x) in enumerate(L): b+=f'<ellipse cx="{x}" cy="{y}" rx="{a}" ry="{h*.62:.1f}" fill="{("#e9fcff","#bfeaf3")[i%2]}" stroke="{OUT}" stroke-width="6"/>'+path(f'M{x-a*.7:.0f} {y-2}Q{x} {y+h*.5:.0f} {x+a*.55:.0f} {y+1}',s=('#8fd6e4','#ffffff')[i%2],w=5)
 b+=path('M52 218Q90 240 128 232T206 216',s='#e9fcff',w=8)+feather(44,150,.5,-40)+feather(210,140,.5,50)+feather(188,190,.38,100)+feather(74,196,.34,-80)
 I['wind-area']=b
+# 順風傳音：光柱＋風環＋光蝶
+b=pol([(98,0),(158,0),(166,214),(90,214)],'#d5fff2',None,0,'opacity=".55"')+pol([(115,0),(141,0),(146,212),(110,212)],'#ffffff',None,0,'opacity=".75"')+glow(128,200,96,o=.9)
+for a,c,w in ((92,'#3fe0b4',8),(58,'#f4fffb',7)): b+=el(128,204,a,a*.3,OUT,w+6)+el(128,204,a,a*.3,c,w)
+b+=path('M34 176C70 196 190 190 224 158',s='#eafff8',w=7)
+for m in ('','transform="matrix(-1 0 0 1 256 0)"'): b+=f'<g {m}>'+path('M124 120C100 124 62 130 60 156C60 172 74 176 80 190C92 186 118 158 126 128Z','#19b894',OUT,8)+path('M124 116C108 70 66 38 28 44C24 74 44 108 66 118C88 128 108 126 124 120Z','#4fe8c0',OUT,8)+path('M114 110C96 82 70 64 44 60M112 114C92 100 72 94 52 92M112 130C98 140 84 150 78 166',s='#eafff8',w=5)+'</g>'
+b+=f'<ellipse cx="128" cy="122" rx="9" ry="34" fill="#f4fffb" stroke="{OUT}" stroke-width="7"/>'+path('M124 90Q118 70 104 64M132 90Q138 70 152 64',s=OUT,w=10)+path('M124 90Q118 70 104 64M132 90Q138 70 152 64',s='#f4fffb',w=4)
+I['wind-beacon']=b
 # ---------- 光 ----------
 b=orbC('#ffffff','#fffbe0','#ffd95e','#e0901f')+rays(128,128,16,40,110,.12,'#fff3b0',.55)+glow(128,128,110,o=.8)+pol(starP(128,128,96,34,4),'#fff6c8',OUT,7)+pol(starP(128,128,62,26,4,-pi/4),'#ffd95e',OUT,6)+f'<circle cx="128" cy="128" r="36" fill="url(#o2)" stroke="{OUT}" stroke-width="6"/><ellipse cx="128" cy="128" rx="84" ry="24" fill="none" stroke="{OUT}" stroke-width="13" transform="rotate(-24 128 128)" stroke-dasharray="186 78" stroke-dashoffset="-6"/><ellipse cx="128" cy="128" rx="84" ry="24" fill="none" stroke="#fffef0" stroke-width="6" transform="rotate(-24 128 128)" stroke-dasharray="186 78" stroke-dashoffset="-6"/>'+path('M108 118Q112 104 126 101',s='#fff',w=7)
 I['light-energy']=b
@@ -223,6 +230,7 @@ I['light-area']=b
 
 NAMES=dict(earth=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('blueprint','大地藍圖'),('boulder','巨岩搬運'),('array','不動明王陣'),('pulse','大地脈衝'),('wall','厚土庇護壁')],
  water=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('eye','潮汐之眼'),('sonar','靈泉聲納'),('mirror','水鏡回溯'),('still','止水領域'),('fluid','柔水化勁')],**{e:[('energy','能量球'),('blink','瞬移'),('area','範圍魔法')] for e in ('fire','wind','light')})
+NAMES['wind']+=[('beacon','順風傳音')]
 NAMES['fire']+=[('dash','瞬燃衝刺'),('brand','炎陽鎖定'),('parry','烈焰反制'),('phoenix','浴火涅槃'),('meteor','破陣火隕')]
 if __name__=='__main__':
     import os,sys,io,base64

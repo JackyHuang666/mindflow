@@ -221,10 +221,15 @@
       hb.style.transform = "translate(" + ((hbV.x * 0.5 + 0.5) * w.innerWidth).toFixed(1) + "px," + ((-hbV.y * 0.5 + 0.5) * w.innerHeight).toFixed(1) + "px) translate(-50%,-100%)";
     })();
     }
+    // 有順風傳音信標時，小地圖持續重畫（平常只在狀態改變時重畫）
+    var bcN = 0; w.setInterval(function () { var n = (w.MFChar && w.MFChar.WindBeacon && w.MFChar.WindBeacon.live.length) || 0; if (n || bcN) hud.minimap.redraw(); bcN = n; }, 100);
     // 小地圖：怪獸紅點、面向
     hud.minimap.addLayer(function (g, toMM) {
       if (mons && mons.targets) mons.targets().forEach(function (m) {
         if (m.down) return; var q = toMM(m.x, m.z); g.fillStyle = "#ff5a5a"; g.beginPath(); g.arc(q[0], q[1], 3.2, 0, Math.PI * 2); g.fill();
+      });
+      ((w.MFChar && w.MFChar.WindBeacon && w.MFChar.WindBeacon.live) || []).forEach(function (b) {      // 順風傳音的信標
+        var q = toMM(b.x, b.z), k = (w.performance.now() / 1400) % 1; g.strokeStyle = "rgba(110,255,215," + (1 - k).toFixed(2) + ")"; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], 4 + k * 12, 0, Math.PI * 2); g.stroke(); g.fillStyle = "#3df0bd"; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.arc(q[0], q[1], 4.5, 0, Math.PI * 2); g.fill(); g.stroke();
       });
       var C = player.controller, p = toMM(C.pos.x, C.pos.z), fy = C.yaw;
       g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + Math.sin(fy) * 10, p[1] + Math.cos(fy) * 10); g.stroke();
