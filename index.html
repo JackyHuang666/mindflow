@@ -3895,12 +3895,24 @@
     });
     return h + "</div></div>";
   }
+  var SK_SHORT = { xp: "經驗", coin: "智慧幣", check: "簽到", feed: "餵食", food: "送食物", first: "能量回復", play: "能量上限", streak: "連續簽到" };
+  function skStack(p) {   // 全部寵物疊加後的加成（實際生效的數字）；點開看明細
+    var o = skTotals(p), a = Object.keys(SK_TYPE).filter(function (k) { return o[k] > 0; });
+    return '<button class="pt-sum" data-pa="petstack" aria-expanded="' + (renderPet.help === "stack") + '"><b>寵物加成合計 ›</b><span>' + (a.length ? a.map(function (k) { var full = o[k] >= SK_TYPE[k][1]; return "<i" + (full ? ' class="full"' : "") + ">" + SK_SHORT[k] + " <em>+" + o[k] + "%</em>" + (full ? " 滿" : "") + "</i>"; }).join("") : "<small>還沒有加成，按 ＋ 分配技能點</small>") + "</span></button>";
+  }
+  function petStack(p) {   // 疊加明細：每一類的合計、上限，以及各寵物貢獻多少（算法和 skTotals 相同）
+    var o = skTotals(p), by = {};
+    petKeys(p).forEach(function (k) { var x = p.pets[k], m = petMood(x), r = skRanks(x); skList(x).forEach(function (s) { if (r[s.id]) (by[s.type] = by[s.type] || []).push([x.name, Math.round(r[s.id] * SK_TYPE[s.type][0] * m * 10) / 10]); }); });
+    return '<div class="pt-help" role="region" aria-label="全部寵物加成明細"><button class="pt-ib" data-pa="petstack" aria-label="關閉明細">✕</button><p class="pt-st">全部寵物的技能會疊加，一起生效</p><div class="pt-sg">' + Object.keys(SK_TYPE).map(function (k) {
+      var cap = SK_TYPE[k][1], full = o[k] >= cap, a = (by[k] || []).sort(function (x, y) { return y[1] - x[1]; }), sum = Math.round(a.reduce(function (t, x) { return t + x[1]; }, 0) * 10) / 10;
+      return '<div class="' + (o[k] ? "" : "zero") + '" title="' + esc(SK_TYPE[k][2]) + '"><b>' + SK_SHORT[k] + "<em>+" + o[k] + "%</em><small>" + "上限 " + cap + "%" + '</small></b><u><i style="width:' + Math.min(100, o[k] / cap * 100) + '%"></i></u><p>' +
+        (a.length ? a.length + " 隻" + (a.length > 1 ? "共 " + sum + "%" : "") + "：" + a.slice(0, 3).map(function (x) { return esc(x[0].length > 5 ? x[0].slice(0, 4) + "…" : x[0]) + " +" + x[1] + "%"; }).join("、") + (a.length > 3 ? "…" : "") : "還沒有寵物提供") + "</p></div>"; }).join("") + "</div></div>";
+  }
   function petHelp(p, pt, st) {   // 規則說明：按「?」才打開
-    var o = skTotals(p), tl = Object.keys(SK_TYPE).filter(function (k) { return o[k] > 0; }).map(function (k) { return SK_TYPE[k][2] + " +" + o[k] + "%" + (o[k] >= SK_TYPE[k][1] ? "（已達上限）" : ""); });
     return '<div class="pt-help" role="region" aria-label="寵物說明"><button class="pt-ib" data-pa="pethelp" aria-label="關閉說明">✕</button>' +
       "<b>餵食</b><p>在商店用智慧幣買" + petById(pt.sp).zh + "的專屬食物，每隻每天最多 " + FEED_CAP + " 次；每天簽到也會送一份" + FOODS[pt.sp][0][1] + "。親密度集滿就會自動升級。</p>" +
       "<b>成長</b><p>" + (st < 3 ? "升到 Lv." + (st === 1 ? 6 : 11) + " 會進化到「" + PET_STAGE[st + 1] + "」。" : esc(pt.name) + "已經是成熟期，會一直陪著你。") + "</p>" +
-      "<b>技能</b><p>每升 1 級得到 1 個技能點，按 ＋ 分配。全部寵物的技能一起生效，每一類有上限。目前：" + (tl.length ? tl.join("、") : "還沒有加成") + "。</p>" +
+      "<b>技能</b><p>每升 1 級得到 1 個技能點，按 ＋ 分配。全部寵物的技能一起生效，每一類有上限；點「寵物加成合計」看明細。</p>" +
       "<b>領養</b><p>" + esc(adoptRuleTxt(p)) + (testMode() && adoptLow(p).length ? "（測試模式不受此限制）" : "") + "最多 18 隻。" + (canRedo(p) ? "領養第二隻之前，都可以重新選擇寵物，等級與親密度會轉移。" : "") + "</p></div>";
   }
   // ---- 主畫面左下角訊息列（chat/msgDock.js，2026-12-25）：增益小圖示（活動、經驗加倍卷、寵物技能）＋系統消息（p.log）----
@@ -4407,7 +4419,7 @@
       '<div class="pet-name"><b>' + esc(pt.name) + '</b><span class="pd-chip">Lv.' + pt.lv + '</span><span class="pd-chip blue">' + (PET_BR[pt.sp][pt.br || 0] || info.zh) + '</span><button class="pt-ib" data-pa="petname" aria-label="改名字" title="改名字">✏️</button></div>') +
       '<div class="pt-box"><div class="pet-stage" id="pet-stage" data-pa="petpat">' + petSVG(pt.sp, st, p.academy, { live: 1, role: "main", br: pt.br }) + '<div class="pet-say" id="pet-say">' + esc(renderPet.say || info.line) + "</div></div></div>" +
       '<div class="pet-exp"><i id="pet-bar" style="width:' + from + '%" data-to="' + pct + '"></i><b>' + (max ? "親密度已滿・最高等級" : "親密度 " + pt.exp + " / " + need) + "</b></div>" +
-      '<div class="pt-evo">' + [1, 2, 3].map(function (s2) { return '<div class="' + (s2 === st ? "on" : s2 > st ? "lock" : "") + '">' + petSVG(pt.sp, s2, p.academy, { br: pt.br }) + "<span>" + PET_STAGE[s2] + "<small>" + PET_LV[s2] + "</small></span></div>"; }).join("") + "</div></div>" +
+      '<div class="pt-evo">' + [1, 2, 3].map(function (s2) { return '<div class="' + (s2 === st ? "on" : s2 > st ? "lock" : "") + '">' + petSVG(pt.sp, s2, p.academy, { br: pt.br }) + "<span>" + PET_STAGE[s2] + "<small>" + PET_LV[s2] + "</small></span></div>"; }).join("") + "</div>" + skStack(p) + "</div>" +
       '<div class="pt-r"><div class="pt-card"><div class="pt-h">我的寵物<small>' + keys.length + " / 18 隻" + (keys.length > 1 ? "・點一下切換" : "") + "</small>" + (canRedo(p) ? '<button class="pd-mini" data-pa="petredo">↺ 重新選擇</button>' : "") + '<button class="pt-ib" data-pa="pethelp" aria-label="寵物說明" title="寵物說明">?</button></div><div class="pet-roster">' +
       keys.map(function (k) { var x = p.pets[k];
         return '<button class="pet-mini' + (k === p.petCur ? " on" : "") + '" data-petsel="' + k + '">' + petSVG(x.sp, petStage(x.lv), p.academy, { br: x.br }) + "<b>" + esc(x.name) + "</b><small>Lv." + x.lv + "</small></button>"; }).join("") +
@@ -4415,7 +4427,7 @@
       '<div class="pt-card pt-feed"><div class="pt-h">餵食<small>' + (testMode() ? "今天 " + fd.n + " 次・測試模式不限" : max ? "已經是最高等級" : left <= 0 ? "今天吃飽了，明天再來" : "今天 " + fd.n + " / " + FEED_CAP + " 次") + '</small></div><div class="pet-bag">' +
       foods.map(function (f) { var n = p.food[f[0]] || 0;
         return '<button class="pet-food" data-feed="' + f[0] + '"' + (n && left > 0 && !max ? "" : " disabled") + ' aria-label="' + f[1] + "，親密度加 " + f[3] + "，剩 " + n + ' 份"><i>' + f[2] + "</i><b>" + f[1] + "</b><small>❤ +" + f[3] + "<em>×" + n + "</em></small></button>"; }).join("") + '<button class="pd-mini gold pt-buy" data-pa="petshop"><i>🛒</i> 買食物</button></div></div>' +
-      skCard(p, pt) + (renderPet.help ? petHelp(p, pt, st) : "") + "</div></div>";
+      skCard(p, pt) + (renderPet.help === "stack" ? petStack(p) : renderPet.help ? petHelp(p, pt, st) : "") + "</div></div>";
     if (from !== pct) setTimeout(function () { var b2 = document.getElementById("pet-bar"); if (b2) b2.style.width = pct + "%"; }, 60);
     renderPet.say = null;
     return h;
@@ -4590,7 +4602,8 @@
       if (say) say.textContent = lines[Math.floor(Math.random() * lines.length)];
       var hr = document.createElement("i"); hr.className = "pet-heart"; hr.textContent = "❤"; t.appendChild(hr); setTimeout(function () { hr.remove(); }, 1000); return;
     }
-    if (act === "pethelp") { renderPet.help = !renderPet.help; return renderDrawer(); }
+    if (act === "pethelp") { renderPet.help = renderPet.help ? false : "rule"; return renderDrawer(); }
+    if (act === "petstack") { renderPet.help = renderPet.help === "stack" ? false : "stack"; return renderDrawer(); }
     if (act === "petname") { renderPet.naming = true; renderDrawer(); var ip = document.getElementById("pet-nm"); if (ip) { ip.focus(); ip.select(); } return; }
     if (act === "petsave") { var n = document.getElementById("pet-nm").value.trim(); if (n) { p.pet.name = n.slice(0, 10); saveP(); } renderPet.naming = false; return renderDrawer(); }
     if (act && act.indexOf("t-") === 0 && testMode()) {

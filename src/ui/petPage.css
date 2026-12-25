@@ -24,6 +24,19 @@
 .pt-evo div.on{border-color:#ffd36b}
 .pt-evo div.lock .pet-svg,.pt-evo div.lock .p3 canvas{filter:brightness(.3) saturate(0)}
 .pt-evo small{display:block;font-size:11px;color:#c6d4f5;white-space:nowrap}
+/* 全部寵物加成：合計列（寵物下方）與明細（蓋在右欄） */
+.pt-sum{flex:none;display:block;width:100%;min-height:36px;padding:3px 8px 5px;border-radius:12px;border:1px solid rgba(255,211,107,.55);background:rgba(255,211,107,.1);color:#fff;font:400 12px/1.4 var(--body);text-align:left;cursor:pointer}
+.pt-sum b{display:block;font:400 12px/1.4 var(--round);color:#ffe7a6}
+.pt-sum span{display:flex;flex-wrap:wrap;gap:0 10px}
+.pt-sum i{font-style:normal;white-space:nowrap}.pt-sum em{font-style:normal;font-weight:700;color:#ffd36b}.pt-sum i.full em{color:#7fe0a8}
+.pt-sum small{font-size:12px;color:#c6d4f5}
+.pt-help .pt-ib[data-pa=petstack]{position:absolute;right:8px;top:6px;float:none}
+.pt-st{color:#ffe7a6;min-height:36px;padding-top:6px}
+.pt-sg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin:0}
+.pt-sg div.zero{opacity:.6}
+.pt-help .pt-sg b{display:flex;align-items:baseline;gap:5px;white-space:nowrap;margin:0}.pt-sg em{font-style:normal;color:#ffd36b}.pt-sg small{margin-left:auto;font-weight:400;font-size:12px;color:#c6d4f5}
+.pt-sg u{display:block;height:5px;margin:2px 0;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}.pt-sg u i{display:block;height:100%;background:linear-gradient(90deg,#ffe08a,#f2b33d)}
+.pt-help .pt-sg p{font-size:12px;line-height:1.35;color:#dbe5ff;overflow-wrap:anywhere}
 /* 右：名單、餵食、技能 */
 .pt-r{position:relative;flex:none;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
 .pt-h{display:flex;align-items:center;gap:8px;margin:0 0 5px;font:400 14px/1.3 var(--round);color:#ffe7a6;white-space:nowrap}
@@ -93,7 +106,9 @@
 }
 /* 手機直放：寵物在左、名字與成長在右 */
 @media (max-width:599px) and (orientation:portrait){
-  .pt-l{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:6px 10px;align-items:center;min-height:128px}
+  .pt-l{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:6px 10px;align-items:center;min-height:128px}
+  .pt-sum{grid-column:1/3;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 8px;min-height:32px}.pt-sum span{gap:0 8px}.pt-sum b,.pt-sum span{flex:none}.pt-sum span{flex-wrap:nowrap}
+  .pt-r .sk-row{min-height:44px;padding-top:2px;padding-bottom:2px}
   .pt-l .pt-box{grid-row:1/4;grid-column:1;height:100%;min-height:0}
   .pt-l .pet-name{flex-wrap:wrap;justify-content:flex-start;gap:4px 6px}.pt-l .pet-name b{flex:1 1 calc(100% - 44px)}.pt-l .pet-name .pt-ib{order:1}.pt-l .pet-name .pd-chip{order:2}
   .pt-l .pet-say{left:auto;right:0;top:-6px;max-width:104px;font-size:12px;padding:4px 8px}
@@ -114,8 +129,11 @@
   .pt-pick .pet-grid.six{grid-template-columns:repeat(6,1fr)}
   .pt-pick .pet-pick .p3{width:min(100%,36vh)}
 }
+.pt-help .pt-sg p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-height:560px) and (orientation:landscape){.pt-help{padding:6px 12px}.pt-sg{gap:5px 14px}.pt-help .pt-st{min-height:38px;padding-top:4px}}
 /* 有瀏覽器網址列的矮螢幕：再收一點 */
 @media (max-height:350px) and (orientation:landscape){
+  .pt-help .pt-sg p{-webkit-line-clamp:1}
   .pt-r .sk-pips{display:none}.pt-r .sk-row{min-height:36px}.pt-r .sk-list{grid-auto-rows:minmax(36px,1fr);gap:4px}.pt-r .sk-up{width:32px;height:32px}
   .pt-r .pet-food{min-height:38px;padding:1px 6px}.pt-page,.pt-r{gap:4px}.pt-r .pt-ib{width:32px;height:32px}
   .pt-evo .p3{display:none}
