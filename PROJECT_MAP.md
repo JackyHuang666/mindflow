@@ -52,6 +52,7 @@
 | `wardrobe/` | 我的穿搭（360° 試衣間、調色盤）；`img/` 時裝四視圖 | 由 `index.html` 載入 |
 | `bag/` | 背包 `bag.js/.css`（`window.MFBag`）：道具目錄、存檔 `p.bag`、主畫面背包面板、掉落 | 由 `index.html` 載入；遊戲頁用 `window.parent.__mfBag` |
 | `chat/` | 主畫面左下角訊息列 `msgDock.js/.css`（`window.MFDock`）：增益小圖示＋系統消息（聊天第 1 步，不連雲端） | 由 `index.html` 載入 |
+| `chat/academyChat.js` | 學院頻道（`window.MFAcad`）：40 句快捷語、雲端讀取與發言；雲端設定備份 `chat/academy_chat.sql`（已套用，不要重跑） | 在 `msgDock.js` 之前載入 |
 | `intro/` | 15 秒開場序章（`intro.js/.css`）；`src/` 為製作原始檔（不上線） | 由 `index.html` 載入 |
 | `scenes/` | 主畫面與村莊底圖（白天／黃昏／夜晚）；`skilltree.jpg` 角色檔案「技能樹」主圖、`books/book1～7.png` 可升高的書本、`skillspecial.jpg` 第 7 本書（使命傳承）的五屬性圖（`skillslots.jpg`、`skillbook.jpg` 已不再使用） | — |
 | `audio/` | 背景音樂（心晨曦／心孕育／心劃空） | — |

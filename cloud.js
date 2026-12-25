@@ -367,7 +367,8 @@
   function sbPost(path, body) { var a = !!sess; return (a ? fresh().catch(function () {}) : Promise.resolve()).then(function () { return api(path, { method: "POST", auth: a && !!sess, headers: { Prefer: "return=minimal" }, body: body, keepalive: true }); }); }
   function sbGet(path) { return fresh().then(function () { return api(path, { auth: true }); }); }
   function sbDelete(path) { return fresh().then(function () { return api(path, { method: "DELETE", auth: true, headers: { Prefer: "return=minimal" } }); }); }
-  window.MFCloud = { gameId: gameId, player: function () { return gameId() ? player : null; }, isGuest: function () { return !sess && ls.getItem(ENTRY_KEY) === "guest"; }, render: render, push: push, logout: logout, user: function () { return sess && sess.user; }, sbPost: sbPost, sbGet: sbGet, sbDelete: sbDelete };
+  function rpc(fn, body) { return fresh().then(function () { return api("/rest/v1/rpc/" + fn, { method: "POST", auth: true, body: body || {} }); }); }   // 呼叫雲端函式並取回結果（學院頻道用）
+  window.MFCloud = { rpc: rpc, gameId: gameId, player: function () { return gameId() ? player : null; }, isGuest: function () { return !sess && ls.getItem(ENTRY_KEY) === "guest"; }, render: render, push: push, logout: logout, user: function () { return sess && sess.user; }, sbPost: sbPost, sbGet: sbGet, sbDelete: sbDelete };
 
   // 開啟時：已登入就檢查雲端有沒有比較新的進度
   if (sess && sess.user) { pull(false); if (!gameId()) ensurePlayer(); }
