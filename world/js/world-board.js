@@ -1,6 +1,6 @@
 /*!
  * MFWorld Board — 世界樹室內「可編輯看板」：內容設定、畫面繪製、GM 編輯面板，2026-12-25
- *   目前的看板：世界樹 2F 營運市場中心：market＝即時營運數據看板（world-tree-hall2.js）、world＝全球市場地圖牆、goals＝今日目標白板、brand＝品牌展示桌的印刷品（world-tree-hall2-team.js）；3F 內容傳播中心：calendar＝社群內容行事曆（world-tree-hall3.js）；4F 課程研發中心：path＝十階成長路徑白板、kmap＝課程知識地圖（world-tree-hall4.js）。
+ *   目前的看板：世界樹 2F 營運市場中心：market＝即時營運數據看板（world-tree-hall2.js）、world＝全球市場地圖牆、goals＝今日目標白板、brand＝品牌展示桌的印刷品（world-tree-hall2-team.js）；3F 內容傳播中心：calendar＝社群內容行事曆（world-tree-hall3.js）；4F 課程研發中心：path＝十階成長路徑白板、kmap＝課程知識地圖（world-tree-hall4.js）；5F 研發實驗室：rnd＝研發流程圖（world-tree-hall5.js）。
  *   內容來源：localStorage「swt-board-<id>」（主畫面 index.html 從雲端 DB.rw.brd[id] 寫進來）；沒有設定過就用下面的 DEF 示意內容。
  *   GM（網址 gm=1）：走到看板前按「✏️ 編輯」，或設定選單「📊 看板名稱（GM）」→ 改完按「套用」：牆面立刻更新，並請主畫面上傳雲端（只有 GM 帳號會成功）。
  *   要加新欄位：DEF 補預設值 → FORM 補一列 → 在 draw 裡用；要加新看板：BOARDS 加一筆 { name, def, form, draw, w, h }。
@@ -208,6 +208,36 @@
     g.shadowColor = "#4be0a0"; g.shadowBlur = 40 * S; g.fillStyle = "#0f5a4c"; g.beginPath(); g.arc(cx, cy, 98, 0, 6.2832); g.fill(); g.shadowBlur = 0; g.strokeStyle = "#8ff5d2"; g.lineWidth = 5; g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, 116, 0, 6.2832); g.stroke(); txt(g, d.core.name, cx, cy + 4, 176, 40, "900", "#ffffff", "center"); txt(g, d.core.sub, cx, cy + 38, 170, 22, "600", "#bdf5e2", "center");
   }
 
+  // ── 5F 研發流程圖白板 ──────────────────────────────────
+  var DEFR = {
+    head: { title: "研發流程圖", en: "R&D PROCESS" },
+    mod: { rows: [["探索", "EXPLORE"], ["假設", "HYPOTHESIZE"], ["設計", "DESIGN"], ["驗證", "VALIDATE"], ["優化", "OPTIMIZE"], ["落地", "IMPLEMENT"]] },
+    note: { on: 1, rows: [["探索", "黃", "使用者觀察"], ["假設", "粉", "關鍵假設"], ["假設", "黃", "成功指標"], ["設計", "黃", "原型草圖"], ["設計", "藍", "材料選擇"], ["設計", "黃", "教具樣品"], ["驗證", "藍", "小組試用"], ["驗證", "黃", "數據紀錄"], ["優化", "黃", "調整步驟"], ["優化", "藍", "簡化說明"], ["優化", "粉", "再測一次"], ["優化", "黃", "版本二"], ["落地", "綠", "正式課程"], ["落地", "黃", "教師培訓"]] },
+    sketch: { on: 1 }
+  };
+  var FORMR = [
+    { k: "head", t: "標題", f: [["title", "主標題"], ["en", "英文標題"]] },
+    { k: "mod", t: "流程模組（由左到右）", cols: [{ n: "名稱" }, { n: "英文" }], min: 3, max: 6 },
+    { k: "note", t: "便利貼（每個模組最多 6 張）", cols: [{ n: "模組", opt: function (d) { return d.mod.rows.map(function (r) { return r[0]; }); }, w: 86 }, { n: "顏色", opt: Object.keys(NOTE), w: 60 }, { n: "內容" }], min: 0, max: 36 },
+    { k: "sketch", t: "手繪流程與圖表（背景線稿）" }
+  ];
+  function drawRnd(cv, d) {
+    var W = 2400, H = 800, g = cv.getContext("2d"), S = cv.width / W, INK = "#2e2a24", i, k; g.setTransform(S, 0, 0, S, 0, 0); g.textBaseline = "alphabetic"; g.lineCap = g.lineJoin = "round"; var b = g.createLinearGradient(0, 0, W, H); b.addColorStop(0, "#fffaf0"); b.addColorStop(0.5, "#fbf4e6"); b.addColorStop(1, "#fff8ea"); g.fillStyle = b; g.fillRect(0, 0, W, H);
+    txt(g, d.head.title, 1180, 84, 700, 58, "900", INK, "right"); txt(g, d.head.en, 1204, 82, 700, 44, "700", INK);
+    var M = d.mod.rows, n = M.length, X0 = 70, cw = (W - 140) / n, y0 = 118, y1 = 762, q = 17, rn = function () { q = q * 16807 % 2147483647; return q / 2147483647; }, dash = function (x, y, a, h) { g.setLineDash([8, 7]); g.strokeRect(x, y, a, h); g.setLineDash([]); }, lines = function (x, y, a, c, gap) { for (var j = 0; j < c; j++) { g.beginPath(); g.moveTo(x, y + j * gap); g.lineTo(x + a * (0.55 + rn() * 0.45), y + j * gap); g.stroke(); } }, bx = function (x, y, a, h) { rr(g, x, y, a, h, 6); g.stroke(); lines(x + 9, y + h * 0.38, a - 18, 2, h * 0.28); }, ar = function (x, y, u, v) { g.beginPath(); g.moveTo(x, y); g.lineTo(u, v); g.stroke(); var a = Math.atan2(v - y, u - x); g.beginPath(); g.moveTo(u - Math.cos(a - 0.5) * 10, v - Math.sin(a - 0.5) * 10); g.lineTo(u, v); g.lineTo(u - Math.cos(a + 0.5) * 10, v - Math.sin(a + 0.5) * 10); g.stroke(); };
+    M.forEach(function (o, c) {
+      var x = X0 + c * cw, xm = x + cw / 2; g.strokeStyle = "rgba(90,78,60,.55)"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); if (c === n - 1) { g.moveTo(x + cw, y0); g.lineTo(x + cw, y1); } g.moveTo(x, y0 + 94); g.lineTo(x + cw, y0 + 94); g.stroke();
+      txt(g, o[0], xm, y0 + 48, cw - 30, 44, "900", INK, "center"); txt(g, o[1], xm, y0 + 80, cw - 30, 24, "700", "#5a5042", "center");
+      if (d.sketch.on) { g.strokeStyle = "rgba(70,62,50,.5)"; g.lineWidth = 2; var L = x + 24, a = cw - 48, T0 = y0 + 116;
+        if (c % 6 === 0) { lines(L, T0 + 8, a * 0.8, 5, 17); dash(L, T0 + 110, a, 130); bx(L + 14, T0 + 128, a * 0.36, 44); bx(L + a * 0.52, T0 + 128, a * 0.4, 44); bx(L + 14, T0 + 184, a * 0.36, 44); lines(L + a * 0.52, T0 + 194, a * 0.4, 3, 14); lines(L, T0 + 440, a, 4, 18); }
+        else if (c % 6 === 1) { [[0.5, 30], [0.5, 110], [0.5, 190], [0.5, 450]].forEach(function (e, j) { g.beginPath(); g.arc(L + a * e[0], T0 + e[1], 30, 0, 6.2832); g.stroke(); if (j < 2) ar(L + a * 0.5, T0 + e[1] + 32, L + a * 0.5, T0 + e[1] + 48); bx(L, T0 + e[1] - 18, a * 0.24, 38); bx(L + a * 0.76, T0 + e[1] - 18, a * 0.24, 38); ar(L + a * 0.25, T0 + e[1], L + a * 0.4, T0 + e[1]); ar(L + a * 0.6, T0 + e[1], L + a * 0.74, T0 + e[1]); }); }
+        else if (c % 6 === 2) { bx(L + a * 0.36, T0 + 90, a * 0.28, 50); [[0, 10], [0.7, 10], [0, 90], [0.72, 90], [0, 170], [0.72, 170]].forEach(function (e) { bx(L + a * e[0], T0 + e[1], a * 0.27, 44); g.beginPath(); g.moveTo(L + a * 0.5, T0 + 115); g.quadraticCurveTo(L + a * (e[0] < 0.3 ? 0.3 : 0.7), T0 + e[1] + 22, L + a * (e[0] < 0.3 ? 0.27 : e[0]), T0 + e[1] + 22); g.stroke(); }); lines(L, T0 + 440, a, 4, 18); }
+        else if (c % 6 === 3) { g.beginPath(); g.moveTo(L, T0); g.lineTo(L, T0 + 200); g.lineTo(L + a, T0 + 200); g.stroke(); g.fillStyle = "rgba(60,110,90,.6)"; for (k = 0; k < 46; k++) { var u = rn(); g.beginPath(); g.arc(L + 12 + u * (a - 24), T0 + 190 - u * 150 - rn() * 36, 4, 0, 6.2832); g.fill(); } g.strokeStyle = "#3f7fc0"; g.lineWidth = 3; g.beginPath(); for (k = 0; k < 9; k++) g[k ? "lineTo" : "moveTo"](L + k * a / 8, T0 + 480 - Math.abs(Math.sin(k * 1.3)) * 60); g.stroke(); g.strokeStyle = "#d98a3a"; g.beginPath(); for (k = 0; k < 9; k++) g[k ? "lineTo" : "moveTo"](L + k * a / 8, T0 + 490 - Math.abs(Math.cos(k * 0.9)) * 46); g.stroke(); }
+        else if (c % 6 === 4) { [[0.5, 24], [0.86, 112], [0.5, 200], [0.14, 112]].forEach(function (e, j, A) { var e2 = A[(j + 1) % 4], dx = a * (e2[0] - e[0]), dy = e2[1] - e[1]; g.beginPath(); g.arc(L + a * e[0], T0 + e[1], 26, 0, 6.2832); g.stroke(); ar(L + a * e[0] + dx * 0.24, T0 + e[1] + dy * 0.24, L + a * e[0] + dx * 0.76, T0 + e[1] + dy * 0.76); }); bx(L, T0 + 420, a * 0.42, 56); bx(L + a * 0.56, T0 + 420, a * 0.42, 56); ar(L + a * 0.43, T0 + 448, L + a * 0.54, T0 + 448); lines(L, T0 + 496, a, 2, 18); }
+        else { for (k = 0; k < 3; k++) { lines(L, T0 + 20 + k * 78, a * 0.34, 3, 14); bx(L + a * 0.44, T0 + 8 + k * 78, a * 0.54, 48); if (k < 2) ar(L + a * 0.7, T0 + 58 + k * 78, L + a * 0.7, T0 + 84 + k * 78); } dash(L, T0 + 420, a, 90); lines(L + 14, T0 + 442, a - 40, 4, 17); } }
+      if (d.note.on) d.note.rows.filter(function (r) { return r[0] === o[0]; }).slice(0, 6).forEach(function (r, j) { var z = Math.min(92, (cw - 60) / 3.1), sx = xm - z * 1.58 + (j % 3) * (z * 1.08), sy = y0 + 370 + Math.floor(j / 3) * (z * 1.1); g.save(); g.translate(sx + z / 2, sy + z / 2); g.rotate(((j * 7 + c) % 5 - 2) * 0.025); g.shadowColor = "rgba(0,0,0,.24)"; g.shadowBlur = 7 * S; g.shadowOffsetY = 3 * S; g.fillStyle = NOTE[r[1]] || NOTE["黃"]; g.fillRect(-z / 2, -z / 2, z, z); g.shadowColor = "transparent"; g.fillStyle = "#3d3524"; g.textAlign = "left"; g.font = "700 " + z * 0.21 + "px " + HAND; wrap(g, r[2], -z / 2 + 8, -z / 2 + z * 0.36, z - 12, z * 0.27, 3); g.restore(); }); });
+  }
+
   // ── 品牌展示桌：六件印刷品與螢幕畫在同一張圖（CELLS），桌上各物件取用自己那一格 ──────────
   var DEFB = {
     poster: { t1: "共創未來", t2: "影響世界", text: "每一份善意都是一顆種子。我們邀請您一起參與，讓身心智慧在更多地方發芽。", foot: "晁海・身心智慧學院" },
@@ -254,6 +284,7 @@
     calendar: { name: "社群內容行事曆", def: DEFC, form: FORMC, draw: drawCal, w: 2048, h: 760, rename: function (d, k, ci, a, b) { if (k === "chan" && ci === 1) d.posts.rows.forEach(function (p) { if (p[0] === a) p[0] = b; }); } },   // 頻道改名時，排程內容跟著改
     path: { name: "十階成長路徑白板", def: DEFP, form: FORMP, draw: drawPath, w: 2400, h: 800 },
     kmap: { name: "課程知識地圖", def: DEFK, form: FORMK, draw: drawKmap, w: 1280, h: 720 },
+    rnd: { name: "研發流程圖白板", def: DEFR, form: FORMR, draw: drawRnd, w: 2400, h: 800, rename: function (d, k, ci, a, b) { if (k === "mod" && ci === 0) d.note.rows.forEach(function (p) { if (p[0] === a) p[0] = b; }); } },
     brand: { name: "品牌展示桌", def: DEFB, form: FORMB, draw: drawBrand, w: 1600, h: 960, only: true, pages: function () { return PAGES.length; }, page: pageBrand }   // only：查看時只有分頁，沒有總覽
   };
 

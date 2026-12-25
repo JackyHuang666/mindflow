@@ -9,7 +9,7 @@
 (function (w) {
   "use strict";
   var NS = w.MFWorld; if (!NS || !NS.Ctx) return; var P = NS.Ctx.prototype;
-  var FL = [["1F 品質認證委員會", 0.889], ["2F 營運市場中心", 10.988], ["3F 內容傳播中心", 21.239], ["4F 課程研發中心", 31.307], ["5F", 41.364], ["6F", 51.485], ["7F", 61.694]], DECK = 71.572, RF = 15, RD = 22.5;
+  var FL = [["1F 品質認證委員會", 0.889], ["2F 營運市場中心", 10.988], ["3F 內容傳播中心", 21.239], ["4F 課程研發中心", 31.307], ["5F 研發實驗室", 41.364], ["6F", 51.485], ["7F", 61.694]], DECK = 71.572, RF = 15, RD = 22.5;
   var SH = { x: 13.25, z: 0, r: 1.5 };                 // 電梯（取代模型裡的實心電梯方塊）
   // 水源（世界座標，公尺）：樹旁的池塘 → 沿模型原本的溪溝流到西側島緣 → 瀑布落到岩台 → 再落進下方的土地
   var SRC = { lv: 48.8, pond: [[127, -333], [140, -339], [150, -343], [159, -338], [163, -328], [162, -311], [158, -298], [151, -289.5], [142, -286], [131, -288], [122.5, -293.5], [117.5, -302], [118.5, -314], [121, -326]],
@@ -120,7 +120,7 @@
       var cv = document.createElement("canvas"), n = cv.width = cv.height = 256, x = cv.getContext("2d"), sd = 7, rnd = function () { sd = sd * 16807 % 2147483647; return sd / 2147483647; }; x.fillStyle = "#5d6a2a"; x.fillRect(0, 0, n, n); for (var u = 0; u < 5200; u++) { x.fillStyle = "hsla(" + (60 + rnd() * 26) + "," + (34 + rnd() * 20) + "%," + (18 + rnd() * 24) + "%,.5)"; x.beginPath(); x.arc(rnd() * n, rnd() * n, 0.8 + rnd() * 3.4, 0, 6.2832); x.fill(); }
       var tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; var m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ map: tx, roughness: 1, envMapIntensity: 0.4 })); m.name = "treeGroundFill"; m.material.emissive.set(0xffffff); m.material.emissiveMap = tx; (self.todHooks || (self.todHooks = [])).push(function (T) { m.material.emissiveIntensity = 0.26 * (1 - 0.55 * ((T && T.night) || 0)); }); m.position.set(o.x, oy, o.z); m.rotation.y = rot; m.visible = false; m.receiveShadow = true; self.live.add(m); return m;
     })();
-    var VIEW = [1, 2, 3], uSee = { value: 0 }, see = function (m) {
+    var VIEW = [1, 2, 3, 4], uSee = { value: 0 }, see = function (m) {
       var f0 = m.onBeforeCompile; m.onBeforeCompile = function (sh) { f0(sh); sh.uniforms.uSee = uSee; sh.uniforms.uGh = { value: ghT }; sh.vertexShader = sh.vertexShader.replace("varying vec3 vShW;", "varying vec3 vShW;\nvarying vec3 vShL;").replace("vShW = (modelMatrix * vec4(position, 1.0)).xyz;", "vShW = (modelMatrix * vec4(position, 1.0)).xyz; { vec2 e = vShW.xz - vec2(" + o.x.toFixed(3) + ", " + o.z.toFixed(3) + "); vShL = vec3(e.x * (" + c.toFixed(6) + ") - e.y * (" + s.toFixed(6) + "), vShW.y - (" + oy.toFixed(3) + "), e.x * (" + s.toFixed(6) + ") + e.y * (" + c.toFixed(6) + ")); }");
         sh.fragmentShader = sh.fragmentShader.replace("varying vec3 vShW;", "varying vec3 vShW;\nvarying vec3 vShL;\nuniform float uSee;\nuniform sampler2D uGh;").replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (uSee > 0.5 && ((!gl_FrontFacing && length(vShL.xz) < " + (RC - 0.5).toFixed(1) + ") || (length(vShL.xz) < " + (RC - 0.5).toFixed(1) + " && vShL.y > texture2D(uGh, vShL.xz / " + (2 * H).toFixed(1) + " + 0.5).r * 25.0 - 13.8 + pow(max(0.0, length(vShL.xz) - " + (RC - 9).toFixed(1) + "), 2.0) * 0.3))) discard;"); };
       m.customProgramCacheKey = function () { return "treeshaft-see"; };
@@ -162,6 +162,7 @@
     if (this.treeHall2) this.treeHall2({ x: o.x, z: o.z, y: oy + FL[1][1], rot: rot });   // 2F 營運市場中心（world-tree-hall2.js）
     if (this.treeHall3) this.treeHall3({ x: o.x, z: o.z, y: oy + FL[2][1], rot: rot });   // 3F 內容傳播中心（world-tree-hall3.js）
     if (this.treeHall4) this.treeHall4({ x: o.x, z: o.z, y: oy + FL[3][1], rot: rot });   // 4F 課程研發中心（world-tree-hall4.js）
+    if (this.treeHall5) this.treeHall5({ x: o.x, z: o.z, y: oy + FL[4][1], rot: rot });   // 5F 研發實驗室（world-tree-hall5.js）
     // ── 6. 傳送門：島面 ↔ 1F ──
     var gA = W(GATE.out[0], GATE.out[1]), gB = W(GATE.in[0], GATE.in[1]), tA = W(GATE.outTo[0], GATE.outTo[1]), tB = W(GATE.inTo[0], GATE.inTo[1]), gy = function (q3) { return G[cellOf(q3[0], q3[1])] + oy; }, y1 = oy + FL[0][1];
     this.warpGate({ x: gA[0], z: gA[1], y: gy(GATE.out), to: [tB[0], y1, tB[1]], yaw: rot + Math.PI, face: rot, msg: "傳送門：進入世界樹 1F 晁海品質認證委員會" });
