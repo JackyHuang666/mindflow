@@ -88,6 +88,37 @@
   inter.surfaces.push(stump);
   inter.obstacles.push({ x: stump.x, z: stump.z, r: stump.r, h: stump.h, surfaceId: "stump" });
 
+  // 固定的釣魚池（2026-12-25）：進場鏡頭的正前方，走到岸邊、面向水就能釣；POND.at 給釣魚技能查水面
+  var POND = (function () {
+    var PX = -1, PZ = -11.2, R = 3, WY = 0.03, g = new THREE.Group(); g.position.set(PX, 0, PZ); g.name = "PracticePond"; field.add(g);
+    var edge = function (a) { return R * (1 + 0.05 * Math.sin(a * 3 + 0.6) + 0.04 * Math.sin(a * 5 + 2)); };
+    var put = function (geo, m, x, y, z, sx, sy, sz, ry) { var o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = ry || 0; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    // 水面：岸邊淺、中間深（頂點顏色），上面一層慢慢飄的波紋貼圖
+    var NA = 48, NR = 5, P = [0, 0, 0], U = [0, 0], CL = [], I = [], deep = clay(0x1f7a94).color, shal = clay(0x7fd0c8).color, c = new THREE.Color(), i, j; deep.toArray(CL, 0);
+    for (j = 1; j <= NR; j++) for (i = 0; i < NA; i++) { var an = i / NA * Math.PI * 2, rr = edge(an) * j / NR, x = Math.cos(an) * rr, z = Math.sin(an) * rr; P.push(x, 0, z); U.push(x / 2.4, z / 2.4); c.copy(deep).lerp(shal, Math.pow(j / NR, 2)); CL.push(c.r, c.g, c.b); }
+    for (i = 0; i < NA; i++) { var n = (i + 1) % NA; I.push(0, 1 + n, 1 + i); for (j = 0; j < NR - 1; j++) { var q = 1 + j * NA; I.push(q + i, q + n, q + NA + i, q + n, q + NA + n, q + NA + i); } }
+    var wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); wg.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); wg.setAttribute("color", new THREE.Float32BufferAttribute(CL, 3)); wg.setIndex(I); wg.computeVertexNormals();
+    var cv = document.createElement("canvas"); cv.width = cv.height = 256; var k = cv.getContext("2d"); k.fillStyle = "#e4eeee"; k.fillRect(0, 0, 256, 256); k.lineCap = "round";
+    for (i = 0; i < 26; i++) { var wx = (i * 97) % 256, wy = (i * 61 + 20) % 256, wl = 18 + (i * 13) % 34; k.strokeStyle = i % 3 ? "rgba(255,255,255,.9)" : "rgba(190,214,220,.9)"; k.lineWidth = 2 + i % 3; for (var ox = -256; ox <= 256; ox += 256) for (var oy = -256; oy <= 256; oy += 256) { k.beginPath(); k.moveTo(wx + ox, wy + oy); k.quadraticCurveTo(wx + ox + wl / 2, wy + oy - 7, wx + ox + wl, wy + oy); k.stroke(); } }
+    var tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.encoding = THREE.sRGBEncoding;
+    var wm = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ map: tx, vertexColors: true, roughness: 0.14, metalness: 0.05 })); wm.position.y = WY; wm.receiveShadow = true; g.add(wm);
+    // 岸邊石頭：兩種大小交錯，留一段矮石當釣魚位置
+    var sg = new THREE.DodecahedronGeometry(1, 1), sm = [clay(0xb9b3a6), clay(0xa39f95), clay(0xc8bfae)];
+    for (i = 0; i < 40; i++) { var a = i / 40 * Math.PI * 2, s = 0.2 + ((i * 37) % 11) * 0.013, low = Math.cos(a - Math.atan2(1.5 - PZ, -PX)) > 0.88 ? 0.5 : 1; put(sg, sm[i % 3], Math.cos(a) * (edge(a) + 0.06), s * 0.2 * low, Math.sin(a) * (edge(a) + 0.06), s * 1.25, s * 0.72 * low, s, i * 1.7); }
+    // 蘆葦與香蒲：靠遠的那一側
+    var rg = new THREE.CylinderGeometry(0.008, 0.018, 1, 5), cg = new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8), gm = clay(0x6fae57), gm2 = clay(0x8cc26b), bm = clay(0x7a4e2c);
+    [-2.15, -1.4, -0.55].forEach(function (ca, t) { for (var e = 0; e < 9; e++) { var a = ca + (e - 4) * 0.055, d = edge(a) - 0.22 - (e % 3) * 0.13, h = 0.62 + ((e * 5 + t) % 5) * 0.1, o = put(rg, e % 2 ? gm : gm2, Math.cos(a) * d, h / 2, Math.sin(a) * d, 1, h, 1); o.rotation.z = (e % 3 - 1) * 0.09; if (e % 3 === 0) { var t2 = put(cg, bm, Math.cos(a) * d - Math.sin(o.rotation.z) * h / 2, h - 0.02, Math.sin(a) * d, 1, 1, 1); t2.rotation.z = o.rotation.z; } } });
+    // 荷葉與荷花（避開中間的釣魚水域）
+    var lg = new THREE.CircleGeometry(1, 22, 0.3, Math.PI * 2 - 0.55); lg.rotateX(-Math.PI / 2); var pm = clay(0xf4a9bd), pg = new THREE.SphereGeometry(0.05, 8, 6);
+    [[-1.9, -1.1, 0.3], [-2.2, -0.45, 0.22], [-1.45, -1.75, 0.24], [1.0, -2.1, 0.28], [1.6, -1.75, 0.2]].forEach(function (l, t) { var o = put(lg, t % 2 ? gm : gm2, l[0], WY + 0.012, l[1], l[2], 1, l[2], t * 2.1); o.castShadow = false; if (t === 0 || t === 3) for (var e = 0; e < 6; e++) { var a = e / 6 * 6.28; put(pg, pm, l[0] + Math.cos(a) * 0.05, WY + 0.06, l[1] + Math.sin(a) * 0.05, 0.75, 1.3, 0.75); } });
+    // 告示牌
+    var sc = document.createElement("canvas"); sc.width = 256; sc.height = 128; k = sc.getContext("2d"); k.fillStyle = "#c98f55"; k.fillRect(0, 0, 256, 128); k.strokeStyle = "#8a5a2e"; k.lineWidth = 10; k.strokeRect(5, 5, 246, 118); k.fillStyle = "#4a2c12"; k.font = "700 54px sans-serif"; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText("釣魚池", 128, 68);
+    var st = new THREE.CanvasTexture(sc); st.encoding = THREE.sRGBEncoding; var wood = clay(0xa9713f), sx = 2.75, sz = 2.35, board = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.4, 0.05), [wood, wood, wood, wood, new THREE.MeshStandardMaterial({ map: st, roughness: 0.8 }), wood]);
+    var sign = new THREE.Group(), post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, 0.08), wood); post.position.set(0, 0.47, -0.05); board.position.y = 0.8; sign.add(post, board); sign.traverse(function (m) { m.castShadow = true; }); sign.position.set(sx, 0, sz); sign.rotation.y = Math.atan2(-PX - sx, 1.5 - PZ - sz); g.add(sign);
+    inter.obstacles.push({ x: PX, z: PZ, r: R - 0.05 }); inter.obstacles.push({ x: PX + sx, z: PZ + sz, r: 0.12 });      // 水裡走不進去；告示牌擋路
+    return { x: PX, z: PZ, at: function (x, z) { var dx = x - PX, dz = z - PZ; return Math.hypot(dx, dz) < edge(Math.atan2(dz, dx)) - 0.2 ? WY : null; }, update: function (dt) { tx.offset.x += dt * 0.012; tx.offset.y += dt * 0.007; } };
+  })();
+
   // 目標：發光圓圈
   var goal = { id: "goal", x: 1.8, z: 1.6, r: 0.75, h: 0, kind: "goal" };
   var ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.75, 48), new THREE.MeshBasicMaterial({ color: lin(0xffe08a), transparent: true, opacity: 0.85 }));
@@ -381,7 +412,7 @@
   // 生活技能「釣魚」：有水的場景釣真的水面，沒有水就在前方出現練習用小水池
   var fishing = NS.Fishing ? new NS.Fishing({ THREE: THREE, scene: scene, player: player, base: "", toast: function (t) { toast(t); },
     loadClip: function (id) { var e = LIB.list.filter(function (x) { return x.id === id; })[0]; return srcOf(e).then(function (s) { return baked(e, s).clip; }); },
-    waterAt: function (x, z) { var h = SCN && SCN.h; return h && h.waterAt ? h.waterAt(x, z) : null; }, groundAt: function (x, z) { return player.controller.groundAt ? player.controller.groundAt(x, z) : 0; }, practice: function () { return true; }, cam: function () { return cam; },
+    waterAt: function (x, z) { if (inField()) return POND.at(x, z); var h = SCN.h; return h && h.waterAt ? h.waterAt(x, z) : null; }, groundAt: function (x, z) { return player.controller.groundAt ? player.controller.groundAt(x, z) : 0; }, practice: function () { return true; }, cam: function () { return cam; },
     keyText: function () { return input.touchUI ? "釣魚鈕" : "Q"; } }) : null;
   w.__fish = fishing;                                        // 除錯用
   function castSkill(i) { caster.request(i, null); }
@@ -948,6 +979,7 @@
     cam.pitch = Math.max(PITCH[0], Math.min(PITCH[1], cam.pitch + (s.cameraDeltaY || 0) * 0.005));   // 上下拖曳：往下拉＝俯視、往上拉＝仰角
     var C = player.controller, wasAir = !C.grounded;
     player.update(dt, cam.yaw, s);
+    if (inField()) POND.update(dt);
     if (fishing) fishing.update(dt);                           // 生活技能「釣魚」
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
