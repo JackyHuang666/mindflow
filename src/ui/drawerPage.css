@@ -136,3 +136,11 @@
 }
 /* 有瀏覽器網址列的矮螢幕 */
 @media (orientation:landscape) and (max-height:350px){.pl-me .pd-tiles small{display:none}}
+/* 面板背景微透明（2026-12-25）：後面的學院隱約可見。模糊效果只在電腦開，手機不開，避免拖慢畫面 */
+#pdraw{background:linear-gradient(180deg,rgba(34,56,122,.84),rgba(14,24,62,.9))}
+/* 手機、平板：面板打開時後面的按鈕、文字淡出，只透出風景（只改透明度；用 visibility 會讓夥伴資料停止更新） */
+@media not all and (hover:hover) and (pointer:fine){body:has(#pdraw.show) :is(.hud-el,#plates,#msg-dock,#mini-pet,#home,#fs-wrap,#hud-toggle){opacity:0!important;transition:opacity .25s}
+#pdraw{background:linear-gradient(180deg,rgba(34,56,122,.78),rgba(14,24,62,.86))}}
+@media (hover:hover) and (pointer:fine){#pdraw{background:linear-gradient(180deg,rgba(34,56,122,.74),rgba(14,24,62,.82));-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}}
+/* 直式：分頁列固定在上方時的底色，和微透明的面板同色、滿版，不會變成一塊深色方塊 */
+@media (orientation:portrait){#pdraw:not(.pd-pet):not(.pd-wd) .pd-tabs{margin-left:-18px;margin-right:-16px;padding-left:18px;padding-right:16px;background:linear-gradient(180deg,rgba(45,65,126,.95) 70%,rgba(45,65,126,0))}}
