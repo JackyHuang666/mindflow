@@ -1,6 +1,6 @@
 /*!
  * MFWorld Board — 世界樹室內「可編輯看板」：內容設定、畫面繪製、GM 編輯面板，2026-12-25
- *   目前的看板（都在世界樹 2F 營運市場中心）：market＝即時營運數據看板（world-tree-hall2.js）、world＝全球市場地圖牆、goals＝今日目標白板（world-tree-hall2-team.js）。
+ *   目前的看板（都在世界樹 2F 營運市場中心）：market＝即時營運數據看板（world-tree-hall2.js）、world＝全球市場地圖牆、goals＝今日目標白板、brand＝品牌展示桌的印刷品（world-tree-hall2-team.js）。
  *   內容來源：localStorage「swt-board-<id>」（主畫面 index.html 從雲端 DB.rw.brd[id] 寫進來）；沒有設定過就用下面的 DEF 示意內容。
  *   GM（網址 gm=1）：走到看板前按「✏️ 編輯」，或設定選單「📊 看板名稱（GM）」→ 改完按「套用」：牆面立刻更新，並請主畫面上傳雲端（只有 GM 帳號會成功）。
  *   要加新欄位：DEF 補預設值 → FORM 補一列 → 在 draw 裡用；要加新看板：BOARDS 加一筆 { name, def, form, draw, w, h }。
@@ -140,19 +140,57 @@
         var L = Array.from(o[1]).length, fs = Math.min(sz * 0.2, 34); while (fs > 12 && Math.ceil(L * fs / (sz - 22)) * fs * 1.25 > sz * 0.62) fs -= 1; g.font = "700 " + Math.round(fs) + "px " + HAND; g.fillStyle = "#3d3524"; g.textAlign = "left"; wrap(g, o[1], -sz / 2 + 11, -sz / 2 + sz * 0.16 + fs, sz - 20, fs * 1.25, 6); g.restore(); }); }
   }
 
+  // ── 品牌展示桌：六件印刷品與螢幕畫在同一張圖（CELLS），桌上各物件取用自己那一格 ──────────
+  var DEFB = {
+    poster: { t1: "共創未來", t2: "影響世界", text: "每一份善意都是一顆種子。我們邀請您一起參與，讓身心智慧在更多地方發芽。", foot: "晁海・身心智慧學院" },
+    guide: { title: "晁海品牌指南", sub: "CHAOHAI BRAND GUIDE", text: "介紹晁海的理念、標誌使用方式與視覺風格，讓每一位夥伴都能說出同一個故事。" },
+    co: { title: "晁海共創", sub: "與您一起，把好事做大", text: "開放企業、學校、社群與個人一起合作，從一堂課、一場活動開始，共同創造價值。" },
+    report: { title: "市場開發報告", sub: "MARKET DEVELOPMENT REPORT", text: "整理市場觀察、合作進度與下一步計畫，提供團隊與夥伴參考。" },
+    tablet: { title: "歡迎認識我們", sub: "課程・活動・共創計畫" }
+  };
+  var TX = ["text", "介紹文字（玩家按「查看」時看得到）", 160], FORMB = [
+    { k: "poster", t: "立牌海報", f: [["t1", "標題第一行"], ["t2", "標題第二行"], TX, ["foot", "下方署名"]] },
+    { k: "guide", t: "品牌指南", f: [["title", "封面標題"], ["sub", "副標題"], TX] },
+    { k: "co", t: "共創立牌", f: [["title", "標題"], ["sub", "副標題"], TX] },
+    { k: "report", t: "市場開發報告", f: [["title", "封面標題"], ["sub", "副標題"], TX] },
+    { k: "tablet", t: "平板畫面", f: [["title", "標題"], ["sub", "副標題"]] }
+  ];
+  var CELLS = { poster: [0, 0, 480, 640], co: [480, 0, 480, 640], guide: [960, 0, 640, 480], report: [960, 480, 640, 480], tablet: [0, 640, 480, 320], laptop: [480, 640, 480, 320] };
+  function logo(g, x, y, s) { var K = NS.hallKit; if (!K || !K.emblem) return; var c = document.createElement("canvas"); c.width = c.height = 512; K.emblem(c.getContext("2d"), 512); g.drawImage(c, x - s / 2, y - s / 2, s, s); }
+  function hills(g, W, y0, H, C, seed) { C.forEach(function (c, n) { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (var x = 0; x <= W; x += W / 24) g.lineTo(x, y0 + n * (H - y0) / (C.length + 0.6) + Math.sin(x / W * (4 + n * 1.7) + seed + n * 2.1) * W * 0.045); g.lineTo(W, H); g.closePath(); g.fill(); }); }
+  var ART = {   // 每一件：原點在自己格子的左上角
+    poster: function (g, d, W, H) { var b = g.createLinearGradient(0, 0, 0, H); b.addColorStop(0, "#fdf3dc"); b.addColorStop(0.6, "#fbe0ae"); b.addColorStop(1, "#f3bf73"); g.fillStyle = b; g.fillRect(0, 0, W, H); g.fillStyle = "rgba(255,250,225,.95)"; g.beginPath(); g.arc(W * 0.72, H * 0.6, 56, 0, 6.2832); g.fill(); hills(g, W, H * 0.68, H, ["#e8a65a", "#9db36a", "#5f8f56", "#2f6148"], 1);
+      [[90, 0.86, 1], [150, 0.9, 0.7], [350, 0.88, 0.9], [400, 0.92, 0.65]].forEach(function (q) { g.fillStyle = "#5b3c22"; g.fillRect(q[0] - 4 * q[2], H * q[1] - 50 * q[2], 8 * q[2], 54 * q[2]); [["#e8893a", 0, -74, 34], ["#f2b24a", -20, -58, 24], ["#d86f34", 20, -56, 24]].forEach(function (c) { g.fillStyle = c[0]; g.beginPath(); g.arc(q[0] + c[1] * q[2], H * q[1] + c[2] * q[2], c[3] * q[2], 0, 6.2832); g.fill(); }); });
+      logo(g, W / 2, 66, 84); txt(g, d.t1, W / 2, 186, W - 60, 78, "900", "#a33a24", "center"); txt(g, d.t2, W / 2, 272, W - 60, 78, "900", "#a33a24", "center"); g.font = "500 21px " + SANS; g.fillStyle = "#5a3a20"; g.textAlign = "center"; wrap(g, d.text, W / 2, 318, W - 96, 30, 3); txt(g, d.foot, W / 2, H - 22, W - 60, 22, "700", "#fff4d8", "center"); },
+    co: function (g, d, W, H) { var b = g.createLinearGradient(0, 0, W, H); b.addColorStop(0, "#17324a"); b.addColorStop(1, "#0c1a2a"); g.fillStyle = b; g.fillRect(0, 0, W, H); var h = g.createRadialGradient(W / 2, 236, 20, W / 2, 236, 230); h.addColorStop(0, "rgba(255,206,120,.5)"); h.addColorStop(1, "rgba(255,206,120,0)"); g.fillStyle = h; g.fillRect(0, 0, W, H); logo(g, W / 2, 236, 290); txt(g, d.title, W / 2, 468, W - 60, 76, "900", "#f6d98c", "center"); txt(g, d.sub, W / 2, 516, W - 60, 28, "600", "#e8f1ff", "center"); hills(g, W, H * 0.86, H, ["#c98a3a", "#8a5a2a"], 4); g.strokeStyle = "rgba(246,217,140,.7)"; g.lineWidth = 3; g.strokeRect(14, 14, W - 28, H - 28); },
+    guide: function (g, d, W, H) { g.fillStyle = "#191a1e"; g.fillRect(0, 0, W, H); g.strokeStyle = "#c99a4a"; g.lineWidth = 3; g.strokeRect(46, 26, W - 72, H - 52); g.fillStyle = "#0e0f12"; g.fillRect(0, 0, 26, H); logo(g, W / 2 + 10, 130, 150); txt(g, d.title, W / 2 + 10, 290, W - 130, 74, "900", "#edc77c", "center"); txt(g, d.sub, W / 2 + 10, 342, W - 130, 32, "600", "#d8b26a", "center"); g.fillStyle = "#c99a4a"; g.fillRect(W / 2 - 70, 376, 160, 3); },
+    report: function (g, d, W, H) { g.fillStyle = "#fbf8f0"; g.fillRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(0, 0, W, H * 0.52); g.clip(); var b = g.createLinearGradient(0, 0, 0, H * 0.52); b.addColorStop(0, "#9fd0ea"); b.addColorStop(1, "#f6e6c0"); g.fillStyle = b; g.fillRect(0, 0, W, H); hills(g, W, H * 0.24, H * 0.52, ["#8fb7b0", "#5d9271", "#33694f"], 2); g.restore(); [0.32, 0.5, 0.42, 0.66, 0.8].forEach(function (v, n) { g.fillStyle = n % 2 ? "#e0a63c" : "#fff8e6"; g.globalAlpha = 0.9; g.fillRect(W - 210 + n * 36, H * 0.52 - v * 150, 24, v * 150); g.globalAlpha = 1; }); txt(g, d.title, 44, H * 0.72, W - 88, 66, "900", "#3a2a1c"); txt(g, d.sub, 46, H * 0.82, W - 88, 28, "600", "#9a6a2c"); g.fillStyle = "#e0a63c"; g.fillRect(46, H * 0.88, 130, 6); },
+    tablet: function (g, d, W, H) { var b = g.createLinearGradient(0, 0, W, H); b.addColorStop(0, "#fdf6e6"); b.addColorStop(1, "#f3dfb6"); g.fillStyle = b; g.fillRect(0, 0, W, H); logo(g, W / 2, 98, 150); txt(g, d.title, W / 2, 226, W - 50, 46, "900", "#4a321e", "center"); txt(g, d.sub, W / 2, 270, W - 50, 26, "600", "#8a6234", "center"); },
+    laptop: function (g, d, W, H) { var b = g.createLinearGradient(0, 0, 0, H); b.addColorStop(0, "#122a48"); b.addColorStop(1, "#0a1626"); g.fillStyle = b; g.fillRect(0, 0, W, H); logo(g, 40, 38, 48); txt(g, "營運市場中心", 74, 48, 300, 28, "800", "#f6d98c"); for (var k = 0; k < 10; k++) { var h = 40 + (k * 37 % 50) + k * 12; g.fillStyle = k % 3 === 2 ? "#f0b24a" : "#4aa8ea"; g.fillRect(28 + k * 43, H - 24 - h, 28, h); } }
+  };
+  function art(g, d, k, x, y, s) { var c = CELLS[k]; g.save(); g.translate(x, y); g.scale(s, s); g.beginPath(); g.rect(0, 0, c[2], c[3]); g.clip(); g.lineJoin = g.lineCap = "round"; ART[k](g, d[k], c[2], c[3]); g.restore(); }
+  function drawBrand(cv, d) { var g = cv.getContext("2d"), S = cv.width / 1600; g.setTransform(S, 0, 0, S, 0, 0); g.textBaseline = "alphabetic"; g.fillStyle = "#1b1c20"; g.fillRect(0, 0, 1600, 960); Object.keys(CELLS).forEach(function (k) { art(g, d, k, CELLS[k][0], CELLS[k][1], 1); }); }
+  var PAGES = ["poster", "guide", "co", "report"];
+  function pageBrand(cv, d, i) {   // 左邊封面、右邊介紹
+    var g = cv.getContext("2d"), S = cv.width / 1600, k = PAGES[i], o = d[k], c = CELLS[k], s = Math.min(640 / c[2], 760 / c[3]), x = 90 + (640 - c[2] * s) / 2, y = (960 - c[3] * s) / 2, t = k === "poster" ? o.t1 + " " + o.t2 : o.title; g.setTransform(S, 0, 0, S, 0, 0); g.textBaseline = "alphabetic"; stone(g, 1600, 960, 15);
+    g.save(); g.shadowColor = "rgba(50,28,8,.55)"; g.shadowBlur = 34; g.shadowOffsetY = 16; g.fillStyle = "#222"; g.fillRect(x, y, c[2] * s, c[3] * s); g.restore(); art(g, d, k, x, y, s);
+    txt(g, t, 820, 330, 690, 76, "900", "#3f2a18"); g.fillStyle = "#c98a2c"; g.fillRect(822, 366, 150, 6); g.font = "500 42px " + SANS; g.fillStyle = "#4a321e"; g.textAlign = "left"; wrap(g, o.text, 822, 450, 670, 66, 7); return t;
+  }
+
   var LP = null; function LANDP() { return LP || (LP = LAND.split(";").map(function (s) { return s.split(",").map(Number); })); }
 
   var BOARDS = {
     market: { name: "即時營運數據看板", def: DEF, form: FORM, draw: drawMarket, w: 2048, h: 660 },
     world: { name: "全球市場地圖牆", def: DEFW, form: FORMW, draw: drawWorld, w: WW, h: WH, pages: function (d) { return d.cards.on ? d.cards.rows.length : 0; }, page: pageWorld },
-    goals: { name: "今日目標白板", def: DEFG, form: FORMG, draw: drawGoals, w: 1536, h: 640 }
+    goals: { name: "今日目標白板", def: DEFG, form: FORMG, draw: drawGoals, w: 1536, h: 640 },
+    brand: { name: "品牌展示桌", def: DEFB, form: FORMB, draw: drawBrand, w: 1600, h: 960, only: true, pages: function () { return PAGES.length; }, page: pageBrand }   // only：查看時只有分頁，沒有總覽
   };
 
   // ── 讀寫：缺的欄位補預設、型別不對的丟掉（舊存檔加新欄位也不會壞） ─────────────
   var copy = function (o) { return JSON.parse(JSON.stringify(o)); }, str = function (s, n) { return String(s == null ? "" : s).slice(0, n || 60); }, subs = {};
   function norm(id, s) {
     var B = BOARDS[id], d = copy(B.def); if (!s || typeof s !== "object") return d;
-    B.form.forEach(function (F) { var o = s[F.k]; if (!o || typeof o !== "object") return; if ("on" in d[F.k]) d[F.k].on = o.on === 0 || o.on === false ? 0 : 1; (F.f || []).forEach(function (q) { if (o[q[0]] != null) d[F.k][q[0]] = str(o[q[0]]); });
+    B.form.forEach(function (F) { var o = s[F.k]; if (!o || typeof o !== "object") return; if ("on" in d[F.k]) d[F.k].on = o.on === 0 || o.on === false ? 0 : 1; (F.f || []).forEach(function (q) { if (o[q[0]] != null) d[F.k][q[0]] = str(o[q[0]], q[2]); });
       if (F.cols && Array.isArray(o.rows)) { var r = o.rows.filter(Array.isArray).slice(0, F.max).map(function (a) { return F.cols.map(function (c, n) { return str(a[n], c.len); }); }); if (r.length >= F.min) d[F.k].rows = r; } });
     if (s.at) d.at = str(s.at); return d;
   }
@@ -179,12 +217,12 @@
     var box = el("div", null, { className: "bdE" }); box.setAttribute("data-mfc-pass", ""); ["pointerdown", "touchstart", "wheel"].forEach(function (n) { box.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); }); if (inp) inp.enabled = false;
     var hd = el("header", box); el("b", hd, { textContent: "✏️ " + B.name }); var bDef = el("button", hd, { textContent: "恢復示意內容" }), bX = el("button", hd, { textContent: "取消" }), bOk = el("button", hd, { textContent: "✓ 套用", className: "ok" });
     var fm = el("div", box, { className: "fm" }), pv = el("div", box, { className: "pv" }), cv = el("canvas", pv, { width: 1400, height: Math.round(1400 * B.h / B.w) }); el("small", pv, { textContent: "即時預覽；按「套用」後牆面才會更新，並同步給所有玩家" });
-    var raf = 0, open = { head: 1 }, paint = function () { raf = 0; B.draw(cv, norm(id, d)); }, ch = function () { dirty = true; bX.textContent = "取消"; bX.dataset.sure = ""; if (!raf) raf = requestAnimationFrame(paint); };
+    var raf = 0, open = {}, paint = function () { raf = 0; B.draw(cv, norm(id, d)); }, ch = function () { dirty = true; bX.textContent = "取消"; bX.dataset.sure = ""; if (!raf) raf = requestAnimationFrame(paint); };
     var form = function () {
       var y = fm.scrollTop; fm.textContent = "";
       B.form.forEach(function (F) { var o = d[F.k], dt = el("details", fm, { open: !!open[F.k] }); dt.ontoggle = function () { open[F.k] = dt.open; }; el("summary", dt, { textContent: F.t + (o.on === 0 ? "（隱藏中）" : "") }); var I = el("div", dt, { className: "in" });
         if ("on" in o) { var l = el("label", I, { className: "ck" }), c = el("input", l, { type: "checkbox", checked: !!o.on }); l.appendChild(document.createTextNode("顯示這個面板")); c.onchange = function () { o.on = c.checked ? 1 : 0; ch(); form(); }; }
-        (F.f || []).forEach(function (q) { var l = el("label", I, { textContent: q[1] }), n = el("input", l, { value: o[q[0]], maxLength: 60 }); n.oninput = function () { o[q[0]] = n.value; ch(); }; });
+        (F.f || []).forEach(function (q) { var l = el("label", I, { textContent: q[1] }), n = el(q[2] ? "textarea" : "input", l, { value: o[q[0]], maxLength: q[2] || 60 }); if (q[2]) n.rows = 3; n.oninput = function () { o[q[0]] = n.value; ch(); }; });
         if (!F.cols) return; var h = el("div", I, { className: "rw h" }), wd = function (e, c) { if (c.w) e.style.flex = "0 0 " + c.w + "px"; }; F.cols.forEach(function (c) { wd(el("span", h, { textContent: c.n }), c); }); el("i", h);
         o.rows.forEach(function (r, ri) { var R = el("div", I, { className: "rw" }); F.cols.forEach(function (c, ci) { var n; if (c.opt) { n = el("select", R); (c.opt.indexOf(r[ci]) < 0 ? c.opt.concat(r[ci]) : c.opt).forEach(function (v) { el("option", n, { value: v, textContent: v || c.none }); }); n.value = r[ci]; } else { n = el(c.len ? "textarea" : "input", R, { value: r[ci], maxLength: c.len || 60 }); if (c.len) n.rows = 3; if (c.num) n.inputMode = "decimal"; } n.setAttribute("aria-label", c.n); wd(n, c); n.oninput = function () { r[ci] = n.value; ch(); }; });
           var x = el("button", R, { textContent: "✕", disabled: o.rows.length <= F.min }); x.setAttribute("aria-label", "刪除這一列"); x.onclick = function () { o.rows.splice(ri, 1); ch(); form(); }; });
@@ -194,10 +232,10 @@
     var close = function () { box.remove(); w.removeEventListener("keydown", esc, true); if (inp) inp.enabled = true; }, cancel = function () { if (dirty && !bX.dataset.sure) { bX.dataset.sure = "1"; bX.textContent = "放棄修改？再按一次"; return; } close(); };
     var esc = function (e) { if (e.code === "Escape") { e.stopPropagation(); cancel(); } }; w.addEventListener("keydown", esc, true);
     bX.onclick = cancel; bDef.onclick = function () { d = copy(B.def); ch(); form(); }; bOk.onclick = function () { save(id, norm(id, d)); close(); };
-    form(); document.body.appendChild(box); paint();
+    open[B.form[0].k] = 1; form(); document.body.appendChild(box); paint();
   }
   if (GM) w.addEventListener("load", function () { var L = document.getElementById("wMenuList"); if (!L) return; Object.keys(BOARDS).forEach(function (id) { var b = el("button", L, { className: "wbtn", textContent: "📊 " + BOARDS[id].name + "（GM）" }); b.setAttribute("data-mfc-pass", ""); b.setAttribute("data-close", ""); b.onclick = function () { var m = document.getElementById("wMenu"); if (m) m.hidden = true; edit(id); }; }); });
-  NS.Board = { isGM: GM, get: get, edit: edit, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land,
+  NS.Board = { isGM: GM, get: get, edit: edit, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land, cells: CELLS,
     hubs: function (d) { return d.hubs.on ? d.hubs.rows.map(function (o) { return hubXY(o[1]); }).filter(Boolean).map(function (p) { return [p[0] / WW, p[1] / WH]; }) : []; },   // 連線地點在畫面上的比例座標
-    view: function (id, c) { var B = BOARDS[id], d = get(id); c.viewer && c.viewer({ n: 1 + (B.pages ? B.pages(d) : 0), i: 0, draw: function (cv, i) { cv.width = 1800; cv.height = Math.round(1800 * B.h / B.w); if (i) return B.page(cv, d, i - 1); B.draw(cv, d); return d.head.title; } }); }, onChange: function (id, f) { (subs[id] || (subs[id] = [])).push(f); } };
+    view: function (id, c) { var B = BOARDS[id], d = get(id); c.viewer && c.viewer({ n: (B.only ? 0 : 1) + (B.pages ? B.pages(d) : 0), i: 0, draw: function (cv, i) { cv.width = 1800; cv.height = Math.round(1800 * B.h / B.w); if (B.only || i) return B.page(cv, d, B.only ? i : i - 1); B.draw(cv, d); return d.head.title; } }); }, onChange: function (id, f) { (subs[id] || (subs[id] = [])).push(f); } };
 })(window);

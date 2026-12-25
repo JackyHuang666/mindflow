@@ -1,15 +1,15 @@
 /*!
- * MFWorld Tree Hall 2F・第 3 區 — 世界地圖牆、今日目標白板、書架、團隊工作站，2026-12-25
+ * MFWorld Tree Hall 2F・第 3、4 區 — 世界地圖牆、今日目標白板、書架、團隊工作站、品牌展示桌，2026-12-25
  *   c.treeHall2Team(H)：由 world-tree-hall2.js 呼叫，H＝該檔的座標與材質工具（at、toW、add、arc、std、bas、flip、tex…）。
- *   牆面內容（文字、連線地點、目標、便利貼）在 world-board.js（world、goals），GM 可在遊戲內編輯。
- *   家具全部合併成三個網格（木作、單色件＝頂點色、螢幕），一次繪製一種。
+ *   牆面內容（文字、連線地點、目標、便利貼）在 world-board.js（world、goals、brand），GM 可在遊戲內編輯。
+ *   家具全部合併成四個網格（木作、單色件＝頂點色、螢幕、印刷品），一次繪製一種。
  *   座位座標系：原點＝椅子、+Z＝坐著面對的方向；桌上的東西都放在自己座位的 +Z 那一側。
  */
 (function (w) {
   "use strict";
   var NS = w.MFWorld; if (!NS || !NS.Ctx || !NS.hallKit) return;
   var P = NS.Ctx.prototype, K = NS.hallKit, D = Math.PI / 180;
-  var L = { map: [158, 206, 1.0], goals: [119, 147, 1.2], deskR: [13.0, 14.2], h: 0.76, desks: [[116.5, 149.5], [157, 207]], wallSeats: [123, 133, 143, 164, 175, 186, 197], islands: [[139, 8.7], [177, 8.7]], isl: [2.15, 0.78] };
+  var L = { map: [158, 206, 1.0], goals: [119, 147, 1.2], deskR: [13.0, 14.2], h: 0.76, desks: [[116.5, 149.5], [157, 207]], wallSeats: [123, 133, 143, 164, 175, 186, 197], islands: [[139, 8.7], [177, 8.7]], isl: [2.15, 0.78], brand: [90, 7.5, 2.4, 0.88] };
 
   P.treeHall2Team = function (H) {
     var THREE = this.THREE, self = this, low = H.low, o = H.o, W = H.W, at = H.at, toW = H.toW, V3 = THREE.Vector3, r = NS.util.rng(331), M4 = THREE.Matrix4, i;
@@ -60,10 +60,14 @@
       for (a = N; a >= 0; a--) { f = (q[0] + (q[1] - q[0]) * a / N) * D; rr = L.deskR[0] + Math.sin(a * 0.55 + n) * 0.05 + Math.sin(a * 1.3) * 0.025; s.lineTo(Math.sin(f) * rr, -Math.cos(f) * rr); } slab(s, L.h);
       put("wood", K.sector(THREE, 13.95, 14.0, q[0] + 0.5, q[1] - 0.5, 0.7), T(0, 0.02, 0)); for (a = 0, N = Math.round((q[1] - q[0]) / 10); a <= N; a++) { f = q[0] + 0.7 + (q[1] - q[0] - 1.4) * a / N; var lp = at(f, 13.6, 0); put("wood", box(0.06, 0.7, 0.8), T(lp.x, 0.36, lp.z, f * D)); }
       for (f = q[0]; f < q[1]; f += 5.5) { var e = Math.min(5.5, q[1] - f), cp = toW(f + e / 2, 13.62); self.phys.addBoxObstacle(cp[0], cp[1], 2 * 13.6 * Math.sin(e / 2 * D) + 0.05, 1.2, (f + e / 2) * D + o.rot, o.y - 0.2, o.y + L.h + 0.05); } });
-    var IA = L.isl[0], IB = L.isl[1]; L.islands.forEach(function (q, n) {
-      var s = new THREE.Shape(), N = low ? 28 : 56, m = seatM(q[0], q[1]); for (var a = 0; a < N; a++) { var t = a / N * 6.2832, c = Math.cos(t), v = Math.sin(t), x = IA * Math.sign(c) * Math.pow(Math.abs(c), 0.42), y = IB * Math.sign(v) * Math.pow(Math.abs(v), 0.42) * (1 + 0.07 * Math.sin(x * 2.1 + n * 2) + 0.03 * Math.sin(x * 5 + n)); s[a ? "lineTo" : "moveTo"](x, y); } s.closePath(); slab(s, L.h, m);
-      [-1, 1].forEach(function (d) { put("wood", box(0.5, 0.69, 0.9), mul(m, T(d * 1.45, 0.35, 0))); if (!low) [0.18, 0.42].forEach(function (y) { put("solid", box(0.012, 0.018, 0.4), mul(m, T(d * 1.45 - d * 0.255, y, 0)), "#3a2818"); }); }); put("wood", box(2.6, 0.08, 0.3), mul(m, T(0, 0.3, 0)));
-      var p = toW(q[0], q[1]); self.phys.addBoxObstacle(p[0], p[1], IA * 2, IB * 2, q[0] * D + o.rot, o.y - 0.2, o.y + L.h + 0.05);
+    var IA = L.isl[0], IB = L.isl[1], table = function (q, n, IA, IB) {   // 原木桌（q＝[角度, 半徑]，IA／IB＝半長／半寬）＋碰撞
+      var s = new THREE.Shape(), N = low ? 7 : 14, m = seatM(q[0], q[1]), ts = [], qd = [0]; for (var a = 1; a < N; a++) { qd.push(a / N * 1.5708, Math.acos(Math.pow(a / N, 2.38))); } qd.sort(function (x, y) { return x - y; });   // 角落與長邊都要夠密，桌緣才平滑
+      [0, 1, 2, 3].forEach(function (k) { var l = k % 2 ? qd.slice(1).map(function (v) { return 1.5708 - v; }).reverse() : qd; if (k % 2) l.unshift(0); l.forEach(function (v) { ts.push(k * 1.5708 + v); }); });
+      for (a = 0; a < ts.length; a++) { var t = ts[a], c = Math.cos(t), v = Math.sin(t), x = IA * Math.sign(c) * Math.pow(Math.abs(c), 0.42), y = IB * Math.sign(v) * Math.pow(Math.abs(v), 0.42) * (1 + 0.07 * Math.sin(x * 2.1 + n * 2) + 0.03 * Math.sin(x * 5 + n)); s[a ? "lineTo" : "moveTo"](x, y); } s.closePath(); slab(s, L.h, m);
+      [-1, 1].forEach(function (d) { put("wood", box(0.5, 0.69, 0.9), mul(m, T(d * (IA - 0.7), 0.35, 0))); if (!low) [0.18, 0.42].forEach(function (y) { put("solid", box(0.012, 0.018, 0.4), mul(m, T(d * (IA - 0.7) - d * 0.255, y, 0)), "#3a2818"); }); }); put("wood", box(2.6, 0.08, 0.3), mul(m, T(0, 0.3, 0)));
+      var p = toW(q[0], q[1]); self.phys.addBoxObstacle(p[0], p[1], IA * 2, IB * 2, q[0] * D + o.rot, o.y - 0.2, o.y + L.h + 0.05); return m;
+    };
+    L.islands.forEach(function (q, n) { var m = table(q, n, IA, IB);
       put("solid", new THREE.CylinderGeometry(0.075, 0.075, 0.62, 3), mul(m, T(0, L.h + 0.09, -0.12, 0, 0, Math.PI / 2)), "#5a3a20"); });
 
     // ── 4. 椅子（白框、綠網背與坐墊）、螢幕、筆電、桌上小物 ──
@@ -98,8 +102,28 @@
       var m0 = seatM(q[0], q[1]), sg = mul(m0, T(0, L.h + 0.1, -0.172, Math.PI, 0)); scr(0.56, 0.1, 3, mul(m0, T(0, L.h + 0.098, -0.168, Math.PI, 0))); var pp = new V3(0, 0, 0.1).applyMatrix4(m0); pot(pp.x, L.h + 0.06, pp.z, 1.25);
       [-1, 1].forEach(function (d) { var f = new V3(d * (IA + 0.42), 0, 0.2 * d).applyMatrix4(m0); if ((n ? 1 : -1) === d) { pot(f.x, 0.01, f.z, 2.6, "#d9cbb2"); var fw = toW(Math.atan2(f.x, f.z) / D, Math.hypot(f.x, f.z)); self.phys.addCircleObstacle(fw[0], fw[1], 0.28, o.y - 0.2, o.y + 1); } }); });
 
-    // ── 5. 合併輸出 ──
-    var MT = { wood: H.woodM(1, 1, { emissiveIntensity: 0.2, envMapIntensity: 0.35 }), solid: H.std({ vertexColors: true, roughness: 0.6, metalness: 0.02, envMapIntensity: 0.5 }), screen: H.bas({ map: H.tex(ac), color: 0xe0e0e0 }) };
+    // ── 5. 第 4 區：品牌展示桌（光梯與巨樹之間；東西都朝光梯方向，訪客一出來就看得到） ──
+    if (NS.Board) {
+      var bm = table(L.brand, 3, L.brand[2], L.brand[3]).multiply(T(0, 0, 0, Math.PI)), TY = L.h + 0.067, CE = NS.Board.cells, bs = NS.Board.size("brand");   // bm：+Z 朝巨樹、訪客站在 −Z 側，訪客的左手邊＝+X
+      var prt = function (k, a, b, m) { var g = new THREE.PlaneGeometry(a, b), u = g.attributes.uv, c = CE[k]; for (var n = 0; n < 4; n++) u.setXY(n, (c[0] + u.getX(n) * c[2]) / bs[0], 1 - (c[1] + (1 - u.getY(n)) * c[3]) / bs[1]); put("print", g, mul(m, T(0, 0, 0, Math.PI))); };
+      var B4 = function (a, b, c, x, y, z, ry, col, rx) { put("solid", box(a, b, c), mul(bm, T(x, y, z, ry, rx || 0)), col); };
+      var stand = function (k, a, b, x, z, ry) { var m = mul(bm, T(x, TY + b / 2 * 0.98 + 0.01, z, ry, 0.16)); put("solid", box(a + 0.03, b + 0.03, 0.014), m, "#4a3220"); prt(k, a, b, mul(m, T(0, 0, -0.009))); put("solid", box(0.05, b * 0.9, 0.012), mul(bm, mul(T(x, 0, z, ry), T(0, TY + b * 0.43, 0.17, 0, -0.28))), "#4a3220"); };
+      var flat = function (k, a, b, h, x, z, ry, col, n) { for (var j = 0; j < (n || 1); j++) { var yy = TY + j * (h + 0.003), jr = ry + (n > 1 ? Math.sin(j * 2.3) * 0.07 : 0); B4(a, h, b, x, yy + h / 2, z, jr, col); if (n > 1) B4(a - 0.006, h * 0.72, b + 0.002, x, yy + h / 2, z, jr, "#f6f1e4"); if (j === (n || 1) - 1) prt(k, a, b, mul(bm, T(x, yy + h + 0.002, z, jr, Math.PI / 2))); } };
+      stand("poster", 0.48, 0.64, 1.72, 0.3, 0.2); stand("co", 0.39, 0.52, 0.78, 0.38, 0.06);
+      flat("guide", 0.52, 0.39, 0.022, -0.78, -0.42, -0.1, "#17181b"); flat("report", 0.46, 0.345, 0.028, -1.5, -0.34, 0.12, "#e9e0cc", 4);
+      ["#2a2320", "#7a4a2a", "#1f3448", "#c9a05a"].forEach(function (c, n) { B4(0.36 - n * 0.015, 0.03, 0.26, 1.2, TY + 0.015 + n * 0.032, 0.32, 0.12 + Math.sin(n * 2) * 0.12, c); });
+      B4(0.3, 0.018, 0.22, 0.02, TY + 0.009, -0.5, 0.14, "#1b1c20"); B4(0.03, 0.02, 0.22, 0.13, TY + 0.01, -0.516, 0.14, "#c99a4a");   // 黑色筆記本
+      var tb = mul(bm, T(0.9, TY + 0.075, -0.36, 0.12, 0.95)); put("solid", box(0.3, 0.21, 0.012), tb, "#23262b"); prt("tablet", 0.282, 0.19, mul(tb, T(0, 0, -0.008))); B4(0.2, 0.05, 0.05, 0.9, TY + 0.025, -0.3, 0.12, "#8a5d34");   // 平板＋木座
+      var lt = mul(bm, T(-0.12, 0, 0.12, -0.06)); put("solid", box(0.42, 0.018, 0.28), mul(lt, T(0, TY + 0.009, 0)), "#c9ccd1"); put("solid", box(0.36, 0.004, 0.13), mul(lt, T(0, TY + 0.02, 0.03)), DARK); var ls = mul(lt, T(0, TY + 0.15, 0.185, 0, 0.28)); put("solid", box(0.42, 0.285, 0.01), ls, "#3a3e45"); prt("laptop", 0.4, 0.2625, mul(ls, T(0, 0, -0.007)));
+      [[0.4, 0.42, "#c9803a"], [-0.62, 0.1, "#f4f1ea"], [1.42, -0.42, "#f4f1ea"]].forEach(function (q, n) { put("solid", cyl(0.045, 0.04, 0.1, 14), mul(bm, T(q[0], TY + 0.05, q[1])), q[2]); if (!low) put("solid", new THREE.TorusGeometry(0.028, 0.007, 5, 10), mul(bm, T(q[0] - 0.052, TY + 0.052, q[1])), q[2]); if (!n) [-1, 0, 1].forEach(function (k) { put("solid", cyl(0.005, 0.005, 0.18, 4), mul(bm, T(q[0] + k * 0.014, TY + 0.13, q[1], 0, 0, k * 0.12)), ["#e0b050", "#3f6a58", "#c4583a"][k + 1]); }); });
+      [[2.12, 0.05, 1.2, "#f1ede4"], [-0.62, 0.45, 1.25, "#c9a27a"], [-1.75, 0.36, 1.2, "#f1ede4"]].forEach(function (q) { var v = new V3(q[0], 0, q[1]).applyMatrix4(bm); pot(v.x, TY, v.z, q[2], q[3]); });
+      [-1, 1].forEach(function (d) { var v = new V3(d * (L.brand[2] + 0.45), 0, 0.25).applyMatrix4(bm), fw = toW(Math.atan2(v.x, v.z) / D, Math.hypot(v.x, v.z)); pot(v.x, 0.01, v.z, 2.6, "#d9cbb2"); self.phys.addCircleObstacle(fw[0], fw[1], 0.28, o.y - 0.2, o.y + 1); });
+      var bc4 = document.createElement("canvas"); bc4.width = low ? 800 : 1600; bc4.height = bc4.width * bs[1] / bs[0]; var bT4 = H.tex(bc4), re4 = function (d) { NS.Board.draw("brand", bc4, d); bT4.needsUpdate = true; }; re4(); K.onLogo(function () { re4(); }); NS.Board.onChange("brand", re4);
+      var p4 = toW(L.brand[0], 9.1); inter.push({ x: p4[0], z: p4[1], y: o.y, r: 1.5, name: "品牌展示桌", sub: NS.Board.isGM ? "GM 可以直接修改內容" : "品牌指南・共創計畫・市場報告", btn: NS.Board.isGM ? "✏️ 編輯" : "📖 翻閱", act: function () { NS.Board.isGM ? NS.Board.edit("brand") : NS.Board.view("brand", self); } });
+    }
+
+    // ── 6. 合併輸出 ──
+    var MT = { wood: H.woodM(1, 1, { emissiveIntensity: 0.2, envMapIntensity: 0.35 }), solid: H.std({ vertexColors: true, roughness: 0.6, metalness: 0.02, envMapIntensity: 0.5 }), screen: H.bas({ map: H.tex(ac), color: 0xe0e0e0 }), print: bT4 && H.std({ map: bT4, roughness: 0.55, envMapIntensity: 0.35, color: 0xb8b8b8, emissiveMap: bT4, emissive: 0xffffff, emissiveIntensity: 0.45 }) };
     Object.keys(B).forEach(function (k) { var q = B[k], g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(q.n, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(q.u, 2)); if (q.c.length) g.setAttribute("color", new THREE.Float32BufferAttribute(q.c, 3)); H.add(new THREE.Mesh(g, MT[k])).name = "team-" + k; });
   };
 })(window);
