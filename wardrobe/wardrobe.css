@@ -16,11 +16,12 @@
 .wd-stage.locked{cursor:default}
 .wd-floor{position:absolute;left:50%;bottom:44px;width:180px;height:40px;margin-left:-90px;border-radius:50%;border:2px solid rgba(255,211,107,.55);background:radial-gradient(ellipse,rgba(255,211,107,.28),rgba(255,211,107,0) 70%);transition:opacity .3s}
 .wd-fig{position:absolute;left:50%;bottom:56px;height:calc(100% - 96px);aspect-ratio:410/575;transform:translateX(-50%);transform-origin:50% 14%;transition:transform .35s ease;pointer-events:none}
-.wd-fig.shot{aspect-ratio:300/544}
+.wd-fig.shot{aspect-ratio:300/584;height:calc(100% - 74px)}
 .wd-fig.load{opacity:.55}
 /* 挑髮型：鏡頭拉近頭部 */
-.wd-stage.wd-near .wd-fig{bottom:auto;top:40px;height:min(calc(100% - 96px),74cqw);transform:translateX(-50%) translateY(6%) scale(1.75)}
+.wd-stage.wd-near .wd-fig{bottom:auto;top:22px;height:min(calc(100% - 74px),79cqw);transform:translateX(-50%) translateY(6%) scale(1.75)}
 .wd-stage.wd-near .wd-floor{opacity:0}
+.wd-stage.wd-near .wd-name{display:none}
 .wd-fr{position:absolute;inset:0;overflow:hidden;clip-path:inset(0)}
 .wd-fr.flip{transform:scaleX(-1)}
 .wd-sp{position:absolute;inset:0;display:block;background-repeat:no-repeat;background-size:400% 100%}
@@ -37,6 +38,7 @@
 .wd-fold.open{border-radius:14px 14px 4px 4px}
 .wd-fold:focus-visible{outline:2px solid #ffd36b;outline-offset:2px}
 .wd-name{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;background:rgba(13,18,34,.7);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:4px 10px 4px 5px;font-size:12px;font-weight:800;color:#ffe7a6;z-index:2}
+.wd-name .wd-b{display:inline-block;margin:0}
 .wd-b.u{background:#2f8f83}.wd-b.m{background:#3d6fd1}.wd-b.f{background:#c94b80}
 .wd-col{position:absolute;top:10px;bottom:10px;display:flex;flex-direction:column;justify-content:space-evenly;z-index:2}
 .wd-col.l{left:8px}.wd-col.r{right:8px}

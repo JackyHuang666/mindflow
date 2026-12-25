@@ -129,9 +129,10 @@
     return [[0, 0], [1, d[0] !== 1], [3, d[1] !== 1], [2, 0], [3, d[1] !== -1], [1, d[0] !== -1]];
   }
 
-  // ---- 預先拍好的 3D 角色圖（img/r/<套裝>_<m|f>_<base|髮型>.webp，6×2 格＝12 個角度，每格 300×544）：試衣間看到的就是遊戲裡的樣子
+  // ---- 預先拍好的 3D 角色圖（img/r/<套裝>_<m|f>_<base|髮型>.webp，6×2 格＝12 個角度，每格 300×584）：試衣間看到的就是遊戲裡的樣子
   //   有拍的才列在 SHOT；沒列到的套裝照舊用四視角設定圖。重拍：角色、髮型、道具有改時要一起重做
-  var SHOT = { light_m: 1 }, SVER = "1";
+  var SHOT = {}, SVER = "2";
+  ["earth", "water", "fire", "wind", "light"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
   var ANG12 = ["正面", "右前方", "右前方", "右側", "右後方", "右後方", "背面", "左後方", "左後方", "左側", "左前方", "左前方"].map(function (n, i) { return [n, i * 30]; });
   function isShot(id, g) { return !!SHOT[id + "_" + g]; }
   function shotSrc(id, g, hair) { return BASE + "img/r/" + id + "_" + g + "_" + (hair || "base") + ".webp?v=" + SVER; }
