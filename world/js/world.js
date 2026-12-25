@@ -203,8 +203,9 @@
     if (t != null && (y == null || t <= y + 0.45) && (g == null || t >= g - 0.01)) return t;
     return g;
   };
+  function inHall() { return !!c._inside; }
   C.collider = function (P, v, r, c) {                                     // 建築碰撞＋不會走出欄杆＋土塊
-    phys.collide(P, v, r); if (TG) TG.collide(P, v, r, c);
+    phys.collide(P, v, r, C.glide && !C.grounded && !inHall()); if (TG) TG.collide(P, v, r, c);
     if (c && c.grounded && !c.kinematic) {                                  // 站在地上時，前方低超過 1.5 m 就擋住（不會從高處走下去摔落；和練習場同一規則）
       var g = C.groundAt(P.x, P.z, P.y);
       if (g == null || g < P.y - 1.5) phys.slide(P, v, function (x, z) { var q = C.groundAt(x, z, P.y); return q != null && q >= P.y - 1.5; });   // 沿著邊緣滑過去，不會卡住

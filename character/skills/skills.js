@@ -386,6 +386,22 @@
         },
         desc: "範圍開啟、持續 8 秒：腳下釋放擴散風暴，展開直徑 12 公尺的風紋陣，陣內所有隊友得到「御風狀態」：移動速度提升 30%，並能在空中二段跳，高度是平常跳躍的兩倍。"
       },
+      {
+        // 風元素特殊技能 5（技能欄位 8）
+        id: "wind_updraft", element: "wind", only: "wind", type: "updraft", special: 5, ready: true,
+        label: "托舉旋風", short: "托舉旋風", icon: "🌪️", ico: "updraft", key: "KeyR", pos: 8,
+        anim: { cast: "castSpell2H", releaseAt: 0.30, speed: 1.8, dur: 2.2, recover: 0.35 },   // 動作庫「雙手施咒」：雙手往上托
+        charge: { autoRelease: 8 },
+        cooldown: 12,
+        area: { radius: 1.5, range: 20, dist: 4 },               // 瞄準圈半徑、最遠距離、直接點一下時在前方幾公尺
+        updraft: { duration: 6, radius: 1.5, height: 15, rise: 11, fall: 1.7, glide: 6.5, lost: 6 },   // height 吹升高度；rise 上升速度；fall 滑翔下降、glide 滑翔水平速度（公尺／秒）；lost 底下沒有地面超過幾秒就送回平台
+        tree: {
+          brief: "在地面召喚垂直龍捲風，走進風柱會被吹上高空，再抓著大蒲公英滑翔。",
+          rows: [["高度", "15 m（室內依天花板）"], ["持續", "6 秒，最遠 20 m"], ["滑翔", "約 9 秒，最遠約 55 m"]],
+          pc: "按住 F 用滑鼠選位置，放開施放；滑翔中按空白鍵落下", mobile: "按住 8 拖曳選位置，放開施放；滑翔中點跳躍落下"
+        },
+        desc: "指定地面、持續 6 秒：在準星指向的地面召喚一道垂直龍捲風，任何走進風柱的角色都會被吹升到 15 公尺高空並進入滑翔，可以飛越浮島之間的空隙。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

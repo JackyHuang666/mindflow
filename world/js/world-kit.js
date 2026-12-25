@@ -138,7 +138,7 @@
     return false;
   };
   /** 角色碰撞（給 CharacterController.collider 用）：先推離建築，再確保腳下有地面（不會走出欄杆、不會掉下浮島） */
-  Physics.prototype.collide = function (P, v, r) {
+  Physics.prototype.collide = function (P, v, r, free) {      // free＝滑翔中：可以越過沒有地面的地方，只被建築和島的岩體擋住
     var i;
     for (i = 0; i < this.circles.length; i++) {
       var c = this.circles[i]; if (P.y >= c.top || P.y + 1 < c.base) continue;
@@ -157,6 +157,7 @@
       var wx = ex * cs + ez * sn, wz = -ex * sn + ez * cs, vn2 = v.x * wx + v.z * wz;
       if (vn2 < 0) { v.x -= vn2 * wx; v.z -= vn2 * wz; }
     }
+    if (free) { if (this.solidAt(P.x, P.y + 0.4, P.z)) { P.x = this.prev.x; P.z = this.prev.z; v.x = v.z = 0; } return; }
     if (!this.walkable(P.x, P.z, P.y, r)) { var self = this, y = P.y; this.slide(P, v, function (x, z) { return self.walkable(x, z, y, r); }); }
   };
   /** 這一步走不過去：把移動方向往左右偏，選偏得最少又走得通的方向沿著邊緣滑（斜的欄杆、彎的步道都能順順跑過去）；都不行才停下 */

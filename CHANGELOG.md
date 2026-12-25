@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-25 風元素特殊技能 5：托舉旋風
+- **修改內容**：
+  - 技能欄 8（電腦 F 鍵），風元素導師專用；按住選位置、放開施放，最遠 20 公尺，風柱持續 6 秒，冷卻 12 秒。
+  - 走進風柱會盤旋上升到 15 公尺高空（上方有天花板、平台時自動降低，不到 3 公尺不施放、不進冷卻），接著抓著大蒲公英滑翔：移動鍵控制方向，每秒 6.5 公尺、下降 1.7 公尺，約 9 秒；按跳躍收起落下。
+  - 滑翔可以飛越浮島之間的空隙；底下連續 6 秒沒有地面，風會把人送回最後經過的安全平台，不會摔落。上升與送回途中無敵。
+  - 練習夥伴走進風柱也會被吹起、抓著蒲公英飄下。所有玩家的風柱都能搭，多人連線後直接接上。
+  - 特效：三層反向旋轉的半透明龍捲風柱、向上盤旋的發光蒲公英。風元素五種特殊技能全部完成。
+- **影響功能**：角色控制器新增滑翔（`glide`，預設關閉）；3D 學院的碰撞只在滑翔且人在室外時允許越過沒有地面的地方。平常跳躍、二段跳、迷宮、情緒氣象站不變。
+- **修改檔案**：`character/js/WindColumn.js`（新）、`CharacterSkillSystem.js`、`CharacterController.js`、`lab.js`、合併版 `mindflow-character.js`、`character/skills/skills.js`、`skills/icons/wind-updraft.webp`（新）、`tools/skill_icons.py`、`world/js/world.js`、`world/js/world-kit.js`、`index.html`、`character/lab.html`、`character/test.html`、`world/index.html`、`maze/play.html`、`weather/play.html`、`PROJECT_MAP.md`、`ARCHITECTURE.md`
+- **測試結果**：練習場、手機、浮空群島跨島滑翔、按跳躍落下、落空送回、模擬隊友的風柱、3D 學院飛出平台後送回都正常，無錯誤。怪獸不會被吹起。實機未測。
+
 ## 2026-12-25 風元素特殊技能 4：領航風場
 - **修改內容**：
   - 技能欄 7（電腦 D 鍵），風元素導師專用；瞬發，腳下展開直徑 12 公尺的風紋陣，持續 8 秒，冷卻 20 秒。

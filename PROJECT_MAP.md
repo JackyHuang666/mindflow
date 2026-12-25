@@ -63,6 +63,7 @@
 | `character/js/WindChain.js` | 風元素特殊技能 2「氣流鎖鏈」特效與提示條 |
 | `character/js/WindTunnel.js` | 風元素特殊技能 3「風脈傳送」風箭、風洞特效與通道資料 |
 | `character/js/WindField.js` | 風元素特殊技能 4「領航風場」風紋陣、腳踝風翼與風場資料 |
+| `character/js/WindColumn.js` | 風元素特殊技能 5「托舉旋風」風柱、滑翔用的大蒲公英 |
 | `character/js/EnvHazards.js` | 泥沼、火徑、擺錘（練習場「化勁步道」使用，可放進其他地圖） |
 | `character/js/MovingPlatforms.js` | 會載人的移動平台（練習場「止水試煉」使用） |
 | `character/js/RunePuzzle.js` | 解謎機關「水紋密碼陣」（練習場使用，可放進其他地圖） |

@@ -583,9 +583,17 @@
     g.position.set(way[0][0], 0, way[0][1]); field.add(g);
     var t = { id: "partner", name: "練習夥伴", x: way[0][0], y: 0, z: way[0][1], r: 0.26, h: 1.0, buff: 1, linked: false, yaw: Math.PI / 2, obstacle: { id: "dummy_partner", x: way[0][0], z: way[0][1], r: 0.24, h: 1.05 } }; inter.obstacles.push(t.obstacle);
     t.moveTo = function (x, z, y) { t.x = x; t.z = z; t.y = y || 0; t.pulled = 0.15; sync(); }; t.link = function (k) { t.buff = k; t.linked = true; }; t.unlink = function () { t.buff = 1; t.linked = false; wait = 1.2; };
+    // 托舉旋風：被吹上去，抓著蒲公英慢慢飄下來
+    t.blow = function (q) { if (t.air || q.h < 3) return; t.air = { up: 1, q: q, a: Math.atan2(t.z - q.z, t.x - q.x) }; }; t.drift = { x: 0, z: 0 }; t.hands = function (out) { return out.set(t.x, t.y + 1.02, t.z); };
+    t.fly = function (dt) {
+      var F = t.air, q = F.q, C = player.controller, g; if (F.up) { t.y += 11 * dt; F.a += 4.2 * dt; t.x = q.x + Math.cos(F.a) * 0.5; t.z = q.z + Math.sin(F.a) * 0.5; t.yaw = -F.a; if (t.y >= q.y + q.h - 0.6) { F.up = 0; F.d = Math.atan2(way[i][0] - t.x, way[i][1] - t.z); } }
+      else { t.gliding = true; t.y -= 1.9 * dt; t.drift.x = Math.sin(F.d) * 0.5; t.drift.z = Math.cos(F.d) * 0.5; if (Math.hypot(way[i][0] - t.x, way[i][1] - t.z) > 0.5) { t.x += Math.sin(F.d) * 1.5 * dt; t.z += Math.cos(F.d) * 1.5 * dt; } t.yaw = F.d; g = C.groundAt ? C.groundAt(t.x, t.z, t.y + 0.3) || 0 : 0; if (t.y <= g) { t.y = g; t.air = null; t.gliding = false; wait = 0.6; } }
+      sync(); g = Math.sin(performance.now() / 300) * 0.12; legs[0].rotation.x = 0.2 + g; legs[1].rotation.x = 0.2 - g; arms[0].rotation.x = arms[1].rotation.x = -2.9; return true;
+    };
     t.wind = 1; t.gale = function (k) { t.wind = k; }; t.ankle = function (s, out) { return legs[s].localToWorld(out.set(0, -0.2, 0)); };      // 領航風場的御風狀態
     function sync() { g.position.set(t.x, t.y, t.z); t.obstacle.x = t.x; t.obstacle.z = t.z; }
     t.update = function (dt, P0) {
+      if (t.air && t.fly(dt)) { g.rotation.y = t.yaw; g.position.y = t.y; return; }
       var tx = t.linked ? P0.x : way[i][0], tz = t.linked ? P0.z : way[i][1], dx = tx - t.x, dz = tz - t.z, d = Math.hypot(dx, dz), v = 0; if (t.pulled > 0) t.pulled -= dt;
       if (!(t.pulled > 0)) { if (wait > 0) wait -= dt; else if (d > (t.linked ? 2.6 : 0.1)) v = Math.min((t.linked ? 2.6 : 1.3) * Math.max(t.buff, t.wind), d / dt); else if (!t.linked) { i = 1 - i; wait = 1.2; } }
       if (v && sks) { var x = t.x + dx / d * v * dt, z = t.z + dz / d * v * dt; if (sks.chainMove(t, x, z) || sks.chainMove(t, x, t.z) || sks.chainMove(t, t.x, z)) t.pulled = 0; else v = 0; }
@@ -903,6 +911,7 @@
     resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,
     onPulse: function (c, R) { return mons ? mons.pulseHit(c, R) : 0; },   // 大地脈衝：守護獸已打倒的水晶礦脈直接碎裂、獲得水晶   // 大地脈衝：採集點、散落資源、吸到時
     voidAt: function (x, z, y) { var h = SCN && SCN.h; return !!h && ((h.fallY != null && y < h.fallY) || !!(h.hazardAt && h.hazardAt(x, z, y))); },      // 風脈傳送：雲海、熔岩不能當落點
+    fallAt: function (x, z, y) { var h = SCN && SCN.h; return !!h && h.fallY != null && y < h.fallY; }, glideFloor: function () { var h = SCN && SCN.h; return h && h.fallY != null ? h.fallY + 0.8 : -1e6; },      // 托舉旋風：滑翔不會落進雲海
     linkables: function () { return inField() ? [PARTNER] : []; },      // 氣流鎖鏈的隊友；多人連線後加上真正的隊友
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
@@ -1005,7 +1014,7 @@
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
     var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, CORES, BREAKS, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
-    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.ch) sks.endChain(); if (sks && sks.tunnel) sks.tunnel.clear(); if (sks && sks.gale) sks.gale.clear(); if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.ch) sks.endChain(); if (sks && sks.tunnel) sks.tunnel.clear(); if (sks && sks.gale) sks.gale.clear(); if (sks && sks.col) { sks.col.clear(); C.glide = null; } if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
     function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
       if (!T) { C.groundAt = h ? h.groundAt : null; return; }

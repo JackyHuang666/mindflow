@@ -49,6 +49,7 @@
     this.faceOverride = null;  // 轉身測試用：指定面向
     this.airJump = null;       // 選用：function (controller) → 空中可以再跳的高度（公尺），0＝不行；每次離地限一次（領航風場的御風狀態）
     this.airUsed = false;
+    this.glide = null;         // 選用：滑翔中 { fall 最快下降（公尺／秒）, speed 水平速度, drop: function → true＝可以收起, land(x, z, g) → false＝那裡不能落地 }；落地自動結束（托舉旋風）
     this.kinematic = false;    // true＝位置由外部直接控制（攀爬），不做速度、重力、碰撞
     this.climbCheck = null;    // 選用：function (controller) → 攀爬計畫或 null（按跳躍時先問，例如面前有牆就改成爬牆）
     this.obstacles = [];       // [{x, z, r}]
@@ -79,6 +80,7 @@
 
   /** 二段跳：離地後、還沒用過時，由 airJump 決定高度 */
   CharacterController.prototype.requestAirJump = function () {
+    if (this.glide) { if (this.grounded || !this.glide.drop || !this.glide.drop()) return false; this.glide = null; this.airUsed = true; return true; }      // 滑翔中按跳躍：收起，直接落下
     if (this.grounded || this.jumpPhase !== "air" || this.airUsed || !this.airJump) return false; var h = this.airJump(this); if (!(h > 0)) return false;
     this.airUsed = true; this.vel.y = Math.sqrt(2 * this.p.gravity * h); this.phaseT = 0; this.emit("airJump"); return true;
   };
@@ -86,7 +88,7 @@
   CharacterController.prototype.faceTo = function (yaw) { this.faceOverride = yaw; };
 
   CharacterController.prototype.maxSpeed = function () {
-    var p = this.p;
+    var p = this.p; if (this.glide && !this.grounded) return this.glide.speed * this.buffScale * this.inputDir.mag;
     var base = this.sprinting ? p.runSpeed : p.walkSpeed;
     return base * this.speedScale * this.envScale * this.buffScale * this.inputDir.mag;
   };
@@ -94,7 +96,7 @@
   CharacterController.prototype.update = function (dt) {
     var p = this.p, v = this.vel;
     if (this.kinematic) { v.x = v.y = v.z = 0; return; }        // 攀爬中：位置交給狀態機
-    this.phaseT += dt; if (this.grounded) this.airUsed = false;
+    this.phaseT += dt; if (this.grounded) { this.airUsed = false; this.glide = null; }
 
     /* --- 水平速度：加速／減速 --- */
     var air = !this.grounded || this.jumpPhase === "windup" ? (this.jumpPhase === "windup" ? 0.35 : p.airControl) : 1;
@@ -126,9 +128,9 @@
     }
     if (!this.grounded) {
       this.pos.y += v.y * dt - 0.5 * p.gravity * dt * dt;          // 等加速度解析積分：任何幀率跳躍高度都一樣
-      v.y -= p.gravity * dt;
-      var gy = this.ground();
-      if (this.pos.y <= gy && v.y <= 0) {
+      v.y -= p.gravity * dt; if (this.glide && v.y < -this.glide.fall) v.y = -this.glide.fall;
+      var gy = this.ground(), air0 = this.glide && this.glide.land && !this.glide.land(this.pos.x, this.pos.z, this.pos.y);
+      if (!air0 && this.pos.y <= gy && v.y <= 0) {
         this.pos.y = gy; v.y = 0; this.grounded = true;
         this.jumpPhase = "land"; this.phaseT = 0;
         this.emit("land");
