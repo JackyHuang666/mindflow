@@ -83,8 +83,10 @@
     // 震地脈衝（type: "pulse"，地元素特殊技能 4「大地脈衝」）：採集點與資源掉落物由外部提供（o.resourceNodes、o.resourceDrops），吸到的資源交給 o.onCollect
     // 庇護岩壁（type: "bulwark"，地元素特殊技能 5「厚土庇護壁」）：回復生命交給 o.heal(member, 比例)（沒有生命值系統的頁面只有特效）
     this.bulwark = NS.EarthBulwark && this.list.some(function (s) { return s.type === "bulwark"; }) ? new NS.EarthBulwark({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, low: o.vfx && o.vfx.low }) : null;
+    // 水元素特殊技能共用的特效零件（水波、水花、水珠、施法水流、捲浪）；沒載入時各技能用原本的外觀
+    this.wfx = NS.WaterFX && NS.TideSurge && this.list.some(function (s) { return /^(scan|sonar|mirror|still|fluid)$/.test(s.type); }) ? new NS.WaterFX({ THREE: THREE, scene: o.scene, low: o.vfx && o.vfx.low, groundAt: function (x, z, y) { return self0.groundY(x, z, y == null ? null : y - 1); }, tip: function (v) { return self0.tipPos(v); }, center: function () { return o.player.controller.pos; } }) : null;
     // 水波掃描（type: "scan"，水元素特殊技能 1「潮汐之眼」）：隱藏物件由外部提供（o.hiddenObjects），顯形時呼叫 o.onReveal
-    this.scan = NS.WaterScan && this.list.some(function (s) { return s.type === "scan"; }) ? new NS.WaterScan({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, hidden: o.hiddenObjects || [], onReveal: o.onReveal, onUnlock: o.onUnlock }) : null;
+    this.scan = NS.WaterScan && this.list.some(function (s) { return s.type === "scan"; }) ? new NS.WaterScan({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low, hidden: o.hiddenObjects || [], onReveal: o.onReveal, onUnlock: o.onUnlock }) : null;
     // 水波聲納（type: "sonar"，水元素特殊技能 2「靈泉聲納」）：敵人＝o.monsters()、任務目標＝o.targets() 裡不是怪獸的（練習靶）、陷阱與隱藏物件＝o.hiddenObjects（同潮汐之眼）
     // 水鏡回溯（type: "mirror"，水元素特殊技能 3）：重現 MechLog 紀錄的機關變化
     this.mirror = NS.WaterMirror && NS.MechLog && this.list.some(function (s) { return s.type === "mirror"; }) ? new NS.WaterMirror({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
@@ -596,6 +598,7 @@
     if (this.aoe) this.aoe.update(dt);
     if (this.lvfx) this.lvfx.update(dt);
     if (this.efx) this.efx.update(dt);
+    if (this.wfx) this.wfx.update(dt);
     if (this.terrain) this.terrain.update(dt);
     if ((this._avT = (this._avT || 0) + dt) > 0.5) {           // 換法杖（元素）後：只限某元素的技能顯示／隱藏
       this._avT = 0; var ak = this.availList().join();
@@ -793,6 +796,7 @@
     var sk = this.sk, self = this, C = this.player.controller, sps = sk.anim.speed || 1;
     if (this.aimTo != null) { C.yaw = this.aimTo; C.targetYaw = C.yaw; C.faceOverride = C.yaw; }
     this.scan.hideAim();
+    if (this.wfx) this.wfx.cast(0.62);
     this.state = S.CASTING; this.t = 0; this.orb = null;
     this.castDur = (sk.anim.dur || 1.6) / sps; this.impactAt = this.castDur * sk.anim.releaseAt; this.deployed = false;
     this.anim(sk.anim.cast, true, sps).then(function (c) { if (self.sk === sk && c && self.state !== S.IDLE) { self.clipName = c.name; self.castDur = c.duration / sps; if (!self.deployed) self.impactAt = self.castDur * sk.anim.releaseAt; } });

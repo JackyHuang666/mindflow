@@ -51,6 +51,7 @@
 | `character/js/WaterMirror.js` | 水元素特殊技能 3「水鏡回溯」特效與重播 |
 | `character/js/SlowZones.js`、`StillField.js` | 減速區（共用）與水元素特殊技能 4「止水領域」特效 |
 | `character/js/WaterSkin.js` | 水元素特殊技能 5「柔水化勁」水膜 |
+| `character/js/WaterFX.js` | 水元素特殊技能共用特效零件（水波、皇冠水花、水珠、施法水流、捲浪） |
 | `character/js/EnvHazards.js` | 泥沼、火徑、擺錘（練習場「化勁步道」使用，可放進其他地圖） |
 | `character/js/MovingPlatforms.js` | 會載人的移動平台（練習場「止水試煉」使用） |
 | `character/js/RunePuzzle.js` | 解謎機關「水紋密碼陣」（練習場使用，可放進其他地圖） |
