@@ -342,7 +342,7 @@
     var act = T.act || '<span class="wd-using">✓ 使用中</span>';
     if (S.hp == null && S.ep == null && c3) act += '<button type="button" class="wd-go" data-pa="lab-' + c3 + '">進練習場看看</button>';
     // 記住橫排捲動位置與鍵盤焦點，重畫後放回去
-    var old = el.querySelector(".wd-row"), sl = old && S.rowOf === S.slot ? old.scrollLeft : null, fo = el.contains(document.activeElement) && document.activeElement.dataset, fk = fo && fo.wd ? [fo.wd, fo.v || ""] : null;
+    var old = el.querySelector(".wd-row"), sl = old && S.rowOf === S.slot ? old.scrollLeft : null, st = old && S.rowOf === S.slot ? old.scrollTop : null, fo = el.contains(document.activeElement) && document.activeElement.dataset, fk = fo && fo.wd ? [fo.wd, fo.v || ""] : null;
     el.innerHTML = '<div class="wd-head"><button type="button" class="wd-back" data-psub="" aria-label="返回角色">‹</button><h3>我的穿搭</h3>' +
       '<div class="wd-seg" role="group" aria-label="角色性別"><button type="button" data-wd="g" data-v="m"' + (g === "m" ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>男生</button><button type="button" data-wd="g" data-v="f"' + (g === "f" ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + ">女生</button></div></div>" +
       '<div class="wd-stage' + (full ? "" : " locked") + (near() && canHair(p) && isShot(cid, g) ? " wd-near" : "") + '"' + (full ? " data-wd-stage" : "") + '><div class="wd-floor" aria-hidden="true"></div>' +
@@ -355,6 +355,7 @@
       '<div class="wd-tray"><p class="wd-tip" role="status"><b>' + c.slot.zh + "</b>" + esc(S.msg || T.tip) + '</p><div class="wd-row">' + T.items + '</div><div class="wd-act">' + act + "</div></div>";
     var row = el.querySelector(".wd-row"), cur1 = row.querySelector(".on,.pick");
     if (sl != null) row.scrollLeft = sl;
+    if (st != null) row.scrollTop = st; else if (cur1) row.scrollTop = cur1.offsetTop - row.clientHeight / 2 + cur1.offsetHeight / 2;   // 橫式全畫面：選項換行排列，上下滑
     if (cur1 && (sl == null || cur1.offsetLeft < row.scrollLeft || cur1.offsetLeft + cur1.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = cur1.offsetLeft - row.clientWidth / 2 + cur1.offsetWidth / 2;
     S.rowOf = S.slot;
     if (fk) { var fe = [].filter.call(el.querySelectorAll("[data-wd]"), function (b) { return b.dataset.wd === fk[0] && (b.dataset.v || "") === fk[1]; })[0]; if (fe) fe.focus({ preventScroll: true }); }
