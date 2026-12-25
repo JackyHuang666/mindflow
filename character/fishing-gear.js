@@ -19,9 +19,11 @@
     },
     baits: {
       // 代號沿用第一版（香香餌、星星餌），改了會讓玩家已經買的魚餌不見
+      b_blood: { name: "紅蟲", rar: 1, desc: "細細小小的紅色幼蟲，小魚大魚都會來嚐一口。", rare: 1.25, top: 1.1, bob: 0xe0303c, pack: 5, price: 5, img: "bag/baits/bloodworm.svg" },
       b_scent: { name: "蚯蚓", rar: 1, desc: "扭來扭去，各種魚都愛吃。", rare: 1.5, top: 1.2, bob: 0xd9776b, pack: 5, price: 10, img: "bag/baits/worm.svg" },
       b_cricket: { name: "蟋蟀", rar: 2, desc: "水邊草叢裡的蟲子，掉進水裡魚就搶著吃。", rare: 2, top: 1.5, bob: 0x9a6233, pack: 5, price: 20, img: "bag/baits/cricket.svg" },
-      b_star: { name: "小河蝦", rar: 3, desc: "新鮮的河蝦，稀有的魚最喜歡。", rare: 3, top: 2, bob: 0xffa24a, pack: 5, price: 40, img: "bag/baits/shrimp.svg" }
+      b_star: { name: "小河蝦", rar: 3, desc: "新鮮的河蝦，稀有的魚最喜歡。", rare: 3, top: 2, bob: 0xffa24a, pack: 5, price: 40, img: "bag/baits/shrimp.svg" },
+      b_minnow: { name: "小魚", rar: 4, desc: "銀光閃閃的小魚，深水裡的大魚和傳說中的魚都會被吸引。", rare: 4, top: 2.5, bob: 0x8fbdd6, pack: 5, price: 60, img: "bag/baits/minnow.svg" }
     }
   };
 })(window);
