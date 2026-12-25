@@ -1,8 +1,8 @@
 /*!
  * MFWorld Hall Grove — 室內森林工具：盤根樹幹、藤葉、蕨類、闊葉、苔石、發光蘑菇、水晶叢、小燈，2026-12-25
- *   var g = NS.hallGrove(ctx, { G, low, seed, bark })；加完東西後呼叫 g.flush()，同一種東西合併成一次繪製。
- *   g.vine(點陣列, 粗細, { leaf, light, end })  一條藤或枝（end＝末端粗細比例）
- *   g.tree(x, z, { n, foot, waist, up, tw, tops })  大樹：n 股樹根往上扭轉，再沿 tops（每股的後段路徑）散開
+ *   var g = NS.hallGrove(ctx, { G, low, seed, top 樹枝最高高度 })；加完東西後呼叫 g.flush()，同一種東西合併成一次繪製。
+ *   g.vine(點陣列, 粗細, { leaf, light, end })  一條藤（end＝末端粗細比例）
+ *   g.tree(x, z, { s, up, tw, tops, roots, leaf, light })  大樹：主幹、交錯根條、細藤、貼地盤根，沿 tops 散成會分叉的枝幹；樹皮材質見 NS.hallBark
  *   g.fern／g.broad／g.rock／g.mush／g.coral(x, y, z, 大小)；g.put(種類, 幾何, 矩陣, 顏色) 合併單色件；g.sweep 弧形牆上的框
  *   單位公尺，座標＝G 的區域座標。目前由世界樹 1F（world-tree-hall-s.js）使用。
  */
@@ -18,6 +18,23 @@
     return c;
   }
 
+  // 樹皮：順著枝幹流動的木筋與橫裂紋（程式產生，可平鋪；顏色主要由頂點色決定）。所有大廳共用一份
+  var BARK = null;
+  NS.hallBark = function (c, low) {
+    if (BARK) return BARK; var THREE = c.THREE, W = low ? 128 : 256, H = low ? 256 : 512, q = NS.util.rng(57), P = [], i, x, y;
+    for (i = 0; i < 4096; i++) P.push(q()); var vn = function (u, v, px, py, o) { var x0 = Math.floor(u), y0 = Math.floor(v), a = u - x0, b = v - y0, g = function (m, n) { return P[(((n % py + py) % py) * 67 + ((m % px + px) % px) * 13 + o * 311) & 4095]; }; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return (g(x0, y0) * (1 - a) + g(x0 + 1, y0) * a) * (1 - b) + (g(x0, y0 + 1) * (1 - a) + g(x0 + 1, y0 + 1) * a) * b; };
+    var h = new Float32Array(W * H); for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var u = x / W, v = y / H, wp = (vn(u * 3, v * 4, 3, 4, 1) - 0.5) * 0.34 + (vn(u * 6, v * 9, 6, 9, 2) - 0.5) * 0.1, uu = u + wp;
+      var r1 = 1 - Math.abs(2 * vn(uu * 7, v * 3, 7, 3, 3) - 1), r2 = 1 - Math.abs(2 * vn(uu * 17, v * 5, 17, 5, 4) - 1), fi = vn(uu * 52, v * 7, 52, 7, 5), cr = Math.pow(1 - Math.abs(2 * vn(u * 5 + wp * 3, v * 15 + vn(u * 9, v * 6, 9, 6, 7) * 1.6, 5, 15, 6) - 1), 16);
+      h[y * W + x] = 0.95 - Math.pow(r1, 6) * 0.5 - Math.pow(r2, 4) * 0.24 - fi * 0.2 - cr * 0.2; }
+    var mk = function (f) { var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d"), im = g.createImageData(W, H); for (y = 0; y < H; y++) for (x = 0; x < W; x++) { var o = f(x, y), k = (y * W + x) * 4; im.data[k] = o[0]; im.data[k + 1] = o[1]; im.data[k + 2] = o[2]; im.data[k + 3] = 255; } g.putImageData(im, 0, 0); var t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = c.aniso || 1; return t; }, at = function (x, y) { return h[((y + H) % H) * W + (x + W) % W]; };
+    var map = mk(function (x, y) { var a = Math.max(0, Math.min(1, (at(x, y) - 0.05) / 0.85)); a = 0.27 + 0.73 * Math.pow(a, 1.1); return [255 * a, 255 * Math.pow(a, 1.12), 255 * Math.pow(a, 1.28)]; }); map.encoding = THREE.sRGBEncoding;
+    var nor = mk(function (x, y) { var dx = (at(x - 1, y) - at(x + 1, y)) * 3.4, dy = (at(x, y - 1) - at(x, y + 1)) * 3.4, l = Math.sqrt(dx * dx + dy * dy + 1); return [(dx / l + 1) * 127.5, (-dy / l + 1) * 127.5, (1 / l + 1) * 127.5]; });
+    BARK = new THREE.MeshStandardMaterial({ map: map, normalMap: nor, normalScale: new THREE.Vector2(1.5, 1.5), vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 0.35, emissiveMap: map, emissive: 0xffb464, emissiveIntensity: 0.34 });
+    BARK.onBeforeCompile = function (sh) { sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance *= vColor;\n#endif"); };   // 自發光也乘頂點色，縫隙才會真的暗
+    return BARK;
+  };
+
   NS.hallGrove = function (c, H) {
     var THREE = c.THREE, G = H.G, low = H.low, r = NS.util.rng(H.seed || 7), V3 = THREE.Vector3, M4 = THREE.Matrix4, dm = new THREE.Object3D(), nc = new THREE.Color();
     var tubes = [], ivy = [], ferns = [], broads = [], rocks = [], mushs = [], corals = [], fairy = [], halo = [], B = {};
@@ -26,13 +43,25 @@
     var leafM = function (k, e) { return new THREE.MeshStandardMaterial({ map: tex(k), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8, envMapIntensity: 0.35, emissiveMap: tex(k), emissive: 0xffffff, emissiveIntensity: e }); };
     var inst = function (geo, mat, list, put, tint) { if (!list.length) return null; var im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(function (q, n) { dm.position.set(0, 0, 0); dm.rotation.set(0, 0, 0, "YXZ"); dm.scale.set(1, 1, 1); put(q, n); dm.updateMatrix(); im.setMatrixAt(n, dm.matrix); if (tint) { var s = tint[0] + r() * tint[1]; nc.setRGB(s * (0.9 + r() * 0.25), s, s * (0.8 + r() * 0.25)); im.setColorAt(n, nc); } }); im.receiveShadow = true; im.frustumCulled = false; G.add(im); return im; };
 
-    A.vine = function (pts, R, o) { o = o || {}; tubes.push([new THREE.CatmullRomCurve3(pts), R, o]); };
+    var wob = function (p, k) { return new V3(p.x + (r() - 0.5) * k, p.y + (r() - 0.5) * k * 0.6, p.z + (r() - 0.5) * k); };
+    A.vine = function (pts, R, o) { tubes.push([new THREE.CatmullRomCurve3(pts), R, o || {}]); };
+    // 從一條枝幹（curve）的 t0～t1 段長出小分枝；葉子集中在末端
+    var twigs = function (cu, R, t0, t1, n) { for (var k = 0; k < n; k++) { var t = t0 + (t1 - t0) * (k + r()) / n, p = cu.getPointAt(t), d = cu.getTangentAt(t), sd = new V3(-d.z, 0, d.x).normalize().multiplyScalar(r() < 0.5 ? 1 : -1), L = 0.5 + r() * 0.95, up = -0.25 + r() * 0.7, pts = [p.clone()], q = p.clone(), dir = d.clone().multiplyScalar(0.8).addScaledVector(sd, 0.6 + r() * 0.5); dir.y += up; dir.normalize();
+      for (var m = 1; m <= 4; m++) { dir.x += (r() - 0.5) * 0.42; dir.y += (r() - 0.5) * 0.36; dir.z += (r() - 0.5) * 0.42; dir.normalize(); q = q.clone().addScaledVector(dir, L / 4); if (H.top && q.y > H.top) { q.y = H.top; dir.y = -0.1; } var rr = Math.hypot(q.x, q.z); if (rr > 14.1) { q.x *= 14.1 / rr; q.z *= 14.1 / rr; } pts.push(q); }
+      tubes.push([new THREE.CatmullRomCurve3(pts), Math.min(0.055, R * 0.4) * (0.7 + r() * 0.5), { prof: [[0, 1], [1, 0.18]], leaf: Math.round(4 + r() * 6), tipLeaf: 1, light: r() < 0.6 ? 1 : 0, rs: 5 }]); } };
+    /* 大樹：深色樹心＋粗主幹（接 tops 散成枝幹，帶分枝）＋中細根條交錯纏繞＋貼地盤根。o＝{ s 整體大小, up 樹幹高, tw 扭轉方向, tops 每股後段路徑, roots 盤根數, leaf, light } */
     A.tree = function (x, z, o) {
-      var n = low ? Math.ceil(o.n * 0.65) : o.n, up = o.up || 5, tw = (o.tw || 1) * 0.34, waist = o.waist || 0.5, foot = o.foot || 0.9;
-      for (var j = 0; j < n; j++) { var pts = [], a0 = j / n * 6.2832 + r() * 0.3, f = foot * (0.7 + r() * 0.5), wv = r() * 6;
-        for (var y = 0; y <= up + 0.01; y += 0.5) { var k = Math.max(0, 1 - y / 1.7), s = waist * (0.75 + (j % 3) * 0.16) + f * k * k + Math.max(0, y - up * 0.7) * 0.12, t = a0 + y * tw * (j % 4 === 3 ? -0.8 : 1) + Math.sin(y * 1.1 + wv) * 0.12; pts.push(new V3(x + Math.cos(t) * s, y === 0 ? -0.08 : y, z + Math.sin(t) * s)); }
-        var tail = o.tops && o.tops[j % o.tops.length]; if (tail) tail.forEach(function (p, m) { var e = m === tail.length - 1 ? 0.12 : 0.35; pts.push(new V3(p.x + (r() - 0.5) * e, p.y + (r() - 0.5) * e * 0.6, p.z + (r() - 0.5) * e)); });
-        tubes.push([new THREE.CatmullRomCurve3(pts), (o.R || 0.15) * (0.8 + r() * 0.5), { leaf: o.leaf == null ? 22 : o.leaf, light: o.light == null ? 12 : o.light, end: 0.36 }]); }
+      var S = o.s || 1, up = o.up || 5, tw = (o.tw || 1) * 0.3, ax = [x, z, up], j, y, tops = o.tops || [], nT = Math.max(tops.length, 6), wa = function (y) { return S * (0.42 + 0.3 * Math.pow(Math.max(0, 1 - y / 1.5), 2) + 0.05 * Math.sin(y * 1.7 + x) + 0.22 * Math.pow(Math.max(0, y / up - 0.72) / 0.28, 2)); };
+      var strand = function (a0, R, dir, bulge, y0, y1, amp) { var pts = [], w1 = r() * 6, w2 = r() * 6; for (var y = y0; y <= y1 + 0.01; y += 0.42) { var t = a0 + y * tw * dir + Math.sin(y * 0.9 + w1) * amp + Math.sin(y * 2.1 + w2) * amp * 0.4, s = wa(y) * bulge + Math.sin(y * 1.5 + w2) * 0.05 * S; pts.push(new V3(x + Math.cos(t) * s, y, z + Math.sin(t) * s)); } return pts; };
+      var co = []; for (y = -0.1; y <= up + 0.3; y += 0.5) co.push(new V3(x + Math.sin(y) * 0.05, y, z + Math.cos(y * 1.3) * 0.05)); tubes.push([new THREE.CatmullRomCurve3(co), 0.44 * S, { core: 1, prof: [[0, 1.4], [0.2, 1], [0.8, 0.95], [1, 0.6]], ax: ax, rs: 10 }]);
+      for (j = 0; j < nT; j++) { var R = (0.2 + (j % 3 === 0 ? 0.075 : j % 3 === 1 ? 0.03 : 0) + r() * 0.03) * S, tl = tops[j % Math.max(1, tops.length)], pts = strand(j / nT * 6.2832 + r() * 0.3, R, 1, 1, -0.15, up, 0.16), n0 = pts.length;
+        if (tl) { var last = pts[n0 - 1], f = tl[0]; pts.push(new V3((last.x + f.x) / 2 + (r() - 0.5) * 0.2, (last.y * 0.45 + f.y * 0.55), (last.z + f.z) / 2 + (r() - 0.5) * 0.2)); tl.forEach(function (p, m) { var e = m === tl.length - 1; pts.push(wob(p, e ? 0.1 : 0.2)); if (!e) { var nx = tl[m + 1]; pts.push(wob(new V3((p.x + nx.x) / 2, (p.y + nx.y) / 2 + (m % 2 ? -0.14 : 0.16), (p.z + nx.z) / 2), 0.26)); } }); }
+        var cu = new THREE.CatmullRomCurve3(pts), Lt = cu.getLength(), tu = Math.min(0.9, up / Lt); tubes.push([cu, R, { ax: ax, ridge: 1, prof: tl ? [[0, 1.5], [tu * 0.25, 1.05], [tu, 0.92], [tu + (1 - tu) * 0.5, 0.6], [1, 0.2]] : [[0, 1.5], [0.25, 1], [1, 0.4]], leaf: o.leaf == null ? 16 : o.leaf, leafFrom: tu * 0.7, light: o.light == null ? 26 : o.light, rs: low ? 7 : 13 }]);
+        if (tl) twigs(cu, R * 0.7, tu + (1 - tu) * 0.12, 0.97, low ? 3 : 7); }
+      for (j = 0; j < (low ? 4 : 9); j++) { var y1 = up * (0.7 + r() * 0.35), R2 = (0.06 + r() * 0.06) * S; tubes.push([new THREE.CatmullRomCurve3(strand(r() * 6.28, R2, j % 2 ? -0.9 : 1.6, 1.2 + r() * 0.12, -0.1, y1, 0.3)), R2, { ax: ax, ridge: 0.6, prof: [[0, 1.7], [0.3, 1], [1, 0.35]], leaf: j % 3 ? 0 : 8, light: 5, rs: low ? 5 : 8 }]); }   // 交錯的中根
+      for (j = 0; j < (low ? 3 : 7); j++) tubes.push([new THREE.CatmullRomCurve3(strand(r() * 6.28, 0.02, j % 2 ? -2.4 : 2.1, 1.42, 0, up * (0.6 + r() * 0.4), 0.4)), 0.026 * S, { ax: ax, prof: [[0, 1.4], [1, 0.6]], leaf: 12, light: 2, rs: 4, green: 0.35 }]);   // 細藤
+      var nr = o.roots == null ? (low ? 6 : 11) : o.roots; for (j = 0; j < nr; j++) { var a = j / nr * 6.2832 + r() * 0.35, Ln = S * (0.95 + r() * 0.85), rp = [], bend = (r() - 0.5) * 1.1, h0 = S * (0.75 + r() * 0.55); for (var k = 0; k <= 6; k++) { var t = k / 6, ds = wa(h0) * 0.75 + Ln * Math.pow(t, 0.85), aa = a + bend * t * t + Math.sin(t * 7 + j) * 0.07, px = x + Math.cos(aa) * ds, pz = z + Math.sin(aa) * ds, pr = Math.hypot(px, pz); if (pr > 14.1) { px *= 14.1 / pr; pz *= 14.1 / pr; } rp.push(new V3(px, h0 * Math.pow(1 - t, 2.1) + 0.05 * S - t * 0.07 + Math.sin(t * 9 + j) * 0.02, pz)); }
+        tubes.push([new THREE.CatmullRomCurve3(rp), (0.15 + r() * 0.06) * S, { ax: ax, ridge: 0.9, root: 1, prof: [[0, 0.9], [0.35, 1.05], [0.75, 0.6], [1, 0.12]], light: 3, rs: low ? 6 : 10 }]); }
     };
     A.fern = function (x, y, z, s) { var n = low ? 6 : 9, a = r() * 6.28; for (var j = 0; j < n; j++) ferns.push([x, y, z, a + j / n * 6.283 + r() * 0.4, s * (0.75 + r() * 0.45), (r() - 0.5) * 0.35]); };
     A.broad = function (x, y, z, s) { var n = low ? 6 : 11, a = r() * 6.28; for (var j = 0; j < n; j++) broads.push([x, y, z, a + j * 2.4, s * (0.7 + r() * 0.5), -0.25 + r() * 0.6]); };
@@ -53,14 +82,23 @@
     };
 
     A.flush = function () {
-      // 樹幹與藤：粗細有起伏，全部合成一個網格；藤葉、小燈長在表面
-      var P = [], N = [], U = [], X = [], nm = new V3();
-      tubes.forEach(function (q, qi) { var Ln = q[0].getLength(), sg = Math.max(6, Math.round(Ln * (low ? 1.6 : 3.2))), rs = low ? 5 : 8, F = q[0].computeFrenetFrames(sg, false), b = P.length / 3, o = q[2], end = o.end == null ? 0.7 : o.end;
-        for (var a = 0; a <= sg; a++) { var p = q[0].getPointAt(a / sg), R = q[1] * (1 + 0.17 * Math.sin(a * 0.8 + qi) + 0.08 * Math.sin(a * 2.3 + qi * 2)) * (1 - (1 - end) * a / sg); for (var k = 0; k <= rs; k++) { var th = k / rs * 6.2832; nm.set(0, 0, 0).addScaledVector(F.normals[a], Math.cos(th)).addScaledVector(F.binormals[a], Math.sin(th)); P.push(p.x + nm.x * R, p.y + nm.y * R, p.z + nm.z * R); N.push(nm.x, nm.y, nm.z); U.push(k / rs * 0.8 + qi * 0.37, a / sg * Ln * 0.45); if (a < sg && k < rs) { var v = b + a * (rs + 1) + k; X.push(v, v + rs + 1, v + 1, v + 1, v + rs + 1, v + rs + 2); } } }
-        var spot = function (n, cb) { for (var j = 0; j < n; j++) { var t = (j + r()) / n, i = Math.min(sg, Math.round(t * sg)), p = q[0].getPointAt(t), an = r() * 6.283; nm.set(0, 0, 0).addScaledVector(F.normals[i], Math.cos(an)).addScaledVector(F.binormals[i], Math.sin(an)); if (Math.hypot(p.x, p.z) > 14.2 && nm.x * p.x + nm.z * p.z > 0) nm.negate(); cb(p, nm, q[1] * (1 - (1 - end) * t) + 0.05); } };
-        spot(Math.round((o.leaf || 0) * (low ? 0.35 : 1)), function (p, n, d) { ivy.push([p.x + n.x * d + (r() - 0.5) * 0.25, p.y + n.y * d, p.z + n.z * d + (r() - 0.5) * 0.25, Math.atan2(n.x, n.z), 0.6 + r() * 0.7]); });
-        spot(Math.round((o.light || 0) * (low ? 0.6 : 1)), function (p, n, d) { fairy.push(p.x + n.x * d, p.y + n.y * d, p.z + n.z * d); }); });
-      if (P.length) { var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setIndex(X); var tm = new THREE.Mesh(g, H.bark); tm.receiveShadow = true; G.add(tm); }
+      // 樹幹與藤：斷面有木筋起伏、沿長度變粗細；頂點色＝縫隙陰影、亮面、青苔。全部合成一個網格
+      var P = [], C = [], U = [], X = [], seams = [], nm = new V3(), DK = [0.07, 0.03, 0.012], LT = [0.86, 0.5, 0.2], MO = [0.09, 0.16, 0.025];
+      tubes.forEach(function (q, qi) {
+        var o = q[2], Ln = q[0].getLength(), rs = o.rs || 5, thin = q[1] < 0.03, sg = Math.max(4, Math.round(Ln * (thin ? 3 : low ? 2 : 4.6))), F = q[0].computeFrenetFrames(sg, false), b = P.length / 3, pf = o.prof || [[0, 1], [1, o.end == null ? 0.6 : o.end]], rg = o.ridge || 0, f1 = qi * 1.7, f2 = qi * 2.9, un = Math.max(1, Math.round(q[1] * 6.28 / 0.62));
+        var prof = function (t) { for (var k = 1; k < pf.length; k++) if (t <= pf[k][0]) { var a = (t - pf[k - 1][0]) / Math.max(1e-4, pf[k][0] - pf[k - 1][0]); a = a * a * (3 - 2 * a); return pf[k - 1][1] + (pf[k][1] - pf[k - 1][1]) * a; } return pf[pf.length - 1][1]; };
+        for (var a = 0; a <= sg; a++) { var t = a / sg, l = t * Ln, p = q[0].getPointAt(t), R = q[1] * prof(t) * (1 + 0.09 * Math.sin(l * 2.1 + f1) + 0.06 * Math.sin(l * 4.7 + f2)), v0 = b + a * (rs + 1); seams.push(v0, v0 + rs);
+          for (var k = 0; k <= rs; k++) { var kk = k % rs, th = kk / rs * 6.2832, w = rg * (0.15 * Math.sin(3 * th + f1 + l * 0.9) + 0.1 * Math.sin(5 * th + f2 - l * 1.3) + 0.06 * Math.sin(8 * th + l * 0.7)), Rk = R * (1 + w); nm.set(0, 0, 0).addScaledVector(F.normals[a], Math.cos(th)).addScaledVector(F.binormals[a], Math.sin(th));
+            var x = p.x + nm.x * Rk, y = p.y + nm.y * Rk, z = p.z + nm.z * Rk; P.push(x, y, z); U.push(k / rs * un, l * 0.62 + qi * 0.37);
+            var sh = 0.62 + nm.y * 0.3; if (o.ax) { var ox = p.x - o.ax[0], oz = p.z - o.ax[1], ol = Math.hypot(ox, oz) || 1, trunk = Math.max(0, Math.min(1, (o.ax[2] + 0.6 - y) / 1.2)), out = (nm.x * ox + nm.z * oz) / ol; sh = sh * (1 - trunk) + (0.1 + 0.9 * Math.pow(Math.max(0, out * 0.5 + 0.5), 1.7)) * trunk; if (o.root) sh = 0.3 + 0.62 * Math.max(0, nm.y * 0.6 + 0.4); }
+            if (o.core) sh = 0.05; sh = Math.max(0.03, Math.min(1, sh * (1 + w * 2.6) * (0.9 + 0.2 * Math.sin(l * 1.3 + qi)) * (y < 0.25 && o.ax ? 0.55 + y * 1.8 : 1)));
+            var ms = Math.max(0, Math.min(0.85, (nm.y * 1.5 - 0.25) * (0.5 + 0.8 * Math.sin(l * 1.9 + qi * 1.3)) + (o.root ? 0.18 : 0))) * (thin ? 0.4 : 0.75) + (o.green || 0); ms = o.core ? 0 : Math.min(0.9, ms);
+            for (var c3 = 0; c3 < 3; c3++) C.push((DK[c3] + (LT[c3] - DK[c3]) * sh) * (1 - ms) + MO[c3] * (0.4 + sh) * ms);
+            if (a < sg && k < rs) { var v = v0 + k; X.push(v, v + rs + 1, v + 1, v + 1, v + rs + 1, v + rs + 2); } } }
+        var spot = function (n, from, cb) { for (var j = 0; j < n; j++) { var t = from + (1 - from) * (j + r()) / n, i = Math.min(sg, Math.round(t * sg)), p = q[0].getPointAt(Math.min(1, t)), an = r() * 6.283; nm.set(0, 0, 0).addScaledVector(F.normals[i], Math.cos(an)).addScaledVector(F.binormals[i], Math.sin(an)); if (o.ax && p.y < o.ax[2] && (nm.x * (p.x - o.ax[0]) + nm.z * (p.z - o.ax[1])) < 0) nm.negate(); if (Math.hypot(p.x, p.z) > 14.2 && nm.x * p.x + nm.z * p.z > 0) nm.negate(); cb(p, nm, q[1] * prof(t) + 0.04); } };
+        spot(Math.round((o.leaf || 0) * (low ? 0.4 : 1)), o.tipLeaf ? 0.45 : o.leafFrom || 0, function (p, n, d) { ivy.push([p.x + n.x * d + (r() - 0.5) * 0.22, p.y + n.y * d + (r() - 0.5) * 0.08, p.z + n.z * d + (r() - 0.5) * 0.22, Math.atan2(n.x, n.z), 0.5 + r() * 0.6]); });
+        spot(Math.round((o.light || 0) * (low ? 0.6 : 1)), 0, function (p, n, d) { fairy.push(p.x + n.x * d, p.y + n.y * d, p.z + n.z * d); }); });
+      if (P.length) { var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setIndex(X); g.computeVertexNormals(); var na = g.attributes.normal.array; for (var si = 0; si < seams.length; si += 2) for (var ax3 = 0; ax3 < 3; ax3++) { var i0 = seams[si] * 3 + ax3, i1 = seams[si + 1] * 3 + ax3; na[i0] = na[i1] = (na[i0] + na[i1]) / 2; } var tm = new THREE.Mesh(g, H.bark || NS.hallBark(c, low)); tm.receiveShadow = true; tm.name = "grove-bark"; G.add(tm); A.tris = X.length / 3; }
       var lg = new THREE.PlaneGeometry(0.25, 0.25); lg.translate(0, -0.05, 0.03); inst(lg, leafM("ivy", 0.14), ivy, function (q) { dm.position.set(q[0], q[1], q[2]); dm.rotation.set((r() - 0.5) * 1.1, q[3] + (r() - 0.5) * 1.2, (r() - 0.5) * 1.6, "YXZ"); dm.scale.setScalar(q[4]); }, [0.6, 0.5]);
       var fg = new THREE.PlaneGeometry(0.36, 1, 1, 5), fp = fg.attributes.position, i, t; for (i = 0; i < fp.count; i++) { t = fp.getY(i) + 0.5; fp.setXYZ(i, fp.getX(i), Math.sin(t * 1.75) * 0.62, t * 0.35 + t * t * 0.42); } fg.computeVertexNormals();
       inst(fg, leafM("fern", 0.16), ferns, function (q) { dm.position.set(q[0], q[1], q[2]); dm.rotation.set(q[5], q[3], 0, "YXZ"); dm.scale.setScalar(q[4]); }, [0.6, 0.45]);
