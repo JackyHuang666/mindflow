@@ -20,11 +20,11 @@
       seat: { front: 0.48, top: 0.365, slope: 0.12 }, back: { y: 0.5, z: -0.15, slope: -0.62 }, side: 0.235, arm: 0.5,
       fit: [0.58, 0.72], wide: 1.25, shop: { free: true }
     },
-    // 商店的造型椅（釣魚用）：build＝模型由 js/ChairModels.js 產生；price 智慧幣
-    mushroom: { name: "蘑菇椅", build: 1, desc: "軟軟的紅傘，坐下來像走進童話森林。", seat: { front: 0.4, top: 0.37, slope: 0 }, back: { y: 0.6, z: -0.23, slope: -0.2 }, side: 0.4, arm: 0.3, fit: [0.58, 0.74], wide: 1.1, shop: { price: 300 } },
-    lotus: { name: "荷葉椅", build: 1, desc: "一片捲起來的大荷葉，涼涼的，適合慢慢呼吸。", seat: { front: 0.4, top: 0.365, slope: 0 }, back: { y: 0.6, z: -0.22, slope: -0.3 }, side: 0.4, arm: 0.3, fit: [0.58, 0.74], wide: 1.1, shop: { price: 450 } },
-    shell: { name: "貝殼椅", build: 1, desc: "珍珠坐墊和粉紅大貝殼，聽得見海的聲音。", seat: { front: 0.38, top: 0.37, slope: 0 }, back: { y: 0.5, z: -0.19, slope: -0.2 }, side: 0.4, arm: 0.3, fit: [0.58, 0.74], wide: 1.1, shop: { price: 600 } },
-    moon: { name: "月亮椅", build: 1, desc: "坐在彎彎的月亮上，把今天的心事交給夜空。", seat: { front: 0.4, top: 0.385, slope: -0.02 }, back: { y: 0.5, z: -0.24, slope: -0.25 }, side: 0.4, arm: 0.3, fit: [0.56, 0.72], wide: 1.1, shop: { price: 900 } },
+    // 商店的造型椅（釣魚用）：build＝模型由 js/ChairModels.js 產生；xp＝釣魚經驗值加成的比例、price 智慧幣
+    mushroom: { name: "蘑菇椅", build: 1, desc: "軟軟的紅傘，坐下來像走進童話森林。", seat: { front: 0.4, top: 0.37, slope: 0 }, back: { y: 0.6, z: -0.23, slope: -0.2 }, side: 0.4, arm: 0.3, fit: [0.58, 0.74], wide: 1.1, xp: 0.2, shop: { price: 300 } },
+    lotus: { name: "荷葉椅", build: 1, desc: "一片捲起來的大荷葉，涼涼的，適合慢慢呼吸。", seat: { front: 0.4, top: 0.365, slope: 0 }, back: { y: 0.6, z: -0.22, slope: -0.3 }, side: 0.4, arm: 0.3, fit: [0.58, 0.74], wide: 1.1, xp: 0.35, shop: { price: 450 } },
+    shell: { name: "貝殼椅", build: 1, desc: "珍珠坐墊和粉紅大貝殼，聽得見海的聲音。", seat: { front: 0.38, top: 0.37, slope: 0 }, back: { y: 0.5, z: -0.19, slope: -0.2 }, side: 0.4, arm: 0.3, fit: [0.58, 0.74], wide: 1.1, xp: 0.5, shop: { price: 600 } },
+    moon: { name: "月亮椅", build: 1, desc: "坐在彎彎的月亮上，把今天的心事交給夜空。", seat: { front: 0.4, top: 0.385, slope: -0.02 }, back: { y: 0.5, z: -0.24, slope: -0.25 }, side: 0.4, arm: 0.3, fit: [0.56, 0.72], wide: 1.1, xp: 0.8, shop: { price: 900 } },
     // 世界樹的辦公椅（模型在 world-tree-hall*.js，尺寸改了要一起改）
     office_leather: { name: "委員皮椅", seat: { front: 0.27, top: 0.52, slope: 0 }, back: { y: 0.52, z: -0.17, slope: -0.13 }, side: 0.235, arm: 0.67 },
     office_mesh: { name: "網背辦公椅", seat: { front: 0.24, top: 0.51, slope: 0 }, back: { y: 0.6, z: -0.2, slope: -0.14 }, side: 0.24, arm: 0.66 },

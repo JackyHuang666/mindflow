@@ -186,11 +186,12 @@
     var pn = w.MFFishes.places[this.place]; this.say("🎣 " + (pn ? "在" + pn : "坐下") + "釣魚" + (gear.bait ? "（" + gear.bait.name + " ×" + gear.left + "）" : "") + "；移動就會收起椅子");
   };
   P.popChair = function (k) { var s = this.sit.s; k = Math.max(0.001, k); this.chair.scale.set(s[0] * k, s[1] * k, s[2] * k); };
+  P.rodNote = function () { var n = this.rodLeft; return n == null || n > 10 ? "" : n ? "・" + this.rodDef.name + "還能釣 " + n + " 次" : "・" + this.rodDef.name + "用到壞了，換回竹釣竿"; };
   /** 玩家選的釣竿、正在用的魚餌（沒有就是 null） */
   P.gear = function () { var g = NS.fishGear ? NS.fishGear() : null, b = g && w.MFGear.baits[g.bait]; return { rod: g ? g.rod : "", baitId: b ? g.bait : "", bait: b || null, left: g ? g.left : 0 }; };
   /** 這次等魚用哪種魚餌；浮標跟著換顏色 */
   P.hang = function () {
-    var g = this.gear(), out = this.ate && !this.ate.left && !g.bait ? this.ate.name : ""; this.bait = g.bait; this.baitId = g.baitId; this.ate = null;
+    var g = this.gear(), out = this.ate && !this.ate.left && !g.bait ? this.ate.name : ""; this.bait = g.bait; this.baitId = g.baitId; this.ate = null; this.setRod(g.rod);
     this.bobM.color.set(this.bait ? this.bait.bob : 0xd8342b).convertSRGBToLinear(); return out;
   };
   P.setState = function (s) {
@@ -201,12 +202,13 @@
     if (s === "bite") { if (this.bait && !(this.fishK && this.fishK.find)) this.ate = { name: this.bait.name, left: NS.eatBait ? NS.eatBait(this.baitId) : 1 };      // 魚咬鉤才用掉魚餌；漂流瓶不吃餌
       this.splash(0.6); this.face("surprised", CFG.bite); this.say((this.fishK && this.fishK.find ? "❗ 勾到東西了！快按" : "❗ 魚上鉤了！快按") + (touch && this.br ? "「收竿」" : " " + this.key())); if (touch && this.br) { ui.btn.textContent = "收竿"; ui.btn.hidden = false; } if (w.navigator.vibrate) try { w.navigator.vibrate(60); } catch (e) {} }
     if (s === "hook") {
+      this.rodLeft = this.rodDef.uses && NS.useRod ? NS.useRod() : null;      // 釣竿耐久度：每次拉鉤用掉 1 次
       if (!this.fishK) this.fishK = this.pick(); this.hook = ui.hook = new Hook(this.fishK.k, null, this.rodDef.wide); ui.box.className = "mffi"; ui.box.hidden = false; ui.btn.textContent = "收竿"; ui.btn.hidden = !touch; ui.ok.style.left = this.hook.lo * 100 + "%"; ui.ok.style.width = this.hook.w * 100 + "%"; ui.pt.style.left = "0%";
       ui.h.textContent = (this.fishK.k > 0.7 ? "大傢伙！" : "") + "游標到綠色區間時，按" + (ui.btn.hidden ? " Q " : "「收竿」"); this.fx = this.fz = null; this.splash(1);
     }
     if (s !== "hook") { this.hideHook(); if (touch && this.br && (s === "wait" || s === "bite")) ui.btn.hidden = false; }
     if (s === "pull") { if (!this.fishK) this.fishK = this.pick(); this.pullA = this.bob.position.clone(); this.splash(1); }
-    if (s === "show") { if (this.br && !this.fishK.find) this.br.reset(); this.face("happy", CFG.show); if (this.fishK.find) return this.gotFind(this.fishK.find); var got = NS.onFish ? NS.onFish(this.fishK) : ""; this.say("🐟 釣到" + this.fishK.name + "，" + this.fishK.cm + " 公分！" + got + (this.ate && NS.eatBait ? (this.ate.left ? "・" + this.ate.name + "剩 " + this.ate.left : "・" + this.ate.name + "用完了") : "")); }
+    if (s === "show") { if (this.br && !this.fishK.find) this.br.reset(); this.face("happy", CFG.show); if (this.fishK.find) return this.gotFind(this.fishK.find); var got = NS.onFish ? NS.onFish(this.fishK) : ""; this.say("🐟 釣到" + this.fishK.name + "，" + this.fishK.cm + " 公分！" + got + (this.ate && NS.eatBait ? (this.ate.left ? "・" + this.ate.name + "剩 " + this.ate.left : "・" + this.ate.name + "用完了") : "") + this.rodNote()); }
   };
   P.hideHook = function () { if (ui) { ui.box.hidden = ui.btn.hidden = true; ui.hook = null; } };
   P.shadowLen = function (cm) { var S = CFG.shadow; return lerp(S.len[0], S.len[1], Math.pow(c01((cm - 3) / 85), 0.6)) * (this.o.rim ? 1.5 : 1); };
@@ -259,10 +261,16 @@
   /** 依地點決定下一條魚 */
   P.pick = function (calm) {                               // calm：靜心開了幾朵蓮花
     var fd = calm ? null : this.pickFind(); if (fd) return fd;
-    var L = w.MFFishes.at(this.place || "pond", !!(this.o.night && this.o.night())), sum = 0, r, i = 0; if (calm) { if (calm >= 5) { var R = L.filter(function (q) { return q.f.rar >= 3; }); if (R.length) L = R; } L.forEach(function (q) { q.w *= q.f.rar >= 3 ? 1 + 0.6 * calm : q.f.rar === 1 ? 1 - 0.12 * calm : 1; }); } if (this.bait && this.bait.local) { var lo = this.bait.local; L.forEach(function (q) { if (q.f.at !== "*") q.w *= lo; }); } if (this.bait && this.bait.rare) { var bt = this.bait; L.forEach(function (q) { q.w *= q.f.rar >= 4 ? bt.top : q.f.rar === 3 ? bt.rare : 1; }); } L.forEach(function (f) { sum += f.w; }); r = Math.random() * sum; while (i < L.length - 1 && r >= L[i].w) { r -= L[i].w; i++; }
+    var L = w.MFFishes.at(this.place || "pond", !!(this.o.night && this.o.night())), sum = 0, r, i = 0; if (calm) { if (calm >= 5) { var R = L.filter(function (q) { return q.f.rar >= 3; }); if (R.length) L = R; } L.forEach(function (q) { q.w *= q.f.rar >= 3 ? 1 + 0.6 * calm : q.f.rar === 1 ? 1 - 0.12 * calm : 1; }); } if (this.bait) this.lure(L); L.forEach(function (f) { sum += f.w; }); r = Math.random() * sum; while (i < L.length - 1 && r >= L[i].w) { r -= L[i].w; i++; }
     var f = L[i].f, cm = Math.max(f.cm[0], Math.round(lerp(f.cm[0], f.cm[1], Math.pow(Math.random(), 1.5))));
     this.sizeFish({ cm: cm });
     return { id: f.id, key: f.key, rar: f.rar, name: f.name, cm: cm, spark: !!f.spark, hint: f.hint, k: c01(0.55 * Math.pow(c01((cm - 5) / 80), 0.7) + [0, 0.1, 0.25, 0.7][f.rar - 1]) };   // k：越大、越稀有越難拉
+  };
+  /** 魚餌：稀有以上的機率變成 rare 倍（最高 rareMax），其中傳說魚的比重再乘 top */
+  P.lure = function (L) {
+    var b = this.bait, hi = 0, lo = 0, p, q; L.forEach(function (x) { if (x.f.rar >= 4) x.w *= b.top || 1; if (x.f.rar >= 3) hi += x.w; else lo += x.w; }); if (!hi || !lo) return;
+    var h0 = 0; L.forEach(function (x) { if (x.f.rar >= 3) h0 += x.f.rar >= 4 ? x.w / (b.top || 1) : x.w; });
+    p = h0 / (h0 + lo); q = Math.max(p, Math.min(w.MFGear.rareMax, p * b.rare)); L.forEach(function (x) { x.w *= x.f.rar >= 3 ? q / hi : (1 - q) / lo; });
   };
   /** 偶爾不是魚：漂流瓶、星光碎片（每天有上限，到了就不再出現） */
   P.pickFind = function () {

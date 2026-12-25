@@ -38,7 +38,7 @@
   var FISH = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].fish; }), FISH_DAY = 20;   // 每天最多 20 條放進背包，之後釣到的放回水裡（紀錄照算）
   // 魚餌：資料在 character/fishing-gear.js；「使用」是掛上／收起（p.bait），魚咬鉤時才少 1 個
   var BAIT = w.MFGear ? w.MFGear.baits : {}, BAITS = Object.keys(BAIT);
-  BAITS.forEach(function (k) { var x = BAIT[k]; ITEMS[k] = { ico: "🪱", img: x.img + "?v=1", name: x.name, kind: "use", rar: x.rar, sell: 0, bait: 1, desc: x.desc + "掛上後，每次有魚咬鉤用掉 1 個。" }; });
+  BAITS.forEach(function (k) { var x = BAIT[k]; ITEMS[k] = { ico: "🪱", img: x.img + "?v=1", name: x.name, kind: "use", rar: x.rar, sell: 0, bait: 1, desc: "稀有魚機率 ×" + x.rare + "。" + x.desc + "掛上後，每次有魚咬鉤用掉 1 個。" }; });
   // 漂流瓶的正念小語：不進背包，只記進圖鑑（seen["w_編號"]）；內容在 character/fishes.js
   var WORDS = w.MFFishes && w.MFFishes.words || [], WORD_IDS = WORDS.map(function (t, i) { var id = "w_" + (i + 1); ITEMS[id] = { ico: "💌", name: "小語 " + (i + 1), kind: "word", rar: 1, sell: 0, desc: t }; return id; });
   var ELS = ["earth", "water", "fire", "wind", "light"], ELZH = { earth: "地", water: "水", fire: "火", wind: "風", light: "光" };
@@ -97,8 +97,9 @@
     var b = bag(p), n = fishToday(p), old = fishBest(p, id), first = !b.seen[id], freed = !!ITEMS[id].free, kept = !freed && n < FISH_DAY; b.seen[id] = 1;
     if (cm > old) { if (!b.fbig) b.fbig = {}; b.fbig[id] = cm; }
     if (kept) { add(p, id, 1); b.fday = { d: today(), n: ++n }; }
+    var xp = freed || kept ? H.fishXp ? H.fishXp(p, ITEMS[id], n) : 0 : 0;      // 經驗值（含釣魚椅加成）；魚簍滿了就沒有
     if (first && H.log) H.log(p, "第一次釣到「" + ITEMS[id].name + "」（" + cm + " 公分）"); changed();
-    return { kept: kept, freed: freed, n: n, max: FISH_DAY, first: first, record: !first && cm > old };
+    return { kept: kept, xp: xp, freed: freed, n: n, max: FISH_DAY, first: first, record: !first && cm > old };
   }
 
   /** 釣魚的驚喜物（漂流瓶、星光碎片）：今天還能拿幾次 */

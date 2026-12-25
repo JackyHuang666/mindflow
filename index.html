@@ -1396,11 +1396,11 @@
 <link rel="stylesheet" href="src/ui/drawerPage.css?v=2">
 <script src="wardrobe/wardrobe.js?v=29"></script>
 <link rel="stylesheet" href="bag/bag.css?v=4">
-<script src="character/chairs.js?v=3"></script>
+<script src="character/chairs.js?v=4"></script>
 <script src="character/fishes.js?v=3"></script>
 <script src="character/fishes-special.js?v=1"></script>
-<script src="character/fishing-gear.js?v=2"></script>
-<script src="bag/bag.js?v=10"></script>
+<script src="character/fishing-gear.js?v=3"></script>
+<script src="bag/bag.js?v=11"></script>
 <link rel="stylesheet" href="chat/msgDock.css?v=6">
 <script src="chat/academyChat.js?v=4"></script>
 <script src="chat/msgDock.js?v=5"></script>
@@ -4155,7 +4155,7 @@
     var el = BK.els[b], m, k, t;
     if (!el) {
       var id0 = (BK.books[b] || {})[n]; m = b === 2 && n === 9 ? BK.happy : BK.emotions[id0] || (BK.life || {})[id0]; if (!m) return null;
-      return { name: m.name, pic: m.icon, clip: m.icon.replace(/\.png.*$/, "_" + (p.wd && p.wd.g === "f" ? "f" : "m") + ".webp?v=2"), brief: m.brief, key: n === 9 ? "X" : "QWERASDF".charAt(n - 1) };
+      return { name: m.name, pic: m.icon, clip: m.icon.replace(/\.png.*$/, "_" + (p.wd && p.wd.g === "f" ? "f" : "m") + ".webp?v=3"), brief: m.brief, key: n === 9 ? "X" : "QWERASDF".charAt(n - 1) };
     }
     k = ((window.MFCHAR_SKILLS || {}).skills || []).filter(function (x) { return x.ready === true && x.pos === n && (!x.only || x.only === el); })[0]; if (!k) return null;
     t = !SLV ? "" : SLV.skills.orb === k.id ? "orb" : SLV.skills.aoe === k.id ? "aoe" : "";
@@ -4219,6 +4219,7 @@
   if (window.MFBag) {
     MFBag.init({ getP: function () { return curP(); }, save: function () { saveP(); }, toast: function (m) { toast(m); },
       grant: function (p, xp, coin, text) { return grant(p, xp, coin, text, { noPet: true, kind: "bag" }); },
+      fishXp: function (p, it, n) { return fishXp(p, it, n); },
       log: function (p, text) { plog(p, 0, 0, text, "bag"); },
       foods: function (p) { petInit(p); var o = []; PETS.forEach(function (pt) { FOODS[pt.id].forEach(function (f) { o.push({ id: f[0], name: f[1], ico: f[2], sp: pt.zh, n: +p.food[f[0]] || 0 }); }); }); return o; },
       gotoPet: function () { openDrawer("pet"); }, gotoShop: function (m) { if (m === "wear") shWdOn = true; openShop(m === "wear" ? "fashion" : "food"); },
@@ -4231,7 +4232,7 @@
       fish: function (id, cm) { return MFBag.catchFish(curP(), id, cm); },   // 釣魚
       find: function (key) { return MFBag.catchFind(curP(), key); }, findLeft: function (key) { return MFBag.findLeft(curP(), key); },   // 漂流瓶、星光碎片
       chair: function () { return gearCur(curP(), "chair"); },                                               // 釣魚坐的椅子
-      gear: function () { var p = curP(), b = MFBag.bait(p); return { rod: gearCur(p, "rod"), bait: b, left: b ? MFBag.count(p, b) : 0 }; }, eatBait: function (id) { return MFBag.eatBait(curP(), id); }   // 釣竿、魚餌
+      gear: function () { var p = curP(), b = MFBag.bait(p); return { rod: gearCur(p, "rod"), bait: b, left: b ? MFBag.count(p, b) : 0 }; }, eatBait: function (id) { return MFBag.eatBait(curP(), id); }, useRod: function () { return useRod(curP()); }   // 釣竿、魚餌
     };
   }
   // ---------- 角色動作測試（嵌入 character/lab.html，與主畫面完全隔離） ----------
@@ -4840,25 +4841,39 @@
     }).join("");
     if (anim) { var fg = document.getElementById("sh-fig"); fg.classList.remove("idle", "hop"); void fg.offsetWidth; fg.classList.add("hop"); setTimeout(function () { fg.classList.remove("hop"); fg.classList.add("idle"); }, 560); shSparkle(); }
   }
-  // 釣魚用品（商店「釣魚」分頁）：釣竿、造型椅買一次永久使用（p.rods／p.chairs＝已擁有、p.rod／p.chair＝使用中，沒選就用免費的那個）；魚餌放背包、用一個少一個（p.bait＝掛著的）
+  // 釣魚用品（商店「釣魚」分頁）：釣竿是消耗品（p.rodUse＝各支還能釣幾次）、造型椅買一次永久使用（p.chairs）；p.rod／p.chair＝使用中，沒有就用免費的那個；魚餌放背包、用一個少一個（p.bait＝掛著的）
   var MFG = window.MFGear || { rods: {}, baits: {} }, CHAIRS = window.MFChar && MFChar.Chairs || {}, shFish = "rod";
   var GEAR = {
-    rod: { D: MFG.rods, own: "rods", def: MFG.rodDef, dir: "bag/rods/", zh: "釣竿", note: "越好的釣竿，拉鉤的綠色區間越寬", used: "，下次釣魚就用這支。" },
-    chair: { D: CHAIRS, own: "chairs", def: "fishing", dir: "bag/chairs/", zh: "造型椅", note: "釣魚時坐的椅子", used: "，下次釣魚就坐這張。" }
+    rod: { D: MFG.rods, def: MFG.rodDef, dir: "bag/rods/", zh: "釣竿", note: "每次拉鉤用掉 1 次", used: "，下次釣魚就用這支。" },
+    chair: { D: CHAIRS, own: "chairs", def: "fishing", dir: "bag/chairs/", zh: "造型椅", note: "提升釣魚經驗值", used: "，下次釣魚就坐這張。" }
   };
-  function gearOwned(p, k, id) { var g = GEAR[k], c = g.D[id]; return !!(c && c.shop && (c.shop.free || p[g.own] && p[g.own][id])); }
+  function rodUse(p) {
+    if (!p.rodUse) p.rodUse = {};
+    if (p.rods) { Object.keys(p.rods).forEach(function (id) { var c = MFG.rods[id]; if (c && c.uses) p.rodUse[id] = (+p.rodUse[id] || 0) + c.uses * 6; }); delete p.rods; }   // 第一版是高價永久釣竿：依當時價格換成 6 倍次數
+    return p.rodUse;
+  }
+  function gearOwned(p, k, id) { var g = GEAR[k], c = g.D[id]; return !!(c && c.shop && (c.shop.free || (k === "rod" ? +rodUse(p)[id] > 0 : p[g.own] && p[g.own][id]))); }
+  /** 拉鉤一次：釣竿少 1 次，回傳剩下幾次（免費的不會壞，回傳 null）；用完自動換回竹釣竿 */
+  function useRod(p) { var id = gearCur(p, "rod"), c = MFG.rods[id]; if (!c || !c.uses) return null; var n = p.rodUse[id] = Math.max(0, Math.round(p.rodUse[id]) - 1); if (!n) { delete p.rodUse[id]; p.rod = ""; } saveP(); return n; }
+  /** 釣到魚的經驗值：依稀有度，乘上釣魚椅加成；成長紀錄一天只留一筆 */
+  function fishXp(p, it, n) {
+    var c = CHAIRS[gearCur(p, "chair")] || {}, T = "釣魚經驗值", old = 0, day = todayStr();
+    var out = grant(p, Math.round(MFG.fishXp[it.rar - 1] * (1 + (c.xp || 0))), 0, T, { kind: "bag" }), i = p.log.findIndex(function (l) { return l.r.indexOf(T) === 0; }), me2 = p.log[i];
+    if (me2) p.log = p.log.filter(function (l) { if (l === me2 || l.r.indexOf(T) !== 0 || dayStr(new Date(l.t)) !== day) return true; old += l.xp || 0; return false; });
+    if (me2) { me2.xp += old; me2.r = T + "（今天 " + n + " 條" + (c.xp ? "，" + c.name + " +" + Math.round(c.xp * 100) + "%" : "") + "）"; } saveP(); return out.xp;
+  }
   function gearCur(p, k) { return gearOwned(p, k, p[k]) ? p[k] : GEAR[k].def; }
   function gearHTML(p, k) {
     var g = GEAR[k], cur = gearCur(p, k);
     return '<section class="sh-card sf-sec"><h4>' + g.zh + '<span class="pd-chip">' + g.note + '</span></h4><div class="sf-grid sf-chairs">' + Object.keys(g.D).filter(function (id) { return g.D[id].shop; }).map(function (id) {
       var c = g.D[id], own = gearOwned(p, k, id), da = ' data-gear="' + k + '" data-id="' + id + '"';
-      return '<div class="sf-item' + (id === cur ? " on" : "") + '"><img class="sf-chair" src="' + g.dir + id + '.png?v=1" alt="" loading="lazy" width="132" height="132"><b>' + c.name + '</b><span class="sf-own">' + (c.wide ? "<strong>綠色區間 +" + Math.round(c.wide * 100) + "%</strong><br>" : "") + (c.desc || "") + '</span><div class="sf-buy">' +
-        (id === cur ? '<button class="sh-btn" disabled>使用中</button>' : own ? '<button class="sh-btn gold"' + da + ">換上</button>" : '<button class="sh-btn gold"' + da + ' aria-label="購買' + c.name + "，" + c.shop.price + ' 智慧幣">🪙 ' + c.shop.price + "</button>") + "</div></div>"; }).join("") + "</div></section>";
+      return '<div class="sf-item' + (id === cur ? " on" : "") + '"><img class="sf-chair" src="' + g.dir + id + '.png?v=1" alt="" loading="lazy" width="132" height="132"><b>' + c.name + '</b><span class="sf-own">' + (c.uses ? "<strong>可以釣 " + c.uses + " 次</strong><br><strong>綠色區間 +" + Math.round(c.wide * 100) + "%</strong><br>" : k === "rod" ? "<strong>不限次數</strong><br>" : "<strong>" + (c.xp ? "釣魚經驗值 +" + Math.round(c.xp * 100) + "%" : "沒有加成") + "</strong><br>") + (c.desc || "") + (own && c.uses ? "<br><strong>還能釣 " + p.rodUse[id] + " 次</strong>" : "") + '</span><div class="sf-buy">' +
+        (id === cur ? '<button class="sh-btn" disabled>使用中</button>' : own ? '<button class="sh-btn gold"' + da + ">換上</button>" : '<button class="sh-btn gold"' + da + ' aria-label="購買' + c.name + "，" + c.shop.price + ' 智慧幣">🪙 ' + c.shop.price + "</button>") + (own && c.uses ? '<button class="sh-btn"' + da + ' data-more="1" aria-label="再買一支' + c.name + "，" + c.shop.price + ' 智慧幣">再買 🪙 ' + c.shop.price + "</button>" : "") + "</div></div>"; }).join("") + "</div></section>";
   }
   function baitHTML(p) {
-    return '<section class="sh-card sf-sec"><h4>魚餌<span class="pd-chip">魚咬鉤時用掉 1 個</span></h4><div class="sf-grid sf-chairs">' + Object.keys(MFG.baits).map(function (id) {
+    return '<section class="sh-card sf-sec"><h4>魚餌<span class="pd-chip">提升釣到稀有魚的機率，魚咬鉤時用掉 1 個</span></h4><div class="sf-grid sf-chairs">' + Object.keys(MFG.baits).map(function (id) {
       var c = MFG.baits[id], n = MFBag.count(p, id), on = n && p.bait === id;
-      return '<div class="sf-item' + (on ? " on" : "") + '"><img class="sf-chair" src="' + c.img + '?v=1" alt="" width="96" height="96" style="padding:12px;box-sizing:border-box"><b>' + c.name + '</b><span class="sf-own">' + c.desc + "<br>背包 ×" + n + '</span><div class="sf-buy"><button class="sh-btn gold" data-bait="' + id + '" aria-label="購買' + c.name + c.pack + " 個，" + c.price + ' 智慧幣">' + c.pack + " 個 🪙 " + c.price + "</button>" +
+      return '<div class="sf-item' + (on ? " on" : "") + '"><img class="sf-chair" src="' + c.img + '?v=1" alt="" width="96" height="96" style="padding:12px;box-sizing:border-box"><b>' + c.name + '</b><span class="sf-own"><strong>稀有魚機率 ×' + c.rare + "</strong><br>" + c.desc + "<br>背包 ×" + n + '</span><div class="sf-buy"><button class="sh-btn gold" data-bait="' + id + '" aria-label="購買' + c.name + c.pack + " 個，" + c.price + ' 智慧幣">' + c.pack + " 個 🪙 " + c.price + "</button>" +
         (n ? '<button class="sh-btn" data-hang="' + id + '">' + (on ? "收起" : "掛上") + "</button>" : "") + "</div></div>"; }).join("") + "</div></section>";
   }
   // 魚獲收購：釣到的魚換智慧幣（資料與價格在 bag/bag.js 的 ITEMS）；賣掉不影響圖鑑紀錄
@@ -5133,10 +5148,10 @@
     if (t.dataset.shfish) { shFish = t.dataset.shfish; return renderShop(false); }
     if (t.dataset.gear) {
       var gk = t.dataset.gear, gi = t.dataset.id, ge = GEAR[gk], gc = ge && ge.D[gi]; if (!gc || !gc.shop) return;
-      var gp = testMode() ? 0 : gc.shop.price, had = gearOwned(p, gk, gi);
+      var gp = testMode() ? 0 : gc.shop.price, had = gearOwned(p, gk, gi) && !t.dataset.more;
       if (!had) {
         if (gp > p.coins) return toast("智慧幣不足，還差 " + (gp - p.coins) + " 枚。釣魚、玩遊戲、每日簽到都能賺智慧幣。");
-        p.coins -= gp; p[ge.own] = p[ge.own] || {}; p[ge.own][gi] = 1; plog(p, 0, -gp, "購買" + ge.zh + "「" + gc.name + "」");
+        p.coins -= gp; if (gc.uses) rodUse(p)[gi] = (+p.rodUse[gi] || 0) + gc.uses; else { p[ge.own] = p[ge.own] || {}; p[ge.own][gi] = 1; } plog(p, 0, -gp, "購買" + ge.zh + "「" + gc.name + "」");
       }
       p[gk] = gi; saveP(); toast((had ? "換上「" : "買到「") + gc.name + "」" + ge.used); return renderShop(false);
     }

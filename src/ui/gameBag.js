@@ -26,7 +26,7 @@
   (w.MFChar = w.MFChar || {}).onFish = function (f) {
     var b = B(); if (!b || !b.fish) return "從主畫面進入才能放進背包。";
     var r = b.fish(f.id, f.cm); if (!r) return ""; if (!pan.hidden) render();
-    return (r.first ? "✨ 新發現！" : r.record ? "🏆 刷新最大紀錄！" : "") + (r.freed ? "牠是保育類，已經放回水裡，記進圖鑑了" : r.kept ? "已放進背包（今天 " + r.n + "／" + r.max + "）" : "今天的魚簍滿了，放回水裡");
+    return (r.first ? "✨ 新發現！" : r.record ? "🏆 刷新最大紀錄！" : "") + (r.freed ? "牠是保育類，已經放回水裡，記進圖鑑了" : r.kept ? "已放進背包（今天 " + r.n + "／" + r.max + "）" : "今天的魚簍滿了，放回水裡") + (r.xp ? "・經驗值 +" + r.xp : "");
   };
 
   // 釣魚坐的椅子：玩家在商店「釣魚」換上的那張（id 對應 character/chairs.js）；單獨開啟時用 ?chair= 測試
@@ -34,6 +34,7 @@
 
   // 釣竿與魚餌（資料在 character/fishing-gear.js）；單獨開啟時用 ?rod=、?bait= 測試
   w.MFChar.fishGear = function () { var b = B(), q = function (k) { var m = new RegExp("[?&]" + k + "=(\\w+)").exec(location.search); return m ? m[1] : ""; }; return b && b.gear ? b.gear() : { rod: q("rod"), bait: q("bait"), left: 5 }; };
+  w.MFChar.useRod = function () { var b = B(); return b && b.useRod ? b.useRod() : null; };
   w.MFChar.eatBait = function (id) { var b = B(), n = b && b.eatBait ? b.eatBait(id) : 5; if (!pan.hidden) render(); return n; };
 
   // 驚喜物（漂流瓶、星光碎片）：今天還有沒有、放進背包
