@@ -1,6 +1,6 @@
 /*!
  * MFWorld Board — 世界樹室內「可編輯看板」：內容設定、畫面繪製、GM 編輯面板，2026-12-25
- *   目前的看板：世界樹 2F 營運市場中心：market＝即時營運數據看板（world-tree-hall2.js）、world＝全球市場地圖牆、goals＝今日目標白板、brand＝品牌展示桌的印刷品（world-tree-hall2-team.js）；3F 內容傳播中心：calendar＝社群內容行事曆（world-tree-hall3.js）；4F 課程研發中心：path＝十階成長路徑白板、kmap＝課程知識地圖（world-tree-hall4.js）；5F 研發實驗室：rnd＝研發流程圖（world-tree-hall5.js）。
+ *   目前的看板：世界樹 2F 營運市場中心：market＝即時營運數據看板（world-tree-hall2.js）、world＝全球市場地圖牆、goals＝今日目標白板、brand＝品牌展示桌的印刷品（world-tree-hall2-team.js）；3F 內容傳播中心：calendar＝社群內容行事曆（world-tree-hall3.js）；4F 課程研發中心：path＝十階成長路徑白板、kmap＝課程知識地圖（world-tree-hall4.js）；5F 研發實驗室：rnd＝研發流程圖（world-tree-hall5.js）；6F 品牌總策劃：bstrat＝品牌與世界觀展示牆＋核心價值立牌（world-tree-hall6.js）。
  *   內容來源：localStorage「swt-board-<id>」（主畫面 index.html 從雲端 DB.rw.brd[id] 寫進來）；沒有設定過就用下面的 DEF 示意內容。
  *   GM（網址 gm=1）：走到看板前按「✏️ 編輯」，或設定選單「📊 看板名稱（GM）」→ 改完按「套用」：牆面立刻更新，並請主畫面上傳雲端（只有 GM 帳號會成功）。
  *   要加新欄位：DEF 補預設值 → FORM 補一列 → 在 draw 裡用；要加新看板：BOARDS 加一筆 { name, def, form, draw, w, h }。
@@ -238,6 +238,48 @@
       if (d.note.on) d.note.rows.filter(function (r) { return r[0] === o[0]; }).slice(0, 6).forEach(function (r, j) { var z = Math.min(92, (cw - 60) / 3.1), sx = xm - z * 1.58 + (j % 3) * (z * 1.08), sy = y0 + 370 + Math.floor(j / 3) * (z * 1.1); g.save(); g.translate(sx + z / 2, sy + z / 2); g.rotate(((j * 7 + c) % 5 - 2) * 0.025); g.shadowColor = "rgba(0,0,0,.24)"; g.shadowBlur = 7 * S; g.shadowOffsetY = 3 * S; g.fillStyle = NOTE[r[1]] || NOTE["黃"]; g.fillRect(-z / 2, -z / 2, z, z); g.shadowColor = "transparent"; g.fillStyle = "#3d3524"; g.textAlign = "left"; g.font = "700 " + z * 0.21 + "px " + HAND; wrap(g, r[2], -z / 2 + 8, -z / 2 + z * 0.36, z - 12, z * 0.27, 3); g.restore(); }); });
   }
 
+  // ── 6F 品牌與世界觀展示牆：五塊展板＋核心價值立牌（圖片是學院實景與本專案角色，見 tex/hall/README.md） ──
+  var SCN = { "學院全景": [0, 0, 768, 432], "世界樹": [768, 0, 768, 432], "智慧村": [0, 432, 384, 216], "養生村": [384, 432, 384, 216], "共創村": [768, 432, 384, 216], "導師村": [1152, 432, 384, 216], "圓滿村": [0, 648, 384, 216], "中央廣場": [384, 648, 384, 216], "導師橋": [768, 648, 384, 216], "圓滿橋": [1152, 648, 384, 216] };
+  var PICS = null, picW = []; function pics(f) {   // 圖片載入後才畫：pics(function (場景圖, 角色圖) {})
+    if (PICS && PICS.ok) return f(PICS.s, PICS.c); picW.push(f); if (PICS) return; PICS = { s: new Image(), c: new Image(), n: 0 };
+    [["s", "tex/hall/brand_scenes.jpg"], ["c", "tex/hall/brand_chars.jpg"]].forEach(function (q) { var i = PICS[q[0]]; i.onload = function () { if (++PICS.n < 2) return; PICS.ok = 1; picW.splice(0).forEach(function (h) { h(PICS.s, PICS.c); }); (subs.bstrat || []).forEach(function (h) { h(get("bstrat")); }); }; i.src = q[1] + "?v=1"; }); }
+  function scene(g, n, x, y, a, h, fx, fy) { var q = SCN[n] || SCN["學院全景"], r = Math.max(a / q[2], h / q[3]), sw = a / r, sh = h / r; if (!PICS || !PICS.ok) { g.fillStyle = "#cfc4ae"; g.fillRect(x, y, a, h); return; } g.drawImage(PICS.s, q[0] + (q[2] - sw) * (fx == null ? 0.5 : fx), q[1] + (q[3] - sh) * (fy == null ? 0.5 : fy), sw, sh, x, y, a, h); }
+  var DEFS = {
+    head: { title: "品牌與世界觀展示牆" },
+    mood: { on: 1, title: "靈感情緒板", en: "MOOD BOARD" },
+    pal: { on: 1, title: "色彩色票板", en: "COLOR PALETTE", rows: [["森林綠", "#2F5D43"], ["湖水藍", "#2E6F8E"], ["緋紅", "#A8333F"], ["金黃", "#E3B341"], ["深海藍", "#27405E"], ["墨藍", "#1F3A5F"], ["紫藤", "#8E7CC3"], ["苔蘚綠", "#6F8F3A"], ["橡木", "#C89B5E"], ["奶油", "#F1E3C2"], ["天空藍", "#8FB8D6"], ["霧藍", "#A9BFCF"], ["鼠尾草", "#9DB08B"], ["燕麥", "#D9C9AB"], ["蜂蜜", "#EBCB7A"], ["薰衣草", "#B7A6D3"], ["莫蘭迪粉", "#C99AA5"], ["石灰", "#CFCBC0"], ["黑金", "#2B2620"], ["暖白", "#FBF5E8"]] },
+    chr: { on: 1, title: "角色設定草圖", en: "CHARACTER DESIGN" },
+    wld: { on: 1, title: "世界觀概念圖", en: "WORLD CONCEPT MAP", rows: [["學院全景"], ["世界樹"], ["養生村"], ["智慧村"], ["共創村"]] },
+    story: { on: 1, title: "品牌故事", en: "BRAND STORY", rows: [["起源", "Origin", "源於對生命的熱愛，我們在探索中誕生。"], ["使命", "Mission", "透過教育與共創，啟發人類潛能。"], ["願景", "Vision", "成為華人身心靈成長的領航品牌。"], ["價值", "Values", "真誠・創新・共創・成長・影響力"]] },
+    val: { title: "品牌核心價值", en: "BRAND CORE VALUES", rows: [["真誠", "Authenticity"], ["創新", "Innovation"], ["共創", "Co-Creation"], ["成長", "Growth"], ["影響力", "Impact"]] }
+  };
+  var TE = [["title", "標題"], ["en", "英文標題"]], FORMS = [
+    { k: "head", t: "名稱", f: [["title", "放大查看時的名稱"]] }, { k: "mood", t: "靈感情緒板", f: TE },
+    { k: "pal", t: "色彩色票板", f: TE, cols: [{ n: "名稱" }, { n: "色碼（例 #2F5D43）" }], min: 1, max: 25 },
+    { k: "chr", t: "角色設定草圖", f: TE }, { k: "wld", t: "世界觀概念圖（第一張最大）", f: TE, cols: [{ n: "圖片", opt: Object.keys(SCN) }], min: 1, max: 5 },
+    { k: "story", t: "品牌故事", f: TE, cols: [{ n: "標題", w: 64 }, { n: "英文", w: 84 }, { n: "內容", len: 80 }], min: 1, max: 5 },
+    { k: "val", t: "核心價值立牌（會議桌旁的畫架）", f: TE, cols: [{ n: "名稱" }, { n: "英文" }], min: 1, max: 6 }
+  ];
+  var hex = function (s) { s = String(s).trim(); return /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s) ? (s[0] === "#" ? s : "#" + s) : "#cccccc"; };
+  function drawStrat(cv, d) {
+    var W = 2400, H = 800, g = cv.getContext("2d"), S = cv.width / W, INK = "#2e2a24", P = [["mood", 1.0], ["pal", 0.9], ["chr", 1.06], ["wld", 1.62], ["story", 1.0]].filter(function (q) { return d[q[0]].on; }), sum = 0, x = 34, G = 20; g.setTransform(S, 0, 0, S, 0, 0); g.textBaseline = "alphabetic"; g.lineCap = g.lineJoin = "round";
+    var b = g.createLinearGradient(0, 0, W, H); b.addColorStop(0, "#f7ecd6"); b.addColorStop(0.5, "#fdf5e4"); b.addColorStop(1, "#f7ead0"); g.fillStyle = b; g.fillRect(0, 0, W, H); if (!PICS) pics(function () {}); P.forEach(function (q) { sum += q[1]; });
+    P.forEach(function (q) {
+      var o = d[q[0]], a = (W - 68 - G * (P.length - 1)) * q[1] / sum, X = x + 22, A = a - 44, Y = 178, B = 742 - Y, i, j; g.save(); g.shadowColor = "rgba(90,60,20,.28)"; g.shadowBlur = 14 * S; g.shadowOffsetY = 5 * S; rr(g, x, 30, a, 740, 26); g.fillStyle = "#fffaf0"; g.fill(); g.restore(); g.strokeStyle = "rgba(60,48,32,.75)"; g.lineWidth = 3; g.stroke();
+      txt(g, o.title, x + a / 2, 100, a - 50, 52, "900", INK, "center"); txt(g, o.en, x + a / 2, 142, a - 50, 30, "700", "#5a5042", "center"); g.save(); rr(g, x + 6, 36, a - 12, 728, 22); g.clip();
+      if (q[0] === "mood") { var cw = (A - 16) / 3, rows = [150, 118, 150, 118], sw = ["#c8a26a", "#7a8f5c", "#a58bb0", "#e6d3ae", "#2f5d43", "#8fb8d6"], L = [["學院全景", 0.3], ["中央廣場", 0.6], 0, ["養生村", 0.8], 1, ["世界樹", 0.5], ["圓滿村", 0.4], ["共創村", 0.5], 2, 3, ["導師村", 0.5], ["智慧村", 0.4]], hy = [Y, Y, Y];
+        L.forEach(function (e, n) { var c = n % 3, h = rows[(Math.floor(n / 3) + c) % 4], px = X + c * (cw + 8), py = hy[c]; h = Math.min(h, 742 - py); if (h < 12) return; hy[c] += h + 8; if (typeof e === "number") { g.fillStyle = sw[e]; g.fillRect(px, py, cw, h); g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 2; for (var t = 0; t < 9; t++) { g.beginPath(); g.moveTo(px, py + t * h / 8); g.bezierCurveTo(px + cw * 0.3, py + t * h / 8 - 14, px + cw * 0.6, py + t * h / 8 + 14, px + cw, py + t * h / 8); g.stroke(); } } else scene(g, e[0], px, py, cw, h, e[1]); });
+        [0, 1, 2].forEach(function (c) { if (742 - hy[c] > 14) { g.fillStyle = sw[c + 3]; g.fillRect(X + c * (cw + 8), hy[c], cw, 742 - hy[c]); } }); }
+      else if (q[0] === "pal") { var n = o.rows.length, C = n > 12 ? 4 : n > 6 ? 3 : 2, R = Math.ceil(n / C), cw2 = (A - (C - 1) * 10) / C, rh = B / R; o.rows.forEach(function (e, k) { var px = X + (k % C) * (cw2 + 10), py = Y + Math.floor(k / C) * rh, h = Math.max(20, rh - 52); g.fillStyle = hex(e[1]); g.fillRect(px, py, cw2, h); g.strokeStyle = "rgba(60,48,32,.18)"; g.lineWidth = 1.5; g.strokeRect(px, py, cw2, h); txt(g, e[0], px, py + h + 20, cw2, 19, "800", INK); txt(g, hex(e[1]).toUpperCase(), px, py + h + 38, cw2, 15, "500", "#7a6e5c"); }); }
+      else if (q[0] === "chr") { var ih = Math.min(B, A * 960 / 840), iw = ih * 840 / 960; if (PICS && PICS.ok) g.drawImage(PICS.c, x + a / 2 - iw / 2, Y + (B - ih) / 2, iw, ih); }
+      else if (q[0] === "wld") { var r = o.rows, one = r.length === 1, h1 = one ? B : B * 0.62, h2 = B - h1 - 10, m = r.length - 1; scene(g, r[0][0], X, Y, A, h1); for (i = 0; i < m; i++) scene(g, r[i + 1][0], X + i * (A + 10) / m, Y + h1 + 10, (A + 10) / m - 10, h2); }
+      else { var st = B / o.rows.length; o.rows.forEach(function (e, k) { var y = Y + k * st + 6; g.fillStyle = "#b98a3c"; g.fillRect(X - 6, y + 4, 5, 34); var tw = txt(g, e[0], X + 12, y + 34, A * 0.5, 36, "900", INK); txt(g, e[1], X + 24 + tw, y + 33, A - tw - 30, 26, "600", "#7a6e5c"); g.font = "500 27px " + SANS; g.fillStyle = "#4a4236"; g.textAlign = "left"; wrap(g, e[2], X + 12, y + 74, A - 14, 36, Math.max(1, Math.floor((st - 60) / 36))); }); }
+      g.restore(); x += a + G; });
+  }
+  /** 核心價值立牌：cv 任意大小，比例 3:4 */
+  function drawValues(cv, d) { var g = cv.getContext("2d"), W = 600, H = 800, S = cv.width / W, o = d.val, n = o.rows.length, st = 560 / n; g.setTransform(S, 0, 0, S, 0, 0); g.textBaseline = "alphabetic"; g.fillStyle = "#fffaf0"; g.fillRect(0, 0, W, H); txt(g, o.title, 300, 104, 520, 66, "900", "#2e2a24", "center"); txt(g, o.en, 300, 152, 520, 34, "700", "#5a5042", "center"); g.fillStyle = "#c9a45a"; g.fillRect(210, 176, 180, 4);
+    o.rows.forEach(function (e, k) { var y = 200 + st * (k + 0.5), R = Math.min(40, st * 0.38); g.fillStyle = "#1f3a2c"; g.beginPath(); g.arc(104, y, R, 0, 6.2832); g.fill(); g.strokeStyle = g.fillStyle = "#e9c877"; g.lineWidth = 4; g.save(); g.translate(104, y); g.scale(R / 40, R / 40); g.beginPath(); if (k % 5 === 0) { g.moveTo(0, 18); g.bezierCurveTo(-34, -4, -16, -28, 0, -10); g.bezierCurveTo(16, -28, 34, -4, 0, 18); } else if (k % 5 === 1) { g.arc(0, -5, 14, 2.4, 7.0); g.lineTo(6, 15); g.lineTo(-6, 15); g.closePath(); g.moveTo(-5, 22); g.lineTo(5, 22); } else if (k % 5 === 2) { g.arc(-9, -4, 9, 0, 6.3); g.moveTo(18, -4); g.arc(9, -4, 9, 0, 6.3); g.moveTo(-22, 18); g.quadraticCurveTo(0, 2, 22, 18); } else if (k % 5 === 3) { g.moveTo(0, 20); g.lineTo(0, -4); g.quadraticCurveTo(-20, -4, -18, -20); g.quadraticCurveTo(0, -18, 0, -2); g.quadraticCurveTo(18, -6, 16, -22); g.quadraticCurveTo(2, -20, 0, -6); } else { for (var a = 0; a < 8; a++) { g.moveTo(Math.cos(a * 0.785) * 12, Math.sin(a * 0.785) * 12); g.lineTo(Math.cos(a * 0.785) * 22, Math.sin(a * 0.785) * 22); } g.moveTo(6, 0); g.arc(0, 0, 6, 0, 6.3); } g.stroke(); g.restore(); var tw = txt(g, e[0], 176, y + 18, 210, 52, "900", "#2e2a24"); txt(g, e[1], 196 + tw, y + 16, 380 - tw, 32, "600", "#6a5e4c"); }); }
+
   // ── 品牌展示桌：六件印刷品與螢幕畫在同一張圖（CELLS），桌上各物件取用自己那一格 ──────────
   var DEFB = {
     poster: { t1: "共創未來", t2: "影響世界", text: "每一份善意都是一顆種子。我們邀請您一起參與，讓身心智慧在更多地方發芽。", foot: "晁海・身心智慧學院" },
@@ -285,6 +327,7 @@
     path: { name: "十階成長路徑白板", def: DEFP, form: FORMP, draw: drawPath, w: 2400, h: 800 },
     kmap: { name: "課程知識地圖", def: DEFK, form: FORMK, draw: drawKmap, w: 1280, h: 720 },
     rnd: { name: "研發流程圖白板", def: DEFR, form: FORMR, draw: drawRnd, w: 2400, h: 800, rename: function (d, k, ci, a, b) { if (k === "mod" && ci === 0) d.note.rows.forEach(function (p) { if (p[0] === a) p[0] = b; }); } },
+    bstrat: { name: "品牌與世界觀展示牆", def: DEFS, form: FORMS, draw: drawStrat, w: 2400, h: 800 },
     brand: { name: "品牌展示桌", def: DEFB, form: FORMB, draw: drawBrand, w: 1600, h: 960, only: true, pages: function () { return PAGES.length; }, page: pageBrand }   // only：查看時只有分頁，沒有總覽
   };
 
@@ -337,7 +380,7 @@
     open[B.form[0].k] = 1; form(); document.body.appendChild(box); paint();
   }
   if (GM) w.addEventListener("load", function () { var L = document.getElementById("wMenuList"); if (!L) return; Object.keys(BOARDS).forEach(function (id) { var b = el("button", L, { className: "wbtn", textContent: "📊 " + BOARDS[id].name + "（GM）" }); b.setAttribute("data-mfc-pass", ""); b.setAttribute("data-close", ""); b.onclick = function () { var m = document.getElementById("wMenu"); if (m) m.hidden = true; edit(id); }; }); });
-  NS.Board = { isGM: GM, get: get, edit: edit, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land, cells: CELLS,
+  NS.Board = { isGM: GM, get: get, edit: edit, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land, cells: CELLS, pics: pics, scene: scene, values: drawValues,
     hubs: function (d) { return d.hubs.on ? d.hubs.rows.map(function (o) { return hubXY(o[1]); }).filter(Boolean).map(function (p) { return [p[0] / WW, p[1] / WH]; }) : []; },   // 連線地點在畫面上的比例座標
     view: function (id, c) { var B = BOARDS[id], d = get(id); c.viewer && c.viewer({ n: (B.only ? 0 : 1) + (B.pages ? B.pages(d) : 0), i: 0, draw: function (cv, i) { cv.width = 1800; cv.height = Math.round(1800 * B.h / B.w); if (B.only || i) return B.page(cv, d, B.only ? i : i - 1); B.draw(cv, d); return d.head.title; } }); }, onChange: function (id, f) { (subs[id] || (subs[id] = [])).push(f); } };
 })(window);

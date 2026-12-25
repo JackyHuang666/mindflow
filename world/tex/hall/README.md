@@ -10,3 +10,5 @@
 | `cave_deep.jpg` | 1F 藍光洞穴背景（程式繪製、沒有樹，1536×720；樹木由 world-hall-grove.js 做成立體）。`cave_view.jpg` 只剩舊大廳使用 |
 | `marble_amber.jpg` | 3F 琥珀色大理石地坪（程式生成、可平鋪，1024×1024） |
 | `marble_cream.jpg` | 4F 奶油色大理石地坪（程式生成、可平鋪，1024×1024） |
+| `brand_scenes.jpg` | 6F 展示牆用的學院實景（從 3D 學院直接拍攝，1536×864）：全景、世界樹、五村、廣場、兩座橋；切法見 `world-board.js` 的 `SCN` |
+| `brand_chars.jpg` | 6F 角色設定圖（本專案 boy／girl／earth_boy／earth_girl 模型的正、側、背面，部分轉成鉛筆稿，840×960） |
