@@ -819,6 +819,33 @@
     } };
     CORES.push(t);
   })();
+  // 破陣練習（火元素特殊技能 5「破陣火隕」）：左側的赤晶封印。三叢赤紅結晶擋在前面，後面是上了大型機關鎖的石門；只有破陣火隕能擊碎，12 秒後恢復
+  var BREAKS = [];
+  (function () {
+    var X = -15, Z = 2, g = new THREE.Group(), st = clay(0x7d726c), dk = clay(0x50464a), BACK = 12000; g.position.set(X, 0, Z); g.rotation.y = Math.PI / 2; field.add(g);      // 正面朝向場地中央（+X）
+    function W(x, z) { return { x: X + z, z: Z - x }; }
+    function box(a, b, c, m, x, y, z, p) { var q = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; (p || g).add(q); return q; }
+    function shards(c, y, col) { if (vfx) vfx.burst({ pos: new THREE.Vector3(c.x, y, c.z), count: 30, speed: [1.5, 5.5], life: [0.5, 1.1], size: [0.16, 0.03], color: col, up: 2, drag: 1.5 }); }
+    function clear(pts, r) { var P0 = player.controller.pos; if (inField()) pts.forEach(function (c) { if (Math.hypot(P0.x - c.x, P0.z - c.z) < r) P0.x = c.x + r + 0.1; }); }      // 恢復時站在原地的人往場地中央推，不會卡住
+    var cm = new THREE.MeshStandardMaterial({ color: lin(0xe0202c), emissive: lin(0xa00a14), emissiveIntensity: 0.55, roughness: 0.18, metalness: 0.1, flatShading: true }), cg = new THREE.CylinderGeometry(0.62, 1, 1, 6), tg = new THREE.ConeGeometry(0.62, 0.5, 6);
+    [-1.15, 0, 1.15].forEach(function (x, n) {
+      var c = new THREE.Group(), w0 = W(x, 2.6), o = { x: w0.x, z: w0.z, r: 0.55, h: 1.6 }; c.position.set(x, 0, 2.6); g.add(c);
+      [[0, 0, 0.26, 1.25, 0, 0], [-0.32, 0.10, 0.17, 0.80, 0.05, 0.38], [0.33, 0.06, 0.18, 0.92, -0.04, -0.34], [0.06, 0.32, 0.15, 0.62, 0.42, 0], [-0.08, -0.30, 0.15, 0.70, -0.40, 0.08]].forEach(function (s) { var k = new THREE.Group(), a = new THREE.Mesh(cg, cm), t = new THREE.Mesh(tg, cm); a.scale.set(s[2], s[3], s[2]); a.position.y = s[3] / 2; t.scale.set(s[2], 0.62, s[2]); t.position.y = s[3] + 0.155; a.castShadow = t.castShadow = true; k.add(a); k.add(t); k.position.set(s[0], -0.05, s[1]); k.rotation.set(s[4], n * 1.3 + s[0] * 5, s[5]); c.add(k); });
+      inter.obstacles.push(o); var t = { id: "redcry" + n, name: "赤紅結晶", x: w0.x, z: w0.z, y: 0, r: 0.55, down: false, smash: function () {
+        t.down = true; c.visible = false; o.h = -1; shards(w0, 0.7, [0xffb0a0, 0xe01424]); mech("赤紅結晶 碎裂", "gem", c, 1.4);
+        setTimeout(function () { clear([w0], 0.9); c.visible = true; c.scale.setScalar(0.01); tween(0.9, function (k) { c.scale.setScalar(Math.max(0.01, 1 - Math.pow(1 - k, 3))); if (k >= 1) { o.h = 1.6; t.down = false; } }); }, BACK);
+      } }; BREAKS.push(t);
+    });
+    [-1.5, 1.5].forEach(function (x) { box(0.55, 2.7, 0.6, st, x, 1.35, 0); box(0.72, 0.2, 0.76, dk, x, 0.1, 0); var q = W(x, 0); inter.obstacles.push({ x: q.x, z: q.z, r: 0.42, h: 2.7 }); }); box(3.8, 0.42, 0.74, dk, 0, 2.86, 0);
+    var L = new THREE.Group(), R = new THREE.Group(), lock = new THREE.Group(), iron = new THREE.MeshStandardMaterial({ color: lin(0x6a6f78), metalness: 0.75, roughness: 0.38 }), gold = new THREE.MeshStandardMaterial({ color: lin(0xd8a030), metalness: 0.7, roughness: 0.32 }); g.add(L); g.add(R); g.add(lock);
+    box(1.2, 2.6, 0.28, st, -0.61, 1.3, 0, L); box(1.2, 2.6, 0.28, st, 0.61, 1.3, 0, R);
+    [0.75, -0.75].forEach(function (r) { var b = box(3.0, 0.15, 0.12, iron, 0, 1.3, 0.2, lock); b.rotation.z = r; }); var body = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.24, 8), iron); body.rotation.x = Math.PI / 2; body.position.set(0, 1.3, 0.3); body.castShadow = true; lock.add(body); var rg = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.06, 8, 24), gold); rg.position.set(0, 1.3, 0.43); lock.add(rg); var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 6), gold); hub.rotation.x = Math.PI / 2; hub.position.set(0, 1.3, 0.45); lock.add(hub); var key = box(0.07, 0.17, 0.04, clay(0x201818), 0, 1.28, 0.51, lock); key.castShadow = false;
+    var dob = [-0.6, 0, 0.6].map(function (x) { var q = W(x, 0), o = { x: q.x, z: q.z, r: 0.42, h: 2.6 }; inter.obstacles.push(o); return o; }), lw = W(0, 0.3), t = { id: "biglock", name: "大型機關鎖", x: lw.x, z: lw.z, y: 0, r: 0.6, down: false, smash: function () {
+      t.down = true; lock.visible = false; dob.forEach(function (o) { o.h = -1; }); shards(lw, 1.3, [0xffd070, 0x6a6f78]); mech("大型機關鎖 擊破", "gate", g, 2.9); toast("☄️ 擊碎大型機關鎖！石門打開（12 秒後恢復）");
+      tween(0.7, function (k) { var e = k * k * (3 - 2 * k); L.position.x = -1.12 * e; R.position.x = 1.12 * e; });
+      setTimeout(function () { tween(0.7, function (k) { var e = 1 - k * k * (3 - 2 * k); L.position.x = -1.12 * e; R.position.x = 1.12 * e; if (k >= 1) { clear(dob, 0.75); lock.visible = true; dob.forEach(function (o) { o.h = 2.6; }); t.down = false; } }); }, BACK);
+    } }; BREAKS.push(t);
+  })();
   function fluidOn() { return !!(WALK && inField() && player.status && player.status.fluid); }
   /** 止水領域範圍內有幾個機關、平台（提示用） */
   function slowables(z) { var n = 0, q = function (x, y, c) { if (Math.hypot(x - z.x, y - z.y, c - z.z) < z.r) n++; }; if (inField()) { if (TRIAL) TRIAL.mp.list.forEach(function (p) { if (p.move) q(p.x, p.y, p.z); }); if (PUZZLE) q(PUZZLE.o.x, 0.5, PUZZLE.o.z); } return n; }
@@ -833,7 +860,7 @@
     levels: true, drape: true,                                               // 技能等級 Lv.1～5（和 3D 學院同步）
     onSkillHit: function (r, t) { if (r.crit) popNum(new THREE.Vector3(t.x, sks.targetY(t) + (t.h || 1.6) + 0.75, t.z), "暴擊！", false, "crit"); },
     ground: ground, onAvail: function () { placeSpecial(); },
-    slowables: slowables, cores: CORES,
+    slowables: slowables, cores: CORES, breakables: BREAKS,
     payHp: function (k) { return mons ? mons.payHp(k) : 0; }, cleanse: function () { if (mons) mons.cleanse(); }, downed: function () { return !!(mons && mons.dead); },      // 浴火涅槃：代價＝目前生命的一半、解除負面狀態
     unsafe: function (q) {                                    // 不算安全立足點：熔岩、火徑、泥沼、龍火（q＝檢查某個點，省略＝角色現在的位置）
       var P0 = q || player.controller.pos, h = SCN && SCN.h; if (h && h.hazardAt && h.hazardAt(P0.x, P0.z, P0.y)) return true;
@@ -948,7 +975,7 @@
   function inField() { return !SCN || SCN.cur === "field"; }
   if (w.MFSceneKit) (function () {
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
-    var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, CORES, climbSys && climbSys.climbables].filter(Boolean);
+    var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, CORES, BREAKS, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
     function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }

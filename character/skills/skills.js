@@ -311,6 +311,20 @@
         },
         desc: "主動引爆、瞬發：引爆周身火焰，立刻解除所有負面狀態，化為灰燼後在 3 秒前的安全立足點浴火重生。施放到現身期間無敵，暈眩、受擊、墜落中也能使用。"
       },
+      {
+        // 火元素特殊技能 5（技能欄位 8）
+        id: "fire_meteor", element: "fire", only: "fire", type: "meteor", special: 5, ready: true,
+        label: "破陣火隕", short: "破陣火隕", icon: "👊", ico: "meteor", key: "KeyR", pos: 8,
+        anim: { charge: "castSpell2H", cast: "areaAttack1", from: 0.74, hitAt: 1.36 },   // 動作庫「範圍魔法 1」：from 開始播放的秒數、hitAt 雙手砸到地面的秒數
+        cooldown: 30,
+        meteor: { radius: 5, power: [40, 80], charge: 1, hold: 3, jump: 1.5, up: 0.30, hang: 0.05, down: 0.13, after: 0.42 },   // power 點一下～蓄滿；charge 蓄滿秒數；hold 按住超過幾秒自動猛擊；jump 躍起高度；秒：上升、滯空、下砸、起身
+        tree: {
+          brief: "躍起猛擊地面，炸開大範圍岩漿，並擊碎赤紅結晶與大型機關鎖。",
+          rows: [["範圍", "半徑 5 m"], ["傷害", "約 44～88，蓄力 1 秒最強"], ["破壞", "赤紅結晶、大型機關鎖"]],
+          pc: "按 F 立刻猛擊，按住蓄力後放開", mobile: "點 8 立刻猛擊，按住蓄力後放開"
+        },
+        desc: "蓄力猛擊／瞬發：雙拳纏繞電漿火焰躍起，猛擊地面產生半徑 5 公尺的火焰震爆，可直接擊碎赤紅結晶障礙物與大型機關鎖。躍起到落地期間無敵，跳躍中也能使用。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

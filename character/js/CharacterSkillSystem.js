@@ -80,6 +80,8 @@
     this.waveHits = []; if (this.guard) o.player.parry = function (kind, from) { return self0.parry(kind, from); };
     // 浴火涅槃（type: "phoenix"，火元素特殊技能 4）：代價（o.payHp）、解除負面（o.cleanse）、3 秒前的安全立足點；特效在 PhoenixRise
     this.phx = NS.PhoenixRise && this.list.some(function (s) { return s.type === "phoenix"; }) ? new NS.PhoenixRise({ THREE: THREE, scene: o.scene, vfx: o.vfx, player: o.player, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, blast: function (p, R) { if (self0.guard) self0.guard.counter(p, null, R, true); }, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
+    // 破陣火隕（type: "meteor"，火元素特殊技能 5）：躍起猛擊，擊碎 o.breakables（赤紅結晶、大型機關鎖）；特效在 MeteorSlam
+    this.meteor = NS.MeteorSlam && this.list.some(function (s) { return s.type === "meteor"; }) ? new NS.MeteorSlam({ THREE: THREE, scene: o.scene, vfx: o.vfx, player: o.player, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, hitStop: function (t) { if (self0.lvfx) self0.lvfx.hs = t; }, wave: function (p, R) { if (self0.guard) self0.guard.counter(p, null, R, true); }, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
     this.safe = []; this.safeT = 0; this.clk = 0;
     this.chgs = {};                                              // 充能型技能：{ 技能 id: { n 目前次數, next 下一次補滿的時間 } }
     this.tz = 0; this.availKey = "";
@@ -253,7 +255,7 @@
     var left = (this.cdEnd[sk.id] || 0) - now(); if (left > 0) return "冷卻中，還要 " + Math.ceil(left) + " 秒";
     if (it && (it.held || it.pending)) return "先放下手上的物品";
     if (sk.type === "bulwark" && this.monsterNear(sk)) return sk.bulwark.radius + " 公尺內有怪獸，無法施放";   // 避免把自己和怪獸圍在一起
-    var st = pl.sm && pl.sm.state; if (st === "JUMP") return "落地後才能施放"; if (st === "CLIMB") return "攀爬中不能施放"; if (st === "HURT") return "受擊中不能施放";   // 走、跑都可以施放（上半身施法、下半身繼續移動）
+    var st = pl.sm && pl.sm.state; if (st === "JUMP" && sk.type !== "meteor") return "落地後才能施放"; if (st === "CLIMB") return "攀爬中不能施放"; if (st === "HURT") return "受擊中不能施放";   // 走、跑都可以施放（上半身施法、下半身繼續移動）
     return null;
   };
   function moving(pl) { var st = pl.sm && pl.sm.state; return !!st && st !== "IDLE"; }
@@ -266,11 +268,11 @@
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
-    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar" || sk.type === "mirror" || sk.type === "fluid" || sk.type === "parry";     // 原地部署、搬運：不鎖定敵人目標
+    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar" || sk.type === "mirror" || sk.type === "fluid" || sk.type === "parry" || sk.type === "meteor";     // 原地部署、搬運：不鎖定敵人目標
     if (sk.type === "aoe" || sk.type === "still") { var qw = this.lvOf(sk); if (qw) this.lvfx.warm(qw.el, qw.lv, "aoe"); if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
     else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
-    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar" && sk.type !== "mirror" && sk.type !== "fluid" && sk.type !== "parry") this.o.dom.style.cursor = "crosshair";
+    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar" && sk.type !== "mirror" && sk.type !== "fluid" && sk.type !== "parry" && sk.type !== "meteor") this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk); var qo = sk.type === "charge" ? this.lvOf(sk) : null; if (qo) { this.vx = this.lvfx.orbVx(qo.el) || this.vx; this.lvfx.warm(qo.el, qo.lv, "orb"); }   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
@@ -279,6 +281,11 @@
       this.bar.style.display = "none"; this.note("AIM brand");
       if (this.ptrType !== "touch" && !(this.o.input && this.o.input.touchUI)) { if (!this.lock) this.retarget(); this.castBrand(); }
       return this.state !== S.IDLE;
+    }
+    if (sk.type === "meteor") {                                // 破陣火隕：按住＝雙拳蓄力，放開躍起猛擊；點一下＝立刻猛擊
+      if (this.player.sm.state !== "JUMP") this.anim(sk.anim.charge, false).then(function (c) { if (self.sk === sk && c && self.state === S.CHARGING) self.clipName = c.name; });
+      this.o.loadClip(sk.anim.cast).then(function (c) { self.castClip = c; }, function () {}); this.note("CHARGE meteor");
+      return true;
     }
     if (sk.type === "parry") {                                 // 烈焰反制：按下的瞬間護罩就生效，動作只是演出
       var spg = sk.anim.speed || 1, Cg = this.player.controller;
@@ -415,6 +422,7 @@
     if (sk.type === "blink") return this.castBlink();
     if (sk.type === "dash") return this.castDash();
     if (sk.type === "brand") return this.castBrand();
+    if (sk.type === "meteor") return this.castMeteor();
     if (this.t < sk.charge.min) this.chg = 0;                   // 點一下＝最小火球
     var q0 = this.lvOf(sk); if (q0 && q0.L.circle) this.lvfx.castCircle(this.player.controller.pos, q0.el, q0.lv);   // Lv.4／5：起手法陣
     this.state = S.CASTING; this.t = 0; this.launched = false; this.note("CASTING chg=" + this.chg.toFixed(2));
@@ -431,6 +439,7 @@
     if (this.bl) this.endBlink();
     if (this.ds) this.endDash(true);
     if (this.px) this.endPhoenix();
+    if (this.meteor) { this.meteor.fists(0); this.meteor.fall(false); } if (this.mt) { this.mt.done = true; this.mt = null; this.status.immune = false; }
     if (this.orb) {
       var fz = (this.vx || (sk && sk.vfx) || {}).fizzle;
       if (sk && fz) this.vfx.burst({ pos: this.orb.obj.position, count: fz.count, speed: [0.4, 1.4], life: [0.25, 0.5], size: [0.1, 0.02], color: fz.color, up: 0.6, drag: 2 });
@@ -633,7 +642,7 @@
     if (this.terrain) this.terrain.update(dt);
     if ((this._avT = (this._avT || 0) + dt) > 0.5) {           // 換法杖（元素）後：只限某元素的技能顯示／隱藏
       this._avT = 0; var ak = this.availList().join();
-      if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) { this.dashFx.warm(); if (this.guard) this.guard.warm(); if (this.phx) this.phx.warm(); }
+      if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) { this.dashFx.warm(); if (this.guard) this.guard.warm(); if (this.phx) this.phx.warm(); if (this.meteor) this.meteor.warm(); }
       if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
     }
     if (this.lift) this.updateLift(dt);
@@ -650,8 +659,10 @@
     if (this.brand) this.brand.update(dt);
     if (this.guard) this.updateGuard(dt);
     if (this.phx) { this.recordSafe(dt); this.phx.update(dt); }
+    if (this.meteor) this.meteor.update(dt);
     if (sk && sk.type === "blink") this.updateBlink(dt);
     else if (sk && sk.type === "brand") this.updateBrand(dt);
+    else if (sk && sk.type === "meteor") this.updateMeteor(dt);
     else if (sk && sk.type === "phoenix") { this.t += dt; if (!this.px) this.finish(); }
     else if (sk && sk.type === "parry") { this.t += dt; if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish(); }
     else if (sk && sk.type === "dash") this.updateDash(dt);
@@ -719,7 +730,7 @@
       var left = (self.cdEnd[s.id] || 0) - t;
       self.act.setCooldown("sk_" + s.id, left > 0 ? left / s.cooldown : 0, left > 0 ? Math.ceil(left) : 0);
       var held = pl.interaction && (pl.interaction.held || pl.interaction.pending);
-      self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state === "JUMP" && s.type !== "dash" && s.type !== "phoenix") || pl.sm.state === "CLIMB"));
+      self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state === "JUMP" && s.type !== "dash" && s.type !== "phoenix" && s.type !== "meteor") || pl.sm.state === "CLIMB"));
     });
   };
   /* ---------- 範圍技（技能 3「範圍魔法」）---------- */
@@ -1040,6 +1051,39 @@
   };
   /** 結束或中斷；stop＝中斷：停在目前位置 */
   P.endDash = function (stop) { var D = this.ds; this.ds = null; this.dashQ = false; if (this.status) this.status.immune = false; if (stop && D && !D.done) { D.done = true; D.land = false; } };
+  /* ---------- 破陣火隕（火元素特殊技能 5）---------- */
+  P.updateMeteor = function (dt) {
+    var sk = this.sk, B = sk.meteor, pl = this.player, st = pl.sm.state; this.t += dt;
+    if (this.state === S.CHARGING) {
+      if (st === "CLIMB" || st === "HURT") return this.cancel("蓄力被中斷"); if (pl.interaction && (pl.interaction.held || pl.interaction.pending)) return this.cancel("拿取物品中斷了蓄力");
+      var k = this.chg = c01((this.t - 0.15) / B.charge); this.meteor.fists(0.45 + 0.55 * k); this.bar.style.display = this.t > 0.15 ? "block" : "none"; this.bar.querySelector("i").style.width = Math.round(k * 100) + "%"; this.bar.querySelector("b").textContent = k >= 1 ? "☄️ 蓄滿！放開猛擊" : "☄️ 蓄力 " + Math.round(k * 100) + "%";
+      var b = this.btn(sk); if (b) { b.el.style.setProperty("--chg", k.toFixed(2)); b.el.classList.add("sk-chg"); b.el.classList.toggle("sk-full", k >= 1); } if (this.t > B.hold) this.release(); return;
+    }
+    if (!this.mt) this.finish();
+  };
+  function c01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  P.castMeteor = function () {
+    var self = this, sk = this.sk, B = sk.meteor, pl = this.player, C = pl.controller, chg = this.chg, x = C.pos.x, z = C.pos.z, y0 = C.pos.y, g = C.groundAt ? C.groundAt(x, z, y0 + 0.3) : 0, b = this.btn(sk), M;
+    if (b) { b.el.classList.remove("sk-chg", "sk-full"); b.el.style.removeProperty("--chg"); } this.bar.style.display = "none";
+    if (g == null || y0 - g > 12) { this.cancel("腳下沒有地面"); return; }
+    var top = Math.max(y0, g + B.jump), up = B.up * (top - y0) / B.jump, t1 = Math.max(0.10, up), t2 = t1 + B.hang, t3 = t2 + B.down + Math.max(0, top - g - B.jump) * 0.05, cl = this.castClip; M = this.mt = { t: 0, hit: false, done: false };
+    this.state = S.CASTING; this.t = 0; this.clipName = null; this.cdEnd[sk.id] = now() + sk.cooldown; this.status.immune = true; this.meteor.fists(1); this.say(sk, sk.label, "ok"); this.note("METEOR chg=" + chg.toFixed(2));
+    // 動作庫「範圍魔法 1」：雙手高舉對到最高點，跪地下砸對到落地
+    var A = sk.anim, sp = (A.hitAt - A.from) / t3; if (pl.anim.stopUpper) pl.anim.stopUpper(0.05);
+    pl.sm.go("CLIMB", { quiet: true, segs: [{ clip: cl ? cl.name : "jumpAir", loop: false, fade: 0.08, start: cl ? A.from / cl.duration : 0, speed: cl ? sp : 1, yaw: C.yaw, tick: function (dt, pos) {
+      if (M.done) return true; M.t += dt; var t = M.t; pos.x = x; pos.z = z;
+      if (t < t1) { var a = t / t1; pos.y = y0 + (top - y0) * (1 - (1 - a) * (1 - a)); } else if (t < t2) pos.y = top; else if (t < t3) { var k = (t - t2) / (t3 - t2); pos.y = top + (g - top) * k * k; self.meteor.fall(true); }
+      else { pos.y = g; if (!M.hit) { M.hit = true; pl.anim.setTimeScale(0.45); self.meteor.fall(false); self.meteor.fists(0); self.meteorHit(sk, { x: x, y: g, z: z }, chg); } }
+      return t >= t3 + B.after;
+    } }], onEnd: function () { self.meteor.fall(false); self.meteor.fists(0); if (self.mt === M) { self.mt = null; self.status.immune = false; } } });
+  };
+  P.meteorHit = function (sk, c, chg) {
+    var self = this, B = sk.meteor, L = w.MFCHAR_SKILL_LEVELS, el = (L && L.elements[sk.element]) || { dmg: 1 }, dmg = Math.round((B.power[0] + (B.power[1] - B.power[0]) * chg) * el.dmg), n = 0, br = [];
+    this.meteor.impact(c, B.radius, chg); this.act.vibrate([30, 30, 60]);
+    (this.o.targets ? this.o.targets() : []).forEach(function (t) { var dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz); if (t.down || d > B.radius + (t.r || 0.3) || Math.abs(self.targetY(t) - c.y) > 2.5) return; n++; t.hit(dmg, c, new self.THREE.Vector3(dx / (d || 1), 0, dz / (d || 1)), { damage: dmg, crit: false, level: 1, element: sk.element, skill: "meteor", mult: 1, base: B.power[0] }); });
+    (this.o.breakables || []).forEach(function (t) { if (!t.down && Math.hypot(t.x - c.x, t.z - c.z) <= B.radius + (t.r || 0.3) && Math.abs((t.y || 0) - c.y) < 2.5) { t.smash(); br.push(t.name); } });
+    if (br.length) this.say(sk, "擊碎 " + br.length + " 個障礙", "ok"); this.note("METEOR HIT dmg=" + dmg + " hits=" + n + " broke=" + br.length);
+  };
   /* ---------- 浴火涅槃（火元素特殊技能 4）---------- */
   /** 每 0.1 秒記一次安全立足點：站穩在地上、沒在受擊或位移中、腳下不是危險地形（o.unsafe）；換場景、傳送時清空 */
   P.recordSafe = function (dt) {
@@ -1537,6 +1581,7 @@
     if (this.brand) this.brand.dispose();
     if (this.guard) this.guard.dispose();
     if (this.phx) this.phx.dispose();
+    if (this.meteor) this.meteor.dispose();
     w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("wheel", this.onWheel);
     if (this.onTPDown) { w.removeEventListener("pointerdown", this.onTPDown, true); w.removeEventListener("pointermove", this.onTPMove); w.removeEventListener("pointerup", this.onTPUp, true); w.removeEventListener("contextmenu", this.onCtx, true); if (this.tPanel.parentNode) this.tPanel.parentNode.removeChild(this.tPanel); } w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);
