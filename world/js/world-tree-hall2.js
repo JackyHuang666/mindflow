@@ -72,14 +72,15 @@
 
     var lw = add(new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.66, L.h, 20, 1, true, -5 * D, 190 * D), rep(std({ map: slT, roughness: 0.55, side: THREE.BackSide, emissiveMap: slT, emissive: 0xffffff, emissiveIntensity: 0.12 }), 3, 2))); lw.position.set(L.lift.r, L.h / 2, 0);   // 光梯井背後的木格柵（遮住樹殼）
 
-    // ── 3. 落地景觀窗（山水景、細金屬框、上下木作） ──
-    var lT; if (RT) lT = flip(RT("../hall/window_view.jpg", 1, 1)); else { var lc = cv(512, 256); K.landscape(lc.getContext("2d"), 512, 256, 5); lT = flip(tex(lc)); }   // 和 1F 共用同一張
-    var mull = [];
-    L.win.forEach(function (q) { var span = q[1] - q[0]; arc(W - 0.02, q[0], q[1], 0.35, 6.3, bas({ map: lT, side: THREE.BackSide, color: 0xf6fbff }));
+    // ── 3. 落地景觀窗（鏤空，直接看到戶外的 3D 學院；擋住視線的樹幹由 world-tree-isle.js 的 VIEW 處理；細金屬框、上下木作） ──
+    var mull = [], glassM = bas({ color: 0xcfe8ff, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.BackSide });   // 淡淡的玻璃
+    L.win.forEach(function (q) { var span = q[1] - q[0]; arc(W - 0.02, q[0], q[1], 0.35, 6.3, glassM); var sl = add(new THREE.Mesh(K.sector(THREE, W - 0.12, 15.1, q[0], q[1], 0.05, 48), woodM(1, 1))); sl.position.y = 0.33;   // 窗台（蓋住樓板邊緣）
+     
       for (var d = 0, c = Math.round(span / 8.4); d <= c; d++) mull.push(q[0] + span * d / c);
       arc(W - 0.04, q[0], q[1], 0, 0.36, woodM(span / 9, 0.3, { side: THREE.BackSide })); arc(W - 0.04, q[0], q[1], 6.62, L.h - 6.62, woodM(span / 9, 1, { side: THREE.BackSide })); arc(W - 0.09, q[0], q[1], 3.95, 0.09, creamM); arc(W - 0.09, q[0], q[1], 6.58, 0.07, ledM); arc(W - 0.09, q[0], q[1], 0.33, 0.05, goldM); });
     inst(new THREE.BoxGeometry(0.08, 6.3, 0.12), std({ color: 0xe9e3d6, roughness: 0.4, metalness: 0.3, emissive: 0x6a6458, emissiveIntensity: 0.4 }), mull, function (d) { dm.position.copy(at(d, W - 0.12, 3.5)); dm.rotation.y = d * D; });
     var sunM = glow(K.gradTex(THREE, "radial", [[0, "rgba(255,255,255,1)"], [1, "rgba(255,255,255,0)"]]), 0xfff0d0, 0.16); for (i = 0; i < 5; i++) { var sm = flat(new THREE.PlaneGeometry(3.2, 7), sunM, 0.035); sm.position.copy(at(228 + i * 18, 10.4, 0.035)); sm.rotation.z = (228 + i * 18) * D; }   // 窗光落在地板
+    (this.todHooks || (this.todHooks = [])).push(function (T) { sunM.opacity = 0.16 * (1 - 0.9 * ((T && T.night) || 0)); });   // 夜晚沒有陽光
 
     // ── 4. 天花：三層退縮的弧形木作＋暖光槽、中央天窗；光梯井留洞 ──
     var ceilM = rep(std({ map: woodC, roughness: 0.55, side: THREE.DoubleSide, emissiveMap: woodC, emissive: 0xffffff, emissiveIntensity: 0.2 }), 0.22, 0.22);
@@ -155,6 +156,7 @@
 
     // ── 9. 只在人在 2F 附近時才畫；反射環境、呼吸燈 ──
     (this._realLod || (this._realLod = [])).push({ im: G, c: new V3(o.x, o.y + 4, o.z), r: 12, d: 30 });
+    [floorM, goldM, bronze, inlayM].forEach(function (m) { if (m.onBeforeCompile && /lights/.test(m.onBeforeCompile)) return; m.onBeforeCompile = function (sh) { sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n reflectedLight.directSpecular *= 0.0;"); }; });   // 室內沒有直射陽光：地板、桌面不反白
     (this.indoorEnvs || (this.indoorEnvs = [])).push({ pos: new V3(o.x + 0, o.y + 4.4, o.z), mats: [floorM, goldM, bronze, inlayM], low: low });
     this.anims.push(function (t) { if (!G.visible) return; var fo = 0.82 + Math.sin(t * 2.6) * 0.15; flM.opacity = fo; if (gv.fairyM) gv.fairyM.opacity = gw.fairyM.opacity = fo; haloM.opacity = 0.2 + Math.sin(t * 1.2) * 0.05; });
     this.treeHall2G = { group: G, layout: L };

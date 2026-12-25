@@ -103,10 +103,33 @@
       };
       m.customProgramCacheKey = function () { return "treeshaft"; };
     };
+    // 窗外真實景觀（使用者規則：2～7F 的窗戶都要看得到真實的 3D 學院）：鏡頭在有裝潢的樓層裡時，半徑 48 公尺內、島面以上的樹幹與樹根不畫，樹皮背面也不畫，
+    //   窗洞就直接看到戶外；鏡頭在外面時樹幹照常。新樓層裝潢好後，把樓層序號加進 VIEW（該層牆面要自己封住窗戶以外的地方）。
+    //   樹幹佔掉的地面用周圍走得到的島面高度補滿（gh），高過它的樹幹、樹根才不畫，往下看才不會破洞。
+    var RS = 64, RC = 54, gh = new Float32Array(N * N).fill(NaN), todo = [], cap = function (k) { return 3.5 + Math.max(0, rr[k] - 16) * 0.24; }, wet = new Uint8Array(N * N), shoreE = new Float32Array(N * N).fill(99), shoreY = new Float32Array(N * N);   // cap：越靠近樹心越低，不會高過 2F 地板
+    for (q = 0; q < N * N; q++) { if (water && rr[q] < RS + 6 && (function () { var p = W(-H + (q % N + 0.5) * C, -H + (Math.floor(q / N) + 0.5) * C); var E = srcE(p[0], p[1]); shoreE[q] = E.e; shoreY[q] = E.y - oy; return E.e < 0.5; })()) { wet[q] = 1; gh[q] = 20; continue; } if (rr[q] > RS + 4) { gh[q] = G[q] === G[q] ? G[q] : 0; continue; } if (seen[q] && G[q] < cap(q)) gh[q] = G[q]; else todo.push(q); }
+    for (var left = todo; left.length;) { var nx = [], put = []; left.forEach(function (k) { var a = 0, n = 0; [1, -1, N, -N, N + 1, N - 1, -N + 1, -N - 1].forEach(function (d) { var h = gh[k + d]; if (h === h && !wet[k + d] && rr[k + d] <= RS + 4) { a += h; n++; } }); if (n) put.push([k, a / n]); else nx.push(k); }); if (!put.length) break; put.forEach(function (e) { gh[e[0]] = e[1]; }); left = nx; }
+    for (i = 0; i < 40; i++) todo.forEach(function (k) { var a = 0, n = 0; NB.forEach(function (d) { var h = gh[k + d]; if (h === h && !wet[k + d] && rr[k + d] <= RS + 4) { a += h; n++; } }); if (n) gh[k] = Math.min(cap(k), a / n); });   // 補的地方抹平
+    for (q = 0; q < N * N; q++) if (shoreE[q] < 9 && !wet[q] && gh[q] === gh[q]) { var sk0 = Math.max(0, Math.min(1, (shoreE[q] + 0.5) / 9)); sk0 = sk0 * sk0 * (3 - 2 * sk0); gh[q] = shoreY[q] - 0.5 + (gh[q] - shoreY[q] + 0.5) * sk0; }   // 岸邊：順著坡度平滑沒入水面
+    var ghT = new THREE.DataTexture(new Uint8Array(gh.map(function (v) { return Math.max(0, Math.min(255, ((v === v ? v : 0) + 14) * 10.2)); })), N, N, THREE.LuminanceFormat, THREE.UnsignedByteType); ghT.magFilter = ghT.minFilter = THREE.LinearFilter; ghT.unpackAlignment = 1;   // −14～11 公尺
+    ghT.needsUpdate = true;
+    var fillM = (function () {
+      var ps = [], uv = [], id = [], mp = {}, ix2 = [], vt = function (a, b) { var k = b * N + a; if (mp[k] == null) { mp[k] = ps.length / 3; ps.push(-H + (a + 0.5) * C, wet[k] ? shoreY[k] - 0.9 : gh[k] - (rr[k] > RC - 2 ? 0.35 : 0.06), -H + (b + 0.5) * C); uv.push(a / 7, b / 7); } return mp[k]; };
+      for (var b = 1; b < N - 1; b++) for (var a = 1; a < N - 1; a++) { var k = b * N + a; if (rr[k] > RS || rr[k] < 12 || (wet[k] && wet[k + 1] && wet[k + N] && wet[k + N + 1])) continue; ix2.push(vt(a, b), vt(a, b + 1), vt(a + 1, b), vt(a + 1, b), vt(a, b + 1), vt(a + 1, b + 1)); }
+      var ge = new THREE.BufferGeometry(); ge.setAttribute("position", new THREE.Float32BufferAttribute(ps, 3)); ge.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(ix2); ge.computeVertexNormals();
+      var cv = document.createElement("canvas"), n = cv.width = cv.height = 256, x = cv.getContext("2d"), sd = 7, rnd = function () { sd = sd * 16807 % 2147483647; return sd / 2147483647; }; x.fillStyle = "#5d6a2a"; x.fillRect(0, 0, n, n); for (var u = 0; u < 5200; u++) { x.fillStyle = "hsla(" + (60 + rnd() * 26) + "," + (34 + rnd() * 20) + "%," + (18 + rnd() * 24) + "%,.5)"; x.beginPath(); x.arc(rnd() * n, rnd() * n, 0.8 + rnd() * 3.4, 0, 6.2832); x.fill(); }
+      var tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; var m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ map: tx, roughness: 1, envMapIntensity: 0.4 })); m.name = "treeGroundFill"; m.material.emissive.set(0xffffff); m.material.emissiveMap = tx; (self.todHooks || (self.todHooks = [])).push(function (T) { m.material.emissiveIntensity = 0.26 * (1 - 0.55 * ((T && T.night) || 0)); }); m.position.set(o.x, oy, o.z); m.rotation.y = rot; m.visible = false; m.receiveShadow = true; self.live.add(m); return m;
+    })();
+    var VIEW = [1, 2], uSee = { value: 0 }, see = function (m) {
+      var f0 = m.onBeforeCompile; m.onBeforeCompile = function (sh) { f0(sh); sh.uniforms.uSee = uSee; sh.uniforms.uGh = { value: ghT }; sh.vertexShader = sh.vertexShader.replace("varying vec3 vShW;", "varying vec3 vShW;\nvarying vec3 vShL;").replace("vShW = (modelMatrix * vec4(position, 1.0)).xyz;", "vShW = (modelMatrix * vec4(position, 1.0)).xyz; { vec2 e = vShW.xz - vec2(" + o.x.toFixed(3) + ", " + o.z.toFixed(3) + "); vShL = vec3(e.x * (" + c.toFixed(6) + ") - e.y * (" + s.toFixed(6) + "), vShW.y - (" + oy.toFixed(3) + "), e.x * (" + s.toFixed(6) + ") + e.y * (" + c.toFixed(6) + ")); }");
+        sh.fragmentShader = sh.fragmentShader.replace("varying vec3 vShW;", "varying vec3 vShW;\nvarying vec3 vShL;\nuniform float uSee;\nuniform sampler2D uGh;").replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (uSee > 0.5 && ((!gl_FrontFacing && length(vShL.xz) < " + (RC - 0.5).toFixed(1) + ") || (length(vShL.xz) < " + (RC - 0.5).toFixed(1) + " && vShL.y > texture2D(uGh, vShL.xz / " + (2 * H).toFixed(1) + " + 0.5).r * 25.0 - 13.8 + pow(max(0.0, length(vShL.xz) - " + (RC - 9).toFixed(1) + "), 2.0) * 0.3))) discard;"); };
+      m.customProgramCacheKey = function () { return "treeshaft-see"; };
+    };
+    this.anims.push(function () { var p = self._camPos || (w.__world && w.__world.camera && w.__world.camera.position), a = 0; if (p && Math.hypot(p.x - o.x, p.z - o.z) < 15.2) VIEW.forEach(function (k) { var y = oy + FL[k][1]; if (p.y > y - 0.2 && p.y < y + 9.4) a = 1; }); uSee.value = a; fillM.visible = !!a; });
     var small = function (tx, max) { var im = tx && tx.image; if (!im || !im.width || im.width <= max) return; var cv = document.createElement("canvas"); cv.width = cv.height = max; cv.getContext("2d").drawImage(im, 0, 0, max, max); tx.image = cv; tx.needsUpdate = true; };
     var lite = this.phone || this.low;
     [tree].concat(slabs).forEach(function (m) {
-      var mt = m.material; cut(mt); m.castShadow = true; m.receiveShadow = true; mt.envMapIntensity = 0.5;
+      var mt = m.material; cut(mt); if (m === tree) see(mt); m.castShadow = true; m.receiveShadow = true; mt.envMapIntensity = 0.5;
       ["map", "normalMap", "roughnessMap", "metalnessMap"].forEach(function (k) { if (!mt[k]) return; mt[k].anisotropy = self.aniso || 4; if (lite) small(mt[k], m === tree && k === "map" ? 1024 : 512); });
     });
     tree.material.metalness = 0; tree.material.metalnessMap = null;

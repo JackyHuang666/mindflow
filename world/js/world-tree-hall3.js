@@ -3,7 +3,7 @@
  *   c.treeHall3({ x, z, y, rot })（公尺）：由 world-tree-isle.js 呼叫；共用 NS.hallKit（world-tree-hall.js）與 NS.hallGrove（world-hall-grove.js）。
  *   座標：以樹中心為原點，角度 φ 從 +Z 往 +X（光梯）量；從光梯（90°）往中央看：左手邊 0°、右手邊 180°、正後方 270°。
  *     5～46° 品牌主視覺牆｜54～80° 曲木拱門｜90° 光梯｜99～131° 木格柵牆與 Podcast 吧台｜140～186° 社群內容行事曆（world-board.js：calendar）與矮書櫃
- *     197～274°、296～356° 拱窗海灣景觀｜277～293° 展示書架｜中央發光巨樹｜家具：world-tree-hall3-studio.js
+ *     197～274°、296～356° 拱窗（鏤空，直接看到戶外的 3D 學院）｜277～293° 展示書架｜中央發光巨樹｜家具：world-tree-hall3-studio.js
  *   流光（青藍＝內容、暖金＝影響力）：樹幹、品牌牆、地板共用一張會流動的貼圖（只移動貼圖，不重算）。
  *   人不在 3F 附近時整層不畫（_realLod）。
  */
@@ -56,11 +56,12 @@
     walls.forEach(function (q) { arc(W, q[0], q[1], 0, L.h, pnM(Math.max(1, Math.round((q[1] - q[0]) * D * W / 2.6)), 2)); arc(W - 0.05, q[0], q[1], 0, 0.14, goldM); arc(W - 0.07, q[0], q[1], 4.7, 2.1, glow(washT, 0xffc070, 0.22, THREE.BackSide)); });
     var lw = add(new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.66, L.h, 20, 1, true, -5 * D, 190 * D), pnM(2, 2))); lw.position.set(L.lift.r, L.h / 2, 0);   // 光梯井背後
 
-    // ── 3. 拱窗海灣 ──
-    var bT; if (RT) bT = flip(RT("../hall/bay_view.jpg")); else { var lc = cv(512, 256); K.landscape(lc.getContext("2d"), 512, 256, 5); bT = flip(tex(lc)); }
+    // ── 3. 拱窗：鏤空看戶外；擋住視線的樹幹由 world-tree-isle.js 的 VIEW 處理 ──
+    var glassM = bas({ color: 0xcfe8ff, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.BackSide });
     var WY0 = 0.35, WY1 = 6.62, WR = 2.1;
-    L.win.forEach(function (q, wi) {
-      var wm = arc(W - 0.02, q[0], q[1], WY0, WY1 - WY0, bas({ map: bT, side: THREE.BackSide, color: 0xf4f8fb })), uv = wm.geometry.attributes.uv; if (wi) for (var n = 0; n < uv.count; n++) uv.setX(n, uv.getX(n) * 0.8 + 0.1);
+    L.win.forEach(function (q) {
+      arc(W - 0.02, q[0], q[1], WY0, WY1 - WY0, glassM); put("oak", K.sector(THREE, W - 0.12, 15.1, q[0], q[1], 0.05, 48), T(0, WY0 - 0.02, 0));   // 窗台（蓋住樓板邊緣）
+     
       arc(W - 0.04, q[0], q[1], 0, WY0, rep(wood(walT, 0.2, THREE.BackSide), 5, 0.3)); arc(W - 0.04, q[0], q[1], WY1, L.h - WY1, rep(wood(oakT, 0.2, THREE.BackSide), 5, 1));
       var bw = (q[1] - q[0]) / q[2]; for (var b = 0; b < q[2]; b++) { var a0 = q[0] + b * bw, a1 = a0 + bw, da = WR / (W - 0.06) / D;
         gw.sweep("oak", a0 - 0.05, a1 + 0.05, 0.2, WY1, WR, 0.32, 0.34, W, true); gw.sweep("led", a0 + 1.45, a1 - 1.45, 0.4, WY1 - 0.38, WR - 0.36, 0.035, 0.3, W, true);
@@ -68,6 +69,7 @@
         for (var v = 1; v < 4; v++) { var md = a0 + bw * v / 4; put("mull", new THREE.BoxGeometry(0.05, 6.2, 0.08), T(at(md, W - 0.1).x, 3.45, at(md, W - 0.1).z, md * D), "#d9d2c4"); } }
       put("mull", K.sector(THREE, W - 0.13, W - 0.06, q[0] + 1, q[1] - 1, 0.05), T(0, 4.4, 0), "#d9d2c4"); put("mull", K.sector(THREE, W - 0.13, W - 0.06, q[0] + 1, q[1] - 1, 0.05), T(0, 1.5, 0), "#d9d2c4"); });
     var sunM = glow(K.gradTex(THREE, "radial", [[0, "rgba(255,255,255,1)"], [1, "rgba(255,255,255,0)"]]), 0xffeecb, 0.14); [208, 230, 252, 311, 340].forEach(function (d) { var m = flat(new THREE.PlaneGeometry(3.4, 6.5), sunM, 0.035); m.position.copy(at(d, 10.8, 0.035)); m.rotation.z = d * D; });
+    (this.todHooks || (this.todHooks = [])).push(function (T) { sunM.opacity = 0.14 * (1 - 0.9 * ((T && T.night) || 0)); });   // 夜晚沒有陽光
 
     // ── 4. 天花：三層波浪形木作、暖光槽、中央天窗、流動燈線 ──
     var RI = [function (a) { return 11.05 + 0.32 * Math.sin(3 * a + 1.7) + 0.1 * Math.sin(5 * a); }, function (a) { return 7.7 + 0.5 * Math.sin(2 * a + 0.8) + 0.2 * Math.sin(3 * a); }, function (a) { return 4.7 + 0.4 * Math.sin(2 * a + 2.4) + 0.18 * Math.sin(5 * a + 1); }], CY = [7.15, 7.95, 8.6], NS2 = low ? 60 : 120;
@@ -133,6 +135,7 @@
     Object.keys(kinds).forEach(function (n) { var g = gw.take(n); if (!g || !kinds[n]) return; var m = new THREE.Mesh(g, kinds[n]); m.name = "h3-" + n; m.receiveShadow = true; if (n === "fs" || n === "fc" || n === "fg") m.renderOrder = 1; else if (n === "str") m.renderOrder = 2; G.add(m); });
     gv.flush(); gw.flush();
     (this._realLod || (this._realLod = [])).push({ im: G, c: new V3(o.x, o.y + 4, o.z), r: 12, d: 30 });
+    [floorM, walT2].forEach(function (m) { if (m.onBeforeCompile && /lights/.test(m.onBeforeCompile)) return; m.onBeforeCompile = function (sh) { sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n reflectedLight.directSpecular *= 0.0;"); }; });   // 室內沒有直射陽光：地板、桌面不反白
     (this.indoorEnvs || (this.indoorEnvs = [])).push({ pos: new V3(o.x, o.y + 4.4, o.z), mats: [floorM, goldM, walT2, solid], low: low });
     this.anims.push(function (t) { if (!G.visible) return; strT.offset.x = -t * 0.13 % 1; plsT.offset.x = t * 0.1 % 1; var f = 0.82 + Math.sin(t * 2.6) * 0.15; if (gv.fairyM) gv.fairyM.opacity = gw.fairyM.opacity = f; eG.material.opacity = 0.2 + Math.sin(t * 1.2) * 0.05; });
     this.treeHall3G = { group: G, layout: L };
