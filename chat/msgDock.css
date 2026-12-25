@@ -70,3 +70,28 @@
 .mdk-rb,.mdk-ws{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .mdk.kb .mdk-panel{height:min(300px,var(--mdk-kb,200px))}
 .mdk.kb header,.mdk.kb .mdk-cat,.mdk.kb .mdk-cn{display:none}
+
+/* 求助關懷：關懷卡片、管理者提醒（2026-12-25） */
+.mdk-line.alert{background:rgba(168,32,28,.92);border-color:#ffb4a8}
+.mdk-mh.urgent{margin-bottom:6px;padding:6px 10px;border-radius:10px;background:rgba(168,32,28,.85);color:#fff}
+.mdk-rc.urgent{border-color:#ff9a8c;background:rgba(120,22,20,.55)}
+.mdk-rc.old{opacity:.8}
+.mdk-cx{margin:6px 0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.mdk-ci{font-size:12.5px;color:#d5dff8;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.mdk-rb span{align-self:center;font-size:12.5px}
+.mdk-care{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;background:rgba(8,14,34,.72);touch-action:auto}
+.mdk-cc{display:flex;flex-direction:column;width:min(560px,100%);max-height:100%;box-sizing:border-box;border-radius:18px;overflow:hidden;background:#fffaf0;color:#2f2a24;font:400 15px/1.6 var(--round,"Noto Sans TC",sans-serif)}
+.mdk-cb{flex:1;min-height:0;overflow-y:auto;padding:16px 20px 8px;-webkit-overflow-scrolling:touch}
+.mdk-cb h2{margin:0 0 6px;font-size:20px;line-height:1.4;color:#2f2a24;outline:0}
+.mdk-cb p{margin:0 0 8px}
+.mdk-ct{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.mdk-ct a{display:flex;flex-direction:column;align-items:center;padding:8px 6px;border-radius:12px;background:#e4f1ea;color:#1d4a38;text-decoration:none;text-align:center;line-height:1.4}
+.mdk-ct b{font-size:22px;line-height:1.2}.mdk-ct small{font-size:12px}
+.mdk-cd{font-weight:600;color:#9b1f17}.mdk-cd a{color:inherit}
+.mdk-cs{font-size:13.5px;color:#5a5046}
+.mdk-cf2{flex:none;display:flex;gap:10px;padding:10px 20px 14px}
+.mdk-cf2>*{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:14px;border:1px solid #2c7a5b;font:600 16px var(--round,"Noto Sans TC",sans-serif);text-decoration:none;background:#fff;color:#1d5c43;cursor:pointer}
+.mdk-cf2 .call{background:#2c7a5b;color:#fff}
+.mdk-cc a:focus-visible,.mdk-cc button:focus-visible{outline:3px solid #f2a33d;outline-offset:2px}
+@media (max-width:420px){.mdk-ct{grid-template-columns:1fr}}
+@media (max-height:420px){.mdk-cb{padding-top:10px;padding-bottom:4px}.mdk-cb p{margin-bottom:4px;line-height:1.5}.mdk-ct{margin:6px 0}.mdk-ct a{padding:4px}.mdk-cf2{padding:8px 20px 10px}}

@@ -33,10 +33,10 @@
     d.body.appendChild(el);
     ["pointerdown", "mousedown", "touchstart", "wheel"].forEach(function (n) { el.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });   // 不要拖到後面的場景
     el.addEventListener("click", onClick);
-    d.addEventListener("pointerdown", function (e) { if (el.contains(e.target)) return; if (tip >= 0) { tip = -1; drawBuffs(); } if (isOpen) close(); }, true);
+    d.addEventListener("pointerdown", function (e) { if (el.contains(e.target) || e.target.closest && e.target.closest(".mdk-care")) return; if (tip >= 0) { tip = -1; drawBuffs(); } if (isOpen) close(); }, true);
     d.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen) close(true); });
     el.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape") close(true); if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && e.target.classList.contains("mdk-rn")) {   // 注音、拼音選字時的 Enter 不送出
-        e.preventDefault(); var c = e.target.classList; if (c.contains("cf")) doConfirm(); else if (c.contains("ty")) doSay(); else if (c.contains("aw")) doAdm("word", q(".aw").value, true); else if (c.contains("at")) doAdm("type", q(".at").value, true); else doMod("rename"); } });
+        e.preventDefault(); var c = e.target.classList; if (c.contains("cf")) doConfirm(); else if (c.contains("ty")) doSay(); else if (c.contains("aw")) doAdm("word", q(".aw").value, true); else if (c.contains("ah")) doAdm("care", q(".ah").value, true); else if (c.contains("at")) doAdm("type", q(".at").value, true); else doMod("rename"); } });
     if (w.visualViewport) { w.visualViewport.addEventListener("resize", lift); w.visualViewport.addEventListener("scroll", lift); }
     el.addEventListener("focusin", lift); el.addEventListener("focusout", function () { setTimeout(lift, 120); });
     if (A()) A().init({ getP: H.getP, save: H.save, stats: H.stats, log: H.log, onChange: function () { refresh(); if (H.onSocial) H.onSocial(); }, isOpen: function (t) { return (isOpen && tab === t) || (t === "fr" && H.matesOpen && H.matesOpen()); },
@@ -54,26 +54,27 @@
     if (t.classList.contains("mdk-ts")) return doSay();
     if (x.rule != null) { H.getP().chatRule = 1; if (H.save) H.save(); drawFoot(); if (q(".mdk-rn.ty")) q(".mdk-rn.ty").focus({ preventScroll: true }); return; }
     if (x.av) return openAdm(x.av);
-    if (x.as) return doAdm(x.as, x.val || (x.as === "word" ? q(".aw") : q(".at") || {}).value, x.on === "1");
+    if (x.as) return doAdm(x.as, x.val || (x.as === "word" ? q(".aw") : x.as === "care" ? q(".ah") : q(".at") || {}).value, x.on === "1");
     if (x.jd) return doJudge(x);
+    if (x.ca) { A().careAct(+x.id, x.ca).then(function () { say(x.ca === "done" ? "已記錄為已聯絡。" : x.ca === "false" ? "已標記為誤判。" : "已改回未處理。"); openAdm("care"); }).catch(fail); return; }
     if (x.mp) return doSend(+x.mp);
     if (x.mm) { sel = sel === +x.mm ? null : +x.mm; ask = ""; drawBody(H.getP(), true); drawFoot(); return; }
     if (x.md) return doMod(x.md, +x.days || 0);
     if (t.classList.contains("mdk-cf")) return doConfirm();
     if (x.go === "mates") { close(); if (H.openMates) H.openMates(); return; }
     if (x.ma) return doMate(x.ma);
-    if (x.ml != null) { sel = null; return openAdm("rep"); }
+    if (x.ml != null) { sel = null; return openAdm(st("ac").care ? "care" : "rep"); }
     if (x.mu) { A().unmute(x.mu).then(function () { say("已解除禁言。"); openAdm("mute"); }).catch(fail); return; }
   }
   function fail(e) { say(/fetch|network|HTTP/i.test(e.message) ? "沒有成功，請檢查網路後再試一次。" : e.message); }
-  // 管理面板：檢舉（GM、學院管理者）、禁言／打字／詞庫（GM）
+  // 管理面板：關懷、檢舉（GM、學院管理者）、禁言／打字／詞庫（GM）
   function openAdm(v) {
-    var g = v === "rep" ? A().reports() : v === "mute" ? A().muted() : A().admin();
+    var g = v === "care" ? A().cares() : v === "rep" ? A().reports() : v === "mute" ? A().muted() : A().admin();
     g.then(function (r) { adm = { v: v, d: r }; ask = ""; drawBody(H.getP(), true); drawFoot(); }).catch(fail);
   }
   function doAdm(a, v, on) {
-    if ((a === "word" || a === "type") && !String(v || "").trim()) return say(a === "word" ? "請輸入詞語" : "請輸入遊戲 ID");
-    A().admin(a, v == null ? null : String(v).trim(), on).then(function (r) { if (adm) { adm.d = r; if (d.activeElement && el.contains(d.activeElement)) d.activeElement.blur(); drawBody(H.getP(), true); } say(a === "word" ? (on ? "已加入詞庫。" : "已移除。") : a === "type" ? (on ? "已開放打字。" : "已關閉打字。") : "設定好了。"); sel = null; A().feed(); drawFoot(); }).catch(fail);
+    if ((a === "word" || a === "care" || a === "type") && !String(v || "").trim()) return say(a !== "type" ? "請輸入詞語" : "請輸入遊戲 ID");
+    A().admin(a, v == null ? null : String(v).trim(), on).then(function (r) { if (adm) { adm.d = r; if (d.activeElement && el.contains(d.activeElement)) d.activeElement.blur(); drawBody(H.getP(), true); } say(a === "word" || a === "care" ? (on ? "已加入詞庫。" : "已移除。") : a === "type" ? (on ? "已開放打字。" : "已關閉打字。") : "設定好了。"); sel = null; A().feed(); drawFoot(); }).catch(fail);
   }
   function doJudge(x) {
     var k = x.jd + x.days + x.ch + x.id; if (x.jd !== "keep" && ask !== k) { ask = k; drawBody(H.getP(), true); return; }
@@ -81,21 +82,40 @@
   }
   function admHtml() {
     var s = st("ac"), r = adm.d, h = '<div class="mdk-mh"><b>頻道管理</b><button type="button" class="mdk-sb" data-mc="use">返回頻道</button></div>';
-    if (s.gm) h += '<div class="mdk-av">' + [["rep", "檢舉"], ["mute", "禁言"], ["type", "打字"], ["word", "詞庫"]].map(function (x) { return '<button type="button" data-av="' + x[0] + '" aria-pressed="' + (adm.v === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
+    h += '<div class="mdk-av">' + [["care", "關懷" + (s.care ? " " + s.care : "")], ["rep", "檢舉"]].concat(s.gm ? [["mute", "禁言"], ["type", "打字"], ["word", "詞庫"]] : []).map(function (x) { return '<button type="button" data-av="' + x[0] + '" aria-pressed="' + (adm.v === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
+    if (adm.v === "care") return h + '<p class="mdk-cn">先私下關心他現在是否安全，不要責備；再聯絡家長或學校輔導老師。有立即危險，請打 119 或 110。</p>' + (r.length ? r.map(function (m) {
+      var b = function (a, t) { return '<button type="button" class="mdk-sb" data-ca="' + a + '" data-id="' + m.id + '">' + t + "</button>"; };
+      return '<div class="mdk-rc' + (m.s === "new" ? " urgent" : " old") + '"><div class="mdk-rh">' + esc(H.acadName(m.acad)) + "・" + (m.ch === "fr" ? "夥伴頻道" : "學院頻道") + "・" + when(m.at) + '</div><p class="mdk-cx"><b class="nm">' + esc(m.n) + "</b>" + esc(m.x) + '</p><div class="mdk-ci">遊戲 ID ' + esc(m.g || "無") + (m.mail ? "・" + esc(m.mail) : "") + "</div>" +
+        '<div class="mdk-rb">' + (m.s === "new" ? b("done", "已聯絡") + b("false", "誤判") : "<span>" + (m.s === "done" ? "已聯絡" : "誤判") + "・" + esc(m.by || "管理者") + "・" + when(m.done) + "</span>" + b("new", "改回未處理")) + "</div></div>"; }).join("") : '<p class="mdk-none">目前沒有關懷通知。</p>');
     if (adm.v === "rep") return h + (r.length ? r.map(function (m) {
       var b = function (a, t, days) { var k = a + (days || 0) + m.ch + m.id; return '<button type="button" class="mdk-sb" data-jd="' + a + '" data-ch="' + m.ch + '" data-id="' + m.id + '" data-days="' + (days || 0) + '">' + (ask === k ? "確定？" : t) + "</button>"; };
       return '<div class="mdk-rc"><div class="mdk-rh">' + (m.ch === "fr" ? "夥伴頻道" : esc(H.acadName(m.acad))) + "・" + m.c + " 人檢舉" + (m.hid ? "・已隱藏" : "") + (m.muted ? "・禁言到 " + when(m.muted) : "") + "</div>" +
         (m.ctx || []).map(function (c) { return '<div class="mdk-m' + (c.cur ? " sel" : " dim") + '"><p><b class="nm">' + esc(c.n) + "</b>" + esc(T(c)) + "</p><time>" + when(c.at) + "</time></div>"; }).join("") +
         '<div class="mdk-rb">' + b("keep", "沒問題") + b("del", "刪除") + b("mute", "禁言 1 天", 1) + b("mute", "禁言 7 天", 7) + "</div></div>"; }).join("") : '<p class="mdk-none">目前沒有待處理的檢舉。</p>');
     if (adm.v === "mute") return h + (r.length ? r.map(function (m) { return '<div class="mdk-m"><p>' + esc(m.n) + "<small>到 " + when(m.until) + '</small></p><button type="button" class="mdk-sb" data-mu="' + esc(m.g) + '">解除</button></div>'; }).join("") : '<p class="mdk-none">目前沒有人被禁言。</p>');
-    if (adm.v === "word") return h + '<div class="mdk-ph"><input class="mdk-rn aw" maxlength="20" placeholder="新增要擋下的詞語" aria-label="新增要擋下的詞語"><button type="button" class="mdk-sb" data-as="word" data-on="1">加入</button></div><div class="mdk-ws">' + r.words.map(function (x) { return '<button type="button" class="mdk-sb" data-as="word" data-on="0" data-val="' + esc(x) + '" aria-label="移除 ' + esc(x) + '">' + esc(x) + " ×</button>"; }).join("") + "</div>";
+    if (adm.v === "word") return h + '<div class="mdk-ph"><input class="mdk-rn aw" maxlength="20" placeholder="新增要擋下的詞語" aria-label="新增要擋下的詞語"><button type="button" class="mdk-sb" data-as="word" data-on="1">加入</button></div><div class="mdk-ws">' + r.words.map(function (x) { return '<button type="button" class="mdk-sb" data-as="word" data-on="0" data-val="' + esc(x) + '" aria-label="移除 ' + esc(x) + '">' + esc(x) + " ×</button>"; }).join("") + "</div>" +
+      '<div class="mdk-mh"><b>求助用語</b></div><p class="mdk-cn">常見說法系統已會辨識，這裡可以補充。有人打出來時，會顯示關懷卡片並通知管理者。</p><div class="mdk-ph"><input class="mdk-rn ah" maxlength="20" placeholder="新增要辨識的求助用語" aria-label="新增要辨識的求助用語"><button type="button" class="mdk-sb" data-as="care" data-on="1">加入</button></div><div class="mdk-ws">' + (r.cares || []).map(function (x) { return '<button type="button" class="mdk-sb" data-as="care" data-on="0" data-val="' + esc(x) + '" aria-label="移除 ' + esc(x) + '">' + esc(x) + " ×</button>"; }).join("") + "</div>";
     var sw = function (a, t) { return '<div class="mdk-m"><p>' + t + '</p><button type="button" class="mdk-sb" data-as="' + a + '" data-val="-" data-on="' + (r[a] ? 0 : 1) + '">' + (r[a] ? "開啟中，點此暫停" : "已暫停，點此開啟") + "</button></div>"; };
     return h + sw("type_ac", "學院頻道打字") + sw("type_fr", "夥伴頻道打字") + '<div class="mdk-mh"><b>可以打字的玩家（' + r.typers.length + '）</b></div><div class="mdk-ph"><input class="mdk-rn at" inputmode="numeric" maxlength="8" placeholder="玩家的 8 位數遊戲 ID" aria-label="玩家的 8 位數遊戲 ID"><button type="button" class="mdk-sb" data-as="type" data-on="1">開放</button></div>' +
       r.typers.map(function (x) { return '<div class="mdk-m"><p>' + esc(x.n) + "<small>" + esc(H.acadName(x.acad)) + '</small></p><button type="button" class="mdk-sb" data-as="type" data-on="0" data-val="' + esc(x.k) + '">關閉</button></div>'; }).join("");
   }
   function doSay() {
     var i = q(".mdk-rn.ty"), v = i.value.trim(), b = q(".mdk-ts"); if (!v || b.disabled) return; b.disabled = true;
-    A().say(tab, v).then(function () { i.value = ""; var x = q(".mdk-list"); x.scrollTop = x.scrollHeight; }).catch(fail).then(function () { b.disabled = false; });
+    A().say(tab, v).then(function (care) { i.value = ""; if (care) return careCard(); var x = q(".mdk-list"); x.scrollTop = x.scrollHeight; }).catch(fail).then(function () { b.disabled = false; });
+  }
+  function careCard() {   // 辨識到求助訊號：只給本人看的關懷卡片
+    var o = d.querySelector(".mdk-care"); if (o) o.remove(); if (d.activeElement) d.activeElement.blur();
+    o = d.createElement("div"); o.className = "mdk-care"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-labelledby", "mdk-ct");
+    o.innerHTML = '<div class="mdk-cc"><div class="mdk-cb"><h2 id="mdk-ct" tabindex="-1">謝謝你願意說出來</h2><p>你現在可能很難受，這些感覺很重要，你不需要一個人撐著。</p><p>可以的話，現在就找一位你信任的大人，例如家人、老師或輔導老師，告訴他你的感受。</p>' +
+      '<div class="mdk-ct"><a href="tel:1925"><b>1925</b>安心專線<small>24 小時、免費</small></a><a href="tel:1995"><b>1995</b>生命線<small>24 小時</small></a><a href="tel:113"><b>113</b>保護專線<small>有人傷害你時，24 小時</small></a></div>' +
+      '<p class="mdk-cd">如果你現在有危險，請馬上打 <a href="tel:119">119</a> 或 <a href="tel:110">110</a>。</p><p class="mdk-cs">這句話沒有發到頻道。學院的管理者會收到通知，但不一定能馬上看到，所以請先打電話或找身邊的人。</p></div><div class="mdk-cf2"><a class="call" href="tel:1925">打 1925</a><button type="button">我知道了</button></div></div>';
+    var end = function () { o.remove(); if (isOpen) q(".mdk-x").focus({ preventScroll: true }); };
+    ["pointerdown", "mousedown", "touchstart", "wheel", "keyup"].forEach(function (n) { o.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });
+    o.addEventListener("keydown", function (e) {
+      e.stopPropagation(); if (e.key === "Escape") return end(); if (e.key !== "Tab") return;
+      var f = o.querySelectorAll("a,button"), a = d.activeElement; if (e.shiftKey ? a === f[0] || a.id === "mdk-ct" : a === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    });
+    o.querySelector("button").addEventListener("click", end); d.body.appendChild(o); o.querySelector("h2").focus({ preventScroll: true });
   }
   function lift() {   // 手機鍵盤打開時，把面板移到鍵盤上方，只留訊息和輸入框
     if (!el) return; var vv = w.visualViewport, a = d.activeElement, on = !!(vv && isOpen && a && el.contains(a) && a.tagName === "INPUT" && w.innerHeight - vv.height > 80);
@@ -138,8 +158,10 @@
     if (p.dockSeen == null) p.dockSeen = newest(p);   // 第一次使用：舊紀錄都算已讀
     ["ac", "fr"].forEach(function (t) { if (p[SEEN[t]] == null && st(t).on) p[SEEN[t]] = lastId(t); });
     if (isOpen) seen(p);
-    var l = list(p)[0], m = st("ac").msgs.concat(st("fr").msgs).sort(function (x, y) { return Date.parse(x.at) - Date.parse(y.at); }).pop(), n = unSys(p) + unCh(p, "ac") + unCh(p, "fr") + (st("ac").rep || 0), nw = q(".mdk-n"), line = q(".mdk-line"), key, txt;
-    if (m && (!l || Date.parse(m.at) > Date.parse(l.t))) { key = "c" + m.id + m.at; txt = m.n + "：" + T(m); q(".mdk-last").innerHTML = '<b class="nm">' + esc(m.n) + "</b>" + esc(T(m)); }
+    var l = list(p)[0], m = st("ac").msgs.concat(st("fr").msgs).sort(function (x, y) { return Date.parse(x.at) - Date.parse(y.at); }).pop(), n = unSys(p) + unCh(p, "ac") + unCh(p, "fr") + (st("ac").rep || 0) + (st("ac").care || 0), nw = q(".mdk-n"), line = q(".mdk-line"), key, txt;
+    var cn = st("ac").care || 0; line.classList.toggle("alert", cn > 0);
+    if (cn) { key = "h" + cn; txt = "有 " + cn + " 則關懷通知，請優先處理"; q(".mdk-last").textContent = txt; }
+    else if (m && (!l || Date.parse(m.at) > Date.parse(l.t))) { key = "c" + m.id + m.at; txt = m.n + "：" + T(m); q(".mdk-last").innerHTML = '<b class="nm">' + esc(m.n) + "</b>" + esc(T(m)); }
     else { key = l ? "s" + l.t : ""; txt = l ? l.r : "還沒有消息，玩一場遊戲試試看！"; q(".mdk-last").textContent = txt; }
     nw.hidden = !n; nw.textContent = n > 99 ? "99+" : n;
     line.setAttribute("aria-label", "訊息" + (n ? "，" + n + " 則未讀" : "") + "，最新：" + txt);
@@ -149,7 +171,7 @@
   }
   function drawTabs(p) {
     var s = st("ac"), nm = s.on ? H.acadName(s.acad) : "學院";
-    [["ac", "🏫 " + nm, unCh(p, "ac") + (s.rep || 0)], ["fr", "👥 夥伴", unCh(p, "fr") + (st("fr").inbox || []).length], ["sys", "🔔 系統", unSys(p)]].forEach(function (x) { var b = q('[data-mt="' + x[0] + '"]'); b.setAttribute("aria-selected", tab === x[0]); b.innerHTML = esc(x[1]) + (x[2] ? "<em>" + (x[2] > 99 ? "99+" : x[2]) + "</em>" : ""); });
+    [["ac", "🏫 " + nm, unCh(p, "ac") + (s.rep || 0) + (s.care || 0)], ["fr", "👥 夥伴", unCh(p, "fr") + (st("fr").inbox || []).length], ["sys", "🔔 系統", unSys(p)]].forEach(function (x) { var b = q('[data-mt="' + x[0] + '"]'); b.setAttribute("aria-selected", tab === x[0]); b.innerHTML = esc(x[1]) + (x[2] ? "<em>" + (x[2] > 99 ? "99+" : x[2]) + "</em>" : ""); });
   }
   function drawBody(p, force) {
     var box = q(".mdk-list"), note = q(".mdk-note"), end = box.scrollHeight - box.scrollTop - box.clientHeight < 40, h, h0 = "", nt = "";   // 新的在最下面，和聊天一樣
@@ -164,6 +186,7 @@
       else {
         nt = s.muted ? "你被禁言到 " + when(s.muted) + "，暫時只能看不能發言。" : s.err ? s.err : s.next ? "每 7 天只能換一次學院，" + when(s.next) + " 之後會換到" + H.acadName(p.academy) + "。" : "";
         if (tab === "fr" && s.inbox.length) h0 = '<div class="mdk-mh"><span>有 ' + s.inbox.length + ' 個夥伴邀請</span><button type="button" class="mdk-sb" data-go="mates">去看看</button></div>';
+        if (tab === "ac" && s.care) h0 = '<div class="mdk-mh urgent"><span>有 ' + s.care + ' 則關懷通知，請優先處理</span><button type="button" class="mdk-sb" data-ml>查看</button></div>';
         if (tab === "fr" && !s.friends.length) h = h0 + '<p class="mdk-none">還沒有夥伴。用遊戲 ID 邀請同學，<br>或在學院頻道點訊息旁的 ⋯ 加夥伴。<br><button type="button" class="mdk-sb" data-go="mates">去加夥伴</button></p>';
         else h = h0 + (s.msgs.length ? s.msgs.map(function (m) { var gm = (tab === "ac" && s.gm) || (!m.me && s.ok) ? '<button type="button" class="mdk-dot" data-mm="' + m.id + '" aria-label="管理 ' + esc(m.n) + ' 的訊息" aria-expanded="' + (sel === m.id) + '">⋯</button>' : "";
           return '<div class="mdk-m' + (m.me ? " me" : "") + (sel === m.id ? " sel" : "") + '"><p><b class="nm">' + esc(m.n) + "</b>" + esc(T(m)) + "</p><time>" + when(m.at) + "</time>" + gm + "</div>"; }).join("") : '<p class="mdk-none">這裡還很安靜，跟' + (tab === "fr" ? "夥伴" : "同學") + '打聲招呼吧！</p>');
@@ -185,9 +208,9 @@
     else {
       if (cat === "type" && !s.type) cat = "use";
       var c = cat === "type" ? [0, 0, 0, []] : C.CATS.filter(function (x) { return x[0] === cat; })[0], ids = c[3] || C.common(H.getP()), off = s.muted || Date.now() < cool;
-      h = '<div class="mdk-cat">' + (s.type ? [["type", "⌨️", "打字"]] : []).concat(C.CATS).map(function (x) { return '<button type="button" data-mc="' + x[0] + '" aria-pressed="' + (x[0] === cat) + '" aria-label="' + x[2] + '" title="' + x[2] + '">' + x[1] + "</button>"; }).join("") + (s.mgr && tab === "ac" ? '<button type="button" data-ml aria-label="頻道管理' + (s.rep ? "，" + s.rep + " 件檢舉待處理" : "") + '" title="頻道管理">🛡️' + (s.rep ? "<em>" + s.rep + "</em>" : "") + "</button>" : "") + "</div>" +
+      h = '<div class="mdk-cat">' + (s.type ? [["type", "⌨️", "打字"]] : []).concat(C.CATS).map(function (x) { return '<button type="button" data-mc="' + x[0] + '" aria-pressed="' + (x[0] === cat) + '" aria-label="' + x[2] + '" title="' + x[2] + '">' + x[1] + "</button>"; }).join("") + (s.mgr && tab === "ac" ? '<button type="button" data-ml aria-label="頻道管理' + (s.care ? "，" + s.care + " 則關懷通知" : "") + (s.rep ? "，" + s.rep + " 件檢舉待處理" : "") + '" title="頻道管理">🛡️' + (s.rep || s.care ? "<em>" + ((s.rep || 0) + (s.care || 0)) + "</em>" : "") + "</button>" : "") + "</div>" +
         (cat === "type" ? (s.muted ? "" : H.getP().chatRule ? '<div class="mdk-ph"><input class="mdk-rn ty" maxlength="' + TXT + '" enterkeyhint="send" autocomplete="off" placeholder="說點什麼（最多 60 字）" aria-label="輸入訊息"><button type="button" class="mdk-sb mdk-cf mdk-ts">送出</button></div>' :
-          '<p class="mdk-cn">聊天公約：友善說話；不留電話、帳號等聯絡方式；被檢舉的訊息，管理人員會查看。</p><div class="mdk-ph"><button type="button" class="mdk-cf" data-rule>我知道了，開始打字</button></div>') :
+          '<p class="mdk-cn">聊天公約：友善說話；不留電話、帳號等聯絡方式；被檢舉的訊息，管理人員會查看；看到求助的話，系統會通知管理人員來關心你。</p><div class="mdk-ph"><button type="button" class="mdk-cf" data-rule>我知道了，開始打字</button></div>') :
         '<div class="mdk-ph' + (off ? " off" : "") + '">' + ids.map(function (n) { return '<button type="button" data-mp="' + n + '"' + (s.muted ? " disabled" : "") + ">" + esc(C.text(n)) + "</button>"; }).join("") + "</div>");
     }
     if (f.__h !== h) { var o = f.querySelector(".mdk-ph"), sl = o && f.__c === cat ? o.scrollLeft : 0; f.innerHTML = h; f.__h = h; f.__c = cat; if (sl) f.querySelector(".mdk-ph").scrollLeft = sl; }
@@ -195,6 +218,7 @@
   function setTab(t) { var p = H.getP(); tab = t; sel = null; adm = null; if (seen(p) && H.save) H.save(); refresh(); if (A()) { if (t === "ac") A().feed(); if (t === "fr") A().sync(); } }
   function open(t) {
     var p = H.getP(); isOpen = true; tip = -1; drawBuffs(); el.classList.add("open"); q(".mdk-panel").hidden = false; q(".mdk-line").setAttribute("aria-expanded", "true");
+    if (typeof t !== "string" && st("ac").care) { setTab("ac"); openAdm("care"); q(".mdk-x").focus({ preventScroll: true }); return; }
     var ac = A() && A().signedIn(); setTab(typeof t === "string" ? t : unCh(p, "fr") ? "fr" : unCh(p, "ac") ? "ac" : unSys(p) ? "sys" : tab || (ac ? "ac" : "sys")); q(".mdk-list").scrollTop = 1e6; q(".mdk-x").focus({ preventScroll: true });
   }
   function close(focus) { if (!isOpen) return; isOpen = false; sel = null; adm = null; lift(); el.classList.remove("open"); q(".mdk-panel").hidden = true; q(".mdk-line").setAttribute("aria-expanded", "false"); if (H.save) H.save(); refresh(); if (focus) q(".mdk-line").focus({ preventScroll: true }); }

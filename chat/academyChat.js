@@ -6,6 +6,7 @@
  *   玩家之間只用代號 k（chat_users.pub）指稱，不會拿到對方的帳號、Email 或遊戲 ID。
  * 自由打字與檢舉（第 4 步，SQL 見 chat/typing.sql）：預設只能用快捷語，GM 逐一開放；過濾、詞庫、總開關都在雲端檢查。檢舉由各學院管理者（ACADEMY_ADMIN）處理自己學院頻道的，夥伴頻道的只有 GM。
  *   RPC：chat_say、chat_report、chat_report_list、chat_judge、chat_admin。
+ * 求助關懷（第 5 步，SQL 見 chat/care.sql）：chat_say 回傳 -1＝辨識到求助訊號，不發到頻道，say() 會得到 true，由 msgDock 顯示關懷卡片；管理者用 chat_care_list、chat_care_act 處理。
  * 更新頻率：展開學院頻道時 10 秒、其他時候 60 秒；切到背景、開著遊戲、訊息列隱藏時停止。
  */
 (function (w) {
@@ -37,7 +38,8 @@
     busy = true; var g = ++gen, who = uid;
     return c.rpc("chat_feed", { p_acad: p.academy || "earth", p_name: p.name || "", p_limit: H.isOpen("ac") ? 50 : 30 }).then(function (r) {
       busy = false; if (g !== gen || !cloud() || cloud().user().id !== who) return;
-      S = { on: true, acad: r.acad, msgs: r.msgs || [], gm: !!r.gm, muted: r.muted, next: r.next, ok: !!r.ok, name: r.name, type: !!r.type, mgr: !!r.mgr, rep: r.rep || 0, err: "" }; H.onChange();
+      S = { on: true, acad: r.acad, msgs: r.msgs || [], gm: !!r.gm, muted: r.muted, next: r.next, ok: !!r.ok, name: r.name, type: !!r.type, mgr: !!r.mgr, rep: r.rep || 0, care: r.mgr && S.care || 0, err: "" }; H.onChange();
+      if (S.mgr) c.rpc("chat_care_list", {}).then(function (a) { if (g === gen) { S.care = (a || []).filter(function (x) { return x.s === "new"; }).length; H.onChange(); } }).catch(function (e) { console.warn("[MFAcad] 關懷通知", e); });
     }).catch(function (e) { busy = false; S.err = "目前連不上學院頻道，稍後會自動再試。"; console.warn("[MFAcad]", e); H.onChange(); });
   }
   function send(n) {
@@ -72,9 +74,10 @@
   function act(k, a) { return need() || after(cloud().rpc("friend_act", { p_k: k, p_act: a })).then(function () { if (a === "block" || a === "unblock") { gen++; busy = false; return feed(); } }); }
   function fsend(n) { return need() || after(cloud().rpc("friend_send", { p_phrase: n }).then(function () { use(n); })); }
   function again(ch) { if (ch === "fr") { fgen++; fbusy = false; return sync(); } gen++; busy = false; return feed(); }
-  function sayText(ch, t) { return need() || cloud().rpc("chat_say", { p_ch: ch, p_text: t }).then(function () { return again(ch); }); }
+  function sayText(ch, t) { return need() || cloud().rpc("chat_say", { p_ch: ch, p_text: t }).then(function (r) { if (+r === -1) return true; return again(ch).then(function () { return false; }); }); }
   function report(ch, id) { return need() || cloud().rpc("chat_report", { p_ch: ch, p_id: id }).then(function () { return again(ch); }); }
   function judge(ch, id, a, days) { return cloud().rpc("chat_judge", { p_ch: ch, p_id: id, p_act: a, p_days: days || null }).then(function () { return again("ac"); }); }
+  function careAct(id, a) { return cloud().rpc("chat_care_act", { p_id: id, p_act: a }).then(function () { return again("ac"); }); }
   function admin(a, v, on) { return cloud().rpc("chat_admin", { p_act: a || "get", p_val: v == null ? null : String(v), p_on: on == null ? null : on }); }
   function confirmName(n) { return need() || cloud().rpc("chat_confirm", { p_name: n }).then(function (r) { S.ok = F.ok = true; S.name = F.name = r; gen++; fgen++; busy = fbusy = false; H.onChange(); feed(); sync(); return r; }); }
   function use(n) { var p = H.getP(); p.chatUse = p.chatUse || {}; p.chatUse[n] = (p.chatUse[n] || 0) + 1; }
@@ -85,6 +88,6 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden && H.active() && Date.now() - lastTry > 10000) { feed(); sync(); } });
     setTimeout(function () { feed(); sync(); }, 3000);
   }
-  w.MFAcad = { init: init, sync: sync, mates: function () { return F; }, invite: invite, act: act, fsend: fsend, say: sayText, report: report, reports: function () { return cloud().rpc("chat_report_list", {}); }, judge: judge, admin: admin, confirmName: confirmName, feed: feed, send: send, mod: mod, text: text, common: common, CATS: CATS, PHRASES: P, state: function () { return S; }, signedIn: function () { return !!cloud(); },
+  w.MFAcad = { init: init, sync: sync, mates: function () { return F; }, invite: invite, act: act, fsend: fsend, say: sayText, report: report, reports: function () { return cloud().rpc("chat_report_list", {}); }, judge: judge, cares: function () { return cloud().rpc("chat_care_list", {}); }, careAct: careAct, admin: admin, confirmName: confirmName, feed: feed, send: send, mod: mod, text: text, common: common, CATS: CATS, PHRASES: P, state: function () { return S; }, signedIn: function () { return !!cloud(); },
     muted: function () { return cloud().rpc("chat_muted", {}); }, unmute: function (g) { return cloud().rpc("chat_unmute", { p_game_id: g }); } };
 })(window);
