@@ -248,6 +248,7 @@
     if (m.down || !m.ready) return;
     if (m.hidden) return;                                        // 隱形中打不到
     if (this.oneHit) dmg = Math.max(dmg, Math.ceil(m.hp));   // GM 測試：一擊斃殺（練習場除錯資訊開關）
+    if (m.gsh > 0 && this.gskill && !this.oneHit) { dmg = this.gskill.absorb(m, dmg); if (dmg <= 0) { if (!m.aggro && !this.dead) this.startChase(m, true); return; } }   // 光守護獸的聖光護盾先吸收
     m.hp = Math.max(0, m.hp - dmg); m.flash = 1;
     var THREE = this.THREE;
     if (this.o.popNum) this.o.popNum(new THREE.Vector3(m.x, m.y + m.h + 0.35, m.z), "-" + dmg, m.hp <= 0);
@@ -419,7 +420,7 @@
             self.faceTo(m, m.aim, 8, dt);   // 面向範圍中心（玩家起跳時的位置）
             var lp = ph.leap, k = Math.max(0, Math.min(1, (u - lp.from) / (lp.to - lp.from))), e = k * k * (3 - 2 * k);
             if (u >= lp.from) { m.x = m.aim.sx + (m.aim.lx - m.aim.sx) * e; m.z = m.aim.sz + (m.aim.lz - m.aim.sz) * e; if (self.o.pushOut) self.o.pushOut(m); }   // 空中也被屏障擋住（不能跳進厚土庇護壁）
-          } else self.faceTo(m, C.pos, ph.range ? 10 : 5, dt);   // 抓擊：落地後快速轉向玩家
+          } else if (!m.lockYaw) self.faceTo(m, C.pos, ph.range ? 10 : 5, dt);   // 抓擊：落地後快速轉向玩家
           if (ph.punch && alive && !m.hitDone) {               // 拳擊：出拳前往前踏步，讓拳頭真的打到玩家身上（玩家在攻擊範圍內才踏）
             var pdx = C.pos.x - m.x, pdz = C.pos.z - m.z, pd = Math.hypot(pdx, pdz), close = ph.close || 1.05;
             if (pd > close && pd <= (ph.range || def.reach) + 0.6) self.stepTo(m, C.pos.x - pdx / pd * close, C.pos.z - pdz / pd * close, ph.step || 4, dt);

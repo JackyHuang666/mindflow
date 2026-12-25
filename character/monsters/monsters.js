@@ -120,14 +120,25 @@
       patrol: 5, leash: 10, respawn: 30,                     // 在礦脈半徑 5 m 內巡邏；玩家靠近礦脈（5 m 內）就追擊；追擊範圍＝礦脈半徑 10 m；被打倒 30 秒後重生
       // 2026-12-25 移到「光｜水晶洞窟」：五隻沿半徑 18 m 的一圈平均分開（相鄰約 21 m），守護範圍不重疊；光在入口正前方
       // 五種顏色＝地、水、火、風、光元素導師法杖水晶的顏色（skills.js 的 crystalGlow）；各自守護一座同色的水晶礦脈（vein），參數共用
-      variants: [{ key: "earth", zh: "地", map: "guard_color_earth.jpg", color: 0x23d06a, home: [8.2, 16.0] },
-                 { key: "water", zh: "水", map: "guard_color_water.jpg", color: 0x4aa8ff, home: [-15.6, -9.0] },
+      variants: [{ key: "earth", zh: "地", map: "guard_color_earth.jpg", color: 0x23d06a, home: [8.2, 16.0],
+                   special: { id: "special", name: "裂地岩脊", min: 0, max: 8, cd: 9, chance: 0.7, first: true,
+                     seq: [{ act: "attack", speed: 1.45, hitAt: 0.44, end: 0.68, noHit: true, skill: { type: "earth", r: 9.5, n: 3, rage: 5, arc: 56, width: 1.5, speed: 11, stun: 0.5, dmg: 45 } }] } },
+                 { key: "water", zh: "水", map: "guard_color_water.jpg", color: 0x4aa8ff, home: [-15.6, -9.0],
+                   special: { id: "special", name: "深淵漩渦", min: 0, max: 7, cd: 12, chance: 0.7, first: true,
+                     seq: [{ act: "attack", speed: 1.45, hitAt: 0.44, end: 0.68, noHit: true, skill: { type: "water", r: 7.5, pull: 2.6, dur: 3.2, burst: 2.8, rage: 1.3, dmg: 50 } }] } },
                  { key: "fire", zh: "火", map: "guard_color_fire.jpg", color: 0xff4a2a, home: [17.9, -1.9],
                    // 專屬技能「焚天炎環」（GuardSkills.js）：雙拳砸地 → 火牆往外擴散（跳起來躲過）→ 留下燃燒地面；狂暴時連放兩圈
                    special: { id: "special", name: "焚天炎環", min: 0, max: 7, cd: 9, chance: 0.7, first: true,
                      seq: [{ act: "attack", speed: 1.45, hitAt: 0.44, end: 0.68, noHit: true, skill: { type: "fire", r: 8, speed: 6.5, core: 2, dmg: 45, n: 6, pr: 1.25, dps: 15, dur: 4.5, rings: 1, rage: 2, gap: 0.75 } }] } },
-                 { key: "wind", zh: "風", map: "guard_color_wind.jpg", color: 0x9fe8ff, home: [-10.6, 14.6] },
-                 { key: "light", zh: "光", map: "guard_color_light.jpg", color: 0xffe9a0, home: [3.7, -17.6] }],
+                 { key: "wind", zh: "風", map: "guard_color_wind.jpg", color: 0x9fe8ff, home: [-10.6, 14.6],
+                   special: { id: "special", name: "疾風連刃", min: 0, max: 9, cd: 8, chance: 0.7, first: true,
+                     seq: [{ hop: { dist: 3, dur: 0.4, h: 0.8, dust: [0xdff8ff, 0x9fe8ff] } },
+                           { act: "combo", speed: 0.75, hitAt: 0.28, end: 0.5, fade: 0.12, noHit: true, skill: { type: "wind", r: 13, n: 1, rage: 1, speed: 11, width: 1.7, dmg: 30 } },
+                           { act: "hook", speed: 1.5, hitAt: 0.43, end: 0.6, fade: 0.12, noHit: true, skill: { type: "wind", r: 13, n: 3, rage: 5, arc: 50, speed: 11, width: 1.7, dmg: 30 } },
+                           { act: "combo", speed: 0.75, hitAt: 0.28, end: 0.55, fade: 0.12, noHit: true, skill: { type: "wind", r: 13, n: 1, rage: 3, arc: 36, speed: 13, width: 1.7, dmg: 30 } }] } },
+                 { key: "light", zh: "光", map: "guard_color_light.jpg", color: 0xffe9a0, home: [3.7, -17.6],
+                   special: { id: "special", name: "聖光橫掃", min: 0, max: 8, cd: 11, chance: 0.7, first: true,
+                     seq: [{ act: "combo", speed: 0.32, hitAt: 0.28, end: 0.75, noHit: true, skill: { type: "light", r: 9, arc: 150, sweep: 1.35, rage: 2, shield: 80, shieldT: 7, dmg: 45 } }] } }],
       model: "guard_model.fbx", clips: { move: "guard_run.fbx", attack: "guard_jump.fbx", death: "guard_death.fbx", combo: "guard_jab.fbx", hook: "guard_hook.fbx" },
       moveScale: 1, wanderScale: 0.5, roar: false,           // 站立待機：出拳架式（Lead Jab 第一格）
       // 複合式攻擊：① 跳躍攻擊（紅色範圍）→ ② 左拳（Lead Jab）→ ③ 右拳（Hook）；每一下各自判定、各扣 40，玩家中途可以閃開
@@ -169,6 +180,22 @@
            { k: "variants.2.special.seq.0.skill.speed", label: "火・火牆擴散速度", unit: "m/s", min: 2, max: 15, step: 0.5 },
            { k: "variants.2.special.seq.0.skill.dps", label: "火・燃燒地面每秒傷害", unit: "", min: 0, max: 999, step: 1 },
            { k: "variants.2.special.cd", label: "火・焚天炎環冷卻", unit: "秒", min: 2, max: 60, step: 0.5 },
+           { k: "variants.0.special.seq.0.skill.dmg", label: "地・裂地岩脊傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "variants.0.special.seq.0.skill.r", label: "地・裂縫長度", unit: "m", min: 3, max: 16, step: 0.5 },
+           { k: "variants.0.special.seq.0.skill.stun", label: "地・暈眩時間", unit: "秒", min: 0, max: 3, step: 0.1 },
+           { k: "variants.0.special.cd", label: "地・裂地岩脊冷卻", unit: "秒", min: 2, max: 60, step: 0.5 },
+           { k: "variants.1.special.seq.0.skill.dmg", label: "水・漩渦爆開傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "variants.1.special.seq.0.skill.pull", label: "水・漩渦拉力", unit: "m/s", min: 0, max: 4.5, step: 0.1, note: "玩家跑步約 5 m/s 以上，拉力太大會跑不掉" },
+           { k: "variants.1.special.seq.0.skill.r", label: "水・漩渦半徑", unit: "m", min: 3, max: 12, step: 0.5 },
+           { k: "variants.1.special.cd", label: "水・深淵漩渦冷卻", unit: "秒", min: 5, max: 60, step: 0.5 },
+           { k: "variants.3.special.seq.1.skill.dmg", label: "風・第一刀傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "variants.3.special.seq.2.skill.dmg", label: "風・第二刀（扇形）傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "variants.3.special.seq.3.skill.dmg", label: "風・第三刀傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "variants.3.special.cd", label: "風・疾風連刃冷卻", unit: "秒", min: 2, max: 60, step: 0.5 },
+           { k: "variants.4.special.seq.0.skill.dmg", label: "光・聖光橫掃傷害", unit: "", min: 0, max: 999, step: 1 },
+           { k: "variants.4.special.seq.0.skill.r", label: "光・光束長度", unit: "m", min: 3, max: 14, step: 0.5 },
+           { k: "variants.4.special.seq.0.skill.shield", label: "光・聖光護盾", unit: "", min: 0, max: 999, step: 5 },
+           { k: "variants.4.special.cd", label: "光・聖光橫掃冷卻", unit: "秒", min: 2, max: 60, step: 0.5 },
            { k: "enrage.at", label: "狂暴血量門檻", unit: "", min: 0, max: 1, step: 0.05 },
            { k: "leash", label: "追擊範圍（礦脈半徑）", unit: "m", min: 2, max: 30, step: 0.5, note: "玩家離礦脈超過這個距離，守護獸回去守護（受的傷不回補）" }] },
     // BOSS：模型只有骨架，動作與狀態在 character/js/DragonBoss.js；seq 只是讓共用程式讀得到（不使用）
@@ -245,7 +272,11 @@
     var t = "", mv = d.moves || [];
     if (mv.length) t += "招式池（依距離挑招、各自冷卻，出招時頭上顯示招式名稱）：" + mv.map(function (m, i) { return "①②③④⑤"[i] + " " + moveText(d, m); }).join("");
     (d.variants || []).forEach(function (v) {
-      if (!v.special) return; var k = v.special.seq[0].skill;
+      if (!v.special) return; var S = v.special, k = (S.seq[0].skill || S.seq[1].skill), H = "【" + v.zh + "守護獸專屬】" + S.name + "（玩家在 " + n(S.max) + " m 內）：", E2 = "；冷卻 " + n(S.cd) + " 秒。";
+      if (k.type === "earth") t += H + "砸地後 " + n(k.n) + " 道裂縫朝玩家散開，岩刺一路竄到 " + n(k.r) + " m，被刺中扣 " + n(k.dmg) + "、暈眩 " + n(k.stun) + " 秒；站在裂縫之間或跳起來可以躲過。狂暴時 " + n(k.rage) + " 道" + E2;
+      if (k.type === "water") t += H + "腳下出現半徑 " + n(k.r) + " m 的漩渦，每秒把玩家往中心拉 " + n(k.pull) + " m，" + n(k.dur) + " 秒後在中心 " + n(k.burst) + " m 內爆開，扣 " + n(k.dmg) + "；用跑的可以離開，不動明王陣（霸體）不會被拉動。狂暴時拉力 ×" + n(k.rage) + E2;
+      if (k.type === "wind") t += H + "先後跳拉開距離，再連射三次風刃（單發、扇形 " + n(S.seq[2].skill.n) + " 道、單發），每次出手最多扣 " + n(k.dmg) + "；往左右閃開。狂暴時扇形 " + n(S.seq[2].skill.rage) + " 道、最後一刀 " + n(S.seq[3].skill.rage) + " 道" + E2;
+      if (k.type === "light") t += H + "先替自己加 " + n(k.shield) + " 點護盾（最多 " + n(k.shieldT) + " 秒），再用長 " + n(k.r) + " m 的光束橫掃 " + n(k.arc) + "°，掃到扣 " + n(k.dmg) + "；跳起來或退到範圍外可以躲過。狂暴時來回掃 " + n(k.rage) + " 次" + E2;
       if (k.type === "fire") t += "【" + v.zh + "守護獸專屬】" + v.special.name + "（玩家在 " + n(v.special.max) + " m 內）：地上標出半徑 " + n(k.r) + " m 的預警圈，雙拳砸地後火牆往外擴散，掃到扣 " + n(k.dmg) + "，跳起來可以躲過；近身 " + n(k.core) + " m 內會被爆炸打中。沿路留下 " + n(k.n) + " 塊燃燒地面 " + n(k.dur) + " 秒，踩到每秒扣 " + n(k.dps) + "。狂暴時連放 " + n(k.rage) + " 圈；冷卻 " + n(v.special.cd) + " 秒。";
     });
     if (d.enrage) t += "血量低於 " + n(d.enrage.at * 100) + "% 時狂暴：身體泛紅、冒火星，移動 ×" + n(d.enrage.speed) + "、出招 ×" + n(d.enrage.anim) + "、冷卻 ×" + n(d.enrage.cd) + (d.enrage.seq ? "，連段加長為 " + d.enrage.seq.length + " 段" : "") + "。";
