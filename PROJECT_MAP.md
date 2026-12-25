@@ -33,7 +33,7 @@
 | `character/models/grip.json` | 元素導師的握姿手網格（左手握法杖 fist、右手按書 clasp），由 `character/js/Props.js` 掛在道具上 |
 | `character/js/Hair.js`、`character/models/hair/`、`character/models/bald_*` | 元素導師換髮型：網址 `hair=<男>_<女>` 時改用光頭版模型並掛上髮型網格；選購介面在 `wardrobe/wardrobe.js` 的「導師髮型」（`p.wd.hs`）。Hair.js 要放在 models.js 後面 |
 | `character/js/Glasses.js` | 元素導師眼飾（程式產生模型，網址 `eye=<款式>`）；選購介面在 `wardrobe/wardrobe.js` 的 `EYE`（`p.wd.ey`）。改款式要重拍 `wardrobe/img/r/g/`（每張＝一位導師一款髮型；每款眼鏡兩列、每列 6 格 300×80，順序同 `EYE`）與 `wardrobe/img/eye.webp` |
-| `character/js/Hats.js` | 元素導師頭飾（男生，程式產生模型，網址 `hat=<款式>.<顏色>`，頭髮掛好後才呼叫）；選購介面在 `wardrobe/wardrobe.js` 的 `HAT`（`p.wd.ht`）。改款式、顏色、髮型或法杖要重拍 `wardrobe/img/r/h/`（身體、頭部分層）、`img/r/g/*_hat.webp` 與 `img/hat.webp` |
+| `character/js/Hats.js` | 元素導師頭飾（男生六款帽子、女生六款髮箍，程式產生模型，網址 `hat=<款式>.<顏色>`，頭髮掛好後才呼叫）；選購介面在 `wardrobe/wardrobe.js` 的 `HATM`／`HATF`（`p.wd.ht`）。改款式、顏色、髮型或法杖要重拍 `wardrobe/img/r/h/`（身體、頭部分層）、`img/r/g/*_hat.webp` 與 `img/hat.webp` |
 | `character/mindflow-character.js` | 上述模組的**合併版**（遊戲頁實際載入的檔案） | — |
 | `character/models/` | Tripo 生成角色（`boy`／`girl`／`earth_boy`／`earth_girl` 的 `.gltf.json`＋臉部／斗篷資料）；`models.js` 為造型清單 | — |
 | `character/skills/` | `skills.js` 技能設定檔（五元素、技能名稱、動作、特效、冷卻、威力） | — |

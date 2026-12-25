@@ -147,7 +147,7 @@
   function view(p) {
     var g = wd(p).g, id = shown(p), A = angs(id, g), n = A.length, f = (S.frame % n + n) % n;
     if (isShot(id, g)) { var hr = S.hp != null && canHair(p) ? S.hp : hairCur(p, g), en = canHair(p) ? eyeNow(p) : "", ht = hatNow(p, g), er = (eyeIdx(en) - 1) * 2 + (f / 6 | 0), rows = (EYE.length - 1) * 2;
-      return { eye: en ? eyeSrc(id, g, hr, ht) : "", epos: (f % 6) * 20 + "% " + er * 100 / (rows - 1) + "%", hpos: (f % 6) * 20 + "% " + (f / 6 | 0) * 100 + "%", src: ht ? hatSrc(id, hr, ht, hatCol(p, ht)) : shotSrc(id, g, hr), set: id + "_" + g, n: n, a: A[f], size: "600% 200%", pos: (f % 6) * 20 + "% " + (f / 6 | 0) * 100 + "%", flip: false, shot: true }; }
+      return { eye: en ? eyeSrc(id, g, hr, ht) : "", epos: (f % 6) * 20 + "% " + er * 100 / (rows - 1) + "%", hpos: (f % 6) * 20 + "% " + (f / 6 | 0) * 100 + "%", src: ht ? hatSrc(id, hr, ht, hatCol(p, ht), g) : shotSrc(id, g, hr), set: id + "_" + g, n: n, a: A[f], size: "600% 200%", pos: (f % 6) * 20 + "% " + (f / 6 | 0) * 100 + "%", flip: false, shot: true }; }
     var q = seq(outOf(id), g)[f]; return { src: src(id, g), n: n, a: A[f], size: "400% 100%", pos: bgx(q[0]) + " 0", flip: !!q[1], shot: false };
   }
   var IMG = {};   // 載好的圖才換上，換髮型時人物不會閃一下消失
@@ -160,7 +160,7 @@
   /** 一張或疊在一起的多張圖（用 | 隔開，前面的在上層）：全部載好才回報 */
   function needAll(u, cb) { var a = u.split("|"), n = a.length, good = true; a.forEach(function (x) { need1(x, function (ok) { good = good && ok; if (!--n && cb) cb(good); }); }); }
   function ready(u) { return u.split("|").every(function (x) { return IMG[x] && IMG[x].ok; }); }
-  function lay(sp, hd, u) { var a = u.split("|"); sp.style.backgroundImage = "url('" + a[0] + "')"; hd.style.backgroundImage = a[1] ? "url('" + a[1] + "')" : "none"; }   // 身體在上、戴頭飾的頭在下
+  function lay(sp, hd, u) { var a = u.split("|"); sp.style.backgroundImage = "url('" + a[0] + "')"; hd.className = "wd-hd" + (/\/head_f_/.test(u) ? " f" : ""); hd.style.backgroundImage = a[1] ? "url('" + a[1] + "')" : "none"; }   // 身體在上、戴頭飾的頭在下
   /** 只留最近用到的幾張圖，其他放掉（小記憶體手機連續試戴、換色才不會累積） */
   function trim(u) { u.split("|").forEach(function (x) { var m = IMG[x]; if (m) { delete IMG[x]; IMG[x] = m; } }); Object.keys(IMG).slice(0, -6).forEach(function (k) { if (IMG[k].ok) delete IMG[k]; }); }
   function paint() {
@@ -222,38 +222,48 @@
   function eyeCell(i) { return '<i class="wd-ei" aria-hidden="true" style="background-image:url(\'' + BASE + "img/eye.webp?v=1');background-position:" + (i * 100 / (EYE.length - 1)).toFixed(3) + '% 0"></i>'; }
   /** 眼鏡疊圖：img/r/g/<元素>_<m|f>_<髮型>.webp，每款兩列、每列 6 格（300×80），疊在角色圖每格的 148～228 像素高度 */
   function eyeSrc(id, g, hair, hat) { return BASE + "img/r/g/" + id + "_" + g + "_" + (hair || "base") + (hat ? "_hat" : "") + ".webp?v=" + SVER; }
-  // ---- 頭飾（元素導師男生專用，character/js/Hats.js）：五套導師共用同一頂，每款 50 智慧星星。存檔 p.wd.ht = { on, own, c: { 款式: 顏色編號 } }
+  // ---- 頭飾（元素導師男生六款、女生六款，character/js/Hats.js）：五套導師共用同一頂，每款 50 智慧星星。存檔 p.wd.ht = { on 男生戴的, onf 女生戴的, own, c: { 款式: 顏色編號 } }
   //   預覽圖分層：img/r/h/<元素>_<髮型>.webp（身體，頭的位置挖空）疊在 img/r/h/head_<髮型>_<頭飾>_<顏色>.webp 上（每格 300×206，對應角色圖 54～260 像素高度）；戴頭飾時法杖握得較低，眼鏡疊圖用 …_hat.webp
-  var TPRICE = 50, HAT = [["", "不戴頭飾", 1],   // 第四欄：四種顏色 [名稱, 色票]（買一頂四色都能換），順序和 Hats.js 的 alt 一致
+  //   女生的頭飾不改變頭髮，所以反過來：整個人 <元素>_f_<髮型>.webp 在下，頭飾 head_f_<髮型>_<頭飾>_<顏色>.webp 疊在上面
+  var TPRICE = 50, HATM = [["", "不戴頭飾", 1],   // 第四欄：四種顏色 [名稱, 色票]（買一頂四色都能換），順序和 Hats.js 的 alt 一致
     ["fedora", "紳士帽", 0, [["原色", "#8a6a56"], ["炭灰", "#45474d"], ["藏青", "#3d5078"], ["酒紅", "#7d373c"]]],
     ["cap", "山形棒球帽", 0, [["原色", "#2f6a50"], ["藏青", "#344c7c"], ["紅", "#c04345"], ["黑", "#2b2c30"]]],
     ["beanie", "羅紋毛線帽", 0, [["原色", "#6b6a70"], ["芥末黃", "#cf9c38"], ["藏青", "#3d5580"], ["磚紅", "#a04645"]]],
     ["straw", "草編紳士帽", 0, [["原色", "#e0c38f,#3a2f29"], ["藍帶", "#e0c38f,#2f467a"], ["紅帶", "#e0c38f,#a8383a"], ["米白綠帶", "#f1e9d8,#2f6a50"]]],
     ["beret", "貝雷帽", 0, [["原色", "#2a3764"], ["酒紅", "#9c363c"], ["黑", "#2b2c30"], ["橄欖綠", "#5a6b45"]]],
     ["headband", "運動頭帶", 0, [["原色", "#333130"], ["紅", "#c04345"], ["藍", "#365a9a"], ["白", "#ece8e0"]]]];
+  var HATF = [["", "不戴頭飾", 1],
+    ["scarf", "扭結髮帶", 0, [["湖水綠", "#5f9a9a"], ["珊瑚紅", "#cf7681"], ["藏青", "#46557f"], ["芥末黃", "#d9ab4c"]]],
+    ["wreath", "花環", 0, [["粉白", "#f0a9b4,#f6ecd8"], ["淡紫", "#9d8fd6,#cdb8ea"], ["白藍", "#ffffff,#9cc4e6"], ["橘黃", "#e5744f,#f6c15a"]]],
+    ["pearl", "珍珠髮箍", 0, [["象牙白", "#faf3ea"], ["粉", "#f3b9c5"], ["霧藍", "#a9bfe0"], ["黑珍珠", "#46424e"]]],
+    ["ribbon", "蝴蝶結髮箍", 0, [["莓紅", "#d9576b"], ["粉", "#f3a9bd"], ["藏青", "#3e5590"], ["米白", "#f0e8da"]]],
+    ["catear", "貓耳髮箍", 0, [["黑灰", "#4a4450,#f2b3bd"], ["奶油白", "#f3ece2,#f5bfc6"], ["橘棕", "#d08a4e,#f8dcc0"], ["銀灰", "#9a97a3,#e9c6d2"]]],
+    ["tiara", "星月寶石冠", 0, [["金藍", "#e5bd62,#3f7fd0"], ["銀紫", "#dfe3ea,#8b5fd0"], ["玫瑰金", "#e6ab94,#e0567d"], ["金綠", "#e5bd62,#2f9e6b"]]]];
+  function hats(g) { return g === "f" ? HATF : HATM; }
   function htOf(p) { var w = wd(p); if (!w.ht || typeof w.ht !== "object") w.ht = {}; if (!w.ht.own || typeof w.ht.own !== "object") w.ht.own = {}; return w.ht; }
-  function hatIdx(id) { for (var i = 0; i < HAT.length; i++) if (HAT[i][0] === id) return i; return 0; }
-  function hatDef(id) { return HAT.filter(function (x) { return x[0] === id; })[0]; }
+  function hatIdx(id, g) { var L = hats(g); for (var i = 0; i < L.length; i++) if (L[i][0] === id) return i; return 0; }
+  function hatDef(id) { return HATM.concat(HATF).filter(function (x) { return x[0] === id; })[0]; }
   function ownsHat(p, id) { var d = hatDef(id); return !!d && (!!d[2] || !!htOf(p).own[id]); }
-  function hatCur(p) { var id = htOf(p).on || ""; return id && ownsHat(p, id) ? id : ""; }
+  function hatKey(p) { return wd(p).g === "f" ? "onf" : "on"; }
+  function hatCur(p) { var id = htOf(p)[hatKey(p)] || ""; return id && ownsHat(p, id) ? id : ""; }
   function hatColOf(p, id) { var d = hatDef(id), c = htOf(p).c, n = c && c[id] | 0; return d && d[3] && d[3][n] ? n : 0; }
   function hatCol(p, id) { return S.tp === id && S.tc != null ? S.tc : hatColOf(p, id); }                       // 舞台上的顏色（含試色）
   function hatQS(p) { var id = p ? hatCur(p) : "", n = id ? hatColOf(p, id) : 0; return id + (n ? "." + n : ""); }
   function saveCol(p, id, n) { var t = htOf(p); if (!t.c || typeof t.c !== "object") t.c = {}; if (n) t.c[id] = n; else delete t.c[id]; }
   function pickCol(p, n) {
-    var id = hatNow(p, "m"), d = hatDef(id); if (!canHat(p) || !id || !d[3][n]) return;
+    var id = hatNow(p, wd(p).g), d = hatDef(id); if (!canHat(p) || !id || !d[3][n]) return;
     if (S.tp != null) { S.tc = n; S.msg = "試戴「" + d[1] + "・" + d[3][n][0] + "」中"; return; }
     saveCol(p, id, n); S.msg = "已換成" + d[3][n][0]; H.save();
   }
-  function canHat(p) { return wd(p).g === "m" && canHair(p); }
-  function hatNow(p, g) { return g === "m" && canHair(p) ? (S.tp != null ? S.tp : hatCur(p)) : ""; }   // 舞台上要顯示的（含試戴）
-  function hatHead(hair, hat, n) { return BASE + "img/r/h/head_" + (hair || "base") + "_" + hat + "_" + n + ".webp?v=" + SVER; }
-  function hatSrc(id, hair, hat, n) { return BASE + "img/r/h/" + id + "_" + (hair || "base") + ".webp?v=" + SVER + "|" + hatHead(hair, hat, n); }
-  function hatCell(i, n) { return '<i class="wd-ei wd-ti" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hat.webp?v=1');background-position:" + (i * 100 / (HAT.length - 1)).toFixed(3) + '% ' + (n * 100 / 3).toFixed(3) + '%"></i>'; }
+  function canHat(p) { return canHair(p); }
+  function hatNow(p, g) { return canHair(p) ? (S.tp != null ? S.tp : hatCur(p)) : ""; }   // 舞台上要顯示的（含試戴）
+  function hatHead(hair, hat, n, g) { return BASE + "img/r/h/head_" + (g === "f" ? "f_" : "") + (hair || "base") + "_" + hat + "_" + n + ".webp?v=" + SVER; }
+  function hatSrc(id, hair, hat, n, g) { return BASE + "img/r/h/" + id + (g === "f" ? "_f_" : "_") + (hair || "base") + ".webp?v=" + SVER + "|" + hatHead(hair, hat, n, g); }
+  function hatCell(i, n, g) { return '<i class="wd-ei wd-ti" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hat" + (g === "f" ? "_f" : "") + ".webp?v=1');background-position:" + (i * 100 / (HATM.length - 1)).toFixed(3) + '% ' + (n * 100 / 3).toFixed(3) + '%"></i>'; }
   function wearHat(p, id) {
     var d = hatDef(id); if (!d || !canHat(p)) return;
     if (!ownsHat(p, id)) { if (S.tp !== id) S.tc = null; S.tp = id; S.msg = "試戴「" + d[1] + "」中"; return; }
-    S.tp = S.tc = null; htOf(p).on = id; S.msg = id ? "已戴上「" + d[1] + "」" : "已拿下頭飾"; H.save();
+    S.tp = S.tc = null; htOf(p)[hatKey(p)] = id; S.msg = id ? "已戴上「" + d[1] + "」" : "已拿下頭飾"; H.save();
   }
   function buyHat(p) {
     var id = S.tp, d = id && hatDef(id); if (!d || ownsHat(p, id) || !canHat(p)) return;
@@ -356,11 +366,11 @@
     }
     if (c.slot.id === "hat" && canHat(p)) {
       var tc = hatCur(p), ts = hatNow(p, g);
-      r.items = HAT.map(function (x, i) {
+      r.items = hats(g).map(function (x, i) {
         var ow = ownsHat(p, x[0]), on = tc === x[0];
-        return card("hat", x[0], hatCell(i, x[0] ? hatCol(p, x[0]) : 0), x[1], on ? "使用中" : !x[0] ? "拿下頭飾" : ow ? "已擁有" : free ? "免費" : "⭐ " + TPRICE, ts !== x[0] ? "" : on ? "on" : "pick");
+        return card("hat", x[0], hatCell(i, x[0] ? hatCol(p, x[0]) : 0, g), x[1], on ? "使用中" : !x[0] ? "拿下頭飾" : ow ? "已擁有" : free ? "免費" : "⭐ " + TPRICE, ts !== x[0] ? "" : on ? "on" : "pick");
       }).join("");
-      r.tip = ts ? "買一頂，四種顏色都能換" : "點一下就戴上；還沒買的可以先試戴，五套男生元素導師共用";
+      r.tip = ts ? "買一次，四種顏色都能換" : "點一下就戴上；還沒買的可以先試戴，五套" + (g === "f" ? "女生" : "男生") + "元素導師共用";
       if (ts) r.cols = '<div class="wd-cols" role="group" aria-label="頭飾顏色">' + hatDef(ts)[3].map(function (q, n) { var u = q[1].split(","); return '<button type="button" data-wd="hcol" data-v="' + n + '" aria-label="' + q[0] + '" title="' + q[0] + '" aria-pressed="' + (n === hatCol(p, ts)) + '"><i style="background:' + (u[1] ? "linear-gradient(" + u[0] + " 50%," + u[1] + " 50%)" : u[0]) + '"></i></button>'; }).join("") + "</div>";
       if (S.tp != null) r.act = '<button type="button" class="wd-buy" data-wd="tbuy">' + (free ? "免費取得" : "購買　⭐ " + TPRICE) + "　" + hatDef(S.tp)[1] + '</button><button type="button" class="wd-cancel" data-wd="unhat">取消試戴</button>';
       return r;
@@ -368,13 +378,13 @@
     // 頭飾、眼飾、主副武器（以及非導師的髮型）：目前跟著套裝，之後可以單獨更換
     var ps = c.parts.filter(function (x) { return x[1] === c.slot.sub; }), k = c.slot.id;
     r.items = ps.map(function (x) { return card("none", "", pic(cid, g, x[5], 60, k), x[0], "跟著套裝", "on"); }).join("");
-    if (k === "hair" || k === "eye" || (k === "hat" && g === "m")) {
+    if (k === "hair" || k === "eye" || k === "hat") {
       var t = OUT.filter(function (x) { return x.c3d && owns(p, x.id, g); })[0];
       r.tip = t ? "在元素導師身上才能更換" : "擁有任一套元素導師，就能更換" + c.slot.zh;
       r.items += t ? card("wear", t.id, pic(t.id, g, "whole", 60, "set"), t.zh, "換上後挑" + c.slot.zh, "add") : card("shop", "", '<span class="wd-more2" aria-hidden="true">🛍️</span>', "元素導師", "到商店看看", "add");
     } else {
       r.items += '<div class="wd-soon">' + ico(k) + "<b>更多" + c.slot.zh + "</b><small>即將推出</small></div>";
-      r.tip = k === "hat" && c.o.c3d ? "目前的頭飾是男生款，女生款即將推出" : ps.length ? "目前跟著套裝搭配" : "「" + o.zh + "」沒有" + c.slot.zh;
+      r.tip = ps.length ? "目前跟著套裝搭配" : "「" + o.zh + "」沒有" + c.slot.zh;
     }
     return r;
   }
@@ -391,7 +401,7 @@
     var T = tray(p, c), bdg = o.g === "U" ? ["男女共用", "u"] : g === "m" ? ["男生版", "m"] : ["女生版", "f"], A = angs(cid, g), a = A[(S.frame % A.length + A.length) % A.length];
     function slot(s) {
       var ps = s.sub ? c.parts.filter(function (x) { return x[1] === s.sub; }) : [], tut = s.id === "hair" && canHair(p), eyt = s.id === "eye" && canHair(p), htt = s.id === "hat" && canHat(p), hid = tut ? (S.hp != null ? S.hp : hairCur(p, g)) : "";
-      var im = s.id === "set" ? pic(cid, g, "whole", 50, "set") : tut ? hairCell(g, hairIdx(g, hid)) : eyt ? eyeCell(eyeIdx(eyeNow(p))) : htt && hatNow(p, g) ? hatCell(hatIdx(hatNow(p, g)), hatCol(p, hatNow(p, g))) : ps.length ? pic(cid, g, ps[0][5], 50, s.id) : ico(s.id);
+      var im = s.id === "set" ? pic(cid, g, "whole", 50, "set") : tut ? hairCell(g, hairIdx(g, hid)) : eyt ? eyeCell(eyeIdx(eyeNow(p))) : htt && hatNow(p, g) ? hatCell(hatIdx(hatNow(p, g), g), hatCol(p, hatNow(p, g)), g) : ps.length ? pic(cid, g, ps[0][5], 50, s.id) : ico(s.id);
       var nm = s.id === "set" ? o.zh : tut ? hairDef(g, hid)[1] : eyt ? eyeDef(eyeNow(p))[1] : htt ? hatDef(hatNow(p, g))[1] : ps.length ? ps.map(function (x) { return x[0]; }).join("、") : "未裝備";
       var empty = s.id !== "set" && !tut && !eyt && !(htt && hatNow(p, g)) && !ps.length;
       return '<button type="button" class="wd-slot' + (c.slot === s ? " on" : "") + (empty ? " empty" : "") + '" data-wd="slot" data-v="' + s.id + '" aria-pressed="' + (c.slot === s) + '" aria-label="' + esc(s.zh + "：" + nm) + '"><span class="wd-sbox">' + im + '</span><span class="wd-sl">' + s.zh + "</span></button>";

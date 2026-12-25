@@ -71,6 +71,12 @@
 - **修改檔案**：新增 `character/js/ChairModels.js`、`bag/chairs/*.png`；修改 `character/chairs.js`（v=3）、`character/js/Fishing.js`（v=12）、`src/ui/gameBag.js`（v=6）、`index.html`、`character/lab.html`、`world/index.html`。
 - **測試結果**：無頭瀏覽器：背包客、水與地元素導師試坐，側面與後面沒有穿圖；商店購買、錢不夠、換回原木椅、重新整理後保留（電腦、手機版面）；主畫面買椅後進練習場、3D 學院世界樹池塘試坐。沒有 JS 錯誤。實機未測。
 
+## 2026-12-25 元素導師頭飾（女生六款，各四色）
+- **修改內容**：新增扭結髮帶、花環、珍珠髮箍、蝴蝶結髮箍、貓耳髮箍、星月寶石冠，每款 50 智慧星星，買一次四色都能換，五套女生導師共用。飾品自動貼著目前髮型的表面。「我的穿搭」女生頭飾欄位可試戴、購買、換色、拿下；男女各記各的。
+- **影響功能**：練習場、3D 學院、我的穿搭的女生元素導師；沒戴頭飾時和原本相同。男生六款不變。
+- **修改檔案**：`character/js/Hats.js`、`character/lab.html`、`world/index.html`、`wardrobe/wardrobe.js`、`wardrobe/wardrobe.css`、`index.html`、`wardrobe/img/hat_f.webp`、`wardrobe/img/r/h/*_f_*`、`wardrobe/img/r/g/*_f_*_hat.webp`。
+- **測試結果**：無頭瀏覽器：購買、星星不足、換色、拿下、男女切換流程正確；三種手機版面圖片組合正確，五種髮型與眼鏡疊圖逐一目視；練習場、3D 學院載入無錯誤。未測：實機、施法與攀爬時的樣子。
+
 ## 2026-12-25 釣魚趣味性 5：靜心釣魚（呼吸開蓮花）
 - **修改內容**：
   - 等魚時按住吸氣、放開吐氣：水面光圈跟著擴大縮小，魚群吸氣時靠近、吐氣時散開，繞著浮標游。
