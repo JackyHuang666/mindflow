@@ -147,6 +147,11 @@ for a,c,w in ((104,'#1f7fd0',9),(76,'#56cdf5',10),(46,'#e6fcff',10)): b+=el(128,
 b+=drop(128,128,1.3)+path('M128 156V176',s='#e6fcff',w=8)
 for x,y,c in ((52,82,'#ff7a6b'),(204,82,'#ffd45e'),(196,146,'#8dffb6')): b+=pol([(x-19,y-16),(x+19,y-16),(x,y+18)],c,OUT,7)
 I['water-sonar']=b
+b=orbC('#eaffff','#6fe6f5','#1c86d8','#0a2f7a')+glow(128,120,116,o=.6)
+b+=f'<circle cx="128" cy="116" r="76" fill="#1a6fc4" stroke="{OUT}" stroke-width="9"/><circle cx="128" cy="116" r="68" fill="url(#o2)"/><circle cx="128" cy="116" r="72" fill="none" stroke="#c9f7ff" stroke-width="7"/>'
+b+=path('M128 72A44 44 0 1 1 86 103',s=OUT,w=20)+path('M128 72A44 44 0 1 1 86 103',s='#ffffff',w=10)+pol([(66,112),(82,74),(110,104)],'#ffffff',OUT,6)+path('M128 92V118L146 130',s=OUT,w=17)+path('M128 92V118L146 130',s='#ffffff',w=8)
+b+=el(128,214,70,15,OUT,14)+el(128,214,70,15,'#8fe9ff',7)+drop(40,150,.32,-20)+drop(216,150,.32,20)+drop(210,62,.24,30)
+I['water-mirror']=b
 # ---------- 火 ----------
 b=orbC('#ffffff','#ffe88a','#ff9a24','#d8301a')+glow(108,150,116,o=.85)+flame(84,196,1.72,46)+f'<circle cx="104" cy="152" r="50" fill="url(#o2)" stroke="{OUT}" stroke-width="7"/>'+path('M74 140Q80 118 102 112',s='#fff',w=9)+path('M88 164Q104 146 122 158T146 150',s='#fff6c8',w=7,x='opacity=".9"')
 for x,y,q,t in ((58,74,.22,-10),(204,176,.24,30),(176,214,.18,60)): b+=flame(x,y,q,t)
@@ -181,7 +186,7 @@ b+=star(52,120,17)+star(206,126,17)+star(48,62,11)+star(212,72,11)
 I['light-area']=b
 
 NAMES=dict(earth=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('blueprint','大地藍圖'),('boulder','巨岩搬運'),('array','不動明王陣'),('pulse','大地脈衝'),('wall','厚土庇護壁')],
- water=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('eye','潮汐之眼'),('sonar','靈泉聲納')],**{e:[('energy','能量球'),('blink','瞬移'),('area','範圍魔法')] for e in ('fire','wind','light')})
+ water=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('eye','潮汐之眼'),('sonar','靈泉聲納'),('mirror','水鏡回溯')],**{e:[('energy','能量球'),('blink','瞬移'),('area','範圍魔法')] for e in ('fire','wind','light')})
 if __name__=='__main__':
     import os,sys,io,base64
     from PIL import Image

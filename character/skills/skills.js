@@ -212,6 +212,20 @@
         },
         desc: "蓄力釋放／瞬發：以自身為中心發出全向水波聲納，標記周圍 10 公尺內敵人、陷阱與任務目標的 3D 方向，並讓隱藏的怪物或物件顯形。"
       },
+      {
+        // 水元素特殊技能 3（技能欄位 6）
+        id: "water_mirror", element: "water", only: "water", type: "mirror", special: 3, ready: true,
+        label: "水鏡回溯", short: "水鏡回溯", icon: "🪞", ico: "mirror", key: "Digit3", pos: 6,
+        anim: { cast: "castSpell2H", releaseAt: 0.32, speed: 1.25, dur: 2.4, recover: 0.4 },   // 動作庫「雙手施咒」：雙手推出時水鏡凝聚
+        cooldown: 16,
+        mirror: { span: 10, duration: 8, ahead: 0.7, side: 1.4, height: 1.03, calm: 3 },      // span 回溯幾秒；鏡子浮在畫面上角色的左前方（ahead 往前、side 往左幾公尺，height 中心高度），不擋住角色和前方的機關；calm：沒有紀錄時鏡子停留與冷卻的秒數
+        tree: {
+          brief: "在面前召喚一面水波鏡，依順序重現過去 10 秒內機關與環境的變化，例如密碼亮起的順序。",
+          rows: [["回溯", "過去 10 秒"], ["持續", "8 秒"]],
+          pc: "按 S 施放", mobile: "點 6 施放"
+        },
+        desc: "定點召喚、持續 8 秒：空中凝聚一面水波鏡，依順序重現過去 10 秒內的機關順序或環境變化；機關原本的位置同時浮現藍色殘影與編號。過去 10 秒沒有變化時，鏡子很快散去，冷卻只要 3 秒。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },

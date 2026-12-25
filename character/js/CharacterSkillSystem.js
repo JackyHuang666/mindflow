@@ -86,6 +86,8 @@
     // 水波掃描（type: "scan"，水元素特殊技能 1「潮汐之眼」）：隱藏物件由外部提供（o.hiddenObjects），顯形時呼叫 o.onReveal
     this.scan = NS.WaterScan && this.list.some(function (s) { return s.type === "scan"; }) ? new NS.WaterScan({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, hidden: o.hiddenObjects || [], onReveal: o.onReveal, onUnlock: o.onUnlock }) : null;
     // 水波聲納（type: "sonar"，水元素特殊技能 2「靈泉聲納」）：敵人＝o.monsters()、任務目標＝o.targets() 裡不是怪獸的（練習靶）、陷阱與隱藏物件＝o.hiddenObjects（同潮汐之眼）
+    // 水鏡回溯（type: "mirror"，水元素特殊技能 3）：重現 MechLog 紀錄的機關變化
+    this.mirror = NS.WaterMirror && NS.MechLog && this.list.some(function (s) { return s.type === "mirror"; }) ? new NS.WaterMirror({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     this.sonar = NS.WaterSonar && this.list.some(function (s) { return s.type === "sonar"; }) ? new NS.WaterSonar({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null;
     this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, low: o.vfx && o.vfx.low,
       nodes: o.resourceNodes || [], drops: o.resourceDrops || [], onCollect: o.onCollect, onPulse: o.onPulse, groundAt: o.liftGround || (this.terrain ? function (x, z) { return self0.terrain.groundAt(x, z); } : null),
@@ -244,11 +246,11 @@
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
-    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar";     // 原地部署、搬運：不鎖定敵人目標
+    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar" || sk.type === "mirror";     // 原地部署、搬運：不鎖定敵人目標
     if (sk.type === "aoe") { var qw = this.lvOf(sk); if (qw) this.lvfx.warm(qw.el, qw.lv, "aoe"); if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
     else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
-    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar") this.o.dom.style.cursor = "crosshair";
+    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar" && sk.type !== "mirror") this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk); var qo = sk.type === "charge" ? this.lvOf(sk) : null; if (qo) { this.vx = this.lvfx.orbVx(qo.el) || this.vx; this.lvfx.warm(qo.el, qo.lv, "orb"); }   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
@@ -261,6 +263,15 @@
     if (sk.type === "scan") {                                  // 潮汐之眼：按住＝瞄準（手機拖曳／電腦滑鼠指向，地上顯示掃描扇形），放開＝施放；點一下＝朝角色面向
       this.aimTo = this.player.controller.yaw;
       this.bar.style.display = "none"; this.note("AIM scan");
+      return true;
+    }
+    if (sk.type === "mirror") {                                // 水鏡回溯：定點召喚，雙手推出時水鏡在面前凝聚
+      var spm = sk.anim.speed || 1;
+      this.state = S.CASTING; this.t = 0; this.orb = null; this.mirEv = NS.MechLog.recent(sk.mirror.span);      // 按下的瞬間往前算 10 秒
+      this.castDur = (sk.anim.dur || 2) / spm; this.impactAt = this.castDur * sk.anim.releaseAt; this.deployed = false;
+      this.anim(sk.anim.cast, true, spm).then(function (c) { if (self.sk === sk && c && self.state !== S.IDLE) { self.clipName = c.name; self.castDur = c.duration / spm; if (!self.deployed) self.impactAt = Math.min(0.9, self.castDur * sk.anim.releaseAt); } });
+      this.cdEnd[sk.id] = now() + (this.mirEv.length ? sk.cooldown : sk.mirror.calm);
+      this.bar.style.display = "none"; this.say(sk, sk.label, "ok"); this.note("CASTING mirror");
       return true;
     }
     if (sk.type === "bulwark") {                               // 厚土庇護壁：瞬發，治癒魔法施放到一半時升起岩壁
@@ -582,6 +593,7 @@
     if (this.pulse) this.pulse.update(dt);
     if (this.bulwark) this.updateBulwark(dt);
     if (this.sonar) this.sonar.update(dt, this.player.controller.pos);
+    if (this.mirror) this.mirror.update(dt, this.o.camera);
     if (this.scan) { if (!(sk && sk.type === "scan" && this.state === S.CHARGING)) this.scan.hideAim(); this.scan.update(dt); if (this.elementNow() === "water") this.scan.touch(this.player.controller.pos); }   // 只有水元素導師碰到顯形中的物件才會解除隱藏
     if (this.blinkFx) this.blinkFx.update(dt);
     if (sk && sk.type === "blink") this.updateBlink(dt);
@@ -589,6 +601,7 @@
     else if (sk && sk.type === "ward") this.updateWard(dt);
     else if (sk && sk.type === "pulse") this.updatePulse(dt);
     else if (sk && sk.type === "bulwark") this.updateBulwarkCast(dt);
+    else if (sk && sk.type === "mirror") this.updateMirrorCast(dt);
     else if (sk && sk.type === "sonar") this.updateSonarCast(dt);
     else if (sk && sk.type === "scan") { if (this.state === S.CHARGING) this.updateScanAim(dt); else this.updateScanCast(dt); }
     else if (sk && sk.type === "terrain") this.updateTerrain(dt);
@@ -684,6 +697,18 @@
       this.t += dt;
       if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish();
     }
+  };
+  /* ---------- 水鏡回溯（水元素特殊技能 3）---------- */
+  P.updateMirrorCast = function (dt) {
+    var sk = this.sk, C = this.player.controller, m = sk.mirror;
+    this.t += dt;
+    if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) {
+      this.deployed = true; var ev = this.mirEv || [], y = C.yaw;
+      var cy = this.o.camYaw ? this.o.camYaw() : y + Math.PI, sn = Math.sin(cy), cs = Math.cos(cy);      // 以畫面方向擺放：鏡頭怎麼轉都在角色左前方
+      this.mirror.show({ x: C.pos.x - sn * m.ahead - cs * m.side, y: C.pos.y + m.height, z: C.pos.z - cs * m.ahead + sn * m.side, h: m.height }, cy, ev, ev.length ? m.duration : m.calm);
+      this.say(sk, ev.length ? sk.label + "：重現 " + Math.min(8, ev.length) + " 個變化" : "過去 " + m.span + " 秒沒有機關變化", ev.length ? "ok" : "no");
+      this.state = S.RECOVERY; this.note("MIRROR n=" + ev.length);
+    } else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
   };
   /* ---------- 水波聲納（水元素特殊技能 2「靈泉聲納」）---------- */
   P.updateSonarCast = function (dt) {

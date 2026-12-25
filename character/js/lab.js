@@ -686,6 +686,7 @@
     return { g: g, film: film, ring: ring };
   }
   function onUnlock(h) {
+    mech(h.name, { path: "leaf", trap: "spike", chest: "gem", weak: "gate" }[h.kind] || "dot", h.kind === "weak" ? h.pillar : h.obj, h.kind === "weak" ? 1.9 : 0.6);
     if (h.kind === "path") toast("💧 隱形道路已解除隱藏");
     else if (h.kind === "trap") { tween(0.5, function (k) { h.spikes.position.y = -0.24 * k; }); toast("💧 水流封住尖刺：陷阱已解除"); }
     else if (h.kind === "chest") {
@@ -751,8 +752,16 @@
       toast("💠 " + parts.join("、") + "（共 礦石 " + RES.ore + "・藥草 " + RES.herb + "）"); resGot = { ore: 0, herb: 0 };
     }, 500);
   }
+  // 解謎練習區（水元素特殊技能 3「水鏡回溯」）：左前方的水紋密碼陣
+  var PUZZLE = NS.RunePuzzle && NS.MechLog ? new NS.RunePuzzle({ THREE: THREE, parent: field, x: -11, z: -5.2, vfx: vfx, toast: function (t) { toast(t); }, obstacles: inter.obstacles,
+    onSolved: function (z) {
+      LOOT["水之結晶"] = (LOOT["水之結晶"] || 0) + 1; popNum(new THREE.Vector3(z.o.x, 1.4, z.o.z), "+1 水之結晶", false, "heal");
+      if (vfx) vfx.burst({ pos: new THREE.Vector3(z.o.x, 0.5, z.o.z), count: 26, speed: [0.8, 2.2], life: [0.6, 1.2], size: [0.12, 0.02], color: [0xffffff, 0x3fc8ff], up: 2.4, drag: 1.4 });
+    } }) : null;
+  function mech(name, glyph, obj, h) { if (NS.MechLog) NS.MechLog.rec({ name: name, glyph: glyph, obj: obj, h: h }); }      // 機關變化記一筆，水鏡回溯可以重看
   function onPlate(pl, on) {                                    // 機關壓板：有重物壓著＝下沉、發光
     pl.top.position.y = on ? 0.06 : 0.1; pl.top.material.emissiveIntensity = on ? 1.4 : 0.2; pl.top.material.emissive.set(on ? 0x2fe39a : 0x0e5a34).convertSRGBToLinear();
+    mech("壓板 " + pl.id.replace("plate", "") + (on ? " 啟動" : " 彈起"), "plate", pl.mesh, 0.3);
     if (on) { toast("機關啟動！（" + pl.id.replace("plate", "壓板 ") + "）"); if (vfx) vfx.shockwave({ pos: new THREE.Vector3(pl.x, 0.12, pl.z), color: 0x2fe39a, r0: 0.4, r1: 1.6, dur: 0.6, opacity: 0.9 }); }
   }
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
@@ -868,7 +877,7 @@
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
     var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
-    function stash() { saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function stash() { if (sks && sks.mirror) sks.mirror.clear(); if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
     function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
       if (!T) { C.groundAt = h ? h.groundAt : null; return; }
@@ -980,6 +989,7 @@
     var C = player.controller, wasAir = !C.grounded;
     player.update(dt, cam.yaw, s);
     if (inField()) POND.update(dt);
+    if (PUZZLE && inField()) PUZZLE.update(dt, player.controller.pos);
     if (fishing) fishing.update(dt);                           // 生活技能「釣魚」
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
@@ -1038,7 +1048,7 @@
   w.requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  w.__lab = { scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
+  w.__lab = { puzzle: PUZZLE, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
   // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
   if (QS.aoetest && sks && sks.aoe) {
     var AOE_EL = ["earth", "water", "fire", "wind", "light"];

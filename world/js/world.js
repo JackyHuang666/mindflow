@@ -130,6 +130,7 @@
     if (host && !fromHost) try { host.setTime(mode); } catch (e) { /* ignore */ }
     $("wTime").textContent = TIME_LABEL[mode];
     var nm = wantedTime(); if (nm === todName && !instant) return;
+    if (!instant && NS.MechLog) NS.MechLog.rec({ name: "天色變成" + ({ day: "白天", dusk: "黃昏", night: "夜晚" }[nm] || ""), glyph: nm === "night" ? "night" : "sun" });      // 水鏡回溯可以重看環境變化
     todName = nm; todFrom = todCur; todTo = TOD[nm]; todK = instant ? 1 : 0; if (instant) { todCur = todTo; applyTod(todCur); envDirty = true; }
   }
   $("wTime").onclick = function () { setTime(TIME_ORDER[(TIME_ORDER.indexOf(timeMode) + 1) % TIME_ORDER.length]); toast("時段：" + TIME_LABEL[timeMode].slice(2) + (timeMode === "auto" ? "（現在是" + { day: "白天", dusk: "黃昏", night: "夜晚" }[todName] + "）" : "")); };
