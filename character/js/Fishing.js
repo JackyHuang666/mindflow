@@ -22,8 +22,8 @@
     wait: [4, 9], bite: 2.2, show: 2.8,                  // 等魚、上鉤後可收竿、展示魚的時間
     reach: [1.7, 4.6], rod: 1.35, pond: 1.05
   };
-  // 會釣到的魚：[名稱, 身體色, 肚子色, 最小公分, 最大公分, 機率]
-  var FISH = [["鯽魚", 0x8d9a86, 0xe6e2c8, 12, 24, 40], ["鱒魚", 0x6f8f7a, 0xf0c9b0, 20, 42, 28], ["錦鯉", 0xf07a35, 0xfff4e6, 25, 55, 22], ["黃金魚", 0xf3bf32, 0xfff2b8, 15, 30, 10]];
+  // 會釣到的魚：[名稱, 身體色, 肚子色, 最小公分, 最大公分, 機率, 背包道具 id（bag/bag.js）]
+  var FISH = [["鯽魚", 0x8d9a86, 0xe6e2c8, 12, 24, 40, "f_crucian"], ["鱒魚", 0x6f8f7a, 0xf0c9b0, 20, 42, 28, "f_trout"], ["錦鯉", 0xf07a35, 0xfff4e6, 25, 55, 22, "f_koi"], ["黃金魚", 0xf3bf32, 0xfff2b8, 15, 30, 10, "f_gold"]];
   function c01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function ease(x) { x = c01(x); return x * x * (3 - 2 * x); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -125,14 +125,14 @@
     if (s === "wait") { this.waitT = lerp(CFG.wait[0], CFG.wait[1], Math.random()); this.nib = 1.2 + Math.random() * 1.5; }
     if (s === "bite") { this.splash(0.6); this.face("surprised", CFG.bite); this.say("❗ 魚上鉤了！快按 " + this.key() + " 收竿"); if (w.navigator.vibrate) try { w.navigator.vibrate(60); } catch (e) {} }
     if (s === "pull") { var f = this.pick(); this.fishK = f; this.splash(1); }
-    if (s === "show") { this.face("happy", CFG.show); this.say("🐟 釣到" + this.fishK.name + "，" + this.fishK.cm + " 公分！"); if (this.o.onCatch) this.o.onCatch(this.fishK); }
+    if (s === "show") { this.face("happy", CFG.show); var got = NS.onFish ? NS.onFish(this.fishK) : ""; this.say("🐟 釣到" + this.fishK.name + "，" + this.fishK.cm + " 公分！" + got); }
   };
   P.face = function (n, sec) { var f = this.rig && this.rig.__face; if (f) f.play(n, sec); };
   P.pick = function () {
     var r = Math.random() * 100, i = 0, T = this.o.THREE; while (i < FISH.length - 1 && r >= FISH[i][5]) { r -= FISH[i][5]; i++; }
     var f = FISH[i], cm = Math.round(lerp(f[3], f[4], Math.pow(Math.random(), 1.5))), A = new T.Color(f[1]).convertSRGBToLinear(), B = new T.Color(f[2]).convertSRGBToLinear(), c = new T.Color(), p = this.fishGeo.attributes.position, q = this.fishGeo.attributes.color;
     for (var k = 0; k < p.count; k++) { c.copy(A).lerp(B, ease(p.getZ(k) * 4 + 0.35)); if (i === 2 && Math.sin(p.getY(k) * 13 + 1) * Math.cos(p.getX(k) * 9) > 0.35) c.copy(B); q.setXYZ(k, c.r, c.g, c.b); } q.needsUpdate = true; this.finMat.color.copy(A).multiplyScalar(0.8);
-    this.fish.scale.setScalar(0.14 + cm / 55 * 0.2); return { name: f[0], cm: cm };
+    this.fish.scale.setScalar(0.14 + cm / 55 * 0.2); return { id: f[6], name: f[0], cm: cm };
   };
   /** 釣魚中按技能鈕 */
   P.press = function () {

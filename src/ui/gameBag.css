@@ -42,3 +42,5 @@ html.mfs-lolm .mfb-k, html:not(.mfs-lol) .mfb-k { display: none; }          /* æ
   .mfb-info, .mfb-tip { grid-column: 2; grid-row: 2; margin-top: 10px; }
 }
 @media (orientation: landscape) and (max-height: 430px) { .mfb-slots { grid-template-columns: repeat(7, minmax(0, 1fr)); } .mfb-slot span { font-size: 22px; } }
+
+.mfb-img { width: 1.45em; height: 1.45em; object-fit: contain; display: inline-block; vertical-align: middle; filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }

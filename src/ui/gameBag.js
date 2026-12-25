@@ -20,6 +20,15 @@
   var tEl = d.createElement("div"); tEl.className = "mfb-toast"; d.body.appendChild(tEl);
   function toast(t) { tEl.textContent = t; tEl.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { tEl.classList.remove("on"); }, 2600); }
 
+  function pic(x) { return x.img ? '<img class="mfb-img" src="' + esc(x.img) + '" alt="">' : x.ico; }
+
+  // ---- 釣魚：釣到的魚放進背包（3D 學院、練習場共用；Fishing.js 呼叫），回傳接在提示後面的文字 ----
+  (w.MFChar = w.MFChar || {}).onFish = function (f) {
+    var b = B(); if (!b || !b.fish) return "從主畫面進入才能放進背包。";
+    var r = b.fish(f.id, f.cm); if (!r) return ""; if (!pan.hidden) render();
+    return (r.first ? "✨ 新發現！" : r.record ? "🏆 刷新最大紀錄！" : "") + (r.kept ? "已放進背包（今天 " + r.n + "／" + r.max + "）" : "今天的魚簍滿了，放回水裡");
+  };
+
   // ---- 右上按鈕 ----
   var ref = d.querySelector(".wmenu-wrap") || d.querySelector(".hud-menu");
   var btn = d.createElement("button"); btn.type = "button"; btn.setAttribute("data-mfc-pass", ""); btn.className = "mfb-btn " + (WORLD ? "wbtn" : "hud-mbtn");
@@ -39,10 +48,10 @@
     var cols = w.matchMedia && w.matchMedia("(orientation: landscape) and (max-height: 430px)").matches ? 7 : 5;   // 手機橫放 7 欄×3 排，其他 5 欄×4 排
     var nSlot = Math.max(cols === 7 ? 21 : 20, Math.ceil(items.length / cols) * cols), g = "";
     for (var i = 0; i < nSlot; i++) { var x = items[i];
-      g += x ? '<button type="button" class="mfb-slot r' + x.rar + (x.id === sel ? " sel" : "") + '" data-bi="' + x.id + '" aria-label="' + esc(x.name) + " ×" + x.n + '"><span>' + x.ico + "</span>" + (x.n > 1 ? "<em>" + x.n + "</em>" : "") + "</button>" : '<i class="mfb-slot empty" aria-hidden="true"></i>'; }
+      g += x ? '<button type="button" class="mfb-slot r' + x.rar + (x.id === sel ? " sel" : "") + '" data-bi="' + x.id + '" aria-label="' + esc(x.name) + " ×" + x.n + '"><span>' + pic(x) + "</span>" + (x.n > 1 ? "<em>" + x.n + "</em>" : "") + "</button>" : '<i class="mfb-slot empty" aria-hidden="true"></i>'; }
     var h = '<div class="mfb-box"><div class="mfb-hd"><b>🎒 背包</b><small class="mfb-cap">欄位 ' + items.length + " / " + nSlot + "</small>" + (left ? '<span class="mfb-buff">🎫 經驗 ×1.5・剩 ' + left + " 分</span>" : "") + '<button class="mfb-x" data-bx aria-label="關閉">×</button></div>' +
       '<div class="mfb-slots">' + g + "</div>";
-    if (it) h += '<div class="mfb-info r' + it.rar + '"><b>' + it.ico + " " + esc(it.name) + '</b><small>' + (it.kind === "use" ? "道具" : "戰利品") + "・擁有 " + it.n + (it.sell ? "・賣 " + it.sell + " 🪙" : "") + "</small><p>" + esc(it.desc) + '</p><div class="mfb-row">' +
+    if (it) h += '<div class="mfb-info r' + it.rar + '"><b>' + pic(it) + " " + esc(it.name) + '</b><small>' + (it.kind === "use" ? "道具" : "戰利品") + "・擁有 " + it.n + (it.sell ? "・賣 " + it.sell + " 🪙" : "") + "</small><p>" + esc(it.desc) + '</p><div class="mfb-row">' +
       (it.kind === "use" ? '<button class="mfb-act gold" data-ba="use">使用</button>' : "") + (it.sell ? '<button class="mfb-act" data-ba="sell">賣 1 個（+' + it.sell + " 🪙）</button>" : "") + "</div></div>";
     else h += '<p class="mfb-tip">點格子查看說明。玩遊戲挑戰、完成任務' + (WORLD ? "、在這裡撿發光寶物" : "") + "都能拿到道具；寵物食物、造型服裝在主畫面的背包。</p>";
     pan.innerHTML = h + "</div>";

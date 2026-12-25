@@ -30,10 +30,16 @@
     r_wind: { ico: "🌪️", name: "風之漩渦", kind: "loot", rar: 3, sell: 40, el: "wind", desc: "被封在結晶裡的小旋風。改變的力量，常藏在轉念之間。" },
     e_light: { ico: "🌟", name: "螢火微光", kind: "loot", rar: 1, sell: 6, el: "light", desc: "夜裡閃爍的小光點。再小的光，也能讓人看見方向。" },
     r_light: { ico: "🌅", name: "曙光碎片", kind: "loot", rar: 3, sell: 40, el: "light", desc: "第一道晨光凝成的碎片。每一天，都是重新開始的機會。" },
-    crown: { ico: "👑", name: "五元素之冠", kind: "loot", rar: 4, sell: 0, desc: "集齊五元素的力量才能合成的傳說之冠。不會掉落，只能合成。" }
+    crown: { ico: "👑", name: "五元素之冠", kind: "loot", rar: 4, sell: 0, desc: "集齊五元素的力量才能合成的傳說之冠。不會掉落，只能合成。" },
+    // 2026-12-25 魚獲：釣魚取得（character/js/Fishing.js 的 FISH 用同樣的 id），不會從其他地方掉落；img 是遊戲裡的 3D 魚
+    f_crucian: { ico: "🐟", img: "bag/fish/crucian.png?v=1", name: "鯽魚", kind: "loot", rar: 1, sell: 3, fish: 1, desc: "安靜的小魚。耐心等待，牠就會來。" },
+    f_trout:   { ico: "🐟", img: "bag/fish/trout.png?v=1", name: "鱒魚", kind: "loot", rar: 2, sell: 5, fish: 1, desc: "喜歡清涼的溪水，總是逆著水流往前游。" },
+    f_koi:     { ico: "🐠", img: "bag/fish/koi.png?v=1", name: "錦鯉", kind: "loot", rar: 3, sell: 8, fish: 1, desc: "橘白相間的花紋，每一條都不一樣，就像每一個人。" },
+    f_gold:    { ico: "🐠", img: "bag/fish/gold.png?v=1", name: "黃金魚", kind: "loot", rar: 4, sell: 20, fish: 1, desc: "閃著金光的稀有小魚，遇見牠的人會有好心情。" }
   };
+  var FISH = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].fish; }), FISH_DAY = 20;   // 每天最多 20 條放進背包，之後釣到的放回水裡（紀錄照算）
   var ELS = ["earth", "water", "fire", "wind", "light"], ELZH = { earth: "地", water: "水", fire: "火", wind: "風", light: "光" };
-  var ORDER = ["xp2", "hp", "coinbag", "shard", "page", "crystal", "feather"].concat(ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["crown"]);
+  var ORDER = ["xp2", "hp", "coinbag", "shard", "page", "crystal", "feather"].concat(ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["crown"], FISH);
   var DROP = [["shard", 30], ["page", 18], ["hp", 18], ["coinbag", 14], ["crystal", 10], ["xp2", 7], ["feather", 3]];   // 通用掉落權重
   var EL_COMMON = 0.45, EL_RARE = 0.08;   // 掉落時：45% 該元素普通、8% 該元素稀有、其餘照通用權重
   // 合成配方：need 材料 → out 成品
@@ -48,7 +54,7 @@
     { id: "use", name: "道具", ids: ["xp2", "hp", "coinbag"], coin: 50 },
     { id: "gen", name: "通用戰利品", ids: ["shard", "page", "crystal", "feather"], coin: 120, item: "xp2" }
   ].concat(ELS.map(function (e) { return { id: e, name: ELZH[e] + "之寶物", ids: ["e_" + e, "r_" + e], coin: 80, item: "coinbag" }; }),
-    [{ id: "crown", name: "傳說", ids: ["crown"], coin: 500, item: "xp2", n: 2 }]);
+    [{ id: "crown", name: "傳說", ids: ["crown"], coin: 500, item: "xp2", n: 2 }, { id: "fish", name: "魚類圖鑑", ids: FISH, coin: 100, item: "hp", n: 2 }]);
   var RAR = ["", "普通", "少見", "稀有", "傳說"];
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -75,6 +81,19 @@
   function drop(p, chance, src, tag) {
     if (Math.random() >= (chance == null ? 1 : chance)) return null;
     var id = roll(tag); add(p, id, 1); if (H.log) H.log(p, (src || "獲得道具") + "：" + label(id)); changed(); return id;
+  }
+
+  function today() { var t = new Date(); return t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate(); }
+  function fishToday(p) { var f = bag(p).fday; return f && f.d === today() ? +f.n || 0 : 0; }
+  function fishBest(p, id) { var f = bag(p).fbig; return f && +f[id] || 0; }
+  /** 釣到魚：放進背包、記錄最大尺寸。回傳 { kept, n, max, first, record }；kept＝false：今天滿了，放回水裡 */
+  function catchFish(p, id, cm) {
+    if (!ITEMS[id] || !ITEMS[id].fish) return null; cm = Math.round(+cm || 0);
+    var b = bag(p), n = fishToday(p), old = fishBest(p, id), first = !b.seen[id], kept = n < FISH_DAY; b.seen[id] = 1;
+    if (cm > old) { if (!b.fbig) b.fbig = {}; b.fbig[id] = cm; }
+    if (kept) { add(p, id, 1); b.fday = { d: today(), n: ++n }; }
+    if (first && H.log) H.log(p, "第一次釣到「" + ITEMS[id].name + "」（" + cm + " 公分）"); changed();
+    return { kept: kept, n: n, max: FISH_DAY, first: first, record: !first && cm > old };
   }
 
   /** 使用道具。ctx.heal(比例)：遊戲裡提供回復生命值（練習場） */
@@ -124,7 +143,9 @@
   }
   function bookClaimable(p) { var b = bag(p); return BOOK.filter(function (g) { return !b.book[g.id] && bookDone(p, g); }).length; }
   /** 給遊戲頁（iframe）的清單：[{ id, ico, name, kind, n, desc, sell }] */
-  function list(p) { return ORDER.filter(function (id) { return count(p, id) > 0; }).map(function (id) { var it = ITEMS[id]; return { id: id, ico: it.ico, name: it.name, kind: it.kind, rar: it.rar, n: count(p, id), desc: it.desc, sell: it.sell }; }); }
+  function list(p) { return ORDER.filter(function (id) { return count(p, id) > 0; }).map(function (id) { var it = ITEMS[id]; return { id: id, ico: it.ico, name: it.name, kind: it.kind, rar: it.rar, n: count(p, id), desc: it.desc + bigText(p, id), sell: it.sell, img: it.img ? new URL(it.img, d.baseURI).href : "" }; }); }
+  function bigText(p, id) { var c = fishBest(p, id); return c ? "最大紀錄 " + c + " 公分。" : ""; }
+  function icon(id) { var it = ITEMS[id]; return it.img ? '<img class="bg-img" src="' + it.img + '" alt="">' : it.ico; }
 
   // ---------------------------------------------------------------- 主畫面背包介面
   var el = null;
@@ -148,7 +169,7 @@
   /** 目前分頁的物品：[{ key, ico(html), name, n, rar, tag, desc, acts }] */
   function entries(p) {
     if (tab === "use" || tab === "loot") return ORDER.filter(function (id) { return ITEMS[id].kind === tab && count(p, id) > 0; }).map(function (id) {
-      var it = ITEMS[id]; return { key: id, ico: it.ico, name: it.name, n: count(p, id), rar: it.rar, tag: RAR[it.rar], desc: it.desc, item: it }; });
+      var it = ITEMS[id]; return { key: id, ico: icon(id), name: it.name, n: count(p, id), rar: it.rar, tag: RAR[it.rar], desc: it.desc + bigText(p, id), item: it }; });
     if (tab === "food") return (H.foods ? H.foods(p) : []).filter(function (f) { return f.n > 0; }).map(function (f) {
       return { key: f.id, ico: f.ico, name: f.name, n: f.n, rar: 1, tag: (f.sp || "") + "的食物", desc: "給" + (f.sp || "") + "吃的食物。到「寵物」那裡點食物就能餵牠，增加親密度。", food: true }; });
     var WS = w.MFWardrobe && MFWardrobe.shop; if (!WS) return [];
@@ -177,7 +198,7 @@
     if (!sel) {
       dt.className = "bg-detail none";
       dt.innerHTML = es.length ? "<p>點左邊的格子，查看物品說明與使用方式。</p>" :
-        "<p>" + { use: "還沒有道具。", loot: "還沒有戰利品。", food: "背包裡沒有寵物食物。每日簽到、商店都能拿到。", wear: "還沒有造型。" }[tab] + (tab === "use" || tab === "loot" ? "<br>玩遊戲挑戰過關、完成任務、在 3D 學院撿寶物，都有機會拿到。" : "") + "</p>" +
+        "<p>" + { use: "還沒有道具。", loot: "還沒有戰利品。", food: "背包裡沒有寵物食物。每日簽到、商店都能拿到。", wear: "還沒有造型。" }[tab] + (tab === "use" || tab === "loot" ? "<br>玩遊戲挑戰過關、完成任務、在 3D 學院撿寶物、釣魚，都有機會拿到。" : "") + "</p>" +
         (tab === "food" && H.gotoShop ? '<div class="bg-row"><button class="bg-btn" data-bga="shopfood">🛒 買食物</button></div>' : tab === "wear" && H.gotoShop ? '<div class="bg-row"><button class="bg-btn" data-bga="shopwear">🛒 買更多造型</button></div>' : "");
       return;
     }
@@ -209,7 +230,7 @@
       return '<div class="bg-page' + (done ? " done" : "") + '"><div class="bg-ph"><b>' + esc(g.name) + "</b><small>" + n + " / " + g.ids.length + "</small>" +
         (b.book[g.id] ? '<span class="bg-claimed">✓ 已領取</span>' : done ? '<button class="bg-btn gold" data-bgb="' + g.id + '">領取獎勵</button>' : '<span class="bg-rw">集滿：' + g.coin + " 🪙" + (g.item ? "＋" + ITEMS[g.item].ico + (g.n > 1 ? "×" + g.n : "") : "") + "</span>") + "</div>" +
         '<div class="bg-pg">' + g.ids.map(function (id) { var it = ITEMS[id], s = b.seen[id];
-          return '<div class="bg-bk r' + (s ? it.rar : 1) + (s ? "" : " unk") + '"><span>' + (s ? it.ico : "?") + "</span><b>" + (s ? esc(it.name) : "？？？") + "</b>" + (s ? "<small>" + esc(it.desc) + "</small>" : "<small>還沒拿到過</small>") + "</div>"; }).join("") + "</div></div>";
+          return '<div class="bg-bk r' + (s ? it.rar : 1) + (s ? "" : " unk") + '"><span>' + (s ? icon(id) : "?") + "</span><b>" + (s ? esc(it.name) : "？？？") + "</b>" + (s ? "<small>" + esc(it.desc + bigText(p, id)) + "</small>" : "<small>還沒拿到過</small>") + "</div>"; }).join("") + "</div></div>";
     }).join("");
     d.getElementById("bg-cap").innerHTML = "<span>圖鑑 " + got + " / " + all + "</span><small>拿到過的寶物會亮起來；每一頁集滿可以領一次獎勵</small>";
     d.getElementById("bg-main").innerHTML = '<div class="bg-book">' + h + "</div>";
@@ -238,6 +259,6 @@
   d.addEventListener("keydown", function (e) { if (e.key === "Escape" && el && !el.hidden) { if (pop) { pop = null; render(); } else close(); } });
 
   function init(o) { for (var k in o) H[k] = o[k]; }
-  w.MFBag = { version: "1.0.0", init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label,
+  w.MFBag = { version: "1.0.0", init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label, icon: icon, FISH: FISH, catchFish: catchFish, fishToday: fishToday, fishBest: fishBest, FISH_DAY: FISH_DAY,
     xpMult: xpMult, xpLeft: xpLeft, newCount: newCount, RECIPES: RECIPES, BOOK: BOOK, craft: craft, canCraft: canCraft, bookClaim: bookClaim, bookClaimable: bookClaimable, XP_MULT: XP_MULT, open: open, close: close, isOpen: function () { return !!el && !el.hidden; }, render: render };
 })(window);

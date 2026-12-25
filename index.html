@@ -642,7 +642,7 @@
   .sh-mode button.shm-lock{color:rgba(219,231,255,.5)}
   .sh-mode button[aria-selected="true"]{background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2300}
   @media (max-width:520px){.sh-top h2{display:none}.sh-top{gap:8px}.sh-mode button{padding:7px 9px;font-size:13px}.sh-coin{padding:6px 10px;font-size:14px}.sh-x{flex:none;width:36px;height:36px}}
-  @media (max-width:400px){.sh-top{flex-wrap:wrap}.sh-mode{order:3;flex-basis:100%;justify-content:space-between}}
+  @media (max-width:400px){.sh-top{flex-wrap:wrap}.sh-mode{order:3;flex-basis:100%;min-width:0;justify-content:space-between;overflow-x:auto}.sh-mode button{padding:7px 6px}}
   .sh-food{max-width:1000px;margin:0 auto;display:grid;gap:14px}
   #shop .sh-main[hidden],#shop .sh-food[hidden]{display:none}
   .sf-head{display:flex;gap:14px;align-items:center}.sf-head h3{margin:0;font:400 20px var(--round);color:#ffd36b;display:flex;gap:8px;align-items:center}.sf-head p{margin:4px 0 10px;font-size:13px;color:#c6d4f5}
@@ -1347,7 +1347,7 @@
 </aside>
 <div id="lvup" hidden role="alert"></div>
 <section id="shop" hidden aria-label="商店">
-  <div class="sh-top"><h2>商店</h2><div class="sh-mode" id="sh-mode" role="tablist"><button data-shm="food" aria-selected="false">寵物食物</button><button data-shm="fig" aria-selected="true">套裝公仔</button><button data-shm="plant" aria-selected="false">植物圖鑑</button><button data-shm="fashion" aria-selected="false" id="sh-m-fashion">時裝</button></div><span class="sh-coin">🪙 <b id="sh-coins">0</b></span><span class="sh-coin sh-star" title="智慧星星：迷宮尋寶等遊戲依表現取得，未來可以兌換商品">⭐ <b id="sh-stars">0</b></span><button class="sh-x" id="sh-close" aria-label="關閉商店">×</button></div>
+  <div class="sh-top"><h2>商店</h2><div class="sh-mode" id="sh-mode" role="tablist"><button data-shm="food" aria-selected="false">寵物食物</button><button data-shm="fig" aria-selected="true">套裝公仔</button><button data-shm="plant" aria-selected="false">植物圖鑑</button><button data-shm="fashion" aria-selected="false" id="sh-m-fashion">時裝</button><button data-shm="sell" aria-selected="false" title="魚獲收購">收購</button></div><span class="sh-coin">🪙 <b id="sh-coins">0</b></span><span class="sh-coin sh-star" title="智慧星星：迷宮尋寶等遊戲依表現取得，未來可以兌換商品">⭐ <b id="sh-stars">0</b></span><button class="sh-x" id="sh-close" aria-label="關閉商店">×</button></div>
   <div class="sh-body"><div class="sh-main">
     <section class="sh-card sh-left">
       <div class="sh-stage" id="sh-stage"><div class="sh-light"></div><div class="sh-tags" id="sh-tags"></div><div class="sh-fig idle" id="sh-fig"><img id="sh-img" alt=""></div></div>
@@ -1392,8 +1392,8 @@
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=18">
 <link rel="stylesheet" href="src/ui/petPage.css?v=1">
 <script src="wardrobe/wardrobe.js?v=25"></script>
-<link rel="stylesheet" href="bag/bag.css?v=3">
-<script src="bag/bag.js?v=5"></script>
+<link rel="stylesheet" href="bag/bag.css?v=4">
+<script src="bag/bag.js?v=6"></script>
 <link rel="stylesheet" href="chat/msgDock.css?v=6">
 <script src="chat/academyChat.js?v=4"></script>
 <script src="chat/msgDock.js?v=5"></script>
@@ -4219,7 +4219,8 @@
     window.__mfBag = {   // 遊戲頁（同網域 iframe）用：清單、使用、撿取
       list: function () { return MFBag.list(curP()); }, xpLeft: function () { return MFBag.xpLeft(curP()); },
       use: function (id, ctx) { return MFBag.use(curP(), id, ctx); }, sell: function (id, n) { return MFBag.sell(curP(), id, n); },
-      pickup: function (src) { var id = MFBag.drop(curP(), 1, src || "在 3D 學院撿到", "world"); return id ? { id: id, label: MFBag.label(id), item: MFBag.ITEMS[id] } : null; }
+      pickup: function (src) { var id = MFBag.drop(curP(), 1, src || "在 3D 學院撿到", "world"); return id ? { id: id, label: MFBag.label(id), item: MFBag.ITEMS[id] } : null; },
+      fish: function (id, cm) { return MFBag.catchFish(curP(), id, cm); }   // 釣魚
     };
   }
   // ---------- 角色動作測試（嵌入 character/lab.html，與主畫面完全隔離） ----------
@@ -4767,12 +4768,12 @@
     if (r.done) shSparkle(); renderWd(true); renderPlayerHud(false);
   }
   var FIG_DEF = "compass";
-  function openShop(mode, keep) { if (mode && mode !== "food" && shmGate(mode === "plant" || mode === "fashion" ? mode : "fig")) mode = "food"; shMode = mode === "food" || mode === "plant" || mode === "fashion" ? mode : "fig"; var p = curP(); if (p.fig && (!FIGS.figs[p.fig] || !figOwned(p)[p.fig])) p.fig = null; if (!p.fig) p.fig = FIG_DEF;   // 我的造型預設是指南針旅人
+  function openShop(mode, keep) { if (mode && mode !== "food" && mode !== "sell" && shmGate(mode === "plant" || mode === "fashion" ? mode : "fig")) mode = "food"; shMode = mode === "food" || mode === "sell" || mode === "plant" || mode === "fashion" ? mode : "fig"; var p = curP(); if (p.fig && (!FIGS.figs[p.fig] || !figOwned(p)[p.fig])) p.fig = null; if (!p.fig) p.fig = FIG_DEF;   // 我的造型預設是指南針旅人
     if (!keep || !FIGS.figs[shCur]) shCur = p.fig;   // 每次打開商店，套裝公仔的大圖都先顯示「我的造型」
     shSeries = figSeries(shCur).id; shopEl.hidden = false; document.body.classList.add("shop-open"); renderShop(false); }
   function closeShop() { shopEl.hidden = true; document.body.classList.remove("shop-open"); renderPlayerHud(false); }
   // 商店分頁解鎖等級：寵物食物一開始就有；套裝公仔 Lv.11；植物圖鑑 Lv.21；時裝 Lv.31（GM測試模式不受限）
-  var SHM_LV = { fig: 11, plant: 21, fashion: 31 }, SHM_NAME = { food: "寵物食物", fig: "套裝公仔", plant: "植物圖鑑", fashion: "時裝" };
+  var SHM_LV = { fig: 11, plant: 21, fashion: 31 }, SHM_NAME = { food: "寵物食物", fig: "套裝公仔", plant: "植物圖鑑", fashion: "時裝", sell: "收購" };
   function shmLockLv(m) { var lv = SHM_LV[m]; return lv && !testMode() && (curP().level || 1) < lv ? lv : 0; }
   function shmGate(m) { var lv = shmLockLv(m); if (lv) toast("🔒「" + SHM_NAME[m] + "」在 Lv." + lv + " 解鎖（目前 Lv." + (curP().level || 1) + "）。玩遊戲、完成任務就能升級！"); return !!lv; }
   function renderShop(anim) {
@@ -4784,10 +4785,11 @@
     document.querySelectorAll("#sh-mode button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.shm === shMode); });
     // 時裝分頁一定顯示：「整套造型」（我的穿搭的套裝）一直販售；GM上架的時裝系列另外受「開放時裝兌換」控制
     var swOn = shMode === "fashion" && (shWdOn || !fashionTab(curP()) || !window.MFWardrobe);
-    document.querySelector("#shop .sh-main").hidden = (shMode !== "fig" && shMode !== "fashion") || swOn; document.getElementById("sh-food").hidden = shMode !== "food"; document.getElementById("sh-plant").hidden = shMode !== "plant";
+    document.querySelector("#shop .sh-main").hidden = (shMode !== "fig" && shMode !== "fashion") || swOn; document.getElementById("sh-food").hidden = shMode !== "food" && shMode !== "sell"; document.getElementById("sh-plant").hidden = shMode !== "plant";
     document.getElementById("sh-wd").hidden = !swOn;
     if (swOn) return renderWd(anim);
     if (shMode === "food") return renderFood();
+    if (shMode === "sell") return renderSell();
     if (shMode === "plant") return renderPlant(anim);
     var p = curP(), vis0 = shopSeries(p);
     if (!FIGS.figs[shCur] || figKind(shCur) !== shKind() || !figSeries(shCur)) shCur = p.fig && FIGS.figs[p.fig] && figKind(p.fig) === shKind() ? p.fig : vis0[0].ids.filter(function (id) { return !vis0[0].retired || figOwned(p)[id]; })[0];
@@ -4815,6 +4817,16 @@
         (t.lock ? '<span class="cd">' + (g.retired ? "已下架" : g.mon && !figOnSale(g) ? "限定 " + g.mon.join("・") + " 月" : g.lv && p.level < g.lv ? "Lv." + g.lv + " 解鎖" + (g.price ? (g.cur === "star" ? "・⭐" : "・🪙") + g.price : "") : t.txt) + "</span>" : '<span class="pr">' + (t.own ? "收藏中" : t.free ? "可領取" : t.price ? (t.star ? "⭐ " : "🪙 ") + t.price : "免費") + "</span>") + "</button>";
     }).join("");
     if (anim) { var fg = document.getElementById("sh-fig"); fg.classList.remove("idle", "hop"); void fg.offsetWidth; fg.classList.add("hop"); setTimeout(function () { fg.classList.remove("hop"); fg.classList.add("idle"); }, 560); shSparkle(); }
+  }
+  // 魚獲收購：釣到的魚換智慧幣（資料與價格在 bag/bag.js 的 ITEMS）；賣掉不影響圖鑑紀錄
+  function renderSell() {
+    var p = curP(), B = MFBag, all = B.FISH.reduce(function (s, id) { return s + B.count(p, id) * B.ITEMS[id].sell; }, 0);
+    document.getElementById("sh-coins").textContent = fmt(p.coins); document.getElementById("sh-stars").textContent = fmt(mazeProg(p) && p.stars);
+    document.getElementById("sh-food").innerHTML = '<div class="sh-card sf-head"><div class="sf-ico">🎣</div><div><h3>魚獲收購</h3><p>釣到的魚可以換智慧幣。賣掉以後，圖鑑和最大紀錄都會保留。今天已放進背包 ' + B.fishToday(p) + " / " + B.FISH_DAY + ' 條。</p>' +
+      (all ? '<button class="sh-btn gold" data-fsell="all">全部賣出（+' + all + " 🪙）</button>" : "") + '</div></div><section class="sh-card sf-sec"><div class="sf-grid">' + B.FISH.map(function (id) {
+        var it = B.ITEMS[id], n = B.count(p, id), big = B.fishBest(p, id);
+        return '<div class="sf-item"' + (n ? "" : ' style="opacity:.6"') + '><span class="sf-ico">' + B.icon(id) + "</span><b>" + it.name + "</b><small>" + it.sell + ' 🪙／條</small><span class="sf-own">背包 ×' + n + (big ? "・最大 " + big + " 公分" : "") + '</span><div class="sf-buy">' +
+          (n ? '<button class="sh-btn gold" data-fsell="' + id + '" data-q="1">賣 1 條</button>' + (n > 1 ? '<button class="sh-btn" data-fsell="' + id + '" data-q="' + n + '">全部賣出</button>' : "") : '<small>釣魚可以取得</small>') + "</div></div>"; }).join("") + "</div></section>";
   }
   function renderFood() {
     var p = petInit(curP()), pt = p.pet, order = PETS.map(function (x) { return x.id; });
@@ -5074,6 +5086,11 @@
     if (t.dataset.swgo) { closeShop(); openDrawer("me"); return; }
     if (t.dataset.shm) { if (shmGate(t.dataset.shm)) return; shMode = t.dataset.shm; return renderShop(false); }
     if (t.dataset.shg) { closeShop(); openDrawer("pet"); return; }
+    if (t.dataset.fsell) {
+      if (t.dataset.fsell !== "all") toast(MFBag.sell(p, t.dataset.fsell, +t.dataset.q).msg);
+      else { var c0 = p.coins; MFBag.FISH.forEach(function (id) { var n = MFBag.count(p, id); if (n) MFBag.sell(p, id, n); }); toast("魚獲全部賣出，獲得 " + (p.coins - c0) + " 智慧幣。"); }
+      return renderShop(false);
+    }
     if (t.dataset.food) {
       var fd = foodById(t.dataset.food), q = +t.dataset.q, cost = testMode() ? 0 : fd.price * q; petInit(p);
       if (cost > p.coins) return toast("智慧幣不足，還差 " + (cost - p.coins) + " 枚。玩遊戲、每日簽到都能賺智慧幣。");
