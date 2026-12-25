@@ -34,7 +34,7 @@
 | `character/mindflow-character.js` | 上述模組的**合併版**（遊戲頁實際載入的檔案） | — |
 | `character/models/` | Tripo 生成角色（`boy`／`girl`／`earth_boy`／`earth_girl` 的 `.gltf.json`＋臉部／斗篷資料）；`models.js` 為造型清單 | — |
 | `character/skills/` | `skills.js` 技能設定檔（五元素、技能名稱、動作、特效、冷卻、威力） | — |
-| `character/skills/books.js` | 七本技能書的技能欄 1～8 範本（`MFCHAR_BOOKS`），手機技能圈上方 📖 切換；第 7 本＝原本配置；第 2 本「情緒平衡」＝八種情緒（`emotions`），`happy`＝慶祝用的開心 |
+| `character/skills/books.js` | 七本技能書（1 日・生活技能、2 月・情緒、3 地、4 水、5 火、6 風、7 光）的名稱、封面、日與月的技能；元素書內容讀 `skills.js`；`emotions`＝八種情緒，`happy`＝慶祝用的開心 |
 | `character/skills/emotion/` | 九張情緒技能貼圖，由 `character/tools/emotion_icons.html` 用 `FaceDecal` 的五官畫出；`<表情>_m／_f.webp`＝男、女背包客的動作預覽（技能樹用） |
 | `character/scenes/` | 練習場多場景：`SceneKit.js`（`MFSceneKit`：場景規範、登錄、`SceneManager` 切換、邊緣收斂／傳送區／散佈／釋放工具）；一個場景一個檔案（`earth-moss.js` 地｜青苔古林、`water-bamboo.js` 水｜竹林溪澗、`fire-lava.js` 火｜熔岩裂谷、`wind-islands.js` 風｜浮空群島、`light-crystal.js` 光｜水晶洞窟）；`SceneKit.Bloom` 練習場輝光（手機關閉、`?bloom=0` 關閉） | 練習場 設定 → 場景選擇，或 `lab.html?scene=earth-moss`（`water-bamboo`、`fire-lava`、`wind-islands`、`light-crystal`） |
 | `character/monsters/` | 練習場測試怪獸的 Mixamo 模型與動作（`*_model.fbx` 含模型、其他只含動作）＋貼圖 `.jpg`；`monsters.js` 怪獸資料（編號、參數、說明，練習場與 GM「👾 怪獸資訊」共用） | — |

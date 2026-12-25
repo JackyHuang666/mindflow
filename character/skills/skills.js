@@ -10,7 +10,7 @@
  *
  * 狀態：ready＝已完成可施放；ready: "lab"＝試做中，只在練習場出現（確認後改成 true）；planned＝架構已預留，尚未實作。
  * 同步：ready 的技能會自動出現在技能樹（角色檔案 → 技能樹）、練習場、3D 學院（三處都讀這個檔案）。
- *   pos＝技能欄位位置編號（1 能量球、2 瞬移、3 範圍魔法、4～8＝元素導師特殊技能 1～5）；special＋element＝技能樹「使命傳承」該屬性的第幾個特殊技能。
+ *   pos＝技能欄位位置編號（1 能量球、2 瞬移、3 範圍魔法、4～8＝元素導師特殊技能 1～5）；special＋element＝技能樹該元素技能書的第幾個特殊技能。
  */
 (function (w) {
   "use strict";
@@ -141,7 +141,7 @@
       {
         // 地元素特殊技能 3（技能欄位 6）
         id: "earth_immovable_ward", element: "earth", only: "earth", type: "ward", special: 3, ready: true,
-        label: "不動明王陣", short: "不動明王陣", icon: "🛡", key: "Digit3", pos: 6,
+        label: "不動明王陣", short: "不動明王陣", icon: "🏵️", key: "Digit3", pos: 6,
         anim: { cast: "areaAttack2", releaseAt: 0.45, speed: 1.3, dur: 2.4, recover: 0.4 },   // 動作庫「範圍魔法 2」：猛踏地面的瞬間展開法陣
         cooldown: 18,
         ward: { radius: 2, duration: 5, regen: 20 },             // 半徑（公尺）、持續（秒）、護盾每秒回復
@@ -181,7 +181,7 @@
         desc: "範圍釋放、持續 7 秒：角色周圍 2 公尺升起一圈晶體岩壁，圈內不受怪獸攻擊，牆可作為墊腳台；2 公尺內有怪獸時不能施放；施放點半徑 3 公尺內為庇護區，每秒回復最大生命值 5%。"
       },
       {
-        // 水元素特殊技能 1（技能欄位 4；使命傳承技能書依角色元素切換）
+        // 水元素特殊技能 1（技能欄位 4；水元素技能書）
         id: "water_tidal_eye", element: "water", only: "water", type: "scan", special: 1, ready: true,
         label: "潮汐之眼", short: "潮汐之眼", icon: "👁️", key: "Digit1", pos: 4,
         anim: { cast: "magicAttack2", releaseAt: 0.42, speed: 1.2, dur: 1.6, recover: 0.35 },   // 動作庫「單手魔法攻擊 2」：出手的瞬間推出水波

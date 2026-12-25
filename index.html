@@ -523,50 +523,23 @@
   @media (prefers-reduced-motion: reduce){.lv-rays,.lv-cf,.lv-star,.lv-ring,.lv-badge,.lv-box h2{animation:none!important}.lv-cf,.lv-ring{display:none}}
   .pd-tabs{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:-14px;z-index:2;padding:6px 0;background:linear-gradient(180deg,rgba(28,46,102,1) 70%,rgba(28,46,102,0))}
   .pd-tabs button{flex:1;appearance:none;-webkit-appearance:none;font:400 15px/1 var(--round);color:#dbe7ff;padding:10px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);cursor:pointer}
-  .pd-skilltree{text-align:center}.pd-skilltree img{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;border-radius:14px;background:#fff}
-  .pd-sk-wrap{position:relative;max-width:520px;margin:0 auto;isolation:isolate}   /* isolate：升高的書不會蓋到上方分頁列 */
-  .pd-sk-bk{position:absolute;z-index:2;padding:0;margin:0;appearance:none;-webkit-appearance:none;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .28s cubic-bezier(.3,1.5,.5,1),filter .28s}
-  .pd-skilltree .pd-sk-bk img{display:block;width:100%;height:100%;pointer-events:none;border-radius:0;background:none;max-width:none}
-  .pd-sk-bk:hover:not(.on),.pd-sk-bk:focus-visible:not(.on){transform:translateY(-3%);outline:0}
-  .pd-sk-bk.on{z-index:3;transform:translateY(-9%);filter:drop-shadow(0 7px 5px rgba(20,30,60,.38)) drop-shadow(0 0 5px rgba(255,214,102,.95))}
-  .pd-sk-sp{position:absolute;left:0;top:0;width:100%;z-index:1;background:#fff;border-radius:14px 14px 0 0;overflow:hidden;animation:pdSkIn .25s ease-out}
-  .pd-skilltree .pd-sk-sp>img{display:block;width:100%;height:100%;max-width:none;border-radius:0;object-fit:cover}
-  .pd-sk-slot{animation:pdSkIn .25s ease-out both}
-  @keyframes pdSkIn{from{opacity:0}to{opacity:1}}
-  .pd-sk-hint{margin:8px 0 0;font-size:13px}
-  .pd-sk-base{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,231,166,.45);text-align:left}
-  .pd-sk-btog{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:2px 0;margin:0;appearance:none;-webkit-appearance:none;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-  .pd-sk-bh{display:flex;align-items:baseline;gap:8px;font:600 15px var(--round);color:#ffe7a6}.pd-sk-bh small{font:400 12px var(--body);color:#c9d6f5}
-  .pd-sk-bm{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:13px;color:#fff;background:rgba(255,231,166,.16);border:1px solid rgba(255,231,166,.5)}
-  .pd-sk-bm i{font-style:normal;display:inline-block;transition:transform .2s}.pd-sk-base.open .pd-sk-bm i{transform:rotate(180deg)}
-  .pd-sk-bbody{display:none;margin-top:8px}.pd-sk-base.open .pd-sk-bbody{display:block}
-  .pd-sk-brow{padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}.pd-sk-brow+.pd-sk-brow{margin-top:8px}
-  .pd-sk-bt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pd-sk-bt b{flex:none;width:24px;height:24px;border-radius:50%;text-align:center;font:700 13px/24px var(--fun);color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d)}
-  .pd-sk-bt span{font:600 15px var(--round);color:#fff}.pd-sk-bt em{font-style:normal;font-size:12px;color:#c9d6f5}
-  .pd-sk-brow dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:8px 0 0;font-size:13px}.pd-sk-brow dt{color:#ffe7a6;white-space:nowrap}.pd-sk-brow dd{margin:0;color:#e6eeff}
-  .pd-sk-brow p{margin:6px 0 0;font-size:12px}
-  .pd-sk-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pd-sk-names span{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:999px;font-size:12px;color:#dbe7ff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
-  .pd-sk-names i{font-style:normal;width:20px;height:20px;border-radius:50%;text-align:center;line-height:20px;font-weight:700;color:#fff;background:var(--c)}
-  .pd-sk-names span.on{color:#fff;border-color:var(--c);background:rgba(255,255,255,.14);box-shadow:0 0 0 1px var(--c)}
-  .pd-sk-back{margin-bottom:10px}
-  .pd-sk-slot{position:absolute;padding:0;appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .15s}
-  /* 編號：圓圈正中間的半透明灰色數字，蓋住底圖的「＋」（2026-12-13） */
-  .pd-sk-slot{container-type:inline-size;background:radial-gradient(circle,rgba(250,252,248,.96) 0 60%,rgba(250,252,248,0) 72%)}
-  .pd-sk-slot b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-weight:700;font-family:var(--fun);line-height:1;font-size:24px;font-size:46cqw;color:rgba(70,80,92,.36);pointer-events:none}
-  .pd-sk-slot:hover,.pd-sk-slot:focus-visible,.pd-sk-slot.on{background:rgba(255,236,160,.25);box-shadow:0 0 0 2px rgba(255,214,102,.9),0 0 14px rgba(255,214,102,.65);outline:0}
   /* 技能書頁：書籤＋技能大格＋固定在下方的說明 */
-  .pd-bkpg{position:relative;margin:0 0 12px}
-  .pd-bkh{height:84px;border-radius:16px 16px 0 0;padding:26px 14px 0;box-sizing:border-box;background:linear-gradient(180deg,rgba(28,46,102,.12),rgba(28,46,102,.72) 55%,#1c2e66),url(scenes/skilltree.jpg) 50% 11%/100% auto}
+  #pdraw.pd-book #pd-body{padding-bottom:calc(12px + env(safe-area-inset-bottom))}.pd-bkpg{position:relative;margin:0}
+  .pd-bkh{height:84px;border-radius:16px 16px 0 0;padding:26px 14px 0;box-sizing:border-box;background:linear-gradient(180deg,rgba(28,46,102,.12),rgba(28,46,102,.72) 55%,#1c2e66),url(scenes/skilltree.jpg?v=2) 50% 17%/100% auto}
   .pd-bkh h3{margin:0;font:400 21px/1.2 var(--round);color:#fff;text-shadow:0 1px 4px rgba(10,20,60,.8)}.pd-bkh p{margin:3px 0 0;font-size:13px;color:#dbe7ff;text-shadow:0 1px 3px rgba(10,20,60,.8)}
-  .pd-bkt{display:flex;gap:4px;padding:8px 0 4px}
-  .pd-bkt button{flex:1;min-width:0;height:48px;padding:0;appearance:none;-webkit-appearance:none;border:0;border-bottom:3px solid var(--c);border-radius:10px;background:rgba(255,255,255,.08);color:#e3ebff;font:400 13px/1.25 var(--round);cursor:pointer}
-  .pd-bkt b{display:block;font:600 14px/1.1 var(--fun)}.pd-bkt button.on{background:#fff4d2;color:#46300a}
+  .pd-bkt{display:flex;gap:3px;padding:12px 0 2px}
+  .pd-bkt button{flex:1;min-width:0;padding:0 0 2px;appearance:none;-webkit-appearance:none;border:0;background:none;color:#dbe7ff;font:400 14px/1.3 var(--round);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pd-bkt img{display:block;width:min(100%,46px);height:auto;aspect-ratio:170/239;margin:0 auto 5px;border-radius:0;background:none;opacity:.82;transition:transform .25s cubic-bezier(.3,1.5,.5,1),filter .25s,opacity .2s}
+  .pd-bkt button.on{color:#ffe39a}.pd-bkt button.on img{opacity:1;transform:translateY(-6px) scale(1.06);filter:drop-shadow(0 5px 4px rgba(6,12,40,.5)) drop-shadow(0 0 5px rgba(255,214,102,.95))}
   .pd-bkg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px;padding:12px 0 8px}
   .pd-bkg button,.pd-bkx button{appearance:none;-webkit-appearance:none;border:0;background:none;color:#fff;padding:4px 0;font:400 15px/1.3 var(--round);cursor:pointer;-webkit-tap-highlight-color:transparent}
   .pd-bkpg button i{position:relative;display:block;width:64px;height:64px;margin:0 auto 6px;border-radius:50%;transition:transform .15s}
   .pd-bkpg button i img{display:block;width:100%;height:100%;pointer-events:none}
   .pd-bkpg button i b{position:absolute;right:-5px;bottom:-3px;width:21px;height:21px;border-radius:50%;background:#14214f;border:1px solid #d9bf78;color:#f5dc9c;font:600 12px/19px var(--fun);text-align:center;box-sizing:border-box}
-  .pd-bkpg button.on i{box-shadow:0 0 0 3px #1c2e66,0 0 0 6px #ffd970,0 0 16px #ffd970}.pd-bkpg [data-emo].on span{color:#ffe39a}
+  .pd-bkpg button.on i{box-shadow:0 0 0 3px #1c2e66,0 0 0 6px #ffd970,0 0 16px #ffd970}.pd-bkpg [data-bks].on span{color:#ffe39a}
+  .pd-bkpg span.s{font-size:13px;letter-spacing:-.02em}
+  .pd-bkpg button i.ic{font-style:normal;font-size:30px;line-height:58px;text-align:center;box-sizing:border-box;border:3px solid var(--c);background:radial-gradient(circle at 50% 28%,#fffdf6,#e9e2cd)}
+  .pd-bkpg button.none i.ic{border:2px dashed rgba(255,255,255,.35);background:rgba(255,255,255,.05)}.pd-bkpg button.none span{color:#b9c8ea}
   .pd-bkpg button:active i{transform:scale(.94)}.pd-bkpg button:focus-visible{outline:2px solid #ffd970;outline-offset:2px;border-radius:12px}
   .pd-bkx button{display:flex;align-items:center;gap:12px;width:100%;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.07);text-align:left}
   .pd-bkx button i{width:44px;height:44px;margin:0;flex:none}.pd-bkx small{display:block;font:400 13px/1.3 var(--body);color:#c6d4f5}
@@ -574,49 +547,20 @@
   .pd-bkd picture{flex:none;width:116px;height:123px;border-radius:12px;overflow:hidden;background:#f3e2b8;display:grid;place-items:center}.pd-bkd img{display:block;max-width:100%;max-height:100%}.pd-bkd img.mv{transform:scale(1.3) translateY(-2.5%)}@media (prefers-reduced-motion:reduce){.pd-bkd img.mv{transform:scale(.8)}}
   .pd-bkd>div{flex:1;min-width:0;text-align:left}.pd-bkd h4{margin:0;font:400 20px/1.2 var(--round);display:flex;align-items:center;justify-content:space-between}
   .pd-bkd kbd{font:600 13px/1 system-ui,sans-serif;padding:5px 9px;border-radius:7px;border:1px solid #cdb98a;background:#f6ecd2;color:#5b4630}.pd-bkd p{margin:5px 0 9px;font-size:15px;line-height:1.5}
+  .pd-bkd h4 small{margin-left:8px;font:400 14px var(--body);color:#7a6a4c}.pd-bkd h4 em{margin-left:auto;font:400 13px var(--body);color:#7a6a4c;white-space:nowrap}.pd-bkd h4 kbd{margin-left:8px}.pd-bkd dl{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:1px 14px;font-size:14px;line-height:1.45}.pd-bkd dl div{display:flex;gap:6px}.pd-bkd dt{flex:none;color:#8a7347}.pd-bkd dd{margin:0}
+  .pd-bkd.txt,.pd-bkd.none{padding:10px 14px}.pd-bkd.txt p{margin:4px 0 6px;font-size:14.5px;line-height:1.45}.pd-bkd p.nx{margin:2px 0 9px;font-size:13px;color:#6b5c40}
+  .pd-bkl{display:flex;align-items:center;gap:8px;font-size:14px}.pd-bkl span{display:flex;gap:3px}.pd-bkl i{width:15px;height:6px;border-radius:3px;background:#e2d6b8}.pd-bkl i.on{background:#e8a52f}.pd-bkl small{font-size:13px;color:#6b5c40}
+  .pd-bka{display:flex;gap:8px}.pd-bkd .pd-bka .pd-btn{flex:1;padding:4px 8px;color:#3a2300;line-height:1.2}.pd-bkd .pd-bka .pd-btn:not(.gold){border-color:#cdb98a;background:#f6ecd2}.pd-bka small{display:block;font-size:12px;font-weight:400}.pd-bka [disabled]{opacity:.5;cursor:default}
   @media (hover:none){.pd-bkd kbd{display:none}}
   .pd-bkd .pd-btn{width:100%;min-height:44px;font-size:15px}
-  @media (max-height:700px){.pd-bkh{display:none}}      /* 較矮的手機：收起頁首圖，技能與說明不用捲動 */
+  @media (max-height:700px){.pd-bkh{display:none}.pd-bkt{padding-top:6px}.pd-bkg{gap:4px;padding:6px 0 2px}.pd-bkpg button i{width:56px;height:56px;margin-bottom:3px}.pd-bkpg button i.ic{font-size:26px;line-height:50px}.pd-bkd.txt{margin-top:6px}}      /* 較矮的手機：收起頁首圖，技能與說明不用捲動 */
   @media (max-height:560px) and (min-width:600px){     /* 手機橫放：抽屜加寬，左邊技能格、右邊說明，一個畫面看完 */
     #pdraw.pd-book{width:min(860px,94vw)}#pdraw.pd-book .pd-top{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:5px}#pdraw.pd-book #pd-body{padding-top:6px;padding-bottom:10px}#pdraw.pd-book .pd-tabs{top:-6px;margin-bottom:2px;padding:4px 0}
     .pd-bkpg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"t t" "g d" "g x";column-gap:16px;margin:0}
-    .pd-bkh{display:none}.pd-bkt{grid-area:t;padding:2px 0}.pd-bkt button{height:44px}.pd-bkg{grid-area:g;gap:4px;padding:8px 0 0;align-content:start}
-    .pd-bkg button i{width:56px;height:56px;margin-bottom:4px}.pd-bkd{grid-area:d;position:static;margin-top:8px;padding:8px;box-shadow:none}.pd-bkd p{margin:3px 0 6px;font-size:14px;line-height:1.4}.pd-bkd picture{width:104px;height:110px}
+    .pd-bkh{display:none}.pd-bkt{grid-area:t;padding:4px 0 0}.pd-bkt button{display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0;font-size:16px}.pd-bkt img{width:29px;margin:0}.pd-bkt button.on img{transform:scale(1.08)}.pd-bkg{grid-area:g;gap:4px;padding:8px 0 0;align-content:start}
+    .pd-bkg button i{width:56px;height:56px;margin-bottom:4px}.pd-bkpg button i.ic{font-size:26px;line-height:50px}.pd-bkd dl{font-size:13px;margin-bottom:6px}.pd-bkd.txt{align-self:start}.pd-bkd{grid-area:d;position:static;margin-top:8px;padding:8px;box-shadow:none}.pd-bkd p{margin:3px 0 6px;font-size:14px;line-height:1.4}.pd-bkd picture{width:104px;height:110px}
     .pd-bkx{grid-area:x;padding-top:8px}.pd-bkx button{padding:4px 10px}.pd-bkx button i{width:36px;height:36px}
   }
-  .pd-sk-info{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,231,166,.35);text-align:left}
-  .pd-sk-info>b{flex:none;width:28px;height:28px;border-radius:50%;font:700 15px/28px var(--fun);text-align:center;color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d)}
-  .pd-sk-info span{flex:1;color:#fff}.pd-sk-info small{color:#c9d6f5;font-size:12px}
-  .pd-sk-tip{margin:10px 0 0}
-  .pd-sp-orb{position:absolute;padding:0;appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,box-shadow .15s}
-  .pd-sp-orb i{position:absolute;left:50%;bottom:-2%;transform:translateX(-50%);font:700 13px/20px var(--round);font-style:normal;padding:0 7px;border-radius:10px;color:#fff;background:var(--c);box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap}
-  .pd-sp-orb:hover,.pd-sp-orb:focus-visible{box-shadow:0 0 0 2px var(--c),0 0 16px var(--c);outline:0}
-  .pd-sp-orb.on{background:rgba(255,255,255,.18);box-shadow:0 0 0 3px var(--c),0 0 22px var(--c)}
-  .pd-sp-ic{position:absolute;padding:0;appearance:none;-webkit-appearance:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#fff 0,var(--c) 75%);box-shadow:0 2px 6px rgba(0,0,0,.35);animation:pdSpIn .22s ease-out both}
-  .pd-sp-ic.has{box-shadow:0 0 0 2px #ffe08a,0 0 12px rgba(255,224,138,.7)}.pd-sp-ic.has b{color:#fff}
-  .pd-sp-ic b{font:700 14px/1 var(--fun);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
-  .pd-sp-ic.on{box-shadow:0 0 0 3px #ffe08a,0 0 14px #ffe08a}
-  @keyframes pdSpIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
-  .pd-sp-list{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--c);text-align:left}
-  .pd-sp-list h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:600 15px var(--round);color:#fff}
-  .pd-sp-list h4 i{font-style:normal;width:26px;height:26px;border-radius:50%;text-align:center;line-height:26px;background:var(--c);color:#fff}
-  .pd-sp-row{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 0;padding:8px 10px;appearance:none;-webkit-appearance:none;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#dbe7ff;font:inherit;font-size:14px;text-align:left;cursor:pointer}
-  .pd-sp-row b{flex:none;width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font:700 13px/24px var(--fun);color:#fff;background:var(--c)}
-  .pd-sp-row.on{border-color:#ffe08a;background:rgba(255,224,138,.14);color:#fff}
-  .pd-sp-row small{display:block;font-size:11px;opacity:.7;font-weight:400}.pd-sp-row.has span{font-weight:700}
-  .pd-slv{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--c);text-align:left;display:grid;gap:6px}
-  .pd-slv h4{display:flex;align-items:center;gap:8px;margin:0 0 2px;font:600 15px var(--round);color:#fff}.pd-slv h4 i{font-style:normal;width:26px;height:26px;border-radius:50%;text-align:center;line-height:26px;background:var(--c);color:#fff}
-  .pd-slv h4 small{margin-left:auto;font-size:13px;color:#c6d4f5}.pd-slv h4 small b{color:#ffd36b;font-size:16px}.pd-slv p{margin:0}
-  .pd-slv .sk-tx small{color:#e6eeff}.pd-slv .sk-tx .nx{color:#b9c8ea;line-height:1.45}
-  .pd-slv-up{appearance:none;-webkit-appearance:none;border:0;cursor:pointer;flex:none;min-width:58px;min-height:46px;padding:6px 10px;border-radius:12px;font:600 15px/1.2 var(--round);color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d)}.pd-slv-up small{display:block;font-size:12px}.pd-slv-up:disabled{opacity:.4;cursor:default}
-  .pd-skc{padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font-size:13px;line-height:1.5}.pd-skc+.pd-skc{margin-top:8px}.pd-sp-row+.pd-skc{margin:4px 0 6px}
-  .pd-skc-h{display:flex;align-items:center;gap:8px}.pd-skc-h b{flex:none;min-width:24px;height:24px;border-radius:50%;text-align:center;font:700 13px/24px var(--fun);color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d)}
-  .pd-skc-h span{flex:1;font:600 15px var(--round);color:#fff}.pd-skc-h kbd{font:600 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:6px;border:1px solid rgba(255,255,255,.3);color:#dbe7ff;background:rgba(0,0,0,.2)}
-  .pd-skc p{margin:6px 0 0;color:#e6eeff}
-  .pd-skc dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0 0}.pd-skc dt{color:#ffe7a6;white-space:nowrap}.pd-skc dd{margin:0;color:#e6eeff}
-  .pd-skc dl.pd-skc-op{padding-top:8px;border-top:1px dashed rgba(255,255,255,.14)}.pd-skc dl.pd-skc-op dt{color:#9fe8c4}
-  .pd-sp-desc{margin:4px 0 2px 34px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.88)}.pd-sp-desc em{display:block;margin-top:4px;font-style:normal;opacity:.75}
-  @media (max-width:560px){.pd-sp-ic b{font-size:11px}.pd-sp-orb i{font-size:11px;line-height:16px;padding:0 5px}}
   .pd-tabs button.on{background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2300;border-color:#ffe7a6}
   /* 2026-12-24 角色分頁精簡：頭像卡縮小、數字一排、功能格子 */
   .pd-mec .pd-av{width:64px;height:64px;padding:4px}.pd-mec .pd-cam{width:22px;height:22px;font-size:11px}
@@ -1437,9 +1381,9 @@
 
 <link rel="stylesheet" href="q11/q11.css?v=2">
 <script src="cloud.js?v=11"></script>
-<script src="character/skills/skills.js?v=29"></script>
+<script src="character/skills/skills.js?v=31"></script>
 <script src="character/skills/skillLevels.js?v=12"></script>
-<script src="character/skills/books.js?v=2"></script>
+<script src="character/skills/books.js?v=3"></script>
 <link rel="stylesheet" href="intro/intro.css?v=3">
 <script src="intro/intro.js?v=8"></script>
 <script src="q11/q11-data.js?v=1"></script>
@@ -3754,7 +3698,7 @@
   }
   function showLevelUp(a, b, newTitle, certified) {
     lvShow(lvFx("me") + '<div class="lv-box"><div class="lv-badge">⭐</div><h2>LEVEL UP!</h2><p>Lv.' + a + " → Lv." + b + "</p>" +
-      (newTitle ? '<div class="lv-title">' + (certified ? "通過GM認證・獲得稱號：" : "獲得新稱號：") + esc(newTitle) + "</div>" : "") + (SLV && b > a ? '<p class="lv-sk">獲得技能點 ×' + (b - a) * SLV.points.perLevel + "（角色檔案 → 技能樹 → 使命傳承）</p>" : "") + "<small>點一下繼續</small></div>", "me");
+      (newTitle ? '<div class="lv-title">' + (certified ? "通過GM認證・獲得稱號：" : "獲得新稱號：") + esc(newTitle) + "</div>" : "") + (SLV && b > a ? '<p class="lv-sk">獲得技能點 ×' + (b - a) * SLV.points.perLevel + "（角色檔案 → 技能樹 → 元素技能書）</p>" : "") + "<small>點一下繼續</small></div>", "me");
   }
   function hideLevelUp() {
     if (lvEl.hidden) return; clearTimeout(lvTimer); lvEl.classList.remove("show");
@@ -4149,92 +4093,17 @@
     if (!a) return "示範角色・到「設定 → 遊戲授權中心」登入，就能切換成學員或講師的角色";
     return roleLabel(a).replace(/^L\d｜/, "") + (p.cls ? "・" + esc(p.cls) : "");
   }
-  // ---- 技能樹（單一畫面）：點下方的書，那本書會稍微升高，上方的樹直接換成這本書的技能（不換頁）----
-  //   第 1–6 本：樹上 8 個編號技能空格；第 7 本「使命傳承」：樹的區域換成人物＋五屬性圓球（玩家特殊技能）
-  //   座標都是主圖 skilltree 原圖（1280×1707）的像素；書本圖片 scenes/books/bookN.png 由主圖切出（透明背景）
-  var SKILL_BOOK_RECTS = [[98, 1364, 201, 288], [295, 1364, 129, 290], [420, 1368, 140, 270], [556, 1366, 146, 266], [698, 1368, 149, 262], [843, 1366, 144, 276], [983, 1372, 137, 282]];
-  var SKILL_BOOK_NAMES = ["身體根基", "情緒平衡", "認知成長", "心靈覺悟", "關係連結", "生活實踐", "使命傳承"];
-  var SK_W = 1280, SK_H = 1707, SK_TREE = 0.807;   // 樹的區域＝畫面上方 80.7%（書本以上）
-  // 技能空格：8 格圓心與半徑（主圖座標）；編號 1–4 上排、5–8 下排（左到右）
-  var SKILL_SLOTS = [[311, 500], [511, 489], [765, 493], [965, 503], [291, 761], [431, 704], [839, 701], [988, 761]], SKILL_SLOT_R = 60;
-  // 各書技能空格的名稱：SKILL_SLOT_NAMES[書號][格號]，沒填的顯示「新增技能」（之後依規劃填入）
-  var SKILL_SLOT_NAMES = {};
-  // 第 2 本「情緒平衡」：八種情緒表情，讀技能書設定檔 character/skills/books.js（和練習場、3D 學院同一份）
-  function slotEmo(b, n) { var B = window.MFCHAR_BOOKS || {}, id = ((B.books || {})[b] || {})[n]; return (id && (B.emotions || {})[id]) || null; }
-  // 技能書頁（2026-12-25，先用在第 2 本）：上方書籤切換七本書 → 技能大格（4×2，順序＝電腦按鍵 QWER／ASDF）→ 說明固定在下方
-  var BOOK_TABS = [["身體", "#d98a93"], ["情緒", "#e8a070"], ["認知", "#e3cf62"], ["心靈", "#8fcf9d"], ["關係", "#93b9de"], ["生活", "#7d83ee"], ["使命", "#b996e0"]];
+  // ---- 技能樹：七本技能書（日・生活、月・情緒、地、水、火、風、光），每本 8 個技能，共用同一個版型（2026-12-25）----
+  //   上方書本切換 → 技能大格（4×2，順序＝電腦按鍵 QWER／ASDF）→ 說明固定在下方
+  //   內容和練習場、3D 學院同一份：character/skills/books.js（書名、封面、日與月的技能）、skills.js（元素技能）、skillLevels.js（等級）
+  var BK = window.MFCHAR_BOOKS || { names: [], tabs: [], els: {}, covers: [], books: {}, emotions: {} };
+  var BK_DEF = 2, BK_SUB = { 1: "把學到的智慧用在每天的生活", 2: "認識並表達自己的情緒" };      // 預設打開月・情緒（日・生活技能還沒有內容）
+  var SP_ORDER = ["earth", "water", "fire", "wind", "light"], EL_ZH = { earth: "地", water: "水", fire: "火", wind: "風", light: "光" }, EL_C = { earth: "#6fc98a", water: "#5fb2ff", fire: "#ff8a6c", wind: "#8fd3e8", light: "#b79bff" };
+  function bookNo() { return renderSkillTree.book || BK_DEF; }
   function bookTabsHTML(b) {
-    return '<div class="pd-bkt">' + BOOK_TABS.map(function (x, i) {
-      return '<button data-sbook="' + (i + 1) + '" class="' + (b === i + 1 ? "on" : "") + '" aria-pressed="' + (b === i + 1) + '" aria-label="' + (i + 1) + "．" + SKILL_BOOK_NAMES[i] + '" style="--c:' + x[1] + '"><b>' + (i + 1) + "</b>" + x[0] + "</button>";
+    return '<div class="pd-bkt">' + BK.names.map(function (nm, i) {
+      return '<button data-sbook="' + (i + 1) + '" class="' + (b === i + 1 ? "on" : "") + '" aria-pressed="' + (b === i + 1) + '" aria-label="技能書：' + nm + '"><img src="' + BK.covers[i] + '" alt="" decoding="async">' + BK.tabs[i] + "</button>";
     }).join("") + "</div>";
-  }
-  function emoAt(n) { return n === 9 ? window.MFCHAR_BOOKS.happy : slotEmo(2, n); }      // 9＝開心（預設情緒，不佔技能欄）
-  function emoDetailHTML(p, n) {
-    var m = emoAt(n), g = p.wd && p.wd.g === "f" ? "f" : "m";
-    return '<div class="pd-bkd" aria-live="polite"><picture><source media="(prefers-reduced-motion: reduce)" srcset="' + m.icon + '"><img class="mv" src="' + m.icon.replace(/\.png.*$/, "_" + g + ".webp?v=1") + '" alt="' + m.name + '的動作"></picture>' +
-      "<div><h4>" + m.name + "<kbd>" + (n === 9 ? "X" : "QWERASDF".charAt(n - 1)) + "</kbd></h4><p>" + m.brief + '</p><button class="pd-btn gold" data-pa="lab-emo">去練習場試試</button></div></div>';
-  }
-  function emoBookHTML(p) {
-    var sel = renderSkillTree.slot || 1, h = "";
-    function cell(n) { var m = emoAt(n); return '<button data-emo="' + n + '" class="' + (sel === n ? "on" : "") + '" aria-pressed="' + (sel === n) + '"><i><img src="' + m.icon + '" alt="" decoding="async">' + (n < 9 ? "<b>" + n + "</b>" : "") + "</i><span>" + m.name + (n === 9 ? "<small>預設情緒，慶祝時自動出現</small>" : "") + "</span></button>"; }
-    for (var n = 1; n <= 8; n++) h += cell(n);
-    return '<div class="pd-bkpg"><div class="pd-bkh"><h3>情緒平衡</h3><p>認識並表達自己的情緒</p></div>' + bookTabsHTML(2) + '<div class="pd-bkg">' + h + '</div><div class="pd-bkx">' + cell(9) + "</div>" + emoDetailHTML(p, sel) + "</div>";
-  }
-  function slotName(b, n) { var m = slotEmo(b, n); return m ? m.name : (SKILL_SLOT_NAMES[b] && SKILL_SLOT_NAMES[b][n]) || "新增技能"; }
-  function pct(v, t) { return (v / t * 100).toFixed(2) + "%"; }
-  function skillSlotsHTML(b) {
-    var sel = renderSkillTree.slot | 0, h = "";
-    SKILL_SLOTS.forEach(function (c, i) {
-      var n = i + 1, r = SKILL_SLOT_R;
-      h += '<button class="pd-sk-slot' + (sel === n ? " on" : "") + '" data-sslot="' + n + '" aria-label="技能空格 ' + n + "：" + slotName(b, n) + '" style="left:' + pct(c[0] - r, SK_W) +
-        ";top:" + pct(c[1] - r, SK_H) + ";width:" + pct(2 * r, SK_W) + ";height:" + pct(2 * r, SK_H) + '"><b>' + n + "</b></button>";
-    });
-    var info = sel ? '<div class="pd-sk-info"><b>' + sel + "</b><span>技能空格 " + sel + "｜" + slotName(b, sel) + "</span><small>保留中，之後新增技能</small></div>"
-      : '<p class="pd-muted pd-sk-tip">點樹上的編號空格查看技能（目前 1–8 號都保留為「新增技能」）。</p>';
-    return { layer: h, info: info };
-  }
-  // ---- 使命傳承：五屬性特殊技能。圓球位置為 skillspecial.jpg（864×930，由 skillbook.jpg 上半部裁成和樹的區域同比例）上的圓心與半徑 ----
-  var SP_ORBS = [
-    { id: "light", zh: "光", x: 453, y: 140, r: 140, c: "#ffd76a" },
-    { id: "earth", zh: "地", x: 155, y: 370, r: 112, c: "#6fc98a" },
-    { id: "water", zh: "水", x: 742, y: 370, r: 110, c: "#5fb2ff" },
-    { id: "fire",  zh: "火", x: 158, y: 740, r: 115, c: "#ff7a5c" },
-    { id: "wind",  zh: "風", x: 740, y: 740, r: 115, c: "#b49bff" }
-  ];
-  // 各屬性 5 個特殊技能的名稱：SP_SKILL_NAMES.earth[0..4]，沒填的顯示「技能 N（待設定）」
-  var SP_SKILL_NAMES = {};
-  // 已完成的特殊技能讀技能設定檔（character/skills/skills.js：element＋special＝第幾個），和練習場、3D 學院同一份
-  function spSkill(id, n) { return ((window.MFCHAR_SKILLS && window.MFCHAR_SKILLS.skills) || []).filter(function (k) { return k.ready && k.element === id && k.special === n; })[0] || null; }
-  function spName(id, n) { var k = spSkill(id, n); return (k && k.label) || (SP_SKILL_NAMES[id] && SP_SKILL_NAMES[id][n - 1]) || "技能 " + n + "（待設定）"; }
-  // 基礎技能（所有元素導師共用）：技能 1 能量球、技能 3 範圍魔法（技能樹上顯示編號 2）。數字讀技能設定檔 character/skills/skills.js（和練習場、3D 學院同一份）
-  var SP_ORDER = ["earth", "water", "fire", "wind", "light"];
-  // 技能說明卡（技能樹內所有技能共用同一種排版）：欄位編號＋名稱＋按鍵／一句話效果／數值／電腦、手機操作。文字來自 skills.js 的 tree
-  function skillCardHTML(sk, nameExtra, extra, noBadge) {
-    var t = sk.tree || {}, key = "QWERASDF".charAt((sk.pos || 0) - 1);   // 電腦版技能欄 1～8 的按鍵（src/ui/uiStateConfig.js 的 SLOT_KEY）
-    var rows = (t.rows || []).concat([["冷卻", sk.cooldown + " 秒"]]);
-    return '<div class="pd-skc' + (noBadge ? " sub" : "") + '"><div class="pd-skc-h">' + (noBadge ? "" : "<b>" + (sk.treeNo || sk.pos || "") + "</b>") + "<span>" + sk.label + (nameExtra || "") + "</span>" + (key ? "<kbd>" + key + "</kbd>" : "") + "</div>" +
-      (t.brief ? "<p>" + t.brief + "</p>" : "") +
-      "<dl>" + rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("") + "</dl>" +
-      (t.pc || t.mobile ? '<dl class="pd-skc-op">' + (t.pc ? "<dt>電腦</dt><dd>" + t.pc + "</dd>" : "") + (t.mobile ? "<dt>手機</dt><dd>" + t.mobile + "</dd>" : "") + "</dl>" : "") +
-      (extra || "") + "</div>";
-  }
-  function baseSkillsHTML(el) {
-    var L = (window.MFCHAR_SKILLS && window.MFCHAR_SKILLS.skills) || [];
-    var orb = L.filter(function (k) { return k.id === "fire_charge_ball"; })[0], aoe = L.filter(function (k) { return k.id === "aoe_area_magic"; })[0];
-    var open = !!renderSkillTree.baseOpen;                     // 預設收起，點「說明」才展開
-    var h = '<div class="pd-sk-base' + (open ? " open" : "") + '"><button class="pd-sk-btog" data-sbase aria-expanded="' + open + '"><span class="pd-sk-bh">基礎技能<small>所有元素導師共用</small></span><span class="pd-sk-bm">說明<i>▾</i></span></button><div class="pd-sk-bbody">';
-    function named(sk) {                                       // 各元素有自己名稱的技能（瞬移、範圍魔法）：下方列出五元素名稱
-      var nm = sk.names || {};
-      return skillCardHTML(sk, el && nm[el] ? "・" + nm[el] : "", '<div class="pd-sk-names">' + SP_ORDER.map(function (k) {
-        var o = SP_ORBS.filter(function (q) { return q.id === k; })[0];
-        return '<span class="' + (k === el ? "on" : "") + '" style="--c:' + o.c + '"><i>' + o.zh + "</i>" + (nm[k] || "") + "</span>";
-      }).join("") + "</div>");
-    }
-    var bl = L.filter(function (k) { return k.type === "blink" && k.ready === true; })[0];
-    if (orb) h += skillCardHTML(orb);
-    if (bl) h += named(bl);
-    if (aoe) h += named(aoe);
-    return h + "</div></div>";
   }
   // ---- 技能等級（能量球、範圍魔法 × 五元素，Lv.1～5）：角色每升 1 級得技能點，在這裡分配 ----
   //   等級存在 p.sklv[招式][元素]（同步雲端）；每級點數、花費、傷害倍率讀 character/skills/skillLevels.js
@@ -4250,71 +4119,47 @@
     var L = SLV[t][lv], N = SLV.names[el] && SLV.names[el][t] && SLV.names[el][t][lv], E = SLV.elements[el];
     return { name: N ? N[0] : L.name, desc: N ? N[1] : L.desc, mult: (L.mult * (E.dmg || 1)).toFixed(2), crit: Math.round(((E.crit || 0) + (L.critAdd || 0)) * 100) };
   }
-  function slvHTML(p, o) {
-    if (!SLV) return "";
-    var pts = slvPoints(p), per = SLV.points.perLevel;
-    var h = '<div class="pd-slv" style="--c:' + (o ? o.c : "#f2b33d") + '"><h4>' + (o ? "<i>" + o.zh + "</i>" : "") + '技能升級<small>可用技能點 <b>' + pts + "</b></small></h4>";
-    if (!o) return h + '<p class="pd-muted">點上方的元素圓球，用技能點提升該元素的能量球與範圍魔法。角色每升 1 級得到 ' + per + " 個技能點。</p></div>";
-    SLV_TYPES.forEach(function (x) {
-      var t = x[0], lv = slvGet(p, t, o.id), a = slvInfo(t, o.id, lv), max = lv >= SLV.maxLevel, b = max ? null : slvInfo(t, o.id, lv + 1), cost = max ? 0 : SLV.points.cost[lv + 1] || 1;
-      var sk = (window.MFCHAR_SKILLS.skills || []).filter(function (k) { return k.id === SLV.skills[t]; })[0];
-      h += '<div class="sk-row"><div class="sk-ic">' + x[1] + '</div><div class="sk-tx"><b>' + (sk ? sk.label : "") + "・" + a.name + "</b><small>Lv." + lv + "　傷害 ×" + a.mult + "・暴擊 " + a.crit + "%</small>" +
-        '<span class="sk-pips">' + Array.apply(null, Array(SLV.maxLevel)).map(function (_, i) { return "<i" + (i < lv ? ' class="on"' : "") + "></i>"; }).join("") + "</span>" +
-        (b ? '<small class="nx">下一級「' + b.name + "」傷害 ×" + b.mult + "・暴擊 " + b.crit + "%<br>" + b.desc + "</small>" : '<small class="nx">已達最高等級</small>') + "</div>" +
-        (max ? '<span class="sk-lv">MAX</span>' : '<button class="pd-slv-up" data-slup="' + t + ":" + o.id + '"' + (pts < cost ? " disabled" : "") + ' aria-label="升級' + (sk ? sk.label : "") + "，需要 " + cost + ' 個技能點">升級<small>' + cost + " 點</small></button>") + "</div>";
-    });
-    return h + (pts ? "" : '<p class="pd-muted">技能點用完了，角色升級後會得到新的技能點。</p>') + "</div>";
-  }
   function slvUp(p, key) {
     var k = key.split(":"), t = k[0], el = k[1], lv = slvGet(p, t, el); if (!SLV || lv >= SLV.maxLevel || slvPoints(p) < (SLV.points.cost[lv + 1] || 1)) return;
     p.sklv = p.sklv || {}; p.sklv[t] = p.sklv[t] || {}; p.sklv[t][el] = lv + 1; saveP(); slvSync(p);
-    var sk = (window.MFCHAR_SKILLS.skills || []).filter(function (s) { return s.id === SLV.skills[t]; })[0], o = SP_ORBS.filter(function (q) { return q.id === el; })[0];
-    toast(o.zh + "元素「" + (sk ? sk.label : "") + "」升到 Lv." + (lv + 1) + "：" + slvInfo(t, el, lv + 1).name + "！");
+    var sk = (window.MFCHAR_SKILLS.skills || []).filter(function (s) { return s.id === SLV.skills[t]; })[0];
+    toast(EL_ZH[el] + "元素「" + (sk ? sk.label : "") + "」升到 Lv." + (lv + 1) + "：" + slvInfo(t, el, lv + 1).name + "！");
   }
-  function specialHTML() {
-    var oid = renderSkillTree.orb || "", sel = renderSkillTree.sp | 0, h = "", W = 864, H = 930, o = null;
-    SP_ORBS.forEach(function (q) {
-      if (q.id === oid) o = q;
-      h += '<button class="pd-sp-orb' + (q.id === oid ? " on" : "") + '" data-sorb="' + q.id + '" aria-label="' + q.zh + '屬性特殊技能" style="--c:' + q.c + ";left:" +
-        pct(q.x - q.r, W) + ";top:" + pct(q.y - q.r, H) + ";width:" + pct(2 * q.r, W) + ";height:" + pct(2 * q.r, H) + '"><i>' + q.zh + "</i></button>";
-    });
-    if (o) {
-      // 5 個圖示排成弧形，朝向人物（畫面中央）那一側；編號一律由上到下（光：由左到右）
-      var dx = W / 2 - o.x, dy = 1152 / 2 - o.y, base = Math.atan2(dy, dx), R = o.r + (o.id === "light" ? 80 : 62), S = 70, rev = o.x > W / 2 || o.id === "light";
-      for (var k = 0; k < 5; k++) {
-        var ang = base + ((rev ? 4 - k : k) - 2) * 0.5, cx = o.x + R * Math.cos(ang), cy = o.y + R * Math.sin(ang), n = k + 1;
-        h += '<button class="pd-sp-ic' + (sel === n ? " on" : "") + (spSkill(o.id, n) ? " has" : "") + '" data-ssp="' + n + '" aria-label="' + o.zh + "・" + spName(o.id, n) + '" style="--c:' + o.c + ";left:" +
-          pct(cx - S / 2, W) + ";top:" + pct(cy - S / 2, H) + ";width:" + pct(S, W) + ";height:" + pct(S, H) + '"><b>' + n + "</b></button>";
-      }
+  /** 第 b 本書第 n 格的技能：{ name, icon 或 pic, brief, rows, … }；沒有技能回傳 null。n＝9 只有月・情緒有：開心（預設情緒，不佔技能欄） */
+  function bookSkill(p, b, n) {
+    var el = BK.els[b], m, k, t;
+    if (!el) {
+      m = b === 2 && n === 9 ? BK.happy : BK.emotions[(BK.books[b] || {})[n]]; if (!m) return null;
+      return { name: m.name, pic: m.icon, clip: m.icon.replace(/\.png.*$/, "_" + (p.wd && p.wd.g === "f" ? "f" : "m") + ".webp?v=1"), brief: m.brief, key: n === 9 ? "X" : "QWERASDF".charAt(n - 1) };
     }
-    var info;
-    if (o) {
-      info = slvHTML(curP(), o) + baseSkillsHTML(o.id) + '<div class="pd-sp-list" style="--c:' + o.c + '"><h4><i>' + o.zh + "</i>" + o.zh + "屬性特殊技能</h4>";
-      for (var j = 1; j <= 5; j++) {
-        var sk = spSkill(o.id, j);
-        info += '<button class="pd-sp-row' + (sel === j ? " on" : "") + (sk ? " has" : "") + '" data-ssp="' + j + '"><b>' + j + "</b><span>" + spName(o.id, j) + "</span></button>";
-        if (sk && sel === j) info += skillCardHTML(sk, "", "", true);           // 點選後顯示說明（和基礎技能同一種排版）
-      }
-      info += "</div>";
-    } else info = slvHTML(curP(), null) + baseSkillsHTML(null) + '<p class="pd-muted pd-sk-tip">玩家的特殊技能：點人物旁邊的圓球（地、水、火、風、光），查看該屬性的 5 個技能。</p>';
-    return { layer: '<div class="pd-sk-sp" style="height:' + (SK_TREE * 100).toFixed(1) + '%"><img src="scenes/skillspecial.jpg" alt="使命傳承" decoding="async">' + h + "</div>", info: info };
+    k = ((window.MFCHAR_SKILLS || {}).skills || []).filter(function (x) { return x.ready === true && x.pos === n && (!x.only || x.only === el); })[0]; if (!k) return null;
+    t = !SLV ? "" : SLV.skills.orb === k.id ? "orb" : SLV.skills.aoe === k.id ? "aoe" : "";
+    return { name: k.label, icon: k.icon, brief: (k.tree && k.tree.brief) || "", rows: (k.tree && k.tree.rows) || [], cd: k.cooldown, lv: t, key: "QWERASDF".charAt(n - 1),
+      sub: t ? slvInfo(t, el, slvGet(p, t, el)).name : (k.names && k.names[el]) || "" };
   }
-  // ---- 練習場（原在「角色」分頁，2026-12-12 移到「技能樹」分頁下方）----
-  function renderLab(p) {   // 2026-12-12：不在這裡選角色，按「進入練習場」直接進入；換角色在練習場右上「⚙️ 設定 → 角色選擇」
-    return '<div class="pd-card pd-lab"><button class="pd-btn gold pd-lab-go" data-pa="lab-enter">🎮 進入練習場</button>' +
-      '<p class="pd-muted">實際操作角色，測試 3D 技能動作。要換角色，在練習場右上「⚙️ 設定 → 角色選擇」挑選（元素導師造型要先在商店購買）。手機與平板：左手推搖桿，右手按技能鈕。電腦：WASD／方向鍵移動、Shift 跑步、Space 跳躍、E 抓取／放下，技能鍵可在練習場設定。</p></div>';
+  function bookDetailHTML(p, b, n) {
+    var m = bookSkill(p, b, n), el = BK.els[b], h = "";
+    if (!m) return '<div class="pd-bkd none" aria-live="polite"><div><h4>第 ' + n + " 格・還沒有技能</h4><p>這一格保留給之後的新技能。</p></div></div>";
+    if (m.pic) h = '<picture><source media="(prefers-reduced-motion: reduce)" srcset="' + m.pic + '"><img class="mv" src="' + m.clip + '" alt="' + m.name + '的動作"></picture>';
+    h += "<div><h4><span>" + m.name + (m.sub ? "<small>" + m.sub + "</small>" : "") + "</span><em>" + (m.cd ? "冷卻 " + m.cd + " 秒" : "") + "</em><kbd>" + m.key + "</kbd></h4><p>" + m.brief + "</p>";
+    if (m.rows) h += "<dl>" + m.rows.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>"; }).join("") + "</dl>";
+    if (m.lv) {
+      var lv = slvGet(p, m.lv, el), a = slvInfo(m.lv, el, lv), max = lv >= SLV.maxLevel, nx = max ? null : slvInfo(m.lv, el, lv + 1), cost = max ? 0 : SLV.points.cost[lv + 1] || 1, pts = slvPoints(p);
+      h += '<div class="pd-bkl"><b>Lv.' + lv + "</b><span>" + Array.apply(null, Array(SLV.maxLevel)).map(function (_, i) { return "<i" + (i < lv ? ' class="on"' : "") + "></i>"; }).join("") + "</span><small>傷害 ×" + a.mult + "・暴擊 " + a.crit + "%</small></div>" +
+        "<p class=\"nx\">" + (max ? "已達最高等級" : "下一級「" + nx.name + "」：傷害 ×" + nx.mult + "・暴擊 " + nx.crit + "%") + "</p>";
+      h += '<div class="pd-bka"><button class="pd-btn" data-pa="lab-book">去練習場試試</button>' + (max ? "" : '<button class="pd-btn gold" data-slup="' + m.lv + ":" + el + '"' + (pts < cost ? " disabled" : "") + ">升級<small>需 " + cost + " 點・剩 " + pts + " 點</small></button>") + "</div>";
+    } else h += '<button class="pd-btn gold" data-pa="lab-book">去練習場試試</button>';
+    return '<div class="pd-bkd' + (m.pic ? "" : " txt") + '" aria-live="polite">' + h + "</div></div>";
   }
   function renderSkillTree(p) {
-    var b = renderSkillTree.book || 1, books = "";
-    if (b === 2 && window.MFCHAR_BOOKS) return emoBookHTML(p);
-    SKILL_BOOK_RECTS.forEach(function (r, i) {
-      books += '<button class="pd-sk-bk' + (b === i + 1 ? " on" : "") + '" data-sbook="' + (i + 1) + '" aria-label="' + (i + 1) + "．" + SKILL_BOOK_NAMES[i] + '" aria-pressed="' + (b === i + 1) + '" style="left:' + pct(r[0], SK_W) +
-        ";top:" + pct(r[1], SK_H) + ";width:" + pct(r[2], SK_W) + ";height:" + pct(r[3], SK_H) + '"><img src="scenes/books/book' + (i + 1) + '.png" alt="" decoding="async"></button>';
-    });
-    var v = b === 7 ? specialHTML() : skillSlotsHTML(b);
-    return '<div class="pd-card"><h3>技能樹<small>' + b + "．" + SKILL_BOOK_NAMES[b - 1] + (b === 7 ? "・五屬性特殊技能" : "・8 個技能空格") + "</small></h3>" +
-      '<div class="pd-skilltree"><div class="pd-sk-wrap"><img src="scenes/skilltree.jpg" alt="技能樹" decoding="async">' + v.layer + books + "</div></div>" +
-      '<p class="pd-muted pd-sk-hint">點下方的書切換技能（目前：' + b + "．" + SKILL_BOOK_NAMES[b - 1] + "）</p>" + v.info + "</div>";
+    var b = bookNo(), el = BK.els[b], sel = renderSkillTree.slot || 1, h = "";
+    function cell(n) {
+      var m = bookSkill(p, b, n), on = sel === n;
+      return '<button data-bks="' + n + '" class="' + (on ? "on" : "") + (m ? "" : " none") + '" aria-pressed="' + on + '"><i' + (m && m.pic ? "" : ' class="ic"') + ">" + (m ? (m.pic ? '<img src="' + m.pic + '" alt="" decoding="async">' : m.icon) : "") + (n < 9 ? "<b>" + n + "</b>" : "") + "</i><span" + (m && m.name.length > 4 ? ' class="s"' : "") + ">" + (m ? m.name : "未開放") + (n === 9 ? "<small>預設情緒，慶祝時自動出現</small>" : "") + "</span></button>";
+    }
+    for (var n = 1; n <= 8; n++) h += cell(n);
+    return '<div class="pd-bkpg" style="--c:' + (EL_C[el] || "#d9bf78") + '"><div class="pd-bkh"><h3>' + BK.names[b - 1] + "</h3><p>" + (el ? EL_ZH[el] + "元素導師專用的技能" : BK_SUB[b]) + "</p></div>" + bookTabsHTML(b) + '<div class="pd-bkg">' + h + "</div>" +
+      (b === 2 ? '<div class="pd-bkx">' + cell(9) + "</div>" : "") + bookDetailHTML(p, b, sel) + "</div>";
   }
   function renderDrawer() {
     if (miniPet) setTimeout(renderMiniPet, 0);
@@ -4324,7 +4169,7 @@
     h += '<div class="pd-tabs">' + tabs.map(function (t) { return '<button data-pt="' + t[0] + '"' + (pdTab === t[0] ? ' class="on"' : "") + ">" + t[1] + (t[0] === "mates" && mateInbox() ? '<i class="pd-tn">' + mateInbox() + "</i>" : "") + "</button>"; }).join("") + "</div>";
     if (pdTab === "me") h += pdEdit === "avatar" ? renderAvatar(p) : pdEdit ? renderEdit(p) : renderMe(p);
     else if (pdTab === "pet") h += renderPet(p);
-    else if (pdTab === "skill") h += renderSkillTree(p) + (renderSkillTree.book === 2 ? "" : renderLab(p));
+    else if (pdTab === "skill") h += renderSkillTree(p);
     else if (pdTab === "rank") h += renderRank(p);
     else h += renderMates(p);
     if (testMode()) h += '<div class="pd-card pd-test"><h3>🧪 測試工具<small>只有GM看得到</small></h3><div class="pd-row">' +
@@ -4333,9 +4178,9 @@
       '<button class="pd-btn" data-pa="lab-boy-ai">🎮 角色控制測試場</button>' +
       (window.parent === window ? '<button class="pd-btn" data-pa="devpreview">📱 裝置預覽（手機／平板／電腦）</button>' : '') +
       '</div><p class="pd-muted">測試模式下：所有已有遊戲網址的關卡都能進入、迷霧全開，商店公仔免費領取，寵物食物免費，餵食不限次數，導師級升級不需認證。可在遊戲授權中心取消勾選「測試模式」。</p></div>';
-    h += '<p class="pd-muted">第一階段：角色資料存在這台裝置與瀏覽器；接上雲端後會跨裝置同步。</p>';
+    if (pdTab !== "skill") h += '<p class="pd-muted">第一階段：角色資料存在這台裝置與瀏覽器；接上雲端後會跨裝置同步。</p>';
     pdEl.classList.toggle("pd-wd", pdTab === "me" && pdSub === "wd");   // 我的穿搭：整頁剛好一個畫面高
-    pdEl.classList.toggle("pd-book", pdTab === "skill" && renderSkillTree.book === 2);
+    pdEl.classList.toggle("pd-book", pdTab === "skill");
     pdBody.innerHTML = h;
     if (window.MFWardrobe) MFWardrobe.mount(pdBody);
   }
@@ -4664,20 +4509,13 @@
     var t = e.target.closest("button,[data-pa]"); if (!t) return;
     var p = curP();
     if (t.id === "pd-close") return closeDrawer();
-    if (t.dataset.sbase != null) {                               // 基礎技能說明：展開／收起（不重畫整個抽屜）
-      renderSkillTree.baseOpen = !renderSkillTree.baseOpen;
-      var bx = t.closest(".pd-sk-base"); if (bx) bx.classList.toggle("open", renderSkillTree.baseOpen); t.setAttribute("aria-expanded", String(renderSkillTree.baseOpen)); return;
-    }
-    if (t.dataset.sbook) { var sb = +t.dataset.sbook; if (sb !== (renderSkillTree.book || 1)) { renderSkillTree.book = sb; renderSkillTree.slot = 0; renderSkillTree.orb = ""; renderSkillTree.sp = 0; } var st0 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st0; return; }   // 同一畫面切換書本
+    if (t.dataset.sbook) { var sb = +t.dataset.sbook; if (sb !== bookNo()) { renderSkillTree.book = sb; renderSkillTree.slot = 0; } var st0 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st0; return; }   // 切換技能書
     if (t.dataset.slup) { slvUp(p, t.dataset.slup); var st5 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st5; return; }   // 技能升級
-    if (t.dataset.sorb) { var so = t.dataset.sorb; renderSkillTree.orb = renderSkillTree.orb === so ? "" : so; renderSkillTree.sp = 0; var st2 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st2; return; }
-    if (t.dataset.ssp) { var sp = +t.dataset.ssp; renderSkillTree.sp = renderSkillTree.sp === sp ? 0 : sp; var st3 = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st3; return; }
-    if (t.dataset.emo) {                       // 情緒平衡：只換選取狀態與下方說明，不重畫整頁
-      var en = renderSkillTree.slot = +t.dataset.emo, pg = pdBody.querySelector(".pd-bkpg");
-      pg.querySelectorAll("[data-emo]").forEach(function (q) { var on = +q.dataset.emo === en; q.classList.toggle("on", on); q.setAttribute("aria-pressed", on); });
-      pg.querySelector(".pd-bkd").outerHTML = emoDetailHTML(p, en); return;
+    if (t.dataset.bks) {                       // 點技能格：只換選取狀態與下方說明，不重畫整頁
+      var en = renderSkillTree.slot = +t.dataset.bks, pg = pdBody.querySelector(".pd-bkpg");
+      pg.querySelectorAll("[data-bks]").forEach(function (q) { var on = +q.dataset.bks === en; q.classList.toggle("on", on); q.setAttribute("aria-pressed", on); });
+      pg.querySelector(".pd-bkd").outerHTML = bookDetailHTML(p, bookNo(), en); return;
     }
-    if (t.dataset.sslot) { var sn = +t.dataset.sslot; renderSkillTree.slot = renderSkillTree.slot === sn ? 0 : sn; var st = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = st; return; }
     if (t.dataset.psub != null) { pdSub = t.dataset.psub || null; renderDrawer(); pdBody.scrollTop = 0; return; }   // 角色分頁的功能格子／返回
     if (t.dataset.pt) { pdTab = t.dataset.pt; pdEdit = false; pdSub = null; renderSkillTree.book = 0; renderDrawer(); pdBody.scrollTop = 0; return; }
     if (t.dataset.rs) { renderRank.scope = t.dataset.rs; return renderDrawer(); }
@@ -4696,7 +4534,16 @@
       toast("歡迎「" + p.pet.name + "」（" + PET_BR[asp][abr] + "）成為你的守護寵物！"); return renderDrawer(); }
     var act = t.dataset.pa;
     if (act === "growth") return openGrowth();   // 角色檔案 → 成長紀錄（原本主畫面的按鈕）
-    if (act === "lab-emo") { try { localStorage.setItem("mfc.skillBook", "2"); } catch (e) {} act = "lab-enter"; }   // 進練習場時直接切到情緒平衡
+    if (act === "lab-book") {                  // 技能書 → 練習場：直接切到這一本；元素書用該元素導師進去
+      var bn = bookNo(), bel = BK.els[bn];
+      if (bel) {
+        var own = (window.MFWardrobe ? MFWardrobe.chars3d(p) : []).filter(function (c) { return c.id.indexOf(bel + "-") === 0; }), g3 = p.wd && p.wd.g;
+        if (!own.length) return toast("要先有「" + EL_ZH[bel] + "元素導師」造型才能使用這本書的技能。到「商店 → 時裝 → 整套造型」可以購買。");
+        try { localStorage.setItem("mfc.skillBook", String(bn)); } catch (e) {}
+        return openCharLab((own.filter(function (c) { return c.g === g3; })[0] || own[0]).id);
+      }
+      try { localStorage.setItem("mfc.skillBook", String(bn)); } catch (e) {} act = "lab-enter";
+    }
     if (act === "lab-enter") {   // 進入練習場：用上次在練習場選的角色（沒選過或已不能用就用男生背包客）
       var lc = ""; try { lc = localStorage.getItem("mf-lab-char") || ""; } catch (e) {}
       var okc = /^(boy|girl)-ai$/.test(lc) || (window.MFWardrobe && MFWardrobe.chars3d(p).some(function (c) { return c.id === lc; }));

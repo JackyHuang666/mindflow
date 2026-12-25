@@ -204,7 +204,7 @@
   /** 把有固定位置（sk.pos：1＝能量球、3＝範圍魔法、4～8＝元素導師特殊技能 1～5）的技能鈕放到技能欄位；目前不能用的（別的元素）位置還給技能格 */
   P.placeSlots = function (SS) {
     var self = this, on = !this.o.enabled || this.o.enabled();
-    // 使命傳承（第 7 本）：同一個位置可以有不同元素的特殊技能（例：位置 4＝地「大地藍圖」／水「潮汐之眼」），依目前角色的元素放對應的那一個
+    // 元素技能書：同一個位置可以有不同元素的特殊技能（例：位置 4＝地「大地藍圖」／水「潮汐之眼」），依目前角色的元素放對應的那一個
     var used = {};
     this.list.forEach(function (k) { if (k.pos && on && self.avail(k)) { SS.place("sk_" + k.id, k.pos, k.label); used[k.pos] = 1; } });
     this.list.forEach(function (k) { if (k.pos && !used[k.pos] && SS.unplace) { SS.unplace(k.pos); used[k.pos] = 1; } });

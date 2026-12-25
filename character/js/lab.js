@@ -372,7 +372,7 @@
   // 工具列
   var openPop = null;
   function hasSkills() { var c = CHARS[charIdx]; return !!(c && c.glb && c.glb.props); }
-  function canSlots() { var c = CHARS[charIdx]; return hasSkills() || NS.SkillBook.get() === 2 && !!(c && c.glb && c.glb.face); }   // 情緒平衡：有表情貼片的造型都能用（含背包客）
+  function canSlots() { var c = CHARS[charIdx]; return hasSkills() || NS.SkillBook.get() <= 2 && !!(c && c.glb && c.glb.face); }   // 日・生活、月・情緒：有表情貼片的造型都能用（含背包客）
   var skillPlaying = {};
   // 技能施放手感（點一下／拖曳瞄準／輸入緩衝／冷卻／名稱提示）：共用 SkillCaster
   var caster = NS.SkillCaster({ input: input, player: player, n: SS.N, camYaw: function () { return cam.yaw; }, entry: SS.entry, enabled: canSlots, keyIndex: SS.keyIndex,
@@ -383,6 +383,7 @@
     if (skillPlaying[n] && a && a.paused && player.sm.state === "IDLE") { delete skillPlaying[n]; player.anim.play("idle", { fade: 0.35 }); }
   }, 250);
   function refreshSkillUI() {
+    NS.SkillBook.setChar(CHARS[charIdx]);               // 地水火風光技能書跟著造型的元素
     var on = hasSkills(), btn = $('[data-cmd="skills"]'); if (btn) btn.hidden = !on;
     if (!on && !$("#skills").hidden) $("#skills").hidden = true;
     var ch = CHARS[charIdx]; SS.refresh(canSlots(), !!(ch && ch.glb && ch.glb.face));
@@ -391,7 +392,7 @@
   function renderSkills() { $("#skill-slots").innerHTML = SS.panelHTML(!!sks); }
   SS.bindPanel($("#skill-slots"));
   SS.onChange(function () { if (!$("#skills").hidden) renderSkills(); });
-  NS.SkillBook.on(function () { refreshSkillUI(); });   // 換技能書：特殊技能只在第 7 本顯示，技能欄換成那本書的範本
+  NS.SkillBook.on(function () { refreshSkillUI(); });   // 換技能書：特殊技能只在元素書顯示，技能欄換成那本書的內容
   function toggle(id) { var el = $("#" + id), on = el.hidden; ["views", "debug", "check", "anims", "skills"].forEach(function (k) { $("#" + k).hidden = true; }); el.hidden = !on; openPop = on ? id : null; if (id === "check" && on) CK.render(); }
   stage.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;

@@ -35,19 +35,29 @@
   function save(k, v) { try { w.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   /* ===== 技能書（七本）：目前使用哪一本，練習場與 3D 學院共用（localStorage mfc.skillBook） ===== */
-  var BOOKKEY = "mfc.skillBook", bookSubs = [];
+  var BOOKKEY = "mfc.skillBook", bookSubs = [], myEl;           // myEl：目前造型的元素（undefined＝還沒載入角色、null＝背包客）
   function BD() { return w.MFCHAR_BOOKS || { names: [], books: {}, defaultBook: 7 }; }
   NS.SkillBook = {
-    get: function () { var n = +load(BOOKKEY, 0); return n >= 1 && n <= 7 ? n : (BD().defaultBook || 7); },
-    set: function (n) { n = +n; if (!(n >= 1 && n <= 7) || n === this.get()) return; save(BOOKKEY, n); bookSubs.forEach(function (f) { try { f(n); } catch (e) { console.error(e); } }); },
+    // 地水火風光（3～7）是該元素導師專用：選了元素書就顯示目前造型那一本；背包客顯示月・情緒（2026-12-25）
+    get: function () {
+      var n = +load(BOOKKEY, 0); if (!(n >= 1 && n <= 7)) n = BD().defaultBook || 7;
+      return this.elOf(n) && myEl !== undefined ? (myEl ? this.bookOf(myEl) : 2) : n;
+    },
+    elOf: function (n) { return (BD().els || {})[n] || null; },
+    bookOf: function (el) { for (var n in BD().els || {}) if (BD().els[n] === el) return +n; return 2; },
+    /** 目前造型的元素（由角色代號判斷，例：earth-girl）；練習場、3D 學院換角色時呼叫 */
+    setChar: function (c) { var id = String((c && c.id) || ""), el = id.split("-")[0]; myEl = c && (c.props || c.glb && c.glb.props) && this.bookOf(el) > 2 ? el : null; },
+    locked: function (n) { var el = this.elOf(n); return !!el && myEl !== undefined && el !== myEl; },
+    lockText: function (n) { return "「" + this.name(n) + "」要穿上" + this.name(n) + "導師造型才能使用"; },
+    set: function (n) { n = +n; if (!(n >= 1 && n <= 7) || this.locked(n) || n === this.get()) return; save(BOOKKEY, n); bookSubs.forEach(function (f) { try { f(n); } catch (e) { console.error(e); } }); },
     on: function (f) { bookSubs.push(f); },
     name: function (n) { return BD().names[(n || this.get()) - 1] || ""; },
-    isMain: function () { return this.get() === 7; },            // 第 7 本＝目前配置（玩家設定＋特殊技能）
+    isMain: function () { return !!this.elOf(this.get()); },     // 元素書（地水火風光）＝能量球、瞬移、範圍魔法＋元素導師特殊技能
     template: function (n) { return (BD().books || {})[n] || {}; }
   };
   w.addEventListener("storage", function (e) { if (e.key === BOOKKEY) bookSubs.forEach(function (f) { try { f(NS.SkillBook.get()); } catch (er) {} }); });
 
-  /** 可以放進技能欄的動作：技能姿態＋情緒平衡的八種情緒（練習場、3D 學院共用） */
+  /** 可以放進技能欄的動作：技能姿態＋月・情緒的八種情緒（練習場、3D 學院共用） */
   NS.slotSkills = function () {
     var EM = BD().emotions || {};
     return (w.MFCHAR_ANIMS || []).filter(function (e) { return e.file && (e.cat === "skill" || EM[e.id]); }).map(function (e) {
@@ -74,7 +84,7 @@
     }
     input.actions.setNumber("action", null);                // 抓取／進入：獨立按鈕，不佔技能欄（2026-12-19）
 
-    // 第 1～6 本：玩家自己改過的（mfc.skillBooks.v1，"" ＝刻意留空）優先，沒改過用範本
+    // 日、月：玩家自己改過的（mfc.skillBooks.v1，"" ＝刻意留空）優先，沒改過用範本
     var BKEY2 = "mfc.skillBooks.v1", bookOv = load(BKEY2, {}) || {};
     function bookPos(p) { var b = NS.SkillBook.get(), ov = bookOv[b] || {}; return ov[p] !== undefined ? (ov[p] || null) : (NS.SkillBook.template(b)[p] || null); }
     function cur(i) { return NS.SkillBook.isMain() ? slots[i] : bookPos(POS[i]); }
@@ -85,13 +95,13 @@
     }
     function short(e) { return e ? e.label.replace(/\s+/g, "").replace(/^單手魔法攻擊/, "魔攻").replace(/^雙手/, "") : ""; }
     var lastBook = false;
-    function refresh(on, bookOn) {   // bookOn：沒有技能的造型（背包客）也能切換技能書，使用情緒平衡
+    function refresh(on, bookOn) {   // bookOn：沒有技能的造型（背包客）也能切換技能書，使用月・情緒
       if (bookOn !== undefined) lastBook = !!bookOn;
       lastOn = !!on;
       var cb = input.actions.buttons.celebrate; if (cb) cb.el.style.display = on ? "none" : "";
       for (var i = 0; i < N; i++) {
         var b = input.actions.buttons["skill" + (i + 1)]; if (!b) continue;
-        var vis = on && !(taken[POS[i]] && NS.SkillBook.isMain());   // 位置被固定技能佔用就隱藏（只有第 7 本有特殊技能）
+        var vis = on && !(taken[POS[i]] && NS.SkillBook.isMain());   // 位置被固定技能佔用就隱藏（只有元素書有特殊技能）
         b.el.style.display = vis ? "" : "none"; b.handler.enabled = !!vis;
         var en = entry(i); b.el.querySelector(".mfc-btn-lb").textContent = short(en);   // 空白格只顯示編號
         var pic = en && en.emo ? en.emo.icon : ""; b.el.classList.toggle("emo", !!pic); b.el.dataset.emo = pic;   // 情緒：整顆按鈕換成貼圖
@@ -118,7 +128,8 @@
           ".mfc-bkmenu{position:fixed;z-index:75;min-width:150px;padding:6px;border-radius:14px;background:rgba(14,30,52,.94);border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 26px rgba(0,0,0,.35);font-family:'Noto Sans TC',system-ui,sans-serif}" +
           ".mfc-bkmenu[hidden]{display:none}.mfc-bkmenu b{display:block;color:#fff2cf;font-size:13px;padding:4px 8px 6px}" +
           ".mfc-bkmenu button{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:#fff;font:600 14px/1.2 inherit;font-family:inherit;text-align:left}" +
-          ".mfc-bkmenu button span{min-width:18px;color:#9fc0de;font-weight:700}.mfc-bkmenu button.on{color:#7ee0c3}.mfc-bkmenu button.on::after{content:'✓';margin-left:auto}";
+          ".mfc-bkmenu button span{min-width:18px;color:#9fc0de;font-weight:700}.mfc-bkmenu button.on{color:#7ee0c3}.mfc-bkmenu button.on::after{content:'✓';margin-left:auto}" +
+          ".mfc-bkmenu img{width:20px;height:28px;display:block}.mfc-bkmenu button{padding-top:5px!important;padding-bottom:5px!important}.mfc-bkmenu button.lock{opacity:.5}.mfc-bkmenu em{font-style:normal;margin-left:auto}";
           w.document.head.appendChild(st); }
         bk = w.document.createElement("button"); bk.type = "button"; bk.className = "mfc-book"; bk.setAttribute("data-mfc-pass", ""); bk.setAttribute("aria-label", "切換技能書");
         input.actions.el.appendChild(bk);
@@ -126,14 +137,15 @@
         bk.addEventListener("click", function (e) { e.stopPropagation(); bkMenu.hidden ? openMenu(bk, false) : (bkMenu.hidden = true); });
         bkMenu.addEventListener("click", function (e) {
           var b = e.target.closest("button[data-book]"); if (!b) return;
-          bkMenu.hidden = true; NS.SkillBook.set(+b.dataset.book);
-          if (o.toast) o.toast("技能書：" + b.dataset.book + "．" + NS.SkillBook.name(+b.dataset.book));
+          bkMenu.hidden = true; var bn = +b.dataset.book;
+          if (NS.SkillBook.locked(bn)) { if (o.toast) o.toast(NS.SkillBook.lockText(bn)); return; }
+          NS.SkillBook.set(bn); if (o.toast) o.toast("技能書：" + NS.SkillBook.name(bn));
         });
         w.document.addEventListener("pointerdown", function (e) { if (!bkMenu.hidden && !bkMenu.contains(e.target) && !bk.contains(e.target) && !(tb && tb.contains(e.target))) bkMenu.hidden = true; }, true);
         w.addEventListener("resize", function () { if (!bq) bq = w.requestAnimationFrame(function () { bq = 0; placeBook(); }); });
       }
       bk.hidden = !on; if (!on) bkMenu.hidden = true;
-      var n = NS.SkillBook.get(); bk.innerHTML = "<i>📖</i>" + n;
+      var n = NS.SkillBook.get(); bk.innerHTML = "<i>📖</i>" + ((BD().tabs || [])[n - 1] || n);
       placeBook();
       topBook(on, n);
     }
@@ -148,7 +160,7 @@
         tb.addEventListener("click", function (e) { e.stopPropagation(); bkMenu.hidden ? openMenu(tb, true) : (bkMenu.hidden = true); });
       }
       tb.hidden = !on || input.touchUI;
-      tb.textContent = "📖 " + n + "．" + NS.SkillBook.name(n);
+      tb.textContent = "📖 " + NS.SkillBook.name(n);
       tb.title = "技能書（點一下切換）";
     }
     function placeBook() {   // 放在技能圈最上方的再上面一點（跳躍鈕正上方）
@@ -161,7 +173,7 @@
     }
     function openMenu(anchor, below) {   // below：電腦版上方按鈕，選單往下開
       var n = NS.SkillBook.get(), names = BD().names || [];
-      bkMenu.innerHTML = "<b>切換技能書</b>" + [1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<button type="button" data-book="' + i + '"' + (i === n ? ' class="on"' : "") + "><span>" + i + "</span>" + (names[i - 1] || "第 " + i + " 本") + "</button>"; }).join("");
+      bkMenu.innerHTML = "<b>切換技能書</b>" + [1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<button type="button" data-book="' + i + '"' + (i === n ? ' class="on"' : NS.SkillBook.locked(i) ? ' class="lock"' : "") + ">" + ((BD().covers || [])[i - 1] ? '<img src="' + BD().covers[i - 1] + '" alt="">' : "<span>" + i + "</span>") + (names[i - 1] || "第 " + i + " 本") + (NS.SkillBook.locked(i) ? "<em>🔒</em>" : "") + "</button>"; }).join("");
       bkMenu.hidden = false;
       var r = (anchor || bk).getBoundingClientRect(), mw = bkMenu.offsetWidth, mh = bkMenu.offsetHeight;
       bkMenu.style.left = Math.max(8, Math.min(w.innerWidth - mw - 8, r.right - mw)) + "px";
@@ -202,7 +214,7 @@
     var keyboard = NS.SkillKeyboard ? NS.SkillKeyboard({ list: list, input: input, toast: o.toast,
       slots: Object.keys(SLOTKEY).map(function (p) { return { pos: +p, code: SLOTKEY[p] }; }),
       slotInfo: function (p) {
-        if (!NS.SkillBook.isMain()) return POS.indexOf(p) >= 0 ? { id: bookPos(p), free: true } : { fixed: null };   // 第 1～6 本：每一欄都能自己選
+        if (!NS.SkillBook.isMain()) return POS.indexOf(p) >= 0 ? { id: bookPos(p), free: true } : { fixed: null };   // 日、月：每一欄都能自己選
         if (taken[p]) return { fixed: taken[p] };
         var i = POS.indexOf(p); return i >= 0 ? { id: slots[i], free: true } : { fixed: null };
       },
@@ -211,7 +223,7 @@
         if (!NS.SkillBook.isMain()) { var b = NS.SkillBook.get(); (bookOv[b] = bookOv[b] || {})[p] = id || ""; save(BKEY2, bookOv); changed(); return; }
         if (!taken[p]) { slots[i] = id || null; saveAll(); }
       },
-      books: { names: function () { return BD().names || []; }, get: function () { return NS.SkillBook.get(); }, set: function (n) { NS.SkillBook.set(n); } },
+      books: { names: function () { return BD().names || []; }, get: function () { return NS.SkillBook.get(); }, set: function (n) { NS.SkillBook.set(n); }, locked: function (n) { return NS.SkillBook.locked(n) ? NS.SkillBook.lockText(n) : ""; }, tabs: function () { return BD().tabs || []; } },
       extraKeys: extraKeys,
       getExtra: function (code) { return extra[code]; },
       setExtra: function (code, id) { if (extraKeys.indexOf(code) < 0) return; if (id) extra[code] = id; else delete extra[code]; saveAll(); },

@@ -57,7 +57,7 @@
         case "back":
           if (s.bookMenu) { store.set({ bookMenu: false }); break; }   // 先關技能書選單
           if (s.ui === S.EXPLORE) return report(out, true); setUi(S.EXPLORE); break;
-        case "book": if (!c.skills) return report(out, true); store.set({ book: s.book % 7 + 1, bookMenu: false }); out.book = s.book % 7 + 1; break;
+        case "book": if (!c.skills) return report(out, true); out.book = w.MFUI.nextBook(s.book); store.set({ book: out.book, bookMenu: false }); break;
         case "bookMenu": if (!c.skills) return report(out, true); store.set({ bookMenu: !s.bookMenu }); break;
       }
       return report(out, false);

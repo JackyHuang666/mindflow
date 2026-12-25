@@ -91,7 +91,8 @@
       store.set({ book: NS.SkillBook.get() });
       store.subscribe(function (s, prev) {
         if (s.book !== prev.book && s.book !== NS.SkillBook.get()) {
-          NS.SkillBook.set(s.book); toast("📖 第 " + s.book + " 本：" + (U.bookNames()[s.book - 1] || ""));
+          if (NS.SkillBook.locked(s.book)) { toast("🔒 " + NS.SkillBook.lockText(s.book)); return; }   // 其他元素的書：下面的同步會換回原本那一本
+          NS.SkillBook.set(s.book); toast("📖 " + (U.bookNames()[s.book - 1] || ""));
         }
       });
       w.setInterval(function () { var n = NS.SkillBook.get(); if (n !== store.get().book) store.set({ book: n }); }, 300);   // 右上 📖 鈕切換時同步

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>UI 殼層展示（LoL 風格 HUD・Mock）</title>
-<link rel="stylesheet" href="GameHUD.css?v=6">
+<link rel="stylesheet" href="GameHUD.css?v=7">
 <link rel="stylesheet" href="uiAdaptation.css?v=7">
 <link rel="stylesheet" href="multiplayerHUD.css?v=4">
 <style>
@@ -34,10 +34,10 @@
 
 <!-- 只讀：取技能名稱、圖示、冷卻（不修改） -->
 <script src="../../character/skills/skills.js"></script>
-<script src="uiStateConfig.js?v=9"></script>
-<script src="useLoLInput.js?v=7"></script>
+<script src="uiStateConfig.js?v=10"></script>
+<script src="useLoLInput.js?v=8"></script>
 <script src="uiAdaptation.js?v=4"></script>
-<script src="GameHUD.js?v=10"></script>
+<script src="GameHUD.js?v=11"></script>
 <script src="sessionTypes.js?v=1"></script>
 <script src="PartyBar.js?v=1"></script>
 <script src="ChatBox.js?v=1"></script>
@@ -131,7 +131,7 @@
     if (b.dataset.lay) { store.set({ layout: b.dataset.lay }); document.querySelectorAll("[data-lay]").forEach(function (x) { x.classList.toggle("on", x === b); }); }
     if (b.hasAttribute("data-mg")) { input.exec({ type: "minigame" }, "click"); b.classList.toggle("on", store.get().ui === "MINIGAME"); }
   });
-  store.subscribe(function (s, prev) { if (s.book !== prev.book) toast("📖 第 " + s.book + " 本：" + U.bookNames()[s.book - 1]); });
+  store.subscribe(function (s, prev) { if (s.book !== prev.book) toast("📖 " + U.bookNames()[s.book - 1]); });
   store.subscribe(function (s, prev) { document.body.classList.toggle("mob", hud.root.dataset.layout === "mobile"); if (s.ui !== prev.ui) showLog(); });
 
   /* ---- Mock 場景：俯視畫出區域、光之道路、角色 ---- */

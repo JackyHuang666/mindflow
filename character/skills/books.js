@@ -1,25 +1,22 @@
 /*!
- * 七本技能書的技能欄範本（練習場、3D 學院共用）
- *   玩家在手機右手技能圈旁的「📖」按鈕切換技能書，技能欄 1～8 會換成那本書的技能。
- *   books[書號][技能欄編號] = 動作庫技能 id（character/anims/library.js 的 cat:"skill"），沒填＝空白。
- *     技能欄 2 固定是抓取／進入；技能欄 1 目前只能放能量球等特殊技能（第 7 本）。
- *   第 7 本「使命傳承」＝目前的配置：玩家自己的技能設定＋能量球、範圍魔法、元素導師特殊技能。
- *   第 2 本「情緒平衡」（2026-12-25）：八種情緒表情，內容在下面的 emotions（技能樹、練習場、3D 學院共用）。
- *   2026-12-13：先建立架構，第 1～6 本範本空白，等規劃好再填；之後再開放玩家自己調整。
+ * 七本技能書（技能樹、練習場、3D 學院共用）：1 日・生活技能、2 月・情緒、3 地、4 水、5 火、6 風、7 光，每本 8 個技能。
+ *   日、月：所有造型都能用；books[書號][技能欄編號] = 動作庫技能 id（character/anims/library.js），沒填＝空白。
+ *   地～光（2026-12-25，取代原本第 7 本「使命傳承」）：該元素導師專用，內容讀 character/skills/skills.js——
+ *     1 能量球、2 瞬移、3 範圍魔法、4～8＝元素導師特殊技能 1～5（special）。els 是書號 → 元素。
+ *   月的八種情緒表情內容在下面的 emotions。
  */
 (function (w) {
-var base = ((document.currentScript && document.currentScript.src) || "").replace(/books\.js.*$/, "") + "emotion/", V = ".png?v=1";
+var dir = ((document.currentScript && document.currentScript.src) || "").replace(/books\.js.*$/, ""), base = dir + "emotion/", root = dir + "../../", V = ".png?v=1";
 function emo(face, name, brief) { return { face: face, name: name, brief: brief, icon: base + face + V }; }
 w.MFCHAR_BOOKS = {
-  names: ["身體根基", "情緒平衡", "認知成長", "心靈覺悟", "關係連結", "生活實踐", "使命傳承"],
-  defaultBook: 7,
+  names: ["日・生活技能", "月・情緒", "地元素", "水元素", "火元素", "風元素", "光元素"],
+  tabs: ["日", "月", "地", "水", "火", "風", "光"],
+  els: { 3: "earth", 4: "water", 5: "fire", 6: "wind", 7: "light" },
+  covers: ["sun", "moon", "earth", "water", "fire", "wind", "light"].map(function (n) { return root + "scenes/books/" + n + ".webp?v=1"; }),
+  defaultBook: 7,     // 元素書：實際顯示的是目前造型的元素（背包客顯示月・情緒），見 SkillSlots.js 的 SkillBook
   books: {
-    1: {},   // 身體根基
-    2: { 1: "angry", 2: "sad", 3: "excited", 4: "defeated", 5: "scared", 6: "surprised", 7: "wipeSweat", 8: "thinking" },   // 情緒平衡：八種情緒表情
-    3: {},   // 認知成長
-    4: {},   // 心靈覺悟
-    5: {},   // 關係連結
-    6: {}    // 生活實踐
+    1: {},   // 日・生活技能（待規劃）
+    2: { 1: "angry", 2: "sad", 3: "excited", 4: "defeated", 5: "scared", 6: "surprised", 7: "wipeSweat", 8: "thinking" }   // 月・情緒：八種情緒表情
   },
   // 情緒表情：動作庫 id → 表情代號（FaceDecal）、名稱、說明、貼圖（character/tools/emotion_icons.html 產生）。所有造型（含背包客）都能用
   emotions: {

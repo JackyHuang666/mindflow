@@ -128,7 +128,9 @@
   MFUI.elementColor = elementColor;
   MFUI.lolMode = lolMode;
   // 七本技能書的名稱（有 character/skills/books.js 就用它的）
-  MFUI.bookNames = function () { return (w.MFCHAR_BOOKS && w.MFCHAR_BOOKS.names) || ["身體根基", "情緒平衡", "認知成長", "心靈覺悟", "關係連結", "生活實踐", "使命傳承"]; };
+  MFUI.bookNames = function () { return (w.MFCHAR_BOOKS && w.MFCHAR_BOOKS.names) || ["日・生活技能", "月・情緒", "地元素", "水元素", "火元素", "風元素", "光元素"]; };
+  MFUI.bookLocked = function (n) { var B = w.MFChar && w.MFChar.SkillBook; return !!(B && B.locked && B.locked(n)); };      // 其他元素的書：要換造型才能用
+  MFUI.nextBook = function (n) { for (var i = 0; i < 7; i++) { n = n % 7 + 1; if (!MFUI.bookLocked(n)) break; } return n; };
   // 初始狀態
   MFUI.initialState = function () {
     return { ui: UI_STATE.EXPLORE, prevUi: UI_STATE.EXPLORE, mentor: 0, energy: 82, energyMax: 100, cooldowns: {}, camLock: false,

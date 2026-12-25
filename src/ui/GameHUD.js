@@ -131,9 +131,9 @@
     });
     w.addEventListener("pointerdown", function (e) { if (store.get().bookMenu && !bm.contains(e.target)) store.set({ bookMenu: false }); }, true);
     function renderBooks(s) {
-      var names = MFUI.bookNames ? MFUI.bookNames() : [];
+      var names = MFUI.bookNames ? MFUI.bookNames() : [], cv = (w.MFCHAR_BOOKS && w.MFCHAR_BOOKS.covers) || [];
       bm.innerHTML = '<div class="mfs-bmh">📖 技能書<small>C 短按＝下一本</small></div>' + names.map(function (n, i) {
-        return '<button type="button" data-book="' + (i + 1) + '" class="' + (s.book === i + 1 ? "on" : "") + '"><em>' + (i + 1) + "</em>" + esc(n) + "</button>";
+        return '<button type="button" data-book="' + (i + 1) + '" class="' + (s.book === i + 1 ? "on" : MFUI.bookLocked(i + 1) ? "lock" : "") + '">' + (cv[i] ? '<img src="' + cv[i] + '" alt="">' : "<em>" + (i + 1) + "</em>") + esc(n) + (MFUI.bookLocked(i + 1) ? "<i>🔒</i>" : "") + "</button>";
       }).join("");
     }
 

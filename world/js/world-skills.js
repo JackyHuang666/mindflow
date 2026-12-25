@@ -10,7 +10,7 @@
   // 右手技能鈕（位置編號、空白格、電腦鍵盤設定）和練習場共用同一份程式與設定：character/js/SkillSlots.js
   function init(o) {
     var THREE = o.THREE, player = o.player, input = o.input, toast = o.toast, BASE = o.base;
-    var LIST = NS.slotSkills();                              // 技能姿態＋情緒平衡的八種情緒
+    var LIST = NS.slotSkills();                              // 技能姿態＋月・情緒的八種情緒
     var cur = null, src = {};
     // 技能 1「能量球」（和練習場相同的 CharacterSkillSystem＋VFXManager；火元素導師＝火球，其他元素＝法杖水晶色的能量球）
     var vfx = NS.VFXManager && o.scene ? new NS.VFXManager({ THREE: THREE, scene: o.scene, low: !!o.low }) : null;
@@ -55,14 +55,15 @@
     w.document.addEventListener("pointerdown", function (e) { if (!pop.hidden && !e.target.closest(".wskpop") && e.target !== btn) pop.hidden = true; }, true);   // 點其他地方收起
     function render() { pop.innerHTML = "<b>技能設定</b>" + SS.panelHTML(!!sks); }
     SS.bindPanel(pop);
-    function on() { return !!(cur && (cur.props || NS.SkillBook.get() === 2 && cur.face)); }   // 情緒平衡：有表情貼片的造型都能用（含背包客）
+    function on() { return !!(cur && (cur.props || NS.SkillBook.get() <= 2 && cur.face)); }   // 日・生活、月・情緒：有表情貼片的造型都能用（含背包客）
     function refresh(m) {
-      cur = m || null; var v = on();
+      cur = m || null; if (cur) NS.SkillBook.setChar(cur);        // 地水火風光技能書跟著造型的元素
+      var v = on();
       btn.hidden = !v; if (!v) pop.hidden = true;
       SS.refresh(v, !!(cur && cur.face));
       if (sks) { sks.refresh(); placeAll(); }                  // 技能鈕跟著造型（元素）顯示／隱藏
     }
-    NS.SkillBook.on(function () { refresh(cur); });   // 換技能書：特殊技能只在第 7 本顯示，技能欄換成那本書的範本
+    NS.SkillBook.on(function () { refresh(cur); });   // 換技能書：特殊技能只在元素書顯示，技能欄換成那本書的內容
     // 播放技能動作，回傳 Promise<動作秒數>（手感：緩衝、冷卻、瞄準、提示由 SkillCaster 處理）
     var playN = 0;
     function play(e) {
