@@ -55,6 +55,7 @@
 | `character/js/WaterFX.js` | 水元素特殊技能共用特效零件（水波、皇冠水花、水珠、施法水流、捲浪） |
 | `character/js/FireDash.js` | 火元素特殊技能 1「瞬燃衝刺」特效 |
 | `character/js/SunBrand.js` | 火元素特殊技能 2「炎陽鎖定」特效 |
+| `character/js/FlameGuard.js` | 火元素特殊技能 3「烈焰反制」特效 |
 | `character/js/EnvHazards.js` | 泥沼、火徑、擺錘（練習場「化勁步道」使用，可放進其他地圖） |
 | `character/js/MovingPlatforms.js` | 會載人的移動平台（練習場「止水試煉」使用） |
 | `character/js/RunePuzzle.js` | 解謎機關「水紋密碼陣」（練習場使用，可放進其他地圖） |

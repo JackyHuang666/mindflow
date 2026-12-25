@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-25 火元素特殊技能 3：烈焰反制
+- **修改內容**：
+  - 技能欄 6（電腦 S 鍵），火元素導師專用；按下立刻生效、持續 5 秒、冷卻 20 秒。
+  - 期間受到任何怪獸攻擊、陷阱（擺錘）、灼燒（熔岩、火徑、龍火）、黑洞拉扯都完全免疫，並炸出半徑 4 公尺的反擊火浪（35 × 火 1.1＝39），火浪最快每秒 1 次；反制瞬間頓幀 0.1 秒。泥沼緩速不算攻擊，照常生效。
+  - 共用入口 `player.parry(種類, 來源)`：回傳 true＝完全免疫。新的攻擊、陷阱走 `MonsterSystem.hurtPlayer`／`burn` 就會自動支援。
+  - 特效：身前白金色星芒、六角焰紋護罩、腳下火環；反制時環形衝擊波、火浪、熱浪扭曲。頭頂顯示「反制 N 秒」。
+  - 新圖示 `fire-parry`、技能書說明。
+- **影響功能**：受傷判定多問一次 `player.parry`，沒開護罩時不影響。
+- **修改檔案**：`character/js/FlameGuard.js`（新）、`CharacterSkillSystem.js`、`MonsterSystem.js`、`GuardSkills.js`、`character/skills/skills.js`、`skills/icons/fire-parry.webp`（新）、`tools/skill_icons.py`、`index.html`、`character/lab.html`、`world/index.html`、`PROJECT_MAP.md`、`ARCHITECTURE.md`
+- **測試結果**：熔岩樹妖實際攻擊 3 次都反制、玩家沒扣血、樹妖被火浪打倒；擺錘、火徑免疫並反擊；結束後照常扣血；電腦、手機尺寸、3D 學院中畫質無錯誤。噴火龍、守護獸黑洞與實機未測。
+
 ## 2026-12-25 火元素特殊技能 2：炎陽鎖定
 - **修改內容**：
   - 技能欄 5（電腦 A 鍵），火元素導師專用；鎖定 14 公尺內單一目標或機關核心，5 秒倒數後引爆，必定暴擊（60 × 火 1.1 × 暴擊 2 倍＝132），冷卻 14 秒（施放時起算）。

@@ -75,6 +75,9 @@
     this.dashFx = NS.FireDash && this.list.some(function (s) { return s.type === "dash"; }) ? new NS.FireDash({ THREE: THREE, scene: o.scene, vfx: o.vfx, player: o.player, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, groundAt: function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; } }) : null;
     // 炎陽鎖定（type: "brand"，火元素特殊技能 2）：標記單一目標或機關核心（o.cores），倒數後引爆；特效在 SunBrand
     this.brand = NS.SunBrand && this.list.some(function (s) { return s.type === "brand"; }) ? new NS.SunBrand({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, hitStop: function (t) { if (self0.lvfx) self0.lvfx.hs = t; }, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
+    // 烈焰反制（type: "parry"，火元素特殊技能 3）：任何攻擊、陷阱發生前先問 player.parry(種類, 來源)，回傳 true＝完全免疫並反擊；特效在 FlameGuard
+    this.guard = NS.FlameGuard && this.list.some(function (s) { return s.type === "parry"; }) ? new NS.FlameGuard({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, heat: function (p, R, dur, a) { if (self0.brand) { self0.brand.build(); self0.brand.heat(p, R, dur, a); } }, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
+    this.waveHits = []; if (this.guard) o.player.parry = function (kind, from) { return self0.parry(kind, from); };
     this.chgs = {};                                              // 充能型技能：{ 技能 id: { n 目前次數, next 下一次補滿的時間 } }
     this.tz = 0; this.availKey = "";
     // 搬運技（type: "lift"，地元素特殊技能 2「巨岩搬運」）：場景裡可以舉起的物體與機關壓板由外部提供（o.liftObjects、o.plates）
@@ -259,11 +262,11 @@
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
-    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar" || sk.type === "mirror" || sk.type === "fluid";     // 原地部署、搬運：不鎖定敵人目標
+    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar" || sk.type === "mirror" || sk.type === "fluid" || sk.type === "parry";     // 原地部署、搬運：不鎖定敵人目標
     if (sk.type === "aoe" || sk.type === "still") { var qw = this.lvOf(sk); if (qw) this.lvfx.warm(qw.el, qw.lv, "aoe"); if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
     else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
-    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar" && sk.type !== "mirror" && sk.type !== "fluid") this.o.dom.style.cursor = "crosshair";
+    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar" && sk.type !== "mirror" && sk.type !== "fluid" && sk.type !== "parry") this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk); var qo = sk.type === "charge" ? this.lvOf(sk) : null; if (qo) { this.vx = this.lvfx.orbVx(qo.el) || this.vx; this.lvfx.warm(qo.el, qo.lv, "orb"); }   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
@@ -272,6 +275,13 @@
       this.bar.style.display = "none"; this.note("AIM brand");
       if (this.ptrType !== "touch" && !(this.o.input && this.o.input.touchUI)) { if (!this.lock) this.retarget(); this.castBrand(); }
       return this.state !== S.IDLE;
+    }
+    if (sk.type === "parry") {                                 // 烈焰反制：按下的瞬間護罩就生效，動作只是演出
+      var spg = sk.anim.speed || 1, Cg = this.player.controller;
+      this.state = S.RECOVERY; this.t = 0; this.orb = null; this.castDur = (sk.anim.dur || 1.6) / spg; this.impactAt = 0; this.guardCfg = sk; this.guardN = 0; this.status.guard = true; this.parryT = 0;
+      this.guard.start(sk.parry.duration, Cg.pos, Cg.yaw); this.anim(sk.anim.cast, true, spg).then(function (c) { if (self.sk === sk && c && self.state !== S.IDLE) self.clipName = c.name; });
+      this.cdEnd[sk.id] = now() + sk.cooldown; this.bar.style.display = "none"; this.say(sk, sk.label, "ok"); this.act.vibrate(12); this.note("GUARD on");
+      return true;
     }
     if (sk.type === "sonar") {                                 // 靈泉聲納：按住＝蓄力（雙手施咒、腳下水波聚攏），放開＝發出聲納；點一下＝立刻發出
       this.anim(sk.anim.cast, false).then(function (c) { if (self.sk === sk && c) self.clipName = c.name; });
@@ -618,7 +628,7 @@
     if (this.terrain) this.terrain.update(dt);
     if ((this._avT = (this._avT || 0) + dt) > 0.5) {           // 換法杖（元素）後：只限某元素的技能顯示／隱藏
       this._avT = 0; var ak = this.availList().join();
-      if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) this.dashFx.warm();
+      if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) { this.dashFx.warm(); if (this.guard) this.guard.warm(); }
       if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
     }
     if (this.lift) this.updateLift(dt);
@@ -633,8 +643,10 @@
     if (this.blinkFx) this.blinkFx.update(dt);
     if (this.dashFx) { this.dashFx.update(dt); this.updateCharges(); }
     if (this.brand) this.brand.update(dt);
+    if (this.guard) this.updateGuard(dt);
     if (sk && sk.type === "blink") this.updateBlink(dt);
     else if (sk && sk.type === "brand") this.updateBrand(dt);
+    else if (sk && sk.type === "parry") { this.t += dt; if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish(); }
     else if (sk && sk.type === "dash") this.updateDash(dt);
     else if (sk && sk.type === "lift") { /* 搬運：在 updateLift 處理 */ }
     else if (sk && sk.type === "ward") this.updateWard(dt);
@@ -1021,6 +1033,24 @@
   };
   /** 結束或中斷；stop＝中斷：停在目前位置 */
   P.endDash = function (stop) { var D = this.ds; this.ds = null; this.dashQ = false; if (this.status) this.status.immune = false; if (stop && D && !D.done) { D.done = true; D.land = false; } };
+  /* ---------- 烈焰反制（火元素特殊技能 3）---------- */
+  /** 受到攻擊、陷阱、灼燒、拉扯之前呼叫；護罩期間一律免疫，並炸出反擊火浪（兩次火浪至少隔 gap 秒） */
+  P.parry = function (kind, from) {
+    if (!this.status.guard) return false; var G = this.guardCfg.parry; if (this.parryT > 0) return true; this.parryT = G.gap; this.guardN++;
+    var C = this.player.controller, c = { x: C.pos.x, y: C.pos.y, z: C.pos.z }, self = this; this.guard.counter(c, from && from.x != null ? from : null, G.radius); if (this.lvfx) this.lvfx.hs = G.stop;      // 短暫頓幀
+    (this.o.targets ? this.o.targets() : []).forEach(function (t) { var d = Math.hypot(t.x - c.x, t.z - c.z); if (!t.down && d < G.radius + (t.r || 0.3) && Math.abs(self.targetY(t) - c.y) < 2.5) self.waveHits.push({ t: t, c: c, at: d / G.radius * 0.3 }); });
+    this.say(this.guardCfg, "反制成功！", "ok"); this.act.vibrate([20, 30, 40]); this.note("COUNTER " + kind); return true;
+  };
+  P.updateGuard = function (dt) {
+    var C = this.player.controller, G = this.guard, i, h; this.parryT = Math.max(0, (this.parryT || 0) - dt); G.update(dt, C.pos, C.yaw);
+    for (i = this.waveHits.length - 1; i >= 0; i--) { h = this.waveHits[i]; h.at -= dt; if (h.at > 0) continue; this.waveHits.splice(i, 1); if (!h.t.down) this.waveHit(h.t, h.c); }      // 火浪推到才受傷
+    if (this.status.guard && G.t >= G.dur) this.endGuard();
+  };
+  P.waveHit = function (t, c) {
+    var sk = this.guardCfg, L = w.MFCHAR_SKILL_LEVELS, el = (L && L.elements[sk.element]) || { dmg: 1 }, dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz) || 1, dmg = Math.round(sk.parry.power * el.dmg);
+    if (t.hit) t.hit(dmg, c, new this.THREE.Vector3(dx / d, 0, dz / d), { damage: dmg, crit: false, level: 1, element: sk.element, skill: "parry", mult: 1, base: sk.parry.power });
+  };
+  P.endGuard = function () { this.status.guard = false; this.guard.stop(this.player.controller.pos); this.note("GUARD off n=" + this.guardN); };
   /* ---------- 炎陽鎖定（火元素特殊技能 2）---------- */
   P.castBrand = function () {
     var self = this, sk = this.sk, B = sk.brand, C = this.player.controller, t = this.lock && !this.lock.down ? this.lock : this.findTarget(), spd = sk.anim.speed || 1;
@@ -1077,11 +1107,11 @@
     this.ward.update(dt, members);
     if (!this.ward.active && st.shield > 0) st.shield = Math.max(0, st.shield - (was ? 0 : 8 * dt));
     if (this.bubble) this.bubble.update(dt, C.pos, st);
-    var on = st.armor || st.fluid || st.shield > 0.5, fl = st.fluid ? Math.ceil(this.skin.dur - this.skin.t) : 0;
+    var gd = st.guard ? Math.max(1, Math.ceil(this.guard.dur - this.guard.t)) : 0, on = st.armor || st.fluid || gd || st.shield > 0.5, fl = st.fluid ? Math.ceil(this.skin.dur - this.skin.t) : 0;
     this.stChip.style.display = on ? "flex" : "none";
     if (on) {
-      var k = Math.round(st.shield), key = (st.armor ? 1 : 0) + ":" + k + ":" + fl + (st.boost ? "b" : "");
-      if (key !== this._stKey) { this._stKey = key; this.stChip.innerHTML = (st.armor ? "<em>霸體</em>" : "") + (fl ? "💧 化勁 " + fl + " 秒" + (st.boost ? "・速度 +20%" : "") : "") + (!st.armor && st.shield <= 0.5 ? "" : (fl ? "　" : "") + "🛡 護盾 " + k + '<i><b style="width:' + Math.round(st.shield / (st.shieldMax || 100) * 100) + '%"></b></i>'); }
+      var k = Math.round(st.shield), key = (st.armor ? 1 : 0) + ":" + k + ":" + fl + (st.boost ? "b" : "") + ":" + gd;
+      if (key !== this._stKey) { this._stKey = key; this.stChip.innerHTML = (st.armor ? "<em>霸體</em>" : "") + (gd ? "🔥 反制 " + gd + " 秒　" : "") + (fl ? "💧 化勁 " + fl + " 秒" + (st.boost ? "・速度 +20%" : "") : "") + (!st.armor && st.shield <= 0.5 ? "" : (fl ? "　" : "") + "🛡 護盾 " + k + '<i><b style="width:' + Math.round(st.shield / (st.shieldMax || 100) * 100) + '%"></b></i>'); }
     }
   };
   /* ---------- 搬運技（地元素特殊技能 2「巨岩搬運」）----------
@@ -1460,6 +1490,7 @@
     if (this.blinkFx) this.blinkFx.dispose();
     if (this.dashFx) this.dashFx.dispose();
     if (this.brand) this.brand.dispose();
+    if (this.guard) this.guard.dispose();
     w.removeEventListener("keydown", this.keyDown); w.removeEventListener("keyup", this.keyUp); w.removeEventListener("pointermove", this.onMouse); w.removeEventListener("wheel", this.onWheel);
     if (this.onTPDown) { w.removeEventListener("pointerdown", this.onTPDown, true); w.removeEventListener("pointermove", this.onTPMove); w.removeEventListener("pointerup", this.onTPUp, true); w.removeEventListener("contextmenu", this.onCtx, true); if (this.tPanel.parentNode) this.tPanel.parentNode.removeChild(this.tPanel); } w.removeEventListener("pointerdown", this.onMouse, true);
     if (this.bar.parentNode) this.bar.parentNode.removeChild(this.bar);

@@ -284,6 +284,20 @@
         },
         desc: "指向瞬發、倒數 5 秒：在單一目標或機關核心身上烙下炎陽準星，倒數結束時引爆，造成必定暴擊的高額傷害，並能擊破機關核心。目標在倒數中先倒下時，準星會消散。"
       },
+      {
+        // 火元素特殊技能 3（技能欄位 6）
+        id: "fire_parry", element: "fire", only: "fire", type: "parry", special: 3, ready: true,
+        label: "烈焰反制", short: "烈焰反制", icon: "🛡️", ico: "parry", key: "Digit3", pos: 6,
+        anim: { cast: "magicAttack2H", releaseAt: 0.3, speed: 2, dur: 1.8, recover: 0.4 },   // 動作庫「雙手魔法攻擊」：法杖往前架開
+        cooldown: 20,
+        parry: { duration: 5, radius: 4, power: 35, gap: 1, stop: 0.1 },   // 秒、火浪半徑（公尺）、火浪基礎傷害、兩次火浪最短間隔秒數、頓幀秒數
+        tree: {
+          brief: "展開火焰護罩，期間免疫所有攻擊與陷阱，每次被打中都會向四周炸出反擊火浪。",
+          rows: [["持續", "5 秒"], ["火浪", "半徑 4 m，傷害約 39"], ["限制", "火浪最快每秒 1 次"]],
+          pc: "按 S 施放", mobile: "點 6 施放"
+        },
+        desc: "舉盾瞬發、持續 5 秒：展開火焰護罩，受到任何攻擊或陷阱撞擊都完全免疫，並向四周 4 公尺炸出反擊火浪。火浪最快每秒 1 次。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },
