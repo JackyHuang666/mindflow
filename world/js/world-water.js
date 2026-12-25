@@ -201,7 +201,7 @@
       spray.uniforms.uT.value = T; mist.uniforms.uT.value = T; spray.uniforms.uPx.value = px; mist.uniforms.uPx.value = px;
       rings.forEach(function (rg, i) { var f = (T * 0.32 + i / rings.length) % 1, s = wd * (0.45 + f * 1.25); rg.scale.set(s, s, 1); rg.material.opacity = (1 - f) * 0.55 * Math.min(1, f * 6); });
     });
-    this.waterSound({ x: x, y: y, z: z, r: (wd * 9 + 40) * Math.sqrt(k), vol: 0.9 * Math.sqrt(k), hi: 1 });
+    this.waterSound({ x: x, y: y, z: z, r: Math.min(55, wd * 2.5 + 22) * Math.sqrt(k), vol: 0.9 * Math.sqrt(k), hi: 1 });
   };
 
   // ── 河道：草地往下挖、寫實水面 ───────────────────────────────────
@@ -366,6 +366,7 @@
     return Pp;
   };
 
+  // 音量：總音量 0.16（背景音，w.__mfWaterVol 可覆寫）、瀑布最遠 55 公尺聽得到
   // ── 水聲（程式產生，不需要音檔） ─────────────────────────────────
   P.waterSound = function (src) {
     if (this.low && this.phone) return; (this._wSrc || (this._wSrc = [])).push(src);
@@ -393,11 +394,11 @@
       if (!ac || ++tick % 3) return;                                                  // 每 3 幀算一次就夠
       var W = w.__world, pp = W && W.player && W.player.object ? W.player.object.position : self._camPos; if (!pp) return;   // 依「角色」位置（鏡頭繞著角色轉時音量不會跟著變）
       var qHi = 1, qLo = 1;
-      self._wSrc.forEach(function (s) { var dd = s.seg ? segD(s.seg, pp.x, pp.y, pp.z) : Math.hypot(pp.x - s.x, (pp.y - s.y) * 0.6, pp.z - s.z), t = Math.max(0, Math.min(1, (dd - s.r * 0.12) / (s.r * 0.88))), k = 1 - t * t * (3 - 2 * t);
+      self._wSrc.forEach(function (s) { var dd = s.seg ? segD(s.seg, pp.x, pp.y, pp.z) : Math.hypot(pp.x - s.x, (pp.y - s.y) * 0.6, pp.z - s.z), t = Math.max(0, Math.min(1, (dd - s.r * 0.12) / (s.r * 0.88))), k = 1 - t * t * (3 - 2 * t); k *= k;   // 平方：走遠一點就明顯變小
         qHi *= 1 - k * s.vol; qLo *= 1 - k * s.vol * (s.hi ? 0.9 : 0.35); });          // 音源平順疊加（不是取最大值，交界不會有轉折）
-      var vol = w.__mfWaterVol == null ? 0.5 : w.__mfWaterVol, tn = ac.currentTime;
+      var vol = w.__mfWaterVol == null ? 0.16 : w.__mfWaterVol, tn = ac.currentTime;
       self._wGain = [1 - qHi, 1 - qLo];
-      gHi.gain.setTargetAtTime((1 - qHi) * vol, tn, 0.6); gLo.gain.setTargetAtTime((1 - qLo) * vol * 1.3, tn, 0.6);
+      gHi.gain.setTargetAtTime((1 - qHi) * vol, tn, 0.6); gLo.gain.setTargetAtTime((1 - qLo) * vol * 0.9, tn, 0.6);
     });
   };
 
