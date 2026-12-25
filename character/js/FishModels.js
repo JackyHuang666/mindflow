@@ -21,6 +21,11 @@
     moon: function (L, S) { return [[0.02, 0.03], [-L * 0.3, S * 0.35], [-L * 0.95, S * 1.1], [-L * 0.62, S * 0.5], [-L * 0.5, 0], [-L * 0.62, -S * 0.5], [-L * 0.95, -S * 1.1], [-L * 0.3, -S * 0.35], [0.02, -0.03]]; },
     veil: function (L, S) { return [[0.02, 0.04], [-L * 0.25, S * 0.8], [-L * 0.7, S * 1.05], [-L * 1.05, S * 0.72], [-L * 0.92, S * 0.38], [-L * 1.15, S * 0.05], [-L * 0.95, -S * 0.35], [-L * 1.1, -S * 0.75], [-L * 0.7, -S * 1.1], [-L * 0.25, -S * 0.8], [0.02, -0.04]]; }
   };
+  /* 楓葉外形：o 葉柄位置、R 大小、rot 朝向（弧度） */
+  function maple(o, R, rot) {
+    var K = [[-172, 0.16], [-140, 0.62], [-126, 0.3], [-112, 0.42], [-78, 0.98], [-66, 0.6], [-52, 0.74], [-36, 0.48], [-14, 0.8], [0, 1.18], [14, 0.8], [36, 0.48], [52, 0.74], [66, 0.6], [78, 0.98], [112, 0.42], [126, 0.3], [140, 0.62], [172, 0.16]], c = [o[0] + Math.cos(rot) * R * 0.3, o[1] + Math.sin(rot) * R * 0.3];
+    var z = K.map(function (k) { var a = k[0] * PI / 180 + rot; return [c[0] + Math.cos(a) * k[1] * R * 0.8, c[1] + Math.sin(a) * k[1] * R * 0.8]; }); z.sharp = true; z.o = o; return z;
+  }
   function star(n, R, r, rot) { var o = []; for (var i = 0; i < n * 2; i++) { var a = (rot || 0) + i * PI / n, q = i % 2 ? r : R; o.push([Math.cos(a) * q, Math.sin(a) * q]); } return o; }
 
   function build(T, S) {
@@ -75,8 +80,8 @@
       return mesh(pos, cc, idx, parent);
     }
     var fc = S.fin || [S.col[0], S.col[1]];
-    if (S.tail) {                                          // [類型, 長, 高, 根色, 尖色]
-      var ta = spine(A0 + 0.015), tg = tail; tg.position.set(0, ta[0] + (S.tailAt || 0), -ta[1]); tg.rotation.x = -ta[2]; G.add(tg); var tw = S.tail[5] || 1;
+    {                                                      // 尾鰭 [類型, 長, 高, 根色, 尖色]；沒填＝只放配件（楓葉、雪花）
+      var ta = spine(A0 + 0.015), tg = tail; tg.position.set(0, ta[0] + (S.tailAt || 0), -ta[1]); tg.rotation.x = -ta[2]; G.add(tg); var tw = S.tail ? S.tail[5] || 1 : 0;
       for (var k0 = 0; k0 < tw; k0++) (function (k0) { sheet(TAIL[S.tail[0]](S.tail[1], S.tail[2]), function (x, y) { return tw > 1 ? [(k0 ? -1 : 1) * Math.abs(x) * 0.42, x, -y] : [Math.sin(-x * 9) * 0.012, x, -y]; }, S.tail[3] == null ? fc[0] : S.tail[3], S.tail[4] == null ? fc[1] : S.tail[4], tg); })(k0);
     }
     (S.fins || []).forEach(function (f) { var o = f[0]; sheet(f, function (a, up) { return P(a, up, 0); }, f.c ? f.c[0] : fc[0], f.c ? f.c[1] : fc[1], G, f.sharp, f.o || [o[0], o[1]]); });
@@ -95,6 +100,10 @@
       if (e[0] === "ring") { m = new T.Mesh(new T.RingGeometry(e[1], e[2], 64), new T.MeshStandardMaterial({ color: col(e[3]), side: T.DoubleSide, roughness: 0.4, transparent: true, opacity: 0.9, emissive: col(e[3]), emissiveIntensity: 0.35 })); m.position.y = 0.09; m.rotation.set(0.32, 0.1, 0); m.scale.set(1, 1, 1); G.add(m); m.rotation.order = "YXZ"; }
       if (e[0] === "star") { m = starMesh(e[3], e[4], e[5]); q = P(e[1], e[2], e[6] || 0); m.position.set(q[0], q[1], q[2]); G.add(m); if (e[6]) { m = m.clone(); m.position.x *= -1; G.add(m); } }
       if (e[0] === "tailstar") { m = starMesh(e[2], e[3], 0.9); m.position.set(0, e[1], 0); tail.add(m); }
+      if (e[0] === "maple") sheet(maple([0.03, 0], e[1], PI), function (x, y) { return [Math.sin(-x * 9) * 0.012, x, -y]; }, e[2], e[3], tail, true, [0.03, 0]);
+      if (e[0] === "ribbon") [-1, 1].forEach(function (s) {                                  // 彩帶：左右各一條，往後飄
+        var pp = [], pc = [], pi = [], N = 40, c0 = col(s < 0 ? e[2] : e[3]), c1 = col(e[4]); for (var i = 0; i <= N; i++) { var t = i / N, a = e[1][0] - t * e[1][1], up = e[1][2] + Math.sin(t * 7 + (s > 0 ? 0.9 : 0)) * 0.09 * (0.4 + t) + Math.sin(t * PI) * 0.08, sx = s * (0.05 + t * 0.12 + Math.sin(t * 5) * 0.03), wd = 0.028 * (1 - t * 0.55); for (var k = -1; k < 2; k += 2) { var q = P(a, up + k * wd, sx + k * 0.012); pp.push(q[0], q[1], q[2]); tmp.copy(c0).lerp(c1, es(t)).toArray(pc, pc.length); } if (i < N) { var b = i * 2; pi.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } } mesh(pp, pc, pi); });
+      if (e[0] === "snow") { var sg = new T.Group(), R = e[3], bar = function (L, x, y, r) { var o = new T.Mesh(new T.BoxGeometry(R * 0.12, L, R * 0.1), sm); o.position.set(0, x, y); o.rotation.x = r; sg.add(o); }, sm = glowM(e[4], 0.5); for (n = 0; n < 6; n++) { var th2 = n * PI / 3, d = [Math.cos(th2), Math.sin(th2)]; bar(R, d[0] * R / 2, d[1] * R / 2, th2); [0.55, 0.8].forEach(function (f) { [-1, 1].forEach(function (k) { var t3 = th2 + k * PI / 3, l = R * (f > 0.6 ? 0.24 : 0.36); bar(l, d[0] * R * f + Math.cos(t3) * l / 2, d[1] * R * f + Math.sin(t3) * l / 2, t3); }); }); } sg.position.set(0, e[1], -e[2]); (e[5] ? tail : G).add(sg); }
       if (e[0] === "whip") tube([[0, 0.02, 0], [0, -e[1] * 0.4, e[1] * 0.08], [0, -e[1] * 0.7, -e[1] * 0.06], [0, -e[1], 0.02]], e[2], 0.004, e[3], tail);
       if (e[0] === "ear") [-1, 1].forEach(function (s) { sheet([[0, -0.03], [-0.04, 0.12], [-0.13, 0.27], [-0.09, 0.3], [0.0, 0.2], [0.05, 0.02]], function (a, d) { return P(0.3 + a, B.h * 0.8 + d, s * (0.05 + d * 0.28)); }, e[1], e[2], G); });
       if (e[0] === "puff") { m = new T.Mesh(new T.IcosahedronGeometry(e[1], 2), em(e[2], 0.95)); m.position.y = -e[1] * 0.6; tail.add(m); }
@@ -107,5 +116,5 @@
     G.traverse(function (m) { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
     return { group: G, tail: tail };
   }
-  NS.FishModels = { build: build, star: star };
+  NS.FishModels = { build: build, star: star, maple: maple };
 })(window);

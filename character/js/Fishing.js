@@ -7,6 +7,7 @@
  *   fs.active       正在釣魚；移動、跳躍、受擊、改放別的技能就結束，椅子收起來
  *
  *   placeAt(x, z) → 地點代號（pool／brook／river／pond／tree，見 fishes.js），決定會釣到哪些魚
+ *   night() → 現在是不是夜晚（月光魚），選填
  *   rim：深色水面（3D 學院）＝true，魚影外圍加水光
  *   cam() → 鏡頭物件（有 yaw），選填：坐下時轉到側後方，之後玩家可以自己轉
  *   waterAt(x, z) → 水面高度或 null。只有池塘和河流能釣，附近沒有水面就提示玩家走過去
@@ -158,7 +159,7 @@
   P.setState = function (s) {
     this.state = s; this.t = 0; var pl = this.o.player;
     if (s === "cast") { this.ct = CFG.cast.from; var a = pl.anim.playUpper("fish_cast", { fade: 0.35, once: true, time: this.ct }); if (a) a.timeScale = 0; }
-    if (s === "wait") { this.waitT = lerp(CFG.wait[0], CFG.wait[1], Math.random()); this.nib = 1.8 + Math.random() * 1.2; this.fishK = this.pick(); this.spawnShadows(); if (this.fishK.spark) this.say("✨ 水裡有閃著金光的影子…"); }
+    if (s === "wait") { this.waitT = lerp(CFG.wait[0], CFG.wait[1], Math.random()); this.nib = 1.8 + Math.random() * 1.2; this.fishK = this.pick(); this.spawnShadows(); if (this.fishK.spark) this.say("✨ " + (this.fishK.hint || "水裡有閃著金光的影子…")); }
     if (s === "bite") { this.splash(0.6); this.face("surprised", CFG.bite); this.say("❗ 魚上鉤了！快按 " + this.key() + ""); if (w.navigator.vibrate) try { w.navigator.vibrate(60); } catch (e) {} }
     if (s === "hook") {
       if (!this.fishK) this.fishK = this.pick(); this.hook = ui.hook = new Hook(this.fishK.k); ui.box.className = "mffi"; ui.box.hidden = false; ui.btn.hidden = this.key() === "Q"; ui.ok.style.left = this.hook.lo * 100 + "%"; ui.ok.style.width = this.hook.w * 100 + "%"; ui.pt.style.left = "0%";
@@ -202,10 +203,10 @@
   P.face = function (n, sec) { var f = this.rig && this.rig.__face; if (f) f.play(n, sec); };
   /** 依地點決定下一條魚 */
   P.pick = function () {
-    var L = w.MFFishes.at(this.place || "pond"), sum = 0, r, i = 0; L.forEach(function (f) { sum += f.w; }); r = Math.random() * sum; while (i < L.length - 1 && r >= L[i].w) { r -= L[i].w; i++; }
-    var f = L[i], cm = Math.max(f.cm[0], Math.round(lerp(f.cm[0], f.cm[1], Math.pow(Math.random(), 1.5))));
+    var L = w.MFFishes.at(this.place || "pond", !!(this.o.night && this.o.night())), sum = 0, r, i = 0; L.forEach(function (f) { sum += f.w; }); r = Math.random() * sum; while (i < L.length - 1 && r >= L[i].w) { r -= L[i].w; i++; }
+    var f = L[i].f, cm = Math.max(f.cm[0], Math.round(lerp(f.cm[0], f.cm[1], Math.pow(Math.random(), 1.5))));
     this.fish.scale.setScalar(0.13 + 0.4 * Math.pow(c01(cm / 100), 0.7));
-    return { id: f.id, key: f.key, name: f.name, cm: cm, spark: !!f.spark, k: c01(0.55 * Math.pow(c01((cm - 5) / 80), 0.7) + [0, 0.1, 0.25, 0.7][f.rar - 1]) };   // k：越大、越稀有越難拉
+    return { id: f.id, key: f.key, name: f.name, cm: cm, spark: !!f.spark, hint: f.hint, k: c01(0.55 * Math.pow(c01((cm - 5) / 80), 0.7) + [0, 0.1, 0.25, 0.7][f.rar - 1]) };   // k：越大、越稀有越難拉
   };
   P.showFish = function (id) {
     if (this.fishOn === id) return; var m = this.fishM[id], f = w.MFFishes.by(id), F = this.fish; if (!m) m = this.fishM[id] = NS.FishModels.build(this.o.THREE, f.m);

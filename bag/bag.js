@@ -52,7 +52,7 @@
     { id: "use", name: "道具", ids: ["xp2", "hp", "coinbag"], coin: 50 },
     { id: "gen", name: "通用戰利品", ids: ["shard", "page", "crystal", "feather"], coin: 120, item: "xp2" }
   ].concat(ELS.map(function (e) { return { id: e, name: ELZH[e] + "之寶物", ids: ["e_" + e, "r_" + e], coin: 80, item: "coinbag" }; }),
-    [{ id: "crown", name: "傳說", ids: ["crown"], coin: 500, item: "xp2", n: 2 }, { id: "fish", name: "魚類圖鑑・到處都有", ids: fishAt("*"), coin: 100, item: "hp", n: 2 }], ["pool", "brook", "river", "pond"].map(function (k) { return { id: "fish_" + k, name: "魚類圖鑑・" + (w.MFFishes ? w.MFFishes.places[k] : ""), ids: fishAt(k), coin: 80, item: "coinbag" }; })).filter(function (g) { return g.ids.length; });
+    [{ id: "crown", name: "傳說", ids: ["crown"], coin: 500, item: "xp2", n: 2 }, { id: "fish", name: "魚類圖鑑・到處都有", ids: fishAt("*"), coin: 100, item: "hp", n: 2 }], ["pool", "brook", "river", "pond"].map(function (k) { return { id: "fish_" + k, name: "魚類圖鑑・" + (w.MFFishes ? w.MFFishes.places[k] : ""), ids: fishAt(k), coin: 80, item: "coinbag" }; }), [["tree", "星光魚"], ["night", "月光魚"]].map(function (k) { return { id: "fish_" + k[0], name: "魚類圖鑑・" + k[1], ids: fishAt(k[0]), coin: 300, item: "coinbag", n: 3 }; })).filter(function (g) { return g.ids.length; });
   function fishAt(k) { return FL.filter(function (f) { return k === "*" ? f.at === "*" : f.at !== "*" && f.at.indexOf(k) >= 0; }).map(function (f) { return f.id; }); }
   var RAR = ["", "普通", "少見", "稀有", "傳說"];
 

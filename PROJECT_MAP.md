@@ -40,7 +40,7 @@
 | `character/skills/emotion/` | 九張情緒技能貼圖，由 `character/tools/emotion_icons.html` 用 `FaceDecal` 的五官畫出；`<表情>_m／_f.webp`＝男、女背包客的動作預覽（技能樹用） |
 | `character/js/Fishing.js` | 生活技能「釣魚」（椅子、坐下、甩竿、上鉤、收竿），數值在檔案開頭的 `CFG`、魚種在 `FISH`；水面高度由場景的 `waterAt` 提供；椅子模型 `character/models/props/fishing_chair.glb`，貼圖與預覽 `character/skills/life/` |
 | `character/fishes.js` | 魚種資料表：名稱、稀有度、尺寸、出現地點與機率、收購價、外形（釣魚、背包、圖鑑、商店共用） |
-| `character/js/FishModels.js` | 依資料產生 3D 魚模型；`character/fishes-special.js` 是星光魚、月光魚造型稿（未載入） |
+| `character/js/FishModels.js` | 依資料產生 3D 魚模型；`character/fishes-special.js` 是星光魚 10 種、月光魚 12 種的資料與造型 |
 | `character/chairs.js` | 椅子資料表（釣魚椅、辦公椅、之後的造型椅）：椅面、椅背、扶手尺寸與商店欄位 |
 | `character/js/SitPose.js` | 共用坐姿：依腿長貼合椅子、衣服與背包不穿過椅子（釣魚、3D 學院 `c.requestSit` 共用） |
 | `character/scenes/` | 練習場多場景：`SceneKit.js`（`MFSceneKit`：場景規範、登錄、`SceneManager` 切換、邊緣收斂／傳送區／散佈／釋放工具）；一個場景一個檔案（`earth-moss.js` 地｜青苔古林、`water-bamboo.js` 水｜竹林溪澗、`fire-lava.js` 火｜熔岩裂谷、`wind-islands.js` 風｜浮空群島、`light-crystal.js` 光｜水晶洞窟）；`SceneKit.Bloom` 練習場輝光（手機關閉、`?bloom=0` 關閉） | 練習場 設定 → 場景選擇，或 `lab.html?scene=earth-moss`（`water-bamboo`、`fire-lava`、`wind-islands`、`light-crystal`） |

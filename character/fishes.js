@@ -1,7 +1,7 @@
 /*!
  * fishes.js — 魚種資料表（釣魚、背包、圖鑑、商店收購共用；模型外形由 js/FishModels.js 產生）
  *   id 道具 id、rar 稀有度 1～4、cm [最小, 最大]、w 出現權重（同一地點一起比）、sell 收購價
- *   at 出現地點：pool 練習場釣魚池、brook 竹林溪澗、river 3D 學院河流、pond 3D 學院池塘；"*" 到處都有
+ *   at 出現地點：pool 練習場釣魚池、brook 竹林溪澗、river 3D 學院河流、pond 3D 學院池塘；tree 世界樹池塘、night 夜晚；"*" 到處都有
  *   free：保育類，釣到就放生（只記圖鑑與最大尺寸）
  *   新增魚種：加一筆資料，再用 tools 產生 bag/fish/<key>.png 圖示
  */
@@ -55,6 +55,8 @@
     if (f.key === "tilapia") { z = [[0.22, 0.17]]; for (i = 0; i < 9; i++) { z.push([0.2 - i * 0.045, 0.275 - i * 0.004]); z.push([0.18 - i * 0.045, 0.235 - i * 0.005]); } z.push([-0.27, 0.22], [-0.25, 0.06]); z.sharp = true; f.m.fins[0] = z; }
     if (f.m.petals) { for (i = 0; i < 5; i++) { var a = 0.2 - i * 0.1, t = 1.9 + i * 0.16; f.m.fins.push([[a, 0.1], [a + Math.cos(t - 0.35) * 0.12, 0.09 + Math.sin(t - 0.35) * 0.12], [a + Math.cos(t) * 0.24, 0.09 + Math.sin(t) * 0.2], [a + Math.cos(t + 0.4) * 0.12, 0.08 + Math.sin(t + 0.4) * 0.11]]); } f.m.fins.push([[-0.05, -0.1], [-0.1, -0.22], [-0.22, -0.24], [-0.2, -0.07]]); }
   });
-  var PLACE = { pool: "釣魚池", brook: "竹林溪澗", river: "學院河流", pond: "學院池塘", tree: "世界樹池塘" };
-  w.MFFishes = { list: L, places: PLACE, by: function (id) { return L.filter(function (f) { return f.id === id; })[0]; }, at: function (p) { return L.filter(function (f) { return f.at === "*" || f.at.indexOf(p) >= 0; }); } };
+  var PLACE = { pool: "釣魚池", brook: "竹林溪澗", river: "學院河流", pond: "學院池塘", tree: "世界樹池塘", night: "夜晚的水域" };
+  w.MFFishes = { list: L, places: PLACE, by: function (id) { return L.filter(function (f) { return f.id === id; })[0]; }, 
+    /** 某地點會釣到的魚；night＝夜晚（月光魚），當月的月光魚機率 ×5 */
+    at: function (p, night) { var mo = new Date().getMonth() + 1; return L.filter(function (f) { return f.at === "*" || f.at.indexOf(p) >= 0 || night && f.at.indexOf("night") >= 0; }).map(function (f) { return { f: f, w: f.month === mo ? f.w * 5 : f.w }; }); } };
 })(window);

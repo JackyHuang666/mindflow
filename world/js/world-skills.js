@@ -67,7 +67,7 @@
     // 播放技能動作，回傳 Promise<動作秒數>（手感：緩衝、冷卻、瞄準、提示由 SkillCaster 處理）
     var playN = 0;
     // 生活技能「釣魚」：要在池塘、溪流邊
-    var fishing = NS.Fishing ? new NS.Fishing({ THREE: THREE, scene: o.scene, player: player, base: BASE, toast: toast, waterAt: o.waterAt, placeAt: o.placeAt, rim: true, cam: o.cam, loadClip: function (id) { return bakeClip(id); }, keyText: function () { return input.touchUI ? "釣魚鈕" : "Q"; } }) : null;
+    var fishing = NS.Fishing ? new NS.Fishing({ THREE: THREE, scene: o.scene, player: player, base: BASE, toast: toast, waterAt: o.waterAt, placeAt: o.placeAt, night: o.night, rim: true, cam: o.cam, loadClip: function (id) { return bakeClip(id); }, keyText: function () { return input.touchUI ? "釣魚鈕" : "Q"; } }) : null;
     function bakeClip(id) {
       var e = (w.MFCHAR_ANIMS || []).filter(function (x) { return x.id === id && x.file; })[0], rig = player.rig; if (!src[id]) src[id] = NS.MixamoClip.load(THREE, BASE + e.file);
       return src[id].then(function (s) { rig.__mfAnims = rig.__mfAnims || {}; if (!rig.__mfAnims[id]) rig.__mfAnims[id] = NS.MixamoClip.bake(rig, s, { name: "mx_" + id, speed: e.speed, headFix: e.headFix, limit: e.limit, mirror: e.mirror, cast: e.cast }); return rig.__mfAnims[id].clip; });

@@ -224,7 +224,7 @@
   var AI = (window.MFCHAR_MODELS || []).concat((window.MFCHAR_LAB_MODELS || []).filter(function (m) { return !OWN || OWN.indexOf(m.id) >= 0; }))
     .map(function (m) { return Object.assign({}, m, { url: BASE + m.url, face: m.face, tex: m.tex && BASE + m.tex }); });
   var WSK = window.MFWorldSkills ? MFWorldSkills.init({ THREE: THREE, player: player, input: input, toast: function (t) { toast(t); }, base: BASE, camYaw: function () { return cam.yaw; },
-    waterAt: function (x, z) { return c.waterAt ? c.waterAt(x, z, C.pos.y) : null; }, placeAt: function (x, z) { return c.placeAt ? c.placeAt(x, z, C.pos.y) : "pond"; },                 // 釣魚：水面高度
+    waterAt: function (x, z) { return c.waterAt ? c.waterAt(x, z, C.pos.y) : null; }, placeAt: function (x, z) { return c.placeAt ? c.placeAt(x, z, C.pos.y) : "pond"; }, night: function () { return todCur.night > 0.5; },                 // 釣魚：水面高度
     cam: function () { return cam; },
     blinkBlock: function () { return SIT ? "先站起來再瞬移" : null; }, blinkLand: function (x, y, z, r) { return phys.walkable(x, z, y, r) && !phys.blocked(x, z, y, 0); },
     scene: scene, camera: camera, dom: renderer.domElement, groundAt: function (x, z) { return phys.groundAt(x, z, C.pos.y + 0.5); }, low: QS.get("fx") === "low" || /iPhone|Android.+Mobile/i.test(navigator.userAgent) }) : null;
