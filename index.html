@@ -1394,7 +1394,8 @@
 <link rel="stylesheet" href="src/ui/drawerPage.css?v=2">
 <script src="wardrobe/wardrobe.js?v=28"></script>
 <link rel="stylesheet" href="bag/bag.css?v=4">
-<script src="bag/bag.js?v=6"></script>
+<script src="character/fishes.js?v=1"></script>
+<script src="bag/bag.js?v=7"></script>
 <link rel="stylesheet" href="chat/msgDock.css?v=6">
 <script src="chat/academyChat.js?v=4"></script>
 <script src="chat/msgDock.js?v=5"></script>
@@ -4832,13 +4833,13 @@
   }
   // 魚獲收購：釣到的魚換智慧幣（資料與價格在 bag/bag.js 的 ITEMS）；賣掉不影響圖鑑紀錄
   function renderSell() {
-    var p = curP(), B = MFBag, all = B.FISH.reduce(function (s, id) { return s + B.count(p, id) * B.ITEMS[id].sell; }, 0);
+    var p = curP(), B = MFBag, seen = p.bag && p.bag.seen || {}, list = B.FISH.filter(function (id) { return B.ITEMS[id].sell && (B.count(p, id) || seen[id]); }).sort(function (a, b) { return (B.count(p, b) > 0) - (B.count(p, a) > 0); }), all = B.FISH.reduce(function (s, id) { return s + B.count(p, id) * B.ITEMS[id].sell; }, 0);
     document.getElementById("sh-coins").textContent = fmt(p.coins); document.getElementById("sh-stars").textContent = fmt(mazeProg(p) && p.stars);
     document.getElementById("sh-food").innerHTML = '<div class="sh-card sf-head"><div class="sf-ico">🎣</div><div><h3>魚獲收購</h3><p>釣到的魚可以換智慧幣。賣掉以後，圖鑑和最大紀錄都會保留。今天已放進背包 ' + B.fishToday(p) + " / " + B.FISH_DAY + ' 條。</p>' +
-      (all ? '<button class="sh-btn gold" data-fsell="all">全部賣出（+' + all + " 🪙）</button>" : "") + '</div></div><section class="sh-card sf-sec"><div class="sf-grid">' + B.FISH.map(function (id) {
+      (all ? '<button class="sh-btn gold" data-fsell="all">全部賣出（+' + all + " 🪙）</button>" : "") + '</div></div><section class="sh-card sf-sec"><div class="sf-grid">' + list.map(function (id) {
         var it = B.ITEMS[id], n = B.count(p, id), big = B.fishBest(p, id);
         return '<div class="sf-item"' + (n ? "" : ' style="opacity:.6"') + '><span class="sf-ico">' + B.icon(id) + "</span><b>" + it.name + "</b><small>" + it.sell + ' 🪙／條</small><span class="sf-own">背包 ×' + n + (big ? "・最大 " + big + " 公分" : "") + '</span><div class="sf-buy">' +
-          (n ? '<button class="sh-btn gold" data-fsell="' + id + '" data-q="1">賣 1 條</button>' + (n > 1 ? '<button class="sh-btn" data-fsell="' + id + '" data-q="' + n + '">全部賣出</button>' : "") : '<small>釣魚可以取得</small>') + "</div></div>"; }).join("") + "</div></section>";
+          (n ? '<button class="sh-btn gold" data-fsell="' + id + '" data-q="1">賣 1 條</button>' + (n > 1 ? '<button class="sh-btn" data-fsell="' + id + '" data-q="' + n + '">全部賣出</button>' : "") : '<small>釣魚可以取得</small>') + "</div></div>"; }).join("") + (list.length ? "" : "<p>還沒有魚獲。到池塘或河邊，用「日・生活技能」的釣魚試試看。</p>") + "</div></section>";
   }
   function renderFood() {
     var p = petInit(curP()), pt = p.pet, order = PETS.map(function (x) { return x.id; });

@@ -26,7 +26,7 @@
   (w.MFChar = w.MFChar || {}).onFish = function (f) {
     var b = B(); if (!b || !b.fish) return "從主畫面進入才能放進背包。";
     var r = b.fish(f.id, f.cm); if (!r) return ""; if (!pan.hidden) render();
-    return (r.first ? "✨ 新發現！" : r.record ? "🏆 刷新最大紀錄！" : "") + (r.kept ? "已放進背包（今天 " + r.n + "／" + r.max + "）" : "今天的魚簍滿了，放回水裡");
+    return (r.first ? "✨ 新發現！" : r.record ? "🏆 刷新最大紀錄！" : "") + (r.freed ? "牠是保育類，已經放回水裡，記進圖鑑了" : r.kept ? "已放進背包（今天 " + r.n + "／" + r.max + "）" : "今天的魚簍滿了，放回水裡");
   };
 
   // ---- 右上按鈕 ----

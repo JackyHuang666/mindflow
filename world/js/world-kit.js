@@ -1416,6 +1416,8 @@
    *  o：{ x, z（島中心）, h, rivers:[{ pts:[[x,z],…]（島中心相對座標）, w0, w1 }], springs:[[x,z],…], ponds:[[x, z, r, 出水口方向]] }，單位＝配置單位（× S）。
    *  水面略高於草皮；河道登記成障礙（只擋到地面上 1.2 公尺，高過這個高度的橋可以從上面通過）；兩岸放石頭。 */
   /** 這個位置的水面高度（沒有水＝null）；同一處有上下兩層水時取最接近 y 的（釣魚用） */
+  /** 釣魚地點：river 河流、pond 池塘、tree 世界樹（各水面函式的 kind） */
+  P.placeAt = function (x, z, y) { var b = null, k = "pond", W = this.waters || []; for (var i = 0; i < W.length; i++) { var q = W[i](x, z); if (q != null && (b == null || Math.abs(q - y) < Math.abs(b - y))) { b = q; k = W[i].kind ? W[i].kind(x, z) : "pond"; } } return k; };
   P.waterAt = function (x, z, y) { var b = null, W = this.waters || []; for (var i = 0; i < W.length; i++) { var q = W[i](x, z); if (q != null && (b == null || Math.abs(q - y) < Math.abs(b - y))) b = q; } return b; };
   P.pondStream = function (o) {
     var S = this.S, THREE = this.THREE, self = this, cx = o.x * S, cz = o.z * S, h = o.h * S, rr = rng(((o.x * 11 + o.z * 5) | 0) + 9);
@@ -1437,7 +1439,11 @@
     (o.ponds || []).forEach(function (pd) { if (pd.poly) { if (realOK) { pd.shape = self.smoothPoly(pd.poly.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; })); carve.push({ poly: pd.shape, d: pd.d || 1.6 }); } return; } if (pd.real && realOK) carve.push({ pond: [cx + pd[0] * S, cz + pd[1] * S, pd[2] * S], d: (pd.d || 1.2) }); });
     (o.rivers || []).forEach(function (rv) { if (!(rv.real && realOK)) return; if (typeof rv.lip === "number") { var e9 = rv.pts[rv.pts.length - 1], bk = Math.max(1.1, (rv.w1 || rv.w0) * 0.45); rv.pts = rv.pts.slice(0, -1).concat([[e9[0] - Math.cos(rv.lip) * bk, e9[1] - Math.sin(rv.lip) * bk], e9]); }   // lip＝瀑布方向（角度）：最後一段先轉正再流出去
       rv.line = self.splineLine(rv.pts.map(function (q) { return [cx + q[0] * S, cz + q[1] * S]; }), 2.5); carve.push({ pts: rv.line, w0: rv.w0 * S, w1: (rv.w1 || rv.w0) * S, d: rv.d || WD, taper0: rv.taper0, taper1: rv.taper1, lip: rv.lip }); });
-    if (carve.length) { field = this.carveField(carve, o.inflow); dfn = this.carveDepthFn(field); this.realSheet(field, h - 0.45, function (x, z) { return -0.45 - dfn(x, z).y; }); (this.waters = this.waters || []).push(function (x, z) { return field(x, z).e < -0.3 ? h - 0.45 : null; }); }   // 同一高度的河與池塘＝一整片水面；waters：釣魚用
+    if (carve.length) { field = this.carveField(carve, o.inflow); dfn = this.carveDepthFn(field); this.realSheet(field, h - 0.45, function (x, z) { return -0.45 - dfn(x, z).y; }); var wf = function (x, z) { return field(x, z).e < -0.3 ? h - 0.45 : null; }; wf.kind = function (x, z) {
+        return (o.ponds || []).some(function (pd) {
+          if (pd.shape) { for (var i = 0, j = pd.shape.length - 1, c = false; i < pd.shape.length; j = i++) { var a = pd.shape[i], b = pd.shape[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+          return pd.real && Math.hypot(x - (cx + pd[0] * S), z - (cz + pd[1] * S)) < pd[2] * S * 1.1; }) ? "pond" : "river"; };
+      (this.waters = this.waters || []).push(wf); }   // 同一高度的河與池塘＝一整片水面；waters：釣魚用
     var bankStones = function (x0, z0) { if (self.low) return; for (var q9 = 0; q9 < 2; q9++) { if (rr() < 0.42) continue; var ps = (0.22 + Math.pow(rr(), 2) * 0.95) * G, ox = (rr() - 0.5) * 2, oz = (rr() - 0.5) * 2, D = dfn(x0 + ox, z0 + oz); if (o.noStone && o.noStone(x0, z0)) continue; self.put(self.boulders ? self.boulders()[Math.floor(rr() * 3)] : stones, rockM, x0 + ox, h + D.y + ps * 0.1, z0 + oz, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3); } };
     var WS = -0.45;                                                                // 寫實水面：比草地低 0.45 公尺
     (o.ponds || []).forEach(function (pd) { if (pd.poly) {   // 不規則的池塘（poly＝湖岸控制點）

@@ -412,7 +412,7 @@
   // 生活技能「釣魚」：只有池塘和河流能釣（原練習場的釣魚池、竹林溪澗的溪水）
   var fishing = NS.Fishing ? new NS.Fishing({ THREE: THREE, scene: scene, player: player, base: "", toast: function (t) { toast(t); },
     loadClip: function (id) { var e = LIB.list.filter(function (x) { return x.id === id; })[0]; return srcOf(e).then(function (s) { return baked(e, s).clip; }); },
-    waterAt: function (x, z) { if (inField()) return POND.at(x, z); var h = SCN.h; return h && h.waterAt ? h.waterAt(x, z) : null; }, cam: function () { return cam; },
+    waterAt: function (x, z) { if (inField()) return POND.at(x, z); var h = SCN.h; return h && h.waterAt ? h.waterAt(x, z) : null; }, placeAt: function () { return inField() ? "pool" : "brook"; }, cam: function () { return cam; },
     keyText: function () { return input.touchUI ? "釣魚鈕" : "Q"; } }) : null;
   w.__fish = fishing;                                        // 除錯用
   function castSkill(i) { caster.request(i, null); }
