@@ -1,8 +1,8 @@
 /*!
- * MFWorld Tree Hall 2F — 世界樹 2F「營運市場中心」，2026-12-25（第 1 步：整體空間＋中央巨樹與徽章）
+ * MFWorld Tree Hall 2F — 世界樹 2F「營運市場中心」，2026-12-25（第 1 步：整體空間＋中央巨樹與徽章；第 2 步：即時營運數據看板）
  *   c.treeHall2({ x, z, y, rot })（公尺）：由 world-tree-isle.js 呼叫；共用 world-tree-hall.js 的 NS.hallKit。
  *   座標：以樹中心為原點，角度 φ 從 +Z 往 +X（光梯）量；主視角＝從光梯（90°）往中央看：左手邊 0°、右手邊 180°、正後方 270°。
- *     90° 光梯｜322～26° 數據看板牆（第 2 步）｜156～208° 世界地圖牆（第 3 步）｜128～150° 今日目標白板（第 3 步）｜214～314° 落地景觀窗｜光梯與巨樹之間：品牌展示桌（第 4 步）
+ *     90° 光梯｜322～26° 數據看板牆（world-board.js）｜156～208° 世界地圖牆（第 3 步）｜128～150° 今日目標白板（第 3 步）｜214～314° 落地景觀窗｜光梯與巨樹之間：品牌展示桌（第 4 步）
  *   人不在 2F 附近時整層不畫（keep）。
  */
 (function (w) {
@@ -102,7 +102,9 @@
     // 牆邊的樹藤柱（各分區的分界）
     var COL = [[153, 13.9], [211, 13.9], [317, 13.9], [29, 13.9], [66, 14.0], [113, 14.0]]; COL.forEach(function (q, n) { for (var j = 0; j < 4; j++) { var ps = [], b = at(q[0], q[1]); for (var y2 = 0; y2 <= 7.2; y2 += 0.6) { var t = j * 1.571 + y2 * 0.55 * (n % 2 ? 1 : -1), s = (0.2 + (j % 2) * 0.1) * (y2 < 0.8 ? 1.7 - y2 * 0.8 : 1); ps.push(new V3(b.x + Math.cos(t) * s, y2, b.z + Math.sin(t) * s)); } tubes.push([new THREE.CatmullRomCurve3(ps), 0.13 - (j % 2) * 0.03, 0.6]); } var p = toW(q[0], q[1]); self.phys.addCircleObstacle(p[0], p[1], 0.55, o.y, o.y + 7); });
     // 看板牆、地圖牆上緣的橫向粗藤
-    [[319, 389, 5.9], [155, 209, 6.35]].forEach(function (q, n) { for (var j = 0; j < 3; j++) { var ps = []; for (var a = 0; a <= 8; a++) ps.push(at(q[0] + (q[1] - q[0]) * a / 8, W - 0.4 - Math.sin(a * 1.7 + j) * 0.12, q[2] + Math.sin(a * 1.1 + j * 2 + n) * 0.16 + (j - 1) * 0.16)); tubes.push([new THREE.CatmullRomCurve3(ps), 0.13 - j * 0.02, 0.7]); } });
+    [[318, 390, 6.15], [155, 209, 6.35]].forEach(function (q, n) { for (var j = 0; j < 3; j++) { var ps = []; for (var a = 0; a <= 8; a++) ps.push(at(q[0] + (q[1] - q[0]) * a / 8, W - 0.4 - Math.sin(a * 1.7 + j) * 0.12, q[2] + Math.sin(a * 1.1 + j * 2 + n) * 0.16 + (j - 1) * 0.16)); tubes.push([new THREE.CatmullRomCurve3(ps), 0.13 - j * 0.02, 0.7]); } });
+    // 看板兩側：從花台往上纏繞的粗樹根（和上緣橫藤、兩端樹藤柱連成樹枝外框）
+    [[321.2, 1], [386.8, -1]].forEach(function (q, n) { for (var j = 0; j < 4; j++) { var ps = []; for (var a = 0; a <= 10; a++) { var y = a / 10 * 6.3, t = j * 1.571 + y * 0.8, s = 0.75 + Math.max(0, 1 - y / 1.4) * 1.1; ps.push(at(q[0] - q[1] * (0.3 + Math.max(0, y - 4.6) * 0.5) + Math.cos(t) * s, W - 0.34 + Math.sin(t) * 0.12 - Math.max(0, 1 - y / 1.4) * 0.12, y)); } tubes.push([new THREE.CatmullRomCurve3(ps), 0.15 - j * 0.015, 0.6]); } });
     var GT = { p: [], n: [], u: [], x: [] }, nm = new V3(); tubes.forEach(function (q, qi) {   // 所有樹幹、藤合成一個網格（一次繪製）；粗細有起伏
       var sg = Math.round(seg * (q[2] === 1 ? 1 : 0.6)), rs = low ? 5 : 8, F = q[0].computeFrenetFrames(sg, false), Ln = q[0].getLength(), b = GT.p.length / 3; for (var a = 0; a <= sg; a++) { var p = q[0].getPointAt(a / sg), R = q[1] * (1 + 0.16 * Math.sin(a * 0.9 + qi)) * (qi >= NSt && q[2] === 0.8 ? 1.15 - a / sg * 0.75 : 1); for (var c = 0; c <= rs; c++) { var th = c / rs * 6.2832; nm.set(0, 0, 0).addScaledVector(F.normals[a], Math.cos(th)).addScaledVector(F.binormals[a], Math.sin(th)); GT.p.push(p.x + nm.x * R, p.y + nm.y * R, p.z + nm.z * R); GT.n.push(nm.x, nm.y, nm.z); GT.u.push(c / rs * 0.8 + qi * 0.37, a / sg * Ln * 0.45); if (a < sg && c < rs) { var v = b + a * (rs + 1) + c; GT.x.push(v, v + rs + 1, v + 1, v + 1, v + rs + 1, v + rs + 2); } } }
       var NL = Math.round((q[2] === 1 ? 46 : q[2] === 0.8 ? 26 : 34) * (low ? 0.35 : 1)); for (a = 0; a < NL; a++) { var t = r(), p2 = q[0].getPointAt(t); if (q[2] === 1) { var dd = Math.atan2(p2.x, p2.z) / D; if (p2.y > 0.9 && p2.y < 4 && Math.abs(((dd - 90 + 540) % 360) - 180) < 46) continue; } var o2 = new V3(p2.x, 0, p2.z).normalize().multiplyScalar(q[2] === 1 || q[2] === 0.8 ? 1 : -1); ivy.push([p2.x + o2.x * (q[1] + 0.05) + (r() - 0.5) * 0.35, p2.y + (q[2] === 0.8 ? -r() * 0.5 : (r() - 0.5) * 0.2), p2.z + o2.z * (q[1] + 0.05) + (r() - 0.5) * 0.35, Math.atan2(o2.x, o2.z) + (r() - 0.5) * 1.4, 0.75 + r() * 0.7]); }
@@ -152,7 +154,17 @@
 
     // ── 8. 後續分區的預留位置（第 2、3 步會換成完整內容） ──
     var ph = function (deg, span, y, h, col, ink, a, b) { var c = cv(1024, Math.round(1024 * h / (span * D * W))), g = c.getContext("2d"), H = c.height; g.fillStyle = col; g.fillRect(0, 0, 1024, H); g.strokeStyle = ink; g.globalAlpha = 0.35; g.lineWidth = 5; g.strokeRect(20, 20, 984, H - 40); g.globalAlpha = 1; g.fillStyle = ink; g.textAlign = "center"; g.font = "800 62px " + K.SANS; g.fillText(a, 512, H / 2, 900); g.globalAlpha = 0.7; g.font = "500 32px " + K.SANS; g.fillText(b, 512, H / 2 + 62, 900); var t = flip(tex(c)); arc(W - 0.2, deg - span / 2, deg + span / 2, y, h, std({ map: t, side: THREE.BackSide, roughness: 0.5, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.4 })); };
-    ph(354, 60, 0.95, 4.6, "#0d1c30", "#bfe0ff", "即時營運數據看板", "籌備中"); ph(182, 48, 1.3, 4.7, "#efe4d0", "#5a3a20", "連結全球市場・擴大晁海影響力", "籌備中"); ph(134, 30, 1.2, 2.7, "#fbf7ee", "#4a3a2a", "今日目標", "籌備中");
+    ph(182, 48, 1.3, 4.7, "#efe4d0", "#5a3a20", "連結全球市場・擴大晁海影響力", "籌備中"); ph(134, 30, 1.2, 2.7, "#fbf7ee", "#4a3a2a", "今日目標", "籌備中");
+
+    // ── 第 2 區：即時營運數據看板（弧形 LED 牆；內容與 GM 編輯在 world-board.js） ──
+    if (NS.Board) {
+      var bs = NS.Board.size("market"), bw = 60, bH = bw * D * (W - 0.24) * bs[1] / bs[0], bc = cv(low ? 1024 : 2048, 1); bc.height = Math.round(bc.width * bs[1] / bs[0]); var bT = tex(bc), b0 = 354 - bw / 2, b1 = 354 + bw / 2, by = 0.9;
+      NS.Board.draw("market", bc); NS.Board.onChange("market", function (d) { NS.Board.draw("market", bc, d); bT.needsUpdate = true; });
+      arc(W - 0.2, b0 - 0.7, b1 + 0.7, by - 0.16, bH + 0.32, std({ color: 0x2a1c10, roughness: 0.5, side: THREE.BackSide, emissive: 0x140c06, emissiveIntensity: 1 })); arc(W - 0.24, b0, b1, by, bH, bas({ map: flip(bT), side: THREE.BackSide, color: 0xe8e8e8 }));
+      [by - 0.1, by + bH + 0.05].forEach(function (y) { arc(W - 0.23, b0 - 0.4, b1 + 0.4, y, 0.05, ledM); }); [b0 - 0.3, b1 + 0.3].forEach(function (d) { var m = add(new THREE.Mesh(new THREE.BoxGeometry(0.05, bH + 0.2, 0.03), ledM)); m.position.copy(at(d, W - 0.24, by + bH / 2)); m.rotation.y = d * D; });
+      var bp = toW(354, 10.6), bView = function () { self.viewer && self.viewer({ n: 1, i: 0, draw: function (c3) { c3.width = 1900; c3.height = Math.round(1900 * bs[1] / bs[0]); NS.Board.draw("market", c3); return NS.Board.get("market").head.title; } }); };
+      this.interacts.push({ x: bp[0], z: bp[1], y: o.y, r: 3, name: "即時營運數據看板", sub: NS.Board.isGM ? "GM 可以直接修改內容" : "靠近看看板內容", btn: NS.Board.isGM ? "✏️ 編輯" : "📊 查看", act: function () { NS.Board.isGM ? NS.Board.edit("market") : bView(); } });
+    }
 
     // ── 9. 只在人在 2F 附近時才畫；反射環境、呼吸燈 ──
     (this._realLod || (this._realLod = [])).push({ im: G, c: new V3(o.x, o.y + 4, o.z), r: 12, d: 30 });

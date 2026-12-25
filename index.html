@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261225-010643"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20261225-011252"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=13"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -3197,6 +3197,33 @@
     log("更新 3D 學院佈置", null, m.map + "：" + rec.items.length + " 個物件、刪除原有 " + rec.removed.length + " 個"); saveDB();
     reply(true, window.MFOrg && MFOrg.me() ? "已同步到雲端，所有玩家下次進入 3D 學院生效" : "已存在這台裝置（沒有登入雲端 GM 帳號，沒有上傳）");
   });
+  // ---- 📊 3D 學院看板內容（GM）：存在 DB.rw.brd[看板 id]（跟著雲端同步給所有玩家），再寫進本機 swt-board-<id>。編輯面板在 world/js/world-board.js ----
+  function brdAll() { var o = DB.rw && DB.rw.brd; return o && typeof o === "object" ? o : {}; }
+  function brdApply() {
+    var B = brdAll();
+    Object.keys(B).forEach(function (id) {
+      var d = B[id], k = "swt-board-" + id, cur = null; if (!d || typeof d !== "object") return;
+      try { cur = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) {}
+      if (cur && cur.at && d.at && cur.at > d.at) return;   // 這台有比雲端新、還沒上傳成功的內容：先保留
+      try { localStorage.setItem(k, JSON.stringify(d)); } catch (e) {}
+    });
+  }
+  function brdClean(x, dep) {   // 只留數字、短字串、陣列、物件
+    if (typeof x === "number") return isFinite(x) ? x : 0; if (typeof x === "string") return x.slice(0, 60); if (dep > 4 || !x || typeof x !== "object") return undefined;
+    if (Array.isArray(x)) return x.slice(0, 20).map(function (y) { return brdClean(y, dep + 1); });
+    var o = {}; Object.keys(x).slice(0, 30).forEach(function (k) { if (/^[a-z][a-z0-9]{0,15}$/i.test(k)) o[k] = brdClean(x[k], dep + 1); }); return o;
+  }
+  window.addEventListener("message", function (e) {   // 3D 學院看板按「✓ 套用」→ 上傳內容
+    var m = e.data, box = document.getElementById("mfc-lab"), f = box && box.querySelector("iframe");
+    if (!m || m.type !== "mf-board-save" || !f || e.source !== f.contentWindow || (e.origin !== location.origin && location.origin !== "null")) return;
+    function reply(ok, msg) { try { f.contentWindow.postMessage({ type: "mf-board-saved", ok: ok, msg: msg }, location.origin === "null" ? "*" : location.origin); } catch (er) {} }
+    var a = me(); if (!isSuper(a)) return reply(false, "只有GM帳號能同步到雲端；這次只存在這台裝置");
+    if (!/^[a-z0-9-]{1,40}$/.test(m.id || "") || !m.data || typeof m.data !== "object" || JSON.stringify(m.data).length > 20000) return reply(false, "看板資料格式不對，沒有上傳");
+    var rec = brdClean(m.data, 0); rec.by = a.name;
+    DB.rw = DB.rw || { v: {}, ev: {} }; DB.rw.brd = Object.assign({}, brdAll()); DB.rw.brd[m.id] = rec;
+    log("更新 3D 學院看板內容", null, m.id); saveDB();
+    reply(true, window.MFOrg && MFOrg.me() ? "已同步到雲端，所有玩家下次進入 3D 學院生效" : "已存在這台裝置（沒有登入雲端 GM 帳號，沒有上傳）");
+  });
   var monOpen = {};
   authEl.addEventListener("toggle", function (e) { var t = e.target; if (t.dataset && t.dataset.monCard) monOpen[t.dataset.monCard] = t.open; }, true);   // toggle 不會冒泡，用捕獲
   function monNum(x) { return String(+(+x).toFixed(2)); }
@@ -3872,7 +3899,7 @@
   authEl.addEventListener("click", function (e) {
     var t = e.target.closest("[data-rw-save],[data-rw-reset],[data-rw-pre]"); if (!t) return; var a = me(); if (!isSuper(a)) return;
     if (t.dataset.rwPre) { var pr = RW_PRESET[+t.dataset.rwPre]; authEl.querySelector("#rw-ev-on").checked = true; authEl.querySelector("#rw-ev-name").value = pr[0] + "活動"; authEl.querySelector("#rw-ev-xm").value = pr[1]; authEl.querySelector("#rw-ev-cm").value = pr[2]; authEl.querySelector("#rw-ev-lm").value = pr[3]; toast("已填入「" + pr[0] + "」範本，記得設定日期並按儲存。"); return; }
-    if (t.dataset.rwReset) { DB.rw = { v: {}, ev: (DB.rw && DB.rw.ev) || {}, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined, mon: (DB.rw && DB.rw.mon) || undefined, lay: (DB.rw && DB.rw.lay) || undefined }; rwApply(); log("獎勵設定恢復預設", null, a.name); saveDB(); toast("已恢復全部預設數值（活動設定保留）。"); renderPlayerHud(false); return renderAuth(); }
+    if (t.dataset.rwReset) { DB.rw = { v: {}, ev: (DB.rw && DB.rw.ev) || {}, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined, mon: (DB.rw && DB.rw.mon) || undefined, lay: (DB.rw && DB.rw.lay) || undefined, brd: (DB.rw && DB.rw.brd) || undefined }; rwApply(); log("獎勵設定恢復預設", null, a.name); saveDB(); toast("已恢復全部預設數值（活動設定保留）。"); renderPlayerHud(false); return renderAuth(); }
     var v = {}, bad = 0;
     authEl.querySelectorAll("[data-rw]").forEach(function (el) { var k = el.dataset.rw, x = parseFloat(el.value); if (!isFinite(x) || x < 0) { bad++; return; } if (!/X$|_per$/.test(k)) x = Math.round(x); if (x !== RW_DEF[k]) v[k] = x; });
     if (v.feedCap === 0 || v.adoptLv === 0 || v.lvBase === 0) bad++;
@@ -3880,7 +3907,7 @@
     var gv = function (id) { return authEl.querySelector("#" + id).value; };
     var ev = { on: authEl.querySelector("#rw-ev-on").checked, name: gv("rw-ev-name").trim().slice(0, 16), xm: Math.min(5, Math.max(1, +gv("rw-ev-xm") || 1)), cm: Math.min(5, Math.max(1, +gv("rw-ev-cm") || 1)), lm: Math.min(5, Math.max(1, +gv("rw-ev-lm") || 1)), start: gv("rw-ev-start"), end: gv("rw-ev-end") };
     if (ev.start && ev.end && ev.end < ev.start) return toast("活動結束日期不能早於開始日期。");
-    DB.rw = { v: v, ev: ev, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined, mon: (DB.rw && DB.rw.mon) || undefined, lay: (DB.rw && DB.rw.lay) || undefined }; rwApply(); log("更新獎勵設定", null, Object.keys(v).length + " 項自訂數值" + (ev.on ? "・活動：" + (ev.name || "活動加成") + " 經驗×" + ev.xm + " 幣×" + ev.cm : "")); saveDB();
+    DB.rw = { v: v, ev: ev, g: (DB.rw && DB.rw.g) || [], a: (DB.rw && DB.rw.a) || [], s: (DB.rw && DB.rw.s) || undefined, qf: (DB.rw && DB.rw.qf) || undefined, mon: (DB.rw && DB.rw.mon) || undefined, lay: (DB.rw && DB.rw.lay) || undefined, brd: (DB.rw && DB.rw.brd) || undefined }; rwApply(); log("更新獎勵設定", null, Object.keys(v).length + " 項自訂數值" + (ev.on ? "・活動：" + (ev.name || "活動加成") + " 經驗×" + ev.xm + " 幣×" + ev.cm : "")); saveDB();
     toast("獎勵設定已儲存，立即生效。"); renderPlayerHud(false); renderAuth();
   });
   function skList(pt) {
@@ -5561,7 +5588,7 @@
     });
     qfApply();
     monApply();
-    layApply();
+    layApply(); brdApply();
     var mfqOpen = MFQ.open; MFQ.open = function () { if (navGate("nav-map")) return; return mfqOpen.apply(MFQ, arguments); };   // 任何入口打開學習地圖都要先達到 Lv.21
     document.getElementById("nav-map").addEventListener("click", function (e) { e.stopPropagation(); MFQ.open(); });
   }
