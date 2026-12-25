@@ -75,6 +75,7 @@
 | 順風傳音 | `CharacterSkillSystem`（`type: "beacon"`）、`WindBeacon` | 所有信標在 `MFChar.WindBeacon.live`（小地圖、解謎機關讀這份）；自己的信標落地呼叫 `o.onBeacon(信標)`，隊友的用 `sks.beacon.receive({ owner, name, x, y, z, left })` |
 | 氣流鎖鏈 | `CharacterSkillSystem`（`type: "chain"`）、`WindChain` | 對象＝頁面的 `linkables()`（隊友：`{ id, name, x, y, z, r, h, moveTo(x, z, y), link(倍率), unlink() }`，範例見 `lab.js` 的 `PARTNER`）＋ `liftObjects`（可移動機關） |
 | 風脈傳送 | `CharacterSkillSystem`（`type: "tunnel"`）、`WindTunnel` | 可搭乘的風洞在 `WindTunnel.live`；自己架好時呼叫 `o.onTunnel(q)`，隊友的用 `sks.tunnel.shoot({ owner, name, a, b, h, left })`。頁面提供 `voidAt(x, z, y)`（不能當落點）、`solidAt(x, y, z)`（風洞不能穿過） |
+| 領航風場 | `CharacterSkillSystem`（`type: "gale"`）、`WindField`、`CharacterController.airJump` | 風場在 `WindField.live`；自己展開時呼叫 `o.onGale(q)`，隊友的用 `sks.gale.open({ owner, name, x, y, z, r, left })`。`linkables()` 的隊友可提供 `gale(倍率)`、`ankle(side, out)`。移動加速統一由 `syncBuff()` 取最高 |
 | 風語石陣 | `WindStones` | 讀 `WindBeacon.live` 判定；石頭位置、光圈半徑、時限由頁面傳入（見 `lab.js` 的 `STONES`） |
 | 技能同步 | `skills.js`＋`CharacterSkillSystem({ skills: "ready" })` | 技能設定檔裡 ready 的技能自動出現在技能樹（`index.html` 的 `spSkill`：element＋special）、練習場、3D 學院；`pos` 決定技能欄位，`placeSlots(SS)` 擺放，`fixedKeys` 決定佔用的按鍵 |
 | 攀爬（預設技能） | `ClimbSystem` | 不佔技能欄位：按跳躍時先問 `controller.climbCheck`，面前有梯子、繩子、0.9～1.5 m 的岩壁、0.6～1.5 m 的邊緣就攀附（狀態機 `CLIMB`，`controller.kinematic`），之後依 `controller.rawMove.y` 上下移動，到頂翻上去、到底站好；超過 1.5 m 的邊緣回傳 `blocked`（不能往下跳）。所有怪獸回出生點都不回血，只有死亡後依 `respawn` 秒數在出生點重生（滿血）。目前只接在練習場 |

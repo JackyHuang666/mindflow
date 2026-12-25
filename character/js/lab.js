@@ -583,10 +583,11 @@
     g.position.set(way[0][0], 0, way[0][1]); field.add(g);
     var t = { id: "partner", name: "練習夥伴", x: way[0][0], y: 0, z: way[0][1], r: 0.26, h: 1.0, buff: 1, linked: false, yaw: Math.PI / 2, obstacle: { id: "dummy_partner", x: way[0][0], z: way[0][1], r: 0.24, h: 1.05 } }; inter.obstacles.push(t.obstacle);
     t.moveTo = function (x, z, y) { t.x = x; t.z = z; t.y = y || 0; t.pulled = 0.15; sync(); }; t.link = function (k) { t.buff = k; t.linked = true; }; t.unlink = function () { t.buff = 1; t.linked = false; wait = 1.2; };
+    t.wind = 1; t.gale = function (k) { t.wind = k; }; t.ankle = function (s, out) { return legs[s].localToWorld(out.set(0, -0.2, 0)); };      // 領航風場的御風狀態
     function sync() { g.position.set(t.x, t.y, t.z); t.obstacle.x = t.x; t.obstacle.z = t.z; }
     t.update = function (dt, P0) {
       var tx = t.linked ? P0.x : way[i][0], tz = t.linked ? P0.z : way[i][1], dx = tx - t.x, dz = tz - t.z, d = Math.hypot(dx, dz), v = 0; if (t.pulled > 0) t.pulled -= dt;
-      if (!(t.pulled > 0)) { if (wait > 0) wait -= dt; else if (d > (t.linked ? 2.6 : 0.1)) v = Math.min((t.linked ? 2.6 : 1.3) * t.buff, d / dt); else if (!t.linked) { i = 1 - i; wait = 1.2; } }
+      if (!(t.pulled > 0)) { if (wait > 0) wait -= dt; else if (d > (t.linked ? 2.6 : 0.1)) v = Math.min((t.linked ? 2.6 : 1.3) * Math.max(t.buff, t.wind), d / dt); else if (!t.linked) { i = 1 - i; wait = 1.2; } }
       if (v && sks) { var x = t.x + dx / d * v * dt, z = t.z + dz / d * v * dt; if (sks.chainMove(t, x, z) || sks.chainMove(t, x, t.z) || sks.chainMove(t, t.x, z)) t.pulled = 0; else v = 0; }
       if (d > 0.2) t.yaw = NS.math.dampAngle(t.yaw, Math.atan2(dx, dz), 8, dt); g.rotation.y = t.yaw; ph += v * dt * 6.5; var s = v ? Math.sin(ph) * 0.65 : 0, fl = t.pulled > 0 ? 1 : 0; legs[0].rotation.x = fl ? -0.5 : s; legs[1].rotation.x = fl ? -0.3 : -s; arms[0].rotation.x = fl ? -1.7 : -s; arms[1].rotation.x = fl ? -1.7 : s; g.position.y = t.y + (v ? Math.abs(Math.cos(ph)) * 0.03 : 0) + fl * 0.12; tail.rotation.x = 0.35 - (v || fl ? 0.3 : 0) + Math.sin(ph * 1.3) * 0.08;
     };
@@ -1004,7 +1005,7 @@
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
     var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, CORES, BREAKS, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
-    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.ch) sks.endChain(); if (sks && sks.tunnel) sks.tunnel.clear(); if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.ch) sks.endChain(); if (sks && sks.tunnel) sks.tunnel.clear(); if (sks && sks.gale) sks.gale.clear(); if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
     function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
       if (!T) { C.groundAt = h ? h.groundAt : null; return; }

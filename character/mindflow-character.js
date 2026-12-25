@@ -627,6 +627,8 @@
     this.sprinting = false;
     this.inputDir = { x: 0, z: 0, mag: 0 };
     this.faceOverride = null;  // 轉身測試用：指定面向
+    this.airJump = null;       // 選用：function (controller) → 空中可以再跳的高度（公尺），0＝不行；每次離地限一次（領航風場的御風狀態）
+    this.airUsed = false;
     this.kinematic = false;    // true＝位置由外部直接控制（攀爬），不做速度、重力、碰撞
     this.climbCheck = null;    // 選用：function (controller) → 攀爬計畫或 null（按跳躍時先問，例如面前有牆就改成爬牆）
     this.obstacles = [];       // [{x, z, r}]
@@ -655,6 +657,12 @@
     return true;
   };
 
+  /** 二段跳：離地後、還沒用過時，由 airJump 決定高度 */
+  CharacterController.prototype.requestAirJump = function () {
+    if (this.grounded || this.jumpPhase !== "air" || this.airUsed || !this.airJump) return false; var h = this.airJump(this); if (!(h > 0)) return false;
+    this.airUsed = true; this.vel.y = Math.sqrt(2 * this.p.gravity * h); this.phaseT = 0; this.emit("airJump"); return true;
+  };
+
   CharacterController.prototype.faceTo = function (yaw) { this.faceOverride = yaw; };
 
   CharacterController.prototype.maxSpeed = function () {
@@ -666,7 +674,7 @@
   CharacterController.prototype.update = function (dt) {
     var p = this.p, v = this.vel;
     if (this.kinematic) { v.x = v.y = v.z = 0; return; }        // 攀爬中：位置交給狀態機
-    this.phaseT += dt;
+    this.phaseT += dt; if (this.grounded) this.airUsed = false;
 
     /* --- 水平速度：加速／減速 --- */
     var air = !this.grounded || this.jumpPhase === "windup" ? (this.jumpPhase === "windup" ? 0.35 : p.airControl) : 1;
@@ -1178,6 +1186,7 @@
         if (plan && plan.blocked) return { ok: false, reason: "blocked", message: plan.blocked };   // 例如邊緣太高（超過 1.5 m）不能往下跳
         if (plan) { this.go(S.CLIMB, plan); return { ok: true, climb: true }; }
       }
+      if (st === S.JUMP && c.requestAirJump && c.requestAirJump()) { this.sub = "start"; this.anim.play("jumpAir", { fade: 0.1, restart: true }); return { ok: true, air: true }; }      // 御風狀態：二段跳
       if (st === S.JUMP) { if (c.jumpPhase === "land") { this.buffer = { a: "jump", t: this.opt.jumpBuffer }; return { ok: false, reason: "buffered" }; } return { ok: false, reason: "airborne", message: null }; }
       if (!free) return { ok: false, reason: "locked", message: null };
       if (!c.requestJump()) return { ok: false, reason: "cannot" };

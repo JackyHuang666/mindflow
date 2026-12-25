@@ -229,6 +229,7 @@
         if (plan && plan.blocked) return { ok: false, reason: "blocked", message: plan.blocked };   // 例如邊緣太高（超過 1.5 m）不能往下跳
         if (plan) { this.go(S.CLIMB, plan); return { ok: true, climb: true }; }
       }
+      if (st === S.JUMP && c.requestAirJump && c.requestAirJump()) { this.sub = "start"; this.anim.play("jumpAir", { fade: 0.1, restart: true }); return { ok: true, air: true }; }      // 御風狀態：二段跳
       if (st === S.JUMP) { if (c.jumpPhase === "land") { this.buffer = { a: "jump", t: this.opt.jumpBuffer }; return { ok: false, reason: "buffered" }; } return { ok: false, reason: "airborne", message: null }; }
       if (!free) return { ok: false, reason: "locked", message: null };
       if (!c.requestJump()) return { ok: false, reason: "cannot" };

@@ -372,6 +372,20 @@
         },
         desc: "兩點架設、持續 20 秒：從腳邊射出風箭連接遠處平台，生成一條雙向的高速氣流通道，所有玩家走進洞口就能乘風穿梭，乘風途中無敵。"
       },
+      {
+        // 風元素特殊技能 4（技能欄位 7）
+        id: "wind_gale", element: "wind", only: "wind", type: "gale", special: 4, ready: true,
+        label: "領航風場", short: "領航風場", icon: "🪽", ico: "gale", key: "Digit4", pos: 7,
+        anim: { cast: "areaAttack2", releaseAt: 0.36, speed: 1.7, dur: 2.4, recover: 0.35 },   // 動作庫「範圍魔法 2」
+        cooldown: 20,
+        gale: { radius: 6, duration: 8, speed: 1.3, jump: 2, linger: 1.5 },   // speed 移動速度倍率；jump 二段跳高度＝平常跳躍的幾倍；linger 離開風場後御風再維持幾秒
+        tree: {
+          brief: "腳下展開風紋陣，陣內的自己與隊友御風而行：跑得更快，空中還能再跳一次。",
+          rows: [["範圍", "直徑 12 m"], ["持續", "8 秒，離開後再維持 1.5 秒"], ["御風", "移動 +30%，二段跳高度 2 倍"]],
+          pc: "按 D 施放；跳起後再按一次空白鍵二段跳", mobile: "點 7 施放；跳起後再點一次跳躍二段跳"
+        },
+        desc: "範圍開啟、持續 8 秒：腳下釋放擴散風暴，展開直徑 12 公尺的風紋陣，陣內所有隊友得到「御風狀態」：移動速度提升 30%，並能在空中二段跳，高度是平常跳躍的兩倍。"
+      },
       { id: "fire_basic",      element: "fire",  type: "basic",    planned: true, label: "火焰彈" },
       { id: "fire_defense",    element: "fire",  type: "defense",  planned: true, label: "火焰護盾" },
       { id: "fire_attack",     element: "fire",  type: "attack",   planned: true, label: "烈焰斬" },
