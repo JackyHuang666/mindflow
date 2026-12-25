@@ -36,10 +36,13 @@
   var FL = w.MFFishes ? w.MFFishes.list : [];
   FL.forEach(function (f) { ITEMS[f.id] = { ico: f.rar > 2 ? "🐠" : "🐟", img: "bag/fish/" + f.key + ".png?v=2", name: f.name, kind: "loot", rar: f.rar, sell: f.sell, fish: 1, free: f.free, cm: f.cm, desc: f.desc }; });
   var FISH = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].fish; }), FISH_DAY = 20;   // 每天最多 20 條放進背包，之後釣到的放回水裡（紀錄照算）
+  // 魚餌：資料在 character/fishing-gear.js；「使用」是掛上／收起（p.bait），魚咬鉤時才少 1 個
+  var BAIT = w.MFGear ? w.MFGear.baits : {}, BAITS = Object.keys(BAIT);
+  BAITS.forEach(function (k) { var x = BAIT[k]; ITEMS[k] = { ico: "🪱", img: x.img + "?v=1", name: x.name, kind: "use", rar: x.rar, sell: 0, bait: 1, desc: x.desc + "掛上後，每次有魚咬鉤用掉 1 個。" }; });
   // 漂流瓶的正念小語：不進背包，只記進圖鑑（seen["w_編號"]）；內容在 character/fishes.js
   var WORDS = w.MFFishes && w.MFFishes.words || [], WORD_IDS = WORDS.map(function (t, i) { var id = "w_" + (i + 1); ITEMS[id] = { ico: "💌", name: "小語 " + (i + 1), kind: "word", rar: 1, sell: 0, desc: t }; return id; });
   var ELS = ["earth", "water", "fire", "wind", "light"], ELZH = { earth: "地", water: "水", fire: "火", wind: "風", light: "光" };
-  var ORDER = ["xp2", "hp", "coinbag", "shard", "page", "crystal", "feather"].concat(ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["crown"], FISH.filter(function (id) { return !ITEMS[id].free; }));
+  var ORDER = ["xp2", "hp", "coinbag"].concat(BAITS, ["shard", "page", "crystal", "feather"], ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["crown"], FISH.filter(function (id) { return !ITEMS[id].free; }));
   var DROP = [["shard", 30], ["page", 18], ["hp", 18], ["coinbag", 14], ["crystal", 10], ["xp2", 7], ["feather", 3]];   // 通用掉落權重
   var EL_COMMON = 0.45, EL_RARE = 0.08;   // 掉落時：45% 該元素普通、8% 該元素稀有、其餘照通用權重
   // 合成配方：need 材料 → out 成品
@@ -121,6 +124,9 @@
       var r = ctx.heal(0.5); if (r === false) return { ok: false, msg: "生命值是滿的，不用喝。" };
       take(p, id); changed(); return { ok: true, msg: "🧪 喝下回復藥水，生命值回復了！" };
     }
+    if (it.bait) {
+      var off = p.bait === id; p.bait = off ? "" : id; changed(); return { ok: true, msg: off ? "收起「" + it.name + "」。" : "🎣 掛上「" + it.name + "」，下次甩竿開始使用。" };
+    }
     if (id === "xp2") {
       var b = bag(p), now = Date.now(); b.xpUntil = Math.max(now, +b.xpUntil || 0) + XP_MIN * 60000; take(p, id); changed();
       return { ok: true, msg: "🎫 經驗加倍卷生效：接下來 " + xpLeft(p) + " 分鐘，經驗值 ×" + XP_MULT + "！" };
@@ -132,6 +138,10 @@
     }
     return { ok: false, msg: "" };
   }
+  /** 正在用的魚餌（沒有或用完是空字串）；eatBait：魚咬鉤時用掉 1 個，回傳剩下幾個 */
+  function bait(p) { return BAIT[p.bait] && count(p, p.bait) ? p.bait : ""; }
+  function eatBait(p, id) { if (!take(p, id, 1)) return 0; var n = count(p, id); if (!n && p.bait === id) p.bait = ""; changed(); return n; }
+  function act(p, id) { return ITEMS[id].bait ? (bait(p) === id ? "收起" : "掛上") : ""; }
   function sell(p, id, n) {
     var it = ITEMS[id]; n = Math.max(1, Math.min(count(p, id), Math.round(+n || 1)));
     if (!it || !it.sell) return { ok: false, msg: "這個東西不能賣。" };
@@ -158,7 +168,7 @@
   }
   function bookClaimable(p) { var b = bag(p); return BOOK.filter(function (g) { return !b.book[g.id] && bookDone(p, g); }).length; }
   /** 給遊戲頁（iframe）的清單：[{ id, ico, name, kind, n, desc, sell }] */
-  function list(p) { return ORDER.filter(function (id) { return count(p, id) > 0; }).map(function (id) { var it = ITEMS[id]; return { id: id, ico: it.ico, name: it.name, kind: it.kind, rar: it.rar, n: count(p, id), desc: it.desc + bigText(p, id), sell: it.sell, img: it.img ? new URL(it.img, d.baseURI).href : "" }; }); }
+  function list(p) { return ORDER.filter(function (id) { return count(p, id) > 0; }).map(function (id) { var it = ITEMS[id]; return { id: id, ico: it.ico, name: it.name, kind: it.kind, rar: it.rar, n: count(p, id), desc: (bait(p) === id ? "【使用中】" : "") + it.desc + bigText(p, id), act: act(p, id), sell: it.sell, img: it.img ? new URL(it.img, d.baseURI).href : "" }; }); }
   function bigText(p, id) { var c = fishBest(p, id); return c ? "最大紀錄 " + c + " 公分。" : ""; }
   function icon(id) { var it = ITEMS[id]; return it.img ? '<img class="bg-img" src="' + it.img + '" alt="">' : it.ico; }
 
@@ -184,7 +194,7 @@
   /** 目前分頁的物品：[{ key, ico(html), name, n, rar, tag, desc, acts }] */
   function entries(p) {
     if (tab === "use" || tab === "loot") return ORDER.filter(function (id) { return ITEMS[id].kind === tab && count(p, id) > 0; }).map(function (id) {
-      var it = ITEMS[id]; return { key: id, ico: icon(id), name: it.name, n: count(p, id), rar: it.rar, tag: RAR[it.rar], desc: it.desc + bigText(p, id), item: it }; });
+      var it = ITEMS[id]; return { key: id, ico: icon(id), name: it.name, n: count(p, id), rar: it.rar, tag: RAR[it.rar] + (bait(p) === id ? "・使用中" : ""), on: bait(p) === id, desc: it.desc + bigText(p, id), item: it }; });
     if (tab === "food") return (H.foods ? H.foods(p) : []).filter(function (f) { return f.n > 0; }).map(function (f) {
       return { key: f.id, ico: f.ico, name: f.name, n: f.n, rar: 1, tag: (f.sp || "") + "的食物", desc: "給" + (f.sp || "") + "吃的食物。到「寵物」那裡點食物就能餵牠，增加親密度。", food: true }; });
     var WS = w.MFWardrobe && MFWardrobe.shop; if (!WS) return [];
@@ -218,7 +228,7 @@
       return;
     }
     var it = sel.item, acts = "";
-    if (it) acts = (it.kind === "use" ? '<button class="bg-btn gold" data-bga="use">使用</button>' : "") +
+    if (it) acts = (it.kind === "use" ? '<button class="bg-btn gold" data-bga="use">' + (act(p, sel.key) || "使用") + "</button>" : "") +
       (it.sell ? '<button class="bg-btn" data-bga="sell1">賣 1 個（+' + it.sell + "）</button>" + (sel.n > 1 ? '<button class="bg-btn" data-bga="sellall">全部賣出（+' + it.sell * sel.n + "）</button>" : "") : "");
     else if (sel.food) acts = '<button class="bg-btn gold" data-bga="pet">🐾 去餵寵物</button>' + (H.gotoShop ? '<button class="bg-btn" data-bga="shopfood">🛒 買食物</button>' : "");
     else if (sel.wear) acts = (sel.on ? '<button class="bg-btn" disabled>穿著中</button>' : '<button class="bg-btn gold" data-bga="wear">換上</button>') + (H.gotoShop ? '<button class="bg-btn" data-bga="shopwear">🛒 買更多造型</button>' : "");
@@ -274,6 +284,6 @@
   d.addEventListener("keydown", function (e) { if (e.key === "Escape" && el && !el.hidden) { if (pop) { pop = null; render(); } else close(); } });
 
   function init(o) { for (var k in o) H[k] = o[k]; }
-  w.MFBag = { version: "1.0.0", init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label, icon: icon, FISH: FISH, catchFish: catchFish, catchFind: catchFind, findLeft: findLeft, fishToday: fishToday, fishBest: fishBest, FISH_DAY: FISH_DAY,
+  w.MFBag = { version: "1.0.0", init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label, icon: icon, FISH: FISH, catchFish: catchFish, catchFind: catchFind, findLeft: findLeft, bait: bait, eatBait: eatBait, fishToday: fishToday, fishBest: fishBest, FISH_DAY: FISH_DAY,
     xpMult: xpMult, xpLeft: xpLeft, newCount: newCount, RECIPES: RECIPES, BOOK: BOOK, craft: craft, canCraft: canCraft, bookClaim: bookClaim, bookClaimable: bookClaimable, XP_MULT: XP_MULT, open: open, close: close, isOpen: function () { return !!el && !el.hidden; }, render: render };
 })(window);

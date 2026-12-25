@@ -24,7 +24,7 @@
     cast: { from: 0.55, release: 2.75, hold: 4.3, speed: 1.35 },   // 「甩竿釣魚」：起手、放線、停住持竿的時間點
     wait: [4, 9], bite: 2.2, show: 2.8,                  // 等魚、上鉤後可按 Q、展示魚的時間
     // 拉鉤：游標左右來回，在綠色區間按下就釣起。sweep 單程秒數、wide 區間寬度（最好釣～最難釣，佔整條比例）、limit 幾秒內要按、lock 剛進入時不接受按鍵
-    hook: { sweep: 1.4, wide: [0.34, 0.09], limit: 8, lock: 0.25, show: 0.4 },
+    hook: { sweep: 1.4, wide: [0.34, 0.09], max: 0.5, limit: 8, lock: 0.25, show: 0.4 },
     // 水中魚影：len 影子長度（最小～最大的魚，公尺）、mates 旁邊陪游的普通魚影數量、dark 影子深淺
     shadow: { len: [0.3, 1.2], mates: [1, 2], dark: 0.68, near: 1.5 },
     reach: [1.7, 3.9], rod: 1.35
@@ -42,7 +42,8 @@
   var P = Fishing.prototype;
 
   /* ---------- 拉鉤小遊戲（只算數字，畫面在 update） ---------- */
-  function Hook(k, rnd) { var R = rnd || Math.random, H = CFG.hook; this.w = lerp(H.wide[0], H.wide[1], c01(k)); this.lo = 0.12 + R() * (0.76 - this.w); this.t = 0; this.x = 0; this.dir = 1; this.res = ""; this.after = 0; }
+  function Hook(k, rnd, rod) { var R = rnd || Math.random, H = CFG.hook; this.w = Math.min(H.max, lerp(H.wide[0], H.wide[1], c01(k)) * (1 + (rod || 0)));   // rod：釣竿加寬的比例
+    this.lo = 0.12 + R() * (0.76 - this.w); this.t = 0; this.x = 0; this.dir = 1; this.res = ""; this.after = 0; }
   /** 走一格，回傳 ""（繼續）、"win"、"miss"（按錯位置）、"late"（太久沒按）；結果會先停格一下再回傳 */
   Hook.prototype.step = function (dt) {
     if (this.res) { this.after += dt; return this.after >= CFG.hook.show ? this.res : ""; }
@@ -87,19 +88,20 @@
     var std = function (h, r) { return new T.MeshStandardMaterial({ color: col(h), roughness: r == null ? 0.75 : r }); };
     function add(m, sh) { m.castShadow = !!sh; m.frustumCulled = false; G.add(m); return m; }
     this.chair = add(new T.Group());
-    // 釣竿：12 段彎管，每格依受力重算；握把另外一截
-    var SEG = 12, SID = 6, pos = new Float32Array((SEG + 1) * SID * 3), cl = new Float32Array(pos.length), idx = [], i, j, cA = col(0x5a3520), cB = col(0xd9a45c), cc = new T.Color();
-    for (i = 0; i <= SEG; i++) for (j = 0; j < SID; j++) { cc.copy(i < 3 ? cA : cB); if (i === 3 || i === 7) cc.copy(col(0xb23a2e)); cc.toArray(cl, (i * SID + j) * 3); if (i < SEG) { var a = i * SID + j, b = i * SID + (j + 1) % SID; idx.push(a, a + SID, b, b, a + SID, b + SID); } }
+    // 釣竿：24 段彎管，每格依受力重算；顏色與吊飾由 setRod 決定
+    var SEG = 24, SID = 6, pos = new Float32Array((SEG + 1) * SID * 3), cl = new Float32Array(pos.length), idx = [], i, j;
+    for (i = 0; i < SEG; i++) for (j = 0; j < SID; j++) { var a = i * SID + j, b = i * SID + (j + 1) % SID; idx.push(a, a + SID, b, b, a + SID, b + SID); }
     var rg = new T.BufferGeometry(); rg.setAttribute("position", new T.BufferAttribute(pos, 3)); rg.setAttribute("color", new T.BufferAttribute(cl, 3)); rg.setAttribute("normal", new T.BufferAttribute(new Float32Array(pos.length), 3)); rg.setIndex(idx);
     this.rod = add(new T.Mesh(rg, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: T.DoubleSide })), true); this.rodN = [SEG, SID];
     this.reel = add(new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.035, 14).rotateZ(PI / 2), std(0x4a5560, 0.35)), true);
+    this.charm = add(new T.Group());                         // 竿尖吊飾
     // 釣線：兩片交叉的細帶（各方向都看得到，手機的 1 px 線太細）
     var LN = 20, lg = new T.BufferGeometry(), li = []; lg.setAttribute("position", new T.BufferAttribute(new Float32Array(LN * 4 * 3), 3));
     for (i = 0; i < LN - 1; i++) [0, 2].forEach(function (q) { var a = i * 4 + q; li.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }); lg.setIndex(li);
     this.line = add(new T.Mesh(lg, new T.MeshBasicMaterial({ color: col(0xf4f7f5), side: T.DoubleSide })));
     // 浮標：上紅下白
     var bob = this.bob = add(new T.Group()), sp = new T.SphereGeometry(0.042, 14, 10);
-    var top = new T.Mesh(new T.SphereGeometry(0.042, 14, 6, 0, PI * 2, 0, PI / 2), std(0xd8342b, 0.4)), low = new T.Mesh(new T.SphereGeometry(0.042, 14, 6, 0, PI * 2, PI / 2, PI / 2), std(0xfaf6ec, 0.4)), st = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 0.07, 6), std(0xd8342b)); st.position.y = 0.07; bob.add(top, low, st); sp.dispose();
+    var top = new T.Mesh(new T.SphereGeometry(0.042, 14, 6, 0, PI * 2, 0, PI / 2), this.bobM = std(0xd8342b, 0.4)), low = new T.Mesh(new T.SphereGeometry(0.042, 14, 6, 0, PI * 2, PI / 2, PI / 2), std(0xfaf6ec, 0.4)), st = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 0.07, 6), std(0xd8342b)); st.position.y = 0.07; bob.add(top, low, st); sp.dispose();
     // 水波紋、水花
     var ring = new T.RingGeometry(0.86, 1, 40).rotateX(-PI / 2); this.rings = [0, 1, 2].map(function () { var m = add(new T.Mesh(ring, new T.MeshBasicMaterial({ color: col(0xf3fcff), transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); m.renderOrder = 5; return m; });
     var dg = new T.SphereGeometry(0.016, 6, 5), dm = new T.MeshStandardMaterial({ color: col(0xdff4fb), roughness: 0.15, transparent: true, opacity: 0.9 }); this.drops = []; for (i = 0; i < 10; i++) { var dr = add(new T.Mesh(dg, dm)); dr.visible = false; this.drops.push({ m: dr, v: new T.Vector3(), t: 9 }); }
@@ -120,6 +122,22 @@
     this.chairs = {}; this.sit = new NS.SitPose(T, this.o.player);
   };
 
+  /** 換成玩家選的釣竿：重新上色、換捲線器顏色與竿尖吊飾 */
+  P.setRod = function (id) {
+    var G = w.MFGear, D = G.rods[id] || G.rods[G.rodDef]; if (this.rodDef === D) return; this.rodDef = D;
+    var T = this.o.THREE, K = D.look, col = function (h) { return new T.Color(h).convertSRGBToLinear(); }, c = K.paint.map(col), x = new T.Color(), cl = this.rod.geometry.attributes.color, SEG = this.rodN[0], SID = this.rodN[1], i, j;
+    for (i = 0; i <= SEG; i++) { if (i < 5) x.copy(c[0]); else x.copy(c[1]).lerp(c[3], (i - 5) / (SEG - 5)); if (i === 5 || i === 6 || i === 12 || i === 18) x.copy(c[2]); for (j = 0; j < SID; j++) cl.setXYZ(i * SID + j, x.r, x.g, x.b); } cl.needsUpdate = true;
+    this.rod.material.emissive = K.glow ? c[1].clone() : new T.Color(0); this.rod.material.emissiveIntensity = K.glow || 0; this.reel.material.color.copy(col(K.reel));
+    var ch = this.charm; while (ch.children.length) ch.remove(ch.children[0]); if (!K.charm) return;
+    var put = function (g, h, r, e) { var m = new T.Mesh(g, new T.MeshStandardMaterial({ color: col(h), roughness: r, side: T.DoubleSide, emissive: col(h), emissiveIntensity: e || 0 })); m.frustumCulled = false; ch.add(m); return m; }, s = new T.Shape();
+    if (K.charm === "pearl") { put(new T.SphereGeometry(0.03, 14, 10), 0xfff4f6, 0.15, 0.12); put(new T.SphereGeometry(0.016, 10, 8), 0x57c9c4, 0.3).position.y = -0.042; return; }
+    var LF = [[0, 1], [0.13, 0.7], [0.27, 0.77], [0.24, 0.42], [0.48, 0.62], [0.55, 0.47], [0.86, 0.5], [0.74, 0.26], [0.97, 0.12], [0.55, -0.14], [0.6, -0.32], [0.1, -0.25]], O = [];      // 楓葉右半邊，左半邊對稱
+    if (K.charm === "leaf") O = LF.concat(LF.slice(1).reverse().map(function (p) { return [-p[0], p[1]]; })).map(function (p) { return [p[0] * 0.062, p[1] * 0.062]; });
+    else for (i = 0; i < 10; i++) { var a = PI / 2 + i * PI / 5, r = i % 2 ? 0.026 : 0.055; O.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    O.forEach(function (p, i) { i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]); });
+    var g = new T.ExtrudeGeometry(s, { depth: K.charm === "star" ? 0.014 : 0.004, bevelEnabled: true, bevelThickness: 0.004, bevelSize: K.charm === "star" ? 0.004 : 0.0015, bevelSegments: 1 }); g.translate(0, 0, -0.006); var m = put(g, K.charm === "star" ? 0xffd45e : 0xe0431f, 0.45, K.charm === "star" ? 0.7 : 0.1);
+    if (K.charm === "leaf") { m.rotation.z = PI; put(new T.CylinderGeometry(0.003, 0.003, 0.05, 5), 0x7a3a1a, 0.8).position.y = 0.035; }
+  };
   /** 換成玩家選的椅子（每張只建一次）；載入失敗或不認識的 id 用原木釣魚椅 */
   P.loadChair = function (id) {
     var self = this, T = this.o.THREE, D = NS.Chairs, def = D[id]; if (!def || !def.shop || def.build && !NS.ChairModels) { id = CFG.chair; def = D[id]; }
@@ -155,6 +173,7 @@
   };
   P.begin = function (spot, sit, cast) {
     var pl = this.o.player, C = pl.controller, L = pl.lib.clips, rig = pl.rig;
+    var gear = this.gear(); this.setRod(gear.rod); this.ate = null;
     this.active = true; this.spot = spot; this.place = this.o.placeAt ? this.o.placeAt(spot.x, spot.z) : "pond"; this.rig = rig; this.yaw = spot.yaw; C.yaw = C.targetYaw = spot.yaw; C.vel.x = C.vel.z = 0;
     function own(n, c) { if (!L[n] || L[n].__of !== c) { delete pl.anim.actions[n]; L[n] = new pl.anim.THREE.AnimationClip(n, c.duration, c.tracks); L[n].__of = c; } }
     own("fish_sit", sit); own("fish_cast", cast);            // 用自己的名稱，動作播完不會被當成一般預覽而回到待機
@@ -164,22 +183,30 @@
     var cm = this.o.cam && this.o.cam(); if (cm) { var to = this.yaw + PI + 0.75, dy = Math.atan2(Math.sin(to - cm.yaw), Math.cos(to - cm.yaw)); this.cam0 = cm.yaw; this.camD = dy; }   // 鏡頭轉到側後方：看得到角色、釣竿和浮標
     this.g.visible = true; var S = this.sit, hz = NS.SitPose.hipZ(this.chairDef, S.legs, S.s); this.chair.position.set(C.pos.x - Math.sin(this.yaw) * hz, C.pos.y, C.pos.z - Math.cos(this.yaw) * hz); this.chair.rotation.y = this.yaw; S.place(this.chair.position.x, C.pos.y, this.chair.position.z, this.yaw); this.popChair(0.001);
     this.sitDur = (sit.duration - CFG.sit.from) / CFG.sit.speed; this.out = 0; this.closing = false; this.ct = CFG.cast.from; this.bend = 0; this.fishK = null; this.setState("sit");
-    var pn = w.MFFishes.places[this.place]; this.say("🎣 " + (pn ? "在" + pn : "坐下") + "釣魚；移動就會收起椅子");
+    var pn = w.MFFishes.places[this.place]; this.say("🎣 " + (pn ? "在" + pn : "坐下") + "釣魚" + (gear.bait ? "（" + gear.bait.name + " ×" + gear.left + "）" : "") + "；移動就會收起椅子");
   };
   P.popChair = function (k) { var s = this.sit.s; k = Math.max(0.001, k); this.chair.scale.set(s[0] * k, s[1] * k, s[2] * k); };
+  /** 玩家選的釣竿、正在用的魚餌（沒有就是 null） */
+  P.gear = function () { var g = NS.fishGear ? NS.fishGear() : null, b = g && w.MFGear.baits[g.bait]; return { rod: g ? g.rod : "", baitId: b ? g.bait : "", bait: b || null, left: g ? g.left : 0 }; };
+  /** 這次等魚用哪種魚餌；浮標跟著換顏色 */
+  P.hang = function () {
+    var g = this.gear(), out = this.ate && !this.ate.left && !g.bait ? this.ate.name : ""; this.bait = g.bait; this.baitId = g.baitId; this.ate = null;
+    this.bobM.color.set(this.bait ? this.bait.bob : 0xd8342b).convertSRGBToLinear(); return out;
+  };
   P.setState = function (s) {
     this.state = s; this.t = 0; var pl = this.o.player;
     if (s === "cast") { this.ct = CFG.cast.from; var a = pl.anim.playUpper("fish_cast", { fade: 0.35, once: true, time: this.ct }); if (a) a.timeScale = 0; }
     cur = s === "wait" || s === "bite" ? this : null; var touch = this.key() !== "Q"; if (s !== "wait") { delete held.key; if (this.br) this.br.hideBar(); }
-    if (s === "wait") { this.waitT = lerp(CFG.wait[0], CFG.wait[1], Math.random()); this.nib = 1.8 + Math.random() * 1.2; this.fishK = this.pick(this.br ? this.br.b.n : 0); this.spawnShadows(); if (this.fishK.spark) this.say("✨ " + (this.fishK.hint || "水裡有閃著金光的影子…")); if (this.br) { this.br.start(this.spot, this.wet.bind(this), touch ? "「呼吸」" : " Q "); if (touch) { ui.btn.textContent = "呼吸"; ui.btn.hidden = false; } } }
-    if (s === "bite") { this.splash(0.6); this.face("surprised", CFG.bite); this.say((this.fishK && this.fishK.find ? "❗ 勾到東西了！快按" : "❗ 魚上鉤了！快按") + (touch && this.br ? "「收竿」" : " " + this.key())); if (touch && this.br) { ui.btn.textContent = "收竿"; ui.btn.hidden = false; } if (w.navigator.vibrate) try { w.navigator.vibrate(60); } catch (e) {} }
+    if (s === "wait") { var none = this.hang(); if (none) this.say(none + "用完了，可以到商店「釣魚」補充"); this.waitT = lerp(CFG.wait[0], CFG.wait[1], Math.random()) * (this.bait && this.bait.wait || 1); this.nib = 1.8 + Math.random() * 1.2; this.fishK = this.pick(this.br ? this.br.b.n : 0); this.spawnShadows(); if (this.fishK.spark) this.say("✨ " + (this.fishK.hint || "水裡有閃著金光的影子…")); if (this.br) { this.br.start(this.spot, this.wet.bind(this), touch ? "「呼吸」" : " Q "); if (touch) { ui.btn.textContent = "呼吸"; ui.btn.hidden = false; } } }
+    if (s === "bite") { if (this.bait && !(this.fishK && this.fishK.find)) this.ate = { name: this.bait.name, left: NS.eatBait ? NS.eatBait(this.baitId) : 1 };      // 魚咬鉤才用掉魚餌；漂流瓶不吃餌
+      this.splash(0.6); this.face("surprised", CFG.bite); this.say((this.fishK && this.fishK.find ? "❗ 勾到東西了！快按" : "❗ 魚上鉤了！快按") + (touch && this.br ? "「收竿」" : " " + this.key())); if (touch && this.br) { ui.btn.textContent = "收竿"; ui.btn.hidden = false; } if (w.navigator.vibrate) try { w.navigator.vibrate(60); } catch (e) {} }
     if (s === "hook") {
-      if (!this.fishK) this.fishK = this.pick(); this.hook = ui.hook = new Hook(this.fishK.k); ui.box.className = "mffi"; ui.box.hidden = false; ui.btn.textContent = "收竿"; ui.btn.hidden = !touch; ui.ok.style.left = this.hook.lo * 100 + "%"; ui.ok.style.width = this.hook.w * 100 + "%"; ui.pt.style.left = "0%";
+      if (!this.fishK) this.fishK = this.pick(); this.hook = ui.hook = new Hook(this.fishK.k, null, this.rodDef.wide); ui.box.className = "mffi"; ui.box.hidden = false; ui.btn.textContent = "收竿"; ui.btn.hidden = !touch; ui.ok.style.left = this.hook.lo * 100 + "%"; ui.ok.style.width = this.hook.w * 100 + "%"; ui.pt.style.left = "0%";
       ui.h.textContent = (this.fishK.k > 0.7 ? "大傢伙！" : "") + "游標到綠色區間時，按" + (ui.btn.hidden ? " Q " : "「收竿」"); this.fx = this.fz = null; this.splash(1);
     }
     if (s !== "hook") { this.hideHook(); if (touch && this.br && (s === "wait" || s === "bite")) ui.btn.hidden = false; }
     if (s === "pull") { if (!this.fishK) this.fishK = this.pick(); this.pullA = this.bob.position.clone(); this.splash(1); }
-    if (s === "show") { if (this.br && !this.fishK.find) this.br.reset(); this.face("happy", CFG.show); if (this.fishK.find) return this.gotFind(this.fishK.find); var got = NS.onFish ? NS.onFish(this.fishK) : ""; this.say("🐟 釣到" + this.fishK.name + "，" + this.fishK.cm + " 公分！" + got); }
+    if (s === "show") { if (this.br && !this.fishK.find) this.br.reset(); this.face("happy", CFG.show); if (this.fishK.find) return this.gotFind(this.fishK.find); var got = NS.onFish ? NS.onFish(this.fishK) : ""; this.say("🐟 釣到" + this.fishK.name + "，" + this.fishK.cm + " 公分！" + got + (this.ate && NS.eatBait ? (this.ate.left ? "・" + this.ate.name + "剩 " + this.ate.left : "・" + this.ate.name + "用完了") : "")); }
   };
   P.hideHook = function () { if (ui) { ui.box.hidden = ui.btn.hidden = true; ui.hook = null; } };
   P.shadowLen = function (cm) { var S = CFG.shadow; return lerp(S.len[0], S.len[1], Math.pow(c01((cm - 3) / 85), 0.6)) * (this.o.rim ? 1.5 : 1); };
@@ -232,7 +259,7 @@
   /** 依地點決定下一條魚 */
   P.pick = function (calm) {                               // calm：靜心開了幾朵蓮花
     var fd = calm ? null : this.pickFind(); if (fd) return fd;
-    var L = w.MFFishes.at(this.place || "pond", !!(this.o.night && this.o.night())), sum = 0, r, i = 0; if (calm) { if (calm >= 5) { var R = L.filter(function (q) { return q.f.rar >= 3; }); if (R.length) L = R; } L.forEach(function (q) { q.w *= q.f.rar >= 3 ? 1 + 0.6 * calm : q.f.rar === 1 ? 1 - 0.12 * calm : 1; }); } L.forEach(function (f) { sum += f.w; }); r = Math.random() * sum; while (i < L.length - 1 && r >= L[i].w) { r -= L[i].w; i++; }
+    var L = w.MFFishes.at(this.place || "pond", !!(this.o.night && this.o.night())), sum = 0, r, i = 0; if (calm) { if (calm >= 5) { var R = L.filter(function (q) { return q.f.rar >= 3; }); if (R.length) L = R; } L.forEach(function (q) { q.w *= q.f.rar >= 3 ? 1 + 0.6 * calm : q.f.rar === 1 ? 1 - 0.12 * calm : 1; }); } if (this.bait && this.bait.rare) { var bt = this.bait; L.forEach(function (q) { q.w *= q.f.rar >= 4 ? bt.top : q.f.rar === 3 ? bt.rare : 1; }); } L.forEach(function (f) { sum += f.w; }); r = Math.random() * sum; while (i < L.length - 1 && r >= L[i].w) { r -= L[i].w; i++; }
     var f = L[i].f, cm = Math.max(f.cm[0], Math.round(lerp(f.cm[0], f.cm[1], Math.pow(Math.random(), 1.5))));
     this.sizeFish({ cm: cm });
     return { id: f.id, key: f.key, rar: f.rar, name: f.name, cm: cm, spark: !!f.spark, hint: f.hint, k: c01(0.55 * Math.pow(c01((cm - 5) / 80), 0.7) + [0, 0.1, 0.25, 0.7][f.rar - 1]) };   // k：越大、越稀有越難拉
@@ -270,7 +297,7 @@
     if (!this.active) return; if (this.note) this.openNote(); this.active = false; this.closing = true; cur = null; held = {}; if (this.br) this.br.hide(); this.calm = false; this.hideHook(); this.out = 0; this.camD = null; this.camP = 0;
     var pl = this.o.player, rig = this.rig; this.sit.end(0.28);
     if (pl.rig === rig) { if (pl.anim.upperName === "fish_cast") pl.anim.stopUpper(0.25); if (pl.anim.cur === "fish_sit" && pl.sm.state === "IDLE") pl.anim.play("idle", { fade: 0.35 }); var f = rig.__face; if (f && f.timed) f.set("normal"); }
-    this.rod.visible = this.reel.visible = this.line.visible = this.bob.visible = this.fish.visible = false; this.shadows.concat().forEach(function (f) { f.on = false; f.m.visible = false; }); this.sparks.forEach(function (k) { k.visible = false; }); this.drops.forEach(function (d) { d.m.visible = false; }); this.rings.forEach(function (m) { m.material.opacity = 0; });
+    this.rod.visible = this.reel.visible = this.charm.visible = this.line.visible = this.bob.visible = this.fish.visible = false; this.shadows.concat().forEach(function (f) { f.on = false; f.m.visible = false; }); this.sparks.forEach(function (k) { k.visible = false; }); this.drops.forEach(function (d) { d.m.visible = false; }); this.rings.forEach(function (m) { m.material.opacity = 0; });
   };
 
   /* ---------- 每格 ---------- */
@@ -288,7 +315,7 @@
     if (s === "sit") { if (this.o.cam && this.camD != null) { var ck = ease(t / 1.1), cp = this.camP || 0; this.o.cam().yaw += this.camD * (ck - cp); this.camP = ck >= 1 ? 0 : ck; if (ck >= 1) this.camD = null; }
       k = c01(t / 0.35); var pop = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); this.popChair(pop); this.sit.update(dt, ease((t / this.sitDur - 0.2) / 0.6)); if (t >= this.sitDur + 0.1) { this.setState("cast"); s = "cast"; t = 0; } }
     else this.sit.update(dt, 1);
-    var show = s !== "sit" || t > this.sitDur * 0.75; this.rod.visible = this.reel.visible = show; this.line.visible = this.bob.visible = s !== "sit"; this.fish.visible = false;
+    var show = s !== "sit" || t > this.sitDur * 0.75; this.rod.visible = this.reel.visible = this.charm.visible = show; this.line.visible = this.bob.visible = s !== "sit"; this.fish.visible = false;
     if (s === "cast") {
       this.ct = Math.min(H.hold, this.ct + dt * H.speed * (this.ct > 2.2 && this.ct < H.release ? 1.5 : 1)); pitch = keys(PITCH, this.ct); want = this.ct > 1.9 && this.ct < H.release ? -0.22 : 0.05;
       if (this.ct >= H.hold) { this.setState("wait"); s = "wait"; t = 0; }
@@ -342,12 +369,13 @@
     B.RightHand.updateWorldMatrix(true, false); B.LeftHand.updateWorldMatrix(true, false); r.setFromMatrixPosition(B.RightHand.matrixWorld); l.setFromMatrixPosition(B.LeftHand.matrixWorld);
     var p = pitch * PI / 180, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); d.set(sy * Math.cos(p), Math.sin(p), cy * Math.cos(p)); n.set(-sy * Math.sin(p), Math.cos(p), -cy * Math.sin(p)); sd.set(cy, 0, -sy);
     r.lerp(l, 0.4).addScaledVector(d, -0.16); r.x += sy * 0.03; r.z += cy * 0.03;                                       // 握把尾端
-    var SEG = this.rodN[0], SID = this.rodN[1], A = this.rod.geometry.attributes, L = CFG.rod;
+    var SEG = this.rodN[0], SID = this.rodN[1], A = this.rod.geometry.attributes, L = CFG.rod, fat = this.rodDef.look.fat || 1;
     for (var i = 0; i <= SEG; i++) {
-      var u = i / SEG, rad = lerp(0.017, 0.0045, Math.pow(u, 0.7)); c.copy(r).addScaledVector(d, u * L * (1 - 0.18 * Math.abs(this.bend) * u)).addScaledVector(n, -this.bend * L * u * u * u);
+      var u = i / SEG, rad = lerp(0.017, 0.0045, Math.pow(u, 0.7)) * fat * (i === 5 || i === 12 || i === 18 ? 1.25 : 1); c.copy(r).addScaledVector(d, u * L * (1 - 0.18 * Math.abs(this.bend) * u)).addScaledVector(n, -this.bend * L * u * u * u);
       for (var j = 0; j < SID; j++) { var a = j / SID * PI * 2, x = Math.cos(a), y = Math.sin(a), q = i * SID + j; A.position.setXYZ(q, c.x + (sd.x * x + n.x * y) * rad, c.y + (sd.y * x + n.y * y) * rad, c.z + (sd.z * x + n.z * y) * rad); A.normal.setXYZ(q, sd.x * x + n.x * y, sd.y * x + n.y * y, sd.z * x + n.z * y); }
     }
     A.position.needsUpdate = A.normal.needsUpdate = true; this.tip = this.tip || new T.Vector3(); this.tip.copy(c);
+    this.charm.position.set(c.x + (r.x - c.x) * 0.02, c.y - 0.05, c.z + (r.z - c.z) * 0.02); this.charm.rotation.set(0, this.yaw + PI / 2 + Math.sin((this.T || 0) * 1.1) * 0.5, Math.sin((this.T || 0) * 1.7) * 0.18);
     this.reel.position.copy(r).addScaledVector(d, 0.26).addScaledVector(n, -0.04); this.reel.rotation.y = this.yaw;
   };
   P.drawLine = function (a, b, sag) {

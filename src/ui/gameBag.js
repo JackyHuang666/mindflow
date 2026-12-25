@@ -32,6 +32,10 @@
   // 釣魚坐的椅子：玩家在商店「釣魚」換上的那張（id 對應 character/chairs.js）；單獨開啟時用 ?chair= 測試
   w.MFChar.chairOf = function () { var b = B(), m = /[?&]chair=(\w+)/.exec(location.search); return b && b.chair ? b.chair() : m ? m[1] : ""; };
 
+  // 釣竿與魚餌（資料在 character/fishing-gear.js）；單獨開啟時用 ?rod=、?bait= 測試
+  w.MFChar.fishGear = function () { var b = B(), q = function (k) { var m = new RegExp("[?&]" + k + "=(\\w+)").exec(location.search); return m ? m[1] : ""; }; return b && b.gear ? b.gear() : { rod: q("rod"), bait: q("bait"), left: 5 }; };
+  w.MFChar.eatBait = function (id) { var b = B(), n = b && b.eatBait ? b.eatBait(id) : 5; if (!pan.hidden) render(); return n; };
+
   // 驚喜物（漂流瓶、星光碎片）：今天還有沒有、放進背包
   w.MFChar.findLeft = function (key) { var b = B(); return b && b.findLeft ? b.findLeft(key) : 1; };
   w.MFChar.onFind = function (key) { var b = B(), r = b && b.find ? b.find(key) : null; if (r && !pan.hidden) render(); return r; };
@@ -59,7 +63,7 @@
     var h = '<div class="mfb-box"><div class="mfb-hd"><b>🎒 背包</b><small class="mfb-cap">欄位 ' + items.length + " / " + nSlot + "</small>" + (left ? '<span class="mfb-buff">🎫 經驗 ×1.5・剩 ' + left + " 分</span>" : "") + '<button class="mfb-x" data-bx aria-label="關閉">×</button></div>' +
       '<div class="mfb-slots">' + g + "</div>";
     if (it) h += '<div class="mfb-info r' + it.rar + '"><b>' + pic(it) + " " + esc(it.name) + '</b><small>' + (it.kind === "use" ? "道具" : "戰利品") + "・擁有 " + it.n + (it.sell ? "・賣 " + it.sell + " 🪙" : "") + "</small><p>" + esc(it.desc) + '</p><div class="mfb-row">' +
-      (it.kind === "use" ? '<button class="mfb-act gold" data-ba="use">使用</button>' : "") + (it.sell ? '<button class="mfb-act" data-ba="sell">賣 1 個（+' + it.sell + " 🪙）</button>" : "") + "</div></div>";
+      (it.kind === "use" ? '<button class="mfb-act gold" data-ba="use">' + (it.act || "使用") + "</button>" : "") + (it.sell ? '<button class="mfb-act" data-ba="sell">賣 1 個（+' + it.sell + " 🪙）</button>" : "") + "</div></div>";
     else h += '<p class="mfb-tip">點格子查看說明。玩遊戲挑戰、完成任務' + (WORLD ? "、在這裡撿發光寶物" : "") + "都能拿到道具；寵物食物、造型服裝在主畫面的背包。</p>";
     pan.innerHTML = h + "</div>";
   }
