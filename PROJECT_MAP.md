@@ -57,6 +57,7 @@
 | `character/js/WaterTaichi.js` | 柔水化勁的水袖、勁珠、水掌／雙龍水流／太極大浪 |
 | `character/js/LightTruth.js` | 光元素特殊技能 1「真理光束」：光束、神聖幾何陣、七彩光譜、金色電路、順序牌 |
 | `character/js/LightStars.js` | 光元素特殊技能 2「星盤投影」：八芒星標、星象連線、彩虹光帶、七彩殘影、光爆 |
+| `character/js/LightRenew.js` | 光元素特殊技能 3「萬象歸光」：胸前稜鏡、白金光環、腳下錶盤光圈 |
 | `character/js/LightCircuit.js` | 練習場機關「光之迴路」（稜鏡＋五個星盤） |
 | `character/js/WaterFX.js` | 水元素特殊技能共用特效零件（水波、皇冠水花、水珠、施法水流、捲浪） |
 | `character/js/FireDash.js` | 火元素特殊技能 1「瞬燃衝刺」特效 |

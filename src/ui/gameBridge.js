@@ -170,7 +170,14 @@
         if (ic && ic.dataset.mfsIcon !== icon) ic.dataset.mfsIcon = icon;
       });
     }
-    w.setInterval(function () {
+    w.setInterval(syncSlots, 100);
+    // 萬象歸光：冷卻被縮短時，技能列逐幀同步遮罩，並讓受影響的格子閃一下
+    w.addEventListener("mfc-cdcut", function () {
+      if (!active()) return; var end = w.performance.now() + 550;
+      Object.keys(KEY_SLOT).forEach(function (k) { var b = findBtn(KEY_SLOT[k]); if (b && b.el.classList.contains("cdcut") && hud.pulse) hud.pulse(k); });
+      (function run() { syncSlots(); if (w.performance.now() < end) w.requestAnimationFrame(run); })();
+    });
+    function syncSlots() {
       if (!active()) { tagButtons(); syncPos(); return; }
       Object.keys(KEY_SLOT).forEach(function (k) {
         var b = findBtn(KEY_SLOT[k]), lb = b && b.el.querySelector(".mfc-btn-lb"), name = lb ? lb.textContent : "";
@@ -179,7 +186,7 @@
           cd: cd, deg: cd ? b.el.style.getPropertyValue("--cd") || "0deg" : "0deg", text: t ? t.textContent : "", chg: b && b.el.querySelector(".sk-chgs") ? b.el.dataset.chg : null });
       });
       syncPos();
-    }, 100);
+    }
     function syncPos() {
       var C = player.controller, s = store.get(), patch = {};
       if (Math.abs(s.player.x - C.pos.x) > 0.05 || Math.abs(s.player.z - C.pos.z) > 0.05) patch.player = { x: C.pos.x, z: C.pos.z };

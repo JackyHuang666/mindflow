@@ -43,7 +43,7 @@
 
   function SkillCaster(o) {
     var input = o.input, act = input.actions, player = o.player, N = o.n || 6;
-    var cdEnd = {}, cdLen = {}, busyEnd = 0, pending = null, loading = false;
+    var cdEnd = {}, cdLen = {}, cutQ = null, busyEnd = 0, pending = null, loading = false;
     var hasVib = !!w.navigator.vibrate;
     function now() { return w.performance.now() / 1000; }
     function id(i) { return "skill" + (i + 1); }
@@ -135,6 +135,7 @@
       for (var i = 0; i < N; i++) {
         var e = o.entry(i), k = id(i);
         var left = e ? (cdEnd[e.id] || 0) - t : 0;
+        if (cutQ && e && cutQ.ex[e.id]) { var ck = NS.cutEase ? NS.cutEase(t - cutQ.at) : 1; if (ck >= 1) cutQ = null; else left = Math.max(0, left) + cutQ.ex[e.id] * (1 - ck); }      // 冷卻剛被縮短：遮罩快速收到新的位置
         act.setCooldown(k, left > 0 ? left / (cdLen[e.id] || 1) : 0, left > 0 ? Math.ceil(left) : 0);
         act.setUnavailable(k, !e || !!held || (!!soft && soft !== "上一招還沒結束"));
       }
@@ -142,7 +143,12 @@
     }
     w.requestAnimationFrame(tick);
 
-    return { request: request, cooldownLeft: function (i) { var e = o.entry(i); return e ? Math.max(0, (cdEnd[e.id] || 0) - now()) : 0; }, reset: function () { cdEnd = {}; busyEnd = 0; pending = null; } };
+    /** 萬象歸光：冷卻中的技能剩餘時間縮短 ratio；回傳受影響、目前在技能格上的按鈕 id */
+    function cut(ratio) {
+      var t = now(), ex = {}, ids = [], i, e; Object.keys(cdEnd).forEach(function (k) { var left = cdEnd[k] - t; if (left > 0) { cdEnd[k] = t + left * (1 - ratio); ex[k] = left * ratio; } });
+      cutQ = { at: t, ex: ex }; if (o.enabled()) for (i = 0; i < N; i++) { e = o.entry(i); if (e && ex[e.id]) ids.push(id(i)); } return ids;
+    }
+    var API = { request: request, cut: cut, cooldownLeft: function (i) { var e = o.entry(i); return e ? Math.max(0, (cdEnd[e.id] || 0) - now()) : 0; }, reset: function () { cdEnd = {}; busyEnd = 0; pending = null; } }; (NS.SkillCaster.live = NS.SkillCaster.live || []).push(API); return API;
   }
 
   NS.SkillCaster = SkillCaster;

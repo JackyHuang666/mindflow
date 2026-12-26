@@ -223,6 +223,7 @@
         b.style.setProperty("--cd", st.deg || "0deg");
         b.querySelector(".mfs-cdn").textContent = st.cd ? st.text || "" : "";
       },
+      pulse: function (key) { var b = btns[key]; if (!b) return; b.classList.remove("mfs-cut"); void b.offsetWidth; b.classList.add("mfs-cut"); w.setTimeout(function () { b.classList.remove("mfs-cut"); }, 600); },      // 冷卻被縮短
       flash: function (key) { var b = btns[key]; if (!b) return; b.classList.remove("mfs-flash"); void b.offsetWidth; b.classList.add("mfs-flash"); },
       destroy: function () { w.cancelAnimationFrame(raf); unsub(); root.remove(); }
     };

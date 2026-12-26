@@ -32,6 +32,7 @@
 
   var CSS = ".mfc-btn.sk-chg{box-shadow:0 0 0 3px rgba(255,150,60,.95),0 0 calc(6px + 22px*var(--chg,0)) rgba(255,110,30,.95)!important}" +
     ".mfc-btn.sk-full{animation:skFull .5s ease-in-out infinite alternate}" +
+    ".mfc-btn.cdcut{animation:cdCut .55s cubic-bezier(.2,.9,.3,1)}@keyframes cdCut{0%{box-shadow:0 0 0 0 rgba(255,236,170,.95);filter:brightness(1)}30%{box-shadow:0 0 0 6px rgba(255,214,90,.9),0 0 18px 8px rgba(255,240,190,.9);filter:brightness(1.7)}100%{box-shadow:0 0 0 12px rgba(255,214,90,0);filter:brightness(1)}}" +
     "@keyframes skFull{from{filter:brightness(1)}to{filter:brightness(1.35)}}" +
     ".mfc-skbar{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(220px,50vw);height:10px;border-radius:6px;background:rgba(20,20,30,.45);" +
     "box-shadow:0 0 0 2px rgba(255,255,255,.6);pointer-events:none;z-index:30;display:none}.mfc-skbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#ffd36b,#ff5a1a)}" +
@@ -124,6 +125,8 @@
     this.truth = NS.LightTruth && this.list.some(function (s) { return s.type === "truth"; }) ? new NS.LightTruth({ THREE: THREE, scene: o.scene, vfx: o.vfx, camera: o.camera, low: o.vfx && o.vfx.low, groundAt: function (x, z, y) { return self0.groundY(x, z, y == null ? null : y - 0.6); }, onReveal: function (t) { self0.say(self0.sk, "照出「" + t.name + "」的隱藏電路", "ok"); self0.note("TRUTH " + t.id); if (self0.o.onTruth) self0.o.onTruth(t); } }) : null;
     // 星盤投影（type: "astral"，光元素特殊技能 2）：規則在這裡（this.ss 已放的星標、this.sf 瞬移中），特效在 LightStars
     this.stars = NS.LightStars && this.list.some(function (s) { return s.type === "astral"; }) ? new NS.LightStars({ THREE: THREE, scene: o.scene, vfx: o.vfx, camera: o.camera, low: o.vfx && o.vfx.low, rig: function () { return self0.player.rig; }, root: function () { var C = self0.player.controller, ob = self0.player.object, p = ob ? ob.position : C.pos; return { x: p.x, y: p.y, z: p.z, yaw: ob ? ob.rotation.y : C.yaw }; }, groundAt: function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; } }) : null; this.ss = null; this.sf = null;
+    // 萬象歸光（type: "renew"，光元素特殊技能 3）：冷卻規則在這裡，特效在 LightRenew；隊友＝o.linkables()，光環碰到時呼叫隊友的 cut(比例)
+    this.renew = NS.LightRenew && this.list.some(function (s) { return s.type === "renew"; }) ? new NS.LightRenew({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null; this.rnQ = []; this.cdCut = null;
     // 柔水化勁（type: "fluid"，水元素特殊技能 5）：擊退、暈眩、灼燒、泥沼、墜落發生前都先問 player.absorb(種類, 來源)，回傳 true＝化解掉了
     this.skin = NS.WaterSkin && this.list.some(function (s) { return s.type === "fluid"; }) ? new NS.WaterSkin({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, player: o.player, low: o.vfx && o.vfx.low }) : null;
     this.tai = this.skin && this.wfx && NS.WaterTaichi ? new NS.WaterTaichi({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low, camera: o.camera, player: o.player, max: 3 }) : null;      // 接、蓄、還：水袖、勁珠、水掌
@@ -296,11 +299,11 @@
     var self = this, el = this.cfg.elements[sk.element] || {};
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.aimTo = null;
     this.dragYaw = null; this.lock = null; this.aimPt = null; this.aoeDrag = null;
-    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar" || sk.type === "mirror" || sk.type === "fluid" || sk.type === "parry" || sk.type === "meteor" || sk.type === "gale";     // 原地部署、搬運：不鎖定敵人目標
+    var noTarget = sk.type === "ward" || sk.type === "lift" || sk.type === "pulse" || sk.type === "bulwark" || sk.type === "scan" || sk.type === "sonar" || sk.type === "mirror" || sk.type === "fluid" || sk.type === "parry" || sk.type === "meteor" || sk.type === "gale" || sk.type === "renew";     // 原地部署、搬運：不鎖定敵人目標
     if (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon" || sk.type === "tunnel" || sk.type === "updraft") { var qw = this.lvOf(sk); if (qw) this.lvfx.warm(qw.el, qw.lv, "aoe"); if (this.mouseMode()) this.mouseAim(true); }   // 範圍技：不鎖定目標，範圍自由放置
     else if (noTarget) { /* 不需要瞄準 */ }
     else if (this.mouseMode()) this.mouseAim(); else this.retarget();
-    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar" && sk.type !== "mirror" && sk.type !== "fluid" && sk.type !== "parry" && sk.type !== "meteor" && sk.type !== "gale") this.o.dom.style.cursor = "crosshair";
+    if (this.o.dom && this.mouseMode() && sk.type !== "ward" && sk.type !== "pulse" && sk.type !== "bulwark" && sk.type !== "scan" && sk.type !== "sonar" && sk.type !== "mirror" && sk.type !== "fluid" && sk.type !== "parry" && sk.type !== "meteor" && sk.type !== "gale" && sk.type !== "renew") this.o.dom.style.cursor = "crosshair";
     this.holdYaw();                                            // 停止原地轉身：避免狀態機在轉身結束時把技能動作換回待機
     if (!moving(this.player)) this.player.sm.locoClip = "idle";
     this.elem = this.elementNow(); this.vx = this.vfxOf(sk); var qo = sk.type === "charge" ? this.lvOf(sk) : null; if (qo) { this.vx = this.lvfx.orbVx(qo.el) || this.vx; this.lvfx.warm(qo.el, qo.lv, "orb"); }   // 依目前法杖水晶的元素決定特效顏色（火＝火球，其他＝能量球換色）
@@ -336,6 +339,12 @@
       this.aimTo = this.player.controller.yaw;
       this.bar.style.display = "none"; this.note("AIM scan");
       return true;
+    }
+    if (sk.type === "renew") {                                 // 萬象歸光：瞬發，胸前聚光後光環擴散
+      var spn = sk.anim.speed || 1; this.state = S.CASTING; this.t = 0; this.castDur = (sk.anim.dur || 2) / spn; this.impactAt = this.castDur * sk.anim.releaseAt; this.deployed = false;
+      this.anim(sk.anim.cast, true, spn).then(function (c) { if (self.sk === sk && c && self.state !== S.IDLE) self.clipName = c.name; });
+      this.cdEnd[sk.id] = now() + sk.cooldown; this.bar.style.display = "none"; this.say(sk, sk.label, "ok"); this.act.vibrate(14); this.note("CASTING renew");
+      this.renew.charge(function (v) { var C = self.player.controller; return v.set(C.pos.x + Math.sin(C.yaw) * 0.26, C.pos.y + 0.52, C.pos.z + Math.cos(C.yaw) * 0.26); }, this.impactAt); return true;
     }
     if (sk.type === "gale") {                                  // 領航風場：瞬發，雙手展開的瞬間風暴從腳下擴散
       var spg2 = sk.anim.speed || 1;
@@ -696,7 +705,7 @@
       this._avT = 0; var ak = this.availList().join();
       if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) { this.dashFx.warm(); if (this.guard) this.guard.warm(); if (this.phx) this.phx.warm(); if (this.meteor) this.meteor.warm(); }
       if (this.beacon && this.state === S.IDLE && this.elementNow() === "wind") { this.beacon.warm(); if (this.wdfx) this.wdfx.warm(); if (this.chain) this.chain.warm(); if (this.tunnel) this.tunnel.warm(); if (this.gale) this.gale.warm(); if (this.col) this.col.warm(); }
-      if (this.stars && this.state === S.IDLE && this.elementNow() === "light") this.stars.warm();
+      if (this.stars && this.state === S.IDLE && this.elementNow() === "light") { this.stars.warm(); if (this.renew) this.renew.warm(); }
       if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
     }
     if (this.lift) this.updateLift(dt);
@@ -719,6 +728,7 @@
     if (this.beacon) this.beacon.update(dt);
     if (this.truth) this.truth.update(dt);
     if (this.stars) this.updateStars(dt);
+    if (this.renew) this.updateRenew(dt);
     if (this.chain) this.updateChain(dt);
     if (this.tunnel) this.updateRide(dt);
     if (this.gale) this.updateGale(dt);
@@ -727,6 +737,7 @@
     else if (sk && sk.type === "brand") this.updateBrand(dt);
     else if (sk && sk.type === "chain") this.updateChainCast(dt);
     else if (sk && sk.type === "gale") this.updateGaleCast(dt);
+    else if (sk && sk.type === "renew") this.updateRenewCast(dt);
     else if (sk && sk.type === "meteor") this.updateMeteor(dt);
     else if (sk && sk.type === "phoenix") { this.t += dt; if (!this.px) this.finish(); }
     else if (sk && sk.type === "parry") { this.t += dt; if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) this.finish(); }
@@ -792,9 +803,10 @@
       if (p.dead) this.projectiles.splice(i, 1);
     }
     // 冷卻遮罩
-    var self = this, t = now();
+    var self = this, t = now(), cut = this.cdCut, ck = cut ? cutEase((t - cut.at) / CUT) : 0; if (ck >= 1) cut = this.cdCut = null;
     this.list.forEach(function (s) {
       var left = (self.ch && s.type === "chain") || (s.type === "fluid" && self.status && self.status.fluid && self.tai && self.tai.n) ? 0 : (self.cdEnd[s.id] || 0) - t;      // 連線中按鈕是「拉近」，先不顯示冷卻
+      if (cut && cut.ex[s.id] && left > 0) left = left + cut.ex[s.id] * (1 - ck);      // 冷卻剛被縮短：遮罩快速收到新的位置
       self.act.setCooldown("sk_" + s.id, left > 0 ? left / s.cooldown : 0, left > 0 ? Math.ceil(left) : 0);
       var held = pl.interaction && (pl.interaction.held || pl.interaction.pending);
       self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state === "JUMP" && s.type !== "dash" && s.type !== "phoenix" && s.type !== "meteor") || pl.sm.state === "CLIMB"));
@@ -1699,6 +1711,35 @@
     (this.o.targets ? this.o.targets() : []).forEach(function (t) { var dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz); if (t.down || d > R + (t.r || 0.3) || Math.abs(self.targetY(t) - c.g) > 2.5) return; n++; t.hit(dmg, q, new self.THREE.Vector3(dx / (d || 1), 0, dz / (d || 1)), { damage: dmg, crit: false, level: 1, element: sk.element, skill: "astral", mult: 1, base: B.power }); });
     this.note("STAR BOOM " + (i + 1) + " hits=" + n);
   };
+  /* ---------- 萬象歸光（光元素特殊技能 3）---------- */
+  var CUT = 0.45; function cutEase(k) { k = c01(k); return 1 - Math.pow(1 - k, 3); } NS.cutEase = function (sec) { return cutEase(sec / CUT); };
+  /** 冷卻中的技能，剩餘時間縮短 ratio（0.5＝減半），except 除外；包含充能型技能與技能格上的其他技能。回傳縮短了幾個技能 */
+  P.cutCooldowns = function (ratio, except) {
+    var self = this, t = now(), ex = {}, n = 0;
+    this.list.forEach(function (s) {
+      if (s.id === except) return; var c = self.chgs[s.id], hit = false, left = (self.cdEnd[s.id] || 0) - t;
+      if (left > 0) { self.cdEnd[s.id] = t + left * (1 - ratio); ex[s.id] = left * ratio; hit = true; }
+      if (c && c.next > t) { c.next = t + (c.next - t) * (1 - ratio); hit = true; }
+      if (hit) { if (self.avail(s)) n++; var b = self.btn(s); if (b) self.pulseBtn(b.el); }
+    });
+    this.cdCut = { at: t, ex: ex }; (NS.SkillCaster && NS.SkillCaster.live || []).forEach(function (q) { q.cut(ratio).forEach(function (id) { n++; var b = self.act.buttons[id]; if (b) self.pulseBtn(b.el); }); });
+    if (w.CustomEvent) w.dispatchEvent(new w.CustomEvent("mfc-cdcut")); return n;      // 電腦版技能列（gameBridge.js）收到後同步跳動
+  };
+  P.pulseBtn = function (el) { el.classList.remove("cdcut"); void el.offsetWidth; el.classList.add("cdcut"); setTimeout(function () { el.classList.remove("cdcut"); }, 600); };
+  P.updateRenewCast = function (dt) {
+    var self = this, sk = this.sk, B = sk.renew, C = this.player.controller; this.t += dt;
+    if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) {
+      this.deployed = true; this.state = S.RECOVERY; var c = { x: C.pos.x, y: C.pos.y, z: C.pos.z }, mates = (this.o.linkables ? this.o.linkables() : []).filter(function (m) { return !m.kind && Math.hypot(m.x - c.x, m.z - c.z) <= B.radius && Math.abs((m.y || 0) - c.y) < 5; });
+      this.renew.fire(c, B.radius); this.renew.foot(function (v) { return v.set(C.pos.x, C.pos.y, C.pos.z); }); var n = this.cutCooldowns(B.ratio, sk.id);
+      mates.forEach(function (m) { self.rnQ.push({ m: m, at: self.renew.reach(Math.hypot(m.x - c.x, m.z - c.z)), ratio: B.ratio }); });
+      this.say(sk, (n ? n + " 個技能冷卻減半" : "目前沒有冷卻中的技能") + (mates.length ? "・" + mates.length + " 名隊友受惠" : ""), "ok"); this.act.vibrate([12, 30, 18]); this.note("RENEW cut=" + n + " mates=" + mates.length);
+    } else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
+  };
+  /** 每幀：光環走到隊友腳下時才生效 */
+  P.updateRenew = function (dt) {
+    for (var i = this.rnQ.length - 1; i >= 0; i--) { var q = this.rnQ[i]; if ((q.at -= dt) > 0) continue; this.rnQ.splice(i, 1); (function (m) { if (m.cut) m.cut(q.ratio); this.renew.foot(function (v) { return v.set(m.x, m.y || 0, m.z); }); this.note("RENEW mate " + (m.id || m.name)); }).call(this, q.m); }
+    this.renew.update(dt);
+  };
   /* ---------- 氣流鎖鏈（風元素特殊技能 2）---------- */
   /** 可以連線的對象：隊友（o.linkables()，多人連線後由頁面提供真正的隊友）＋沒有被舉起的可移動機關 */
   P.linkList = function () { return (this.o.linkables ? this.o.linkables() : []).concat((this.o.liftObjects || []).filter(function (b) { return !b.held && !b.flying; })); };
@@ -2025,6 +2066,7 @@
     if (this.meteor) this.meteor.dispose();
     if (this.truth) this.truth.dispose();
     if (this.stars) this.stars.dispose();
+    if (this.renew) this.renew.dispose();
     if (this.beacon) this.beacon.dispose();
     if (this.chain) { this.endChain(); this.chain.dispose(); }
     if (this.wdfx) this.wdfx.dispose();
