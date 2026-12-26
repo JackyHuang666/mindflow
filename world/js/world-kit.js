@@ -1023,7 +1023,7 @@
     o = Object.assign({}, o, { w: o.w * S, lampEvery: (o.lampEvery || 7) * (S > 1 ? 3 : 1) });
     var THREE = this.THREE, self = this, cp = o.pts.map(function (p) { return new THREE.Vector3(p[0] * S, p[2] * S, p[1] * S); });
     var curve = cp.length > 2 ? new THREE.CatmullRomCurve3(cp, false, "centripetal") : new THREE.LineCurve3(cp[0], cp[1]);
-    var L = curve.getLength(), FX = o.real && this.realMats && this.fxDeckMat, SEG = S > 1 ? (FX ? 2.5 : 6) : 1.6, n = Math.max(2, Math.ceil(L / SEG)), pts = curve.getSpacedPoints(n).map(function (v) { return [v.x, v.z, v.y]; });
+    var L = curve.getLength(), FX = o.real && this.realMats && this.fxDeckMat, SEG = S > 1 ? (FX ? 2.5 : 6) : 1.6, n = Math.max(2, Math.ceil(L / SEG)), PZ = FX && this._fxPlaza, V = function (v) { return [v.x, v.z, PZ && Math.hypot(v.x - PZ[0], v.z - PZ[1]) < PZ[2] + 9 ? Math.max(v.y, Math.min(cp[0].y, 0)) : v.y]; }, pts = curve.getSpacedPoints(n).map(V);   // 平滑曲線在上坡前會略微下沉，廣場邊緣以橋頭高度為下限，橋面才不會低過草皮
     var reg = this.phys.addPath(pts, o.w, o.tag), wd = o.w;
     var deck = this.mats["bridgeDeck" + wd] || (this.mats["bridgeDeck" + wd] = (function () { var m = self.mat("road").clone(); m.map = self.tex.road().clone(); m.map.needsUpdate = true; if (S > 1) m.map.repeat.set(wd / 6, SEG / 6); else m.map.repeat.set(1, 1.6 / wd); return m; })());
     if (o.real && this.realMats) deck = this.mats["realDeck" + wd] || (this.mats["realDeck" + wd] = (function () { var m = self.realMats().slab.clone(); m.map = m.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(wd / 3, SEG / 3); return m; })());   // 寫實版：大理石板（world-real.js）
@@ -1038,7 +1038,7 @@
       this.put(bx, "stone", mx, my - 0.95 * K, mz, yaw, wd * 0.55, 0.8 * K, seg + 0.08, { cast: false }, slope);
     }
     if (FX) {   // 橋面、步道：沿曲線連續鋪設（world-ground-fx.js），轉彎不斷開；和主廣場相接處照圓弧切齊
-      var fine = curve.getSpacedPoints(Math.max(n, Math.ceil(L / 1.25))).map(function (v) { return [v.x, v.z, v.y]; }), PZ = this._fxPlaza, near = PZ && fine.some(function (p) { return Math.hypot(p[0] - PZ[0], p[1] - PZ[1]) < PZ[2] + 1; });
+      var fine = curve.getSpacedPoints(Math.max(n, Math.ceil(L / 1.25))).map(V), near = PZ && fine.some(function (p) { return Math.hypot(p[0] - PZ[0], p[1] - PZ[1]) < PZ[2] + 1; });
       this.batch.add(this.fxRibbon(fine, wd), this.fxDeckMat(near ? PZ : null), new THREE.Matrix4(), { cast: false });
     }
     // 橋下的拱（每隔幾段一個）
