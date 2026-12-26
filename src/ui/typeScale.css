@@ -37,3 +37,10 @@
 .tools .mi-txt b{font-size:14px;letter-spacing:.02em}
 .tools .mi-txt small{font-size:12px;line-height:1.35}
 .tools .chev{width:14px;height:14px}
+/* 設定 → 面板顏色：色票 */
+#g-theme{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.2em,1fr));gap:8px 4px;font-size:12px}
+#g-theme button{display:grid;justify-items:center;gap:3px;padding:3px 0;border:0;background:none;color:inherit;font:inherit;line-height:1.3;cursor:pointer;white-space:nowrap}
+#g-theme i{display:flex;flex-direction:column;justify-content:center;gap:4px;width:42px;height:34px;padding:0 8px;box-sizing:border-box;border-radius:10px;border:2px solid;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+#g-theme u{height:4px;border-radius:2px}#g-theme u:last-child{width:60%}
+#g-theme button[aria-pressed="true"] i{outline:3px solid #f2a33d;outline-offset:2px}
+#g-theme button[aria-pressed="true"] span{font-weight:700}

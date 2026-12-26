@@ -78,13 +78,13 @@
     background:linear-gradient(180deg,#5682d0 0%,#3159a6 44%,#1d3a7c 100%);box-shadow:var(--gold-rim),var(--gloss),0 8px 16px rgba(4,14,44,.5);
     transition:transform .22s cubic-bezier(.3,1.6,.5,1),filter .2s,box-shadow .2s}
   #h-nav button:hover{transform:translateY(-4px);box-shadow:var(--gold-rim),var(--gloss),0 0 18px rgba(255,214,120,.7),0 12px 18px rgba(4,14,44,.5)}
-  #h-nav .ico{position:absolute;left:14px;top:5px;width:48px;height:48px;filter:drop-shadow(0 0 6px rgba(255,214,120,.65)) drop-shadow(0 2px 1px rgba(60,30,0,.6));transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+  #h-nav .ico{position:absolute;left:17px;top:11px;width:42px;height:42px;filter:drop-shadow(0 1px 0 rgba(60,30,0,.6));transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
   #h-nav button.nav-lock .ico{filter:grayscale(1) brightness(.75);opacity:.7}
   #h-nav button.nav-lock span{filter:grayscale(.6) brightness(.85)}
   #h-nav .nav-lv{position:absolute;left:50%;top:36px;transform:translateX(-50%);z-index:2;font:700 10px/1 var(--fun);font-style:normal;white-space:nowrap;color:#3a2300;background:linear-gradient(180deg,#ffe08a,#f2b33d);border:1px solid #7a4a10;border-radius:999px;padding:3px 6px;box-shadow:0 2px 4px rgba(0,0,0,.35);pointer-events:none}
   #h-nav .nav-lv[hidden]{display:none}
   #h-nav button:hover .ico{transform:scale(1.1) rotate(-4deg)}
-  #h-nav span{position:absolute;left:-6px;right:-6px;bottom:-3px;height:36px;border-radius:18px;background:linear-gradient(180deg,#3d64b0,#1f3b78);
+  #h-nav span{position:absolute;left:-3px;right:-3px;bottom:-3px;height:36px;border-radius:18px;background:linear-gradient(180deg,#3d64b0,#1f3b78);
     box-shadow:0 0 0 1.5px rgba(255,218,140,.55),inset 0 1px 0 rgba(255,255,255,.3),0 3px 6px rgba(0,0,0,.35);font:400 17px/36px var(--round);text-align:center;white-space:nowrap;letter-spacing:.02em}
 
   /* 今日任務 */
@@ -155,7 +155,7 @@
   @keyframes dqPulse{50%{box-shadow:0 0 0 1.5px #fff2c6,0 0 22px rgba(255,210,110,1);transform:scale(1.05)}}
 
   /* 底部功能鈕 */
-  #h-actions .stage{left:6px;top:22px;width:1096px;height:102px;border-radius:50%;box-sizing:border-box;
+  #h-actions .stage{display:none;left:6px;top:22px;width:1096px;height:102px;border-radius:50%;box-sizing:border-box;
     background:radial-gradient(ellipse at 50% 55%,rgba(255,214,120,.16),rgba(80,52,16,.32) 72%);
     border:3px solid rgba(255,212,120,.85);box-shadow:inset 0 0 0 2px rgba(110,70,14,.45),inset 0 0 34px rgba(255,190,90,.55);animation:stageGlow 4s ease-in-out infinite}
   #h-actions button{position:absolute;top:0;width:132px;height:120px;transition:transform .22s cubic-bezier(.3,1.6,.5,1),filter .2s}
@@ -167,7 +167,7 @@
   #h-actions .dome::after{content:"";position:absolute;left:-6px;right:-6px;top:-6px;bottom:-6px;border-radius:65px 65px 33px 33px;border:2px solid rgba(104,66,12,.85);box-shadow:inset 0 0 0 1.5px rgba(255,226,150,.5);pointer-events:none}
   #h-actions button:hover .dome{border-color:#ffd877}
   /* iPad／iPhone 的 Safari 會把超出按鈕範圍的外光暈裁成方塊，所以底部功能鈕的金框與光暈都畫在按鈕範圍內 */
-  #h-actions .ico{position:absolute;left:31px;top:5px;width:70px;height:70px;filter:drop-shadow(0 0 8px rgba(255,210,110,.65)) drop-shadow(0 2px 1px rgba(60,30,0,.6));animation:bob 3.4s ease-in-out infinite}
+  #h-actions .ico{position:absolute;left:38px;top:15px;width:56px;height:56px;filter:drop-shadow(0 1px 0 rgba(60,30,0,.6));animation:bob 3.4s ease-in-out infinite}
   #h-actions button:nth-of-type(2) .ico{animation-delay:-.7s} #h-actions button:nth-of-type(3) .ico{animation-delay:-1.4s}
   #h-actions button:nth-of-type(4) .ico{animation-delay:-2.1s} #h-actions button:nth-of-type(5) .ico{animation-delay:-2.8s}
   #h-actions button:nth-of-type(6) .ico{animation-delay:-3.5s} #h-actions button:nth-of-type(7) .ico{animation-delay:-4.2s}
@@ -206,9 +206,8 @@
   /* 2026-12-25 主要入口：遊戲挑戰放大、往上浮、外圈呼吸光 */
   #h-actions button.act-main{transform:translateY(-20px) scale(1.3);transform-origin:50% 100%;z-index:2}
   @media (hover:hover){#h-actions button.act-main:hover{transform:translateY(-26px) scale(1.33)}}
-  #h-actions .act-main .dome{border-color:#ffe08a;box-shadow:0 0 0 2px rgba(255,236,170,.6),0 0 22px rgba(255,205,90,.75);animation:actGlow 2.4s ease-in-out infinite}
+  #h-actions .act-main .dome{border-color:#ffe08a;box-shadow:0 0 0 2px rgba(255,236,170,.6)}
   #h-actions .act-main span.lab{background:linear-gradient(180deg,#ffe08a,#e8a32e);color:#3a2300;text-shadow:none;box-shadow:0 0 0 1.5px #fff1c0,0 4px 10px rgba(0,0,0,.45)}
-  @keyframes actGlow{0%,100%{box-shadow:0 0 0 2px rgba(255,236,170,.5),0 0 16px rgba(255,205,90,.55)}50%{box-shadow:0 0 0 3px rgba(255,240,190,.9),0 0 34px rgba(255,210,100,.95)}}
   /* 紅點提醒：數字徽章輕輕跳動，角色檔案按鈕的紅點 */
   #h-actions .act-badge:not([hidden]){animation:badgePop 2.8s ease-in-out infinite}
   @keyframes badgePop{0%,86%,100%{transform:scale(1)}91%{transform:scale(1.22)}96%{transform:scale(.94)}}
@@ -216,7 +215,7 @@
   #h-player .pl-dot[hidden]{display:none}
   @media (prefers-reduced-motion:reduce){#h-actions .act-main .dome,#h-actions .act-badge,#h-player .pl-dot{animation:none}}
   #act-task[aria-expanded="true"] .dome{border-color:#fff1a8;box-shadow:inset 0 0 0 1px rgba(104,66,12,.6),0 0 18px rgba(255,214,110,.85)}
-  #h-actions span.lab{position:absolute;left:-6px;right:-6px;bottom:0;height:44px;border-radius:22px;box-sizing:border-box;
+  #h-actions span.lab{position:absolute;left:1px;right:1px;bottom:0;height:44px;border-radius:22px;box-sizing:border-box;
     background:linear-gradient(180deg,rgba(78,66,56,.97),rgba(34,28,22,.98));box-shadow:0 0 0 1.5px rgba(255,215,140,.55),inset 0 1px 0 rgba(255,240,210,.3),0 4px 8px rgba(0,0,0,.45);
     font:400 24px/44px var(--round);letter-spacing:.06em;text-align:center;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.55)}
 
@@ -1289,6 +1288,7 @@
       <li><button class="menu-item" role="menuitem" data-go="bgm"><span class="mi-ico">♪</span><span class="mi-txt"><b>背景音樂</b><small id="mi-bgm-sub">開啟・音量 60</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
       <li><button class="menu-item" role="menuitem" data-go="time"><span class="mi-ico">☾</span><span class="mi-txt"><b>時段</b><small id="mi-time-sub">依時間</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
       <li><button class="menu-item" role="menuitem" data-go="gfx"><span class="mi-ico">◐</span><span class="mi-txt"><b>畫質與色彩</b><small id="mi-gfx-sub">亮度、對比度、飽和度、畫質</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+      <li><button class="menu-item" role="menuitem" data-go="theme"><span class="mi-ico">🎨</span><span class="mi-txt"><b>面板顏色</b><small id="mi-theme-sub">目前：奶油暖陽</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
       <li><button class="menu-item" role="menuitem" data-go="font"><span class="mi-ico" style="font-weight:800">Aa</span><span class="mi-txt"><b>字體大小</b><small id="mi-font-sub">目前：標準</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
     </ul>
   </div>
@@ -1316,6 +1316,9 @@
       <button data-font="xl" aria-pressed="false">特大</button>
     </div>
     <p class="font-demo" id="g-font-demo">預覽：在遊戲中覺察，在學習中成長。</p>
+  </div>
+  <div class="menu-page" data-parent="effects" data-page="theme" data-title="面板顏色" hidden>
+    <div id="g-theme" role="group" aria-label="面板顏色"></div>   <!-- 色票由 src/ui/panelTheme.js 產生 -->
   </div>
   <div class="menu-page gfx" data-parent="effects" data-page="gfx" data-title="畫質與色彩" hidden>
       <label class="rng"><span>亮度</span><input type="range" id="g-bright" min="50" max="150" step="1" value="100"><output>100</output></label>
@@ -7808,4 +7811,5 @@
 })();
 </script>
 
+<script src="src/ui/panelTheme.js?v=1"></script>   <!-- 面板顏色：要放最後，才讀得到前面全部樣式 -->
 </body></html>

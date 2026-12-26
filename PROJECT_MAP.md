@@ -104,6 +104,7 @@
 | `chat/` | 主畫面左下角訊息列 `msgDock.js/.css`（`window.MFDock`）：增益小圖示＋系統消息（聊天第 1 步，不連雲端） | 由 `index.html` 載入 |
 | `src/ui/drawerPage.css` | 角色檔案橫式全畫面、一頁式的共用外框（`#pdraw.pd-one`），以及角色、我的穿搭、技能樹、排行榜、夥伴的橫式版面；直式版面仍在 `index.html` | 要在 `petPage.css` 之後載入 |
 | `src/ui/typeScale.css` | **文字層級規範**（全部面板共用）：主標 20、區塊主標 16、項目副標與按鈕 14、說明 13、輔助 12。新畫面的標題要加進這裡的清單；沒列到的由 `index.html` 的 `snapFont()` 自動歸級；設定選單的尺寸也在這裡 | 要最後載入；字級寫 px，不要用變數（「字體大小」選項要能放大） |
+| `src/ui/panelTheme.js` | **面板顏色**（7 款）：讀取頁面樣式、依用途換色後產生覆寫樣式，原本的深藍樣式不動。新面板照原本深藍寫就會自動換色；加配色、不換色的清單、個別修正都在這支。存 `mf-theme` |
 | `src/ui/petPage.css` | 角色檔案「寵物」分頁的一頁式版面（`#pdraw.pd-pet`）；內容由 `index.html` 的 `renderPet()`、`skCard()`、`petHelp()` 產生 | 只影響寵物分頁 |
 | `chat/academyChat.js` | 學院頻道（`window.MFAcad`）：40 句快捷語、雲端讀取與發言；真實夥伴、夥伴頻道、名字確認；雲端設定備份 `chat/academy_chat.sql`、`chat/friends.sql`、`chat/typing.sql`（都已套用，不要重跑）；求助辨識與關懷通知 `chat/care.sql`（已套用，不要重跑） | 在 `msgDock.js` 之前載入 |
 | `intro/` | 15 秒開場序章（`intro.js/.css`）；`src/` 為製作原始檔（不上線） | 由 `index.html` 載入 |
