@@ -16,7 +16,7 @@
     var vfx = NS.VFXManager && o.scene ? new NS.VFXManager({ THREE: THREE, scene: o.scene, low: !!o.low }) : null;
     var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
       THREE: THREE, scene: o.scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、練習場同步）
-      terrainBase: o.groundAt ? function (x, z) { return o.groundAt(x, z); } : null, terrainNoDig: true, terrainLifetime: 60,   // 大地藍圖：疊在學院原本的地面上；原本的地面不能往下挖；改變的地形 1 分鐘後自動恢復（多人共用的地圖不會被改壞）
+      terrainBase: o.groundAt ? function (x, z) { return o.groundAt(x, z); } : null, terrainNoDig: true, terrainLifetime: 120,   // 大地藍圖：疊在學院原本的地面上；原本的地面不能往下挖；改變的地形 2 分鐘後自動恢復（多人共用的地圖不會被改壞）
       onAvail: function () { placeAll(); },
       loadClip: function (id) {
         var e = (w.MFCHAR_ANIMS || []).filter(function (x) { return x.id === id && x.file; })[0], rig = player.rig;
@@ -32,6 +32,7 @@
       blinkNoGap: true, blinkBlock: o.blinkBlock, blinkLand: o.blinkLand, solidAt: o.solidAt,               // 瞬移：不能穿過欄杆、越過浮島邊緣；坐著時不能用
       drape: true, levels: true,                                             // 能量球、範圍魔法 Lv.1～5：等級和練習場共用同一份（character/skills/skillLevels.js 的 storageKey）
       truths: o.truths || null,                                              // 真理光束可以照的機關
+      bridgeCollide: o.bridgeCollide || null,                                // 創世光橋：走在光磚上時只被建築擋住
       washables: o.washables || null,                                        // 柔水化勁的水掌可以影響的機關（world-water-trial.js）
       targets: function () { return []; }, obstacles: [], bounds: 1e6
     }) : null;

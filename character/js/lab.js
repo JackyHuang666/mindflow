@@ -919,6 +919,7 @@
     hiddenObjects: HIDDEN, onReveal: onReveal, onUnlock: onUnlock,   // 潮汐之眼：顯形中被水元素導師碰到＝解除隱藏               // 潮汐之眼：隱藏物件、顯形時
     resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,
     onPulse: function (c, R) { return mons ? mons.pulseHit(c, R) : 0; },   // 大地脈衝：守護獸已打倒的水晶礦脈直接碎裂、獲得水晶   // 大地脈衝：採集點、散落資源、吸到時
+    bridgeCollide: function (P, v, r) { if (sks.terrain) sks.terrain.collide(P, v, r, null); },      // 走在光橋上：只被岩塊擋住
     voidAt: function (x, z, y) { var h = SCN && SCN.h; return !!h && ((h.fallY != null && y < h.fallY) || !!(h.hazardAt && h.hazardAt(x, z, y))); },      // 風脈傳送：雲海、熔岩不能當落點
     fallAt: function (x, z, y) { var h = SCN && SCN.h; return !!h && h.fallY != null && y < h.fallY; }, glideFloor: function () { var h = SCN && SCN.h; return h && h.fallY != null ? h.fallY + 0.8 : -1e6; },      // 托舉旋風：滑翔不會落進雲海
     linkables: function () { return inField() ? [PARTNER] : []; },      // 氣流鎖鏈的隊友；多人連線後加上真正的隊友
@@ -1023,7 +1024,7 @@
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
     var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, CORES, BREAKS, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
-    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.truth) sks.truth.clear(); if (sks && sks.ss) { if (sks.sf) sks.cancel(); sks.dropStars(); sks.stars.clear(); } if (sks && sks.renew) { sks.rnQ.length = 0; sks.renew.clear(); } if (sks && sks.ch) sks.endChain(); if (sks && sks.tunnel) sks.tunnel.clear(); if (sks && sks.gale) sks.gale.clear(); if (sks && sks.wdfx) sks.wdfx.clear(); if (sks && sks.col) { sks.col.clear(); C.glide = null; } if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.truth) sks.truth.clear(); if (sks && sks.ss) { if (sks.sf) sks.cancel(); sks.dropStars(); sks.stars.clear(); } if (sks && sks.renew) { sks.rnQ.length = 0; sks.renew.clear(); } if (sks && sks.bridge) { sks.endPen(); sks.bridge.clear(); sks.brOn = false; } if (sks && sks.ch) sks.endChain(); if (sks && sks.tunnel) sks.tunnel.clear(); if (sks && sks.gale) sks.gale.clear(); if (sks && sks.wdfx) sks.wdfx.clear(); if (sks && sks.col) { sks.col.clear(); C.glide = null; } if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
     function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
       if (!T) { C.groundAt = h ? h.groundAt : null; return; }

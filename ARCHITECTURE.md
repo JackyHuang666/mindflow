@@ -67,7 +67,7 @@
 | 防禦法陣 | `EarthWard` | 地元素特殊技能 3「不動明王陣」：原地部署 5 秒，半徑 2 m，陣內成員 `status.armor`（霸體）＋護盾回復；特效為震開的六邊形石板、六根岩柱、晶體護牆（貼合地形，`groundAt`）。角色狀態 `player.status`（armor、shield）由 `CharacterSkillSystem` 管理並顯示在畫面上方，隊友之後由 `o.allies()` 提供 |
 | 地元素共用特效 | `EarthFX` | 裂地 `mark`、碎岩 `chunks`、流光絲帶 `ribbon`、六邊形準星 `reticle`；由 `CharacterSkillSystem` 建立一份（`this.efx`），以 `fx` 傳給 EarthTerrain、GravityLift、EarthPulse、EarthBulwark（必須比這四個先載入） |
 | 水元素共用特效 | `WaterFX` | 水波 `ripple`、皇冠水花 `crown`、水珠 `drops`、施法水流 `cast`、捲浪 `wave`／`ring`、半球水膜 `shell`、湧水成環 `rise`、水波瞄準圈 `aimMesh`；由 `CharacterSkillSystem` 建立一份（`this.wfx`），水色取自 `TideSurge.SH` |
-| 衝刺與充能 | `CharacterSkillSystem`（`type: "dash"`）、`FireDash` | `dashPath` 算路徑；位移借用狀態機 `CLIMB` 的 `tick`（`plan.quiet`＝不顯示攀爬提示）；充能在 `this.chgs`，徽章 `MFChar.chargeBadge` |
+| 衝刺與充能 | `CharacterSkillSystem`（`type: "dash"`）、`FireDash` | `dashPath` 算路徑；位移借用狀態機 `CLIMB` 的 `tick`（`plan.quiet`＝不顯示攀爬提示）；充能在 `this.chgs`（`dash.charges` 或 `terrain.charges`，大地藍圖也用），徽章 `MFChar.chargeBadge` |
 | 炎陽鎖定 | `CharacterSkillSystem`（`type: "brand"`）、`SunBrand` | 目標＝`aimList()`（`o.targets`＋機關核心 `o.cores`）；核心物件 `{ id, name, x, z, y, h, r, down, blast() }`，引爆時呼叫 `blast()`；熱浪折射只在直接畫到畫布時使用（`onBeforeRender` 複製畫面） |
 | 烈焰反制 | `CharacterSkillSystem`（`type: "parry"`）、`FlameGuard` | `player.parry(種類, 來源)` 在 `hurtPlayer`、`burn`、黑洞拉扯之前呼叫，回傳 true＝完全免疫並反擊；順序在 `immune` 之後、`absorb`（柔水化勁）之前 |
 | 柔水化勁「還」 | `WaterTaichi`、`CharacterSkillSystem.beginPush／pushFront` | 設定在 `skills.js` 的 `fluid.push`；頁面提供 `shove(怪獸, ux, uz, 公尺)` 與 `washables()`（回傳有 `dirty()`、`wash(中心, inFan, 秒數, 回呼)` 的物件，例如 `EnvHazards`），新地圖或新機關照樣接上就能被水掌影響 |
@@ -75,6 +75,7 @@
 | 真理光束 | `CharacterSkillSystem`（`type: "truth"`）、`LightTruth` | 設定在 `skills.js` 的 `truth`；頁面提供 `truths()`，回傳可被照射的機關（照射點、電路節點與順序，格式見 `LightCircuit.truth()`；3D 學院在 `MFWorld.waterTrial` 的 `truths()`）；新機關只要加進這個清單就能被照出線索 |
 | 星盤投影 | `CharacterSkillSystem`（`type: "astral"`）、`LightStars` | 已放的星標在 `this.ss`、瞬移中在 `this.sf`；位移借用狀態機 `CLIMB` 的 `tick`；殘影＝同一份蒙皮模型配上凍結的骨架矩陣；徽章 `MFChar.chargeBadge` |
 | 萬象歸光 | `CharacterSkillSystem.cutCooldowns(比例, 除外的技能 id)`、`SkillCaster.live[].cut`、`LightRenew` | 縮短自己的冷卻後送出 `mfc-cdcut` 事件，`gameBridge.js` 收到後逐幀同步技能列；隊友取自 `linkables()`，光環碰到時呼叫隊友的 `cut(比例)`，多人連線時由對方的頁面執行 `cutCooldowns` |
+| 創世光橋 | `CharacterSkillSystem`（`type: "bridge"`）、`LightBridge` | 光筆模式在 `this.pen`，不佔用技能狀態，所以可以邊走邊畫；第一次施放時 `wrapGround()` 把光磚包進 `groundAt`、`collider`（只包一次）；頁面提供 `bridgeCollide(P, v, r)`＝走在光磚上時只檢查建築的碰撞 |
 | 浴火涅槃 | `CharacterSkillSystem`（`type: "phoenix"`）、`PhoenixRise` | 安全立足點 `recordSafe`／`safeSpot(秒)`；頁面提供 `payHp`、`cleanse`、`unsafe(點)`、`downed`；新的危險地形要加進 `unsafe`，新的負面狀態要加進 `MonsterSystem.cleanse` |
 | 破陣火隕 | `CharacterSkillSystem`（`type: "meteor"`）、`MeteorSlam` | 可擊碎的東西由頁面放進 `breakables`：`{ id, name, x, z, y, r, down, smash() }`，範圍內直接呼叫 `smash()` |
 | 順風傳音 | `CharacterSkillSystem`（`type: "beacon"`）、`WindBeacon` | 所有信標在 `MFChar.WindBeacon.live`（小地圖、解謎機關讀這份）；自己的信標落地呼叫 `o.onBeacon(信標)`，隊友的用 `sks.beacon.receive({ owner, name, x, y, z, left })` |

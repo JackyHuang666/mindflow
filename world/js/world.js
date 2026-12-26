@@ -230,6 +230,7 @@
     cam: function () { return cam; },
     truths: function () { return TRIAL ? TRIAL.truths() : []; },
     washables: function () { return TRIAL ? TRIAL.list() : []; },               // 柔水化勁的水掌：可以推動、澆熄的機關
+    bridgeCollide: function (P, v, r) { phys.collide(P, v, r, true); },
     solidAt: function (x, y, z) { return phys.solidAt(x, y, z); },               // 風脈傳送：風洞不能穿過建築
     blinkBlock: function () { return SIT ? "先站起來再瞬移" : null; }, blinkLand: function (x, y, z, r) { return phys.walkable(x, z, y, r) && !phys.blocked(x, z, y, 0); },
     scene: scene, camera: camera, dom: renderer.domElement, groundAt: function (x, z) { return phys.groundAt(x, z, C.pos.y + 0.5); }, low: QS.get("fx") === "low" || /iPhone|Android.+Mobile/i.test(navigator.userAgent) }) : null;

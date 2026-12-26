@@ -176,6 +176,7 @@
     for (var i = 0; i < this.obstacles.length; i++) {
       var o = this.obstacles[i];
       if (o.h != null && P.y > o.h) continue;                       // 跳得比障礙物高就能越過
+      if (this.overObstacle && this.overObstacle(o)) continue;       // 選用：走在創世光橋上，從障礙物上方經過
       var dx = P.x - o.x, dz = P.z - o.z, d = M.len2(dx, dz), min = r + o.r;
       if (d < min && d > 1e-6) {
         var nx = dx / d, nz = dz / d;

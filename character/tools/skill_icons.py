@@ -283,11 +283,17 @@ b+=pol([(128,24),(128,76),(92,50)],'#ffc93c',OUT,7)
 b+=pol([(128,78),(160,104),(160,152),(128,178),(96,152),(96,104)],'#ffd257',OUT,8)+pol([(128,78),(128,128),(96,104)],'#ffffff')+pol([(96,104),(128,128),(96,152)],'#fff1b8')+pol([(128,78),(160,104),(128,128)],'#ffe99a')+pol([(128,128),(160,152),(128,178)],'#e09a24')
 I['light-renew']=b
 
+b=rays(128,120,18,28,114,.08,'#fff3b0',.35)+path('M18 214L18 176L58 176L58 214Z','#a8641a',OUT,7)+path('M198 214L198 120L240 120L240 214Z','#a8641a',OUT,7)
+for i in range(5):
+    x,y=44+i*32,170-i*14; b+=pol([(x,y),(x+22,y-13),(x+56,y-13),(x+34,y)],'#fffdf0',OUT,5)+pol([(x,y),(x+34,y),(x+34,y+17),(x,y+17)],'#ffd257',OUT,5)+pol([(x+34,y),(x+56,y-13),(x+56,y+4),(x+34,y+17)],'#e09a24',OUT,5)
+b+=path('M66 34Q120 40 196 88',s=OUT,w=15)+path('M66 34Q120 40 196 88',s='#ffc22e',w=9)+path('M66 34Q120 40 196 88',s='#fffef0',w=4)+star(200,90,26,8)+star(62,34,13)
+I['light-bridge']=b
+
 NAMES=dict(earth=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('blueprint','大地藍圖'),('boulder','巨岩搬運'),('array','不動明王陣'),('pulse','大地脈衝'),('wall','厚土庇護壁')],
  water=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('eye','潮汐之眼'),('sonar','靈泉聲納'),('mirror','水鏡回溯'),('still','止水領域'),('fluid','柔水化勁')],**{e:[('energy','能量球'),('blink','瞬移'),('area','範圍魔法')] for e in ('fire','wind','light')})
 NAMES['wind']+=[('beacon','順風傳音'),('chain','氣流鎖鏈'),('tunnel','風脈傳送'),('gale','領航風場'),('updraft','托舉旋風')]
 NAMES['fire']+=[('dash','瞬燃衝刺'),('brand','炎陽鎖定'),('parry','烈焰反制'),('phoenix','浴火涅槃'),('meteor','破陣火隕')]
-NAMES['light']+=[('truth','真理光束'),('astral','星盤投影'),('renew','萬象歸光')]
+NAMES['light']+=[('truth','真理光束'),('astral','星盤投影'),('renew','萬象歸光'),('bridge','創世光橋')]
 if __name__=='__main__':
     import os,sys,io,base64
     from PIL import Image
