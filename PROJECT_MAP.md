@@ -62,6 +62,7 @@
 | `character/js/LightBridge.js` | 光元素特殊技能 4「創世光橋」：光磚（可走的地面）、指尖雷射 |
 | `character/js/LightSky.js` | 光元素特殊技能 5「天穹聖眼」：光翼、散開的雲層、金色光柱 |
 | `character/js/Totems.js` | 圖騰（傳送點）：模型、走近解鎖、3D 學院的紀錄與獎勵在玩家存檔 `p.totem`（`bag.js` 的 `totem()`，單獨開頁時才存 `mf-totem-<地圖>`），練習場不記錄；清單在 `lab.js`、`world.js` 的 `TOTEMS` |
+| `character/js/SkillRooms.js` | 練習場的技能練習場：`ROOMS` 清單、選單、任務面板；場地物件靠 `lab.js` 的區域標籤 `STN` 分區 |
 | `character/js/LightCircuit.js` | 練習場機關「光之迴路」（稜鏡＋五個星盤） |
 | `character/js/WaterFX.js` | 水元素特殊技能共用特效零件（水波、皇冠水花、水珠、施法水流、捲浪） |
 | `character/js/FireDash.js` | 火元素特殊技能 1「瞬燃衝刺」特效 |

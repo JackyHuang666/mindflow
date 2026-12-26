@@ -23,7 +23,7 @@
     <div class="hud-left">
       <button data-cmd="close" class="embed-only hud-back" title="返回角色檔案">✕ 返回</button>
       <div class="hud-title">
-        <b>角色控制測試場</b>
+        <b>練習場</b>
         <span id="st-state" class="chip">IDLE</span>
         <span id="st-held" class="chip held" hidden></span>
         <span id="st-goal" class="chip goal">目標 0/3</span>
@@ -31,6 +31,7 @@
     </div>
     <!-- 右上「⚙️ 設定」下拉選單（和 3D 學院相同）：第一層只有項目名稱，點進去才是細部設定 -->
     <div class="hud-menu" data-mfc-pass>
+      <button data-cmd="room" class="hud-mbtn">🎯 選練習場</button>
       <button id="hud-menu-btn" class="hud-mbtn" aria-haspopup="true" aria-expanded="false">⚙️ 設定</button>
       <div id="hud-menu" class="hud-dd" data-mfc-pass data-mfc-scroll hidden>
         <div id="hud-list" class="hud-list">
@@ -198,7 +199,8 @@
 <script src="scenes/fire-lava.js?v=7"></script>
 <script src="scenes/wind-islands.js?v=2"></script>
 <script src="scenes/light-crystal.js?v=4"></script>
-<script src="js/lab.js?v=115"></script>
+<script src="js/SkillRooms.js?v=1"></script>
+<script src="js/lab.js?v=116"></script>
 <script src="../src/ui/uiStateConfig.js?v=11"></script>
 <script src="../src/ui/useLoLInput.js?v=8"></script>
 <script src="../src/ui/GameHUD.js?v=14"></script>
