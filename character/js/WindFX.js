@@ -5,6 +5,8 @@
  *   leaves(pos, n, opt)   立體落葉：翻飛、受風與重力飄落
  *   sound(種類, pos)      單次風聲：cast 起手、gust 陣風、lift 上升
  *   rush(力道)            高速移動：畫面邊緣速度線＋鏡頭視野拉寬，每幀呼叫，停止呼叫就恢復（系統設定「減少動態效果」時不做）
+ *   wake(id, pos, 力道, 大) 移動風痕：跟在身後的細風絲，每幀呼叫；站著不動就看不到（大＝true：拉近、飛行用）
+ *   ghost()               身後的青白殘影（沿 wake("me") 走過的路），每幀呼叫，停止呼叫就淡出
  *   hum(key, 音量, 音高)  持續風聲：每幀呼叫，停止呼叫就淡出
  * 草：WindFX.G＝{ x, y: 半徑, z, w: 力道 }，草的著色器（浮空群島、3D 學院）讀這份，用 WindFX.BEND 這段程式
  * 斗篷：WindFX.cloak＝0～1.2，Cloak.js 取它和跑步飄動的較大值
@@ -64,7 +66,7 @@
   P.hum = function (key, vol, f) { if (NS.SoundSwitch && NS.SoundSwitch.off()) return; var h = this.hs[key]; if (!h) { if (vol < 0.01) return; var A = ac(); if (!A) return; h = this.hs[key] = chain(A, "bandpass", f, 0.8); h.s.start(0, Math.random() * 2); } h.keep = 3; h.v = vol; h.hz = f; };
 
   P.update = function (dt) {
-    this.tm.value += dt; this.rushStep(dt); var q = this.cs, i, k, self = this;
+    this.tm.value += dt; this.rushStep(dt); this.wakeStep(dt); var q = this.cs, i, k, self = this;
     if (q && q.on) { q.t += dt; if (q.t >= q.dur + 0.35) { q.on = false; q.m.visible = false; } else { var c = this.o.center(); q.u.uC.value.set(c.x, c.y, c.z); this.o.tip(q.u.uTip.value); q.u.uK.value = q.t / q.dur; q.u.uA.value = Math.min(1, q.t * 9) * (1 - es((q.t - q.dur) / 0.35)); } }
     var G = this.gu, U = WindFX.G; if (G) { G.t += dt; if (G.t >= G.dur) { this.gu = null; U.w = 0; } else { var e = Math.min(1, G.t / 0.12) * Math.pow(1 - G.t / G.dur, 1.4) * G.k; U.x = G.x; U.z = G.z; U.y = G.R; U.w = e; } }
     if (this.hold > 0) { this.hold -= dt; } var cp = this.o.center(), cl = U.w > 0 ? U.w * (1 - es((Math.hypot(cp.x - U.x, cp.z - U.z) - U.y * 0.6) / (U.y * 0.5 + 0.1))) : 0; WindFX.cloak += (Math.max(cl * 1.1, this.hold > 0 ? this.hk : 0) - WindFX.cloak) * Math.min(1, dt * 8);
@@ -90,9 +92,48 @@
     m.visible = this.rk > 0; if (this.fs == null || cm.fov !== this.fs) this.f0 = cm.fov;      // 視窗改變大小時，頁面會重設視野，以新的為準
     cm.fov = this.f0 + 10 * this.rk; this.fs = this.rk ? cm.fov : null; cm.updateProjectionMatrix();
   };
+  /* 風痕：走過的路徑上三道細風絲，越舊越淡 */
+  var NW = 18, KV = "attribute vec3 aD, aQ; uniform float uR, uH, uT; varying vec3 vQ; void main(){ vQ = aQ; vec3 sd = normalize(vec3(aD.z, 0.0, -aD.x) + vec3(0.0001, 0.0, 0.0)); vec3 p = position + sd * (aQ.z * uR * (1.0 + 0.5 * aQ.x) + 0.05 * sin(aQ.x * 7.0 - uT * 9.0 + aQ.z * 3.0)); p.y += uH * (1.0 + 0.9 * abs(aQ.z) + 0.7 * step(0.5, aQ.z)); vec3 n = normalize(cross(aD, cameraPosition - p) + vec3(0.00001)); gl_Position = projectionMatrix * viewMatrix * vec4(p + n * aQ.y * uH * 0.42 * (0.35 + 0.65 * sin(3.14159 * min(1.0, aQ.x * 1.1 + 0.12))), 1.0); }";
+  var KF = COL + "uniform float uT, uA, uL; varying vec3 vQ; void main(){ float m = vQ.x * uL, y = abs(vQ.y); float n = fbm(vec2(m * 2.2 + uT * 5.0, vQ.y * 2.6 + vQ.z * 7.0)); float a = smoothstep(0.34, 0.62, n) * (1.0 - smoothstep(0.30, 1.0, y + (n - 0.5) * 0.6)) * smoothstep(0.0, 0.10, vQ.x) * pow(1.0 - vQ.x, 1.3) * uA; if (a < 0.01) discard; gl_FragColor = vec4(mix(TEAL, MIST, clamp(0.35 + n, 0.0, 1.0)) * a, a * 0.85); }";
+  P.wake = function (id, p, k, big) {
+    var W = (this.wk || (this.wk = {}))[id], T = this.o.THREE, E = NS.EarthCataclysm, i, s; if (!E) return;
+    if (!W) {
+      var g = new T.BufferGeometry(), q = [], ix = [], N = NW * 6, u = { uT: this.tm, uA: { value: 0 }, uR: { value: 0.14 }, uH: { value: 0.1 }, uL: { value: 1 } }; for (s = -1; s <= 1; s++) for (i = 0; i < NW; i++) { var b = q.length / 3; q.push(i / (NW - 1), -1, s, i / (NW - 1), 1, s); if (i < NW - 1) ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+      g.setAttribute("position", new T.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute("aD", new T.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute("aQ", new T.Float32BufferAttribute(q, 3)); g.setIndex(ix); W = this.wk[id] = { u: u, h: [], k: 0, m: new T.Mesh(g, E.glowMaterial(T, KV, E.NOISE + KF, u)) }; W.m.frustumCulled = false; W.m.renderOrder = 18; this.g.add(W.m);
+    }
+    W.keep = 2; W.p = p; W.want = k == null ? 1 : k; W.big = !!big;
+  };
+  P.wakeStep = function (dt) {
+    for (var id in this.wk) {
+      var W = this.wk[id], h = W.h, on = W.keep > 0, L = 0, i, s, now = this.tm.value, life = W.big ? 0.42 : 0.34; W.keep--; if (!W.m.visible && !on) { h.length = 0; continue; }
+      if (on) { if (h.length && Math.hypot(W.p.x - h[0].x, W.p.y - h[0].y, W.p.z - h[0].z) > 3) h.length = 0; h.unshift({ x: W.p.x, y: W.p.y, z: W.p.z, t: now }); W.k += (W.want - W.k) * Math.min(1, dt * 10); } else W.k *= Math.max(0, 1 - dt * 7);
+      while (h.length > 2 && now - h[h.length - 1].t > life) h.pop(); for (i = 1; i < h.length; i++) L += Math.hypot(h[i].x - h[i - 1].x, h[i].y - h[i - 1].y, h[i].z - h[i - 1].z);
+      var a = W.k * es((L - 0.25) / 0.6); W.m.visible = h.length > 2 && a > 0.01; if (!W.m.visible) { if (!on) h.length = 0; continue; } W.u.uA.value = Math.min(1, a); W.u.uL.value = L; W.u.uR.value = W.big ? 0.24 : 0.13; W.u.uH.value = W.big ? 0.30 : 0.13;
+      var P0 = W.m.geometry.attributes.position, D = W.m.geometry.attributes.aD, j = 0, acc = 0; for (i = 0; i < NW; i++) {      // 依路徑長度平均取樣
+        var want = L * i / (NW - 1); while (j < h.length - 2) { var sg = Math.hypot(h[j + 1].x - h[j].x, h[j + 1].y - h[j].y, h[j + 1].z - h[j].z); if (acc + sg >= want) break; acc += sg; j++; } var A = h[j], B = h[j + 1], sl = Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z) || 1e-4, f = c01((want - acc) / sl), x = A.x + (B.x - A.x) * f, y = A.y + (B.y - A.y) * f, z = A.z + (B.z - A.z) * f; if (sl > 0.002 || !W.d) W.d = [(A.x - B.x) / sl, (A.y - B.y) / sl, (A.z - B.z) / sl];
+        for (s = 0; s < 3; s++) for (var e = 0; e < 2; e++) { var n = (s * NW + i) * 2 + e; P0.setXYZ(n, x, y, z); D.setXYZ(n, W.d[0], W.d[1], W.d[2]); }
+      } P0.needsUpdate = D.needsUpdate = true;
+    }
+    this.ghostStep(dt);
+  };
+  /* 殘影：沿用火元素衝刺的蒙皮外層做法，換成青白風色 */
+  var HF = COL + "uniform float uFT, uFA; varying vec3 vWp, vWn, vWv; varying float vB; void main(){ if (uFA < 0.005) discard; float f = 1.0 - abs(dot(normalize(vWn), normalize(vWv))); float n = fbm(vec2(vWp.y * 9.0, (vWp.x + vWp.z) * 1.6 - uFT * 3.0)); float a = uFA * (0.30 + 0.55 * smoothstep(0.25, 0.95, f)) * smoothstep(0.24, 0.62, n + 0.06); gl_FragColor = vec4(mix(TEAL, MIST, clamp(f * 0.8 + n * 0.4, 0.0, 1.0)) * a, a * 0.6); }";
+  P.ghostBuild = function () {
+    var T = this.o.THREE, E = NS.EarthCataclysm, pl = this.o.player, rig = pl && pl.rig, F = NS.FireDash; if (!E || !F || !F.layer || !rig) return false; if (this.gRig === rig) return true; this.ghostDrop(); this.gRig = rig; this.gs = [];
+    for (var k = 1; k <= (this.o.low ? 2 : 3); k++) { var u = { uFT: this.tm, uFA: { value: 0 }, uOut: { value: 0.004 }, uDrag: { value: 0.10 }, uOff: { value: new T.Vector3() }, uDir: { value: new T.Vector3(0, 0, 1) } }; this.gs.push({ k: k, u: u, ms: F.layer(T, rig, this.o.renderer, F.BODY_VS, E.NOISE + HF, u, 12) }); } return true;
+  };
+  P.ghostDrop = function () { (this.gs || []).forEach(function (G) { G.ms.forEach(function (q) { if (q.parent) q.parent.remove(q); q.material.dispose(); }); }); this.gs = null; this.gRig = null; this.gOn = false; };
+  P.ghostShow = function (on) { if (this.gOn === on || !this.gs) return; this.gOn = on; this.gs.forEach(function (G) { G.ms.forEach(function (q) { q.visible = on; }); }); };
+  /** 先把殘影材質畫一次（透明），第一次拉近才不會卡 */
+  P.warm = function () { var rig = this.o.player && this.o.player.rig; if (!rig || this.gWarm === rig || !this.ghostBuild()) return; this.gWarm = rig; this.ghostShow(true); this.gN = 3; };
+  P.ghost = function () { if (this.ghostBuild()) { this.gt = 0.05; this.gN = 0; } };
+  P.ghostStep = function (dt) {
+    if (!this.gs) return; if (this.gN) { if (!--this.gN) this.ghostShow(false); return; } var on = this.gt > 0, W = this.wk && this.wk.me, h = W && W.h; if (on) this.gt -= dt; this.gk = (this.gk || 0) + ((on ? 1 : 0) - (this.gk || 0)) * Math.min(1, dt * (on ? 14 : 7)); if (this.gk < 0.02 || !h || h.length < 2) { this.ghostShow(false); return; } this.ghostShow(true);
+    var c = h[0], d = W.d || [0, 0, 1]; this.gs.forEach(function (G) { var want = G.k * 0.75, acc = 0, i, q = null; for (i = 1; i < h.length; i++) { acc += Math.hypot(h[i].x - h[i - 1].x, h[i].y - h[i - 1].y, h[i].z - h[i - 1].z); if (acc >= want) { q = h[i]; break; } } G.u.uDir.value.set(d[0], 0, d[2]); if (q) G.u.uOff.value.set(q.x - c.x, q.y - c.y, q.z - c.z); G.u.uFA.value = q ? [0, 0.62, 0.42, 0.26][G.k] * this.gk : 0; }, this);
+  };
   /** 斗篷持續揚起（滑翔、上升時每幀呼叫） */
   P.blow = function (k) { this.hold = 0.12; this.hk = k; };
-  P.clear = function () { this.rt = 0; if (this.rk) { this.rk = 0; this.rm.visible = false; if (this.fs != null && this.o.camera.fov === this.fs) { this.o.camera.fov = this.f0; this.o.camera.updateProjectionMatrix(); } this.fs = null; } this.gu = null; WindFX.G.w = 0; if (this.cs) { this.cs.on = false; this.cs.m.visible = false; } if (this.lv) { var self = this; this.lv.forEach(function (q, i) { q.on = false; self.lm.setMatrixAt(i, self._m.makeScale(1e-4, 1e-4, 1e-4)); }); this.lm.instanceMatrix.needsUpdate = true; } for (var k in this.hs) { try { this.hs[k].s.stop(); } catch (e) {} } this.hs = {}; };
-  P.dispose = function () { this.clear(); this.o.scene.remove(this.g); this.g.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); };
+  P.clear = function () { this.rt = 0; for (var id in this.wk) { this.wk[id].h.length = 0; this.wk[id].keep = this.wk[id].k = 0; this.wk[id].m.visible = false; } this.gt = this.gk = 0; if (!this.gN) this.ghostShow(false); if (this.rk) { this.rk = 0; this.rm.visible = false; if (this.fs != null && this.o.camera.fov === this.fs) { this.o.camera.fov = this.f0; this.o.camera.updateProjectionMatrix(); } this.fs = null; } this.gu = null; WindFX.G.w = 0; if (this.cs) { this.cs.on = false; this.cs.m.visible = false; } if (this.lv) { var self = this; this.lv.forEach(function (q, i) { q.on = false; self.lm.setMatrixAt(i, self._m.makeScale(1e-4, 1e-4, 1e-4)); }); this.lm.instanceMatrix.needsUpdate = true; } for (var k in this.hs) { try { this.hs[k].s.stop(); } catch (e) {} } this.hs = {}; };
+  P.dispose = function () { this.clear(); this.ghostDrop(); this.o.scene.remove(this.g); this.g.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); };
   NS.WindFX = WindFX;
 })(window);
