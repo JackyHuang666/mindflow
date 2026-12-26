@@ -5,7 +5,7 @@
 
 ---
 
-## B-56 練習場專用吸血鬼：抓擊時不斷出錯，畫面卡住 — 已修復（2026-12-26）
+## B-58 練習場專用吸血鬼：抓擊時不斷出錯，畫面卡住 — 已修復（2026-12-26）
 - **錯誤訊息**：`ph.bone.getWorldPosition is not a function`（`MonsterSystem.drainHand`）。
 - **原因**：✅ `lab.js` 的 `mobs()` 複製 `MDEFS` 裡的吸血鬼設定，但那份設定的招式已經綁上場地怪獸的骨頭，用 JSON 複製後變成普通資料。
 - **修正**：改從 `MF_MONSTERS.merged()` 重新取得乾淨的設定再複製。

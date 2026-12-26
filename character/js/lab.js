@@ -1147,7 +1147,7 @@
         ["sonar", "siege"].forEach(function (k) { if (on === k) scene.add(SITES[k].group); else scene.remove(SITES[k].group); }); if (mons) mons.setSite(on === true ? "field" : on || "none");
       },
       mobs: function (site, id, homes, ex) {                     // 練習場專用的怪獸：第一次進入時建立
-        var st = SITES[site], src = (w.MF_MONSTERS ? w.MF_MONSTERS.merged(w.MF_MONSTERS.load()) : []).filter(      /* 重新讀一份乾淨的設定：MDEFS 裡的招式已經綁上場地怪獸的骨頭，不能複製（B-56） */
+        var st = SITES[site], src = (w.MF_MONSTERS ? w.MF_MONSTERS.merged(w.MF_MONSTERS.load()) : []).filter(      /* 重新讀一份乾淨的設定：MDEFS 裡的招式已經綁上場地怪獸的骨頭，不能複製（B-58） */
           function (dd) { return dd.id === id; })[0]; if (mons && src && !st.spawned) { st.spawned = true; mons.addDefs(homes.map(function (h, i) { return Object.assign(JSON.parse(JSON.stringify(src)), ex, { id: id + "_" + site + i, home: h }); }), site); }
         return { obs: st.obs, list: function () { return mons ? mons.list.filter(function (m) { return m.site === site; }) : []; } };
       },
@@ -1175,6 +1175,7 @@
       }, 360);
     };
     if (QS.room) setTimeout(function () { w.__labRoom(QS.room); }, 0);
+    else if (ROOMS && EMBED && !QS.scene && !PREVIEW) ROOMS.pick();      // 從主畫面進入：先選練習場
     if (QS.scene && K.get(QS.scene)) setTimeout(function () { w.__labScene(QS.scene); }, 0);
   })();
 
