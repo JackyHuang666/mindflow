@@ -659,13 +659,23 @@
     function segD(px, pz, k) { var ax = k[0], az = k[1], bx = k[2] - ax, bz = k[3] - az, L2 = bx * bx + bz * bz, t = L2 ? Math.max(0, Math.min(1, ((px - ax) * bx + (pz - az) * bz) / L2)) : 0; return Math.hypot(px - ax - bx * t, pz - az - bz * t); }
     function clear(px, pz, need) {
       for (var i = 0; i < (o.keep || []).length; i++) if (segD(px, pz, o.keep[i]) < need + 3) return false;
+      if (aprons.length && onApron(px, pz, need)) return false;
       if (ph.blocked(px, pz, h, need)) return false;
       for (i = 0; i < ph.regions.length; i++) { var g = ph.regions[i]; if (g !== o.reg && ph.heightIn(g, px, pz, -need) != null) return false; }
       return true;
     }
+    // 橋尾引道：和橋面同寬、同一套石板，順著橋的方向彎進圓形鋪面，照圓弧切齊
+    var aprons = []; if (this.fxRibbon) (o.apron || []).forEach(function (A) {
+      var dir = null; ph.regions.forEach(function (g) { if (g.type !== "path" || dir) return; var n = g.pts.length; [[g.pts[0], g.pts[1]], [g.pts[n - 1], g.pts[n - 2]]].forEach(function (e) { if (Math.hypot(e[0][0] - A[0], e[0][1] - A[1]) < 0.6) { var l = Math.hypot(e[0][0] - e[1][0], e[0][1] - e[1][1]) || 1; dir = [(e[0][0] - e[1][0]) / l, (e[0][1] - e[1][1]) / l]; } }); });
+      var cx = X - A[0], cz = Z - A[1], D = Math.hypot(cx, cz), len = D - o.pave + 6; cx /= D; cz /= D; dir = dir || [cx, cz]; if (len < 6.5) return;
+      var E = [A[0] + cx * len, A[1] + cz * len], hw = A[2] / 2, P1 = [A[0] + dir[0] * len * 0.42, A[1] + dir[1] * len * 0.42], P2 = [E[0] - cx * len * 0.42, E[1] - cz * len * 0.42], pts = [];
+      for (var i = 0; i <= 16; i++) { var t = i / 16, w = 1 - t, b0 = w * w * w, b1 = 3 * w * w * t, b2 = 3 * w * t * t, b3 = t * t * t; pts.push([A[0] * b0 + P1[0] * b1 + P2[0] * b2 + E[0] * b3, A[1] * b0 + P1[1] * b1 + P2[1] * b2 + E[1] * b3, h]); }
+      self.batch.add(self.fxRibbon(pts, A[2]), self.fxDeckMat([[X, Z, o.pave - 0.2]]), new THREE.Matrix4(), { cast: false }); aprons.push({ pts: pts, hw: hw });
+    });
+    function onApron(x, z, pad) { return aprons.some(function (a) { return a.pts.some(function (p, i) { if (!i) return false; var q = a.pts[i - 1], dx = p[0] - q[0], dz = p[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - q[0] - dx * t, z - q[1] - dz * t) < a.hw + pad; }); }); }
     // 步道（橋頭到鋪面）：大理石板＋兩側金邊
     var G = this.realGeo(), pl = this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; }), PW = o.pathW || 6;
-    (o.keep || []).forEach(function (k) {
+    (self.fxRibbon && o.apron ? [] : o.keep || []).forEach(function (k) {
       var ax = k[0], az = k[1], dx = k[2] - ax, dz = k[3] - az, L = Math.hypot(dx, dz); if (L < 1) return;
       var t1 = 1; for (var t = 0; t <= 1; t += 0.01) if (Math.hypot(ax + dx * t - X, az + dz * t - Z) < o.pave - 1) { t1 = t; break; }
       var L1 = L * t1, cx = ax + dx * t1 / 2, cz = az + dz * t1 / 2, yaw = Math.atan2(dx, dz), ux = dz / L, uz = -dx / L; if (self.fxLawn && L1 < 3) return;   // 橋面已照圓弧接到鋪面，不用補這一小段
@@ -674,7 +684,7 @@
       [-1, 1].forEach(function (sd) { self.put(G.box, M.gold, cx + ux * sd * PW / 2, h + 0.02, cz + uz * sd * PW / 2, yaw, 0.06, 0.02, L1, { cast: false }); });
     });
     var onVPave = function (x, z, pad) {   // 村莊中庭鋪面＋橋頭步道（含邊緣 pad）
-      pad = pad || 0.7; if (Math.hypot(x - X, z - Z) < o.pave + pad) return true;
+      pad = pad || 0.7; if (Math.hypot(x - X, z - Z) < o.pave + pad || onApron(x, z, pad)) return true;
       return (o.keep || []).some(function (k) { var dx = k[2] - k[0], dz = k[3] - k[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - k[0]) * dx + (z - k[1]) * dz) / L2)); return Math.hypot(x - k[0] - dx * t, z - k[1] - dz * t) < (o.pathW || 6) / 2 + pad; });
     };
     // 樹與花叢要等建築、橋都建好（才知道哪裡要避開）
@@ -694,7 +704,7 @@
         [[0xff6fae, 5, 0.05, 30], [0xffffff, 14, 0.055, 26], [0xd987ff, 5, 0.045, 16]].forEach(function (F) { self.realFlowers(clumps, h, Math.round(clumps.length * F[3] * Q), F[0], F[1], F[2], r, true); });
       }
       var decks = ph.regions.filter(function (g) { return g.type === "path" && g.pts.some(function (p) { return Math.hypot(p[0] - X, p[1] - Z) < o.r + 4; }); });   // 草葉不長在橋面、步道上
-      if (o.pave < o.r - 1) self.realBlades(X, Z, o.r - 0.4, h, function (x, z) { for (var d = 0; d < decks.length; d++) if (ph.heightIn(decks[d], x, z, -0.4) != null) return 0; if (Math.hypot(x - X, z - Z) < o.pave + 0.3) return 0; if (carveD && carveD(x, z).e < 2.6) return 0; for (var i = 0; i < (o.keep || []).length; i++) if (segD(x, z, o.keep[i]) < (o.pathW || 6) / 2 + 0.2) return 0; return 0.5; }, 22000, o.pcgY);
+      if (o.pave < o.r - 1) self.realBlades(X, Z, o.r - 0.4, h, function (x, z) { for (var d = 0; d < decks.length; d++) if (ph.heightIn(decks[d], x, z, -0.4) != null) return 0; if (Math.hypot(x - X, z - Z) < o.pave + 0.3 || onApron(x, z, 0.3)) return 0; if (carveD && carveD(x, z).e < 2.6) return 0; for (var i = 0; i < (o.keep || []).length; i++) if (!aprons.length && segD(x, z, o.keep[i]) < (o.pathW || 6) / 2 + 0.2) return 0; return 0.5; }, 22000, o.pcgY);
     });
   };
 

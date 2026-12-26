@@ -384,7 +384,7 @@
       var A = o.auto, gs = [], kk0;
       for (kk0 = 0; kk0 <= NS; kk0++) {
         var a0 = Pp[Math.max(0, kk0 - 1)], b0 = Pp[Math.min(NS, kk0 + 1)], dx0 = b0.x - a0.x, dz0 = b0.z - a0.z, l0 = Math.hypot(dx0, dz0) || 1, gm = null;
-        [o.hw + 3, o.hw + 6, -o.hw - 3, -o.hw - 6].forEach(function (sOff) { var g = ph.groundAt(Pp[kk0].x - dz0 / l0 * sOff, Pp[kk0].z + dx0 / l0 * sOff, 400); if (g != null) gm = gm == null ? g : Math.min(gm, g); });
+        [o.hw + 3, o.hw + 6, -o.hw - 3, -o.hw - 6].forEach(function (sOff) { var g = ph.groundAt(Pp[kk0].x - dz0 / l0 * sOff, Pp[kk0].z + dx0 / l0 * sOff, 400); if (g != null) gm = gm == null ? g : Math.min(gm, g); if (A.lawn) { var gl = A.lawn(Pp[kk0].x - dz0 / l0 * sOff, Pp[kk0].z + dx0 / l0 * sOff); if (gl != null) gm = gm == null ? gl : Math.min(gm, gl); } });   // lawn：主廣場草坡最後才建，用函式先告訴河谷它的高度
         gs.push(gm);
       }
       for (kk0 = 1; kk0 <= NS; kk0++) if (gs[kk0] == null) gs[kk0] = gs[kk0 - 1]; for (kk0 = NS - 1; kk0 >= 0; kk0--) if (gs[kk0] == null) gs[kk0] = gs[kk0 + 1];
@@ -394,7 +394,7 @@
       if (A.hold) {   // hold：{ to:[x,z], h }＝到這個位置以前保持固定高度（分流點：要和旁邊村莊的河面同高）
         var bH = 1e9; Pp.forEach(function (q, k) { var d = Math.hypot(q.x - A.hold.to[0], q.z - A.hold.to[1]); if (d < bH) { bH = d; kH = k; } }); cur = run = A.hold.h; lv[1][1] = cur;
       }
-      for (kk0 = kH + 1; kk0 <= NS; kk0++) { var tg = Math.max(floorH, (gs[kk0] == null ? cur : gs[kk0]) - A.margin); run = Math.min(run, tg); if (run < cur - 0.01 && kk0 < NS - 2) { cur = Math.max(floorH, run - (A.step || 2.5)); if (kk0 / NS - lv[lv.length - 1][0] < 4 / NS) lv[lv.length - 1][1] = cur; else lv.push([kk0 / NS, cur]); run = cur; } }   // 太近的兩次下降合成一道瀑布
+      for (kk0 = kH + 1; kk0 <= NS; kk0++) { var tg = Math.max(floorH, (gs[kk0] == null ? cur : gs[kk0]) - A.margin); run = Math.min(run, tg); if (run < cur - 0.01 && kk0 < NS - 2) { cur = Math.max(floorH, run - (A.step == null ? 2.5 : A.step)); if (kk0 / NS - lv[lv.length - 1][0] < 4 / NS) lv[lv.length - 1][1] = cur; else lv.push([kk0 / NS, cur]); run = cur; } }   // 太近的兩次下降合成一道瀑布
       this.valleyLevels = (this.valleyLevels || []).concat([lv.map(function (q) { return [+q[0].toFixed(2), +q[1].toFixed(1)]; })]);
     }
     var lvAt = function (t) { var h = lv[0][1]; for (var k = 0; k < lv.length; k++) if (t >= lv[k][0] - 1e-6) h = lv[k][1]; return h; };

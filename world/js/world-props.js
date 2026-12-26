@@ -453,7 +453,7 @@
     if (v2) {
       // 設定圖版：主體從一樓拱廊牆面（z −2）往後；中央門樓只到一樓高；騎樓柱；二樓陽台可以走；8 字形雙層階梯的上層（二樓 → 聖殿平台前緣）
       var BX = function (lx, lz, w, d, b0, b1) { var p = W(lx * S, lz * S); self.phys.addBoxObstacle(p[0], p[1], w * S, d * S, rot, y + b0 * S, y + b1 * S); };
-      BX(0, -8.62, 33.2, 13.3, -3, 40);
+      BX(0, -8.035, 33.2, 12.13, -3, 40); BX(0, -8.92, 19.4, 12.7, -3, 40);   // 兩翼（33 寬，到 z −14）與中央主殿（19 寬，到 z −15.3）分開：主殿兩側凹進去的草地可以走
       BX(0, -0.5, 7.5, 3.0, -3, 4.85);
       [-1, 1].forEach(function (sd) {
         [5.0, 7.85, 10.7, 13.55, 16.4].forEach(function (cx) { var p = W(sd * cx * S, -0.2 * S); self.phys.addCircleObstacle(p[0], p[1], 0.3 * S, y - S, y + 4.85 * S); });
