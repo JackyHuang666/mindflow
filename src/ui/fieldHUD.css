@@ -1,15 +1,15 @@
 /* fieldHUD.css — 3D 學院、練習場的畫面排版（2026-12-27），最後載入
  *   左上＝自己與隊友（partyHUD.css）、右上＝小地圖＋背包／技能書／選單、右下＝戰鬥（gameBridge.css）、左下＝搖桿
  *   --fu：介面倍率（手機 1、小手機 0.9、平板 1.4、電腦 1.25），三種裝置位置相同、只差大小 */
-html { --fu: 1; --fh-t: calc(8px + env(safe-area-inset-top, 0px)); --fh-r: max(12px, env(safe-area-inset-right, 0px)); --fh-l: max(12px, env(safe-area-inset-left, 0px)); --fh-mw: calc(92px * var(--fu)); --fh-mh: calc(76px * var(--fu)); }
+html { --fu: 1; --fh-t: calc(8px + env(safe-area-inset-top, 0px)); --fh-r: max(12px, env(safe-area-inset-right, 0px)); --fh-l: max(12px, env(safe-area-inset-left, 0px)); --fh-mw: calc(92px * var(--fu)); --fh-mh: calc(92px * var(--fu)); }
 @media (max-height: 345px) { html { --fu: .9; } }
 @media (min-height: 600px) { html.mfs-lolm { --fu: 1.4; } }
 html.mfs-lol { --fu: 1.25; }
 @media (max-height: 640px) { html.mfs-lol { --fu: 1; } }
 
 /* ---------- 右上：小地圖 ---------- */
-.wmap:not(.big), html.mfc-touch.mfc-lefty .wmap:not(.big), .mfs-root.mfs-ingame[data-layout] .mfs-mm { left: auto; right: var(--fh-r); top: var(--fh-t); width: var(--fh-mw); height: var(--fh-mh); border-radius: calc(12px * var(--fu)); box-sizing: border-box;
-  background: rgba(12,20,48,.78); border: 1px solid rgba(255,255,255,.5); box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+.wmap:not(.big), html.mfc-touch.mfc-lefty .wmap:not(.big), .mfs-root.mfs-ingame[data-layout] .mfs-mm { left: auto; right: var(--fh-r); top: var(--fh-t); width: var(--fh-mw); height: var(--fh-mh); border-radius: 50%; box-sizing: border-box;
+  background: rgba(24,40,72,.8); border: 2px solid #f3e3b0; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
 .mfs-root.mfs-ingame[data-layout] .mfs-mm canvas { object-fit: contain; border-radius: inherit; }
 .fh-place, .mfs-root.mfs-ingame .mfs-area { position: absolute; z-index: 29; pointer-events: none; text-align: center; color: #fff; font: 700 calc(11px * var(--fu))/1.2 "Noto Sans TC", system-ui, sans-serif; text-shadow: 0 0 3px rgba(0,0,0,.9), 0 1px 2px #000; white-space: nowrap; }
 .fh-place { right: var(--fh-r); min-width: var(--fh-mw); top: calc(var(--fh-t) + var(--fh-mh) + 3px); }

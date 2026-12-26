@@ -1,0 +1,32 @@
+/* worldMap.css — 3D 學院大地圖（worldMap.js）；尺寸乘 --fu（fieldHUD.css） */
+.wmap { cursor: pointer; }
+html.mfw-open #stage > *:not(#cv), html.mfw-open .mfs-root, html.mfw-open .mfp-strip, html.mfw-open .mfp-tags, html.mfw-open .mfs-moveto, html.mfw-open .mfc-topbook, html.mfw-open .mfc-bubble { visibility: hidden !important; }   /* 地圖開著：其他介面先收起，背後只看得到場景 */
+.mfw { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; --cx: calc(100% - var(--fh-r) - var(--fh-mw) / 2); --cy: calc(var(--fh-t) + var(--fh-mw) / 2); position: fixed; inset: 0; z-index: 58; color: #fff; font-family: "Noto Sans TC", "PingFang TC", system-ui, sans-serif; -webkit-user-select: none; user-select: none;
+  background: radial-gradient(circle at 42% 50%, rgba(30,48,84,.5), rgba(14,24,48,.66)); visibility: hidden; opacity: 0; -webkit-clip-path: circle(calc(var(--fh-mw) / 2) at var(--cx) var(--cy)); clip-path: circle(calc(var(--fh-mw) / 2) at var(--cx) var(--cy)); transition: clip-path .28s cubic-bezier(.3,.7,.3,1), -webkit-clip-path .28s cubic-bezier(.3,.7,.3,1), opacity .16s .1s, visibility 0s .28s; }
+.mfw.on { visibility: visible; opacity: 1; -webkit-clip-path: circle(150% at var(--cx) var(--cy)); clip-path: circle(150% at var(--cx) var(--cy)); transition: clip-path .3s cubic-bezier(.3,.7,.3,1), -webkit-clip-path .3s cubic-bezier(.3,.7,.3,1), opacity .12s; }
+.mfw canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.mfw canvas:active { cursor: grabbing; }
+.mfw-t, .mfw-ls, .mfw-cd { position: absolute; background: rgba(12,20,48,.72); border: 1px solid rgba(255,255,255,.2); }
+.mfw-t { left: var(--fh-l); top: var(--fh-t); padding: calc(7px * var(--fu)) calc(14px * var(--fu)); border-radius: 999px; font-size: calc(15px * var(--fu)); font-weight: 700; line-height: 1.3; pointer-events: none; }
+.mfw-ls { right: var(--fh-r); top: calc(var(--fh-t) + 46px * var(--fu)); max-height: calc(100% - var(--fh-t) - 46px * var(--fu) - max(12px, env(safe-area-inset-bottom, 0px))); width: calc(196px * var(--fu)); box-sizing: border-box; padding: calc(9px * var(--fu)); border-radius: calc(14px * var(--fu)); display: flex; flex-direction: column; gap: calc(6px * var(--fu)); }
+.mfw-pg { display: flex; justify-content: space-between; font-size: calc(13px * var(--fu)); font-weight: 700; padding: 0 calc(4px * var(--fu)); }
+.mfw-pg b { color: #ffd97a; }
+.mfw-bar { flex: none; height: calc(6px * var(--fu)); margin: 0 calc(4px * var(--fu)); border-radius: 9px; background: rgba(0,0,0,.45); overflow: hidden; }
+.mfw-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd97a, #f2b134); }
+.mfw-ar { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.mfw-ar button { display: flex; align-items: center; gap: calc(7px * var(--fu)); width: 100%; padding: calc(6px * var(--fu)) calc(5px * var(--fu)); border: 0; border-radius: 8px; background: none; color: #fff; font-family: inherit; font-size: calc(13px * var(--fu)); font-weight: 600; line-height: 1.25; text-align: left; cursor: pointer; }
+.mfw-ar button.sel, .mfw-ar button:hover { background: rgba(255,255,255,.14); }
+.mfw-ar i { flex: none; width: calc(10px * var(--fu)); height: calc(10px * var(--fu)); border-radius: 50%; box-sizing: border-box; }
+.mfw-ar small { margin-left: auto; font-size: calc(11px * var(--fu)); font-weight: 600; color: #ffd97a; }
+.mfw-ar .no { color: #c3cee2; } .mfw-ar .no i { border: 1.5px dashed #b3bfd4; } .mfw-ar .no small { color: #aab6cc; }
+.mfw-b { position: absolute; display: grid; place-items: center; width: calc(38px * var(--fu)); height: calc(38px * var(--fu)); padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(12,20,48,.8); color: #fff; font: 700 calc(17px * var(--fu))/1 system-ui, sans-serif; cursor: pointer; }
+.mfw-b::before { content: ""; position: absolute; inset: -3px; }
+.mfw-b svg { width: 55%; height: 55%; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.mfw { --bb: max(12px, env(safe-area-inset-bottom, 0px)); }
+.mfw-b.x { right: var(--fh-r); top: var(--fh-t); }
+.mfw-b.me { left: var(--fh-l); bottom: var(--bb); } .mfw-b.out { left: var(--fh-l); bottom: calc(var(--bb) + 44px * var(--fu)); } .mfw-b.in { left: var(--fh-l); bottom: calc(var(--bb) + 88px * var(--fu)); }
+.mfw-cd { left: calc(var(--fh-l) + 50px * var(--fu)); bottom: var(--bb); max-width: calc(100% - var(--fh-l) - var(--fh-r) - 264px * var(--fu)); box-sizing: border-box; display: flex; align-items: center; gap: calc(12px * var(--fu)); padding: calc(7px * var(--fu)) calc(12px * var(--fu)); border-radius: calc(12px * var(--fu)); font-size: calc(12.5px * var(--fu)); line-height: 1.45; }
+.mfw-cd[hidden] { display: none; }
+.mfw-cd b { margin-right: calc(10px * var(--fu)); font-size: calc(15px * var(--fu)); color: #ffe7a6; } .mfw-cd p { margin: 0; color: #d5deef; }
+.mfw-cd button { flex: none; padding: calc(9px * var(--fu)) calc(14px * var(--fu)); border: 0; border-radius: 999px; background: linear-gradient(180deg, #f6d27a, #e0a940); color: #3a2600; font-family: inherit; font-size: calc(13px * var(--fu)); font-weight: 700; line-height: 1; cursor: pointer; }
+@media (max-width: 640px) { .mfw-ls { width: calc(168px * var(--fu)); } .mfw-cd { max-width: calc(100% - var(--fh-l) - var(--fh-r) - 230px * var(--fu)); } .mfw-cd p { display: none; } }

@@ -508,9 +508,9 @@
     phys.regions.forEach(function (g) { var pts = g.type === "path" ? g.pts : [[g.x - (g.r || g.hw || 0), g.z - (g.r || g.hd || 0)], [g.x + (g.r || g.hw || 0), g.z + (g.r || g.hd || 0)]]; pts.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); }); });
     return [b[0] - 4, b[1] - 4, b[2] + 4, b[3] + 4];
   })();
-  mapCv.onclick = function () { mapCv.classList.toggle("big"); mapBg = null; };
+  if (!mapCv.__mf) mapCv.onclick = function () { mapCv.classList.toggle("big"); mapBg = null; };   // 空照地圖可能比這裡先準備好，不要蓋掉它的點擊
   function drawMap(now) {
-    if (now - mapT < 100) return; mapT = now;
+    if (mapCv.__mf || now - mapT < 100) return; mapT = now;                  // __mf：已由 src/ui/worldMap.js 的空照地圖接手
     var r = mapCv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
     if (!W || !H) return;
     var sc = Math.min(W / (B[2] - B[0]), H / (B[3] - B[1])), ox = (W - (B[2] - B[0]) * sc) / 2, oy = (H - (B[3] - B[1]) * sc) / 2;

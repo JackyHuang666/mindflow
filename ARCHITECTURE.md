@@ -97,6 +97,7 @@
 - **獎勵結算卡（2026-12-25）**：`index.html` 的 `rwCard(o)`；`starResult`、`acceptResult` 過關後呼叫，資料來自 `rewardResult` 的回傳（`grant()` 回傳 `extra` 加成明細、`lv` 升級；`opt.card` 時升級畫面放到 `rwCard.after`，收下卡片後才播）。
 - **玩家名牌與隊友列（2026-12-25）**：3D 學院由 `src/ui/partyHUD.js` 顯示；練習場仍用 `gameBridge.js` 的頭頂血條。其他玩家的資料格式是 `sessionTypes.js` 的 `RemotePlayerHUD`（`party`、`hp`、`hpMax`、`combat`），連線後由網路層呼叫 `__mfParty.setRemotes(list)`，介面不用改。暱稱來自主畫面 `MFAppBridge.playerName()`，只傳暱稱、不傳遊戲 ID。目前沒有任何連線。
 - **遊戲內排版（2026-12-27）**：左上＝自己與隊友、右上＝地圖＋功能圖示、左下＝搖桿、右下＝戰鬥；手機、平板、電腦位置相同，尺寸一律乘 `--fu`（`src/ui/fieldHUD.css`）。不常用的功能放進選單，不再往畫面上加按鈕。左右手對調用 `--sx` 鏡像。
+- **地圖探索（2026-12-27）**：`p.wmap = { v, m: 80×80 位元圖（base64，每格 12 公尺）, t: 到過的區域（位元）, pin }`；每 20 秒或收起地圖時寫入。改 `AREAS` 的順序會影響 `t`、`pin`，新區域加在最後面。
 - **背包（2026-12-24）**：資料與主畫面面板在 `bag/bag.js`（`window.MFBag`，存在玩家存檔 `p.bag = { n: {道具: 數量}, xpUntil }`）。`index.html` 用 `MFBag.init` 接上 `grant`、`saveP`、寵物食物、商店；經驗加倍卷在 `grant()` 套用（`noPet` 的固定獎勵不加成）；掉落來源：`rewardResult`（依星數機率）、`dqClaim`（每個任務 1 個）、禮物／活動 `x.item`（GM 授權中心可填數量）。遊戲頁（同網域 iframe）用 `window.parent.__mfBag`（list／use／sell／pickup），由 `src/ui/gameBag.js` 顯示；回復藥水只在有 `__lab.mons` 生命值的練習場有效。
 - **戰利品合成與圖鑑（2026-12-25）**：都在 `bag/bag.js`：`RECIPES`（配方）、`BOOK`（圖鑑分頁與獎勵）、`roll(tag)`（tag＝遊戲元素，或 hall／world 隨機元素）；存檔 `p.bag.seen`（拿到過）、`p.bag.book`（已領獎）。新增戰利品時：`ITEMS`、`ORDER` 加一筆，並放進 `BOOK` 的一頁。
 - **化解負面效果（2026-12-25）**：擊退、暈眩、拉扯、緩速、灼燒、墜落等效果發生前先問 `player.absorb && player.absorb(種類, {x, z})`，true 就不作用（水元素「柔水化勁」）。環境改變移動速度用 `controller.envScale`，技能加成用 `controller.buffScale`。

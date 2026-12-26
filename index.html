@@ -4268,6 +4268,7 @@
       gear: function () { var p = curP(), b = MFBag.bait(p); return { rod: gearCur(p, "rod"), bait: b, left: b ? MFBag.count(p, b) : 0 }; }, eatBait: function (id) { return MFBag.eatBait(curP(), id); }, useRod: function () { return useRod(curP()); }   // 釣竿、魚餌
     };
   }
+  window.__mfMap = { get: function () { return curP().wmap || null; }, set: function (o) { curP().wmap = { v: 1, m: String(o.m || "").slice(0, 1200), pin: o.pin | 0, t: o.t | 0 }; saveP(); } };   // 3D 學院地圖的探索紀錄（src/ui/worldMap.js），跟著玩家存檔同步
   // ---------- 角色動作測試（嵌入 character/lab.html，與主畫面完全隔離） ----------
   function ownQS() { var cs = window.MFWardrobe && MFWardrobe.chars3d ? MFWardrobe.chars3d(curP()) : []; return (cs.length ? "&own=" + cs.map(function (c) { return c.id; }).join(",") : "") + (testMode() ? "&gm=1" : ""); }   // gm=1：練習場顯示 GM 測試開關
   function openCharLab(ch, url) {

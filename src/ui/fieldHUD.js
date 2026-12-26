@@ -16,6 +16,7 @@
       }
     });
     if (best) return best;
+    if (w.MFWorldMap) { var a = w.MFWorldMap.areaAt(P.x, P.z); if (a) return a; }                 // 區域定義在 worldMap.js
     if (Math.hypot(P.x, P.z) < PLAZA) return "中央廣場";
     W.ctx.portals.forEach(function (p) { var q = Math.hypot(P.x - p.x, P.z - p.z); if (p.name && q < bd) { bd = q; best = p.name; } });
     return best || "身心智慧學院";
