@@ -1,9 +1,9 @@
 /* 角色大廳（2026-12-26）：橫式的角色檔案改成全螢幕。骨架＝左側懸浮選單、中間主角站在學院廣場、右側資訊，五個分頁共用；角色頁（.lb）在這支。
    版面以手機橫放（812×375）為準，電腦、平板用 --z 等比例放大（index.html 的 lobbyScene() 計算），所以這裡只有一套尺寸。
    廣場背景 #lb-bg 跟主畫面同一個時段。直式維持原本版面。要在 drawerPage.css 之後載入。淺色款的顏色在 panelTheme.js 的 lobby()。 */
-.pd-ic,.lb,.lb-cur,#lb-bg,.pd-bkd picture.big,.pt-floor{display:none}
+.pd-ic,.lb,.lb-cur,#lb-who,#lb-bg,.pd-bkd picture.big,.pt-floor{display:none}
 @media (orientation:landscape){
-  #pdraw.pd-one,#pdraw.pd-one.pd-wd,#pdraw.pd-one.pd-pet{--rail:calc(66px*var(--z,1));--top:calc(46px*var(--z,1));width:100vw;border-right:0;box-shadow:none;background:#0e183e;-webkit-backdrop-filter:none;backdrop-filter:none}
+  #pdraw.pd-one,#pdraw.pd-one.pd-wd,#pdraw.pd-one.pd-pet{--rail:calc(66px*var(--z,1));--top:calc(46px*var(--z,1));width:100vw;padding-left:0;border-right:0;box-shadow:none;background:#0e183e;-webkit-backdrop-filter:none;backdrop-filter:none}
   /* 後面的主畫面淡出（只改透明度；用 visibility 會讓夥伴資料停止更新） */
   body:has(#pdraw.show) :is(.hud-el,#plates,#msg-dock,#mini-pet,#home,#fs-wrap,#hud-toggle){opacity:0!important;pointer-events:none!important;transition:opacity .25s}
 
@@ -17,11 +17,11 @@
 
   /* 上方列與左側選單 */
   #pdraw.pd-one .pd-top,#pdraw.pd-one.pd-wd .pd-top{position:static;zoom:var(--z,1);display:flex;box-sizing:border-box;height:calc(46px + env(safe-area-inset-top));padding:env(safe-area-inset-top) calc(10px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));gap:8px;border:0}
-  #pdraw.pd-one .pd-top h2{display:block;flex:none;margin:0 auto 0 0;padding:5px 16px;border-radius:17px;font-size:18px;background:rgba(16,27,68,.9)}
+  #pdraw.pd-one .pd-top h2{display:block;flex:none;margin:0;padding:5px 16px;border-radius:17px;font-size:18px;background:rgba(16,27,68,.9)}
   #pdraw.pd-one .pd-x{width:36px;height:36px;background:rgba(16,27,68,.9)}
   .lb-cur{display:flex;gap:8px}
   .lb-cur b{display:flex;align-items:center;height:30px;padding:0 12px;border-radius:15px;font:600 13px/1 var(--fun);color:#fff;background:rgba(16,27,68,.9);border:1px solid rgba(255,214,120,.45)}
-  #pdraw.pd-one .pd-tabs,#pdraw.pd-one.pd-wd .pd-tabs{position:fixed;zoom:var(--z,1);z-index:3;left:calc(8px + env(safe-area-inset-left));top:calc(48px + env(safe-area-inset-top));width:54px;height:auto;margin:0;padding:0;display:grid;grid-auto-rows:min(64px,calc((100vh/var(--z,1) - 56px)/5));gap:0;border-radius:18px;overflow:hidden;background:rgba(16,27,68,.9);box-shadow:0 0 0 1px rgba(255,214,120,.4),0 6px 20px rgba(6,12,40,.35)}
+  #pdraw.pd-one .pd-tabs,#pdraw.pd-one.pd-wd .pd-tabs{position:fixed;zoom:var(--z,1);z-index:3;left:calc(8px + env(safe-area-inset-left));top:calc(48px + env(safe-area-inset-top));width:54px;height:auto;margin:0;padding:0;display:grid;grid-auto-rows:min(64px,calc((100vh/var(--z,1) - 54px - env(safe-area-inset-bottom))/5));gap:0;border-radius:18px;overflow:hidden;background:rgba(16,27,68,.9);box-shadow:0 0 0 1px rgba(255,214,120,.4),0 6px 20px rgba(6,12,40,.35)}
   #pdraw.pd-one .pd-tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#c6d4f5;font:400 12px/1.2 var(--round)}
   #pdraw.pd-one .pd-tabs .pd-ic{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   #pdraw.pd-one .pd-tabs button.on{color:#3a2300;font-weight:700;background:linear-gradient(180deg,#ffe08a,#f2b33d)}
@@ -36,9 +36,10 @@
   .lb{display:flex;zoom:var(--z,1);gap:10px;height:100%;box-sizing:border-box}.lb *{box-sizing:border-box}
   .lb-l{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column}
   .lb-r{flex:0 0 51.5%;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
-  .lb-id{position:absolute;left:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:30px;background:rgba(16,27,68,.88)}
-  .lb-id .pd-av{width:44px;height:44px;padding:3px}.lb-id .pd-cam,.lb-m{display:none}
-  .lb-n{font:600 16px/1.2 var(--fun);color:#fff;margin-bottom:1px}
+  #lb-who{display:block;flex:1;min-width:0}
+  .lb-id{display:flex;align-items:center;gap:7px;width:fit-content;max-width:100%;box-sizing:border-box;height:36px;padding:0 9px 0 3px;border-radius:18px;background:rgba(16,27,68,.88)}
+  .lb-id .pd-av{width:32px;height:32px;padding:2px}.lb-id .pd-chip{flex:none;font-size:12px;padding:2px 9px}
+  .lb-n{min-width:0;font:600 15px/1.2 var(--fun);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* 沿用我的穿搭的人物與裝備格，只留舞台 */
   .lb .wd-card{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:0;background:none;border:0}
   .lb :is(.wd-head,.wd-tray,.wd-name,.wd-ang,.wd-auto){display:none}
@@ -48,7 +49,7 @@
   .lb .wd-fr{overflow:visible;clip-path:none;transform-origin:50% 100%;animation:lbBreath 3.6s ease-in-out infinite}
   .lb .wd-nav{bottom:0;gap:120px}
   .lb .wd-arw{width:32px;height:32px}
-  .lb .wd-col{top:56px;bottom:0;justify-content:center;gap:4px}
+  .lb .wd-col{top:0;bottom:0;justify-content:center;gap:4px}
   .lb .wd-col.l{left:max(0px,calc(50% - 165px))}.lb .wd-col.r{right:max(0px,calc(50% - 165px))}
   .lb .wd-slot{gap:1px}.lb .wd-sbox{width:46px;height:46px;border:1.5px solid rgba(255,214,120,.55);border-radius:11px;background:rgba(16,27,68,.9)}
   .lb .wd-slot.on .wd-sbox{border-color:rgba(255,214,120,.55);box-shadow:none}.lb .wd-slot.empty .wd-sbox{border-style:solid;border-color:rgba(255,255,255,.28)}
@@ -82,7 +83,7 @@
   .lb-ls button::after{content:"›";font-size:16px;color:#ffe7a6}.lb-ls .pd-dot{position:static}
   .lb-ls button:hover,.lb-ls button:focus-visible{background:rgba(255,211,107,.12)}
   .lb-ft{display:none}
-  .pd-lobby .pd-test{margin-top:20px}
+  #pdraw.pd-one .pd-test{margin-top:60px}
 }
 @media (orientation:landscape){
   /* 寵物：左邊寵物站在廣場，右邊名單、餵食、技能（細部尺寸在 petPage.css） */
@@ -183,7 +184,31 @@
 @media (prefers-reduced-motion:reduce){.lb .wd-fr{animation:none}}
 /* 較窄的橫式手機 */
 @media (orientation:landscape) and (max-width:760px){
-  .rk-h h3 small,.pt-r .pet-food b{display:none}.pt-r .pet-food{grid-template-columns:1fr;justify-items:center;padding:2px}.pt-r .pet-food i{grid-row:auto;font-size:18px;line-height:1.15}.pt-r .pet-food small{font-size:11px}.pt-r .pet-food em{margin-left:3px;font-size:11px}
+  .rk-h h3 small{display:none}
   .rk .rk-n b{flex:none}.rk .rk-n small{overflow:hidden;text-overflow:ellipsis;min-width:0}
   #pdraw.pd-book .pd-bkg button i{width:58px;height:58px}#pdraw.pd-book .pd-bkg button i.ic{line-height:52px;font-size:26px}#pdraw.pd-book .pd-bkg button span{font-size:12px}
+}
+/* 手機橫放：瀏海與底部橫條會再吃掉空間 */
+@media (orientation:landscape) and (max-height:480px){
+  .lb-r,.pt-page .pt-r{gap:5px}.lb-r .pd-card{padding:6px 12px}.lb-r .pd-card h3{margin-bottom:4px}.lb-ck .pd-btn.wide{margin-top:5px;min-height:32px}.lb-st{margin-top:5px}.lb-r .lb-ls{padding:0}.lb-ls button{min-height:27px}.lb-days{min-height:42px}.lb-h{margin-bottom:3px}
+  .pt-r .pt-card{padding:5px 10px}.pt-r .pt-h{margin-bottom:2px;min-height:0}.pt-r .pt-h .pd-mini{min-height:28px;padding:3px 10px}.pt-r .pt-ib{width:28px;height:28px}
+  .pt-r .pet-food{grid-template-columns:1fr;justify-items:center;padding:2px;min-height:40px}.pt-r .pet-food b{display:none}.pt-r .pet-food i{grid-row:auto;font-size:18px;line-height:1.15}.pt-r .pet-food small{font-size:11px}.pt-r .pet-food em{margin-left:3px;font-size:11px}
+  .pt-r .sk-list{grid-auto-rows:minmax(40px,1fr);gap:5px}.pt-r .sk-row{min-height:40px;padding:1px 6px}.pt-r .sk-row:not(.lock) .sk-ic{display:none}.pt-r .sk-up{width:34px;height:34px}
+  .pt-l .pt-evo{top:44px;gap:3px}.pt-l .pt-evo div{padding:1px 2px 3px}.pt-l .pt-evo .p3{width:25px}
+  .lb-pet{left:calc(50% + 24px)}.lb-pet>*{width:86px;height:86px}
+  #pdraw.pd-book .pd-bkg button i{width:min(70px,16.5vw);height:min(70px,16.5vw)}
+  #pdraw.pd-book .pd-bkd{position:relative;padding:10px 14px;gap:8px}
+  #pdraw.pd-book .pd-bkd picture{height:96px}
+  #pdraw.pd-book .pd-bkd picture.big{position:absolute;left:14px;top:12px;width:46px;height:46px}#pdraw.pd-book .pd-bkd picture.big img{width:46px;height:46px}
+  #pdraw.pd-book .pd-bkd picture.big+div{align-self:stretch;margin:auto 0}
+  #pdraw.pd-book .pd-bkd.txt:has(.big){justify-content:flex-start}#pdraw.pd-book .pd-bkd picture.big+div>:is(h4,h4+p){margin-left:56px}#pdraw.pd-book .pd-bkd picture.big+div>h4+p{min-height:24px}
+}
+/* 字體選「大／特大」時：標籤不折行；右欄放不下就在欄內上下滑，不切掉內容 */
+@media (orientation:landscape){
+  #pdraw.pd-one .pd-tabs button,.lb-r .pd-card h3,#pdraw.pd-book .pd-bkg button span,.rk-seg button{white-space:nowrap}
+  .lb-r{overflow-y:auto;scrollbar-width:none;justify-content:safe center}.lb-r::-webkit-scrollbar{display:none}
+  .lb-r .pd-card h3 small,.rk-me span small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb-r .lb-lv,.lb-r .lb-ls{flex:none}.lb-r .lb-ck{flex:1 0 auto}.lb-days{flex:1 0 auto}
+  :root:is([data-font=lg],[data-font=xl]) .lb-days :is(u,.miss small){display:none}
+  .rk-seg{grid-template-columns:repeat(4,auto)}.lb-r .rk-ls{min-height:110px}
 }
