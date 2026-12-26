@@ -86,6 +86,8 @@
     } };
     var LP = { dirty: function () { return H ? H.dirty() : []; }, wash: function (c, inFan, sec, cb) { if (H) H.wash(c, inFan, sec, function (k, x, z) { cb(k, x, z); rec("炭火石燈 熄滅", "flame", B.x, Y + 1.4, B.z); }); } };
     var API = { ready: function () { return ready; }, state: st, get hazards() { return H; }, gems: gems, list: function () { return ready ? [WH, LP] : []; }, spots: { gate: A, lamps: B } };
+    /** 真理光束照得出線索：閘門連到水車、結晶連到炭火走道（水滴圖案＝需要水元素） */
+    API.truths = function () { if (!ready) return []; var a = []; if (!(st.left > 0)) a.push({ id: "gate", name: "水車閘門", x: A.x - 0.2, y: Y + 1.35, z: A.z, gy: Y, r: 0.6, links: [{ x: st.wx - 0.95, y: Y, z: st.wz, mark: "drop", h: 2.1, ry: 1.3, r: 0.7 }] }); if (!(H.zones[0].off > 0)) a.push({ id: "lamps", name: "炭火石燈陣", x: B.x, y: Y + 1.15, z: st.gz, gy: Y, r: 0.6, links: [{ x: B.x, y: Y, z: B.z, mark: "drop", h: 1.6 }] }); return a; };
     API.update = function (dt) {
       var P = C.pos, d = Math.hypot(P.x + 145, P.z - 22); if (!ready) { if (d < 80 && NS.EnvHazards && NS.EarthCataclysm) build(); return; } G.visible = d < 130; if (d > 40) { if (st.env) { st.env = false; C.envScale = 1; } return; } st.env = true; tm.value += dt;
       // 水車與閘門

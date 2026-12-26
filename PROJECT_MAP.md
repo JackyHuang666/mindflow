@@ -55,6 +55,8 @@
 | `character/js/SlowZones.js`、`StillField.js` | 減速區（共用）與水元素特殊技能 4「止水領域」特效 |
 | `character/js/WaterSkin.js` | 水元素特殊技能 5「柔水化勁」水膜 |
 | `character/js/WaterTaichi.js` | 柔水化勁的水袖、勁珠、水掌／雙龍水流／太極大浪 |
+| `character/js/LightTruth.js` | 光元素特殊技能 1「真理光束」：光束、神聖幾何陣、七彩光譜、金色電路、順序牌 |
+| `character/js/LightCircuit.js` | 練習場機關「光之迴路」（稜鏡＋五個星盤） |
 | `character/js/WaterFX.js` | 水元素特殊技能共用特效零件（水波、皇冠水花、水珠、施法水流、捲浪） |
 | `character/js/FireDash.js` | 火元素特殊技能 1「瞬燃衝刺」特效 |
 | `character/js/SunBrand.js` | 火元素特殊技能 2「炎陽鎖定」特效 |

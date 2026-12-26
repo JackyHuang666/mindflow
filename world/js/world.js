@@ -228,6 +228,7 @@
   var WSK = window.MFWorldSkills ? MFWorldSkills.init({ THREE: THREE, player: player, input: input, toast: function (t) { toast(t); }, base: BASE, camYaw: function () { return cam.yaw; },
     waterAt: function (x, z) { return c.waterAt ? c.waterAt(x, z, C.pos.y) : null; }, placeAt: function (x, z) { return c.placeAt ? c.placeAt(x, z, C.pos.y) : "pond"; }, night: function () { return todCur.night > 0.5; },                 // 釣魚：水面高度
     cam: function () { return cam; },
+    truths: function () { return TRIAL ? TRIAL.truths() : []; },
     washables: function () { return TRIAL ? TRIAL.list() : []; },               // 柔水化勁的水掌：可以推動、澆熄的機關
     solidAt: function (x, y, z) { return phys.solidAt(x, y, z); },               // 風脈傳送：風洞不能穿過建築
     blinkBlock: function () { return SIT ? "先站起來再瞬移" : null; }, blinkLand: function (x, y, z, r) { return phys.walkable(x, z, y, r) && !phys.blocked(x, z, y, 0); },

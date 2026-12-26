@@ -412,7 +412,20 @@
       { id: "earth_charge",    element: "earth", type: "charge",   planned: true, label: "岩石蓄力" },
       { id: "water_charge",    element: "water", type: "charge",   planned: true, label: "水流蓄力" },
       { id: "wind_charge",     element: "wind",  type: "charge",   planned: true, label: "風旋蓄力" },
-      { id: "light_charge",    element: "light", type: "charge",   planned: true, label: "光束蓄力" }
+      {
+        // 光元素特殊技能 1（技能欄位 4；光元素技能書）。共同風格：神聖精準、光線折射、空間創造、跨元素組合；純淨白、聖潔金、彩虹稜鏡、神聖幾何陣、星塵粒子
+        id: "light_truth", element: "light", only: "light", type: "truth", special: 1, ready: true,
+        label: "真理光束", short: "真理光束", icon: "🔆", ico: "truth", key: "Digit1", pos: 4,
+        anim: { cast: "magicAttack1", releaseAt: 0.42, speed: 1.6, dur: 1.6, recover: 0.3, hand: "RightHand" },
+        cooldown: 10,                                            // 光束結束才開始算
+        truth: { duration: 5, min: 1, range: 14 },               // 最長照幾秒、點一下至少照幾秒、最遠幾公尺
+        tree: {
+          brief: "從掌心持續射出光束；照到機關時折射出七彩光譜，顯示隱藏的金色電路與開關順序。",
+          rows: [["持續", "按住，最長 5 秒"], ["距離", "最遠 14 m"], ["顯示", "光束離開後，電路再停留 10 秒"], ["限制", "不造成傷害；牆會擋住光"]],
+          pc: "按住 R，用滑鼠指向機關", mobile: "按住 4，拖曳轉向；會自動對準面前的機關"
+        },
+        desc: "持續引導、最長 5 秒：掌心射出純白金色的高能光束，照到機關時自動折射出七彩稜鏡光譜，點亮機關背後隱形的金色能量管線，並標出每個開關的順序。照射中可以走動，光束結束後才開始冷卻。"
+      }
     ]
   };
 })(window);

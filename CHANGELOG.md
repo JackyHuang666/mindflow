@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-26 光元素特殊技能 1：真理光束
+- **修改內容**：
+  - 光元素技能欄第 4 格（電腦按 R）新增「真理光束」。按住引導，最長 5 秒；光束結束後冷卻 10 秒；點一下照 1 秒。射程 14 公尺，不造成傷害；引導中可以走動，跳躍會中斷。
+  - 光束照到機關 0.35 秒後折射出七彩光譜，地面依序浮現金色電路和開關順序牌；光束離開後再留 10 秒。牆壁和障礙物會擋光。
+  - 練習場新增機關「光之迴路」：五個一樣的星盤，順序每次隨機，踩錯重來。解開得到「光之結晶」（每天一次），10 秒後換新順序。
+  - 3D 學院的水車閘門和炭火石燈陣可以被照出能量管線與「需要水元素」的水滴標記。
+  - 背包新增「光之結晶」。取代原本光元素第 4 格的佔位技能「聖光蓄能」。
+- **影響功能**：光元素技能欄、練習場、3D 學院智慧村機關、背包圖鑑。
+- **修改檔案**：新增 `character/js/LightTruth.js`、`character/js/LightCircuit.js`、`character/skills/icons/light-truth.webp`、`bag/light-crystal.svg`；修改 `character/js/CharacterSkillSystem.js`、`character/js/lab.js`、`character/skills/skills.js`、`character/tools/skill_icons.py`、`bag/bag.js`、`world/js/world-water-trial.js`、`world/js/world-skills.js`、`world/js/world.js`、`character/lab.html`、`world/index.html`、`index.html`。
+- **測試結果**：模擬測試通過：按住 5.02 秒自動結束、冷卻 10 秒、點一下 1.00 秒、踩錯重來、照順序解開、滑鼠瞄準與移開、手機按鈕、跳躍中斷、石門擋光、3D 學院兩處機關；風脈傳送與柔水化勁抽測正常；`node q11/test.js` 33 項通過；沒有程式或著色器錯誤。尚未在實機手機測試流暢度。
+
 ## 2026-12-26 世界樹：夜晚補光（樹冠金光往下灑＋月光基礎亮度）
 - **修改內容**：
   1. 夜晚時樹冠的暖金光往下照：觀景台下方的樹幹最亮，越往下越淡；樹冠下的草地有微微的金光。
