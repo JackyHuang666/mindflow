@@ -1,12 +1,12 @@
 /*!
  * SkillRooms-wind — 風元素導師的技能練習場 1～5
  *   1 順風傳音：用信標喚醒三座風語石；2 氣流鎖鏈：連上練習夥伴，一起走到終點光圈；3 風脈傳送：架風洞到對岸拿水晶
- *   4 領航風場：御風限時跑完六道風門（第 4 道在高處，要二段跳）；5 托舉旋風：被吹上高空，滑翔落在六公尺高台
+ *   4 領航風場：御風後 25 秒內跑完六道風門（第 4 道在高處，要二段跳）；5 托舉旋風：被吹上高空，滑翔落在六公尺高台
  */
 (function (w) {
   "use strict";
   var NS = w.MFChar, add = NS && NS.SkillRooms && NS.SkillRooms.add, PI = Math.PI; if (!add) return;
-  var TEAL = 0x2aa58a, LIMIT = 12;
+  var TEAL = 0x2aa58a, LIMIT = 25;
   function lin(T, h) { return new T.Color(h).convertSRGBToLinear(); }
   function std(T, h, r, em) { var m = new T.MeshStandardMaterial({ color: lin(T, h), roughness: r }); if (em) { m.emissive = lin(T, em); m.emissiveIntensity = 0.7; } return m; }
   function mesh(T, g, geo, m, x, y, z) { var q = new T.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; g.add(q); return q; }
@@ -59,8 +59,9 @@
       function clear() { M.i = 0; M.t = 0; }
       return (M = { i: 0, t: 0, ok: false, reset: function () { clear(); M.ok = false; }, update: function (dt, S, P) {
         var K = o.lab().sks, q = L[M.i]; L.forEach(function (e, n) { var on = n < M.i || M.ok, now = n === M.i && !M.ok; e.m.emissiveIntensity += ((on ? 1.3 : now ? 0.8 + 0.4 * Math.sin(w.performance.now() / 160) : 0.08) - e.m.emissiveIntensity) * Math.min(1, dt * 8); }); if (M.ok) return;
-        if (M.i && (M.t += dt) > LIMIT) { clear(); S.ok[1] = S.ok[2] = false; o.toast("時間到了，從第 1 道風門再跑一次"); return; }
-        if (q && Math.hypot(P.x - q.x, P.z - q.z) < 0.95 && (M.i !== HI || P.y > 1)) { if (!M.i && !(K.wind > 0)) { if (!M.said || w.performance.now() - M.said > 4000) { M.said = w.performance.now(); o.toast("先在場地中間施放領航風場，御風後再起跑"); } return; } M.i++; if (o.vfx) o.vfx.burst({ pos: new T.Vector3(q.x, P.y + 1, q.z), count: 14, speed: [0.6, 2], life: [0.4, 0.9], size: [0.09, 0.02], color: [0xf2fff9, 0x35dcb0], up: 0.8, drag: 1.8 }); if (M.i === L.length) M.ok = true; }
+        if (M.i) K.wind = Math.max(K.wind, 0.5); else if (!(K.wind > 0) && K.state === "IDLE") K.cdEnd.wind_gale = 0;      // 起跑後御風維持到跑完或時間到；沒在跑、御風也結束了，冷卻直接補好（只限這間練習場）
+        if (M.i && (M.t += dt) > LIMIT) { clear(); M.wait = 1; S.ok[1] = S.ok[2] = false; o.toast("時間到了，再施放一次，從第 1 道風門重跑"); return; }
+        if (M.wait > 0 && (M.wait -= dt) > 0) return; if (q && Math.hypot(P.x - q.x, P.z - q.z) < (M.i === HI ? 1.4 : 0.95) && (M.i !== HI || P.y > 0.85)) { if (!M.i && !(K.wind > 0)) { if (!M.said || w.performance.now() - M.said > 4000) { M.said = w.performance.now(); o.toast("先在場地中間施放領航風場，御風後再起跑"); } return; } M.i++; if (o.vfx) o.vfx.burst({ pos: new T.Vector3(q.x, P.y + 1, q.z), count: 14, speed: [0.6, 2], life: [0.4, 0.9], size: [0.09, 0.02], color: [0xf2fff9, 0x35dcb0], up: 0.8, drag: 1.8 }); if (M.i === L.length) M.ok = true; }
       } });
     },
     steps: [["在中間施放，進入御風狀態", function (L) { return L.sks.wind > 0; }], ["依序穿過 1～3 道風門", function (L, M) { return M.i >= 3 || M.ok; }], ["第 4 道在高處：跳起後再跳一次", function (L, M) { return M.i >= 4 || M.ok; }], [LIMIT + " 秒內跑完六道", mok]], done: mok });
