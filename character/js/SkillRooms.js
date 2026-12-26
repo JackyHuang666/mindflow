@@ -5,7 +5,7 @@
  *   tabs（選填）：同一個場地的分頁，例如生活技能的「釣魚／情緒」。book 技能書號、spawn、cam 鏡頭方向、steps 或 list（自由練習的清單，做過就打勾）；切換分頁時換到對應的技能書，離開時換回玩家原本的書
  *     新增生活技能：在 life 這一間的 tabs 加一筆，需要機關就在 make 裡建立
  *   pit（選填）：低於這個高度的地面算斷崖，傳送類技能不會落在那裡
- *   make(T, g, o)（選填）：這一間專用的場地物件（加到 g），回傳 { obs 障礙物, dummies 練習靶, mates 隊友, reset(), update(dt, S, 角色位置) }；steps、done 的函式會收到 (lab, 這份回傳值, 進度)
+ *   make(T, g, o)（選填）：這一間專用的場地物件（加到 g），回傳 { obs 障礙物, dummies 練習靶, mates 隊友, dps 目前每秒扣血, unsafe(p) 是不是危險地形, reset(), update(dt, S, 角色位置) }；steps、done 的函式會收到 (lab, 這份回傳值, 進度)
  *   只供練習：不寫入任何玩家資料
  */
 (function (w) {
@@ -78,7 +78,7 @@
       else h += "<ol>" + steps().map(function (q, i) { var now = !S.ok[i] && (!i || S.ok[i - 1]); return '<li class="' + (S.ok[i] ? "ok" : now ? "now" : "") + '"><i>' + (S.ok[i] ? "✓" : i + 1) + "</i><span>" + q[0] + "</span></li>"; }).join("") + "</ol>" + (S.end ? '<p class="skr-note">完成！用時 ' + S.t.toFixed(1) + " 秒</p>" : "") + (tab && tab.tip ? '<p class="skr-tip">' + tab.tip + "</p>" : "");
       pan.innerHTML = h + '<div class="skr-row">' + (tab && tab.list ? '<button data-k="face">看表情</button>' : '<button data-k="again">重來</button>') + '<button data-k="pick">換技能</button></div>';
     }
-    function restart() { var q = (tab || cur).spawn, K = o.lab().sks; o.calm(); Object.keys(K.cdEnd).forEach(function (k) { K.cdEnd[k] = 0; }); if (made && made.reset) made.reset();      /* 重來：冷卻也歸零 */ S = { ok: [], t: 0, end: false, warn: S && S.warn || "", did: S && S.did || {}, nowId: "" }; o.place(q[0], q[1], q[2], tab ? tab.cam : null); draw(); }
+    function restart() { var q = (tab || cur).spawn, K = o.lab().sks; o.calm(); Object.keys(K.cdEnd).forEach(function (k) { K.cdEnd[k] = 0; }); var hm = o.lab().mons; if (hm && !hm.dead) { hm.hp = hm.hpMax; hm.hits = []; hm.drawHp(); } if (made && made.reset) made.reset();      /* 重來：冷卻也歸零 */ S = { ok: [], t: 0, end: false, warn: S && S.warn || "", did: S && S.did || {}, nowId: "" }; o.place(q[0], q[1], q[2], tab ? tab.cam : null); draw(); }
     // ---- 場地 ----
     function keep(x) { return !!x.stn && cur.stn.indexOf(x.stn) >= 0; }
     function tex(e) {   // 地板：同心圓石板＋元素色外環
@@ -98,17 +98,20 @@
       held.kids.forEach(function (x) { o.field.remove(x); }); var e = elOf(r.el), sc = o.scene, t = o.terrain;
       held.look = { bg: sc.background, fog: sc.fog.color.clone(), col: o.ground.material.color.clone(), vc: o.ground.material.vertexColors }; sc.background = lin(e[4]); sc.background = new T.Color(e[4]); sc.fog.color.set(e[4]); o.ground.material.color.copy(lin(e[3])); o.ground.material.vertexColors = false; o.ground.material.needsUpdate = true;
       if (t && r.stn.indexOf("climb") < 0) { held.ter = { cells: t.cells, ops: t.ops, has: t.has }; t.cells = {}; t.ops = []; t.has = false; t.baseCache = {}; t.rebuild(); }
+      var pu = o.lab().sks.pulse; if (pu && r.stn.indexOf("nodes") < 0) { held.drops = pu.drops.splice(0); held.drops.forEach(function (x) { sc.remove(x.mesh); }); }      // 地上散落的採集物也收起來
       o.monsters(!!r.mon); build(); S = { ok: [], t: 0, end: false, did: {}, warn: r.tabs ? "" : o.useChar(r.el) ? "" : "需要換上" + e[1] + "元素導師造型才能施放" }; if (r.reset) r.reset(o.lab()); book0 = book0 || o.book.get(); if (r.tabs) setTab(0); else o.book.set(o.book.bookOf(r.el)); restart(); pan.hidden = false; d.body.classList.add("skr-on"); if (o.onChange) o.onChange(r);
     }
     function leave() {
       if (!cur) return; var h = held, sc = o.scene, t = o.terrain; if (cur.reset) cur.reset(o.lab()); o.calm(); o.lists.forEach(function (a) { for (var i = a.length - 1; i >= 0; i--) if (a[i].room) a.splice(i, 1); }); made = null; tab = null; cur = null; held = null; if (book0) { o.book.set(book0); book0 = 0; } h.kids.forEach(function (x) { o.field.add(x); }); o.lists.forEach(function (a, i) { Array.prototype.push.apply(a, h.lists[i]); });
       sc.background = h.look.bg; sc.fog.color.copy(h.look.fog); o.ground.material.color.copy(h.look.col); o.ground.material.vertexColors = h.look.vc; o.ground.material.needsUpdate = true;
       if (h.ter) { t.cells = h.ter.cells; t.ops = h.ter.ops; t.has = h.ter.has; t.baseCache = {}; t.rebuild(); }
+      if (h.drops) h.drops.forEach(function (x) { sc.add(x.mesh); o.lab().sks.pulse.drops.push(x); });
       sc.remove(floor); floor.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); floor = null; o.monsters(true); pan.hidden = true; d.body.classList.remove("skr-on"); if (o.onChange) o.onChange(null);
     }
     w.addEventListener("pagehide", function () { if (book0) o.book.set(book0); });      // 直接關掉練習場：也換回玩家原本的技能書
     api = { ROOMS: ROOMS, cur: function () { return cur; }, state: function () { return S; }, pick: function () { drawPick(); pick.hidden = false; }, leave: leave,
       set: function (id) { var r = ROOMS.filter(function (q) { return q.id === id; })[0] || null; if (r === cur) { if (r) restart(); return; } leave(); if (r) enter(r); },
+      unsafe: function (p) { return !!(made && made.unsafe && made.unsafe(p)); }, dps: function () { return made && made.dps || 0; },      // 場地自己的危險地形
       mates: function () { return made && made.mates || []; }, respawn: function () { var q = (tab || cur).spawn; o.place(q[0], q[1], q[2], tab ? tab.cam : null); },
       on: function (stn) { return !cur || cur.stn.indexOf(stn) >= 0; },
       update: function (dt, P) {

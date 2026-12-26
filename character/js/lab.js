@@ -931,6 +931,7 @@
     payHp: function (k) { return mons ? mons.payHp(k) : 0; }, cleanse: function () { if (mons) mons.cleanse(); }, downed: function () { return !!(mons && mons.dead); },      // 浴火涅槃：代價＝目前生命的一半、解除負面狀態
     unsafe: function (q) {                                    // 不算安全立足點：熔岩、火徑、泥沼、龍火（q＝檢查某個點，省略＝角色現在的位置）
       var P0 = q || player.controller.pos, h = SCN && SCN.h; if (h && h.hazardAt && h.hazardAt(P0.x, P0.z, P0.y)) return true;
+      if (ROOMS && ROOMS.unsafe(P0)) return true;
       return !q && !!((WALK && at("walk") && (WALK.h.inside.fire || WALK.h.inside.swamp)) || (TRIAL && at("trial") && TRIAL.mp.standing(player.controller) && TRIAL.mp.standing(player.controller).move) || (mons && mons.fire > 0));
     },
     monsters: function () { return mons ? mons.sensed() : []; },   // 包含隱形中的怪獸（靈泉聲納會讓它現形）   // 厚土庇護壁：附近有怪獸不能施放
@@ -1199,7 +1200,7 @@
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
     if (mons) mons.update(dt);                                 // 測試怪獸（偵測、追擊、攻擊、血條）；只有目前場景的怪獸會動
     if (SCN) { SCN.update(dt, player.controller.pos); if (SCN.checkFall) SCN.checkFall(); }
-    if (mons) { var hz = SCN && SCN.h, PC = player.controller.pos; mons.burn(dt, hz && hz.hazardAt && hz.hazardAt(PC.x, PC.z, PC.y) ? (hz.burn || 10) : WALK && at("walk") ? WALK.dps : 0); }   // 熔岩灼燒：每秒扣 10   // 多場景：場景動畫、邊緣霧、掉下浮空島回傳送台
+    if (mons) { var hz = SCN && SCN.h, PC = player.controller.pos; mons.burn(dt, hz && hz.hazardAt && hz.hazardAt(PC.x, PC.z, PC.y) ? (hz.burn || 10) : WALK && at("walk") ? WALK.dps + (ROOMS ? ROOMS.dps() : 0) : ROOMS ? ROOMS.dps() : 0); }   // 熔岩灼燒：每秒扣 10   // 多場景：場景動畫、邊緣霧、掉下浮空島回傳送台
 
     // 自動驗收偵測
     if (s.joystickActive && s.mag > 0.3) { CK.tick("mtJoy"); if (Math.abs(s.moveX) > 0.35 && Math.abs(s.moveY) > 0.35) CK.tick("mtDiag"); if (CK.flag.cancelled) CK.tick("mtRecover"); }
