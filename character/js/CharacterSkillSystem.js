@@ -1647,10 +1647,11 @@
   /** 最近的洞口：{ q 通道, rev 是否從終點那邊進去, d 距離 } */
   P.mouth = function () { var P0 = this.player.controller.pos, best = null; NS.WindTunnel.live.forEach(function (q) { [q.a, q.b].forEach(function (p, i) { var d = Math.hypot(p.x - P0.x, p.z - P0.z) + Math.max(0, Math.abs(p.y - P0.y) - 1); if (!best || d < best.d) best = { q: q, rev: !!i, d: d }; }); }); return best; };
   P.canRide = function () { var st = this.player.sm.state, it = this.player.interaction; return !this.rd && !this.cf && this.state === S.IDLE && (st === "IDLE" || st === "WALK" || st === "RUN" || st === "JUMP") && !(it && (it.held || it.pending)) && !(this.o.blinkBlock && this.o.blinkBlock()); };
-  P.rideNear = function (r) { var m = this.tunnel && NS.WindTunnel.live.length ? this.mouth() : null; if (!m || m.d > r || !this.canRide()) return false; this.ride(m.q, m.rev); return true; };
+  P.rideNear = function (r) { var m = this.tunnel && NS.WindTunnel.live.length ? this.mouth() : null; if (m && (this.rd || (m.d <= r && now() < (this.tnLock || 0)))) return true; if (!m || m.d > r || !this.canRide()) return false; this.ride(m.q, m.rev); return true; };
   P.updateRide = function (dt) {
     this.tunnel.update(dt); if (this.rd && this.player.sm.state !== "CLIMB") { this.rd.done = true; this.rd = null; if (this.status) this.status.immune = false; }
-    if (NS.WindTunnel.live.length) this.loadRide(); var m = NS.WindTunnel.live.length ? this.mouth() : null, tag = this.tnTag; if (!m || m.d > 1.7) this.tnOut = false;
+    if (NS.WindTunnel.live.length) this.loadRide(); var m = NS.WindTunnel.live.length ? this.mouth() : null, tag = this.tnTag; if (!this.rd && (!m || m.d > 1.7)) this.tnOut = false;      // 飛行途中不解除：抵達後要先離開洞口，再走回去才會乘風
+   
     if (m && m.d < 0.85 && !this.tnOut && this.canRide()) this.ride(m.q, m.rev);
     var sk = this.tnCfg || this.list.filter(function (s) { return s.type === "tunnel"; })[0], show = m && !this.rd && m.d < 12;
     if (show && !tag) { tag = this.tnTag = w.document.createElement("div"); tag.className = "mfc-chain tn"; tag.innerHTML = "<b></b><i><u></u></i><span></span>"; NS.WindChain.pill(tag); }
@@ -1668,7 +1669,7 @@
       R.t += dt; var u = Math.min(1, R.t / go), e = u + (u * u * (3 - 2 * u) - u) * 0.7, a = c01(u * go / 0.18), b = c01((1 - u) * go / 0.16); a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); W.at(q, rev ? 1 - e : e, p); p.y -= 0.42;
       pos.x = A.x + (p.x - A.x) * a; pos.y = A.y + (p.y - A.y) * a; pos.z = A.z + (p.z - A.z) * a; pos.x = E1.x + (pos.x - E1.x) * b; pos.y = E1.y + (pos.y - E1.y) * b; pos.z = E1.z + (pos.z - E1.z) * b; R.last = { x: pos.x, y: pos.y, z: pos.z };
       if (self.vfx && Math.random() < dt * 40) self.vfx.burst({ pos: new self.THREE.Vector3(pos.x, pos.y + 0.5, pos.z), count: 1, speed: [0.2, 0.9], life: [0.35, 0.7], size: [0.09, 0.015], color: [0xf2fff9, 0x35dcb0], up: 0.1, drag: 1.5, jitter: 0.35 }); return u >= 1;
-    } }], onEnd: function () { if (self.rd === R) self.rd = null; if (self.status) self.status.immune = false; if (!R.moved) self.note("RIDE end"); } });
+    } }], onEnd: function () { if (self.rd === R) self.rd = null; if (self.status) self.status.immune = false; if (!R.moved) { self.tnLock = now() + 0.8; self.note("RIDE end"); } } });
   };
   /* ---------- 領航風場（風元素特殊技能 4）---------- */
   /** 移動速度加成：同時有好幾種時取最高的，不疊加 */
