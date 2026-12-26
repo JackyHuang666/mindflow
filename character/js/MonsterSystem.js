@@ -117,7 +117,7 @@
     var m = { site: def.site || "field", def: def, id: "mon_" + def.id, name: def.name, x: def.home[0], z: def.home[1], y: 0, r: def.radius, h: def.height,
       hp: def.hp, down: true, ready: false, state: "LOAD", yaw: Math.PI, t: 0, flash: 0, aggro: false, roared: 0, cd: 0, hitDone: false,
       wx: def.home[0], wz: def.home[1], wait: 1 + Math.random() * 2, fade: 1 };
-    m.hit = function (dmg, pos, dir) { self.onHit(m, dmg, pos, dir); };
+    m.hit = function (dmg, pos, dir, r) { self.onHit(m, dmg, pos, dir, r); };
     m.reveal = function (dur) { self.reveal(m, dur); };                 // 靈泉聲納波前碰到時呼叫（CharacterSkillSystem.sonarItems）
     m.obstacle = { id: "mon_" + def.id, x: m.x, z: m.z, r: 0 };            // 玩家碰撞（死亡時 r=0）
     var obl = this.obsFor(m.site); if (obl) obl.push(m.obstacle);
@@ -248,14 +248,20 @@
     m.stK += Math.max(-dt * 3, Math.min(dt * 3, want - m.stK));
   };
 
-  P.onHit = function (m, dmg, pos, dir) {
+  /** 頭上跳 MISS（怪獸閃過攻擊） */
+  P.miss = function (m) { if (this.o.popNum) this.o.popNum(new this.THREE.Vector3(m.x, m.y + m.h + 0.35, m.z), "MISS", false); };
+  /** 範圍攻擊掃到隱形中的怪獸：不扣血，跳 MISS 提示要先讓牠現形 */
+  P.missHidden = function (c, R) { var self = this, s = this.site; this.list.forEach(function (m) { if (m.ready && m.hidden && !m.down && m.site === s && Math.hypot(m.x - c.x, m.z - c.z) < R + m.r && Math.abs(m.y - c.y) < 3) self.miss(m); }); };
+
+  P.onHit = function (m, dmg, pos, dir, r) {
     if (m.down || !m.ready) return;
     if (m.hidden) return;                                        // 隱形中打不到
+    if (m.hopS && m.lift > 0.1 && !this.oneHit) { this.miss(m); return; }      // 後跳離地的瞬間：閃過攻擊
     if (this.oneHit) dmg = Math.max(dmg, Math.ceil(m.hp));   // GM 測試：一擊斃殺（練習場除錯資訊開關）
     if (m.gsh > 0 && this.gskill && !this.oneHit) { dmg = this.gskill.absorb(m, dmg); if (dmg <= 0) { if (!m.aggro && !this.dead) this.startChase(m, true); return; } }   // 光守護獸的聖光護盾先吸收
     m.hp = Math.max(0, m.hp - dmg); m.flash = 1;
     var THREE = this.THREE;
-    if (this.o.popNum) this.o.popNum(new THREE.Vector3(m.x, m.y + m.h + 0.35, m.z), "-" + dmg, m.hp <= 0);
+    if (this.o.popNum) this.o.popNum(new THREE.Vector3(m.x, m.y + m.h + 0.35, m.z), "-" + dmg, m.hp <= 0, r && r.crit ? "crit" : "");
     if (m.hp <= 0) { this.die(m); return; }
     if (m.ctl) { m.ctl.enrage(); m.ctl.chase(); return; }
     this.checkEnrage(m); m.hurtT2 = 1.2;                         // 剛被打到（1.2 秒內）：後跳等反應招式可用
@@ -342,7 +348,7 @@
     if (this.dead) return;
     if (this.o.blockHit && this.o.blockHit(m)) return;       // 攻擊被屏障擋下（例如厚土庇護壁）
     var dmg = ex && ex.dmg != null ? ex.dmg : m.def.damage, st = this.o.player.status, C = this.o.player.controller, THREE = this.THREE;
-    if (st && st.immune) { if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), "閃避", false); return; }   // 瞬移的瞬間免疫傷害
+    if (st && st.immune) { if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), "MISS", false); return; }   // 瞬移的瞬間免疫傷害
     if (this.o.player.parry && this.o.player.parry("hit", m)) { if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), "反制", false, "crit"); return; }      // 烈焰反制：完全免疫
     var fluid = !!(this.o.player.absorb && this.o.player.absorb(ex && ex.stun ? "stun" : "hit", m));      // 柔水化勁：擊退、暈眩無效（怪獸攻擊的傷害照算）
     if (fluid && ex && ex.knock) { if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), "化解", false, "heal"); return; }      // 環境機關（擺錘）：完全無效
@@ -359,6 +365,7 @@
     if (this.o.popNum) this.o.popNum(new THREE.Vector3(C.pos.x, C.pos.y + 1.35, C.pos.z), dmg > 0 ? "-" + dmg : "護盾抵擋", false, "hurt");
     var down = this.hp <= 0 || ((this.hits.length >= 3 || ex && ex.knock) && !guarded);      // knock：機關（擺錘）一次就擊飛
     if (down) this.hits = [];
+    if (dmg > 0 && this.o.onHurt) this.o.onHurt(dmg);
     if (!armor || this.hp <= 0) this.react(m, down ? "down" : "hit", this.hp <= 0, ex);
     if (ex && ex.stun && !down && !armor) this.stunFx(ex.stun);
     if (this.hp <= 0) {

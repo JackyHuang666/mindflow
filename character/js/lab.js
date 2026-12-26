@@ -468,6 +468,7 @@
     }
     if (b.dataset.fps != null) { fpsCap = +b.dataset.fps; d.querySelectorAll("[data-fps]").forEach(function (x) { x.classList.toggle("on", x === b); }); if (fpsCap) CK.tick("fps" + fpsCap); }
     if (b.dataset.ui) { input.setTouchUI(b.dataset.ui === "touch"); }
+    if (b.dataset.stress != null) stressRun();
     if (b.dataset.onehit != null && mons) {   // GM 測試：一擊斃殺（快速測怪獸死亡、重生）
       mons.oneHit = b.dataset.onehit === "1"; try { w.localStorage.setItem("mf-lab-onehit", mons.oneHit ? "1" : "0"); } catch (e) {}
       d.querySelectorAll("[data-onehit]").forEach(function (x) { x.classList.toggle("on", x === b); });
@@ -557,6 +558,15 @@
   };
   CK.load();
 
+  /* ---- 10 人同時暴擊壓力測試（除錯資訊 → 10 人暴擊；網址 ?stress=1 進場後自動開始）---- */
+  function stressRun() {
+    if (!DN || DN.st) return; var box = $("#stress-box"), el = $("#stress-out"); $("#debug").hidden = true; box.hidden = false; $("#stress-box button").onclick = function () { box.hidden = true; };
+    DN.stress({
+      spot: function (i) { var C = player.controller, a = cam.yaw + Math.PI + (i - 4.5) * 0.16, r = 2.2 + (i % 3) * 0.7; return new THREE.Vector3(C.pos.x + Math.sin(a) * r, C.pos.y + 0.5 + (i % 2) * 0.35, C.pos.z + Math.cos(a) * r); },
+      step: function (n, i, m) { el.textContent = "測試中 " + i + "／" + m + "：" + n + "（約 " + (m - i + 1) * 6 + " 秒，請不要切換畫面）"; },
+      done: function (R) { el.textContent = "10 人同時暴擊，每秒 40 次（" + (device.kind === "phone" ? "手機" : "電腦") + "）\n" + R.map(function (r) { return r.name + "：平均 " + r.fps + " FPS，特效花費 " + r.cost.toFixed(2) + " 毫秒"; }).join("\n"); w.__stress = R; }
+    });
+  }
   /* ================= 技能＋特效（CharacterSkillSystem／VFXManager）＋練習靶 ================= */
   var LOWFX = device.kind === "phone" || QS.fx === "low";       // 手機：低效能特效模式（粒子減半）
   var vfx = NS.VFXManager ? new NS.VFXManager({ THREE: THREE, scene: scene, low: LOWFX }) : null;
@@ -575,10 +585,10 @@
       var base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.08, 18), wood); base.position.y = 0.04; g.add(base);
       g.traverse(function (o) { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
       var t = { id: "dummy" + i, x: p[0], z: p[1], r: 0.27, h: 1.65, hp: hp, hpMax: hp, g: g, body: body, mats: mats, wob: 0, wv: 0, ax: new THREE.Vector3(1, 0, 0), flash: 0, down: false, downT: 0, fall: 0 };
-      t.hit = function (dmg, pos, dir) {
+      t.hit = function (dmg, pos, dir, r) {
         if (t.down) return;
         t.hp -= dmg; t.flash = 1; t.wv += 5 + dmg * 0.25; t.ax.set(dir.z, 0, -dir.x).normalize();
-        popNum(new THREE.Vector3(t.x, 1.9, t.z), "-" + dmg, t.hp <= 0);
+        popNum(new THREE.Vector3(t.x, 1.9, t.z), "-" + dmg, t.hp <= 0, r && r.crit ? "crit" : "");
         if (t.hp <= 0) { t.down = true; t.downT = 2.5; t.hp = 0; }
       };
       return t;
@@ -615,8 +625,13 @@
     return t;
   })();
   var nums = [];
+  var DN = NS.DamageNumbers ? new NS.DamageNumbers({ THREE: THREE, base: "fx/", low: device.kind === "phone" }) : null, dnCost = 0;
+  /** 傷害數字（-N）與 MISS 用 DamageNumbers；其他文字（獲得物品、現形、招式名稱）照原本的方式。big＝打倒（和暴擊同樣式） */
   function popNum(pos, text, big, cls) {
-    var e = d.createElement("div"); e.className = "fx-num" + (big ? " big" : "") + (cls ? " " + cls : ""); e.textContent = big ? text + "  擊倒！" : text; stage.appendChild(e);
+    var q = DN && /^(🔥)?-(\d+)$/.exec(text);
+    if (q) { DN.pop(pos, cls === "hurt" ? "hurt" : big || cls === "crit" ? "crit" : "hit", (cls === "hurt" ? "-" : "") + q[2]); return; }
+    if (DN && text === "MISS") { DN.pop(pos, "miss"); return; }
+    var e = d.createElement("div"); e.className = "fx-num" + (big ? " big" : "") + (cls ? " " + cls : ""); e.textContent = text; stage.appendChild(e);
     nums.push({ el: e, pos: pos.clone(), t: 0 });
   }
   (function () { var st = d.createElement("style"); st.textContent = ".fx-num{position:absolute;left:0;top:0;z-index:20;pointer-events:none;font:800 22px/1 system-ui,sans-serif;color:#fff3c4;-webkit-text-stroke:1px #a33a00;text-shadow:0 2px 6px rgba(120,30,0,.6);white-space:nowrap;will-change:transform,opacity}.fx-num.big{font-size:26px;color:#ffd36b}.fx-num.crit{color:#ffe14a;font-size:20px;-webkit-text-stroke:1px #8a3a00}.fx-num.heal{color:#d9ffb8;-webkit-text-stroke:1px #2f7a3a;text-shadow:0 2px 6px rgba(20,90,40,.55)}"; d.head.appendChild(st); })();
@@ -922,7 +937,7 @@
   var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
     THREE: THREE, scene: scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready", labSkills: true,   // 技能設定檔裡所有已完成的技能（和技能樹、3D 學院同步）
     levels: true, drape: true,                                               // 技能等級 Lv.1～5（和 3D 學院同步）
-    onSkillHit: function (r, t) { if (r.crit) popNum(new THREE.Vector3(t.x, sks.targetY(t) + (t.h || 1.6) + 0.75, t.z), "暴擊！", false, "crit"); },
+    onArea: function (c, R) { if (mons) mons.missHidden(c, R); },      // 打到隱形怪獸：MISS
     ground: ground, onAvail: function () { placeSpecial(); },
     shove: function (m, ux, uz, d) { return mons ? mons.shove(m, ux, uz, d) : false; },      // 柔水化勁：推開怪獸
     washables: function () { var a = WALK && at("walk") ? [WALK.h] : []; if (mons) mons.sensed().forEach(function (m) { if (m.ctl && m.ctl.douse) a.push({ dirty: function () { return []; }, wash: function (c, inFan, sec, cb) { if (m.ctl.douse(inFan)) cb("fire", c.x, c.z); } }); }); return a; },      // 澆熄火徑、龍火，沖散泥沼
@@ -982,7 +997,7 @@
     },
     pushOut: function (m) { if (sks && sks.bulwark) sks.bulwark.pushOut(m, 0.4); },   // 厚土庇護壁：怪獸走不過去、隔著岩壁打不到
     blockHit: function (m) { var bw = sks && sks.bulwark, C0 = player.controller, hp = bw && bw.blockAttack(m, C0.pos); if (!hp) return false; bw.hit(hp); popNum(new THREE.Vector3(hp.x, hp.y + 0.5, hp.z), "岩壁擋下", false, "heal"); return true; },
-    obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx, renderer: renderer, shake: function (a, t) { if (sks && sks.lvfx) sks.lvfx.shake(a, t); }, interaction: inter, bounds: FIELD - 0.5,
+    obstacles: inter.obstacles, camera: camera, dom: canvas, popNum: popNum, onHurt: function () { if (DN) DN.flash(player.object); }, toast: function (t) { toast(t); }, loadClip: loadClip, playerHp: 300, vfx: vfx, renderer: renderer, shake: function (a, t) { if (sks && sks.lvfx) sks.lvfx.shake(a, t); }, interaction: inter, bounds: FIELD - 0.5,
     onReward: function (key, zh, n) { var k = "crystal_" + key; RES[k] = (RES[k] || 0) + n; toast("💎 獲得 " + zh + "水晶 ×" + n + "（共 " + RES[k] + " 顆）"); },   // 採集水晶礦的獎勵
     groundAt: function (x, z) { return sks && sks.terrain ? sks.terrain.groundAt(x, z) : 0; } }) : null;
   if (mons) player.on("character", function () { mons.preload(); });   // 換角色：受擊動作重新轉換到新骨架
@@ -1185,6 +1200,7 @@
     w.requestAnimationFrame(frame);
     var dt = (now - last) / 1000;
     if (fpsCap && dt < 1 / fpsCap - 0.002) return;                 // 30 / 60 FPS 測試
+    if (DN && DN.st) DN.stressStep(dt, dnCost);
     last = now; dt = Math.min(dt, 0.05);
     if (sks && sks.lvfx) dt = sks.lvfx.timeScale(dt);         // 技能 Lv.5 範圍魔法命中瞬間的頓幀
     frames++; fpsT += dt; if (fpsT >= 0.5) { fpsShown = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
@@ -1247,23 +1263,25 @@
         "\n觸控點   " + input.mt.owners.size + "  " + input.mt.snapshot().map(function (o) { return o.name + "#" + o.id; }).join(" ") +
         "\n最多同時 " + input.mt.stats.maxSimultaneous + " 指；中斷 " + input.mt.stats.cancels + " 次" +
         "\n裝置     " + device.kind + (input.touchUI ? "・觸控介面" : "・鍵盤滑鼠") + "  " + w.innerWidth + "×" + w.innerHeight +
-        (sks ? "\n技能     " + sks.status() : "") +
+        (sks ? "\n技能     " + NS.CharacterSkillSystem.prototype.status.call(sks) : "") +
         (mons ? "\n怪獸     " + mons.status() : "") +
         (vfx ? (function (v) { return "\n特效     粒子 " + v.particles + "/" + v.max + "  光球 " + v.orbs + "  圓環 " + v.rings + (v.low ? "（低效能）" : ""); })(vfx.stats()) : "") +
         "\n繪製     " + renderer.info.render.calls + " 次  幾何 " + renderer.info.memory.geometries + "  貼圖 " + renderer.info.memory.textures;
     }
     updateCamera(dt);
     if (vfx) vfx.update(dt, camera, renderer);                 // 特效（同一個主迴圈，不另開迴圈）
-    updateFx(dt);
+    updateFx(dt); var c0 = DN && DN.st ? performance.now() : 0; if (DN) DN.update(dt); if (c0) dnCost = performance.now() - c0;
     if (sks) sks.preRender(camera);                            // 範圍魔法的鏡頭震動（鏡頭位置算好之後才加）
     if (SCN && SCN.bloom) SCN.bloom.render(); else renderer.render(scene, camera);   // 場景有 Bloom 時走後處理
+    if (DN) { c0 = DN.st ? performance.now() : 0; DN.render(renderer, camera); if (c0) dnCost += performance.now() - c0; }      // 傷害數字疊在最上面
   }
   CK.tick("idle");
   boot.classList.add("done");
   w.requestAnimationFrame(frame);
+  if (QS.stress === "1") setTimeout(stressRun, 3000);
 
   // 給自動化測試使用
-  w.__lab = { rooms: ROOMS, fishing: fishing, totems: TOTEMS, puzzle: PUZZLE, circuit: CIRCUIT, stones: STONES, partner: PARTNER, trial: TRIAL, walk: WALK, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
+  w.__lab = { dn: DN, popNum: popNum, rooms: ROOMS, fishing: fishing, totems: TOTEMS, puzzle: PUZZLE, circuit: CIRCUIT, stones: STONES, partner: PARTNER, trial: TRIAL, walk: WALK, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
   // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
   if (QS.aoetest && sks && sks.aoe) {
     var AOE_EL = ["earth", "water", "fire", "wind", "light"];

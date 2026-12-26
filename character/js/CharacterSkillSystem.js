@@ -694,6 +694,7 @@
         hits++;
       }
     });
+    if (this.o.onArea) this.o.onArea(pos, p.splash);
     this.note("EXPLODE " + why + " hits=" + hits);
     if (p.lx) { p.lx.hit(pos, p.splash); p.lx.release(); p.lx = null; }
     p.orb.release(); p.dead = true;
@@ -2219,6 +2220,7 @@
       var dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz);
       if (d < R + t.r) { self.dealHit(t, sk, pw, c, d > 0.001 ? new THREE.Vector3(dx / d, 0, dz / d) : new THREE.Vector3(0, 0, 1), q); hits++; }
     });
+    if (this.o.onArea) this.o.onArea(c, R);                     // 範圍掃過（隱形怪獸跳 MISS）
     this.note("AOE IMPACT hits=" + hits);
   };
   /** 畫面繪製前呼叫（鏡頭位置算好之後）：範圍技的鏡頭震動 */
