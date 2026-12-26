@@ -945,7 +945,7 @@
     onPulse: function (c, R) { return mons ? mons.pulseHit(c, R) : 0; },   // 大地脈衝：守護獸已打倒的水晶礦脈直接碎裂、獲得水晶   // 大地脈衝：採集點、散落資源、吸到時
     totems: function () { return TOTEMS && at("totem") ? TOTEMS.list : []; }, faceCam: function (y) { cam.yaw = y; },      // 天穹聖眼
     bridgeCollide: function (P, v, r) { if (sks.terrain) sks.terrain.collide(P, v, r, null); },      // 走在光橋上：只被岩塊擋住
-    voidAt: function (x, z, y) { var h = SCN && SCN.h; return !!h && ((h.fallY != null && y < h.fallY) || !!(h.hazardAt && h.hazardAt(x, z, y))); },      // 風脈傳送：雲海、熔岩不能當落點
+    voidAt: function (x, z, y) { var h = SCN && SCN.h, r = ROOMS && ROOMS.cur(); if (r) return !!(r.pit && y < r.pit); return !!h && ((h.fallY != null && y < h.fallY) || !!(h.hazardAt && h.hazardAt(x, z, y))); },      // 風脈傳送：雲海、熔岩不能當落點
     fallAt: function (x, z, y) { var h = SCN && SCN.h; return !!h && h.fallY != null && y < h.fallY; }, glideFloor: function () { var h = SCN && SCN.h; return h && h.fallY != null ? h.fallY + 0.8 : -1e6; },      // 托舉旋風：滑翔不會落進雲海
     linkables: function () { return (at("partner") ? [PARTNER] : []).concat(ROOMS ? ROOMS.mates() : []); },      // 氣流鎖鏈的隊友；多人連線後加上真正的隊友
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
@@ -1139,7 +1139,7 @@
     };
     // 技能練習場（SkillRooms.js）：一個技能一個場地，在原練習場上切換
     if (NS.SkillRooms && sks) ROOMS = NS.SkillRooms({ THREE: THREE, scene: scene, field: field, ground: ground, lists: LISTS, terrain: T, calm: calm, stage: stage, touch: function () { return input.touchUI; }, lab: function () { return w.__lab; },
-      place: function (x, z, yaw, cy) { if (fishing && fishing.active) fishing.end(); place(x, z, yaw, cy == null ? yaw + Math.PI : cy); }, faceCam: function () { player.controller.faceTo(cam.yaw); }, dummy: DUMMIES.make, figure: function () { var f = PARTNER.g.clone(true); f.rotation.y = 0; return f; }, popNum: popNum, toast: function (t) { toast(t); }, book: NS.SkillBook, go: function (id) { w.__labRoom(id); },
+      place: function (x, z, yaw, cy) { if (fishing && fishing.active) fishing.end(); place(x, z, yaw, cy == null ? yaw + Math.PI : cy); }, faceCam: function () { player.controller.faceTo(cam.yaw); }, dummy: DUMMIES.make, figure: function () { var f = PARTNER.g.clone(true); f.rotation.y = 0; return f; }, popNum: popNum, vfx: vfx, toast: function (t) { toast(t); }, book: NS.SkillBook, go: function (id) { w.__labRoom(id); },
       monsters: function (on) { if (mons) mons.setSite(on ? "field" : "none"); },
       useChar: function (el) {                                   // 換上該元素的導師（沒有這個造型就維持原本角色）
         var c = CHARS[charIdx], want = CHARS.findIndex(function (q) { return q.id === el + (/girl/.test(c.id) ? "-girl" : "-boy"); }); if (want < 0) want = CHARS.findIndex(function (q) { return q.id.indexOf(el + "-") === 0; });

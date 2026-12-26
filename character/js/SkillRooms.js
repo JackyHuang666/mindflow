@@ -4,6 +4,7 @@
  *   ROOMS 一筆＝一個練習場：el 元素、n 第幾種特殊技能、stn 要留下的區域、c 圓心、r 半徑、spawn [x, z, 面向]、goal 目標、steps [[說明, 完成條件(lab)]]、done(lab) 過關條件、reset(lab)
  *   tabs（選填）：同一個場地的分頁，例如生活技能的「釣魚／情緒」。book 技能書號、spawn、cam 鏡頭方向、steps 或 list（自由練習的清單，做過就打勾）；切換分頁時換到對應的技能書，離開時換回玩家原本的書
  *     新增生活技能：在 life 這一間的 tabs 加一筆，需要機關就在 make 裡建立
+ *   pit（選填）：低於這個高度的地面算斷崖，傳送類技能不會落在那裡
  *   make(T, g, o)（選填）：這一間專用的場地物件（加到 g），回傳 { obs 障礙物, dummies 練習靶, mates 隊友, reset(), update(dt, S, 角色位置) }；steps、done 的函式會收到 (lab, 這份回傳值, 進度)
  *   只供練習：不寫入任何玩家資料
  */
