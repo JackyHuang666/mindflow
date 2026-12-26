@@ -1023,7 +1023,7 @@
     o = Object.assign({}, o, { w: o.w * S, lampEvery: (o.lampEvery || 7) * (S > 1 ? 3 : 1) });
     var THREE = this.THREE, self = this, cp = o.pts.map(function (p) { return new THREE.Vector3(p[0] * S, p[2] * S, p[1] * S); });
     var curve = cp.length > 2 ? new THREE.CatmullRomCurve3(cp, false, "centripetal") : new THREE.LineCurve3(cp[0], cp[1]);
-    var L = curve.getLength(), SEG = S > 1 ? 6 : 1.6, n = Math.max(2, Math.ceil(L / SEG)), pts = curve.getSpacedPoints(n).map(function (v) { return [v.x, v.z, v.y]; });
+    var L = curve.getLength(), FX = o.real && this.realMats && this.fxDeckMat, SEG = S > 1 ? (FX ? 2.5 : 6) : 1.6, n = Math.max(2, Math.ceil(L / SEG)), pts = curve.getSpacedPoints(n).map(function (v) { return [v.x, v.z, v.y]; });
     var reg = this.phys.addPath(pts, o.w, o.tag), wd = o.w;
     var deck = this.mats["bridgeDeck" + wd] || (this.mats["bridgeDeck" + wd] = (function () { var m = self.mat("road").clone(); m.map = self.tex.road().clone(); m.map.needsUpdate = true; if (S > 1) m.map.repeat.set(wd / 6, SEG / 6); else m.map.repeat.set(1, 1.6 / wd); return m; })());
     if (o.real && this.realMats) deck = this.mats["realDeck" + wd] || (this.mats["realDeck" + wd] = (function () { var m = self.realMats().slab.clone(); m.map = m.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(wd / 3, SEG / 3); return m; })());   // 寫實版：大理石板（world-real.js）
@@ -1032,9 +1032,14 @@
       // YXZ 尤拉角：區域 +Z 對準行進方向，再繞 X 抬起坡度
       var yaw = Math.atan2(dx, dz), slope = -Math.atan2(dh, seg), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, my = (a[2] + b[2]) / 2;
       var bx = this.geo("box", function () { return new THREE.BoxGeometry(1, 1, 1); });
-      this.put(this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; }), deck, mx, my + 0.005, mz, yaw, wd, 1, seg + 0.06, { cast: false }, slope);
-      this.put(bx, "stoneDark", mx, my - 0.3 * K, mz, yaw, wd + 0.25, 0.6 * K, seg + 0.08, { cast: false }, slope);
+      if (!FX) this.put(this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; }), deck, mx, my + 0.005, mz, yaw, wd, 1, seg + 0.06, { cast: false }, slope);
+      if (FX && this._fxPlaza && Math.hypot(mx - this._fxPlaza[0], mz - this._fxPlaza[1]) < this._fxPlaza[2] - 0.8) continue;   // 廣場範圍內不放橋身
+      this.put(bx, "stoneDark", mx, my - 0.3 * K - (FX ? 0.03 : 0), mz, yaw, wd + 0.25, 0.6 * K, seg + 0.08, { cast: false }, slope);
       this.put(bx, "stone", mx, my - 0.95 * K, mz, yaw, wd * 0.55, 0.8 * K, seg + 0.08, { cast: false }, slope);
+    }
+    if (FX) {   // 橋面、步道：沿曲線連續鋪設（world-ground-fx.js），轉彎不斷開；和主廣場相接處照圓弧切齊
+      var fine = curve.getSpacedPoints(Math.max(n, Math.ceil(L / 1.25))).map(function (v) { return [v.x, v.z, v.y]; }), PZ = this._fxPlaza, near = PZ && fine.some(function (p) { return Math.hypot(p[0] - PZ[0], p[1] - PZ[1]) < PZ[2] + 1; });
+      this.batch.add(this.fxRibbon(fine, wd), this.fxDeckMat(near ? PZ : null), new THREE.Matrix4(), { cast: false });
     }
     // 橋下的拱（每隔幾段一個）
     var aStep = Math.max(2, Math.round(6.4 * K / SEG));

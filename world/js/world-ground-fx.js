@@ -1,7 +1,7 @@
 /*!
  * MFWorld Ground FX — 戶外草皮與鋪面（主廣場示意，使用者確認後推到五個村莊），2026-12-26
  *   c.fxLawn()：寫實草皮材質。世界座標、兩種比例與方向混合、大塊深淺變化，不會出現一條一條的重複紋；同世界樹浮島的草色。
- *   c.fxPave({ x, z, R, dark:[半徑…] })：圓形廣場鋪面。石材用學院戶外鋪路的石灰華，一圈一圈放射排列，每塊取石材不同位置與深淺，有磚縫與倒角。
+ *   c.fxPave({ x, z, bands })：圓形廣場鋪面；c.fxDeckMat(clip)＋c.fxRibbon(pts, 寬)：步道與橋面。石材與用途見 fxStone 的說明。
  *   c.plazaGround({ x, z, R 廣場半徑, isle:{ x, z, rx, rz, y }, slope 坡長 })：廣場四周的草地。從廣場邊緣緩緩降到島面，可以走下去；台階、平台、步道底下補碰撞，不會走進結構裡。
  *   樹皮模組的雜訊函式 NS.treeBark 只借用 tbN（不貼圖）。
  */
@@ -13,30 +13,75 @@
 
   P.fxLawn = function () {
     if (this.mats.fxLawn) return this.mats.fxLawn; var c = this, THREE = this.THREE, TB = NS.treeBark(this.low || this.phone);
-    var m = new THREE.MeshStandardMaterial({ normalMap: this.realTex("grass_nor_1k.jpg", 0, 1, 1), normalScale: new THREE.Vector2(0.5, 0.5), roughness: 1, envMapIntensity: 0.35 }), gd = { value: this.realTex("grass_diff_1k.jpg", 1, 1, 1) };
-    m.onBeforeCompile = function (sh) { sh.uniforms.uGd = gd; sh.uniforms.uTN = NS.treeNight; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;").replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvFx = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx; uniform sampler2D uGd;" + TB.fn + LIN).replace("#include <color_fragment>", "#include <color_fragment>\nvec2 q = vFx.xz; float a = tbN(vec3(q * 0.045, 3.0)), b = tbN(vec3(q * 0.21, 9.0)); vec3 g = mix(fxT(uGd, q / 2.7), fxT(uGd, q.yx / 7.3 + 0.37), 0.35 + 0.3 * b); float l = dot(g, vec3(0.3, 0.6, 0.1)); vec3 t = mix(vec3(0.085, 0.150, 0.030), vec3(0.170, 0.205, 0.050), a); t = mix(t, vec3(0.110, 0.185, 0.045), b * 0.6); diffuseColor.rgb = t * (0.42 + 4.3 * l) * vec3(0.92, 0.96, 1.0);")
+    var m = new THREE.MeshStandardMaterial({ normalMap: this.realTex("grass_nor_1k.jpg", 0, 1, 1), normalScale: new THREE.Vector2(0.5, 0.5), roughness: 1, envMapIntensity: 0.35 }), gd = { value: this.realTex("grass_diff_1k.jpg", 1, 1, 1) }, mg = { value: this.realTex("moss_ground_diff_512.jpg", 1, 1, 1) }, eg = { value: this._fxEdge || (this._fxEdge = new THREE.Vector3(0, 0, -99)) };   // _fxEdge：廣場圓心與半徑，交界鋪苔土
+    m.onBeforeCompile = function (sh) { sh.uniforms.uGd = gd; sh.uniforms.uMg = mg; sh.uniforms.uEg = eg; sh.uniforms.uTN = NS.treeNight; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;").replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvFx = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx; uniform sampler2D uGd, uMg; uniform vec3 uEg;" + TB.fn + LIN).replace("#include <color_fragment>", "#include <color_fragment>\nvec2 q = vFx.xz; float a = tbN(vec3(q * 0.045, 3.0)), b = tbN(vec3(q * 0.21, 9.0)); vec3 g = mix(fxT(uGd, q / 2.7), fxT(uGd, q.yx / 7.3 + 0.37), 0.35 + 0.3 * b); float l = dot(g, vec3(0.3, 0.6, 0.1)); vec3 t = mix(vec3(0.085, 0.150, 0.030), vec3(0.170, 0.205, 0.050), a); t = mix(t, vec3(0.110, 0.185, 0.045), b * 0.6); diffuseColor.rgb = t * (0.42 + 4.3 * l) * vec3(0.92, 0.96, 1.0); float ed = distance(q, uEg.xy) - uEg.z; if (uEg.z > 0.0 && ed < 3.2) { float w = 1.0 - smoothstep(0.25, 1.9, ed + 1.5 * (b - 0.5) + 0.7 * (tbN(vec3(q * 1.7, 5.0)) - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, fxT(uMg, q / 2.4) * vec3(0.62, 0.98, 0.80), w * 0.85); }")
         .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.15;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uTN * vec3(0.10, 0.15, 0.26);"); };
     m.customProgramCacheKey = function () { return "fxLawn"; }; m.userData.noEnhance = true; return (this.mats.fxLawn = m);
   };
 
+  /* ---------------- 石材（使用者提供的 ambientCG 材質球） ----------------
+   *  fxAsh：灰米色方石（主磚）｜fxSet：深灰小方石（收邊、轉彎、分隔帶）｜fxSlab：石灰華大板（重點）｜fxStrip：淺色石條
+   *  全部用「公尺座標 p」鋪：x 橫向、y 前進方向；gT、gB 是這兩個方向在世界中的方向（算凹凸用）。取樣自帶導數，換材質、換磚的交界不會出現細線。 */
+  P.fxStone = function () {
+    if (this._fxStone) return this._fxStone; var hq = !(this.low || this.phone), self = this, T = function (n, s) { return { value: self.realTex(n, s, 1, 1) }; };
+    var U = { uTv: T("travertine001_diff_1k.jpg", 1), uAs: T("pave_ashlar_diff_1k.jpg", 1), uSe: T("pave_setts_diff_1k.jpg", 1) }; if (hq) { U.uTvN = T("travertine001_nor_1k.jpg", 0); U.uAsN = T("pave_ashlar_nr_1k.jpg", 0); U.uSeN = T("pave_setts_nr_1k.jpg", 0); }
+    var fn = "\nuniform sampler2D uTv, uAs, uSe" + (hq ? ", uTvN, uAsN, uSeN" : "") + ";\nvec3 gC, gN; float gR; vec2 gX, gY;" +
+      "\n#if __VERSION__ >= 300\n#define FXG(t, u, k) textureGrad(t, u, gX * (k), gY * (k))\n#else\n#define FXG(t, u, k) texture2D(t, u)\n#endif" +
+      "\nvec3 fxL(vec3 c) { return pow(c, vec3(2.2)); }" +
+      "\nvoid fxAsh(vec2 p) { vec2 k = vec2(1.0 / 4.2); gC = fxL(FXG(uAs, p * k, k).rgb) * vec3(1.42, 1.56, 1.84);" + (hq ? " vec3 n = FXG(uAsN, p * k, k).rgb; gN = vec3((n.xy * 2.0 - 1.0) * 1.1, 1.0); gR = 0.25 + 0.72 * n.z;" : " gN = vec3(0.0, 0.0, 1.0); gR = 0.8;") + " gC *= 0.90 + 0.22 * tbN(vec3(p * 0.16, 4.0)); }" +
+      "\nvoid fxSet(vec2 p) { vec2 k = vec2(1.0 / 3.6, 1.0 / 1.8); gC = fxL(FXG(uSe, p * k, k).rgb) * vec3(0.62, 0.70, 0.88);" + (hq ? " vec3 n = FXG(uSeN, p * k, k).rgb; gN = vec3((n.xy * 2.0 - 1.0) * 1.3, 1.0); gR = 0.25 + 0.72 * n.z;" : " gN = vec3(0.0, 0.0, 1.0); gR = 0.85;") + " }" +
+      // 石灰華大板：錯縫鋪，每塊取石材不同位置與深淺；磚縫 1.2 公分、倒角
+      "\nvoid fxSlab(vec2 p, vec2 sz, float per) { float row = floor(p.y / sz.y), fy = p.y - row * sz.y, x = p.x + sz.x * 0.5 * mod(row, 2.0), col = floor(x / sz.x), fx = x - col * sz.x; vec2 id = vec2(per > 0.0 ? mod(col, per) : col, row), h = fxH(id + 13.0); vec2 k = vec2(1.0 / 2.6), u = vec2(fx, fy) * k; if (h.x > 0.5) u = -u; u += h * 7.0; gC = fxL(FXG(uTv, u, k).rgb) * vec3(1.36, 1.50, 1.76) * (0.86 + 0.28 * h.y);" + (hq ? " vec3 n = FXG(uTvN, u, k).rgb; gN = vec3((n.xy * 2.0 - 1.0) * (h.x > 0.5 ? -0.7 : 0.7), 1.0);" : " gN = vec3(0.0, 0.0, 1.0);") + " gR = 0.34 + 0.16 * tbN(vec3(p * 0.8, 6.0)); float e = min(min(fx, sz.x - fx), min(fy, sz.y - fy)), px = length(gX) + length(gY), g = (1.0 - smoothstep(0.007, 0.016 + px * 0.7, e)) * (1.0 - smoothstep(0.10, 0.5, px)); vec2 bv = vec2(smoothstep(0.035, 0.0, fx) - smoothstep(0.035, 0.0, sz.x - fx), smoothstep(0.035, 0.0, fy) - smoothstep(0.035, 0.0, sz.y - fy)); gN.xy -= bv * 0.55 * (1.0 - smoothstep(0.02, 0.10, px)); gC = mix(gC, vec3(0.10, 0.085, 0.066), g * 0.8); gR = mix(gR, 0.95, g); }" +
+      // 淺色石條：分開兩種石材的收邊線（寬約 0.25 公尺，每 1.2 公尺一塊）
+      "\nvoid fxStrip(vec2 p, float along, float d, float hw) { float c = floor(along / 1.2), f = along - c * 1.2, px = length(gX) + length(gY); gC = fxL(FXG(uTv, vec2(along, d) * 0.3 + fxH(vec2(c, 2.0)), vec2(0.3)).rgb) * vec3(1.75, 1.72, 1.66); gC = mix(gC, vec3(0.60, 0.60, 0.58), 0.45); gN = vec3(0.0, 0.0, 1.0); gR = 0.5; float g = (1.0 - smoothstep(0.006, 0.016 + px * 0.7, min(min(f, 1.2 - f), hw - abs(d)))) * (1.0 - smoothstep(0.08, 0.4, px)); gC = mix(gC, vec3(0.10, 0.085, 0.066), g * 0.75); }";
+    // 把 gC、gN、gR 接進標準材質；body＝決定每個位置鋪哪一種石材的程式，要設好 gT、gB
+    var mat = function (key, vary, varyV, body) {
+      var m = new self.THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.42 });
+      m.onBeforeCompile = function (sh) { Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;" + vary[0]).replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvFx = (modelMatrix * vec4(transformed, 1.0)).xyz;" + varyV);
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;" + vary[1] + NS.treeBark(!hq).fn + LIN + fn).replace("#include <color_fragment>", "#include <color_fragment>\nvec3 gT, gB;" + body + "\nfloat wr = tbN(vec3(vFx.xz * 0.09, 2.0)) * 0.6 + tbN(vec3(vFx.xz * 0.55, 7.0)) * 0.4; diffuseColor.rgb = gC * (0.90 + 0.18 * wr);")
+          .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(gR + 0.10 * (wr - 0.5), 0.05, 1.0);")
+          .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{ float nf = 1.0 - smoothstep(14.0, 60.0, length(vViewPosition)); vec3 tv = normalize((viewMatrix * vec4(gT, 0.0)).xyz), bv = normalize((viewMatrix * vec4(gB, 0.0)).xyz); normal = normalize(normal + (tv * gN.x + bv * gN.y) * nf); }"); };
+      m.customProgramCacheKey = function () { return "fxStone" + key + hq; }; m.userData.noEnhance = true; return m;
+    };
+    return (this._fxStone = { mat: mat });
+  };
+
+  /** 圓形廣場鋪面：o = { x, z, slab:[內, 外], set:[[內, 外]…], ash:[內, 外], spokes } 半徑由小到大：石灰華大板 → 小方石環 → 灰米方石（放射石條）→ 小方石外圈；磚跟著圓弧排，每一圈塊數是整數，接頭看不出來 */
   P.fxPave = function (o) {
-    var THREE = this.THREE, TB = NS.treeBark(this.low || this.phone), tv = { value: this.realTex("travertine001_diff_1k.jpg", 1, 1, 1) }, dk = (o.dark || []).concat([-9, -9, -9]).slice(0, 3), cen = { value: new THREE.Vector2(o.x, o.z) };
-    var m = new THREE.MeshStandardMaterial({ roughness: 0.55, envMapIntensity: 0.45 });
-    m.onBeforeCompile = function (sh) { sh.uniforms.uTv = tv; sh.uniforms.uCen = cen; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;").replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvFx = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx; uniform sampler2D uTv; uniform vec2 uCen; float fxE;" + TB.fn + LIN).replace("#include <color_fragment>", "#include <color_fragment>\nvec2 q = vFx.xz - uCen; float r = length(q), rw = 1.6, ri = floor(r / rw), fr = (r / rw - ri) * rw, rc = (ri + 0.5) * rw;" +
-        " float n = max(6.0, floor(6.2832 * rc / 2.3 + 0.5)), an = (atan(q.y, q.x) / 6.2832 + 0.5) * n + fxH(vec2(ri, 3.0)).x, ai = floor(an), fa = (an - ai) * 6.2832 * r / n, wd = 6.2832 * r / n;" +
-        " float e = min(min(fr, rw - fr), min(fa, wd - fa)), px = max(fwidth(q.x), fwidth(q.y)); vec2 id = vec2(ri, mod(ai, n)), h = fxH(id);" +
-        " vec2 uv = vec2(fa, fr) / 3.2; if (h.x > 0.5) uv = -uv; uv += h * 7.0; vec3 st = fxT(uTv, uv); float lm = dot(st, vec3(0.3, 0.6, 0.1)); st = mix(st, vec3(lm) * vec3(1.10, 1.0, 0.84), 0.45);" +
-        " st *= 0.90 + 0.26 * h.y; float dk = 0.0; " + dk.map(function (d) { return "dk = max(dk, step(abs(rc - " + d.toFixed(1) + "), 0.81));"; }).join(" ") + " st = mix(st, st * vec3(0.52, 0.44, 0.36), dk);" +
-        " float wear = tbN(vec3(vFx.xz * 0.12, 2.0)) * 0.6 + tbN(vec3(vFx.xz * 0.7, 7.0)) * 0.4; st *= 0.88 + 0.22 * wear;" +
-        " float gt = 1.0 - smoothstep(0.012, 0.030 + px, e); gt *= 1.0 - smoothstep(0.10, 0.45, px); fxE = smoothstep(0.02, 0.10, e); st *= mix(0.86, 1.0, mix(fxE, 1.0, smoothstep(0.02, 0.10, px)));" +
-        " diffuseColor.rgb = mix(st, vec3(0.115, 0.095, 0.070) * (0.8 + 0.4 * wear), gt * 0.85);")
-        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.62, 0.42, wear) + 0.3 * gt;"); };
-    m.customProgramCacheKey = function () { return "fxPave" + dk.join("_"); }; m.userData.noEnhance = true; return m;
+    var f = function (v) { return v.toFixed(3); }, B = o.bands, body = "\nvec2 q = vFx.xz - vec2(" + f(o.x) + ", " + f(o.z) + "); float r = length(q), th = atan(q.y, q.x), a = th / 6.28318 + 0.5; vec2 er = q / max(r, 0.01), et = vec2(-er.y, er.x); vec2 dx = dFdx(q), dy = dFdy(q); gX = vec2(dot(dx, et), dot(dx, er)); gY = vec2(dot(dy, et), dot(dy, er)); gT = vec3(et.x, 0.0, et.y); gB = vec3(er.x, 0.0, er.y);";
+    B.forEach(function (b, i) { var rc = (b[1] + b[2]) / 2, C = 6.28318 * rc, n;   // [種類, 內, 外]
+      body += (i ? " else " : "\n") + (i < B.length - 1 ? "if (r < " + f(b[2]) + ") " : "") + "{ ";
+      if (b[0] === "slab") { n = Math.round(C / 1.9); var nr = Math.max(1, Math.round((b[2] - b[1]) / 0.95)); body += "float rr = r - " + f(b[1]) + ", rh = " + f((b[2] - b[1]) / nr) + ", rw = floor(rr / rh), nc = floor(6.28318 * (" + f(b[1]) + " + (rw + 0.5) * rh) / 1.9 + 0.5), w = 6.28318 * r / nc; float ax = a * nc * w; fxSlab(vec2(ax, rr), vec2(w, rh), nc);"; }
+      if (b[0] === "ash") { n = Math.round(C / 4.2); body += "fxAsh(vec2(a * " + n + ".0 * 4.2, (r - " + f(b[1]) + ") * " + f(Math.round((b[2] - b[1]) / 4.2) * 4.2 / (b[2] - b[1])) + ")); "; if (o.spokes) body += "float sp = (fract(a * " + o.spokes + ".0 + 0.5) - 0.5) * 6.28318 * r / " + o.spokes + ".0; if (abs(sp) < 0.62) { if (abs(sp) < 0.40) fxSet(vec2(r, sp + 0.9)); else fxStrip(vec2(0.0), r, abs(sp) - 0.51, 0.11); }"; }
+      if (b[0] === "set") { n = Math.round(C / 3.6); body += "fxSet(vec2(a * " + n + ".0 * 3.6, r - " + f(b[1]) + "));"; }
+      if (b[0] === "strip") { body += "fxStrip(vec2(0.0), a * " + f(Math.round(C / 1.2) * 1.2) + ", r - " + f(rc) + ", " + f((b[2] - b[1]) / 2) + ");"; }
+      body += " }"; });
+    return this.fxStone().mat("P" + JSON.stringify(o).replace(/[^0-9a-z]/g, "_"), ["", ""], "", body);
+  };
+
+  /** 步道、橋面：整條沿曲線連續的帶狀網格（uv＝離中線公尺、沿路公尺；color＝前進方向角、離端點公尺、半寬），轉彎時磚跟著彎。
+   *  寬的路：中央石灰華大板＋兩側小方石線＋灰米方石＋淺色石條＋小方石收邊；窄的路省掉中央大板。o.clip：[x, z, r] 和圓形廣場相接的地方照圓弧切齊 */
+  P.fxDeckMat = function (clip) {
+    var k = "fxDeck" + (clip ? clip.join("_") : ""); if (this.mats[k]) return this.mats[k];
+    var body = "\nvec2 p = vD.xy; float t = abs(p.x), hw = vE.z, e = vE.y; " + (clip ? "if (distance(vFx.xz, vec2(" + clip[0].toFixed(2) + ", " + clip[1].toFixed(2) + ")) < " + clip[2].toFixed(2) + ") discard; " : "") + "gX = dFdx(p); gY = dFdy(p); vec2 dr = vec2(cos(vE.x), sin(vE.x)); gB = vec3(dr.x, 0.0, dr.y); gT = vec3(-dr.y, 0.0, dr.x);" +
+      " float bw = hw > 6.0 ? 1.35 : 0.72, rn = hw > 6.0 ? 2.85 : 0.0, sd = p.x < 0.0 ? 0.0 : 31.0;" +
+      "\nif (t > hw - bw) fxSet(vec2(p.y + sd, hw - t)); else if (t > hw - bw - 0.24) fxStrip(p, p.y + sd, t - (hw - bw - 0.12), 0.12);" +
+      " else if (e < 1.35) fxSet(vec2(p.x + 40.0, e)); else if (e < 1.59) fxStrip(p, p.x + 60.0, e - 1.47, 0.12);" +
+      " else if (rn > 0.0 && t < rn) fxSlab(vec2(p.x + rn, p.y), vec2(1.9, 0.95), 0.0); else if (rn > 0.0 && t < rn + 0.20) fxStrip(p, p.y + sd, t - rn - 0.10, 0.10); else if (rn > 0.0 && t < rn + 0.74) fxSet(vec2(p.y + sd * 1.7, t - rn + 0.9)); else fxAsh(vec2(p.x, p.y));";
+    var m = this.fxStone().mat(k, ["\nattribute vec3 color; varying vec2 vD; varying vec3 vE;", "\nvarying vec2 vD; varying vec3 vE;"], " vD = uv; vE = color;", body); return (this.mats[k] = m);
+  };
+  /** pts：[[x, z, y]…]（中心線，間距約 1.5 公尺以內）；回傳帶狀幾何 */
+  P.fxRibbon = function (pts, wd) {
+    var THREE = this.THREE, n = pts.length, ps = [], uv = [], co = [], ix = [], s = 0, L = 0, hw = wd / 2, i, M = wd > 12 ? 6 : 4; for (i = 1; i < n; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    var lastA = null; for (i = 0; i < n; i++) { var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, an = Math.atan2(dz, dx); if (lastA != null) { while (an - lastA > Math.PI) an -= Math.PI * 2; while (an - lastA < -Math.PI) an += Math.PI * 2; } lastA = an; if (i) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      for (var j = 0; j <= M; j++) { var t = (j / M * 2 - 1) * hw; ps.push(pts[i][0] - dz / l * t, pts[i][2] + 0.03, pts[i][1] + dx / l * t); uv.push(t, s); co.push(an, Math.min(s, L - s), hw); }
+      if (i < n - 1) for (j = 0; j < M; j++) { var q = i * (M + 1) + j; ix.push(q, q + 1, q + M + 1, q + 1, q + M + 2, q + M + 1); } }
+    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(co, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
   };
 
   P.plazaGround = function (o) {
+    (this._fxEdge || (this._fxEdge = new this.THREE.Vector3())).set(o.x, o.z, o.R);
     var c = this, THREE = this.THREE, S = this.S, ph = this.phys, low = this.low || this.phone, I = o.isle, r = NS.util.rng(717), i, j;
     var Y = function (x, z) { return o.y0 + (I.y - o.y0) * ss(0, o.slope, Math.hypot(x - o.x, z - o.z) - o.R); }, E = function (x, z) { return Math.hypot((x - I.x) / I.rx, (z - I.z) / I.rz); };
     // ── 1. 草坡網格：貼著廣場外緣一圈一圈往外，到島緣沉進原本的草唇底下 ──
@@ -62,7 +107,7 @@
     var uT = { value: 0 }, tm = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, envMapIntensity: 0.3 }); tm.userData.noEnhance = true;
     tm.onBeforeCompile = function (sh) { sh.uniforms.uT = uT; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uT;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvec3 iw = vec3(instanceMatrix[3]); transformed.xz += vec2(sin(uT * 1.6 + iw.x * 0.35 + iw.z * 0.2), cos(uT * 1.3 + iw.z * 0.4)) * 0.10 * position.y; transformed *= 1.0 - smoothstep(45.0, 60.0, length(iw - cameraPosition));"); sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(vNormal);"); };
     this.lateJobs = this.lateJobs || []; this.lateJobs.push(function () {
-      var L = [], want = low ? 900 : 4200, tries = 0; while (L.length < want && tries++ < want * 16) { var a = r() * 6.2832, d = o.R + 0.4 + Math.pow(r(), 1.6) * 40, x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d; if (E(x, z) > 0.95 || z < o.zMin + 2) continue; var y = Y(x, z), up = ph.groundAt(x, z, 1e3); if (up == null || up > y + 0.02 || ph.blocked(x, z, y + 0.1, 0.3)) continue; if (r() > 0.18 + 0.82 * Math.exp(-(d - o.R) / 6)) continue; L.push([x, y - 0.01, z, 0.7 + r() * 0.85, r() * 6.28]); }
+      var L = [], want = low ? 900 : 4200, tries = 0; while (L.length < want && tries++ < want * 16) { var a = r() * 6.2832, d = o.R + 0.4 + Math.pow(r(), 1.6) * 40, x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d; if (E(x, z) > 0.95 || z < o.zMin + 2) continue; var y = Y(x, z), up = ph.groundAt(x, z, 1e3); if (up == null || up > y + 0.02 || ph.regions.some(function (g) { return g.type === "path" && ph.heightIn(g, x, z, -0.4) != null; }) || ph.blocked(x, z, y + 0.1, 0.3)) continue; if (r() > 0.18 + 0.82 * Math.exp(-(d - o.R) / 6)) continue; L.push([x, y - 0.01, z, 0.7 + r() * 0.85, r() * 6.28]); }
       if (!L.length) return; var im = new THREE.InstancedMesh(tg, tm, L.length), dm = new THREE.Object3D(), q = new THREE.Color(); L.forEach(function (e, k) { var v = e[4] % 1; dm.position.set(e[0], e[1], e[2]); dm.rotation.y = e[4]; dm.scale.set(e[3], e[3] * (0.8 + v * 0.5), e[3]); dm.updateMatrix(); im.setMatrixAt(k, dm.matrix); im.setColorAt(k, q.setRGB(0.095 + v * 0.065, 0.175 + v * 0.045, 0.036)); }); im.frustumCulled = false; im.receiveShadow = true; im.name = "plaza-tufts"; c.live.add(im);
     });
     this.anims.push(function (t) { uT.value = t; });

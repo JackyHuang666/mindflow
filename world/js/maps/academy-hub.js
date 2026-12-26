@@ -27,13 +27,13 @@
       c.environment({ seed: 77, seaY: -32 });
 
       /* ---------- 中央浮島（只是外觀，可走的範圍由廣場、階梯、平台決定） ---------- */
-      var PFX = !!(c.realPlaza && c.plazaGround);   // 主廣場草坡與新鋪面（world-ground-fx.js）
+      var PFX = !!(c.realPlaza && c.plazaGround); if (PFX) c._fxPlaza = [0, 0, 57.05];   // 主廣場草坡與新鋪面（world-ground-fx.js）
       c.island({ x: 0, z: -12, r: 18.4, h: -0.25, sz: 1.35, walk: false, rail: false, grass: true, noTop: PFX, noBlades: PFX, depth: 30, seed: 3, rockIn: 0.955,
         falls: (c.realSheet && c.realMode && c.art.pcgValley ? [] : [{ a: PI * 0.92, w: 5, len: 26 }, { a: PI * 0.08, w: 5, len: 26 }]).concat([{ a: PI * 0.62, w: 3, len: 22 }, { a: PI * 0.38, w: 3, len: 22 }]) });   // 東西兩側的瀑布由寫實河谷取代
 
       /* ---------- 觀景台 → 雲端步道 → 能量核心廣場 ---------- */
       var bal = c.island({ x: 0, z: 34, r: 5.6, h: 0, rim: 0.7, pave: 0, rail: false, grass: false, depth: 10, seed: 8, lamps: 0, falls: [{ a: PI / 2, w: 2.2, len: 16 }] });
-      var road = c.bridge({ pts: [[0, 29.4, 0], [0, 11.6, 0]], w: 4.4, lampEvery: 6, tag: "road", real: !!c.realMats });
+      var road = c.bridge({ pts: [[0, 29.4, 0], [0, PFX ? 11.1 : 11.6, 0]], w: 4.4, lampEvery: 6, tag: "road", real: !!c.realMats });
       var S = c.S, T = c.TS;
       // 入口觀景台（寫實版試做區）：大理石廣場與步道、鏤空護欄、藍寶石水晶燈、金邊花台、櫸木老樹、櫻花樹（world-real.js）
       if (c.realEntrance) c.realEntrance({ x: 0, z: 34 * S, h: 0, r: 5.6 * S, R: 6.3 * S, reg: bal, plazaR: 1.2 * S, aveW: 1.2 * S, aveTo: 34 * S - 5.6 * S,
@@ -62,8 +62,8 @@
         c.phys.addCircleObstacle(x, z, rr, -0.5, 0.75);
       });
       // 能量核心廣場（寫實版）：大理石鋪面、金色鑲嵌圓紋、鏤空護欄與水晶燈、四角寫實花圃（南側櫻花、北側櫸木）
-      if (REAL) c.realPlaza({ x: 0, z: 0, R: 11 * S, h: 0, reg: plaza, beds: beds, paveMat: PFX ? c.fxPave({ x: 0, z: 0, dark: [26.4, 40.8, 56] }) : null, paveR: PFX ? 57.05 : 0 });
-      if (PFX) { c.box("stoneDark", 0, -1, 57.2, 4.4 * S, 1.99, 2.4, 0, { cast: false }); c.plazaGround({ x: 0, z: 0, R: 57, y0: -0.04, slope: 9, zMin: -92, isle: { x: 0, z: -12 * S, rx: 20 * S * 0.985, rz: 20 * S * 1.35 * 0.985, y: -0.25 * S - 0.04 } }); c.phys.later(function (p) { p.addCircle(0, 0, 57, 0, "plaza"); }); }
+      if (REAL) c.realPlaza({ x: 0, z: 0, R: 11 * S, h: 0, reg: plaza, beds: beds, paveMat: PFX ? c.fxPave({ x: 0, z: 0, spokes: 16, bands: [["slab", 14, 26], ["strip", 26, 26.25], ["set", 26.25, 27.85], ["strip", 27.85, 28.1], ["slab", 28.1, 40], ["strip", 40, 40.25], ["set", 40.25, 41.85], ["strip", 41.85, 42.1], ["ash", 42.1, 54.6], ["strip", 54.6, 54.85], ["set", 54.85, 57.1]] }) : null, paveR: PFX ? 57.05 : 0 });
+      if (PFX) { c.box("stoneDark", 0, -1.04, 57.2, 4.4 * S, 1.99, 2.4, 0, { cast: false }); c.plazaGround({ x: 0, z: 0, R: 57, y0: -0.04, slope: 9, zMin: -92, isle: { x: 0, z: -12 * S, rx: 20 * S * 0.985, rz: 20 * S * 1.35 * 0.985, y: -0.25 * S - 0.04 } }); c.phys.later(function (p) { p.addCircle(0, 0, 57, 0, "plaza"); }); }
 
       /* ---------- 大階梯 → 聖殿平台 → 中央聖殿（寫實版：白大理石台階＋金線、大理石平台、鏤空護欄與水晶燈、寫實柏樹） ---------- */
       // 三段大階梯：中央階梯 → 第一平台 → 左右兩道側階梯 → 第二平台 → 中央階梯 → 聖殿平台
@@ -120,7 +120,7 @@
       ] });
       if (WFLOW) c.waterLand({ h: WH * S, field: WS15.field, core: { x: WX * S, z: WZ * S, R: (WR + WRim) * S }, depth: 24, seed: 61, bushes: 18,   // 大池塘超出圓形島的部分：補一塊土地
         outline: [[-160, -67], [-146, -71.5], [-133, -78.5], [-122, -89], [-115, -101], [-102, -102], [-94, -92], [-91.5, -70], [-91, -45], [-92, -22], [-95, -6], [-104, -3], [-122, -20], [-140, -45]] });
-      c.bridge({ pts: [[-10, 1.6, 0], [-16, 0.9, 0.55], [WB, WZ - WE, WH + 0.8], [WX + WRd - 0.3, WZ - WE - 0.05, WH + 0.55], [WP, WZ - WE - 0.1, WH]], w: 3.6, lampEvery: 6, real: REAL });   // 拱橋：中段拱起，往下跨過島緣與河道，接到主殿前的磁磚地面
+      c.bridge({ pts: [[-10, 1.6, 0], [-11.9, 1.4, 0], [-16, 0.9, 0.55], [WB, WZ - WE, WH + 0.8], [WX + WRd - 0.3, WZ - WE - 0.05, WH + 0.55], [WP, WZ - WE - 0.1, WH]], w: 3.6, lampEvery: 6, real: REAL });   // 拱橋：中段拱起，往下跨過島緣與河道，接到主殿前的磁磚地面
       var mind = c.mindHall({ x: WX - 1.5, y: WH, z: WZ + 0.5, rot: PI / 2 });
       c.label(WX - 1.5, WH + 9.5, WZ + 0.5, "智慧村・水學院", "認知覺醒", "#9fe9ff");
       c.portal({ id: "mind", name: "智慧村", sub: "認知覺醒・水學院", x: mind.door[0], z: mind.door[1], r: 3.4 });
@@ -192,7 +192,7 @@
         falls: EV ? [{ a: CFa, w: 1.25, len: 2, vert: true, real: true, land: -0.09 }] : [{ a: 0, w: 4, len: 20 }, { a: PI * 0.3, w: 3, len: 16 }, { a: -PI * 0.25, w: 3, len: 17 }, { a: PI * 0.55, w: 3.5, len: 20 }, { a: -PI * 0.55, w: 3.5, len: 20 }] });
       var CFS = EV ? c.pondStream({ x: 29.5, z: 4, h: 0.4, ponds: [Object.assign([].concat(VU(29.5, 4)([138.3, -32.5]), [1.05, 2.6]), { real: true, d: 1.2 })],
         rivers: [{ pts: [[136, -31.5], [126, -29], [114.5, -21], [107, -9], [104.5, 6], [104.5, 22], [104.8, 36], [106.5, 50], [110.5, 62]].map(VU(29.5, 4)).concat([rimP(CFa, 12.1)]), w0: 1.0, w1: 1.0, real: true, lip: CFa }] }) : null;
-      c.bridge({ pts: EV ? [[10, 1.6, 0], [15, 3, 0.35], [19.6, 3.75, 0.82], [22, 3.95, 0.82], [24.2, 4, 0.4]] : [[10, 1.6, 0], [15, 3, 0.2], [20.5, 3.8, 0.4]], w: 3.6, lampEvery: 6, real: REAL });
+      c.bridge({ pts: EV ? [[10, 1.6, 0], [11.9, 2.05, 0], [15, 3, 0.35], [19.6, 3.75, 0.82], [22, 3.95, 0.82], [24.2, 4, 0.4]] : [[10, 1.6, 0], [15, 3, 0.2], [20.5, 3.8, 0.4]], w: 3.6, lampEvery: 6, real: REAL });
       var chess = c.cocreateHall({ x: 30.2, y: 0.4, z: 4, rot: -PI / 2 });
       [-1, 1].forEach(function (sd) { c.lotusPool({ x: EV ? 23.9 : 22.8, y: 0.4, z: 4 + sd * 4.9, r: EV ? 1.15 : 1.5, simple: true }); });
       c.label(30.2, 0.4 + 12, 4, "共創村・風學院", "智慧棋局", "#d9b8ff");
