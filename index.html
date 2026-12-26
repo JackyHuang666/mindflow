@@ -1402,6 +1402,7 @@
 <script src="character/fishing-gear.js?v=4"></script>
 <script src="bag/bag.js?v=15"></script>
 <link rel="stylesheet" href="chat/msgDock.css?v=6">
+<link rel="stylesheet" href="src/ui/typeScale.css?v=1">   <!-- 文字層級規範：要最後載入 -->
 <script src="chat/academyChat.js?v=4"></script>
 <script src="chat/msgDock.js?v=5"></script>
 <script src="drvguide.js?v=4"></script>
@@ -6600,6 +6601,9 @@
   var FONT_K = { std: 1, lg: 1.15, xl: 1.3 }, FONT_NAME = { std: "標準", lg: "大", xl: "特大" };
   var fontMode = "std"; try { fontMode = localStorage.getItem("mf-font") || "std"; } catch (e) {} if (!FONT_K[fontMode]) fontMode = "std";
   function fontRules(list, fn) { for (var i = 0; i < list.length; i++) { var r = list[i]; if (r.cssRules && !r.selectorText) fontRules(r.cssRules, fn); else if (r.style) fn(r); } }
+  // 字級規範（2026-12-26，說明見 src/ui/typeScale.css）：面板的零散字級歸到 20／16／14／13／12／11；22 以上（數字、圖示）與主畫面、序章不動
+  var NO_SNAP = /#h-|\.hud-el|#mini-pet|#hud-toggle|#fs-wrap|plate|#mf-intro|\.lv-box|\.enter|\.mfs-/;
+  function snapFont(v) { return v > 22 ? v : v > 18 ? 20 : v > 15.2 ? 16 : v > 13.3 ? 14 : v > 12.5 ? 13 : v > 11.2 ? 12 : Math.max(11, v); }
   function applyFont() {
     var k = FONT_K[fontMode], hk = 1 + (k - 1) * 0.8;
     for (var i = 0; i < document.styleSheets.length; i++) {
@@ -6610,7 +6614,7 @@
         var sel = r.selectorText || "";
         if (/#h-title|#mf-intro|\.nav-lv/.test(sel)) return;
         var kk = /#h-|\.hud-el|#mini-pet|#hud-toggle|#fs-wrap/.test(sel) ? hk : k;
-        var px = function (v) { return (+v * kk).toFixed(2).replace(/\.?0+$/, "") + "px"; };
+        var keep = NO_SNAP.test(sel), px = function (v) { return ((keep ? +v : snapFont(+v)) * kk).toFixed(2).replace(/\.?0+$/, "") + "px"; };
         var m = /^([\d.]+)px$/.exec(r.__fs0);
         if (m) { r.style.setProperty("font-size", px(m[1]), r.style.getPropertyPriority("font-size")); return; }
         // 簡寫 font: 600 33px/1 var(--fun)：含 var() 時瀏覽器不拆出 font-size，直接改簡寫裡的字級

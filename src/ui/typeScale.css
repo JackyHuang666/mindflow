@@ -1,0 +1,39 @@
+/* 文字層級規範（2026-12-26）：全部面板共用。這份要最後載入；字級寫 px，「字體大小」選項會自動等比放大。
+   1 視窗主標 20／圓體／金色      例：商店、角色檔案、背包、禮物
+   2 區塊主標 16／圓體／淺金      例：每日簽到、我的寵物、貓的食物
+   3 項目副標 14／圓體／白        例：功能格子、商品名、技能名；分頁與按鈕也用 14
+   4 說明文字 13／黑體／淡藍白    例：一整句的說明
+   5 輔助小字 12／黑體／灰藍      例：數量、條件、時間（最小 11，只用在角標）
+   沒列在這裡的字級，由 index.html 的 applyFont() → snapFont() 自動歸到最接近的一級；顏色表在下面。 */
+/* 1 視窗主標 */
+:root:root :is(.pd-top h2,#shop .sh-top h2,#bag h2,.gf-pop .gf-top h3,.auth-title h2,.login h3){font-size:20px;font-weight:400;line-height:1.25;letter-spacing:.04em;color:#ffd36b}
+/* 2 區塊主標 */
+:root:root :is(#pdraw .pd-card h3,#pdraw .pt-h,#pdraw .cert-head h3,#shop .sf-head h3,#shop .sf-sec h4,#shop .sh-info h3,#shop .pl-soon h3,#bag .bg-detail h3,#pdraw .wd-head h3,.gr-head h3,.gr-tl h4,.gr-cat h4,.rw-ev h4,.rw-sec h4){font-size:16px;font-weight:400;line-height:1.3;color:#ffe7a6}
+/* 3 項目副標、分頁、按鈕 */
+:root:root :is(#pdraw .pd-tiles b,#pdraw .pet-pick b,#pdraw .rk-n b,#pdraw .pd-bkg button span,#pdraw .pet-food b,#pdraw .sk-tx b,#shop .sf-item b,.gf-pop .gf-item b){font-size:14px;font-weight:400;line-height:1.3;font-family:var(--round)}
+:root:root :is(#pdraw .pd-tabs button,#pdraw .pd-seg button,#pdraw .pd-btn,#shop .sh-mode button,#shop .sf-tabs button,#shop .sh-tabs button,#shop .sh-btn,#bag .bg-tabs button,.gf-pop .gf-btn){font-size:14px}
+:root:root #pdraw .pd-bkt button{font-size:16px}
+:root:root #pdraw .pd-bkd .pd-bkl b,:root:root #pdraw .pd-bkd h4{font-size:16px}
+/* 4 說明文字 */
+:root:root :is(#pdraw .pd-sub,#pdraw .pd-bkd p,#shop .sf-head p,#shop .sh-info p,.gf-pop .gf-item p,.gf-pop .gf-empty){font-size:13px;line-height:1.55}
+/* 5 輔助小字 */
+:root:root :is(#pdraw .pd-muted,#pdraw .pt-h small,#pdraw .pd-card h3 small,#pdraw .pd-tiles small,#pdraw .rk-n small,#shop .sf-item small,#shop .sf-own,.gf-pop small,.gf-pop .gf-meta){font-size:12px;line-height:1.45}
+/* 窄欄位放不下時，項目副標用 12，不另外創新字級 */
+@media (orientation:landscape) and (max-height:560px){:root:root :is(#pdraw .pet-food b,#pdraw .sk-tx b){font-size:12px}:root:root #pdraw .sk-tx small{font-size:11px}}
+/* 說明與輔助文字只留兩種顏色 */
+:root:root :is(.pd-muted,.gf-pop .gf-empty,.gf-pop .gf-top small,.gf-pop .gf-foot small,.gf-pop .gf-meta,.sh-info p,.sh-prog,.gr-tl h4 small,.gr-cat h4 small){color:#c6d4f5}
+
+/* 設定選單：縮小圖示與文字，一個畫面看得完 */
+.tools{width:252px;z-index:12}
+.tools .menu-head{padding:6px 8px 6px 12px}
+.tools .menu-head h3{font-size:16px;letter-spacing:.04em}
+.tools .menu-back,.tools .menu-close{width:28px;height:28px;font-size:16px}
+.tools .menu-page{padding:8px 12px 12px}
+.tools .menu-page[data-page="root"],.tools .menu-page[data-page="effects"]{padding:4px}
+.tools .menu-item{gap:9px;min-height:44px;padding:5px 8px;border-radius:10px}
+.tools .mi-ico{width:28px;height:28px;border-radius:9px;font-size:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.tools .mi-ico svg{width:16px;height:16px}
+.tools .mi-txt{gap:0}
+.tools .mi-txt b{font-size:14px;letter-spacing:.02em}
+.tools .mi-txt small{font-size:12px;line-height:1.35}
+.tools .chev{width:14px;height:14px}
