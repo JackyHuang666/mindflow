@@ -177,7 +177,8 @@
   // 有 AI 模型時只列 AI 模型；沒有模型檔時才退回程式建模角色
   // 從學院開啟（embed）時，造型角色只列出玩家已購買的（網址 own=earth-boy,earth-girl）；直接開測試場則全部顯示
   var OWN = EMBED ? String(QS.own || "").split(",").filter(Boolean) : null;
-  var AI = (w.MFCHAR_MODELS || []).concat((w.MFCHAR_LAB_MODELS || []).filter(function (m) { return !OWN || OWN.indexOf(m.id) >= 0; })).map(function (m) { return { id: m.id, label: m.label, glb: m }; });
+  var TRY = /^(earth|water|fire|wind|light)-(boy|girl)$/;      // 五種元素導師：還沒購買也能在練習場試用（只限練習場）
+  var AI = (w.MFCHAR_MODELS || []).concat((w.MFCHAR_LAB_MODELS || []).filter(function (m) { return !OWN || OWN.indexOf(m.id) >= 0 || TRY.test(m.id); })).map(function (m) { return { id: m.id, label: m.label + (OWN && OWN.indexOf(m.id) < 0 && TRY.test(m.id) ? "・試用" : ""), glb: m }; });
   var CHARS = AI.length ? AI : [{ id: "boy", label: "👦 男生" }, { id: "girl", label: "👧 女生" }];
   var charIdx = Math.max(0, CHARS.findIndex(function (c) { return c.id === QS.char; }));
   var OUTFIT_KEYS = Object.keys(NS.ClayCharacterFactory.OUTFITS), outfitIdx = 0, glbCache = {};
@@ -563,24 +564,26 @@
   STN = "dummy";
   (function () {   // 練習靶：被能量球打到會搖晃、閃光、跳出傷害數字；HP 歸零倒下，2.5 秒後站起來
     var red = clay(0xd9534f), white = clay(0xfff4e6), wood = clay(0xa8774f);
-    [[-1.7, -4.2], [1.9, -4.7], [-3.8, -7.2]].forEach(function (p, i) {
-      var g = new THREE.Group(), body = new THREE.Group(); g.position.set(p[0], 0, p[1]); g.add(body); field.add(g);
+    [[-1.7, -4.2], [1.9, -4.7], [-3.8, -7.2]].forEach(function (p, i) { DUMMIES.push(mkDummy(p, i, field, 100)); inter.obstacles.push({ x: p[0], z: p[1], r: 0.3 }); });
+    /** 做一個練習靶；技能練習場也用（SkillRooms 的 o.dummy） */
+    function mkDummy(p, i, par, hp) {
+      var g = new THREE.Group(), body = new THREE.Group(); g.position.set(p[0], 0, p[1]); g.add(body); par.add(g);
       var post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.0, 12), wood); post.position.y = 0.5; body.add(post);
       var mats = [];
       [[0.95, 0.26, red], [1.15, 0.2, white], [1.32, 0.13, red]].forEach(function (r) { var m = r[2].clone(); mats.push(m); var t = new THREE.Mesh(new THREE.CylinderGeometry(r[1], r[1], 0.12, 20), m); t.position.y = r[0]; body.add(t); });
       var hm = white.clone(); mats.push(hm); var head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), hm); head.position.y = 1.52; body.add(head);
       var base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.08, 18), wood); base.position.y = 0.04; g.add(base);
       g.traverse(function (o) { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
-      var t = { id: "dummy" + i, x: p[0], z: p[1], r: 0.27, h: 1.65, hp: 100, g: g, body: body, mats: mats, wob: 0, wv: 0, ax: new THREE.Vector3(1, 0, 0), flash: 0, down: false, downT: 0, fall: 0 };
+      var t = { id: "dummy" + i, x: p[0], z: p[1], r: 0.27, h: 1.65, hp: hp, hpMax: hp, g: g, body: body, mats: mats, wob: 0, wv: 0, ax: new THREE.Vector3(1, 0, 0), flash: 0, down: false, downT: 0, fall: 0 };
       t.hit = function (dmg, pos, dir) {
         if (t.down) return;
         t.hp -= dmg; t.flash = 1; t.wv += 5 + dmg * 0.25; t.ax.set(dir.z, 0, -dir.x).normalize();
         popNum(new THREE.Vector3(t.x, 1.9, t.z), "-" + dmg, t.hp <= 0);
         if (t.hp <= 0) { t.down = true; t.downT = 2.5; t.hp = 0; }
       };
-      inter.obstacles.push({ x: p[0], z: p[1], r: 0.3 });
-      DUMMIES.push(t);
-    });
+      return t;
+    }
+    DUMMIES.make = mkDummy;
   })();
   STN = "partner";
   // 練習夥伴（風元素特殊技能 2「氣流鎖鏈」）：多人連線前代替隊友的木偶。平常在右前方來回走，連線後跟著玩家走、一起加速
@@ -592,7 +595,7 @@
     var legs = [-0.08, 0.08].map(function (x) { var h = new THREE.Group(); h.position.set(x, 0.29, 0); g.add(h); m(new THREE.CylinderGeometry(0.05, 0.06, 0.26, 10), dk, 0, -0.14, 0, h); return h; }), arms = [-0.2, 0.2].map(function (x) { var h = new THREE.Group(); h.position.set(x, 0.56, 0); h.rotation.z = x * 1.2; g.add(h); m(new THREE.CylinderGeometry(0.04, 0.045, 0.26, 10), wood, 0, -0.12, 0, h); return h; });
     g.position.set(way[0][0], 0, way[0][1]); field.add(g);
     var t = { id: "partner", name: "練習夥伴", x: way[0][0], y: 0, z: way[0][1], r: 0.26, h: 1.0, buff: 1, linked: false, yaw: Math.PI / 2, obstacle: { id: "dummy_partner", x: way[0][0], z: way[0][1], r: 0.24, h: 1.05 } }; inter.obstacles.push(t.obstacle);
-    t.moveTo = function (x, z, y) { t.x = x; t.z = z; t.y = y || 0; t.pulled = 0.15; sync(); }; t.link = function (k) { t.buff = k; t.linked = true; }; t.unlink = function () { t.buff = 1; t.linked = false; wait = 1.2; };
+    t.g = g; t.moveTo = function (x, z, y) { t.x = x; t.z = z; t.y = y || 0; t.pulled = 0.15; sync(); }; t.link = function (k) { t.buff = k; t.linked = true; }; t.unlink = function () { t.buff = 1; t.linked = false; wait = 1.2; };
     // 托舉旋風：被吹上去，抓著蒲公英慢慢飄下來
     t.blow = function (q) { if (t.air || q.h < 3) return; t.air = { up: 1, q: q, a: Math.atan2(t.z - q.z, t.x - q.x) }; }; t.drift = { x: 0, z: 0 }; t.hands = function (out) { return out.set(t.x, t.y + 1.02, t.z); };
     t.fly = function (dt) {
@@ -620,7 +623,7 @@
   function updateFx(dt) {
     DUMMIES.forEach(function (t) {
       t.wv += (-t.wob * 60 - t.wv * 6) * dt; t.wob += t.wv * dt;          // 彈簧搖晃
-      if (t.down) { t.fall = Math.min(1, t.fall + dt * 3); t.downT -= dt; if (t.downT <= 0) { t.down = false; t.hp = 100; } }
+      if (t.down) { t.fall = Math.min(1, t.fall + dt * 3); t.downT -= dt; if (t.downT <= 0) { t.down = false; t.hp = t.hpMax; } }
       else t.fall = Math.max(0, t.fall - dt * 2.5);
       t.body.quaternion.setFromAxisAngle(t.ax, Math.max(-0.6, Math.min(0.6, t.wob * 0.08)) + t.fall * 1.45);
       if (t.flash > 0) { t.flash = Math.max(0, t.flash - dt * 4); t.mats.forEach(function (m) { m.emissive.setRGB(t.flash * 1.2, t.flash * 0.45, 0); }); }
@@ -944,7 +947,7 @@
     bridgeCollide: function (P, v, r) { if (sks.terrain) sks.terrain.collide(P, v, r, null); },      // 走在光橋上：只被岩塊擋住
     voidAt: function (x, z, y) { var h = SCN && SCN.h; return !!h && ((h.fallY != null && y < h.fallY) || !!(h.hazardAt && h.hazardAt(x, z, y))); },      // 風脈傳送：雲海、熔岩不能當落點
     fallAt: function (x, z, y) { var h = SCN && SCN.h; return !!h && h.fallY != null && y < h.fallY; }, glideFloor: function () { var h = SCN && SCN.h; return h && h.fallY != null ? h.fallY + 0.8 : -1e6; },      // 托舉旋風：滑翔不會落進雲海
-    linkables: function () { return at("partner") ? [PARTNER] : []; },      // 氣流鎖鏈的隊友；多人連線後加上真正的隊友
+    linkables: function () { return (at("partner") ? [PARTNER] : []).concat(ROOMS ? ROOMS.mates() : []); },      // 氣流鎖鏈的隊友；多人連線後加上真正的隊友
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
     loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
     targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: FIELD - 0.5
@@ -1136,7 +1139,7 @@
     };
     // 技能練習場（SkillRooms.js）：一個技能一個場地，在原練習場上切換
     if (NS.SkillRooms && sks) ROOMS = NS.SkillRooms({ THREE: THREE, scene: scene, field: field, ground: ground, lists: LISTS, terrain: T, calm: calm, stage: stage, touch: function () { return input.touchUI; }, lab: function () { return w.__lab; },
-      place: function (x, z, yaw, cy) { if (fishing && fishing.active) fishing.end(); place(x, z, yaw, cy == null ? yaw + Math.PI : cy); }, faceCam: function () { player.controller.faceTo(cam.yaw); }, book: NS.SkillBook, go: function (id) { w.__labRoom(id); },
+      place: function (x, z, yaw, cy) { if (fishing && fishing.active) fishing.end(); place(x, z, yaw, cy == null ? yaw + Math.PI : cy); }, faceCam: function () { player.controller.faceTo(cam.yaw); }, dummy: DUMMIES.make, figure: function () { var f = PARTNER.g.clone(true); f.rotation.y = 0; return f; }, popNum: popNum, toast: function (t) { toast(t); }, book: NS.SkillBook, go: function (id) { w.__labRoom(id); },
       monsters: function (on) { if (mons) mons.setSite(on ? "field" : "none"); },
       useChar: function (el) {                                   // 換上該元素的導師（沒有這個造型就維持原本角色）
         var c = CHARS[charIdx], want = CHARS.findIndex(function (q) { return q.id === el + (/girl/.test(c.id) ? "-girl" : "-boy"); }); if (want < 0) want = CHARS.findIndex(function (q) { return q.id.indexOf(el + "-") === 0; });

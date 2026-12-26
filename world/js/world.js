@@ -244,6 +244,14 @@
   });
   // 智慧村的水掌機關：水車閘門、炭火石燈陣（走近才建立）
   var TRIAL = WSK && MW.waterTrial ? MW.waterTrial({ THREE: THREE, scene: scene, phys: phys, player: player, toast: function (t) { toast(t); }, vfx: WSK.vfx, low: Q === "low" || phone, fx: function () { return WSK.sks && WSK.sks.wfx; }, isWater: function () { return WSK.element() === "water"; } }) : null;
+  // 共創村（風學院）北側空地的風語石陣：順風傳音的信標喚醒三座風語石，得到風之結晶（每天一次）。走到 90 公尺內才建立
+  var STONES = null, WSTN = MAP.id == null && MW.maps["academy-hub"] === MAP ? { x: 160, z: -13, y: 2, st: [[170, -18], [150, -10], [167, -4]] } : null;
+  function windStones(dt) {
+    var P = player.controller.pos, d; if (!WSTN || !WSK || !NS.WindStones) return; d = Math.hypot(P.x - WSTN.x, P.z - WSTN.z);
+    if (!STONES) { if (d > 90) return; STONES = new NS.WindStones({ THREE: THREE, parent: scene, x: WSTN.x, z: WSTN.z, y: WSTN.y, stones: WSTN.st, radius: 2, keep: 30, vfx: WSK.vfx, toast: function (t) { toast(t); }, obstacles: { push: function (q) { phys.addCircleObstacle(q.x, q.z, q.r, WSTN.y - 0.5, WSTN.y + q.h); } },
+      onSolved: function () { var r = NS.dailyLoot ? NS.dailyLoot("windstone", "g_wind", "風之結晶", "喚醒風語石陣") : { msg: "" }; toast("🍃 風語石全部醒了！" + r.msg); } }); }
+    STONES.g.visible = d < 150; if (d < 60) STONES.update(dt, P);
+  }
   // 攀爬（預設技能，和練習場同一套）：按跳躍攀附岩壁／邊緣（之後地圖加上梯子、繩子也一樣），上下操作移動；超過 1.5 m 的邊緣不能往下跳
   var CLIMB = NS.ClimbSystem ? NS.ClimbSystem({ THREE: THREE, player: player, heightAt: function (x, z) { return C.groundAt(x, z, C.pos.y + 2); }, nullAs: -1e4,
     climbables: MAP.climbables || [], hint: function (t) { toast(t); },
@@ -554,7 +562,7 @@
     liftPanel();
     var wp = c.warps ? c.updateWarps(dt, C.pos) : null, warped = !!wp;            // 光門：走進去就傳送到另一邊（世界樹頂層：電梯廳 ↔ 外側觀景台）
     if (wp) { C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = wp.yaw; cam.yaw = wp.yaw + Math.PI; phys.prev.x = C.pos.x; phys.prev.z = C.pos.z; if (wp.msg) toast(wp.msg); }
-    if (TRIAL) TRIAL.update(dt);
+    if (TRIAL) TRIAL.update(dt); windStones(dt);
     if (TOTEMS) TOTEMS.update(dt, C.pos);
     if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效
     if (CLIMB) CLIMB.update(dt);                                              // 攀爬提示（按跳躍攀附）
@@ -633,7 +641,7 @@
   requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  window.__world = { totems: TOTEMS, trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
+  window.__world = { stones: function () { return STONES; }, totems: TOTEMS, trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
     get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
     get shadowEvery() { return SHE; }, set shadowEvery(n) { setSHE(n); },
     toSpawn: toSpawn, warp: warp, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };

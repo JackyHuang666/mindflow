@@ -4,7 +4,7 @@
  *   ROOMS 一筆＝一個練習場：el 元素、n 第幾種特殊技能、stn 要留下的區域、c 圓心、r 半徑、spawn [x, z, 面向]、goal 目標、steps [[說明, 完成條件(lab)]]、done(lab) 過關條件、reset(lab)
  *   tabs（選填）：同一個場地的分頁，例如生活技能的「釣魚／情緒」。book 技能書號、spawn、cam 鏡頭方向、steps 或 list（自由練習的清單，做過就打勾）；切換分頁時換到對應的技能書，離開時換回玩家原本的書
  *     新增生活技能：在 life 這一間的 tabs 加一筆，需要機關就在 make 裡建立
- *   make(T, g, o)（選填）：這一間專用的場地物件（加到 g），回傳 { obs 障礙物, update(dt, S) }
+ *   make(T, g, o)（選填）：這一間專用的場地物件（加到 g），回傳 { obs 障礙物, dummies 練習靶, mates 隊友, reset(), update(dt, S, 角色位置) }；steps、done 的函式會收到 (lab, 這份回傳值, 進度)
  *   只供練習：不寫入任何玩家資料
  */
 (function (w) {
@@ -46,7 +46,7 @@
   function elOf(id) { return ELS.filter(function (e) { return e[0] === id; })[0]; }
 
   /** o：{ THREE, field, ground, scene, lists（要依標籤過濾的清單）, terrain, calm()（清掉進行中的技能）, place(x,z,yaw), useChar(元素)→是否已是該元素導師, monsters(on), stage, toast, onChange } */
-  NS.SkillRooms = function (o) {
+  var RM = NS.SkillRooms = function (o) {
     var T = o.THREE, cur = null, held = null, S = null, api, floor = null, tab = null, made = null, book0 = 0;
     var lin = function (h) { return new T.Color(h).convertSRGBToLinear(); };
     // ---- 介面 ----
@@ -66,7 +66,7 @@
       }).join("") + '</div><button class="skr-life' + (cur && cur.id === "life" ? " on" : "") + '" style="--c:' + elOf("life")[2] + '" data-skr="life">生活技能<small>釣魚、情緒表達</small></button><button class="skr-all" data-skr="">綜合練習場（全部機關）</button></div>';
     }
     pick.addEventListener("click", function (e) { var b = e.target.closest("button"); if (e.target === pick || (b && b.hasAttribute("data-skx"))) { pick.hidden = true; return; } if (b && b.dataset.skr != null) { pick.hidden = true; o.go(b.dataset.skr); } });
-    pan.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.tab) { setTab(+b.dataset.tab); restart(); } else if (b.dataset.k === "face") o.faceCam(); else if (b.dataset.k === "pick") api.pick(); else if (b.dataset.k === "again") { cur.reset(o.lab()); restart(); } });
+    pan.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.tab) { setTab(+b.dataset.tab); restart(); } else if (b.dataset.k === "face") o.faceCam(); else if (b.dataset.k === "pick") api.pick(); else if (b.dataset.k === "again") { if (cur.reset) cur.reset(o.lab()); restart(); } });
     function steps() { return (tab || cur).steps || []; }
     function setTab(i) { tab = cur.tabs ? cur.tabs[i] : null; if (tab && tab.book) o.book.set(tab.book); }
     function draw() {
@@ -77,7 +77,7 @@
       else h += "<ol>" + steps().map(function (q, i) { var now = !S.ok[i] && (!i || S.ok[i - 1]); return '<li class="' + (S.ok[i] ? "ok" : now ? "now" : "") + '"><i>' + (S.ok[i] ? "✓" : i + 1) + "</i><span>" + q[0] + "</span></li>"; }).join("") + "</ol>" + (S.end ? '<p class="skr-note">完成！用時 ' + S.t.toFixed(1) + " 秒</p>" : "") + (tab && tab.tip ? '<p class="skr-tip">' + tab.tip + "</p>" : "");
       pan.innerHTML = h + '<div class="skr-row">' + (tab && tab.list ? '<button data-k="face">看表情</button>' : '<button data-k="again">重來</button>') + '<button data-k="pick">換技能</button></div>';
     }
-    function restart() { var q = (tab || cur).spawn; S = { ok: [], t: 0, end: false, warn: S && S.warn || "", did: S && S.did || {}, nowId: "" }; o.place(q[0], q[1], q[2], tab ? tab.cam : null); draw(); }
+    function restart() { var q = (tab || cur).spawn, K = o.lab().sks; o.calm(); Object.keys(K.cdEnd).forEach(function (k) { K.cdEnd[k] = 0; }); if (made && made.reset) made.reset();      /* 重來：冷卻也歸零 */ S = { ok: [], t: 0, end: false, warn: S && S.warn || "", did: S && S.did || {}, nowId: "" }; o.place(q[0], q[1], q[2], tab ? tab.cam : null); draw(); }
     // ---- 場地 ----
     function keep(x) { return !!x.stn && cur.stn.indexOf(x.stn) >= 0; }
     function tex(e) {   // 地板：同心圓石板＋元素色外環
@@ -88,7 +88,7 @@
     function build() {
       var e = elOf(cur.el), g = floor = new T.Group(), R = cur.r + 0.7, m = new T.Mesh(new T.CircleGeometry(R, 72).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: tex(e), roughness: 0.85 })); m.position.y = 0.012; m.receiveShadow = true; g.add(m);
       var rail = new T.MeshStandardMaterial({ color: lin(0xf3ecdc), roughness: 0.6 }), cap = new T.MeshStandardMaterial({ color: new T.Color(e[2]).convertSRGBToLinear(), roughness: 0.4 }), pg = new T.CylinderGeometry(0.13, 0.17, 0.5, 10), cg = new T.SphereGeometry(0.13, 12, 8), N = 28, a, i, p, q, M = new T.Matrix4();      // 外圈矮柱：場地邊界
-      p = new T.InstancedMesh(pg, rail, N); q = new T.InstancedMesh(cg, cap, N); made = cur.make ? cur.make(T, (function () { var q = new T.Group(); q.position.set(-cur.c[0], 0, -cur.c[1]); g.add(q); return q; })(), o) : null; if (made && made.obs) made.obs.forEach(function (x) { x.stn = cur.stn[0]; o.lists[0].push(x); o.lists[1].push(x); });
+      p = new T.InstancedMesh(pg, rail, N); q = new T.InstancedMesh(cg, cap, N); made = cur.make ? cur.make(T, (function () { var q = new T.Group(); q.position.set(-cur.c[0], 0, -cur.c[1]); g.add(q); return q; })(), o) : null; if (made && made.obs) made.obs.forEach(function (x) { x.room = 1; o.lists[0].push(x); o.lists[1].push(x); }); if (made && made.dummies) made.dummies.forEach(function (x) { x.room = 1; o.lists[3].push(x); });
       var back = Math.atan2(cur.spawn[1] - cur.c[1], cur.spawn[0] - cur.c[0]); for (i = 0; i < N; i++) { a = i / N * Math.PI * 2; if (Math.cos(a - back) > 0.86) { p.setMatrixAt(i, M.makeScale(0, 0, 0)); q.setMatrixAt(i, M); continue; } /* 出生點背後不立柱，才不會擋到鏡頭 */ p.setMatrixAt(i, M.makeTranslation(Math.cos(a) * R, 0.25, Math.sin(a) * R)); q.setMatrixAt(i, M.makeTranslation(Math.cos(a) * R, 0.58, Math.sin(a) * R)); } p.castShadow = q.castShadow = true; p.frustumCulled = q.frustumCulled = false; g.add(p, q);
       g.position.set(cur.c[0], 0, cur.c[1]); o.scene.add(g);
     }
@@ -100,7 +100,7 @@
       o.monsters(!!r.mon); build(); S = { ok: [], t: 0, end: false, did: {}, warn: r.tabs ? "" : o.useChar(r.el) ? "" : "需要換上" + e[1] + "元素導師造型才能施放" }; if (r.reset) r.reset(o.lab()); book0 = book0 || o.book.get(); if (r.tabs) setTab(0); else o.book.set(o.book.bookOf(r.el)); restart(); pan.hidden = false; d.body.classList.add("skr-on"); if (o.onChange) o.onChange(r);
     }
     function leave() {
-      if (!cur) return; var h = held, sc = o.scene, t = o.terrain; if (cur.reset) cur.reset(o.lab()); o.calm(); if (made && made.obs) o.lists.slice(0, 2).forEach(function (a) { for (var i = a.length - 1; i >= 0; i--) if (made.obs.indexOf(a[i]) >= 0) a.splice(i, 1); }); made = null; tab = null; cur = null; held = null; if (book0) { o.book.set(book0); book0 = 0; } h.kids.forEach(function (x) { o.field.add(x); }); o.lists.forEach(function (a, i) { Array.prototype.push.apply(a, h.lists[i]); });
+      if (!cur) return; var h = held, sc = o.scene, t = o.terrain; if (cur.reset) cur.reset(o.lab()); o.calm(); o.lists.forEach(function (a) { for (var i = a.length - 1; i >= 0; i--) if (a[i].room) a.splice(i, 1); }); made = null; tab = null; cur = null; held = null; if (book0) { o.book.set(book0); book0 = 0; } h.kids.forEach(function (x) { o.field.add(x); }); o.lists.forEach(function (a, i) { Array.prototype.push.apply(a, h.lists[i]); });
       sc.background = h.look.bg; sc.fog.color.copy(h.look.fog); o.ground.material.color.copy(h.look.col); o.ground.material.vertexColors = h.look.vc; o.ground.material.needsUpdate = true;
       if (h.ter) { t.cells = h.ter.cells; t.ops = h.ter.ops; t.has = h.ter.has; t.baseCache = {}; t.rebuild(); }
       sc.remove(floor); floor.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); floor = null; o.monsters(true); pan.hidden = true; d.body.classList.remove("skr-on"); if (o.onChange) o.onChange(null);
@@ -108,12 +108,15 @@
     w.addEventListener("pagehide", function () { if (book0) o.book.set(book0); });      // 直接關掉練習場：也換回玩家原本的技能書
     api = { ROOMS: ROOMS, cur: function () { return cur; }, state: function () { return S; }, pick: function () { drawPick(); pick.hidden = false; }, leave: leave,
       set: function (id) { var r = ROOMS.filter(function (q) { return q.id === id; })[0] || null; if (r === cur) { if (r) restart(); return; } leave(); if (r) enter(r); },
+      mates: function () { return made && made.mates || []; }, respawn: function () { var q = (tab || cur).spawn; o.place(q[0], q[1], q[2], tab ? tab.cam : null); },
       on: function (stn) { return !cur || cur.stn.indexOf(stn) >= 0; },
       update: function (dt, P) {
-        if (!cur) return; var x = P.x - cur.c[0], z = P.z - cur.c[1], q = Math.hypot(x, z), L = o.lab(), ch = false; if (q > cur.r) { P.x = cur.c[0] + x / q * cur.r; P.z = cur.c[1] + z / q * cur.r; }      // 不會走出場地
-        if (made && made.update) made.update(dt, S); if (tab && tab.list) { var id = tab.now(L); S.nowId = id; if (id && !S.did[id]) { S.did[id] = 1; draw(); } return; }
-        if (S.end) return; if (S.ok.some(Boolean)) S.t += dt; steps().forEach(function (st, i) { if (!S.ok[i] && (!i || S.ok[i - 1] || cur.any) && st[1](L)) { S.ok[i] = true; ch = true; } }); if ((tab || cur).done(L)) { S.end = true; ch = true; steps().forEach(function (st, i) { S.ok[i] = true; }); } if (ch) draw();
+        if (!cur) return; var x = P.x - cur.c[0], z = P.z - cur.c[1], q = Math.hypot(x, z), L = o.lab(), ch = false; if (q > cur.r && !L.sks.sky) { P.x = cur.c[0] + x / q * cur.r; P.z = cur.c[1] + z / q * cur.r; }      // 不會走出場地
+        if (made && made.update) made.update(dt, S, P); if (tab && tab.list) { var id = tab.now(L); S.nowId = id; if (id && !S.did[id]) { S.did[id] = 1; draw(); } return; }
+        if (S.end) return; if (S.ok.some(Boolean)) S.t += dt; steps().forEach(function (st, i) { if (!S.ok[i] && (!i || S.ok[i - 1] || cur.any) && st[1](L, made, S)) { S.ok[i] = true; ch = true; } }); if ((tab || cur).done(L, made, S)) { S.end = true; ch = true; steps().forEach(function (st, i) { S.ok[i] = true; }); } if (ch) draw();
       }, redraw: function (el) { if (cur) { S.warn = el === cur.el ? "" : S.warn; draw(); } } };
     return api;
   };
+  /** 其他檔案登記練習場（例：SkillRooms-light.js） */
+  RM.add = function (r) { ROOMS.push(r); };
 })(window);

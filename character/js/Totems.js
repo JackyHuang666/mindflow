@@ -27,6 +27,8 @@
     this.list.forEach(function (t) { if (had[t.id] && !cloud[t.id]) { var r = S.claim(self.o.id, t.id, t.name, self.ids()); if (r) { n++; all = r.all || all; } cloud[t.id] = 1; } t.on = !!cloud[t.id]; t.gem.material = t.on ? self.mats().on : self.mats().off; }); try { w.localStorage.removeItem(this.key); } catch (e) {}
     if (n) this.say("已補發 " + n + " 座圖騰的解鎖獎勵，請看背包"); if (all) this.big(all);
   };
+  /** 練習場：只留 ids 是解鎖狀態 */
+  P.only = function (ids) { var M = this.mats(), got = this.got = {}; this.list.forEach(function (t) { t.on = ids.indexOf(t.id) >= 0; if (t.on) got[t.id] = 1; t.gem.material = t.on ? M.on : M.off; }); };
   P.ids = function () { return this.list.map(function (t) { return t.id; }); };
   P.say = function (t) { var self = this, q = Math.max(0, 5 - this.t); if (!this.o.toast) return; if (q && !this.o.practice) setTimeout(function () { self.o.toast(t); }, q * 1000); else this.o.toast(t); };      // 剛進場時等歡迎訊息過後才顯示
   P.big = function (txt) { var self = this; setTimeout(function () { self.o.toast("🏅 全部圖騰解鎖！獲得" + txt); }, 2600 + Math.max(0, 5 - this.t) * 1000); };

@@ -1,7 +1,7 @@
 /*!
  * WindStones — 解謎機關「風語石陣」：把順風傳音的信標落在風語石的光圈裡，石頭就會被喚醒；時限內三座都亮起，中央的風之花打開
  *   判定讀 MFChar.WindBeacon.live，任何玩家的信標都算（多人連線後可以一起解）
- *   new MFChar.WindStones({ THREE, parent, x, z, stones: [[x, z], …], radius, keep, vfx, toast, obstacles, onSolved })；update(dt, 角色位置)
+ *   new MFChar.WindStones({ THREE, parent, x, z, stones: [[x, z], …], y（地面高度，預設 0）, radius, keep, vfx, toast, obstacles, onSolved })；update(dt, 角色位置)
  */
 (function (w) {
   "use strict";
@@ -18,9 +18,9 @@
   var LF = HD + "uniform float uT, uK; varying vec2 vU; void main(){ float x = vU.x, n = fbm(vec2(x * 16.0 - uT * 3.0, vU.y * 3.0)); float hd = smoothstep(uK, uK - 0.08, x); float a = hd * (0.30 + 0.7 * smoothstep(0.35, 0.62, n)) * smoothstep(0.0, 0.05, x) * smoothstep(0.0, 0.2, uK); if (a < 0.01) discard; gl_FragColor = vec4(mix(TEAL, MIST, n) * a, a * 0.8); }";
 
   function WindStones(o) {
-    var T = o.THREE, self = this; this.o = o; this.T = 0; this.tm = { value: 0 }; this.state = "idle"; this.t = 0; this.flower = 0; this.near = false; this.keep = o.keep || 30; this.R = o.radius || 2;
+    var T = o.THREE, self = this; this.o = o; this.T = 0; this.tm = { value: 0 }; this.state = "idle"; this.t = 0; this.flower = 0; this.near = false; this.keep = o.keep || 30; this.R = o.radius || 2; this.Y = o.y || 0;
     var lin = function (h) { return new T.Color(h).convertSRGBToLinear(); }, std = function (h, r) { return new T.MeshStandardMaterial({ color: lin(h), roughness: r == null ? 0.85 : r, flatShading: true }); };
-    var g = this.g = new T.Group(); g.position.set(o.x, 0, o.z); o.parent.add(g);
+    var g = this.g = new T.Group(); g.position.set(o.x, this.Y, o.z); o.parent.add(g);
     function mesh(geo, m, x, y, z, p, sh) { var q = new T.Mesh(geo, m); q.position.set(x, y, z); if (sh !== false) q.castShadow = q.receiveShadow = true; (p || g).add(q); return q; }
     function floor(p, R) { var u = { uT: self.tm, uK: { value: 0 }, uL: { value: 1 } }, m = new T.Mesh(new T.PlaneGeometry(2, 2).rotateX(-PI / 2), E.glowMaterial(T, FV, FF, u)); m.material.polygonOffset = true; m.material.polygonOffsetFactor = m.material.polygonOffsetUnits = -4; m.position.y = 0.03; m.scale.setScalar(R); m.renderOrder = 13; m.userData.mfFx = true; p.add(m); return u; }
     var stone = std(0x9aa7a8), dark = std(0x62757a), wood = std(0x3fbfa0, 0.6), col = lin(0x1fd6a4);
@@ -50,7 +50,7 @@
   P.say = function (t) { if (this.o.toast) this.o.toast(t); };
   P.light = function (s) {
     var n, T = this.o.THREE; s.left = this.keep; if (s.on) return; s.on = true; n = this.stones.filter(function (q) { return q.on; }).length;
-    if (NS.MechLog) NS.MechLog.rec({ name: s.name, glyph: "leaf", obj: s.s, h: 2.2 }); if (this.o.vfx) this.o.vfx.burst({ pos: new T.Vector3(s.x, 1.9, s.z), count: 24, speed: [0.6, 2.2], life: [0.6, 1.2], size: [0.09, 0.02], color: [0xf2fff9, 0x35dcb0], up: 1, drag: 1.8 });
+    if (NS.MechLog) NS.MechLog.rec({ name: s.name, glyph: "leaf", obj: s.s, h: 2.2 }); if (this.o.vfx) this.o.vfx.burst({ pos: new T.Vector3(s.x, this.Y + 1.9, s.z), count: 24, speed: [0.6, 2.2], life: [0.6, 1.2], size: [0.09, 0.02], color: [0xf2fff9, 0x35dcb0], up: 1, drag: 1.8 });
     if (n < this.stones.length) this.say("🍃 風語石醒了 " + n + "／" + this.stones.length + "，" + this.keep + " 秒內喚醒全部"); else { this.state = "open"; this.t = 0; }
   };
   /** 花關上：seen 保留，還沒消失的信標不會再喚醒一次 */
@@ -58,13 +58,13 @@
   P.update = function (dt, pos) {
     var self = this, o = this.o, live = (NS.WindBeacon && NS.WindBeacon.live) || []; this.T += dt; this.tm.value += dt; this.t += dt;
     if (this.state === "idle") {
-      var nr = Math.hypot(pos.x - o.x, pos.z - o.z) < 3.2 || this.stones.some(function (s) { return Math.hypot(pos.x - s.x, pos.z - s.z) < 2.2; }); if (nr && !this.near && !this.stones.some(function (s) { return s.on; })) this.say("🍃 風元素導師：把「順風傳音」的信標落在風語石的光圈裡"); this.near = nr;
+      var nr = Math.abs((pos.y || 0) - this.Y) < 3 && (Math.hypot(pos.x - o.x, pos.z - o.z) < 3.2 || this.stones.some(function (s) { return Math.hypot(pos.x - s.x, pos.z - s.z) < 2.2; })); if (nr && !this.near && !this.stones.some(function (s) { return s.on; })) this.say("🍃 風元素導師：把「順風傳音」的信標落在風語石的光圈裡"); this.near = nr;
       this.stones.forEach(function (s) {
-        live.forEach(function (b) { if (s.seen !== b && Math.hypot(b.x - s.x, b.z - s.z) < self.R) { s.seen = b; self.light(s); } });       // 同一座信標只算一次
+        live.forEach(function (b) { if (s.seen !== b && Math.abs((b.y || 0) - self.Y) < 4 && Math.hypot(b.x - s.x, b.z - s.z) < self.R) { s.seen = b; self.light(s); } });       // 同一座信標只算一次
         if (s.on && self.state === "idle" && (s.left -= dt) <= 0) { s.on = false; self.say("🍃 " + s.name + " 又睡著了，再試一次"); }
       });
     } else if (this.state === "open") {
-      if (!this.solved && this.t > 0.9) { this.solved = true; if (o.vfx) { o.vfx.shockwave({ pos: new o.THREE.Vector3(o.x, 0.2, o.z), color: 0x4df0c0, r0: 0.5, r1: 4.5, dur: 0.9, opacity: 0.85 }); o.vfx.burst({ pos: new o.THREE.Vector3(o.x, 1, o.z), count: 44, speed: [1, 3.4], life: [0.8, 1.6], size: [0.11, 0.02], color: [0xf2fff9, 0x35dcb0], up: 2.4, drag: 1.5 }); } if (NS.MechLog) NS.MechLog.rec({ name: "風之花 打開", glyph: "gem", obj: this.g, h: 1.4 }); if (o.onSolved) o.onSolved(this); }
+      if (!this.solved && this.t > 0.9) { this.solved = true; if (o.vfx) { o.vfx.shockwave({ pos: new o.THREE.Vector3(o.x, this.Y + 0.2, o.z), color: 0x4df0c0, r0: 0.5, r1: 4.5, dur: 0.9, opacity: 0.85 }); o.vfx.burst({ pos: new o.THREE.Vector3(o.x, this.Y + 1, o.z), count: 44, speed: [1, 3.4], life: [0.8, 1.6], size: [0.11, 0.02], color: [0xf2fff9, 0x35dcb0], up: 2.4, drag: 1.5 }); } if (NS.MechLog) NS.MechLog.rec({ name: "風之花 打開", glyph: "gem", obj: this.g, h: 1.4 }); if (o.onSolved) o.onSolved(this); }
       if (this.t > OPEN) this.reset();
     }
     this.stones.forEach(function (s, i) {
