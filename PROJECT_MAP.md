@@ -113,6 +113,7 @@
 | `src/ui/panelTheme.js` | **面板顏色**（7 款）：讀取頁面樣式、依用途換色後產生覆寫樣式，原本的深藍樣式不動。新面板照原本深藍寫就會自動換色；加配色、不換色的清單、個別修正都在這支。存 `mf-theme` |
 | `src/ui/petPage.css` | 角色檔案「寵物」分頁的一頁式版面（`#pdraw.pd-pet`）；內容由 `index.html` 的 `renderPet()`、`skCard()`、`petHelp()` 產生 | 只影響寵物分頁 |
 | `chat/academyChat.js` | 學院頻道（`window.MFAcad`）：40 句快捷語、雲端讀取與發言；真實夥伴、夥伴頻道、名字確認；雲端設定備份 `chat/academy_chat.sql`、`chat/friends.sql`、`chat/typing.sql`（都已套用，不要重跑）；求助辨識與關懷通知 `chat/care.sql`（已套用，不要重跑） | 在 `msgDock.js` 之前載入 |
+| `chat/look.sql` | 夥伴造型同步：`chat_users.look` 與 `friend_sync(p_look)`（已套用，不要重跑） |
 | `intro/` | 15 秒開場序章（`intro.js/.css`）；`src/` 為製作原始檔（不上線） | 由 `index.html` 載入 |
 | `scenes/` | 主畫面與村莊底圖（白天／黃昏／夜晚）；`skilltree.jpg` 技能樹頁首圖、`books/*.webp` 七本技能書封面（日月地水火風光）| — |
 | `audio/` | 背景音樂（心晨曦／心孕育／心劃空） | — |

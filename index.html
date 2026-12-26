@@ -1398,8 +1398,8 @@
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=22">
 <link rel="stylesheet" href="src/ui/petPage.css?v=2">
 <link rel="stylesheet" href="src/ui/drawerPage.css?v=3">
-<link rel="stylesheet" href="src/ui/lobby.css?v=1">   <!-- 角色大廳：橫式全螢幕外框與角色頁，要在 drawerPage.css 之後 -->
-<script src="wardrobe/wardrobe.js?v=39"></script>
+<link rel="stylesheet" href="src/ui/lobby.css?v=2">   <!-- 角色大廳：橫式全螢幕外框與角色頁，要在 drawerPage.css 之後 -->
+<script src="wardrobe/wardrobe.js?v=40"></script>
 <link rel="stylesheet" href="bag/bag.css?v=4">
 <script src="character/chairs.js?v=4"></script>
 <script src="character/fishes.js?v=3"></script>
@@ -1408,7 +1408,7 @@
 <script src="bag/bag.js?v=15"></script>
 <link rel="stylesheet" href="chat/msgDock.css?v=6">
 <link rel="stylesheet" href="src/ui/typeScale.css?v=1">   <!-- 文字層級規範：要最後載入 -->
-<script src="chat/academyChat.js?v=4"></script>
+<script src="chat/academyChat.js?v=5"></script>
 <script src="chat/msgDock.js?v=5"></script>
 <script src="drvguide.js?v=4"></script>
 <script>
@@ -3944,7 +3944,7 @@
   function dockIcon(l) { return l.k === "level" ? "⬆️" : l.k === "bag" ? "🎒" : l.k === "mate" ? "👏" : KIND[kindOf(l)][0]; }
   if (window.MFDock) { MFDock.init({ getP: function () { return curP(); }, save: function () { saveP(); }, icon: dockIcon, openPet: function () { openDrawer("pet"); }, toast: function (m) { toast(m); },
     acadName: function (id) { var e = EL.filter(function (x) { return x.id === id; })[0]; return e ? e.name : "學院"; },
-    stats: function (p) { return { lv: p.level, week: myWeek(p), streak: myStreak(p), share: !!p.privacy.partnersSee }; }, log: function (p, t) { plog(p, 0, 0, t, "mate"); },
+    stats: function (p) { return { lv: p.level, week: myWeek(p), streak: myStreak(p), share: !!p.privacy.partnersSee, look: window.MFWardrobe ? MFWardrobe.lookCode(p) : "" }; }, log: function (p, t) { plog(p, 0, 0, t, "mate"); },
     openMates: function () { openDrawer("mates"); }, matesOpen: function () { return !pdEl.hidden && pdTab === "mates"; }, setName: function (n) { var p = curP(); p.name = n; delete p.autoName; saveP(); renderPlayerHud(false); },
     onSocial: function () {   // 夥伴資料更新：重畫夥伴分頁（正在輸入時不動）與紅點
       if (typeof renderActBadges === "function") renderActBadges();
@@ -4203,7 +4203,7 @@
     var W = window.innerWidth, H = window.innerHeight, bg = document.getElementById("lb-bg"), im = bg.firstElementChild;
     if (W <= H) { pdEl.style.removeProperty("--z"); im.style.backgroundImage = ""; return; }
     pdEl.style.setProperty("--z", (1 + Math.max(0, Math.min(W / 812, H / 375) - 1) * 0.7).toFixed(3));
-    var src = mainTodSrc(), fl = pdBody.querySelector(".lb .wd-floor,.rk-pod,.pt-floor"), f = fl && fl.getBoundingClientRect(), b0 = pdEl.getBoundingClientRect().left;   // 面板滑入途中要扣掉位移
+    var src = mainTodSrc(), fl = pdBody.querySelector(".lb .wd-floor,.rk-pod,.pt-floor,.mt-fl"), f = fl && fl.getBoundingClientRect(), b0 = pdEl.getBoundingClientRect().left;   // 面板滑入途中要扣掉位移
     var cx = f && f.width ? f.left - b0 + f.width / 2 : W * 0.3, cy = f && f.width ? f.top + f.height / 2 : H * 0.85, bh = Math.max(H * 1.28, W * 0.54), bw = bh * 25 / 9;
     im.style.backgroundImage = 'url("' + src + '")'; im.style.backgroundSize = bw.toFixed(0) + "px " + bh.toFixed(0) + "px";
     im.style.backgroundPosition = Math.min(0, Math.max(W - bw, cx - bw / 2)).toFixed(0) + "px " + Math.min(0, Math.max(H - bh, cy - bh * 0.915)).toFixed(0) + "px";
@@ -4231,7 +4231,7 @@
     if (pdTab !== "skill") h += '<p class="pd-muted pd-foot">第一階段：角色資料存在這台裝置與瀏覽器；接上雲端後會跨裝置同步。</p>';
     pdEl.classList.toggle("pd-wd", pdTab === "me" && pdSub === "wd");   // 我的穿搭：整頁剛好一個畫面高
     pdEl.classList.toggle("pd-book", pdTab === "skill");
-    pdEl.classList.toggle("pd-lobby", pdTab === "me" ? !pdEdit && !pdSub : pdTab === "pet" ? !!p.pet && !renderPet.adopt : pdTab === "rank");   // 角色大廳：中間透出學院場景
+    pdEl.classList.toggle("pd-lobby", pdTab === "me" ? !pdEdit && !pdSub : pdTab === "pet" ? !!p.pet && !renderPet.adopt : pdTab !== "skill");   // 角色大廳：中間透出學院場景
     pdEl.querySelector(".pd-top h2").textContent = window.matchMedia("(orientation:landscape)").matches ? tabs.filter(function (t) { return t[0] === pdTab; })[0][1] : "角色檔案";
     document.getElementById("lb-cur").innerHTML = "<b>🪙 " + fmt(p.coins) + "</b><b>⭐ " + fmt(mazeProg(p) && p.stars) + "</b>";
     pdEl.classList.add("pd-one");   // 橫式全畫面、一頁式（src/ui/drawerPage.css）
@@ -4454,7 +4454,7 @@
       (a ? '<p class="pd-muted">所屬學院依遊戲授權中心的帳號設定。</p>' : "") +
       '<label>班級<input id="pe-cls" maxlength="20" value="' + esc(p.cls) + '" placeholder="例如：113 春季班"></label>' +
       '<label class="pd-check"><input type="checkbox" id="pe-hide"' + (p.privacy.hideRank ? " checked" : "") + "> 不列入學院排行榜</label>" +
-      '<label class="pd-check"><input type="checkbox" id="pe-see"' + (p.privacy.partnersSee ? " checked" : "") + "> 夥伴可以看到我的等級、本週經驗值、連續天數</label>" +
+      '<label class="pd-check"><input type="checkbox" id="pe-see"' + (p.privacy.partnersSee ? " checked" : "") + "> 夥伴可以看到我的造型、等級、本週經驗值、連續天數</label>" +
       '</div><div class="pd-row"><button class="pd-btn gold" data-pa="save">儲存</button><button class="pd-btn" data-pa="cancel">取消</button></div></div></div>';
   }
   function renderPet(p) {
@@ -4541,7 +4541,7 @@
       var val = function (r) { return metric === "week" ? fmt(r.week) + "<small> XP</small>" : r.streak + "<small> 天</small>"; }, FIG = ["sage", "school", "wiz", "teach", "biz", "story", "sci", "bp"], W = window.MFWardrobe;
       return '<div class="lb rk"><div class="lb-l"><div class="rk-pod">' + [1, 0, 2].map(function (i) { var r = rows[i]; if (!r) return "<div></div>";
         var dm = DEMO.filter(function (d) { return d.id === r.id; })[0];
-        return '<div class="rk-p pod' + (i + 1) + (r.me ? " me" : "") + '"><div class="rk-f">' + (W ? W.figure(r.me ? p : { id: FIG[DEMO.indexOf(dm) % FIG.length], g: dm.g }) : "") + '</div><div class="rk-nm">' + esc(r.name) + '</div><div class="rk-b"><b>' + (i + 1) + "</b><strong>" + val(r) + "</strong></div></div>"; }).join("") + "</div></div>" +
+        return '<div class="rk-p pod' + (i + 1) + (r.me ? " me" : "") + '"><div class="rk-f">' + (W ? W.figure(r.me ? p : FIG[DEMO.indexOf(dm) % FIG.length] + "_" + dm.g) : "") + '</div><div class="rk-nm">' + esc(r.name) + '</div><div class="rk-b"><b>' + (i + 1) + "</b><strong>" + val(r) + "</strong></div></div>"; }).join("") + "</div></div>" +
         '<div class="lb-r"><section class="pd-card rk-h"><h3>' + (scope === "all" ? "全平台" : catById(acad).zh) + '排行榜<small>示範資料，接上雲端後顯示真實排名</small></h3><div class="rk-seg">' +
         [["rs", "acad", "本學院", scope], ["rs", "all", "全平台", scope], ["rm", "week", "本週經驗值", metric], ["rm", "streak", "連續天數", metric]].map(function (x) { return "<button data-" + x[0] + '="' + x[1] + '" aria-pressed="' + (x[1] === x[3]) + '"' + (x[1] === x[3] ? ' class="on"' : "") + ">" + x[2] + "</button>"; }).join("") + "</div></section>" +
         '<section class="pd-card rk-ls"><ol class="rank">' + rows.map(function (r, i) { return '<li class="' + (r.me ? "me" : "") + '"><em class="r' + (i < 3 ? i + 1 : "") + '">' + (i + 1) + '</em><span class="rk-av"><img src="' + r.av + '" alt=""></span><span class="rk-n"><b>' + esc(r.name) + (r.me ? "（你）" : "") + "</b><small>Lv." + r.lv + "・" + catById(r.acad).zh + "</small></span><strong>" + val(r) + "</strong></li>"; }).join("") + "</ol></section>" +
@@ -4562,8 +4562,38 @@
     return h;
   }
   // ---- 夥伴（2026-12-25 起為真實玩家；資料與操作在 chat/academyChat.js 的 MFAcad）----
-  var mateMore = null, mateAsk = "", mateBlk = false;
+  var mateMore = null, mateAsk = "", mateBlk = false, mateAdd = false;
+  /** 夥伴橫式（2026-12-26）：左邊和夥伴在廣場合照（一頁 4 位），右邊邀請與名單。按鈕在 mateAct()，版面在 src/ui/lobby.css */
+  function matesWide(p) {
+    var A = window.MFAcad, W = window.MFWardrobe, on = A && A.signedIn(), F = on ? A.mates() : { friends: [], inbox: [], blocks: [] }, ok = on && F.on && F.ok, fr = ok ? F.friends : [], gid = window.MFCloud && MFCloud.gameId(), r = "", add = ok && (mateAdd || !fr.length);
+    var el = function (x) { return EL.filter(function (y) { return y.id === x.acad; })[0] || { c: "#8fb0ff", zh: "" }; };
+    var shade = function (c) { return '<svg class="mt-sh" viewBox="0 0 100 195" aria-hidden="true" fill="' + c + '"><path d="M30 176h16v11q0 5-5 5H29q-6 0-5-6zM54 176h16l6 10q1 6-5 6H59q-5 0-5-5z" opacity=".8"/><path d="M50 72c-17 0-25 10-28 28l-9 70q-1 6 5 8 32 9 64 0 6-2 5-8l-9-70c-3-18-11-28-28-28z"/><path d="M50 72c-9 0-15 4-19 11l19 14 19-14c-4-7-10-11-19-11z" fill="#fff" opacity=".28"/><path d="M50 4C30 4 15 18 15 40s15 36 35 36 35-14 35-36S70 4 50 4z"/><path d="M16 36C18 14 34 3 53 4c18 1 31 14 31 32-8-3-13-8-16-14-12 10-32 15-52 14z" fill="#fff" opacity=".22"/></svg>'; };
+    var face = function (x) { return '<span class="mt-fa" style="--c:' + el(x).c + '" aria-hidden="true">' + (x.look && W && W.face(x.look) || "<b>" + esc(Array.from(x.n)[0] || "？") + "</b>") + "</span>"; };
+    var PER = 4, pages = Math.max(1, Math.ceil(fr.length / PER)), pg = renderMates.pg = Math.min(renderMates.pg || 0, pages - 1), shown = fr.slice(pg * PER, pg * PER + PER);
+    // 站位：g1、g3 靠近自己先站，再來是外側 g0、g4；不滿 2 位時用剪影當「加夥伴」
+    var stand = [1, 3, 0, 4].map(function (k, i) { var x = shown[i];
+      if (x) return '<div class="mt-g mt-g' + k + '"><div class="rk-f">' + (x.look && W && W.figure(x.look) || shade(el(x).c)) + '</div><span class="mt-nm"><i style="background:' + el(x).c + '">' + el(x).zh.charAt(0) + "</i><b>" + esc(x.n) + "</b></span></div>";
+      return i < 2 ? '<button type="button" class="mt-g none mt-g' + k + '" data-fr="add"' + (ok ? "" : " disabled") + '><span class="rk-f">' + shade("currentColor") + '</span><span class="mt-nm"><b>' + (ok ? "＋ 加夥伴" : "夥伴") + "</b></span></button>" : ""; }).join("");
+    var blk = function (x, t) { return '<button class="pd-mini" data-fr="block" data-k="' + x.k + '">' + (mateAsk === "block" + x.k ? "確定封鎖？" : t) + "</button>"; };
+    if (!on) r = '<section class="pd-card mt-one"><h3>我的夥伴</h3><p class="pd-muted">登入學員帳號後，就能加夥伴、一起合照、互相加油。請到主畫面右上角「設定」→「遊戲登出/登入」。</p></section>';
+    else if (!F.on) r = '<section class="pd-card mt-one"><h3>我的夥伴</h3><p class="pd-muted">' + esc(F.err || "正在讀取夥伴資料…") + "</p></section>";
+    else if (!F.ok) r = '<section class="pd-card mt-one"><h3>確認你的名字</h3><p class="pd-muted">這是同學和夥伴會看到的名字。建議用暱稱，不要用真實姓名。</p><div class="mt-inv"><input id="mt-name" maxlength="16" value="' + esc(F.name && F.name !== "同學" ? F.name : p.name) + '" aria-label="別人會看到的名字"><button class="pd-btn gold" data-fr="name">確認</button></div></section>';
+    else {
+      if (F.err) r += '<p class="mt-pv">' + esc(F.err) + "</p>";
+      if (F.inbox.length) r += '<section class="pd-card mt-in">' + F.inbox.map(function (x) { return '<div class="mate">' + face(x) + '<span class="rk-n"><b>' + esc(x.n) + "</b><small>" + esc(catById(x.acad).zh) + '・想和你成為夥伴</small></span><button class="pd-mini gold" data-fr="accept" data-k="' + x.k + '">接受</button><button class="pd-mini" data-fr="decline" data-k="' + x.k + '">婉拒</button>' + blk(x, "封鎖") + "</div>"; }).join("") + "</section>";
+      if (add) r += '<section class="pd-card"><h3>加夥伴<small>' + (gid ? "我的遊戲 ID " + gid + ' <button type="button" class="mt-cp" data-cl="copyid" aria-label="複製遊戲 ID">複製</button>' : "") + '</small></h3><div class="mt-inv"><input id="mt-id" inputmode="numeric" maxlength="8" placeholder="對方的 8 位數遊戲 ID" aria-label="對方的 8 位數遊戲 ID"><button class="pd-btn gold" data-fr="invite">送出邀請</button></div><p class="mt-tp">也可以在學院頻道點訊息旁的 ⋯ 加夥伴。夥伴看得到你的' + (p.privacy.partnersSee ? "暱稱、學院、造型、等級、本週經驗值和連續天數" : "暱稱和學院") + "，可在「編輯資料」調整。</p></section>";
+      if (fr.length || F.blocks.length) r += '<section class="pd-card mt-ls"><h3>我的夥伴<small>' + fr.length + ' / 50 位</small><button type="button" class="pd-mini' + (add ? "" : " gold") + '" data-fr="add" aria-expanded="' + add + '">' + (add ? "收起" : "＋ 加夥伴") + "</button></h3><div>" + fr.map(function (x) { var more = mateMore === x.k;
+        return '<div class="mate">' + face(x) + '<span class="rk-n"><b>' + esc(x.n) + "</b><small>" + (x.lv ? "Lv." + x.lv + "・" : "") + esc(catById(x.acad).zh) + (x.lv ? "・本週 +" + fmt(x.week) + " XP" : "") + "</small></span>" + (more ? '<button class="pd-mini" data-fr="remove" data-k="' + x.k + '">' + (mateAsk === "remove" + x.k ? "確定移除？" : "移除") + "</button>" + blk(x, "封鎖") :
+          '<button class="pd-mini' + (x.sent ? "" : " gold") + '" data-fr="cheer" data-k="' + x.k + '"' + (x.sent ? " disabled" : "") + ">" + (x.sent ? "✓ 已加油" : "👏 加油") + "</button>") + '<button class="pd-mini" data-fr="more" data-k="' + x.k + '" aria-expanded="' + more + '" aria-label="更多">⋯</button></div>'; }).join("") +
+        (F.blocks.length ? '<h3 class="mt-bh">封鎖名單<small>' + F.blocks.length + " 位</small>" + (mateBlk ? "" : '<button class="pd-mini" data-fr="blk">查看</button>') + "</h3>" + (mateBlk ? F.blocks.map(function (x) { return '<div class="mate"><span class="rk-n"><b>' + esc(x.n) + '</b></span><button class="pd-mini" data-fr="unblock" data-k="' + x.k + '">解除封鎖</button></div>'; }).join("") : "") : "") + "</div></section>";
+    }
+    var left = fr.filter(function (x) { return !x.sent; }).length;
+    return '<div class="lb mt"><div class="lb-l"><div class="mt-gp">' + stand + '<div class="mt-g mt-g2 me"><div class="rk-f">' + (W ? W.figure(p) : "") + '</div><span class="mt-nm"><b>' + esc(p.name) + '</b></span></div><i class="mt-fl" aria-hidden="true"></i></div>' +
+      (ok ? '<div class="lb-act">' + (pages > 1 ? '<button type="button" class="wd-arw" data-fr="pg" data-k="-1" aria-label="上一頁夥伴"' + (pg ? "" : " disabled") + ">‹</button>" : "") + '<button class="pd-btn gold" data-fr="chat">夥伴頻道</button>' + (fr.length ? '<button class="pd-btn" data-fr="cheerall"' + (left ? "" : " disabled") + ">" + (left ? "全部加油" : "今天都加油了") + "</button>" : "") + (pages > 1 ? '<button type="button" class="wd-arw" data-fr="pg" data-k="1" aria-label="下一頁夥伴"' + (pg < pages - 1 ? "" : " disabled") + ">›</button>" : "") + "</div>" : "") +
+      '</div><div class="lb-r">' + r + "</div></div>";
+  }
   function renderMates(p) {
+    if (wide()) return matesWide(p);
     var A = window.MFAcad; if (!A || !A.signedIn()) return '<div class="pl-page"><div class="pd-card pl-one"><h3>我的夥伴</h3><p class="pd-muted">登入學員帳號後，就能加夥伴、互相加油。請到右上角「設定」→「遊戲登出/登入」。</p></div></div>';
     var F = A.mates(); if (!F.on) return '<div class="pl-page"><div class="pd-card pl-one"><h3>我的夥伴</h3><p class="pd-muted">' + esc(F.err || "正在讀取夥伴資料…") + "</p></div></div>";
     var av = function (x) { var e = EL.filter(function (y) { return y.id === x.acad; })[0] || {}; return '<span class="mt-av" style="--c:' + (e.c || "#8fb0ff") + '" aria-hidden="true">' + esc(Array.from(x.n)[0] || "？") + "</span>"; };
@@ -4576,7 +4606,7 @@
     h += '<div class="pd-card"><h3>加夥伴</h3><div class="mt-inv"><input id="mt-id" inputmode="numeric" maxlength="8" placeholder="對方的 8 位數遊戲 ID" aria-label="對方的 8 位數遊戲 ID"><button class="pd-btn gold" data-fr="invite">送出邀請</button></div>' +
       '<p class="pd-muted"><span class="pl-h">對方接受後，你們就會成為夥伴。</span>' + (window.MFCloud && MFCloud.gameId() ? "你的遊戲 ID 是 " + MFCloud.gameId() + '，可以告訴同學。 <button type="button" class="pd-mini" data-cl="copyid">複製</button>' : "") + "</p></div>";
     if (F.blocks.length) h += '<div class="pd-card mt-b"><h3>封鎖名單<small>' + F.blocks.length + ' 位</small></h3>' + (mateBlk ? F.blocks.map(function (x) { return '<div class="mate"><span class="rk-n"><b>' + esc(x.n) + '</b></span><button class="pd-mini" data-fr="unblock" data-k="' + x.k + '">解除封鎖</button></div>'; }).join("") : '<button class="pd-mini" data-fr="blk">查看</button>') + "</div>";
-    h += '<p class="pd-muted mt-note">夥伴看得到你的' + (p.privacy.partnersSee ? "暱稱、學院、等級、本週經驗值和連續天數" : "暱稱和學院") + "，可以在「角色 → 編輯資料」調整。</p></div>";
+    h += '<p class="pd-muted mt-note">夥伴看得到你的' + (p.privacy.partnersSee ? "暱稱、學院、造型、等級、本週經驗值和連續天數" : "暱稱和學院") + "，可以在「角色 → 編輯資料」調整。</p></div>";
     return h + '<div class="pd-card mt-f"><h3>我的夥伴<small>' + F.friends.length + " / 50 位</small></h3>" + (F.friends.length ? '<div class="mt-g">' + F.friends.map(function (x, i) {
       var more = mateMore === x.k;
       return '<div class="mt-c' + (Math.floor(i / PER) === pg ? "" : " pl-off") + '"><div class="mate">' + av(x) + '<span class="rk-n"><b>' + esc(x.n) + "</b><small>" + (x.lv ? "Lv." + x.lv + '・<span class="pt-only">' + titleOf(x.lv) + "・</span>" : "") + esc(catById(x.acad).zh) + "</small>" +
@@ -4590,13 +4620,15 @@
     var redraw = function () { var y = pdBody.scrollTop; renderDrawer(); pdBody.scrollTop = y; };
     if (a === "more") { mateMore = mateMore === k ? null : k; mateAsk = ""; return redraw(); }
     if (a === "blk") { mateBlk = true; return redraw(); }
-    if (a === "focus") { var fi = document.getElementById("mt-id"); if (fi) fi.focus(); return; }
+    if (a === "pg") { renderMates.pg = Math.max(0, (renderMates.pg || 0) + +k); return redraw(); }
+    if (a === "add") { mateAdd = t.classList.contains("none") || !mateAdd; redraw(); var fi = document.getElementById("mt-id"); if (mateAdd && fi) fi.focus(); return; }
     if (a === "chat") { closeDrawer(); setTimeout(function () { MFDock.open("fr"); }, 50); return; }
     if ((a === "remove" || a === "block") && mateAsk !== a + k) { mateAsk = a + k; return redraw(); }
-    if (a === "name") { var v = document.getElementById("mt-name").value.trim(); if (!v) { toast("請輸入名字。"); return; } q = A.confirmName(v).then(function (n) { var p = curP(); p.name = n; delete p.autoName; saveP(); renderPlayerHud(false); }); ok = "名字確認好了，可以開始加夥伴。"; }
+    if (a === "cheerall") { var ks = F.friends.filter(function (y) { return !y.sent; }).map(function (y) { return y.k; }), cn = 0; q = A.cheerAll(ks).then(function (n) { cn = n; }); ok = function () { return "已為 " + cn + " 位夥伴加油 👏"; }; }
+    else if (a === "name") { var v = document.getElementById("mt-name").value.trim(); if (!v) { toast("請輸入名字。"); return; } q = A.confirmName(v).then(function (n) { var p = curP(); p.name = n; delete p.autoName; saveP(); renderPlayerHud(false); }); ok = "名字確認好了，可以開始加夥伴。"; }
     else if (a === "invite") { var id = document.getElementById("mt-id").value.replace(/\D/g, ""); if (id.length !== 8) { toast("遊戲 ID 是 8 位數字，請再檢查一次。"); return; } q = A.invite({ id: id }); ok = "邀請已送出，等對方接受。"; }
     else { q = A.act(k, a); ok = { accept: "你和「" + nm + "」成為夥伴了！", decline: "已婉拒邀請。", remove: "已移除「" + nm + "」。", block: "已封鎖「" + nm + "」。", unblock: "已解除封鎖。", cheer: "已為「" + nm + "」加油 👏" }[a]; }
-    t.disabled = true; q.then(function () { mateMore = null; mateAsk = ""; toast(ok); if (document.activeElement) document.activeElement.blur(); redraw(); }).catch(function (e) { t.disabled = false; toast(/fetch|network|HTTP/i.test(e.message) ? "沒有成功，請檢查網路後再試一次。" : e.message); });
+    t.disabled = true; q.then(function () { mateMore = null; mateAsk = ""; if (a === "invite") mateAdd = false; toast(typeof ok === "function" ? ok() : ok); if (document.activeElement) document.activeElement.blur(); redraw(); }).catch(function (e) { t.disabled = false; toast(/fetch|network|HTTP/i.test(e.message) ? "沒有成功，請檢查網路後再試一次。" : e.message); });
   }
   pdEl.addEventListener("click", function (e) {   // 角色大廳：點裝備格＝打開我的穿搭的那一格（穿搭模組先記住是哪一格，再換頁）
     if (e.target.closest(".lb [data-wd=slot]")) setTimeout(function () { pdSub = "wd"; renderDrawer(); pdBody.scrollTop = 0; }, 0);
@@ -7866,5 +7898,5 @@
 })();
 </script>
 
-<script src="src/ui/panelTheme.js?v=4"></script>   <!-- 面板顏色：要放最後，才讀得到前面全部樣式 -->
+<script src="src/ui/panelTheme.js?v=5"></script>   <!-- 面板顏色：要放最後，才讀得到前面全部樣式 -->
 </body></html>

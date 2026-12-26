@@ -53,7 +53,7 @@
     if (fbusy) return Promise.resolve();
     if (fuid !== c.user().id) { fuid = c.user().id; F = blankF(); }
     fbusy = true; var g = ++fgen, who = fuid, st = H.stats(p);
-    return c.rpc("friend_sync", { p_lv: st.lv, p_week: st.week, p_streak: st.streak, p_share: st.share, p_limit: H.isOpen("fr") ? 50 : 30 }).then(function (r) {
+    return c.rpc("friend_sync", { p_lv: st.lv, p_week: st.week, p_streak: st.streak, p_share: st.share, p_limit: H.isOpen("fr") ? 50 : 30, p_look: st.look || null }).then(function (r) {
       fbusy = false; if (g !== fgen || !cloud() || cloud().user().id !== who) return;
       F = { on: true, ok: !!r.ok, name: r.name, friends: r.friends || [], inbox: r.inbox || [], blocks: r.blocks || [], msgs: r.msgs || [], muted: r.muted, type: !!r.type, err: "" };
       news(p); H.onChange();
@@ -72,6 +72,10 @@
   function need() { var c = cloud(); return c ? null : Promise.reject(new Error("請先登入學員帳號")); }
   function invite(o) { return need() || after(cloud().rpc("friend_invite", o.k ? { p_k: o.k } : { p_game_id: o.id })); }
   function act(k, a) { return need() || after(cloud().rpc("friend_act", { p_k: k, p_act: a })).then(function () { if (a === "block" || a === "unblock") { gen++; busy = false; return feed(); } }); }
+  /** 一次為多位夥伴加油：一個一個送，全部送完再同步一次 */
+  function cheerAll(ks) {
+    var n = 0; return need() || after(ks.reduce(function (q, k) { return q.then(function () { return cloud().rpc("friend_act", { p_k: k, p_act: "cheer" }).then(function () { n++; }); }); }, Promise.resolve()).then(function () { return n; }, function (e) { if (n) return n; throw e; }));
+  }
   function fsend(n) { return need() || after(cloud().rpc("friend_send", { p_phrase: n }).then(function () { use(n); })); }
   function again(ch) { if (ch === "fr") { fgen++; fbusy = false; return sync(); } gen++; busy = false; return feed(); }
   function sayText(ch, t) { return need() || cloud().rpc("chat_say", { p_ch: ch, p_text: t }).then(function (r) { if (+r === -1) return true; return again(ch).then(function () { return false; }); }); }
@@ -88,6 +92,6 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden && H.active() && Date.now() - lastTry > 10000) { feed(); sync(); } });
     setTimeout(function () { feed(); sync(); }, 3000);
   }
-  w.MFAcad = { init: init, sync: sync, mates: function () { return F; }, invite: invite, act: act, fsend: fsend, say: sayText, report: report, reports: function () { return cloud().rpc("chat_report_list", {}); }, judge: judge, cares: function () { return cloud().rpc("chat_care_list", {}); }, careAct: careAct, admin: admin, confirmName: confirmName, feed: feed, send: send, mod: mod, text: text, common: common, CATS: CATS, PHRASES: P, state: function () { return S; }, signedIn: function () { return !!cloud(); },
+  w.MFAcad = { init: init, sync: sync, mates: function () { return F; }, invite: invite, act: act, cheerAll: cheerAll, fsend: fsend, say: sayText, report: report, reports: function () { return cloud().rpc("chat_report_list", {}); }, judge: judge, cares: function () { return cloud().rpc("chat_care_list", {}); }, careAct: careAct, admin: admin, confirmName: confirmName, feed: feed, send: send, mod: mod, text: text, common: common, CATS: CATS, PHRASES: P, state: function () { return S; }, signedIn: function () { return !!cloud(); },
     muted: function () { return cloud().rpc("chat_muted", {}); }, unmute: function (g) { return cloud().rpc("chat_unmute", { p_game_id: g }); } };
 })(window);

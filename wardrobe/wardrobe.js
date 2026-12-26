@@ -185,14 +185,30 @@
     el.classList.add("load");
     needAll(v.src, function (ok) { var now = S.root && S.root.querySelector("#wd-card .wd-sp"), q = H.getP(); if (now !== sp || view(q).src !== v.src) return; if (ok) put(); else { el.classList.remove("load"); S.msg = "圖片載入失敗，請檢查網路後再點一次"; var t = S.root.querySelector("#wd-card .wd-tip"); if (t) t.textContent = S.msg; } });
   }
-  /** 靜態的正面全身圖（排行榜頒獎台）：傳玩家存檔＝他現在的穿著；傳 { id, g }＝指定套裝。版面由使用的地方決定 */
-  function figure(p) {
-    function im(c, u, pos, size) { return '<i class="' + c + '" style="' + (u ? "background-image:url('" + u + "');" : "") + "background-position:" + pos + (size ? ";background-size:" + size : "") + '"></i>'; }
-    if (p.id && p.g) { var q = seq(outOf(p.id), p.g)[0]; return '<span class="wd-fig"><span class="wd-fr' + (q[1] ? " flip" : "") + '">' + im("wd-sp", src(p.id, p.g), bgx(q[0]) + " 0") + "</span></span>"; }
-    var keep = S.frame; S.frame = 0; var v = view(p); S.frame = keep;
-    var a = v.src.split("|"), st = /\/head_s_/.test(a[1] || "") || STAND[(v.set || "").slice(0, -2)] ? " s" : "";
-    return '<span class="wd-fig' + (v.shot ? " shot" : "") + '"><span class="wd-fr' + (v.flip ? " flip" : "") + '">' + (a[1] ? im("wd-hd" + (/\/head_(s_)?f_/.test(a[1]) ? " f" : "") + (/\/head_s_/.test(a[1]) ? " s" : ""), a[1], v.hpos) : "") + im("wd-sp", a[0], v.pos, v.size) + (v.eye ? im("wd-gl" + st, v.eye, v.epos) : "") + "</span></span>";
+  /** 造型代號「套裝_性別|髮型|眼飾|頭飾|頭飾顏色」：同步給夥伴看（chat/look.sql），不含試穿中的東西 */
+  function lookCode(p) {
+    var w = wd(p), g = w.g, t = isShot(w.cur, g) && !!outOf(w.cur).c3d && hasTutor(p, g), ht = t ? hatCur(p) : "";
+    return w.cur + "_" + g + (t ? "|" + hairCur(p, g) + "|" + eyeCur(p) + "|" + ht + "|" + (ht ? hatColOf(p, ht) : "") : "");
   }
+  function readLook(c) {   // 看不懂的代號（例如對方的版本比較新）回傳 null
+    var a = String(c || "").split("|"), m = /^([a-z]+)_([mf])$/.exec(a[0]); if (!m || !OUT.some(function (o) { return o.id === m[1]; })) return null;
+    var L = { id: m[1], g: m[2], hair: "", eye: "", hat: "", col: 0 }, d; if (!isShot(L.id, L.g)) return L;
+    if (a[1] && hairDef(L.g, a[1])) L.hair = a[1];
+    if (a[2] && eyeDef(a[2])) L.eye = a[2];
+    if (a[3] && hatIdx(a[3], L.g)) { d = hatDef(a[3]); L.hat = a[3]; L.col = d[3] && d[3][+a[4]] ? +a[4] : 0; }
+    return L;
+  }
+  /** 靜態的正面全身圖（排行榜頒獎台、夥伴合照）：傳玩家存檔或造型代號；看不懂的代號回傳空字串。版面由使用的地方決定 */
+  function figure(p) {
+    function im(c, u, pos, size) { return '<i class="' + c + '" style="background-image:url(\'' + u + "');background-position:" + pos + (size ? ";background-size:" + size : "") + '"></i>'; }
+    var L = readLook(typeof p === "string" ? p : lookCode(p)); if (!L) return "";
+    if (!isShot(L.id, L.g)) { var q = seq(outOf(L.id), L.g)[0]; return '<span class="wd-fig"><span class="wd-fr' + (q[1] ? " flip" : "") + '">' + im("wd-sp", src(L.id, L.g), bgx(q[0]) + " 0") + "</span></span>"; }
+    var a = (L.hat ? hatSrc(L.id, L.hair, L.hat, L.col, L.g) : shotSrc(L.id, L.g, L.hair)).split("|"), st = STAND[L.id] ? " s" : "";
+    return '<span class="wd-fig shot"><span class="wd-fr">' + (a[1] ? im("wd-hd" + (L.g === "f" ? " f" : "") + st, a[1], "0% 0%") : "") + im("wd-sp", a[0], "0% 0%", "600% 200%") +
+      (L.eye && eyeIdx(L.eye) ? im("wd-gl" + st, eyeSrc(L.id, L.g, L.hair, L.hat), "0% " + (eyeIdx(L.eye) - 1) * 200 / ((EYE.length - 1) * 2 - 1) + "%") : "") + "</span></span>";
+  }
+  /** 小頭像（夥伴名單）：用縮圖，名單很長也不會載入大圖 */
+  function face(c) { var L = readLook(c); return L ? pic(L.id, L.g, "whole", 100, "set") : ""; }
   function figLab(p, v) { return outOf(shown(p)).zh + "，" + v.a[0]; }
 
   // ---- 髮型（元素導師的 3D 角色專用，character/js/Hair.js）：擁有任一套該性別的導師就能換；每人免費一款，其他每款 50 智慧星星
@@ -613,5 +629,5 @@
   }
   function current(p) { var w = wd(p); return { id: w.cur, g: w.g, name: outOf(w.cur).zh, img: src(w.cur, w.g) }; }
 
-  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, figure: figure, owns: function (p, id, g) { return owns(p, id, g); }, chars3d: chars3d, hairQS: hairQS, eyeQS: eyeQS, hatQS: hatQS, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
+  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, figure: figure, face: face, lookCode: lookCode, owns: function (p, id, g) { return owns(p, id, g); }, chars3d: chars3d, hairQS: hairQS, eyeQS: eyeQS, hatQS: hatQS, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
 })(window);
