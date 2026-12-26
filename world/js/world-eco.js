@@ -273,7 +273,14 @@
     if (!SHARED) { var U = { value: 0 }, m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); m.defines = { ECO_VC: 1 }; m.name = "eco-shared"; m.onBeforeCompile = patch(U); SHARED = { mat: m, U: U, n: 0 }; }
     SHARED.n++; return SHARED;
   }
-  function releaseShared() { if (SHARED && --SHARED.n <= 0) { SHARED.mat.dispose(); SHARED = null; } }
+  function releaseShared() { if (SHARED && --SHARED.n <= 0) { SHARED.mat.dispose(); var k, X = SHARED.tex || {}; for (k in X) { X[k].mat.customDepth.dispose(); freeMat(X[k].mat); } SHARED = null; } }
+  /** 葉片圖集材質：登記資料有 tex（圖集網址）的素材用這個；同一張圖集共用一個材質，透明處用裁切 */
+  function texMat(T, sh, url) {
+    var X = sh.tex || (sh.tex = {}); if (X[url]) return X[url].p;
+    var x = X[url] = {}, mp = null, m = x.mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, alphaTest: 0.45 }); m.defines = { ECO_VC: 1 }; m.name = "eco-leaves"; m.onBeforeCompile = patch(sh.U); m.customDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, alphaTest: 0.45 });
+    return (x.p = new Promise(function (ok, no) { mp = new T.TextureLoader().load(E.texBase + url, function () { ok(m); }, null, function () { delete X[url]; no(new Error("載入失敗 " + url)); }); mp.encoding = T.sRGBEncoding; mp.anisotropy = 4; m.map = m.customDepth.map = mp; }));
+  }
+  E.texBase = "";
 
   /** GLB → 單一幾何＋單一貼圖；原點移到底部中心；多材質直接退件（多材質＝多次繪製） */
   function loadGlb(T, url, U) {
@@ -331,6 +338,7 @@
       d.lodLevels.forEach(function (L, i) {
         chain = chain.then(function () {
           if (R.dead) return; var s = L.source;
+          if (s.generator && d.tex) return texMat(T, sh, d.tex).then(function (m) { return { geo: G[s.generator](T, s.lod == null ? i : s.lod, d.seed || 1), mat: m, ownMat: false }; });
           if (s.generator) return { geo: G[s.generator](T, s.lod == null ? i : s.lod, d.seed || 1), mat: sh.mat, ownMat: false };
           if (s.glb) return loadGlb(T, s.glb, sh.U);
           return bakeImpostor(T, renderer, R.levels[s.impostorOf], sh.U, s.size);
@@ -359,7 +367,7 @@
 
     function mesh(L, cap, id, i) {
       var im = new T.InstancedMesh(L.geo, L.mat, cap); im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.count = 0; im.visible = false;
-      im.frustumCulled = false; im.matrixAutoUpdate = false; im.receiveShadow = true; im.castShadow = !!L.def.castShadow; im.name = "eco:" + id + ":LOD" + i; im.userData.noChunk = true; root.add(im); return im;
+      im.frustumCulled = false; im.matrixAutoUpdate = false; im.receiveShadow = true; im.castShadow = !!L.def.castShadow; im.name = "eco:" + id + ":LOD" + i; im.userData.noChunk = true; if (L.mat.customDepth) im.customDepthMaterial = L.mat.customDepth; root.add(im); return im;
     }
     function type(id) {
       var t = types[id]; if (t) { t.n++; return t.p; }
