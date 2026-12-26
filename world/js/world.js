@@ -231,10 +231,17 @@
     truths: function () { return TRIAL ? TRIAL.truths() : []; },
     washables: function () { return TRIAL ? TRIAL.list() : []; },               // 柔水化勁的水掌：可以推動、澆熄的機關
     bridgeCollide: function (P, v, r) { phys.collide(P, v, r, true); },
+    totems: function () { return TOTEMS ? TOTEMS.list : []; }, faceCam: function (y) { cam.yaw = y; cam.manualT = 0; }, skyBlock: function () { return inHall() ? "室內不能施放，請到戶外" : (c.lifts || []).some(function (l) { return l.rider; }) ? "搭乘光梯時不能施放" : null; },      // 天穹聖眼
     solidAt: function (x, y, z) { return phys.solidAt(x, y, z); },               // 風脈傳送：風洞不能穿過建築
     blinkBlock: function () { return SIT ? "先站起來再瞬移" : null; }, blinkLand: function (x, y, z, r) { return phys.walkable(x, z, y, r) && !phys.blocked(x, z, y, 0); },
     scene: scene, camera: camera, dom: renderer.domElement, groundAt: function (x, z) { return phys.groundAt(x, z, C.pos.y + 0.5); }, low: QS.get("fx") === "low" || /iPhone|Android.+Mobile/i.test(navigator.userAgent) }) : null;
   TG = WSK && WSK.terrain || null;
+  // 圖騰（天穹聖眼的傳送點）：九個主要地標，沿用地圖傳送清單的位置，旁邊自動找空位
+  var TOTEMS = WSK && NS.Totems ? new NS.Totems({ THREE: THREE, parent: scene, id: MAP.id || "academy", vfx: WSK.vfx, toast: function (t) { toast(t); }, block: function (x, y, z, r, h) { phys.addCircleObstacle(x, z, r, y - 0.5, y + h); } }) : null;
+  if (TOTEMS) [["map_01", "出生觀景台"], ["map_03", "能量核心廣場"], ["map_06", "智慧殿堂"], ["map_10", "智慧村"], ["map_14", "養生村"], ["map_18", "共創村"], ["map_22", "導師村"], ["map_30", "圓滿村"], ["map_26", "世界樹浮島"]].forEach(function (n) {
+    var q = (c.gmWarps || []).filter(function (g) { return g.id === n[0]; })[0], y; if (!q) return; y = phys.groundAt(q.x, q.z, q.y + 3); if (y == null) y = phys.groundAt(q.x, q.z); if (y == null) return;
+    var p = NS.Totems.spot(q.x, q.z, q.yaw, function (x, z) { var g = phys.groundAt(x, z, y + 0.3); return g != null && Math.abs(g - y) < 0.25 && phys.walkable(x, z, g, 0.7) && !phys.blocked(x, z, g + 0.2, 0.75) ? g : null; }); if (p) TOTEMS.add({ id: n[0], name: n[1], x: p.x, y: p.y, z: p.z, ax: q.x, ay: y, az: q.z, yaw: q.yaw });
+  });
   // 智慧村的水掌機關：水車閘門、炭火石燈陣（走近才建立）
   var TRIAL = WSK && MW.waterTrial ? MW.waterTrial({ THREE: THREE, scene: scene, phys: phys, player: player, toast: function (t) { toast(t); }, vfx: WSK.vfx, low: Q === "low" || phone, fx: function () { return WSK.sks && WSK.sks.wfx; }, isWater: function () { return WSK.element() === "water"; } }) : null;
   // 攀爬（預設技能，和練習場同一套）：按跳躍攀附岩壁／邊緣（之後地圖加上梯子、繩子也一樣），上下操作移動；超過 1.5 m 的邊緣不能往下跳
@@ -548,6 +555,7 @@
     var wp = c.warps ? c.updateWarps(dt, C.pos) : null, warped = !!wp;            // 光門：走進去就傳送到另一邊（世界樹頂層：電梯廳 ↔ 外側觀景台）
     if (wp) { C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = wp.yaw; cam.yaw = wp.yaw + Math.PI; phys.prev.x = C.pos.x; phys.prev.z = C.pos.z; if (wp.msg) toast(wp.msg); }
     if (TRIAL) TRIAL.update(dt);
+    if (TOTEMS) TOTEMS.update(dt, C.pos);
     if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效
     if (CLIMB) CLIMB.update(dt);                                              // 攀爬提示（按跳躍攀附）
     if (C.pos.y < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點
@@ -625,7 +633,7 @@
   requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  window.__world = { trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
+  window.__world = { totems: TOTEMS, trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
     get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
     get shadowEvery() { return SHE; }, set shadowEvery(n) { setSHE(n); },
     toSpawn: toSpawn, warp: warp, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };

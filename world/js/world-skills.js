@@ -32,6 +32,7 @@
       blinkNoGap: true, blinkBlock: o.blinkBlock, blinkLand: o.blinkLand, solidAt: o.solidAt,               // 瞬移：不能穿過欄杆、越過浮島邊緣；坐著時不能用
       drape: true, levels: true,                                             // 能量球、範圍魔法 Lv.1～5：等級和練習場共用同一份（character/skills/skillLevels.js 的 storageKey）
       truths: o.truths || null,                                              // 真理光束可以照的機關
+      totems: o.totems || null, skyBlock: o.skyBlock || null, faceCam: o.faceCam || null,      // 天穹聖眼：可以傳送的圖騰、不能施放的地方
       bridgeCollide: o.bridgeCollide || null,                                // 創世光橋：走在光磚上時只被建築擋住
       washables: o.washables || null,                                        // 柔水化勁的水掌可以影響的機關（world-water-trial.js）
       targets: function () { return []; }, obstacles: [], bounds: 1e6

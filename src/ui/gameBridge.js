@@ -171,6 +171,7 @@
       });
     }
     w.setInterval(syncSlots, 100);
+    w.addEventListener("mfc-teleport", function () { store.set({ moveTo: null }); });      // 天穹聖眼：傳送前取消滑鼠點地移動
     // 萬象歸光：冷卻被縮短時，技能列逐幀同步遮罩，並讓受影響的格子閃一下
     w.addEventListener("mfc-cdcut", function () {
       if (!active()) return; var end = w.performance.now() + 550;

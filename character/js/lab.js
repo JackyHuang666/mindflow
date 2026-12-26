@@ -919,6 +919,7 @@
     hiddenObjects: HIDDEN, onReveal: onReveal, onUnlock: onUnlock,   // 潮汐之眼：顯形中被水元素導師碰到＝解除隱藏               // 潮汐之眼：隱藏物件、顯形時
     resourceNodes: NODES, resourceDrops: RES_DROPS, onCollect: onCollect,
     onPulse: function (c, R) { return mons ? mons.pulseHit(c, R) : 0; },   // 大地脈衝：守護獸已打倒的水晶礦脈直接碎裂、獲得水晶   // 大地脈衝：採集點、散落資源、吸到時
+    totems: function () { return TOTEMS && inField() ? TOTEMS.list : []; }, faceCam: function (y) { cam.yaw = y; },      // 天穹聖眼
     bridgeCollide: function (P, v, r) { if (sks.terrain) sks.terrain.collide(P, v, r, null); },      // 走在光橋上：只被岩塊擋住
     voidAt: function (x, z, y) { var h = SCN && SCN.h; return !!h && ((h.fallY != null && y < h.fallY) || !!(h.hazardAt && h.hazardAt(x, z, y))); },      // 風脈傳送：雲海、熔岩不能當落點
     fallAt: function (x, z, y) { var h = SCN && SCN.h; return !!h && h.fallY != null && y < h.fallY; }, glideFloor: function () { var h = SCN && SCN.h; return h && h.fallY != null ? h.fallY + 0.8 : -1e6; },      // 托舉旋風：滑翔不會落進雲海
@@ -1013,6 +1014,12 @@
     }
   }
 
+  // 圖騰（天穹聖眼的傳送點）：走近解鎖；站的位置附近自動找空位
+  var TOTEMS = NS.Totems ? new NS.Totems({ THREE: THREE, parent: field, id: "lab", vfx: vfx, toast: function (t) { toast(t); }, block: function (x, y, z, r, h) { inter.obstacles.push({ id: "totem", x: x, z: z, r: r, h: h }); if (sks && sks.o.obstacles.indexOf(inter.obstacles[inter.obstacles.length - 1]) < 0) sks.o.obstacles.push(inter.obstacles[inter.obstacles.length - 1]); } }) : null;
+  if (TOTEMS) [["start", "起點", 0, 3.4, Math.PI], ["rune", "符文解謎", -8.2, -4.4, -1.6], ["light", "光之迴路", -10.6, -12, Math.PI], ["wind", "風語石陣", 19, 0.8, Math.PI], ["mate", "夥伴步道", 9, -8.6, Math.PI]].forEach(function (q) {
+    var p = NS.Totems.spot(q[2], q[3], q[4], function (x, z) { return Math.hypot(x, z) < 28 && Math.abs(sks && sks.terrain ? sks.terrain.groundAt(x, z) : 0) < 0.05 && !inter.obstacles.concat(inter.items.map(function (i) { return { x: i.pos.x, z: i.pos.z, r: 0.3 }; })).some(function (o) { return Math.hypot(o.x - x, o.z - z) < (o.r || 0.3) + 0.8; }) ? 0 : null; }); if (p) TOTEMS.add({ id: q[0], name: q[1], x: p.x, y: 0, z: p.z, ax: q[2], ay: 0, az: q[3], yaw: q[4] });
+  });
+
   /* ================= 多場景（scenes/SceneKit.js）=================
    * 原本的練習場＝場景「原練習場」（field 群組＋怪獸＋練習區，完全不變）。
    * 切到其他場景：field 整組隱藏、怪獸暫停，場地清單（障礙物、可抓物、練習靶、隱藏物件、採集點、搬運物、攀爬點）先收起來，
@@ -1024,7 +1031,7 @@
     var K = w.MFSceneKit, C = player.controller, T = sks && sks.terrain;
     var LISTS = [inter.obstacles, sks && sks.o.obstacles, inter.items, DUMMIES, HIDDEN, NODES, RES_DROPS, LIFT, PLATES, CORES, BREAKS, climbSys && climbSys.climbables].filter(Boolean);
     var saved = null, fieldBounds = { walk: C.p.bounds, sks: sks && sks.o.bounds };
-    function stash() { player.controller.envScale = 1; if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.truth) sks.truth.clear(); if (sks && sks.ss) { if (sks.sf) sks.cancel(); sks.dropStars(); sks.stars.clear(); } if (sks && sks.renew) { sks.rnQ.length = 0; sks.renew.clear(); } if (sks && sks.bridge) { sks.endPen(); sks.bridge.clear(); sks.brOn = false; } if (sks && sks.ch) sks.endChain(); if (sks && sks.tunnel) sks.tunnel.clear(); if (sks && sks.gale) sks.gale.clear(); if (sks && sks.wdfx) sks.wdfx.clear(); if (sks && sks.col) { sks.col.clear(); C.glide = null; } if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
+    function stash() { player.controller.envScale = 1; if (sks && sks.sky) sks.cancel(); if (sks && sks.mirror) sks.mirror.clear(); if (sks && sks.still) sks.still.clear(); if (sks && sks.brand) sks.brand.clear(); if (sks && sks.beacon) sks.beacon.clear(); if (sks && sks.truth) sks.truth.clear(); if (sks && sks.ss) { if (sks.sf) sks.cancel(); sks.dropStars(); sks.stars.clear(); } if (sks && sks.renew) { sks.rnQ.length = 0; sks.renew.clear(); } if (sks && sks.bridge) { sks.endPen(); sks.bridge.clear(); sks.brOn = false; } if (sks && sks.ch) sks.endChain(); if (sks && sks.tunnel) sks.tunnel.clear(); if (sks && sks.gale) sks.gale.clear(); if (sks && sks.wdfx) sks.wdfx.clear(); if (sks && sks.col) { sks.col.clear(); C.glide = null; } if (sks && sks.safe) sks.safe.length = 0; if (NS.MechLog) NS.MechLog.clear(); saved = LISTS.map(function (a) { return a.splice(0); }); }
     function unstash() { if (saved) LISTS.forEach(function (a, i) { a.length = 0; Array.prototype.push.apply(a, saved[i]); }); saved = null; }
     function terrainState(def, h) {                              // 大地藍圖：每個場景各自的土塊；地面高度改成新場景的起伏
       if (!T) { C.groundAt = h ? h.groundAt : null; return; }
@@ -1143,6 +1150,7 @@
     if (STONES && inField()) STONES.update(dt, player.controller.pos);
     if (CIRCUIT && inField()) CIRCUIT.update(dt, player.controller.pos);
     if (inField()) PARTNER.update(dt, player.controller.pos);
+    if (TOTEMS && inField()) TOTEMS.update(dt, player.controller.pos);
     if (fishing) fishing.update(dt);                           // 生活技能「釣魚」
     if (climbSys) climbSys.update(dt);                         // 走向梯子、繩子自動攀爬
     if (sks) sks.update(dt);                                   // 技能狀態（蓄力、施展、能量球飛行、冷卻）
@@ -1201,7 +1209,7 @@
   w.requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  w.__lab = { puzzle: PUZZLE, circuit: CIRCUIT, stones: STONES, partner: PARTNER, trial: TRIAL, walk: WALK, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
+  w.__lab = { totems: TOTEMS, puzzle: PUZZLE, circuit: CIRCUIT, stones: STONES, partner: PARTNER, trial: TRIAL, walk: WALK, scenes: function () { return SCN; }, player: player, input: input, inter: inter, CK: CK, cam: cam, camera: camera, THREE: THREE, renderer: renderer, sks: sks, vfx: vfx, dummies: DUMMIES, mons: mons, climb: function () { return climbSys; } };
   // 測試：網址加 ?aoetest=1，數字鍵 1～5 直接在角色前方預覽五元素範圍魔法（1 地、2 水、3 火、4 風、5 光），不必換造型
   if (QS.aoetest && sks && sks.aoe) {
     var AOE_EL = ["earth", "water", "fire", "wind", "light"];

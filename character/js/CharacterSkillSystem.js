@@ -129,6 +129,8 @@
     this.renew = NS.LightRenew && this.list.some(function (s) { return s.type === "renew"; }) ? new NS.LightRenew({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null; this.rnQ = []; this.cdCut = null;
     // 創世光橋（type: "bridge"，光元素特殊技能 4）：光筆模式在 this.pen、畫線中的筆畫在 this.pen.st；光磚與特效在 LightBridge
     this.bridge = NS.LightBridge && this.list.some(function (s) { return s.type === "bridge"; }) ? new NS.LightBridge({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low }) : null; this.pen = null; if (this.bridge) this.initPen();
+    // 天穹聖眼（type: "sky"，光元素特殊技能 5）：流程與鏡頭在這裡（this.sky），特效在 LightSky；圖騰由頁面的 o.totems() 提供（Totems.js）
+    this.skyFx = NS.LightSky && this.list.some(function (s) { return s.type === "sky"; }) ? new NS.LightSky({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, root: function () { var C = self0.player.controller, ob = self0.player.object, p = ob ? ob.position : C.pos; return { x: p.x, y: p.y, z: p.z, yaw: ob ? ob.rotation.y : C.yaw }; } }) : null; this.sky = null; if (this.skyFx) this.initSky();
     // 柔水化勁（type: "fluid"，水元素特殊技能 5）：擊退、暈眩、灼燒、泥沼、墜落發生前都先問 player.absorb(種類, 來源)，回傳 true＝化解掉了
     this.skin = NS.WaterSkin && this.list.some(function (s) { return s.type === "fluid"; }) ? new NS.WaterSkin({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, player: o.player, low: o.vfx && o.vfx.low }) : null;
     this.tai = this.skin && this.wfx && NS.WaterTaichi ? new NS.WaterTaichi({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low, camera: o.camera, player: o.player, max: 3 }) : null;      // 接、蓄、還：水袖、勁珠、水掌
@@ -288,6 +290,7 @@
   };
   function moving(pl) { var st = pl.sm && pl.sm.state; return !!st && st !== "IDLE"; }
   P.begin = function (sk) {
+    if (this.sky) { if (sk.type === "sky") this.endSky(); return false; }      // 俯瞰中：再按一次＝提早回來，其他技能不能用
     if (sk.type === "chain" && this.ch) return this.chainDown();      // 已經連線：點一下＝自己飛過去、按住＝把對方拉過來
     if (sk.type === "tunnel" && this.rideNear(4)) return true;             // 站在風洞口附近再按一次＝直接乘風
     if (sk.type === "fluid" && this.tai && this.status.fluid) return this.beginPush(sk);      // 化勁期間再按一次＝把勁珠推出去
@@ -295,6 +298,7 @@
     if (sk.type === "truth") return this.beginTruth(sk);
     if (sk.type === "astral") return this.beginStars(sk);
     if (sk.type === "bridge") return this.beginPen(sk);
+    if (sk.type === "sky") return this.beginSky(sk);
     if (sk.type === "dash") return this.beginDash(sk);
     if (sk.type === "phoenix") return this.beginPhoenix(sk);
     var why = this.reason(sk);
@@ -502,6 +506,7 @@
     if (sk && sk.type === "truth") this.offTruth();
     if (this.stars) this.stars.aim(null); if (this.sf) this.endStars(true);
     if (this.pen && this.pen.st) this.penUp(true);
+    if (this.sky) this.stopSky();
     if (this.px) this.endPhoenix();
     if (this.meteor) { this.meteor.fists(0); this.meteor.fall(false); } if (this.mt) { this.mt.done = true; this.mt = null; this.status.immune = false; }
     if (this.orb) {
@@ -709,7 +714,7 @@
       this._avT = 0; var ak = this.availList().join();
       if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) { this.dashFx.warm(); if (this.guard) this.guard.warm(); if (this.phx) this.phx.warm(); if (this.meteor) this.meteor.warm(); }
       if (this.beacon && this.state === S.IDLE && this.elementNow() === "wind") { this.beacon.warm(); if (this.wdfx) this.wdfx.warm(); if (this.chain) this.chain.warm(); if (this.tunnel) this.tunnel.warm(); if (this.gale) this.gale.warm(); if (this.col) this.col.warm(); }
-      if (this.stars && this.state === S.IDLE && this.elementNow() === "light") { this.stars.warm(); if (this.renew) this.renew.warm(); if (this.bridge) this.bridge.warm(); }
+      if (this.stars && this.state === S.IDLE && this.elementNow() === "light") { this.stars.warm(); if (this.renew) this.renew.warm(); if (this.bridge) this.bridge.warm(); if (this.skyFx) this.skyFx.warm(); }
       if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
     }
     if (this.lift) this.updateLift(dt);
@@ -734,6 +739,7 @@
     if (this.stars) this.updateStars(dt);
     if (this.renew) this.updateRenew(dt);
     if (this.bridge) this.updatePen(dt);
+    if (this.skyFx) this.updateSky(dt);
     if (this.chain) this.updateChain(dt);
     if (this.tunnel) this.updateRide(dt);
     if (this.gale) this.updateGale(dt);
@@ -743,6 +749,7 @@
     else if (sk && sk.type === "chain") this.updateChainCast(dt);
     else if (sk && sk.type === "gale") this.updateGaleCast(dt);
     else if (sk && sk.type === "renew") this.updateRenewCast(dt);
+    else if (sk && sk.type === "sky") { if (!this.sky) this.finish(); }
     else if (sk && sk.type === "bridge") { if (!this.pen || !this.pen.st) this.finish(); }
     else if (sk && sk.type === "meteor") this.updateMeteor(dt);
     else if (sk && sk.type === "phoenix") { this.t += dt; if (!this.px) this.finish(); }
@@ -1859,6 +1866,89 @@
       if (real) { px = P2.x; pz = P2.z; }
     };
   };
+  /* ---------- 天穹聖眼（光元素特殊技能 5）----------
+   *   升空展翼 → 鏡頭穿過雲層拉到看得到全圖的高度（至少 100 公尺）→ duration 秒內點圖騰 → 光柱傳送；再按一次、✖ 或時間到＝回到原地
+   *   鏡頭：頁面照常算跟隨鏡頭，preRender 時再和高空鏡頭混合（K.b：0＝跟隨、1＝高空），所以不用改頁面的鏡頭程式 */
+  var SKY = { lift: 0.8, up0: 1.0, up: 1.7, beam: 0.55, dive: 1.5, down: 1.2, h: 2.2, pitch: 1.0 };
+  P.totemList = function () { return (this.o.totems && this.o.totems()) || []; };
+  P.beginSky = function (sk) {
+    var self = this, pl = this.player, C = pl.controller, why = this.reason(sk) || (this.o.blinkBlock && this.o.blinkBlock()) || (this.o.skyBlock && this.o.skyBlock()); if (why) { this.say(sk, String(why).replace("瞬移", "施放"), "no"); return false; }
+    var h = SKY.h, i; if (this.o.solidAt) for (i = 1; i <= 7; i++) if (this.o.solidAt(C.pos.x, C.pos.y + 0.8 + i * 0.4, C.pos.z)) { h = Math.max(0.3, i * 0.4 - 0.5); break; }      // 頭上有東西：升低一點
+    this.sk = sk; this.state = S.CASTING; this.t = 0; this.chg = 0; this.clipName = null; this.lock = null; this.aimPt = null; this.aimTo = null; this.elem = this.elementNow(); this.bar.style.display = "none"; if (this.status) this.status.immune = true;
+    var L = this.totemList(), K = this.sky = { sk: sk, ph: "rise", t: 0, b: 0, w: 0, left: sk.sky.duration, h: h, list: L, at: { x: C.pos.x, y: C.pos.y, z: C.pos.z }, yaw: C.yaw, done: false }, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ys = 0;
+    L.concat([K.at]).forEach(function (t) { x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x); z0 = Math.min(z0, t.z); z1 = Math.max(z1, t.z); ys += t.y; }); K.map = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, y: ys / (L.length + 1), rx: Math.max(24, (x1 - x0) / 2), rz: Math.max(24, (z1 - z0) / 2) };
+    if (w.CustomEvent) w.dispatchEvent(new w.CustomEvent("mfc-teleport")); this.say(sk, sk.label, "ok"); this.act.vibrate([12, 40, 20]); this.note("SKY begin");
+    pl.sm.go("CLIMB", { quiet: true, segs: [{ clip: "idle", loop: true, fade: 0.25, tick: function (dt, pos) {
+      if (K.done) return true; if (K.last && Math.hypot(pos.x - K.last.x, pos.z - K.last.z) > 1) { K.moved = true; self.stopSky(); return true; }      // 被其他東西傳走：直接結束
+      if (K.go) { K.at = K.go; K.go = null; pos.x = K.at.x; pos.z = K.at.z; C.yaw = C.targetYaw = K.yaw; } var y = K.at.y + K.h * es(K.w) + Math.sin(K.t * 1.9) * 0.06 * K.w; pos.x = K.at.x; pos.z = K.at.z; pos.y = K.land ? K.at.y : y; K.last = { x: pos.x, z: pos.z }; return !!K.land;
+    } }], onEnd: function () { if (!K.done) self.stopSky(); } }); return true;
+  };
+  function es(x) { x = c01(x); return x * x * (3 - 2 * x); }
+  /** 提早或時間到：回到原地 */
+  P.endSky = function () { var K = this.sky; if (!K || (K.ph !== "rise" && K.ph !== "view")) return; K.ph = "down"; K.pt = 0; K.b0 = K.b; this.skyUI(); };
+  P.pickTotem = function (t) {
+    var K = this.sky; if (!K || K.ph !== "view") return; if (!t.on) { this.say(K.sk, "還沒解鎖：先走到「" + t.name + "」旁邊", "no"); return; }
+    K.ph = "beam"; K.pt = 0; K.tg = t; this.act.vibrate([20, 30, 60]); this.skyUI(); this.note("SKY to " + t.id);
+  };
+  /** 收尾（正常落地或被中斷）：還原霧、鏡頭遠距，開始冷卻 */
+  P.stopSky = function () {
+    var K = this.sky; if (!K) return; this.sky = null; K.done = true; this.skyFx.clear(); this.skyView(null); if (this.status) this.status.immune = false; this.cdEnd[K.sk.id] = now() + K.sk.cooldown; this.skyUI(); this.note("SKY end"); if (this.sk === K.sk) { this.aimTo = null; this.finish(); }
+    var C = this.player.controller; if (!K.land && !K.moved && C.pos.y > K.at.y + 0.1) { C.pos.y = K.at.y; }
+  };
+  P.updateSky = function (dt) {
+    var K = this.sky, F = this.skyFx; if (K) {
+      K.t += dt; K.pt = (K.pt || 0) + dt;
+      if (K.ph === "rise") { K.w = c01(K.t / SKY.lift); K.b = es((K.t - SKY.up0) / SKY.up); if (K.t >= SKY.up0 + SKY.up) { K.ph = "view"; K.pt = 0; this.skyUI(); if (!K.list.length) this.say(K.sk, "這張地圖還沒有圖騰，只能俯瞰", "ok"); } }
+      else if (K.ph === "view") { K.b = 1; K.left -= dt; if (K.left <= 0) this.endSky(); }
+      else if (K.ph === "beam") { K.b = 1; if (K.pt >= SKY.beam) { var t = K.tg; K.go = { x: t.ax, y: t.ay != null ? t.ay : t.y, z: t.az }; K.yaw = t.yaw || 0; K.ph = "dive"; K.pt = 0; if (this.o.faceCam) this.o.faceCam(K.yaw + Math.PI); } }
+      else if (K.ph === "dive") { K.b = 1 - es((K.pt - 0.1) / SKY.dive); K.w = 1 - c01((K.pt - SKY.dive + 0.1) / 0.5); if (K.pt >= SKY.dive + 0.45) { K.land = true; this.say(K.sk, "抵達：" + K.tg.name, "ok"); this.act.vibrate(25); this.stopSky2(); } }
+      else if (K.ph === "down") { K.b = K.b0 * (1 - es(K.pt / SKY.down)); K.w = Math.min(K.w, 1 - c01((K.pt - SKY.down + 0.25) / 0.45)); if (K.pt >= SKY.down + 0.25) { K.land = true; this.stopSky2(); } }
+      if (this.sky) { F.wing(K.w * (K.ph === "rise" ? c01((K.t - 0.2) / 0.7) : 1)); this.skyUI(); }
+    } F.update(dt);
+  };
+  /** 落地：先讓狀態機把角色放回地面，再收尾 */
+  P.stopSky2 = function () { var K = this.sky, C = this.player.controller; C.pos.x = K.at.x; C.pos.z = K.at.z; C.pos.y = K.at.y; K.last = { x: C.pos.x, z: C.pos.z }; this.stopSky(); };
+  /** 高空鏡頭：從南往北看，依畫面比例拉到看得到全部圖騰，高度至少 100 公尺 */
+  P.skyPose = function (cam) {
+    var K = this.sky, m = K.map, f0 = this._sv0 ? this._sv0.fov : cam.fov, tv = Math.tan(f0 * Math.PI / 360), need = Math.max((m.rz * Math.sin(SKY.pitch) + 12) / 0.68, (m.rx + 9) / cam.aspect / 0.80), D = Math.max(need / tv, 100 / Math.sin(SKY.pitch)) + m.rz * Math.cos(SKY.pitch); K.D = D; K.fov = Math.min(f0, Math.atan(need / (D - m.rz * Math.cos(SKY.pitch))) * 360 / Math.PI);      // 小地圖：高度仍是 100 公尺，改用望遠把地圖放大
+    K.dz = need * 0.07; return { x: m.x, y: m.y + Math.sin(SKY.pitch) * D, z: m.z + K.dz + Math.cos(SKY.pitch) * D };      // 往南移一點：下方留給技能列
+  };
+  P.skyCam = function (cam) {
+    var K = this.sky, F = this.skyFx, T = this.THREE; if (!K) return; if (!K.q) { K.q = new T.Quaternion(); K.p = new T.Vector3(); K.m = new T.Matrix4(); K.c = new T.Vector3(); K.u = new T.Vector3(0, 1, 0); }
+    var P0 = this.skyPose(cam), i, t, k, D = K.D, st; K.p.set(P0.x, P0.y, P0.z); K.c.set(K.map.x, K.map.y, K.map.z + K.dz); K.m.lookAt(K.p, K.c, K.u); K.q.setFromRotationMatrix(K.m); cam.position.lerp(K.p, K.b * K.b * (K.b < 1 ? 0.35 + 0.65 * K.b : 1)); cam.quaternion.slerp(K.q, Math.min(1, K.b * 1.25)); this.skyView(cam, K.b, D); cam.updateMatrixWorld();
+    F.cloud(cam, c01((K.b - 0.22) / 0.78)); for (i = 0; i < K.list.length && i < NS.LightSky.MAX - 1; i++) { t = K.list[i]; st = K.ph === "rise" ? es((K.b - 0.55 - i * 0.025) / 0.35) : K.ph === "dive" || K.ph === "down" ? es((K.b - 0.35) / 0.4) : 1; F.pillar(i, t, D * (t.on ? 0.018 : 0.008), D * (t.on ? 0.5 : 0.18), st, t.on); } F.hide(K.list.length);
+    k = NS.LightSky.MAX - 1; if (K.ph === "beam") F.pillar(k, K.at, D * 0.03 * (0.3 + 0.7 * es(K.pt / 0.3)), D * 1.2, 1, true); else if (K.ph === "dive") F.pillar(k, K.at, 0.95 * Math.max(1, D * 0.013 * K.b) * (1 - es((K.pt - SKY.dive) / 0.45)), 60 + D * K.b, 1, true);
+    if (K.ph === "view") this.skyLabels(cam);
+  };
+  /** 高空時把霧和遠距拉開；cam＝null 還原 */
+  P.skyView = function (cam, b, D) {
+    var f = this.o.scene.fog, V = this._sv0; if (!cam) { if (V) { if (V.f) { if (V.f.density != null) V.f.density = V.d; else { V.f.near = V.n; V.f.far = V.r; } } V.c.far = V.cf; V.c.fov = V.fov; V.c.updateProjectionMatrix(); } this._sv0 = null; return; }
+    if (!V) V = this._sv0 = { f: f, d: f && f.density, n: f && f.near, r: f && f.far, c: cam, cf: cam.far, fov: cam.fov }; if (f && f === V.f) { if (f.density != null) f.density = V.d * (1 - b) + Math.min(V.d, 0.32 / D) * b; else { f.near = V.n + (D * 1.2 - V.n) * b; f.far = V.r + (D * 3 - V.r) * b; } } var fr = Math.max(V.cf, D * 2.6); var fv = V.fov + (this.sky.fov - V.fov) * b * b; if (Math.abs(cam.far - fr) > 1 || Math.abs(cam.fov - fv) > 0.02) { cam.far = fr; cam.fov = fv; cam.updateProjectionMatrix(); }
+  };
+  P.skyUI = function () {
+    var self = this, K = this.sky, el = this.skyEl, d = w.document, on = !!K && K.ph === "view"; d.documentElement.classList.toggle("mfc-skyon", on); if (!on) { if (el) el.hidden = true; return; }
+    if (!el) {
+      if (!d.getElementById("mfc-sky-css")) { var st = d.createElement("style"); st.id = "mfc-sky-css"; st.textContent = "html.mfc-skyon .mfs-root[data-layout=desktop]{visibility:hidden}.mfc-sky{position:fixed;inset:0;z-index:33;pointer-events:none;font:700 13px/1.2 system-ui,'Noto Sans TC',sans-serif}.mfc-sky[hidden]{display:none}.mfc-sky button{pointer-events:auto;font:inherit;cursor:pointer;touch-action:manipulation}.mfc-sky .tt{position:absolute;left:0;top:0;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(255,220,120,.95);background:rgba(66,42,6,.86);color:#fff4cf;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.35)}.mfc-sky .tt:hover,.mfc-sky .tt:focus-visible{background:#ffcf4d;color:#3b2604;outline:0}.mfc-sky .tt.no{border-color:rgba(190,200,215,.6);background:rgba(38,46,60,.82);color:#c9d2e0;font-weight:600}.mfc-sky .me{position:absolute;left:0;top:0;padding:4px 9px;border-radius:999px;background:#fff;color:#3b2604;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35)}.mfc-sky .bar{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:5px 6px 5px 14px;border-radius:999px;background:rgba(58,38,8,.9);color:#fff6da;white-space:nowrap;box-shadow:0 0 0 1.5px rgba(255,214,110,.85)}.mfc-sky.touch .bar{bottom:calc(12px + env(safe-area-inset-bottom));font-size:12px}.mfc-sky.touch .tt{font-size:12px;padding:0 9px}.mfc-sky .bar button{min-width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:inherit}"; d.head.appendChild(st); }
+      el = this.skyEl = d.createElement("div"); el.className = "mfc-sky"; el.setAttribute("data-mfc-pass", ""); el.hidden = true; d.body.appendChild(el); el.addEventListener("click", function (e) { var b = e.target.closest("button"), K = self.sky; if (!b || !K) return; b.blur(); if (b.dataset.x) self.endSky(); else self.pickTotem(K.list[+b.dataset.i]); });
+    }
+    if (el.hidden) { el.innerHTML = '<div class="bar"><span></span><button type="button" data-x="1" aria-label="結束俯瞰">✖</button></div><div class="me">你在這裡</div>' + K.list.map(function (t, i) { return '<button type="button" class="tt' + (t.on ? "" : " no") + '" data-i="' + i + '"></button>'; }).join(""); el.querySelectorAll(".tt").forEach(function (b, i) { b.textContent = (K.list[i].on ? "✦ " : "🔒 ") + K.list[i].name; }); K.lab = null; el.hidden = false; el.classList.toggle("touch", !!(this.o.input && this.o.input.touchUI)); }
+    var n = Math.ceil(K.left); if (el.dataset.n !== String(n)) { el.dataset.n = n; el.querySelector(".bar span").textContent = "天穹聖眼 " + n + " 秒" + (K.list.some(function (t) { return t.on; }) ? "・點選圖騰傳送" : ""); }
+  };
+  /** 標籤貼在圖騰上；重疊時找最近的空位 */
+  var LAB = []; [0, -1, 1, -2, 2].forEach(function (y) { [0, -0.55, 0.55, -1.05, 1.05].forEach(function (x) { LAB.push([x, y]); }); });
+  P.skyLabels = function (cam) {
+    var K = this.sky, el = this.skyEl, dom = this.o.dom, v = this.tmp2, r, used = []; if (!el || el.hidden || !dom) return; r = dom.getBoundingClientRect(); if (!K.lab) K.lab = [].map.call(el.querySelectorAll(".tt"), function (b) { return { b: b, w: b.offsetWidth, h: b.offsetHeight }; });
+    function at(p) { v.set(p.x, p.y, p.z).project(cam); return { x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height }; } var me = at(K.at), m = el.querySelector(".me"); m.style.transform = "translate(" + me.x.toFixed(0) + "px," + (me.y + 6).toFixed(0) + "px) translate(-50%,0)"; used.push({ x: me.x, y: me.y + 18, w: 76, h: 26 }); if (!K.bar) { var br = el.querySelector(".bar").getBoundingClientRect(); K.bar = { x: br.x + br.width / 2, y: br.y + br.height / 2, w: br.width, h: br.height }; } used.push(K.bar);
+    K.scr = K.list.map(at); K.lab.map(function (q, i) { return { q: q, p: K.scr[i] }; }).sort(function (a, b) { return a.p.y - b.p.y; }).forEach(function (o) {
+      var best = null, bc = 1e9; LAB.forEach(function (c) { var x = Math.max(r.left + o.q.w / 2 + 6, Math.min(r.right - o.q.w / 2 - 6, o.p.x + c[0] * o.q.w)), y = Math.max(r.top + 58 + o.q.h / 2, o.p.y - o.q.h * 0.5 - 6 + c[1] * (o.q.h + 3)), k = Math.hypot(x - o.p.x, (y - o.p.y) * 1.2); if (k < bc && !used.some(function (u) { return Math.abs(u.x - x) < (u.w + o.q.w) / 2 + 3 && Math.abs(u.y - y) < (u.h + o.q.h) / 2 + 2; })) { bc = k; best = [x, y]; } });
+      best = best || [o.p.x, o.p.y]; used.push({ x: best[0], y: best[1], w: o.q.w, h: o.q.h }); o.q.b.style.transform = "translate(" + best[0].toFixed(0) + "px," + best[1].toFixed(0) + "px) translate(-50%,-50%)"; });
+  };
+  /** 俯瞰中，畫面上的點擊只用來選圖騰（不轉鏡頭、不走路） */
+  P.initSky = function () {
+    var self = this, ev = { pointerdown: function (e) { var K = self.sky; if (!K || e.target !== self.o.dom) return; e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (K.ph !== "view" || !K.scr || (e.pointerType === "mouse" && e.button !== 0)) return; var bd = 46, bi = -1; K.scr.forEach(function (p, i) { var d = Math.hypot(p.x - e.clientX, Math.max(0, Math.abs(p.y - 40 - e.clientY) - 40)); if (d < bd) { bd = d; bi = i; } }); if (bi >= 0) self.pickTotem(K.list[bi]); },
+      wheel: function (e) { if (self.sky && e.target === self.o.dom) { e.stopPropagation(); e.preventDefault(); } }, keydown: function (e) { if (self.sky && e.code === "Escape") { e.stopPropagation(); self.endSky(); } } };
+    Object.keys(ev).forEach(function (k) { w.addEventListener(k, ev[k], { capture: true, passive: false }); }); this.skyOff = function () { Object.keys(ev).forEach(function (k) { w.removeEventListener(k, ev[k], { capture: true }); }); };
+  };
   /* ---------- 氣流鎖鏈（風元素特殊技能 2）---------- */
   /** 可以連線的對象：隊友（o.linkables()，多人連線後由頁面提供真正的隊友）＋沒有被舉起的可移動機關 */
   P.linkList = function () { return (this.o.linkables ? this.o.linkables() : []).concat((this.o.liftObjects || []).filter(function (b) { return !b.held && !b.flying; })); };
@@ -2128,7 +2218,7 @@
     this.note("AOE IMPACT hits=" + hits);
   };
   /** 畫面繪製前呼叫（鏡頭位置算好之後）：範圍技的鏡頭震動 */
-  P.preRender = function (camera) { if (this.aoe) this.aoe.applyShake(camera || this.o.camera); if (this.ward) this.ward.applyShake(camera || this.o.camera); if (this.pulse) this.pulse.applyShake(camera || this.o.camera); };
+  P.preRender = function (camera) { if (this.skyFx) this.skyCam(camera || this.o.camera); if (this.aoe) this.aoe.applyShake(camera || this.o.camera); if (this.ward) this.ward.applyShake(camera || this.o.camera); if (this.pulse) this.pulse.applyShake(camera || this.o.camera); };
 
   P.stepProjectile = function (p, dt) {
     var sk = p.sk, pr = sk.projectile, step = p.speed * dt, sub = Math.max(1, Math.ceil(step / Math.max(0.08, p.r)));   // 分段檢查，快速移動也不會穿過目標
@@ -2186,6 +2276,7 @@
     if (this.truth) this.truth.dispose();
     if (this.stars) this.stars.dispose();
     if (this.renew) this.renew.dispose();
+    if (this.skyFx) { this.skyFx.dispose(); this.skyOff(); if (this.skyEl) this.skyEl.remove(); }
     if (this.bridge) { this.endPen(); this.bridge.dispose(); if (this.penEl) this.penEl.remove(); this.penOff(); }
     if (this.beacon) this.beacon.dispose();
     if (this.chain) { this.endChain(); this.chain.dispose(); }

@@ -59,6 +59,8 @@
 | `character/js/LightStars.js` | 光元素特殊技能 2「星盤投影」：八芒星標、星象連線、彩虹光帶、七彩殘影、光爆 |
 | `character/js/LightRenew.js` | 光元素特殊技能 3「萬象歸光」：胸前稜鏡、白金光環、腳下錶盤光圈 |
 | `character/js/LightBridge.js` | 光元素特殊技能 4「創世光橋」：光磚（可走的地面）、指尖雷射 |
+| `character/js/LightSky.js` | 光元素特殊技能 5「天穹聖眼」：光翼、散開的雲層、金色光柱 |
+| `character/js/Totems.js` | 圖騰（傳送點）：模型、走近解鎖、存檔 `mf-totem-<地圖>`；清單在 `lab.js`、`world.js` 的 `TOTEMS` |
 | `character/js/LightCircuit.js` | 練習場機關「光之迴路」（稜鏡＋五個星盤） |
 | `character/js/WaterFX.js` | 水元素特殊技能共用特效零件（水波、皇冠水花、水珠、施法水流、捲浪） |
 | `character/js/FireDash.js` | 火元素特殊技能 1「瞬燃衝刺」特效 |

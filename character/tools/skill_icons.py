@@ -289,11 +289,18 @@ for i in range(5):
 b+=path('M66 34Q120 40 196 88',s=OUT,w=15)+path('M66 34Q120 40 196 88',s='#ffc22e',w=9)+path('M66 34Q120 40 196 88',s='#fffef0',w=4)+star(200,90,26,8)+star(62,34,13)
 I['light-bridge']=b
 
+b=rays(128,120,60,24,116,.08,'#fff3b0',.45)+glow(128,120,92,o=.8)
+for x in (58,196): b+=pol([(x-9,206),(x+9,206),(x+5,96),(x-5,96)],'#ffe27a',OUT,5)+pol([(x-3,204),(x+3,204),(x+1.5,100),(x-1.5,100)],'#fffef0')
+b+=pol([(119,216),(137,216),(134,160),(122,160)],'#ffe27a',OUT,5)
+b+=path('M26 116Q78 52 128 52Q178 52 230 116Q178 176 128 176Q78 176 26 116Z','#fffbe6',OUT,9)+f'<circle cx="128" cy="114" r="46" fill="#ffc22e" stroke="{OUT}" stroke-width="7"/><circle cx="128" cy="114" r="27" fill="#a8641a" stroke="{OUT}" stroke-width="5"/>'+star(128,114,22,7,4,'#fffef0','none',0)
+for a in (-52,-26,0,26,52): x=128+math.sin(math.radians(a))*92; y=132-math.cos(math.radians(a))*92; X=128+math.sin(math.radians(a))*116; Y=132-math.cos(math.radians(a))*116; b+=path(f'M{x:.0f} {y:.0f}L{X:.0f} {Y:.0f}',s=OUT,w=14)+path(f'M{x:.0f} {y:.0f}L{X:.0f} {Y:.0f}',s='#ffd257',w=7)
+I['light-sky']=b
+
 NAMES=dict(earth=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('blueprint','大地藍圖'),('boulder','巨岩搬運'),('array','不動明王陣'),('pulse','大地脈衝'),('wall','厚土庇護壁')],
  water=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('eye','潮汐之眼'),('sonar','靈泉聲納'),('mirror','水鏡回溯'),('still','止水領域'),('fluid','柔水化勁')],**{e:[('energy','能量球'),('blink','瞬移'),('area','範圍魔法')] for e in ('fire','wind','light')})
 NAMES['wind']+=[('beacon','順風傳音'),('chain','氣流鎖鏈'),('tunnel','風脈傳送'),('gale','領航風場'),('updraft','托舉旋風')]
 NAMES['fire']+=[('dash','瞬燃衝刺'),('brand','炎陽鎖定'),('parry','烈焰反制'),('phoenix','浴火涅槃'),('meteor','破陣火隕')]
-NAMES['light']+=[('truth','真理光束'),('astral','星盤投影'),('renew','萬象歸光'),('bridge','創世光橋')]
+NAMES['light']+=[('truth','真理光束'),('astral','星盤投影'),('renew','萬象歸光'),('bridge','創世光橋'),('sky','天穹聖眼')]
 if __name__=='__main__':
     import os,sys,io,base64
     from PIL import Image
