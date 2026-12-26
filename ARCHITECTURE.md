@@ -73,6 +73,7 @@
 | 柔水化勁「還」 | `WaterTaichi`、`CharacterSkillSystem.beginPush／pushFront` | 設定在 `skills.js` 的 `fluid.push`；頁面提供 `shove(怪獸, ux, uz, 公尺)` 與 `washables()`（回傳有 `dirty()`、`wash(中心, inFan, 秒數, 回呼)` 的物件，例如 `EnvHazards`），新地圖或新機關照樣接上就能被水掌影響 |
 | 智慧村水掌機關 | `MFWorld.waterTrial` | `world.js` 建立並每幀更新，`list()` 接到技能的 `washables`；80 公尺內才建立、40 公尺外不更新；`EnvHazards` 用 `y` 指定地面高度 |
 | 真理光束 | `CharacterSkillSystem`（`type: "truth"`）、`LightTruth` | 設定在 `skills.js` 的 `truth`；頁面提供 `truths()`，回傳可被照射的機關（照射點、電路節點與順序，格式見 `LightCircuit.truth()`；3D 學院在 `MFWorld.waterTrial` 的 `truths()`）；新機關只要加進這個清單就能被照出線索 |
+| 星盤投影 | `CharacterSkillSystem`（`type: "astral"`）、`LightStars` | 已放的星標在 `this.ss`、瞬移中在 `this.sf`；位移借用狀態機 `CLIMB` 的 `tick`；殘影＝同一份蒙皮模型配上凍結的骨架矩陣；徽章 `MFChar.chargeBadge` |
 | 浴火涅槃 | `CharacterSkillSystem`（`type: "phoenix"`）、`PhoenixRise` | 安全立足點 `recordSafe`／`safeSpot(秒)`；頁面提供 `payHp`、`cleanse`、`unsafe(點)`、`downed`；新的危險地形要加進 `unsafe`，新的負面狀態要加進 `MonsterSystem.cleanse` |
 | 破陣火隕 | `CharacterSkillSystem`（`type: "meteor"`）、`MeteorSlam` | 可擊碎的東西由頁面放進 `breakables`：`{ id, name, x, z, y, r, down, smash() }`，範圍內直接呼叫 `smash()` |
 | 順風傳音 | `CharacterSkillSystem`（`type: "beacon"`）、`WindBeacon` | 所有信標在 `MFChar.WindBeacon.live`（小地圖、解謎機關讀這份）；自己的信標落地呼叫 `o.onBeacon(信標)`，隊友的用 `sks.beacon.receive({ owner, name, x, y, z, left })` |

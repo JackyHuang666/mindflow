@@ -122,6 +122,8 @@
     this.still = NS.StillField && this.list.some(function (s) { return s.type === "still"; }) ? new NS.StillField({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low }) : null;
     // 真理光束（type: "truth"，光元素特殊技能 1）：可以照的機關由頁面的 o.truths() 提供
     this.truth = NS.LightTruth && this.list.some(function (s) { return s.type === "truth"; }) ? new NS.LightTruth({ THREE: THREE, scene: o.scene, vfx: o.vfx, camera: o.camera, low: o.vfx && o.vfx.low, groundAt: function (x, z, y) { return self0.groundY(x, z, y == null ? null : y - 0.6); }, onReveal: function (t) { self0.say(self0.sk, "照出「" + t.name + "」的隱藏電路", "ok"); self0.note("TRUTH " + t.id); if (self0.o.onTruth) self0.o.onTruth(t); } }) : null;
+    // 星盤投影（type: "astral"，光元素特殊技能 2）：規則在這裡（this.ss 已放的星標、this.sf 瞬移中），特效在 LightStars
+    this.stars = NS.LightStars && this.list.some(function (s) { return s.type === "astral"; }) ? new NS.LightStars({ THREE: THREE, scene: o.scene, vfx: o.vfx, camera: o.camera, low: o.vfx && o.vfx.low, rig: function () { return self0.player.rig; }, root: function () { var C = self0.player.controller, ob = self0.player.object, p = ob ? ob.position : C.pos; return { x: p.x, y: p.y, z: p.z, yaw: ob ? ob.rotation.y : C.yaw }; }, groundAt: function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; } }) : null; this.ss = null; this.sf = null;
     // 柔水化勁（type: "fluid"，水元素特殊技能 5）：擊退、暈眩、灼燒、泥沼、墜落發生前都先問 player.absorb(種類, 來源)，回傳 true＝化解掉了
     this.skin = NS.WaterSkin && this.list.some(function (s) { return s.type === "fluid"; }) ? new NS.WaterSkin({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, player: o.player, low: o.vfx && o.vfx.low }) : null;
     this.tai = this.skin && this.wfx && NS.WaterTaichi ? new NS.WaterTaichi({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low, camera: o.camera, player: o.player, max: 3 }) : null;      // 接、蓄、還：水袖、勁珠、水掌
@@ -156,7 +158,7 @@
       if (r.aim && self.state === S.CHARGING && !self.mouseMode()) {
         if (self.sk && self.sk.type === "lift") { if (self.lSel) self.lSelectTo(r.aim); else if (self.lThrow) self.lThrow.drag = self.lDragPt(r.aim); }
         else if (self.sk && self.sk.type === "terrain") { if (self.tZtouch) self.tZtouchTo(r.aim); else self.tDragTo(r.aim); }   // 地形技：第一次拖曳＝指向 XY 位置；第二次上下拖＝Z
-        else if (self.sk && (self.sk.type === "aoe" || self.sk.type === "still" || self.sk.type === "beacon" || self.sk.type === "tunnel" || self.sk.type === "updraft")) self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
+        else if (self.sk && (self.sk.type === "aoe" || self.sk.type === "still" || self.sk.type === "beacon" || self.sk.type === "tunnel" || self.sk.type === "updraft" || self.sk.type === "astral")) self.aoeDragTo(r.aim);   // 範圍技：拖曳＝自由移動範圍（不鎖定目標）
         else if (self.sk && (self.sk.type === "scan" || self.sk.type === "blink" || self.sk.type === "dash" || self.sk.type === "truth")) self.aimTo = self.aimYaw(r.aim);   // 瞬移、 潮汐之眼：拖曳＝轉向照射方向
         else if (self.sk && self.sk.type === "sonar") { /* 全向聲納：不需要方向 */ }
         else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); }
@@ -167,7 +169,7 @@
     });
     this.act.on("release", function (r) {
       var sk = self.byBtn(r.id); if (sk && sk.type === "chain" && self.chHold) { self.chainUp(); return; } if (!sk || self.sk !== sk) return;
-      if ((sk.type === "blink" || sk.type === "dash") && self.state !== S.CHARGING) return;   // 已經瞬移出去了
+      if ((sk.type === "blink" || sk.type === "dash" || sk.type === "astral") && self.state !== S.CHARGING) return;   // 已經瞬移出去了
       if (sk.type === "lift") {                                  // 選擇時的放開＝舉起；投擲時的放開＝投到拖曳指向的地方（直接點一下＝自動選落點）
         if (self.lSel && self.state === S.CHARGING) {
           if (r.cancelled) { self.cancel("已取消"); return; }
@@ -186,7 +188,7 @@
         self.tCell = self.terrainCell(); self.tLock = true; return;   // 第一次放開＝鎖定位置（直接點一下＝正前方）
       }
       if (r.cancelled || (r.aimCancel && !self.mouseMode())) { self.cancel("已取消"); return; }   // 滑鼠移回按鈕上不算取消（滑鼠是指向目標）
-      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon" || sk.type === "tunnel" || sk.type === "updraft") self.aoeDragTo(r.aim); else if (sk.type === "scan" || sk.type === "blink" || sk.type === "dash" || sk.type === "truth") self.aimTo = self.aimYaw(r.aim); else if (sk.type === "sonar") {} else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
+      if (r.aim && !self.mouseMode()) { if (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon" || sk.type === "tunnel" || sk.type === "updraft" || sk.type === "astral") self.aoeDragTo(r.aim); else if (sk.type === "scan" || sk.type === "blink" || sk.type === "dash" || sk.type === "truth") self.aimTo = self.aimYaw(r.aim); else if (sk.type === "sonar") {} else { self.dragYaw = self.aimYaw(r.aim); self.retarget(); } }
       self.release();
     });
     this.keyDown = function (e) {
@@ -286,6 +288,7 @@
     if (sk.type === "fluid" && this.tai && this.status.fluid) return this.beginPush(sk);      // 化勁期間再按一次＝把勁珠推出去
     if (sk.type === "blink") return this.beginBlink(sk);
     if (sk.type === "truth") return this.beginTruth(sk);
+    if (sk.type === "astral") return this.beginStars(sk);
     if (sk.type === "dash") return this.beginDash(sk);
     if (sk.type === "phoenix") return this.beginPhoenix(sk);
     var why = this.reason(sk);
@@ -462,6 +465,7 @@
     if (sk.type === "blink") return this.castBlink();
     if (sk.type === "truth") { this.trEnd = true; return; }      // 放開＝收光（點一下至少照 1 秒）
     if (sk.type === "dash") return this.castDash();
+    if (sk.type === "astral") return this.placeStar();
     if (sk.type === "brand") return this.castBrand();
     if (sk.type === "chain") return this.castChain();
     if (sk.type === "meteor") return this.castMeteor();
@@ -484,6 +488,7 @@
     if (this.tunnel) this.tunnel.preview(null);
     this.rel = null;
     if (sk && sk.type === "truth") this.offTruth();
+    if (this.stars) this.stars.aim(null); if (this.sf) this.endStars(true);
     if (this.px) this.endPhoenix();
     if (this.meteor) { this.meteor.fists(0); this.meteor.fall(false); } if (this.mt) { this.mt.done = true; this.mt = null; this.status.immune = false; }
     if (this.orb) {
@@ -691,6 +696,7 @@
       this._avT = 0; var ak = this.availList().join();
       if (this.dashFx && this.elementNow() === "fire" && this.state === S.IDLE) { this.dashFx.warm(); if (this.guard) this.guard.warm(); if (this.phx) this.phx.warm(); if (this.meteor) this.meteor.warm(); }
       if (this.beacon && this.state === S.IDLE && this.elementNow() === "wind") { this.beacon.warm(); if (this.wdfx) this.wdfx.warm(); if (this.chain) this.chain.warm(); if (this.tunnel) this.tunnel.warm(); if (this.gale) this.gale.warm(); if (this.col) this.col.warm(); }
+      if (this.stars && this.state === S.IDLE && this.elementNow() === "light") this.stars.warm();
       if (ak !== this.availKey) { this.refresh(); if (this.o.onAvail) this.o.onAvail(this.availList()); }
     }
     if (this.lift) this.updateLift(dt);
@@ -712,6 +718,7 @@
     if (this.meteor) this.meteor.update(dt);
     if (this.beacon) this.beacon.update(dt);
     if (this.truth) this.truth.update(dt);
+    if (this.stars) this.updateStars(dt);
     if (this.chain) this.updateChain(dt);
     if (this.tunnel) this.updateRide(dt);
     if (this.gale) this.updateGale(dt);
@@ -732,6 +739,7 @@
     else if (sk && sk.type === "mirror") this.updateMirrorCast(dt);
     else if (sk && sk.type === "sonar") this.updateSonarCast(dt);
     else if (sk && sk.type === "truth") this.updateTruth(dt);
+    else if (sk && sk.type === "astral") this.updateStarCast(dt);
     else if (sk && sk.type === "scan") { if (this.state === S.CHARGING) this.updateScanAim(dt); else this.updateScanCast(dt); }
     else if (sk && sk.type === "terrain") this.updateTerrain(dt);
     else if (sk && (sk.type === "aoe" || sk.type === "still" || sk.type === "beacon" || sk.type === "tunnel" || sk.type === "updraft")) this.updateAoe(dt);
@@ -1068,7 +1076,7 @@
   };
   /** 技能鈕右下角的充能徽章：數字＝剩幾次，外圈＝下一次充能的進度；n＝null 移除（電腦版技能列由 gameBridge.js 同步） */
   NS.chargeBadge = function (el, n, frac) {
-    var g = el.querySelector(".sk-chgs"), key = n + "|" + frac; if (n == null) { if (g) g.remove(); return; }
+    var g = el.querySelector(".sk-chgs"), key = n + "|" + frac; if (n == null) { if (g) { g.remove(); delete el.dataset.chg; } return; }
     if (!g) { g = w.document.createElement("span"); g.className = "sk-chgs"; g.innerHTML = "<b></b>"; g.style.cssText = "position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4;box-shadow:0 1px 3px rgba(0,0,0,.6)"; g.firstChild.style.cssText = "width:15px;height:15px;border-radius:50%;background:#1a1010;font:800 11px/15px system-ui,sans-serif;text-align:center;text-shadow:none"; el.appendChild(g); }
     if (el.dataset.chg === key && g.dataset.k === key) return; el.dataset.chg = g.dataset.k = key; var d = Math.round(frac * 360);
     g.style.background = "conic-gradient(#ffb52e " + d + "deg,#5a4038 0)"; g.firstChild.textContent = n; g.firstChild.style.color = n ? "#ffe9b0" : "#b98a7a";
@@ -1609,6 +1617,87 @@
     var bt = this.btn(sk); if (bt) bt.el.style.setProperty("--chg", Math.max(0, 1 - this.trUsed / B.duration)); if (this.trUsed >= B.duration || (this.trEnd && this.trUsed >= B.min)) { this.offTruth(); this.finish(); }
   };
   P.offTruth = function () { var sk = this.sk, b = this.btn(sk); this.truth.end(); if (b) { b.el.classList.remove("sk-chg"); b.el.style.removeProperty("--chg"); } if (this.o.dom) this.o.dom.style.cursor = ""; if (this.trOn) { this.cdEnd[sk.id] = now() + sk.cooldown; this.note("TRUTH off " + this.trUsed.toFixed(1)); } this.trOn = false; this.trTg = null; };
+  /* ---------- 星盤投影（光元素特殊技能 2）----------
+   *   點一下（或按住瞄準再放開）＝放一顆星標，最多 max 顆；放滿後再按一次＝依序瞬移。還沒放滿時，按住 hold 秒不拖曳＝提早出發
+   *   每顆星標的正下方都要站得住，從角色看過去不能被牆擋住。第一顆放下後 duration 秒內沒出發就消失；出發或消失時才開始冷卻 */
+  P.beginStars = function (sk) {
+    var B = sk.astral, X = this.ss, n = X ? X.list.length : 0, why, pl = this.player; if (this.sf) return false; if (this.sk === sk && this.state === S.RECOVERY) { this.aimTo = null; this.finish(); }      // 連點：不用等收招
+    if (n >= B.max) return this.goStars(sk);
+    why = this.reason(sk) || (this.o.blinkBlock && this.o.blinkBlock()); if (why) { this.say(sk, String(why).replace("瞬移", "施放"), "no"); return false; }
+    this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.lock = null; this.aimPt = null; this.aimTo = null; this.dragYaw = null; this.aoeDrag = null; this.orb = null; this.elem = this.elementNow(); this.bar.style.display = "none"; this.o.loadClip(sk.anim.cast).catch(function () {});
+    if (this.o.dom && this.mouseMode()) this.o.dom.style.cursor = "crosshair"; this.note("AIM star " + (n + 1)); this.starQ = this.starAim(); return true;
+  };
+  /** 瞄準點：電腦＝游標下的地面；手機＝拖曳；直接點一下＝還沒標記的敵人，沒有敵人就在前方左、右、中交錯。站不住或被擋住就往回收 */
+  P.starAim = function () {
+    var sk = this.sk, B = sk.astral, A = sk.area, C = this.player.controller, P0 = C.pos, L = this.ss ? this.ss.list : [], cy = this.o.camYaw ? this.o.camYaw() : C.yaw + Math.PI, yaw = Math.atan2(-Math.sin(cy), -Math.cos(cy)), d = A.range, self = this, a, x, z, g, y, st, hit = false;
+    if (this.mouseMode() && !(this.mouse && this.mouse.ui)) { this.mouseAim(true); this.lock = null; if (this.aimPt) { yaw = Math.atan2(this.aimPt.x - P0.x, this.aimPt.z - P0.z); d = Math.min(d, Math.hypot(this.aimPt.x - P0.x, this.aimPt.z - P0.z)); } }
+    else if (this.aoeDrag) { yaw = this.aoeDrag.yaw; d = this.aoeDrag.dist; }
+    else {
+      var bd = A.range, best = null; (this.o.targets ? this.o.targets() : []).forEach(function (t) { var dx = t.x - P0.x, dz = t.z - P0.z, q = Math.hypot(dx, dz), an = Math.atan2(dx, dz) - yaw; if (t.down || q > bd || q < 1.6 || Math.abs(Math.atan2(Math.sin(an), Math.cos(an))) > 1.1 || L.some(function (s) { return Math.hypot(s.x - t.x, s.z - t.z) < 2.2; })) return; bd = q; best = t; });
+      if (best) { yaw = Math.atan2(best.x - P0.x, best.z - P0.z); d = bd; } else { yaw += [0.42, -0.42, 0][L.length] || 0; d = Math.min(A.range, A.dist + L.length * 2.6); }
+    }
+    this.aimTo = yaw; a = { x: P0.x, y: P0.y + 0.9, z: P0.z };
+    for (; d >= B.min; d -= 0.4) {
+      x = P0.x + Math.sin(yaw) * d; z = P0.z + Math.cos(yaw) * d; g = this.farGround(x, z); if (g == null || !this.farStand(x, z, g, 0.08)) continue; y = g + B.lift; if (this.rayStop(a, { x: x, y: y, z: z }, 0.15)) { hit = true; continue; }
+      if (L.some(function (s) { return Math.hypot(s.x - x, s.z - z) < 1.5 && Math.abs(s.g - g) < 2; })) continue; return { x: x, y: y, z: z, g: g };
+    }
+    this.starWhy = hit ? "被牆擋住了，換個位置" : "這裡放不下星標，換個位置"; return null;
+  };
+  P.placeStar = function () {
+    var self = this, sk = this.sk, B = sk.astral, an = sk.anim, sp = an.speed || 1, q = this.starAim(), X = this.ss, touch = !this.mouseMode() && this.o.input && this.o.input.touchUI, key = touch ? "點 " + sk.pos : "按 " + keyLab(sk.key); if (this.o.dom) this.o.dom.style.cursor = ""; this.aimPt = null; this.aoeDrag = null; this.stars.aim(null);
+    if (!q) { this.say(sk, this.starWhy, "no"); this.state = S.IDLE; this.sk = null; this.aimTo = null; this.note("STAR blocked"); return; }
+    if (!X) X = this.ss = { sk: sk, list: [], left: B.duration }; X.list.push(q); this.stars.put(q, this.tipPos(new this.THREE.Vector3())); this.act.vibrate(10);
+    this.state = S.RECOVERY; this.t = 0; this.castDur = (an.dur || 1.6) / sp; this.impactAt = this.castDur * an.releaseAt; if (!moving(this.player)) this.player.sm.locoClip = "idle"; this.anim(an.cast, true, sp).then(function (c) { if (self.sk === sk && c && self.state === S.RECOVERY) self.clipName = c.name; });
+    this.say(sk, X.list.length >= B.max ? "星標 " + B.max + "/" + B.max + "：再" + key + " 出發" : "星標 " + X.list.length + "/" + B.max, "ok"); this.note("STAR " + X.list.length + " " + q.x.toFixed(1) + "," + q.z.toFixed(1));
+  };
+  P.updateStarCast = function (dt) {
+    var st = this.player.sm.state, it = this.player.interaction, sk = this.sk, B = sk.astral; if (this.sf) return; this.t += dt;
+    if (this.state === S.CHARGING) {
+      if (st === "JUMP" || st === "CLIMB" || st === "HURT" || (it && (it.held || it.pending))) return this.cancel("放置被中斷");
+      if (this.ss && this.t >= B.hold && !this.aoeDrag) return this.goStars(sk);      // 還沒放滿：按住＝提早出發
+      if (this.t > 0.12) this.stars.aim(this.starQ = this.starAim()); return;
+    }
+    if (this.state === S.RECOVERY) { if (this.t >= this.recoverEnd() || (this.clipName && !this.playing())) { this.aimTo = null; this.finish(); } } else this.finish();
+  };
+  /** 每幀：倒數、鈕上的星標數量、特效 */
+  P.updateStars = function (dt) {
+    var X = this.ss, C = this.player.controller, b, f; if (X && !this.sf) {
+      X.left -= dt; f = X.list[0]; if (Math.hypot(f.x - C.pos.x, f.z - C.pos.z) > 45 || !this.avail(X.sk)) X.left = 0;      // 傳送到別處、換了元素：星標收回
+      if (X.left <= 0) { if (this.sk === X.sk && this.state === S.CHARGING) this.cancel(); this.say(X.sk, "星標消失了", "no"); this.dropStars(); }
+      else { b = this.btn(X.sk); if (b) NS.chargeBadge(b.el, X.list.length, Math.ceil(X.left / X.sk.astral.duration * 24) / 24); }
+    }
+    this.stars.update(dt);
+  };
+  /** 星標用完或消失：開始冷卻 */
+  P.dropStars = function () { var X = this.ss, b; if (!X) return; this.ss = null; this.stars.end(); this.cdEnd[X.sk.id] = now() + X.sk.cooldown; b = this.btn(X.sk); if (b) NS.chargeBadge(b.el, null); this.note("STAR end"); };
+  P.goStars = function (sk) {
+    var self = this, X = this.ss, B = sk.astral, pl = this.player, C = pl.controller, ob = pl.object, st = pl.sm.state, it = pl.interaction, why = st === "CLIMB" ? "攀爬中不能瞬移" : st === "HURT" ? "受擊中不能瞬移" : it && (it.held || it.pending) ? "先放下手上的物品" : this.state !== S.IDLE && this.sk !== sk ? "上一招還沒結束" : this.o.blinkBlock && this.o.blinkBlock(); if (why) { this.say(sk, why, "no"); if (this.sk === sk && this.state === S.CHARGING) this.cancel(); return false; }
+    this.stars.aim(null); if (this.o.dom) this.o.dom.style.cursor = ""; this.endClip(0.05); this.sk = sk; this.state = S.CASTING; this.t = 0; this.clipName = null; this.lock = null; this.aimPt = null; this.aoeDrag = null; this.aimTo = null; this.elem = this.elementNow(); if (this.status) this.status.immune = true;
+    var L = X.list, n = L.length, H = B.lift - 0.75, pts = [{ x: C.pos.x, y: C.pos.y, z: C.pos.z }].concat(L.map(function (q) { return { x: q.x, y: q.g + H, z: q.z }; })), one = B.fly + B.stay, F = this.sf = { t: 0, done: false, land: false, vis: ob ? ob.visible : true }, ev = [], end = L[n - 1], T0 = n * one, i;
+    function show(v) { if (ob) ob.visible = v && F.vis; } function mid(p) { return { x: p.x, y: p.y + 0.75, z: p.z }; }
+    for (i = 0; i < n; i++) (function (i) {
+      ev.push({ at: i * one, fn: function () { var dx = pts[i + 1].x - pts[i].x, dz = pts[i + 1].z - pts[i].z; self.stars.leg(mid(pts[i]), mid(pts[i + 1]), i); if (Math.hypot(dx, dz) > 0.2) C.yaw = C.targetYaw = C.faceOverride = Math.atan2(dx, dz); show(false); } });
+      ev.push({ at: i * one + B.fly, fn: function () { show(true); self.stars.boom(i, sk.area.radius); self.act.vibrate(18); self.starHit(sk, L[i], i); } });
+    })(i);
+    this.act.vibrate(14); this.note("STAR go n=" + n);
+    pl.sm.go("CLIMB", { quiet: true, segs: [{ clip: "jumpAir", loop: true, speed: 1, fade: 0.05, tick: function (dt, pos) {
+      if (F.done) return true; if (F.last && Math.hypot(pos.x - F.last.x, pos.z - F.last.z) > 1) { F.moved = true; return true; }      // 途中被傳送：以新位置為準
+      F.t += dt; while (ev.length && F.t >= ev[0].at) ev.shift().fn(); var k = Math.floor(F.t / one), u, a, b;
+      if (F.t < T0) { u = Math.min(1, (F.t - k * one) / B.fly); u = u * u * (3 - 2 * u); a = pts[k]; b = pts[k + 1]; pos.x = a.x + (b.x - a.x) * u; pos.y = a.y + (b.y - a.y) * u; pos.z = a.z + (b.z - a.z) * u; }
+      else { u = Math.min(1, (F.t - T0) / B.drop); b = pts[n]; pos.x = b.x; pos.z = b.z; pos.y = b.y + (end.g - b.y) * u * u; if (u >= 1) { F.land = true; pos.y = end.g; } }
+      F.last = { x: pos.x, z: pos.z }; return F.land;
+    } }], onEnd: function () {
+      F.done = true; var g = C.groundAt ? C.groundAt(C.pos.x, C.pos.z, C.pos.y + 0.3) : 0; if (!F.moved && (!F.land || g == null || C.pos.y - g > 0.3)) { C.grounded = false; C.jumpPhase = "air"; C.phaseT = 0; }      // 中斷，或落點的地面已經不見：自然落下
+      if (self.sf === F) { self.endStars(); if (self.sk === sk) { self.aimTo = null; self.finish(); } }
+    } }); return true;
+  };
+  P.endStars = function (stop) { var F = this.sf, ob = this.player.object; if (!F) return; this.sf = null; F.done = true; if (ob) ob.visible = F.vis; if (this.status) this.status.immune = false; this.dropStars(); this.note(stop ? "STAR stop" : "STAR land"); };
+  /** 光爆：以星標正下方為圓心 */
+  P.starHit = function (sk, c, i) {
+    var self = this, B = sk.astral, R = sk.area.radius, V = w.MFCHAR_SKILL_LEVELS, el = (V && V.elements[sk.element]) || { dmg: 1 }, dmg = Math.round(B.power * el.dmg), n = 0, q = { x: c.x, y: c.g, z: c.z };
+    (this.o.targets ? this.o.targets() : []).forEach(function (t) { var dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz); if (t.down || d > R + (t.r || 0.3) || Math.abs(self.targetY(t) - c.g) > 2.5) return; n++; t.hit(dmg, q, new self.THREE.Vector3(dx / (d || 1), 0, dz / (d || 1)), { damage: dmg, crit: false, level: 1, element: sk.element, skill: "astral", mult: 1, base: B.power }); });
+    this.note("STAR BOOM " + (i + 1) + " hits=" + n);
+  };
   /* ---------- 氣流鎖鏈（風元素特殊技能 2）---------- */
   /** 可以連線的對象：隊友（o.linkables()，多人連線後由頁面提供真正的隊友）＋沒有被舉起的可移動機關 */
   P.linkList = function () { return (this.o.linkables ? this.o.linkables() : []).concat((this.o.liftObjects || []).filter(function (b) { return !b.held && !b.flying; })); };
@@ -1674,8 +1763,8 @@
   };
   /* ---------- 風脈傳送（風元素特殊技能 3）---------- */
   /** 遠處的地面：回傳高度；和自己差超過 rise 公尺、沒有地面、不能站的地方回傳 null */
-  P.farGround = function (x, z, y) { var C = this.player.controller, B = this.sk.tunnel, g = C.groundAt ? C.groundAt(x, z, y == null ? C.pos.y + B.rise : y) : 0; return g == null || Math.abs(g - C.pos.y) > B.rise || Math.hypot(x, z) > (this.o.bounds || 1e6) || (this.o.voidAt && this.o.voidAt(x, z, g)) ? null : g; };
-  P.farStand = function (x, z, g) { var C = this.player.controller, r = C.p.radius, i, o; if (this.o.blinkLand && !this.o.blinkLand(x, g, z, r)) return false; for (i = 0; i < C.obstacles.length; i++) { o = C.obstacles[i]; if ((o.h == null || g < (o.y || 0) + o.h - 0.05) && Math.hypot(x - o.x, z - o.z) < r + o.r + 0.5) return false; }
+  P.farGround = function (x, z, y) { var C = this.player.controller, B = this.sk.tunnel || this.sk.astral, g = C.groundAt ? C.groundAt(x, z, y == null ? C.pos.y + B.rise : y) : 0; return g == null || Math.abs(g - C.pos.y) > B.rise || Math.hypot(x, z) > (this.o.bounds || 1e6) || (this.o.voidAt && this.o.voidAt(x, z, g)) ? null : g; };
+  P.farStand = function (x, z, g, pad) { var C = this.player.controller, r = C.p.radius, i, o; if (this.o.blinkLand && !this.o.blinkLand(x, g, z, r)) return false; for (i = 0; i < C.obstacles.length; i++) { o = C.obstacles[i]; if ((o.h == null || g < (o.y || 0) + o.h - 0.05) && Math.hypot(x - o.x, z - o.z) < r + o.r + (pad == null ? 0.5 : pad)) return false; }
     for (i = 0; i < 4; i++) { o = this.farGround(x + [0.9, -0.9, 0, 0][i], z + [0, 0, 0.9, -0.9][i], g + 1); if (o == null || Math.abs(o - g) > 0.8) return false; } return true; };      // 四周也要有地面：不停在平台邊緣
   /** 瞄準點：電腦＝游標下的地面（可以指到其他浮島）；手機＝拖曳方向與遠近；直接點一下＝鏡頭前方對岸的平台，沒有對岸就是前方 16 公尺 */
   P.tunnelAim = function () {
@@ -1934,6 +2023,7 @@
     if (this.phx) this.phx.dispose();
     if (this.meteor) this.meteor.dispose();
     if (this.truth) this.truth.dispose();
+    if (this.stars) this.stars.dispose();
     if (this.beacon) this.beacon.dispose();
     if (this.chain) { this.endChain(); this.chain.dispose(); }
     if (this.wdfx) this.wdfx.dispose();

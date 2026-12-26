@@ -267,11 +267,19 @@ b+=pol([(128,46),(168,96),(168,164),(128,212),(88,164),(88,96)],'#fff4c4',OUT,8)
 b+=star(128,132,26,9)+star(46,72,15)+star(60,190,12)
 I['light-truth']=b
 
+S8=((66,176),(116,66),(200,124)); b=rays(128,128,16,30,112,.08,'#fff3b0',.3)
+for i,c in enumerate(('#ff4b46','#ff9a2e','#ffe13a','#4fd873','#3cc2ff','#a86cff')):
+    o=(i-2.5)*6; b+=path(f'M{S8[0][0]+o*.8:.1f} {S8[0][1]+o*.45:.1f}L{S8[1][0]+o*.2:.1f} {S8[1][1]+o:.1f}L{S8[2][0]-o*.2:.1f} {S8[2][1]+o:.1f}',s=c,w=6.4,x='opacity=".95"')
+b+=path(f'M{S8[0][0]} {S8[0][1]}L{S8[2][0]} {S8[2][1]}',s=OUT,w=9)+path(f'M{S8[0][0]} {S8[0][1]}L{S8[2][0]} {S8[2][1]}',s='#fff3b0',w=4,x='stroke-dasharray="2 9"')
+def oct8(x,y,R): return pol([(x+math.cos(-pi/2+k*pi/8)*R*(1,.46,.78,.46)[k%4],y+math.sin(-pi/2+k*pi/8)*R*(1,.46,.78,.46)[k%4]) for k in range(16)],'#ffc22e',OUT,5.5)+star(x,y,R*.5,R*.16,4,'#fffef0','none',0)
+for x,y,R in ((66,176,42),(200,124,42),(116,66,52)): b+=glow(x,y,R*1.2,o=.8)+oct8(x,y,R)
+I['light-astral']=b
+
 NAMES=dict(earth=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('blueprint','大地藍圖'),('boulder','巨岩搬運'),('array','不動明王陣'),('pulse','大地脈衝'),('wall','厚土庇護壁')],
  water=[('energy','能量球'),('blink','瞬移'),('area','範圍魔法'),('eye','潮汐之眼'),('sonar','靈泉聲納'),('mirror','水鏡回溯'),('still','止水領域'),('fluid','柔水化勁')],**{e:[('energy','能量球'),('blink','瞬移'),('area','範圍魔法')] for e in ('fire','wind','light')})
 NAMES['wind']+=[('beacon','順風傳音'),('chain','氣流鎖鏈'),('tunnel','風脈傳送'),('gale','領航風場'),('updraft','托舉旋風')]
 NAMES['fire']+=[('dash','瞬燃衝刺'),('brand','炎陽鎖定'),('parry','烈焰反制'),('phoenix','浴火涅槃'),('meteor','破陣火隕')]
-NAMES['light']+=[('truth','真理光束')]
+NAMES['light']+=[('truth','真理光束'),('astral','星盤投影')]
 if __name__=='__main__':
     import os,sys,io,base64
     from PIL import Image
