@@ -3143,7 +3143,7 @@
     if (!isSuper(a)) return reply(false, "只有GM帳號能同步到雲端；這次只存在這台裝置");
     if (!/^[a-z0-9-]{1,40}$/.test(m.map || "") || !d || !Array.isArray(d.items) || d.items.length > 300 || JSON.stringify(d).length > 200000) return reply(false, "佈置資料格式不對，沒有上傳");
     var rec = { v: 1, mv: d.mv, map: m.map, at: d.at || new Date().toISOString(), by: a.name, removed: Array.isArray(d.removed) ? d.removed.slice(0, 2000) : [],
-      items: d.items.map(function (x) { return { a: String(x.a).slice(0, 40), x: +x.x || 0, y: +x.y || 0, z: +x.z || 0, r: +x.r || 0, s: +x.s || 1, sd: x.sd == null ? undefined : +x.sd }; }) };
+      items: d.items.map(function (x) { return { a: String(x.a).slice(0, 40), v: x.v == null ? undefined : +x.v, x: +x.x || 0, y: +x.y || 0, z: +x.z || 0, r: +x.r || 0, s: +x.s || 1, sd: x.sd == null ? undefined : +x.sd }; }) };
     DB.rw = DB.rw || { v: {}, ev: {} }; DB.rw.lay = Object.assign({}, layAll()); DB.rw.lay[m.map] = rec;
     try { localStorage.setItem("swt-layout-" + m.map, JSON.stringify(Object.assign({}, rec, { cloud: rec.at }))); } catch (er) {}
     log("更新 3D 學院佈置", null, m.map + "：" + rec.items.length + " 個物件、刪除原有 " + rec.removed.length + " 個"); saveDB();

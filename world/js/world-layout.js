@@ -16,19 +16,7 @@
 
   // ── 素材庫（id、名稱、分類、建立方式；建立時原點在 (0,0,0)、朝 +Z） ──────────
   var ASSETS = [
-    { id: "cherry_tree", name: "櫻花樹", cat: "花卉植栽", icon: "🌸", build: function (c, s) { c.realTree({ x: 0, y: 0, z: 0, kind: "cherry", seed: s, scale: 0.7, lite: true, noPetals: true }); } },
-    { id: "zelkova_tree", name: "櫸木", cat: "花卉植栽", icon: "🌳", build: function (c, s) { c.realTree({ x: 0, y: 0, z: 0, kind: "zelkova", seed: s, scale: 0.7, lite: true }); } },
-    { id: "cypress", name: "柏樹", cat: "花卉植栽", icon: "🌲", build: function (c, s) { c.realCypress(0, 0, 0, 8, 1.1, s); } },
-    // 2026-12-21 養生村新土地新增的樹種（world-pcg.js）
-    { id: "maple_tree", name: "紅楓", cat: "花卉植栽", icon: "🍁", build: function (c, s) { c.realTree({ x: 0, y: 0, z: 0, kind: "zelkova", seed: s, scale: 0.7, lite: true, leafMat: c.mapleLeafMat() }); } },
-    { id: "pine_tree", name: "松樹", cat: "花卉植栽", icon: "🌲", build: function (c, s) { c.realPine(0, 0, 0, 10, 2.6, s); } },
-    { id: "bamboo_grove", name: "竹林", cat: "花卉植栽", icon: "🎋", build: function (c, s) { c.realBamboo(0, 0, 0, 2.4, s); } },
-    { id: "birch_trio", name: "白樺樹叢", cat: "花卉植栽", icon: "🌿", glb: "models/plants/plant001.glb" },   // 植物001（使用者提供，Tripo）：三棵白樺，寬 5.2、深 1.7、高 6.0 m，約 4,360 面
-    { id: "flower_bush", name: "花叢", cat: "花卉植栽", icon: "💐", build: function (c, s) {
-        var r = w.MFWorld.util.rng(s), cl = [[0, 0, 0.45], [0.5, 0.25, 0.32], [-0.45, 0.3, 0.3], [0.1, -0.5, 0.34]];
-        c.realBush(cl, 0, 420, r);
-        [[0xff6fae, 120, 5, 0.05], [0xffffff, 90, 6, 0.04], [0xd987ff, 60, 5, 0.045]].forEach(function (F) { c.realFlowers(cl, 0, F[1], F[0], F[2], F[3], r, true); });
-      } },
+    // 2026-12-26：高面數的櫻花樹、櫸木、柏樹、紅楓、松樹、竹林、白樺樹叢、花叢（3,000～19,700 面）已下架，改用 world-eco*.js 的低面數植栽（樹 ≤900 面、花草灌木 ≤180 面）
     { id: "crystal_lamp", name: "水晶燈", cat: "道具", icon: "💡", build: function (c) { c.realLamp(0, 0, 0); } }
   ];
   var BY_ID = {}; ASSETS.forEach(function (a) { BY_ID[a.id] = a; });
@@ -42,6 +30,13 @@
     });
   }
   syncPlantAssets();
+  // 輕量植栽（world-eco*.js）：樹、灌木花草、石頭全部進素材庫；放再多株，同一種最多 3 次繪製
+  var ECO = w.MFWorld && w.MFWorld.eco, OLDSET = { cherry_tree: 1, zelkova_tree: 1, cypress: 1, maple_tree: 1, pine_tree: 1, bamboo_grove: 1, birch_trio: 1, flower_bush: 1 };
+  if (ECO) Object.keys(ECO.defs).forEach(function (id, k) {
+    var q = ECO.defs[id], t = q.category, a = { id: id, name: q.name, icon: q.icon, eco: q, water: id === "eco_flower_lotus", th: k, cat: t === "rock" ? "石頭" : t !== "tree" ? "灌木花草" : /_(pine|juniper|cypress|spruce)/.test(id) ? "松柏" : "闊葉樹" };
+    ASSETS.push(a); BY_ID[id] = a;
+  });
+  var CATO = ["闊葉樹", "松柏", "灌木花草", "石頭", "花卉植栽", "道具"]; ASSETS.sort(function (a, b) { return CATO.indexOf(a.cat) - CATO.indexOf(b.cat); });   // 頁籤順序
 
   /* ---------- 原有植栽：建地圖時記下每一株（位置當 id），GM 刪除過的直接不建 ---------- */
   var SAVED = null; try { SAVED = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
@@ -52,6 +47,9 @@
     for (var i = 0; i < L.length; i++) { var m = L[i], ox = back ? x - m.dx : x, oz = back ? z - m.dz : z; if (Math.hypot(ox - m.x0, oz - m.z0) < m.r) return back ? [ox, oz] : [x + m.dx, z + m.dz, m.dy]; }
     return null;
   }
+  /* 2026-12-26 使用者要求：學院內所有高面數的樹與花叢全部刪除（地圖仍會跑種植程式，但不建外觀，只留建圖期間的佔位，其他景物位置不變）。
+     不含：聖殿三樓圓頂大樹（dome）、世界樹、金葉盆景。網址 ?oldplants=1 可暫時看回舊植栽（比較效能用） */
+  var PURGE = QS.get("oldplants") === "1" ? {} : { cherry: 1, zelkova: 1, maple: 1, pine: 1, bamboo: 1, cypress: 1, understory: 1, bush: 1, clump: 1 };
   function nid(kind, x, z) { return kind + "@" + (+x).toFixed(1) + "," + (+z).toFixed(1); }
   /* 刪掉的植栽在建地圖期間仍要「佔位」：森林、村莊散布時會避開已經種下的植栽，少了佔位，附近的候選樹會補種上去、後面的位置也跟著改變（B-28）。
      佔位的碰撞圓標記 ghost，地圖建好後（start）移除，角色不會撞到 */
@@ -73,6 +71,7 @@
         var o = info.apply(null, arguments); if (!o) return f.apply(this, arguments);
         o.id = nid(o.kind, o.x, o.z);
         var mv = moved(this, o.x, o.z, true); if (mv && REMOVED.has(nid(o.kind, mv[0], mv[1]))) REMOVED.add(o.id);   // 島移動過：舊位置刪除過的植栽，新位置也不建
+        if (PURGE[o.kind]) { if (o.solid) ghost(this, o); return { x: o.x, z: o.z }; }
         if (REMOVED.has(o.id)) { ghost(this, o, o.kind === "understory" || o.kind === "goldtree" ? f : null, arguments); return { x: o.x, z: o.z }; }
         NATIVE.push(o); this._nativeDepth = 1;
         try { return f.apply(this, arguments); } finally { this._nativeDepth = 0; }
@@ -94,6 +93,7 @@
         var tol = Math.max(0.6, r * 1.5); for (var i = 0; i < remC.length; i++) if (Math.hypot(remC[i][0] - x, remC[i][1] - z) <= tol) return true; return false;
       }
       P.realBush = function (clumps, Y) {
+        if (PURGE.clump && !CAPT.on) { if (Array.isArray(clumps)) clumps.length = 0; return; }   // 清單清空：後面的花朵、薰衣草也不種
         if (!CAPT.on && !this._nativeDepth && Array.isArray(clumps) && (!seen || !seen.has(clumps))) {
           if (seen) seen.add(clumps);
           var self = this, keep = [];
@@ -119,6 +119,11 @@
     var THREE = W.THREE, c = W.ctx, ph = W.phys, scene = W.scene, camera = W.camera, cv = W.renderer.domElement;
     var root = new THREE.Group(); root.name = "GMLayout"; scene.add(root);
     for (var gi = ph.circles.length - 1; gi >= 0; gi--) if (ph.circles[gi].ghost) ph.circles.splice(gi, 1);   // 地圖建好了：拿掉刪除植栽的佔位
+    var FE = ECO ? ECO.createField({ THREE: THREE, scene: scene, renderer: W.renderer, quality: c.q, maxItems: 1000, ambient: 2.6 }) : null;
+    if (FE) {                                                          // 畫面真正要畫之前才挑階數與裁切，用的是這一幀的鏡頭
+      var obr = scene.onBeforeRender; scene.onBeforeRender = function (rd, sc, cam) { if (obr) obr.apply(this, arguments); if (cam === camera) FE.tick(camera, performance.now() / 1000 % 3600); };
+    }
+    var KEEP = [];                                                     // 找不到素材或載入失敗的物件：原始資料留著，存檔時原樣寫回，不會因為按「套用」而消失
     var items = [], proto = {}, sel = null, mode = null, armed = null, ghost = null, open = false;
 
     /* ---------- 把既有的景物函式「錄」進一個 Group（暫時換掉 batch／live／碰撞） ---------- */
@@ -174,7 +179,14 @@
         }, null, function (e) { delete glbWait[id]; no(e); });
       }));
     }
-    function ready(id) { return BY_ID[id] && BY_ID[id].glb ? loadGlb(id) : Promise.resolve(); }
+    function ready(id) { return BY_ID[id] && BY_ID[id].eco ? FE.preload(id) : BY_ID[id] && BY_ID[id].glb ? loadGlb(id) : Promise.resolve(); }
+    var pickM = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    function ecoInst(A) {                                              // 批次物件本身沒有網格：放一個看不見的簡化外形，給點選、選取圈、拖曳用
+      var g = new THREE.Group(), G1 = FE.geometryOf(A.id, 1).geo, b = FE.geometryOf(A.id, 0).geo.boundingBox, m;
+      if (A.eco.category === "tree") m = new THREE.Mesh(G1, pickM); else { m = new THREE.Mesh(A.boxG || (A.boxG = new THREE.BoxGeometry(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z).translate((b.max.x + b.min.x) / 2, (b.max.y + b.min.y) / 2, (b.max.z + b.min.z) / 2)), pickM); }
+      m.visible = false; g.add(m);
+      return { group: g, circles: (A.eco.colliders || []).map(function (k) { return { x: k.x, z: k.z, r: k.r, b: 0, t: k.h }; }) };
+    }
     function instance(id) {   // 同一種素材只建一次，之後複製（共用幾何與材質）
       if (!proto[id]) proto[id] = capture(BY_ID[id]);
       var P = proto[id], g = P.group.clone(true);
@@ -184,8 +196,9 @@
     /* ---------- 物件 ---------- */
     function ground(x, z, y) { var g = ph.groundAt(x, z, y == null ? 999 : y + 1.5); return g == null ? null : g; }
     function place(d) {   // d = { a:素材, x, z, y, r:旋轉(度), s:大小 }
-      var A = BY_ID[d.a], inst = A && A.plant ? { group: new THREE.Group(), circles: [] } : instance(d.a), it = { d: d, g: inst.group, base: inst.circles, phys: [], plant: A && A.plant ? A : null };
+      var A = BY_ID[d.a], inst = A && A.plant ? { group: new THREE.Group(), circles: [] } : A && A.eco ? ecoInst(A) : instance(d.a), it = { d: d, g: inst.group, base: inst.circles, phys: [], plant: A && A.plant ? A : null };
       if (it.plant) { if (d.sd == null) d.sd = Math.floor(Math.random() * 1e6); it.g.name = "GMPlant:" + it.plant.plant; }
+      if (A && A.eco) it.eco = FE.put(d);
       it.g.userData.layoutItem = it; root.add(it.g); items.push(it); sync(it); return it;
     }
     function buildPlant(it) {   // 一片植栽：依位置、半徑、數量、種子，用植栽登記工具重建（密度、陰影、預算照登記規則）
@@ -196,7 +209,7 @@
     }
     function sync(it) {
       if (it.plant) { buildPlant(it); if (it === sel) outline(); return; }
-      var d = it.d, g = it.g; g.position.set(d.x, d.y, d.z); g.rotation.set(0, d.r * Math.PI / 180, 0); g.scale.setScalar(d.s); g.updateMatrixWorld(true);
+      var d = it.d, g = it.g; g.position.set(d.x, d.y, d.z); g.rotation.set(0, d.r * Math.PI / 180, 0); g.scale.setScalar(d.s); g.updateMatrixWorld(true); if (it.eco) FE.update(it.eco, d);
       it.phys.forEach(function (o) { var k = ph.circles.indexOf(o); if (k >= 0) ph.circles.splice(k, 1); });
       var cs = Math.cos(d.r * Math.PI / 180), sn = Math.sin(d.r * Math.PI / 180);
       it.phys = it.base.map(function (o) { return { x: d.x + (o.x * cs + o.z * sn) * d.s, z: d.z + (-o.x * sn + o.z * cs) * d.s, r: o.r * d.s, base: d.y + o.b * d.s, top: d.y + o.t * d.s, gm: true }; });
@@ -207,9 +220,10 @@
       it.phys.forEach(function (o) { var k = ph.circles.indexOf(o); if (k >= 0) ph.circles.splice(k, 1); });
       it.phys = [];
       if (it.plant) w.MFWorld.plants.disposePatch(it.g);
+      if (it.eco) { FE.remove(it.eco); it.eco = null; }
       root.remove(it.g); var k = items.indexOf(it); if (k >= 0) items.splice(k, 1); if (sel === it) select(null);
     }
-    function restore(it) { if (items.indexOf(it) >= 0) return; root.add(it.g); items.push(it); sync(it); }   // 還原：把刪掉的同一個物件放回去
+    function restore(it) { if (items.indexOf(it) >= 0) return; if (BY_ID[it.d.a].eco) it.eco = FE.put(it.d); root.add(it.g); items.push(it); sync(it); }   // 還原：把刪掉的同一個物件放回去
 
     /* ---------- 還原（↶）：每個動作記一筆反向操作，最多 50 筆 ---------- */
     var hist = [];
@@ -230,7 +244,15 @@
       var m = e.data; if (!m || m.type !== "mf-layout-saved" || e.source !== w.parent) return;
       setTimeout(function () { toast((m.ok ? "☁️ " : "⚠️ ") + m.msg); }, 700);   // 等「已套用」的提示先出現，再顯示雲端結果
     });
-    function payload() { return { v: 1, mv: (c.layoutMoves || []).length, map: MAP_ID, at: new Date().toISOString(), removed: Array.from(REMOVED), items: items.map(function (it) { var d = it.d; return { a: d.a, x: +d.x.toFixed(2), y: +d.y.toFixed(2), z: +d.z.toFixed(2), r: Math.round(d.r), s: +d.s.toFixed(2), sd: d.sd }; }) }; }
+    function payload() { return { v: 1, mv: (c.layoutMoves || []).length, map: MAP_ID, at: new Date().toISOString(), removed: Array.from(REMOVED), items: items.map(function (it) { var d = it.d, A = BY_ID[d.a]; return { a: d.a, v: A && A.eco ? A.eco.version : undefined, x: +d.x.toFixed(2), y: +d.y.toFixed(2), z: +d.z.toFixed(2), r: Math.round(d.r), s: +d.s.toFixed(2), sd: d.sd }; }).concat(KEEP) }; }
+    /** 依存檔資料放回一個物件；先放進 KEEP，成功才移除（載入途中按「套用」也不會遺失） */
+    function bring(d, done) {
+      if (OLDSET[d.a]) { if (done) done(); return; }                   // 已下架的高面數植栽：不再放回
+      KEEP.push(d); var A = BY_ID[d.a], fin = function (e) { if (e) console.warn("[layout] 素材載入失敗，保留原始資料", d.a, e); if (done) done(); };
+      if (!A) return fin(new Error("沒有這個素材"));
+      if (A.eco && d.v > A.eco.version) return fin(new Error("存檔版本較新"));
+      ready(d.a).then(function () { var k = KEEP.indexOf(d); if (k < 0) return; var q = A.eco && A.eco.upgrade && (d.v || 1) < A.eco.version ? A.eco.upgrade(d, d.v || 1) || d : d; place({ a: q.a, x: q.x, y: q.y, z: q.z, r: q.r || 0, s: q.s || 1, sd: q.sd }); KEEP.splice(KEEP.indexOf(d), 1); }).then(function () { fin(); }, fin);
+    }
     var lastDraft = "";
     function draftSoon() { clearTimeout(draftT); draftT = setTimeout(function () {
       if (!dirty) return; var P = payload(), key = JSON.stringify([P.items, P.removed]); if (key === lastDraft) return;   // 內容沒變就不重寫（避免 ui → 草稿 → ui 一直循環）
@@ -247,9 +269,9 @@
       syncPlantAssets();
       var raw = SAVED;
       var MV = raw && raw.mv ? raw.mv : 0, nMv = ((c.layoutMoves || []).length);   // mv：存檔時已套用過幾筆島位移（舊存檔＝0）
-      if (raw && raw.items) raw.items.forEach(function (d) { if (!BY_ID[d.a]) return; var x = d.x, y = d.y, z = d.z;
+      if (raw && raw.items) raw.items.forEach(function (d) { var x = d.x, y = d.y, z = d.z;
         if (MV < nMv) { c.layoutMoves.slice(MV).forEach(function (m) { if (Math.hypot(x - m.x0, z - m.z0) < m.r) { x += m.dx; y += m.dy; z += m.dz; } }); dirty = true; }
-        ready(d.a).then(function () { place({ a: d.a, x: x, y: y, z: z, r: d.r || 0, s: d.s || 1, sd: d.sd }); ui(); }, function (e) { console.warn("[layout] 素材載入失敗", d.a, e); }); });
+        bring(Object.assign({}, d, { x: x, y: y, z: z }), ui); });
     }
     var dirty = false, reloadNeed = false, nsel = null, marks = [];
     function pendingDraft() {   // 有比正式存檔新、內容不同的草稿 → 回傳草稿
@@ -261,13 +283,13 @@
       return dr;
     }
     function restoreDraft(dr) {
-      items.slice().forEach(function (it) { remove(it); });
+      items.slice().forEach(function (it) { remove(it); }); KEEP.length = 0;
       marks.forEach(function (k) { scene.remove(k.m); }); marks = [];
       var was = Array.from(REMOVED); REMOVED.clear();
       (dr.removed || []).forEach(function (id) { REMOVED.add(id); var o = NATIVE.filter(function (u) { return u.id === id; })[0]; if (o) marks.push({ o: o, m: markOf(o) }); });
       if (JSON.stringify(was.sort()) !== JSON.stringify((dr.removed || []).slice().sort())) reloadNeed = true;
       var left = dr.items.length; hist.length = 0;
-      dr.items.forEach(function (d) { if (!BY_ID[d.a]) { left--; return; } ready(d.a).then(function () { place({ a: d.a, x: d.x, y: d.y, z: d.z, r: d.r || 0, s: d.s || 1, sd: d.sd }); }, function () { }).then(function () { if (--left <= 0) { dirty = true; ui(); } }); });
+      dr.items.forEach(function (d) { bring(d, function () { if (--left <= 0) { dirty = true; ui(); } }); });
       if (!dr.items.length) { dirty = true; ui(); }
       toast("已恢復草稿（" + dr.items.length + " 個物件），按「✓ 套用」才會正式存檔");
     }
@@ -332,15 +354,17 @@
     /* ---------- 點地面：沿著鏡頭射線往前走，碰到可走的地面就停（用碰撞地形，不用逐面射線，比較省） ---------- */
     var rc = new THREE.Raycaster(), nd = new THREE.Vector2();
     function rayAt(e) { var r = cv.getBoundingClientRect(); nd.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); rc.setFromCamera(nd, camera); return rc.ray; }
-    function groundHit(ray) {
+    function groundHit(ray, water) {
       var p = ray.origin.clone(), d = ray.direction, prev = null;
       for (var t = 0; t < 220; t += 0.35) {
         p.copy(ray.origin).addScaledVector(d, t);
+        if (water && c.waterAt) { var wy = c.waterAt(p.x, p.z, p.y); if (wy != null && p.y <= wy + 0.05 && p.y > wy - 1.2) return { x: p.x, z: p.z, y: wy, water: true }; }
         var g = ph.groundAt(p.x, p.z, p.y + 0.2);
         if (g != null && p.y <= g + 0.02) return { x: p.x, z: p.z, y: g };
       }
       return null;
     }
+    function wet(id) { return !!(id && BY_ID[id] && BY_ID[id].water); }
     function pickItem(ray) {
       rc.ray.copy(ray); var h = rc.intersectObjects(root.children, true)[0]; if (!h) return null;
       for (var o = h.object; o; o = o.parent) if (o.userData.layoutItem) return o.userData.layoutItem;
@@ -361,13 +385,13 @@
       if (drag) {
         if (drag.pid != null && e.pointerId !== drag.pid) return;
         if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
-        drag.moved = true; var hh = groundHit(rayAt(e)); if (!hh) return;
+        drag.moved = true; var hh = groundHit(rayAt(e), wet(drag.it.d.a)); if (!hh) return;
         var dd = drag.it.d; dd.x = hh.x; dd.z = hh.z; dd.y = hh.y;
         if (drag.it.plant) ring.position.set(hh.x, hh.y + 0.08, hh.z); else sync(drag.it);
         e.stopPropagation(); return;
       }
       if (!open || !(armed || mode === "move") || e.target !== cv) return;
-      var hit = groundHit(rayAt(e)); if (!hit) return;
+      var hit = groundHit(rayAt(e), wet(armed || sel && sel.d.a)); if (!hit) return;
       if (armed && ghost && !touchUI) showGhostAt(hit);
       if (mode === "move" && sel) { if (!moveBefore) moveBefore = snap(sel.d); sel.d.x = hit.x; sel.d.z = hit.z; sel.d.y = hit.y; if (sel.plant) { ring.position.set(hit.x, hit.y + 0.08, hit.z); } else sync(sel); }
     }, true);
@@ -382,7 +406,7 @@
       if (!open || !st || Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8 || performance.now() - st.t > 600) return;
       var ray = rayAt(e);
       if (mode === "move" && sel) { mode = null; dirty = true; if (sel.plant) sync(sel); if (moveBefore) recEdit(sel, moveBefore, "移動 " + BY_ID[sel.d.a].name); moveBefore = null; ui(); e.stopPropagation(); return; }
-      if (armed) { putAt(armed, groundHit(ray)); e.stopPropagation(); return; }
+      if (armed) { putAt(armed, groundHit(ray, wet(armed))); e.stopPropagation(); return; }
       var p = pickItem(ray); if (p) { nselect(null); select(p); e.stopPropagation(); return; }
       var nv = pickNative(null, e); select(null); nselect(nv); if (nv) e.stopPropagation();
     }, true);
@@ -391,10 +415,11 @@
     var moveBefore = null, touchUI = !!(w.matchMedia && matchMedia("(pointer: coarse)").matches), ghostOk = null;
     function why(id, hit) {   // 不能放的原因；可以放回傳 null
       if (!hit) return "這裡不是可以放東西的地面";
-      if (items.length >= MAX) return "已達上限 " + MAX + " 個物件（手機效能）";
+      if (items.length + KEEP.length >= MAX) return "已達上限 " + MAX + " 個物件（手機效能）";
       var A = BY_ID[id], ob = overBudget(addCost(A), assetCalls(A)); if (ob) return ob;
       if (A.plant && plantOver()) return "植栽已超過預算";
-      if (!A.plant && ph.blocked(hit.x, hit.z, hit.y + 0.5)) return "和其他物件重疊";
+      if (A.water && !hit.water) return "荷花要放在池塘或河面上";
+      if (!A.plant && !hit.water && ph.blocked(hit.x, hit.z, hit.y + 0.5)) return "和其他物件重疊";
       return null;
     }
     function tintGhost(ok) {
@@ -415,7 +440,7 @@
       var it = place({ a: id, x: hit.x, y: hit.y, z: hit.z, r: Math.round(Math.random() * 12) * 30, s: 1 });
       rec("放置 " + BY_ID[id].name, function () { remove(it); }); dirty = true; select(it); return it;
     }
-    function centerHit() { var r = cv.getBoundingClientRect(); return groundHit(rayAt({ clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.55 })); }
+    function centerHit() { var r = cv.getBoundingClientRect(); return groundHit(rayAt({ clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.55 }), wet(armed)); }
     (function tick() {   // 手機：預覽固定在準星位置
       if (open && armed && touchUI && !cardDrag) showGhostAt(centerHit());
       setTimeout(tick, 120);
@@ -438,9 +463,10 @@
         + (draftAsk ? '<div class="dr ask">有上次沒套用的草稿（' + new Date(draftAsk.at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + "，" + draftAsk.items.length + ' 個物件）<button data-k="drok">恢復草稿</button><button data-k="drno">捨棄</button></div>' : "");
       var list = ASSETS.filter(function (a) { return a.cat === curCat; });
       h += '<div class="cards">' + (list.length ? list.map(function (a) { var tt = assetTris(a);
-        return '<div class="card' + (armed === a.id ? " on" : "") + '" data-a="' + a.id + '"><b>' + a.icon + "</b><span>" + a.name + "</span><small>" + (tt == null ? "面數待量測" : fmtN(tt) + (a.plant ? " 面/株" : " 面")) + "</small></div>"; }).join("")
+        return '<div class="card' + (armed === a.id ? " on" : "") + '" data-a="' + a.id + '" title="' + a.name + '">' + (a.eco ? '<i class="th" style="background-position:' + -(a.th % 10) * 64 + "px " + -Math.floor(a.th / 10) * 64 + 'px"></i>' : "<b>" + a.icon + "</b>") + "<span>" + a.name + "</span><small>" + (tt == null ? "面數待量測" : fmtN(tt) + (a.plant ? " 面/株" : " 面")) + "</small></div>"; }).join("")
         : '<div class="none">下一步開放</div>') + "</div>";
-      bar.innerHTML = h;
+      var oc = bar.querySelector(".cards"), ox = oc && bar._cat === curCat ? oc.scrollLeft : 0;
+      bar.innerHTML = h; bar._cat = curCat; if (ox) bar.querySelector(".cards").scrollLeft = ox;   // 重畫後停在原本捲到的位置
       if (armed) {
         bn.innerHTML = "<span>放置中：" + BY_ID[armed].icon + " " + BY_ID[armed].name + "（" + (touchUI ? "準星對準地面後按「放在這裡」，或直接點地面" : "點地面放下，可以連續放") + "）</span>" + (touchUI ? '<button data-k="here">✓ 放在這裡</button>' : "") + '<button data-k="end">✕ 結束</button>';
         bn.hidden = !open;
@@ -483,21 +509,25 @@
       ready(id).then(function () { if (cardDrag && cardDrag.id === id) cardDrag.ok = true; }, function () { toast("素材載入失敗"); cardDrag = null; });
       if (BY_ID[id].glb && !proto[id]) toast("載入素材中…");
     });
+    bar.addEventListener("wheel", function (e) { var q = bar.querySelector(".cards"); if (q) { q.scrollLeft += e.deltaY || e.deltaX; e.preventDefault(); e.stopPropagation(); } }, { passive: false });
     function overBar(e) { var r = bar.getBoundingClientRect(); return e.clientY >= r.top - 4; }
     bar.addEventListener("pointermove", function (e) {
       if (!cardDrag) return;
+      if (cardDrag.scr) { cardDrag.box.scrollLeft = cardDrag.scr - (e.clientX - cardDrag.x); return; }
+      var mx = Math.abs(e.clientX - cardDrag.x), my = Math.abs(e.clientY - cardDrag.y);
+      if (!cardDrag.moved && mx >= 8 && mx > my * 1.2 && overBar(e)) { cardDrag.box = cardDrag.el.parentNode; cardDrag.scr = cardDrag.box.scrollLeft + 1e-6; return; }   // 左右滑＝捲動素材列；往上拖＝拿出來放
       if (!cardDrag.moved && Math.hypot(e.clientX - cardDrag.x, e.clientY - cardDrag.y) < 8) return;
       if (!cardDrag.ok) return;
       if (!cardDrag.moved) { cardDrag.moved = true; armed = cardDrag.id; mode = null; setGhost(); document.body.classList.add("gm-dragging"); }
       if (overBar(e)) { if (ghost) ghost.visible = false; bar.classList.add("drop-cancel"); return; }
-      bar.classList.remove("drop-cancel"); showGhostAt(groundHit(rayAt(e)));
+      bar.classList.remove("drop-cancel"); showGhostAt(groundHit(rayAt(e), wet(armed)));
     });
     function endCard(e, cancel) {
       var cd = cardDrag; cardDrag = null; if (!cd) return;
-      document.body.classList.remove("gm-dragging"); bar.classList.remove("drop-cancel");
+      document.body.classList.remove("gm-dragging"); bar.classList.remove("drop-cancel"); if (cd.scr) return;
       if (!cd.moved) { arm(cd.id); return; }   // 點一下：連續放置
       var keep = null;
-      if (!cancel && !overBar(e)) keep = putAt(cd.id, groundHit(rayAt(e)));
+      if (!cancel && !overBar(e)) keep = putAt(cd.id, groundHit(rayAt(e), wet(cd.id)));
       else toast("已取消放置");
       armed = null; setGhost(); ui();
     }
@@ -594,9 +624,9 @@
       ".gml button:hover{background:rgba(120,200,255,.2)}.gml button.on{background:#2a7fd4;border-color:#7fd0ff}.gml button[disabled]{opacity:.35;cursor:default}.gml .row{display:flex;gap:5px;margin-top:5px}.gml .row button{flex:1}" +
       ".gml .info{font-size:12px;color:#c9d6ea;margin-top:6px}.gml .x{padding:2px 8px}.gml .sv{width:100%;margin-top:8px;background:#2f9e5b;border-color:#7be3a6}.gml .sv.d{background:#d08a1c;border-color:#ffd27a}";
     css.textContent += ".gmb{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:61;width:min(760px,calc(100% - 20px));background:rgba(14,20,34,.92);color:#eef4ff;border:1px solid rgba(120,200,255,.45);border-radius:12px;padding:6px 8px 8px;font:13px/1.35 system-ui,'Noto Sans TC',sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4);user-select:none;-webkit-user-select:none;touch-action:none}" +
-      ".gmb .tabs{display:flex;gap:4px;align-items:center;margin-bottom:6px}.gmb .sp{flex:1}.gmb button{background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}.gmb button.on{background:#2a7fd4;border-color:#7fd0ff}.gmb button.dim{opacity:.45}.gmb button.sv{background:#2f9e5b;border-color:#7be3a6}.gmb button.sv.d{background:#d08a1c;border-color:#ffd27a}" +
+      ".gmb .tabs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px}.gmb .sp{flex:1}.gmb button{background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}.gmb button.on{background:#2a7fd4;border-color:#7fd0ff}.gmb button.dim{opacity:.45}.gmb button.sv{background:#2f9e5b;border-color:#7be3a6}.gmb button.sv.d{background:#d08a1c;border-color:#ffd27a}" +
       ".gmb .cards{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.gmb .card{flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.06);cursor:grab;touch-action:none}" +
-      ".gmb .card b{font-size:22px;line-height:1.2}.gmb .card small{opacity:.7;font-size:11px}.gmb .card.on{border-color:#7fd0ff;background:rgba(42,127,212,.45)}.gmb .none{opacity:.7;padding:10px}.gmb.drop-cancel{border-color:#ff8a8a;background:rgba(80,20,20,.92)}" +
+      ".gmb .card .th{width:64px;height:64px;border-radius:8px;background:url(models/plants/eco-thumbs.webp?v=1) 0 0/640px auto no-repeat}.gmb .card span{text-align:center}.gmb .card b{font-size:22px;line-height:1.2}.gmb .card small{opacity:.7;font-size:11px}.gmb .card.on{border-color:#7fd0ff;background:rgba(42,127,212,.45)}.gmb .none{opacity:.7;padding:10px}.gmb.drop-cancel{border-color:#ff8a8a;background:rgba(80,20,20,.92)}" +
       ".gmbn{position:fixed;left:50%;transform:translateX(-50%);top:12px;z-index:62;display:flex;gap:8px;align-items:center;background:rgba(42,127,212,.95);color:#fff;border-radius:10px;padding:6px 8px 6px 12px;font:13px/1.35 system-ui,'Noto Sans TC',sans-serif;max-width:calc(100% - 180px)}.gmbn button{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer;white-space:nowrap}" +
       ".gmx{position:fixed;left:50%;top:55%;z-index:59;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none}.gmx:before,.gmx:after{content:'';position:absolute;background:#fff;box-shadow:0 0 3px #000}.gmx:before{left:16px;top:0;width:2px;height:34px}.gmx:after{top:16px;left:0;height:2px;width:34px}" +
       ".gml{left:auto;right:12px;top:96px;width:260px}.gmb .dr{font-size:12px;color:#ffd27a;margin:-2px 0 6px}.gmb .dr.ask{color:#fff;background:rgba(208,138,28,.35);border:1px solid #ffd27a;border-radius:8px;padding:4px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.gmb .dr button{padding:2px 8px}" +
@@ -653,7 +683,7 @@
       if (k === "close") { details = false; ui(); return; }
       if (k === "save") return save();
       if (k === "meas") {
-        toast("量測中…（模型素材要先下載）"); var todo = ASSETS.filter(function (a) { return !a.plant && !proto[a.id]; }), left = todo.length;
+        toast("量測中…（模型素材要先下載）"); var todo = ASSETS.filter(function (a) { return !a.plant && !a.eco && !proto[a.id]; }), left = todo.length;
         if (!left) { toast("全部素材都已量測"); return; }
         todo.forEach(function (a) {   // 每一種各自完成就更新面板，某一個載入失敗不影響其他
           ready(a.id).then(function () { if (!proto[a.id]) proto[a.id] = capture(a); }, function () { }).then(function () { ui(); if (--left === 0) toast("量測完成"); });
@@ -672,7 +702,7 @@
       if (k === "rl" || k === "rr") { recEdit(sel, snap(sel.d), "旋轉"); sel.d.r = (sel.d.r + (k === "rr" ? -15 : 15) + 360) % 360; sync(sel); }
       if (k === "sd" || k === "su") { recEdit(sel, snap(sel.d), "縮放"); sel.d.s = Math.min(3, Math.max(0.3, sel.d.s * (k === "su" ? 1.1 : 1 / 1.1))); sync(sel); }
       if (k === "mv") { if (mode === "move" && moveBefore) { Object.assign(sel.d, moveBefore); sync(sel); } moveBefore = null; mode = mode === "move" ? null : "move"; armed = null; setGhost(); }
-      if (k === "cp") { if (items.length >= MAX) return toast("已達上限 " + MAX + " 個物件"); var ob2 = overBudget(itemTris(sel), itemCalls(sel)); if (ob2) return toast(ob2 + "，不能再複製"); var d = sel.d, n = place({ a: d.a, x: d.x + 2, y: d.y, z: d.z + 2, r: d.r, s: d.s, sd: d.sd != null ? d.sd + 1 : null }); n.d.y = ground(n.d.x, n.d.z, d.y) == null ? d.y : ground(n.d.x, n.d.z, d.y); sync(n); rec("複製", function () { remove(n); }); select(n); }
+      if (k === "cp") { if (items.length >= MAX) return toast("已達上限 " + MAX + " 個物件"); var ob2 = overBudget(itemTris(sel), itemCalls(sel)); if (ob2) return toast(ob2 + "，不能再複製"); var d = sel.d, n = place({ a: d.a, x: d.x + 2, y: d.y, z: d.z + 2, r: d.r, s: d.s, sd: d.sd != null ? d.sd + 1 : null }); n.d.y = wet(d.a) || ground(n.d.x, n.d.z, d.y) == null ? d.y : ground(n.d.x, n.d.z, d.y); sync(n); rec("複製", function () { remove(n); }); select(n); }
       if (k === "del") { var gone = sel; remove(gone); rec("刪除 " + BY_ID[gone.d.a].name, function () { restore(gone); }); }
       dirty = true; ui();
     }
@@ -684,7 +714,9 @@
         ghost = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 48), new THREE.MeshBasicMaterial({ color: 0x7be3a6, transparent: true, opacity: 0.8, depthTest: false, side: THREE.DoubleSide }));
         ghost.rotation.x = -Math.PI / 2; ghost.scale.setScalar(BY_ID[armed].pr); ghost.renderOrder = 997; ghost.visible = false; root.add(ghost); return;
       }
-      ghost = instance(armed).group; ghost.visible = false;
+      if (BY_ID[armed].eco) { var gs = FE.geometryOf(armed, 0); ghost = new THREE.Group(); ghost.add(new THREE.Mesh(gs.geo, gs.mat)); }
+      else ghost = instance(armed).group;
+      ghost.visible = false;
       ghost.traverse(function (o) { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.45; o.material.depthWrite = false; o.castShadow = false; } });
       root.add(ghost);
     }
@@ -701,6 +733,7 @@
     }
     function assetTris(a) {   // 單一個素材的面數（一棵樹、一叢花…）；還沒建過的素材回傳 null
       if (a.plant) return plantPer(a);
+      if (a.eco) return a.eco.triangleCount;
       return proto[a.id] ? (a.tris != null ? a.tris : (a.tris = trisOf(proto[a.id].group))) : null;
     }
     function itemTris(it) {   // 已放的一個物件：植栽＝這一片所有株的面數
@@ -708,9 +741,11 @@
       return assetTris(BY_ID[it.d.a]);
     }
     function meshCount(g) { var n = 0; g.traverse(function (o) { if (o.isMesh) n++; }); return n; }
-    function itemCalls(it) { return meshCount(it.g); }   // 一個物件的 draw call（每個網格一次；陰影 pass 另計，這裡不算）
+    function ecoN(id) { var n = 0; items.forEach(function (i) { if (i.d.a === id) n++; }); return n; }
+    function itemCalls(it) { return it.eco ? (ecoN(it.d.a) < 3 ? 1 : 0) : meshCount(it.g); }   // 輕量植栽：同一種最多 3 次（近、中、遠三階），跟株數無關   // 一個物件的 draw call（每個網格一次；陰影 pass 另計，這裡不算）
     function assetCalls(a, sc) {   // 再放一個這種素材會增加幾次 draw call；還沒量測回傳 null
       if (a.plant) { var q = w.MFWorld.plants.defs[a.plant], k = Math.max(1, Math.ceil(2 * a.pr * (sc || 1) / q.cell)); return Math.min(q.maxPatches, k * k) * 1; }
+      if (a.eco) return ecoN(a.id) < 3 ? 1 : 0;
       return proto[a.id] ? meshCount(proto[a.id].group) : null;
     }
     function inventory() {
@@ -718,7 +753,7 @@
       items.forEach(function (it) {
         var a = BY_ID[it.d.a], t = itemTris(it), r = rows[a.id] || (rows[a.id] = { a: a, n: 0, t: 0, inst: 0 });
         r.n++; if (t == null) unk++; else { r.t += t; tot += t; if (it.plant) pt += t; }
-        var cl = itemCalls(it); r.calls = (r.calls || 0) + cl; calls += cl;
+        var cl = it.eco ? (r.n <= 3 ? 1 : 0) : itemCalls(it); r.calls = (r.calls || 0) + cl; calls += cl;
         if (it.plant) it.g.children.forEach(function (m) { if (m.isInstancedMesh) r.inst += m.count; });
       });
       return { rows: Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (x, y) { return y.t - x.t; }), total: tot, unknown: unk, calls: calls, plantTris: pt, ms: +(((tot - pt) * 0.3 + pt * 1.2) / 100000 + calls / 100).toFixed(1) };
@@ -790,7 +825,7 @@
 
 
     load(); ui();
-    w.__layout = { assets: ASSETS, items: items, native: NATIVE, removed: REMOVED, pickNative: function (h, e) { return pickNative(h, e); }, nselect: function (o) { nselect(o); }, removeNative: function (o) { removeNative(o); }, toggle: toggle, place: place, save: save, undo: undo, hist: hist, arm: arm, act: act, handle: handle, setTop: setTop, pendingDraft: pendingDraft, DKEY: DKEY, get topView() { return topView; }, get details() { return details; }, putAt: putAt, why: why, select: select, remove: remove, groundHit: groundHit, get open() { return open; }, KEY: KEY };
+    w.__layout = { eco: FE, keep: KEEP, assets: ASSETS, items: items, native: NATIVE, removed: REMOVED, pickNative: function (h, e) { return pickNative(h, e); }, nselect: function (o) { nselect(o); }, removeNative: function (o) { removeNative(o); }, toggle: toggle, place: place, save: save, undo: undo, hist: hist, arm: arm, act: act, handle: handle, setTop: setTop, pendingDraft: pendingDraft, DKEY: DKEY, get topView() { return topView; }, get details() { return details; }, putAt: putAt, why: why, select: select, remove: remove, groundHit: groundHit, get open() { return open; }, KEY: KEY };
   }
 
   (function wait() { var W = w.__world; if (W && W.ready && W.ctx && W.phys) start(W); else setTimeout(wait, 400); })();
