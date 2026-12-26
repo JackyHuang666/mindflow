@@ -967,6 +967,7 @@
         return h.hazardAt(x, z, h.groundAt(x, z)) ? 0 : 1;
       } },
     sonar: { group: new THREE.Group(), obs: [], spawned: false, kinds: [], each: 0 },      // 靈泉聲納練習場的隱形吸血鬼
+    siege: { group: new THREE.Group(), obs: [], spawned: false, kinds: [], each: 0 },      // 不動明王陣練習場的吸血鬼
     none: { group: new THREE.Group(), obs: [], spawned: true, kinds: [], each: 0 },      // 沒有怪獸的技能練習場
     "light-crystal": { group: new THREE.Group(), obs: [], spawned: false, kinds: [], each: 0, seed: 1, minDist: 8, boss: ["guard"] }   // 五色水晶守護獸：位置在 monsters.js 的 variants（boss＝固定位置的怪獸）
   };
@@ -1143,10 +1144,11 @@
     if (NS.SkillRooms && sks) ROOMS = NS.SkillRooms({ THREE: THREE, scene: scene, field: field, ground: ground, lists: LISTS, terrain: T, calm: calm, stage: stage, touch: function () { return input.touchUI; }, lab: function () { return w.__lab; },
       place: function (x, z, yaw, cy) { if (fishing && fishing.active) fishing.end(); place(x, z, yaw, cy == null ? yaw + Math.PI : cy); }, faceCam: function () { player.controller.faceTo(cam.yaw); }, dummy: DUMMIES.make, figure: function () { var f = PARTNER.g.clone(true); f.rotation.y = 0; return f; }, popNum: popNum, vfx: vfx, toast: function (t) { toast(t); }, book: NS.SkillBook, go: function (id) { w.__labRoom(id); },
       monsters: function (on) {                                  // true＝原練習場的怪獸、false＝沒有怪獸、字串＝這間專用的怪獸（SITES）
-        ["sonar"].forEach(function (k) { if (on === k) scene.add(SITES[k].group); else scene.remove(SITES[k].group); }); if (mons) mons.setSite(on === true ? "field" : on || "none");
+        ["sonar", "siege"].forEach(function (k) { if (on === k) scene.add(SITES[k].group); else scene.remove(SITES[k].group); }); if (mons) mons.setSite(on === true ? "field" : on || "none");
       },
       mobs: function (site, id, homes, ex) {                     // 練習場專用的怪獸：第一次進入時建立
-        var st = SITES[site], src = (MDEFS || []).filter(function (dd) { return dd.id === id; })[0]; if (mons && src && !st.spawned) { st.spawned = true; mons.addDefs(homes.map(function (h, i) { return Object.assign(JSON.parse(JSON.stringify(src)), ex, { id: id + "_" + site + i, home: h }); }), site); }
+        var st = SITES[site], src = (w.MF_MONSTERS ? w.MF_MONSTERS.merged(w.MF_MONSTERS.load()) : []).filter(      /* 重新讀一份乾淨的設定：MDEFS 裡的招式已經綁上場地怪獸的骨頭，不能複製（B-56） */
+          function (dd) { return dd.id === id; })[0]; if (mons && src && !st.spawned) { st.spawned = true; mons.addDefs(homes.map(function (h, i) { return Object.assign(JSON.parse(JSON.stringify(src)), ex, { id: id + "_" + site + i, home: h }); }), site); }
         return { obs: st.obs, list: function () { return mons ? mons.list.filter(function (m) { return m.site === site; }) : []; } };
       },
       useChar: function (el) {                                   // 換上該元素的導師（沒有這個造型就維持原本角色）

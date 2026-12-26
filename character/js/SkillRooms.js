@@ -78,7 +78,7 @@
       else h += "<ol>" + steps().map(function (q, i) { var now = !S.ok[i] && (!i || S.ok[i - 1]); return '<li class="' + (S.ok[i] ? "ok" : now ? "now" : "") + '"><i>' + (S.ok[i] ? "✓" : i + 1) + "</i><span>" + q[0] + "</span></li>"; }).join("") + "</ol>" + (S.end ? '<p class="skr-note">完成！用時 ' + S.t.toFixed(1) + " 秒</p>" : "") + (tab && tab.tip ? '<p class="skr-tip">' + tab.tip + "</p>" : "");
       pan.innerHTML = h + '<div class="skr-row">' + (tab && tab.list ? '<button data-k="face">看表情</button>' : '<button data-k="again">重來</button>') + '<button data-k="pick">換技能</button></div>';
     }
-    function restart() { var q = (tab || cur).spawn, K = o.lab().sks; o.calm(); Object.keys(K.cdEnd).forEach(function (k) { K.cdEnd[k] = 0; }); var hm = o.lab().mons; if (hm && !hm.dead) { hm.hp = hm.hpMax; hm.hits = []; hm.drawHp(); } if (made && made.reset) made.reset();      /* 重來：冷卻也歸零 */ S = { ok: [], t: 0, end: false, warn: S && S.warn || "", did: S && S.did || {}, nowId: "" }; o.place(q[0], q[1], q[2], tab ? tab.cam : null); draw(); }
+    function restart() { var q = (tab || cur).spawn, K = o.lab().sks; if (K.state !== "IDLE") K.cancel(); o.calm(); Object.keys(K.cdEnd).forEach(function (k) { K.cdEnd[k] = 0; }); K.chgs = {}; var hm = o.lab().mons; if (hm && !hm.dead) { hm.hp = hm.hpMax; hm.hits = []; hm.drawHp(); } if (made && made.reset) made.reset();      /* 重來：冷卻也歸零 */ S = { ok: [], t: 0, end: false, warn: S && S.warn || "", did: S && S.did || {}, nowId: "" }; o.place(q[0], q[1], q[2], tab ? tab.cam : null); draw(); }
     // ---- 場地 ----
     function keep(x) { return !!x.stn && cur.stn.indexOf(x.stn) >= 0; }
     function tex(e) {   // 地板：同心圓石板＋元素色外環
@@ -104,6 +104,7 @@
     function leave() {
       if (!cur) return; var h = held, sc = o.scene, t = o.terrain; if (cur.reset) cur.reset(o.lab()); o.calm(); o.lists.forEach(function (a) { for (var i = a.length - 1; i >= 0; i--) if (a[i].room) a.splice(i, 1); }); made = null; tab = null; cur = null; held = null; if (book0) { o.book.set(book0); book0 = 0; } h.kids.forEach(function (x) { o.field.add(x); }); o.lists.forEach(function (a, i) { Array.prototype.push.apply(a, h.lists[i]); });
       sc.background = h.look.bg; sc.fog.color.copy(h.look.fog); o.ground.material.color.copy(h.look.col); o.ground.material.vertexColors = h.look.vc; o.ground.material.needsUpdate = true;
+      if (t) t.keepFixed = false;
       if (h.ter) { t.cells = h.ter.cells; t.ops = h.ter.ops; t.has = h.ter.has; t.baseCache = {}; t.rebuild(); }
       if (h.drops) h.drops.forEach(function (x) { sc.add(x.mesh); o.lab().sks.pulse.drops.push(x); });
       sc.remove(floor); floor.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); floor = null; o.monsters(true); pan.hidden = true; d.body.classList.remove("skr-on"); if (o.onChange) o.onChange(null);

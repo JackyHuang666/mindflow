@@ -1514,7 +1514,7 @@
       // 只能改變環境：角色、怪獸（目標）腳踩著的方格不能施放
       var actors = [{ x: C.pos.x, z: C.pos.z, r: C.p.radius }].concat((this.o.targets ? this.o.targets() : []).filter(function (t) { return !t.down; }), this.o.occupants ? this.o.occupants() : []);
       var occ = this.terrain.occupied(c.i, c.j, actors);
-      this.tWhy = dist > T.range + 0.3 ? "太遠了，靠近一點再施放" : occ ? (occ === actors[0] ? "腳下的地面不能施放" : "有角色站在這裡，不能施放") : "";
+      this.tWhy = dist > T.range + 0.3 ? "太遠了，靠近一點再施放" : this.terrain.touchFixed && this.terrain.touchFixed(c.i, c.j) ? "高台不能改變，往旁邊移一格" : occ ? (occ === actors[0] ? "腳下的地面不能施放" : "有角色站在這裡，不能施放") : "";
       this.tOk = !this.tWhy;
       this.tH = target; this.tBase = base;
       var gb = this.terrain.groundBase(c.i, c.j);

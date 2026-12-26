@@ -163,6 +163,8 @@
   P.solidAt = function (x, y, z) { var i = Math.floor(x / S), j = Math.floor(z / S), c = this.cells[this.key(i, j)]; return !!c && c.h > this.baseIJ(i, j) + 0.2 && y < c.h; };
 
   /** 改變一個土塊（i, j＝左下角細格）：h＝施放後的高度；plate＝整平平台；fixed＝場景固定地形（直接成形） */
+  /** keepFixed 開啟時（練習場的高台）：這塊土碰到固定地形就不能施放 */
+  P.touchFixed = function (i, j) { if (!this.keepFixed) return false; for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) { var c = this.cells[this.key(i + a, j + b)]; if (c && c.fixed) return true; } return false; };
   P.shape = function (i, j, h, plate, quiet, fixed) {
     if (plate && Math.abs((h || 0) - this.groundBase(i, j)) < 0.01) h = this.groundBase(i, j) + PLATE;   // 整平原本的地面＝8 cm 石板平台
     for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) {
