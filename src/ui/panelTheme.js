@@ -85,10 +85,24 @@
     return q + '[fill^="url"]{fill:url(#mfTi)}' + q + '[stroke^="url"]{stroke:url(#mfTiS)}' +
       ":is(#h-actions,#h-nav) .ico{filter:none}" + q + ':is([stroke="#6e3f06"],[stroke="#7a4708"],[stroke="#5a3205"],[stroke="#7a1e10"]){stroke:' + ed + "}" + q + '[stroke="#6e3f06"]{stroke-width:2}' + q + ':is([fill="#7a4708"],[fill="#5a3205"]){fill:' + ed + "}" + q + '[fill="#d8432f"]{fill:' + out(C.s1, 1) + "}";
   }
+  /** 角色大廳（橫式全螢幕角色檔案）的淺色款：背景換成白天的學院（夜景配淺色面板不協調），選單改成懸浮膠囊、卡片用實心白底 */
+  function lobby(t, C) {
+    var L = "#pdraw.pd-one", A = "#pdraw.pd-one.pd-lobby", sh = "0 6px 20px " + out(mix(C.ink, C.tint, 0.4), 0.16), card = "background:" + out(C.card, 0.93) + ";border-color:" + out(C.line, 0.7) + ";box-shadow:" + sh;
+    return "@media (orientation:landscape){" + L + "," + A + "{background:" + t.s1 + ";-webkit-backdrop-filter:none;backdrop-filter:none}" +
+      L + "::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(" + out(C.s1, 0.8) + "," + out(C.s2, 0.86) + "),url(scenes/main_day.jpg) 50% 50%/cover}" +
+      A + "::before{background:linear-gradient(180deg," + out(C.s1, 0.55) + " 0," + out(C.s1, 0.12) + " 22%," + out(C.s1, 0.12) + " 70%," + out(C.s2, 0.5) + " 100%),url(scenes/main_day.jpg) 50% 50%/cover}" +
+      L + " .pd-top{background:none;border-color:transparent}.lb-cur b{color:" + t.ink + ";" + card + "}" +
+      L + " .pd-tabs," + L + ".pd-wd .pd-tabs{left:calc(10px + env(safe-area-inset-left));width:calc(var(--rail) - 12px);border-radius:24px;overflow:hidden;" + card + "}" +
+      L + " .pd-tabs button{color:" + t.soft + "}" + L + " .pd-tabs button.on{color:" + t.bi + ";background:linear-gradient(180deg," + t.b1 + "," + t.b2 + ")}" + L + " .pd-tabs button.on::before{display:none}" +
+      ".lb-r .pd-card,.lb-id,.lb .wd-sbox,.lb-act .pd-btn:not(.gold),.lb .wd-slot.on .wd-sbox{" + card + "}.lb .wd-sl,.lb .wd-slot.on .wd-sl{color:" + t.ink + ";background:" + out(C.card, 0.93) + "}.lb-n,.lb-st b,.lb-h>em{color:" + t.ink + "}" +
+      ".lb-days li{background:" + t.s1 + ";border-color:" + t.line + "}.lb-days .ok{background:" + t.s2 + ";color:" + t.acc + "}.lb-days .miss{opacity:1;background:none;border-style:dashed;color:" + t.soft + "}.lb-days .td{border-color:" + t.c2 + "}.lb-days .td.ok{background:linear-gradient(180deg," + t.b1 + "," + t.b2 + ");color:" + t.bi + "}" +
+      ".lb-bar{background:" + t.s2 + "}.lb-bar i{background:linear-gradient(90deg," + t.c1 + "," + t.c2 + ")}.lb-act .gold,.lb-ck .gold{background:linear-gradient(180deg," + t.c1 + "," + t.c2 + ");color:" + t.bi + "}" +
+      ".lb .wd-stage .wd-floor{border-color:#fff;background:radial-gradient(ellipse,rgba(255,255,255,.75),rgba(255,255,255,0) 70%);box-shadow:0 0 18px rgba(255,255,255,.8)}.lb-ft{padding:6px 14px;border-radius:14px;color:" + t.soft + ";background:" + out(C.card, 0.85) + "}}";
+  }
   /** 個別修正 */
   function extra(t, C) {
     return "#h-title,#h-slogan,#h-title *,#h-slogan *,#plates{--ink:#fff;--muted:#c9d6f2;--gold:#f4cf73}#h-title .en,#h-slogan p{color:#fff}#h-slogan p{text-shadow:0 1px 3px rgba(8,22,70,.85)}" +
-      "@media (orientation:landscape){#pdraw.pd-one.pd-lobby{background:none}#pdraw.pd-lobby .pd-top{background:" + out(C.s1, 0.92) + "}#pdraw.pd-one.pd-lobby .pd-tabs{top:calc(var(--top) + env(safe-area-inset-top));bottom:0;align-content:start;background:" + out(C.s1, 0.92) + "}.lb-ft{padding:6px 14px;border-radius:14px;background:" + out(C.s1, 0.92) + "}}" +   // 角色大廳：淺色只用在邊框，中間不蓋霧面
+      lobby(t, C) +
       "#album{background:linear-gradient(180deg," + out(C.s1, 0.86) + "," + out(C.s2, 0.9) + ")}.mdk-n{color:#fff}" +
       "html,body{color-scheme:light}#pdraw{color:" + t.ink + "}#shop{background:linear-gradient(180deg," + out(C.s1, 0.8) + "," + out(C.s2, 0.86) + ")}" +
       "#h-actions button>span.lab{color:" + t.ink + ";text-shadow:none}#h-actions .act-main span.lab{color:" + t.bi + "}" +
