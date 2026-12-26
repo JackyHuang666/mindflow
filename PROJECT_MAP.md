@@ -53,6 +53,7 @@
 | `character/js/WaterMirror.js` | 水元素特殊技能 3「水鏡回溯」特效與重播 |
 | `character/js/SlowZones.js`、`StillField.js` | 減速區（共用）與水元素特殊技能 4「止水領域」特效 |
 | `character/js/WaterSkin.js` | 水元素特殊技能 5「柔水化勁」水膜 |
+| `character/js/WaterTaichi.js` | 柔水化勁的水袖、勁珠、水掌／雙龍水流／太極大浪 |
 | `character/js/WaterFX.js` | 水元素特殊技能共用特效零件（水波、皇冠水花、水珠、施法水流、捲浪） |
 | `character/js/FireDash.js` | 火元素特殊技能 1「瞬燃衝刺」特效 |
 | `character/js/SunBrand.js` | 火元素特殊技能 2「炎陽鎖定」特效 |

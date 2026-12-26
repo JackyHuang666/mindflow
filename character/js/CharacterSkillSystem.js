@@ -122,6 +122,7 @@
     this.still = NS.StillField && this.list.some(function (s) { return s.type === "still"; }) ? new NS.StillField({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low }) : null;
     // 柔水化勁（type: "fluid"，水元素特殊技能 5）：擊退、暈眩、灼燒、泥沼、墜落發生前都先問 player.absorb(種類, 來源)，回傳 true＝化解掉了
     this.skin = NS.WaterSkin && this.list.some(function (s) { return s.type === "fluid"; }) ? new NS.WaterSkin({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, player: o.player, low: o.vfx && o.vfx.low }) : null;
+    this.tai = this.skin && this.wfx && NS.WaterTaichi ? new NS.WaterTaichi({ THREE: THREE, scene: o.scene, fx: this.wfx, low: o.vfx && o.vfx.low, camera: o.camera, player: o.player, max: 3 }) : null;      // 接、蓄、還：水袖、勁珠、水掌
     if (this.skin) { var me = this; o.player.absorb = function (kind, from) { return me.absorb(kind, from); }; }
     this.sonar = NS.WaterSonar && this.list.some(function (s) { return s.type === "sonar"; }) ? new NS.WaterSonar({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low }) : null;
     this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, low: o.vfx && o.vfx.low,
@@ -279,6 +280,7 @@
   P.begin = function (sk) {
     if (sk.type === "chain" && this.ch) return this.chainDown();      // 已經連線：點一下＝自己飛過去、按住＝把對方拉過來
     if (sk.type === "tunnel" && this.rideNear(4)) return true;             // 站在風洞口附近再按一次＝直接乘風
+    if (sk.type === "fluid" && this.tai && this.status.fluid) return this.beginPush(sk);      // 化勁期間再按一次＝把勁珠推出去
     if (sk.type === "blink") return this.beginBlink(sk);
     if (sk.type === "dash") return this.beginDash(sk);
     if (sk.type === "phoenix") return this.beginPhoenix(sk);
@@ -475,6 +477,7 @@
     if (this.ds) this.endDash(true);
     if (this.beacon) this.beacon.drop();
     if (this.tunnel) this.tunnel.preview(null);
+    this.rel = null;
     if (this.px) this.endPhoenix();
     if (this.meteor) { this.meteor.fists(0); this.meteor.fall(false); } if (this.mt) { this.mt.done = true; this.mt = null; this.status.immune = false; }
     if (this.orb) {
@@ -692,6 +695,7 @@
     if (this.mirror) this.mirror.update(dt, this.o.camera);
     if (this.still) this.still.update(dt);
     if (this.skin && this.status.fluid && !this.skin.update(dt)) this.endFluid();
+    if (this.tai) this.tai.update(dt);
     if (this.scan) { if (!(sk && sk.type === "scan" && this.state === S.CHARGING)) this.scan.hideAim(); this.scan.update(dt); if (this.elementNow() === "water") this.scan.touch(this.player.controller.pos); }   // 只有水元素導師碰到顯形中的物件才會解除隱藏
     if (this.blinkFx) this.blinkFx.update(dt);
     if (this.dashFx) { this.dashFx.update(dt); this.updateCharges(); }
@@ -773,7 +777,7 @@
     // 冷卻遮罩
     var self = this, t = now();
     this.list.forEach(function (s) {
-      var left = self.ch && s.type === "chain" ? 0 : (self.cdEnd[s.id] || 0) - t;      // 連線中按鈕是「拉近」，先不顯示冷卻
+      var left = (self.ch && s.type === "chain") || (s.type === "fluid" && self.status && self.status.fluid && self.tai && self.tai.n) ? 0 : (self.cdEnd[s.id] || 0) - t;      // 連線中按鈕是「拉近」，先不顯示冷卻
       self.act.setCooldown("sk_" + s.id, left > 0 ? left / s.cooldown : 0, left > 0 ? Math.ceil(left) : 0);
       var held = pl.interaction && (pl.interaction.held || pl.interaction.pending);
       self.act.setUnavailable("sk_" + s.id, self.state === S.IDLE && (!!held || (pl.sm.state === "JUMP" && s.type !== "dash" && s.type !== "phoenix" && s.type !== "meteor") || pl.sm.state === "CLIMB"));
@@ -818,19 +822,46 @@
   };
   /* ---------- 柔水化勁（水元素特殊技能 5）---------- */
   P.updateFluidCast = function (dt) {
+    if (this.rel) return this.updatePush(dt);
     var sk = this.sk; this.t += dt; if (this.wfx && this.state === S.CASTING && this.t - dt <= 0) this.wfx.cast(this.impactAt);
-    if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) { this.deployed = true; this.fluidCfg = sk; this.status.fluid = true; this.status.boost = false; this.skin.start(sk.fluid.duration); this.state = S.RECOVERY; this.note("FLUID on"); }
+    if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) { this.deployed = true; this.fluidCfg = sk; this.status.fluid = true; this.status.boost = false; this.skin.start(sk.fluid.duration); this._abs = {}; if (this.tai) { this.tai.start(); var c0 = this.player.controller.pos; for (var i = 0; i < (sk.fluid.first || 0); i++) this.tai.add({ x: c0.x, y: c0.y + 0.1, z: c0.z }); } this.state = S.RECOVERY; this.note("FLUID on"); }
     else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
   };
-  P.endFluid = function () { this.status.fluid = this.status.boost = false; this.syncBuff(); if (this.skin.on) this.skin.stop(); this.note("FLUID off"); };
+  P.endFluid = function () { this.status.fluid = this.status.boost = false; this.syncBuff(); if (this.skin.on) this.skin.stop(); if (this.tai) this.tai.stop(); this.note("FLUID off"); };
+  /** 還：朝滑鼠方向推出（手機：面前 60 度內最近的怪獸或火徑、泥沼，沒有就朝面向） */
+  P.beginPush = function (sk) {
+    var pl = this.player, C = pl.controller, st = pl.sm.state, it = pl.interaction, n = this.tai.n, why = this.state !== S.IDLE ? "上一招還沒結束" : n < 1 ? "沒有勁珠：先化解一次衝擊" : it && (it.held || it.pending) ? "先放下手上的物品" : st === "JUMP" ? "落地後才能推出" : st === "CLIMB" ? "攀爬中不能推出" : st === "HURT" ? "受擊中不能推出" : null; if (why) { this.say(sk, why, "no"); return false; }
+    var self = this, A = sk.fluid.push, B = A.levels[n - 1], an = A.anim, sp = an.speed || 1, best = null, bd = B.range;
+    this.sk = sk; this.t = 0; this.chg = 0; this.orb = null; this.clipName = null; this.lock = null; this.aimPt = null; this.aimTo = null; this.dragYaw = null; this.elem = this.elementNow();
+    if (this.ptrType !== "touch" && !(this.o.input && this.o.input.touchUI) && this.mouseMode() && !this.mouse.ui) { this.mouseAim(true); if (this.aimPt) this.aimTo = Math.atan2(this.aimPt.x - C.pos.x, this.aimPt.z - C.pos.z); }
+    else (this.o.monsters ? this.o.monsters() : []).filter(function (m) { return !m.down && !m.dead; }).concat(this.o.washables ? this.o.washables().reduce(function (a, h) { return a.concat(h.dirty()); }, []) : []).forEach(function (m) { var d = Math.hypot(m.x - C.pos.x, m.z - C.pos.z), a = Math.atan2(m.x - C.pos.x, m.z - C.pos.z) - C.yaw; if (d < bd && d > 0.05 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.05) { bd = d; best = m; self.aimTo = Math.atan2(m.x - C.pos.x, m.z - C.pos.z); } });
+    if (this.aimTo == null) this.aimTo = C.yaw; this.rel = { n: n, B: B, seen: [], hit: 0, wash: {} }; this.state = S.CASTING; this.deployed = false; this.castDur = (an.dur || 2) / sp; this.impactAt = this.castDur * an.releaseAt; this.holdYaw(); if (!moving(pl)) pl.sm.locoClip = "idle";
+    this.anim(an.cast, true, sp).then(function (c) { if (self.sk === sk && self.rel && c && self.state !== S.IDLE) { self.clipName = c.name; self.castDur = c.duration / sp; if (!self.deployed) self.impactAt = Math.min(0.6, self.castDur * an.releaseAt); } });
+    this.bar.style.display = "none"; this.note("PUSH n=" + n); return true;
+  };
+  P.updatePush = function (dt) {
+    var R = this.rel, sk = this.sk, C = this.player.controller, self = this; this.t += dt; this.holdYaw(dt);
+    if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) {
+      this.deployed = true; C.yaw = this.aimTo; this.holdYaw(); var B = R.B, yaw = this.aimTo, p = { x: C.pos.x, y: C.pos.y, z: C.pos.z }, half = B.fan * Math.PI / 360;
+      this.tai.push({ n: R.n, pos: p, yaw: yaw, range: B.range, fan: B.fan, onFront: function (r) { self.pushFront(R, p, yaw, half, r, sk); } });
+      this.act.vibrate(10 + R.n * 8); this.say(sk, B.name, "ok"); this.state = S.RECOVERY;
+    } else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) { this.rel = null; this.finish(); }
+  };
+  /** 水浪前緣到達時：推開怪獸（不造成傷害）、澆熄火、沖散泥沼 */
+  P.pushFront = function (R, p, yaw, half, r, sk) {
+    var B = R.B, self = this; function inFan(x, z, pad) { var dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - yaw; return d - (pad || 0) <= r && (d < 0.6 || Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) <= half + Math.asin(Math.min(1, (pad || 0) / Math.max(d, 0.01)))); }
+    (this.o.monsters ? this.o.monsters() : []).forEach(function (m) { if (m.down || m.dead || R.seen.indexOf(m) >= 0 || Math.abs((m.y || 0) - p.y) > 2 || !inFan(m.x, m.z, m.r || 0.4)) return; R.seen.push(m); var dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz) || 1, ok = self.o.shove && self.o.shove(m, dx / d, dz / d, B.force); if (ok) R.hit++; self.wfx.crown({ x: m.x, y: m.y || 0, z: m.z }, 0.6 + (m.r || 0.4) * 0.5, 0.6, { teal: 0.8, drops: 8 }); });
+    if (this.o.washables) this.o.washables().forEach(function (h) { h.wash(p, inFan, sk.fluid.push.wash, function (k, x, z) { self.wfx.ripple({ x: x, y: p.y, z: z }, 1.6, { dur: 1.1, teal: 0.5 }); self.note("WASH " + k); self.say(sk, k === "fire" ? "火徑澆熄了" : "泥沼沖散了", "ok"); }); });
+  };
   var ABS = { hit: "擊退", stun: "暈眩", pull: "拉扯", swamp: "泥沼", fire: "灼燒", burn: "灼燒", fall: "墜落" };
   /** 化解一次衝擊；持續型（泥沼、灼燒、拉扯）每 0.6 秒泛一次波紋 */
   P.absorb = function (kind, from) {
-    var st = this.status; if (!st.fluid || !this.skin) return false; var C = this.player.controller, t = now(), last = this._abs || (this._abs = {}), cont = kind === "swamp" || kind === "fire" || kind === "burn" || kind === "pull";
+    var st = this.status; if (!st.fluid || !this.skin) return false; var C = this.player.controller, t = now(), last = this._abs || (this._abs = {}), cont = kind === "swamp" || kind === "fire" || kind === "burn" || kind === "pull", fresh = !cont || t - (last[kind] || -9) > 1.6, got = false;      // 持續型：每次踏進去只算一次
     if (cont && t - (last[kind] || -9) < 0.6) return true; last[kind] = t;
     var p = { x: C.pos.x, y: C.pos.y + 0.1, z: C.pos.z }; if (from) { var dx = from.x - p.x, dz = from.z - p.z, d = Math.hypot(dx, dz) || 1; p.x += dx / d * 0.24; p.z += dz / d * 0.24; p.y = C.pos.y + 0.6; }
-    this.skin.hit(p, cont ? 0.35 : 1, from);
+    this.skin.hit(p, cont ? 0.35 : 1, from); if (this.tai) { this.tai.hit(from, cont ? 0.35 : 1); got = fresh && this.tai.add(p); }
     if (!st.boost) { st.boost = true; this.skin.boost = 1; C.buffScale = this.fluidCfg.fluid.speed; this.say(this.fluidCfg, "化解" + (ABS[kind] || "衝擊") + "：移動速度 +" + Math.round((C.buffScale - 1) * 100) + "%", "ok"); }
+    else if (got) this.say(this.fluidCfg, "化解" + (ABS[kind] || "衝擊") + "：勁珠 " + this.tai.n + "/" + this.tai.max, "ok");
     return true;
   };
   /* ---------- 水鏡回溯（水元素特殊技能 3）---------- */
@@ -1246,8 +1277,8 @@
     var gd = st.guard ? Math.max(1, Math.ceil(this.guard.dur - this.guard.t)) : 0, on = st.armor || st.fluid || gd || st.shield > 0.5, fl = st.fluid ? Math.ceil(this.skin.dur - this.skin.t) : 0;
     this.stChip.style.display = on ? "flex" : "none";
     if (on) {
-      var k = Math.round(st.shield), key = (st.armor ? 1 : 0) + ":" + k + ":" + fl + (st.boost ? "b" : "") + ":" + gd;
-      if (key !== this._stKey) { this._stKey = key; this.stChip.innerHTML = (st.armor ? "<em>霸體</em>" : "") + (gd ? "🔥 反制 " + gd + " 秒　" : "") + (fl ? "💧 化勁 " + fl + " 秒" + (st.boost ? "・速度 +20%" : "") : "") + (!st.armor && st.shield <= 0.5 ? "" : (fl ? "　" : "") + "🛡 護盾 " + k + '<i><b style="width:' + Math.round(st.shield / (st.shieldMax || 100) * 100) + '%"></b></i>'); }
+      var k = Math.round(st.shield), key = (st.armor ? 1 : 0) + ":" + k + ":" + fl + (st.boost ? "b" : "") + ":" + gd + ":" + (fl && this.tai ? this.tai.n : "");
+      if (key !== this._stKey) { this._stKey = key; this.stChip.innerHTML = (st.armor ? "<em>霸體</em>" : "") + (gd ? "🔥 反制 " + gd + " 秒　" : "") + (fl ? "💧 化勁 " + fl + " 秒" + (st.boost ? "・速度 +20%" : "") + (this.tai ? "・勁珠 " + "●●●".slice(0, this.tai.n) + "○○○".slice(0, this.tai.max - this.tai.n) + (this.tai.n ? "　再" + (this.o.input && this.o.input.touchUI ? "點 8" : "按 " + keyLab(this.fluidCfg.key)) + "推出" : "") : "") : "") + (!st.armor && st.shield <= 0.5 ? "" : (fl ? "　" : "") + "🛡 護盾 " + k + '<i><b style="width:' + Math.round(st.shield / (st.shieldMax || 100) * 100) + '%"></b></i>'); }
     }
   };
   /* ---------- 搬運技（地元素特殊技能 2「巨岩搬運」）----------

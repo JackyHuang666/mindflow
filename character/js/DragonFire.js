@@ -81,6 +81,8 @@
     for (i = 0; i < p.count; i++) { var X = x + s.U[i * 2] * r * 1.25, Z = z + s.U[i * 2 + 1] * r * 1.25; p.setXYZ(i, X, this.o.groundAt(X, Z) + 0.07, Z); }
     p.needsUpdate = true;
   };
+  /** 澆熄被水浪掃到的燃燒地面（柔水化勁） */
+  P.douse = function (inFan) { var n = 0; this.sc.forEach(function (s) { if (s.on && s.t < s.end - 0.6 && inFan(s.x, s.z, s.r)) { s.end = s.t + 0.6; n++; } }); return n; };
   P.burning = function (x, z) { return this.sc.some(function (s) { return s.on && s.t < s.end - 0.6 && Math.hypot(x - s.x, z - s.z) < s.r; }); };
 
   /* ---- 地面預警：同一張 24×24 網格變形成扇形／長條／圓，順著地形起伏，不做深度測試（和其他怪獸的預警一致）---- */

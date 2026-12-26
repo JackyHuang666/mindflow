@@ -280,6 +280,15 @@
     if (roar && m.def.roar !== false && now - m.roared > 8) { m.roared = now; m.state = "ROAR"; m.t = 0; this.faceTo(m, this.o.player.controller.pos, 99); this.play(m, "idle", 1.6, 0.15); }
     else { m.state = "CHASE"; }
   };
+  /** 被水浪推開（柔水化勁）：0.4 秒內往 (ux, uz) 滑開 dist 公尺，不受傷、不中斷招式；熔岩、屏障、場地邊界會擋住。噴火龍推不動 */
+  P.shove = function (m, ux, uz, dist) {
+    var ok = !m.ctl && !m.down && m.ready; if (this.o.popNum) this.o.popNum(new this.THREE.Vector3(m.x, (m.y || 0) + (m.h || 1.4) + 0.3, m.z), ok ? "推開" : "推不動", false, "heal"); if (!ok) return false;
+    if (m.r > 0.7) dist *= 0.6; m.shv = { x: ux, z: uz, d: dist, t: 0, k: 0 }; return true;      // 體型大的怪獸推得比較近
+  };
+  P.shoveStep = function (m, dt) {
+    var S = m.shv, k, s, x, z, hz = this.o.hazardFor && this.o.hazardFor(m.site), R = (this.o.boundsFor ? this.o.boundsFor(m.site) : this.o.bounds || 13.5) - 0.3; S.t += dt; k = 1 - Math.pow(1 - Math.min(1, S.t / 0.4), 2.2); s = (k - S.k) * S.d; S.k = k; x = m.x + S.x * s; z = m.z + S.z * s;
+    if ((hz && hz(x + S.x * 0.5, z + S.z * 0.5)) || Math.hypot(x, z) > R) { m.shv = null; return; } m.x = x; m.z = z; if (this.o.pushOut) this.o.pushOut(m); if (S.t >= 0.4) m.shv = null;
+  };
   P.faceTo = function (m, p, rate, dt) {
     var want = Math.atan2(p.x - m.x, p.z - m.z), df = Math.atan2(Math.sin(want - m.yaw), Math.cos(want - m.yaw));
     var mx = rate * (dt || 1); m.yaw += Math.max(-mx, Math.min(mx, df));
@@ -380,6 +389,7 @@
       if (m.ctl) { m.slept = false; m.ctl.update(dt, C, Math.hypot(C.pos.x - m.x, C.pos.z - m.z), !self.dead); return; }
       var def = m.def, dp = Math.hypot(C.pos.x - m.x, C.pos.z - m.z), alive = !self.dead;
       if (def.sleep && dp > def.sleep && m.state === "IDLE") { m.obj.visible = false; m.bar.style.display = "none"; return; }   // 離玩家很遠又沒在追：休眠（不畫、不播動作，手機省效能）
+      if (m.shv && !(m.state === "ATTACK" && m.seq && m.seq[m.ph] && m.seq[m.ph].leap)) self.shoveStep(m, dt0);      // 跳躍重擊在空中：落地後才推開
       m.t += dt; m.cd = Math.max(0, m.cd - dt);
       if (m.mcd) for (var mk in m.mcd) if (m.mcd[mk] > 0) m.mcd[mk] -= dt;   // 各招式自己的冷卻
       if (m.hurtT2 > 0) m.hurtT2 -= dt;

@@ -70,6 +70,7 @@
 | 衝刺與充能 | `CharacterSkillSystem`（`type: "dash"`）、`FireDash` | `dashPath` 算路徑；位移借用狀態機 `CLIMB` 的 `tick`（`plan.quiet`＝不顯示攀爬提示）；充能在 `this.chgs`，徽章 `MFChar.chargeBadge` |
 | 炎陽鎖定 | `CharacterSkillSystem`（`type: "brand"`）、`SunBrand` | 目標＝`aimList()`（`o.targets`＋機關核心 `o.cores`）；核心物件 `{ id, name, x, z, y, h, r, down, blast() }`，引爆時呼叫 `blast()`；熱浪折射只在直接畫到畫布時使用（`onBeforeRender` 複製畫面） |
 | 烈焰反制 | `CharacterSkillSystem`（`type: "parry"`）、`FlameGuard` | `player.parry(種類, 來源)` 在 `hurtPlayer`、`burn`、黑洞拉扯之前呼叫，回傳 true＝完全免疫並反擊；順序在 `immune` 之後、`absorb`（柔水化勁）之前 |
+| 柔水化勁「還」 | `WaterTaichi`、`CharacterSkillSystem.beginPush／pushFront` | 設定在 `skills.js` 的 `fluid.push`；頁面提供 `shove(怪獸, ux, uz, 公尺)` 與 `washables()`（回傳有 `dirty()`、`wash(中心, inFan, 秒數, 回呼)` 的物件，例如 `EnvHazards`），新地圖或新機關照樣接上就能被水掌影響 |
 | 浴火涅槃 | `CharacterSkillSystem`（`type: "phoenix"`）、`PhoenixRise` | 安全立足點 `recordSafe`／`safeSpot(秒)`；頁面提供 `payHp`、`cleanse`、`unsafe(點)`、`downed`；新的危險地形要加進 `unsafe`，新的負面狀態要加進 `MonsterSystem.cleanse` |
 | 破陣火隕 | `CharacterSkillSystem`（`type: "meteor"`）、`MeteorSlam` | 可擊碎的東西由頁面放進 `breakables`：`{ id, name, x, z, y, r, down, smash() }`，範圍內直接呼叫 `smash()` |
 | 順風傳音 | `CharacterSkillSystem`（`type: "beacon"`）、`WindBeacon` | 所有信標在 `MFChar.WindBeacon.live`（小地圖、解謎機關讀這份）；自己的信標落地呼叫 `o.onBeacon(信標)`，隊友的用 `sks.beacon.receive({ owner, name, x, y, z, left })` |

@@ -335,6 +335,7 @@
         m.x = home.x; m.z = home.z; m.hp = def.hp; m.down = false; m.aggro = false; m.yaw = Math.atan2(-home.x, -home.z); m.fade = 1; m.vy = 0; m.enraged = false; m.hidden = false; m.obstacle.r = m.r * 0.85;
         m.mats.forEach(function (x) { if (!x.emissiveMap) return; x.emissive.setRGB(1, 1, 1); x.emissiveIntensity = 0.12; }); lift = 0; vx = vz = 0; bank = 0; gy = at(m.x, m.z); breaths = 0; cd = 0; wait = 3; want = null; K.forEach(function (k) { G[k] = Q[k] = 0; }); go("IDLE");
       },
+      douse: function (inFan) { return fx.douse(inFan); },
       chase: function () { if (!m.aggro && alive0()) notice(); },
       die: function () { m.down = true; m.aggro = false; m.obstacle.r = 0; m.vy = 0; m.side = Math.random() < 0.5 ? 1 : -1; sys.fire = 0; fx.stop(); bar.style.display = "none"; mark(Date.now()); go("DEAD"); if (o.toast) o.toast("🐉 " + m.name + "被擊倒了！" + span(def.respawn) + "後重生"); },
       enrage: function () {

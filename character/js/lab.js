@@ -819,7 +819,7 @@
     var g = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ color: lin(0x7fe0ff), emissive: lin(0x1a8ad0), emissiveIntensity: 0.9, roughness: 0.1 })), wait = 0, seen = {};
     g.scale.set(0.8, 1.5, 0.8); g.position.set(0, 0.75, 24); field.add(g); var ped = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.12, 24), rail); ped.position.set(0, 0.06, 24); ped.receiveShadow = true; field.add(ped);
     WALK = { h: H, dps: 0, update: function (dt, C) {
-      this.dps = H.update(dt); g.rotation.y += dt * 1.6; if (H.inside.swamp) seen.s = 1; if (H.inside.fire && seen.s) seen.f = 1; if (wait > 0) { wait -= dt; g.visible = wait <= 0; return; }
+      this.dps = H.update(dt); g.rotation.y += dt * 1.6; if (H.over.swamp) seen.s = 1; if (H.over.fire && seen.s) seen.f = 1; if (wait > 0) { wait -= dt; g.visible = wait <= 0; return; }
       if (C.pos.y < 0.6 && Math.hypot(C.pos.x, C.pos.z - 24) < 0.7) {
         if (!seen.f) { if (!seen.said) { seen.said = 1; toast("從泥沼那一頭開始，依序走過泥沼、火徑和擺錘"); } return; }
         wait = 8; seen = {}; g.visible = false; var r = gem("flow", "走完化勁步道"); toast("💧 走完化勁步道！" + r.msg); if (r.ok) popNum(new THREE.Vector3(0, 1.5, 24), "+1 水之結晶", false, "heal");
@@ -894,6 +894,8 @@
     levels: true, drape: true,                                               // 技能等級 Lv.1～5（和 3D 學院同步）
     onSkillHit: function (r, t) { if (r.crit) popNum(new THREE.Vector3(t.x, sks.targetY(t) + (t.h || 1.6) + 0.75, t.z), "暴擊！", false, "crit"); },
     ground: ground, onAvail: function () { placeSpecial(); },
+    shove: function (m, ux, uz, d) { return mons ? mons.shove(m, ux, uz, d) : false; },      // 柔水化勁：推開怪獸
+    washables: function () { var a = WALK && inField() ? [WALK.h] : []; if (mons) mons.sensed().forEach(function (m) { if (m.ctl && m.ctl.douse) a.push({ dirty: function () { return []; }, wash: function (c, inFan, sec, cb) { if (m.ctl.douse(inFan)) cb("fire", c.x, c.z); } }); }); return a; },      // 澆熄火徑、龍火，沖散泥沼
     slowables: slowables, cores: CORES, breakables: BREAKS,
     payHp: function (k) { return mons ? mons.payHp(k) : 0; }, cleanse: function () { if (mons) mons.cleanse(); }, downed: function () { return !!(mons && mons.dead); },      // 浴火涅槃：代價＝目前生命的一半、解除負面狀態
     unsafe: function (q) {                                    // 不算安全立足點：熔岩、火徑、泥沼、龍火（q＝檢查某個點，省略＝角色現在的位置）
