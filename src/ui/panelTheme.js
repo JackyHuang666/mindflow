@@ -6,7 +6,7 @@
    存在 mf-theme（跟 mf-font 一樣會隨學員雲端存檔）。用法：MFTheme.set("cream")、MFTheme.get()、MFTheme.LIST */
 (function (w) {
   "use strict";
-  var d = w.document, KEY = "mf-theme", DEF = "cream", cur;
+  var d = w.document, KEY = "mf-theme", DEF = "night", cur;
   /* 配色用色彩學的 OKLCH（人眼感受均勻的色彩空間）算出來：六款只換色相，明度、彩度的階梯相同，所以份量一致。
      每款同一色系（單色／鄰近色搭配），比例 60 底色（s1、s2、card）：30 次要（line、tint、b1、b2）：10 重點（c1、c2，只給「遊戲挑戰」）。
      ink 主要文字、soft 次要文字、acc 標題（對 s2 都在 4.5 以上）、bi 按鈕字、ic 圖示 */
@@ -18,7 +18,7 @@
     lavender: { n: "薰衣草夢", s1: "#faf8ff", s2: "#ede2fe", card: "#ffffff", ink: "#3e3454", soft: "#5f5478", acc: "#6947a1", line: "#ceb9ed", tint: "#b598f2", b1: "#dccffe", b2: "#c1a5fe", bi: "#2d2242", ic: "#a077eb", c1: "#ccb6fe", c2: "#af86fc" },
     mint: { n: "晴空薄荷", s1: "#effcff", s2: "#c6f1f9", card: "#ffffff", ink: "#12414f", soft: "#306273", acc: "#036881", line: "#89d2e0", tint: "#25bce5", b1: "#9ae4fe", b2: "#3ac9f3", bi: "#022e3a", ic: "#0da2c6", c1: "#53d6fe", c2: "#0ab3db" }
   };
-  var LIST = ["cream", "peach", "caramel", "matcha", "lavender", "mint", "night"];
+  var LIST = ["night", "cream", "peach", "caramel", "matcha", "lavender", "mint"];
   var SKIP = /plate|#h-title|#h-slogan|#mf-intro|\.p3|#mfc-lab|wd-floor|\.wd-fig|pd-bkd|pd-bkl|mdk-c[cbtdsf]|\.lv-box|\.pl-ph|\.al-(?!top)|\.mfs-/;
   var RE = /rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi, HAS = /rgba?\(|#[0-9a-f]{3,8}\b/i, ALPHA = 0.88;   // ALPHA：面板透明度
 
