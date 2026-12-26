@@ -61,7 +61,7 @@
 | `character/js/LightRenew.js` | 光元素特殊技能 3「萬象歸光」：胸前稜鏡、白金光環、腳下錶盤光圈 |
 | `character/js/LightBridge.js` | 光元素特殊技能 4「創世光橋」：光磚（可走的地面）、指尖雷射 |
 | `character/js/LightSky.js` | 光元素特殊技能 5「天穹聖眼」：光翼、散開的雲層、金色光柱 |
-| `character/js/Totems.js` | 圖騰（傳送點）：模型、走近解鎖、存檔 `mf-totem-<地圖>`；清單在 `lab.js`、`world.js` 的 `TOTEMS` |
+| `character/js/Totems.js` | 圖騰（傳送點）：模型、走近解鎖、3D 學院的紀錄與獎勵在玩家存檔 `p.totem`（`bag.js` 的 `totem()`，單獨開頁時才存 `mf-totem-<地圖>`），練習場不記錄；清單在 `lab.js`、`world.js` 的 `TOTEMS` |
 | `character/js/LightCircuit.js` | 練習場機關「光之迴路」（稜鏡＋五個星盤） |
 | `character/js/WaterFX.js` | 水元素特殊技能共用特效零件（水波、皇冠水花、水珠、施法水流、捲浪） |
 | `character/js/FireDash.js` | 火元素特殊技能 1「瞬燃衝刺」特效 |
@@ -110,7 +110,7 @@
 | `plants/`、`figs/` | 植物圖鑑、套裝公仔圖 | — |
 | `src/ui/` | **UI 殼層（LoL 風格 HUD，開發中）**：`uiStateConfig.js` 介面狀態＋Mock、`useLoLInput.js` 指令層、`GameHUD.js/.css` HUD、`uiAdaptation.js/.css` 觸控／桌機版面切換與安全邊距、`multiplayerHUD.js/.css` 隊友／信號／聊天、`PartyBar.js` 同行夥伴頭像列、`ChatBox.js` 聊天框、`sessionTypes.js` 多人資料格式（`mockMultiplayer.js` 假隊友）；`gameBridge.js/.css` 接到練習場與 3D 學院（電腦版，`character/lab.html`、`world/index.html` 載入）| `src/ui/hud-demo.html`（單機測試頁） |
 | `src/ui/partyHUD.js/.css` | 3D 學院上方「自己＋隊友血條列」、頭頂名牌（多人連線的前置）；`window.__mfParty.setRemotes(list)`；網址加 `?mptest=1` 出現試看用假玩家 | `gameBridge.js` 之前載入，只有 `world/index.html` 使用 |
-| `src/ui/gameBag.js/.css` | 3D 學院、練習場右上「🎒 背包」（I 鍵）、回復藥水、3D 學院每日 6 個發光寶物撿取（`mf-bag-pick-v1`） | `gameBridge.js` 之後載入 |
+| `src/ui/gameBag.js/.css` | 3D 學院右上「🎒 背包」（I 鍵）、回復藥水、3D 學院每日 6 個發光寶物撿取（`mf-bag-pick-v1`） | `gameBridge.js` 之後載入 |
 | `tools/` | `stamp-version.py`（同時更新 `index.html` 版本號與 `version.json`）、`coin-source.html`（智慧幣圖示原檔） | — |
 
 ## 三、技術架構摘要（詳見 ARCHITECTURE.md）

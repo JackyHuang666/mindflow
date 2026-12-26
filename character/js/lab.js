@@ -1015,7 +1015,7 @@
   }
 
   // 圖騰（天穹聖眼的傳送點）：走近解鎖；站的位置附近自動找空位
-  var TOTEMS = NS.Totems ? new NS.Totems({ THREE: THREE, parent: field, id: "lab", vfx: vfx, toast: function (t) { toast(t); }, block: function (x, y, z, r, h) { inter.obstacles.push({ id: "totem", x: x, z: z, r: r, h: h }); if (sks && sks.o.obstacles.indexOf(inter.obstacles[inter.obstacles.length - 1]) < 0) sks.o.obstacles.push(inter.obstacles[inter.obstacles.length - 1]); } }) : null;
+  var TOTEMS = NS.Totems ? new NS.Totems({ THREE: THREE, parent: field, id: "lab", practice: true, vfx: vfx, toast: function (t) { toast(t); }, block: function (x, y, z, r, h) { inter.obstacles.push({ id: "totem", x: x, z: z, r: r, h: h }); if (sks && sks.o.obstacles.indexOf(inter.obstacles[inter.obstacles.length - 1]) < 0) sks.o.obstacles.push(inter.obstacles[inter.obstacles.length - 1]); } }) : null;
   if (TOTEMS) [["start", "起點", 0, 3.4, Math.PI], ["rune", "符文解謎", -8.2, -4.4, -1.6], ["light", "光之迴路", -10.6, -12, Math.PI], ["wind", "風語石陣", 19, 0.8, Math.PI], ["mate", "夥伴步道", 9, -8.6, Math.PI]].forEach(function (q) {
     var p = NS.Totems.spot(q[2], q[3], q[4], function (x, z) { return Math.hypot(x, z) < 28 && Math.abs(sks && sks.terrain ? sks.terrain.groundAt(x, z) : 0) < 0.05 && !inter.obstacles.concat(inter.items.map(function (i) { return { x: i.pos.x, z: i.pos.z, r: 0.3 }; })).some(function (o) { return Math.hypot(o.x - x, o.z - z) < (o.r || 0.3) + 0.8; }) ? 0 : null; }); if (p) TOTEMS.add({ id: q[0], name: q[1], x: p.x, y: 0, z: p.z, ax: q[2], ay: 0, az: q[3], yaw: q[4] });
   });

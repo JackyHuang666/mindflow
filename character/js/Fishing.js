@@ -282,8 +282,8 @@
     var r = NS.onFind ? NS.onFind(key) : null, W = w.MFFishes.words;
     if (key === "bottle") {
       this.say("🍾 撈到一個漂流瓶！裡面有一張紙條"); var i = Math.floor(Math.random() * W.length);
-      this.note = r ? { title: "漂流瓶小語　" + r.no + "／" + r.total, text: r.text, note: r.gift ? "這句看過了，瓶子裡還附了 1 個星光碎片" : "已收進圖鑑（" + r.got + "／" + r.total + "）" } : { title: "漂流瓶小語　" + (i + 1) + "／" + W.length, text: W[i], note: "從主畫面進入才能收進圖鑑" };
-    } else this.say("✨ 撈到星光碎片" + (r ? " ×" + r.n + "！已放進背包" : "！從主畫面進入才能放進背包"));
+      this.note = r ? { title: "漂流瓶小語　" + r.no + "／" + r.total, text: r.text, note: r.gift ? "這句看過了，瓶子裡還附了 1 個星光碎片" : "已收進圖鑑（" + r.got + "／" + r.total + "）" } : { title: "漂流瓶小語　" + (i + 1) + "／" + W.length, text: W[i], note: NS.PRACTICE ? "練習模式，不計入圖鑑" : "從主畫面進入才能收進圖鑑" };
+    } else this.say("✨ 撈到星光碎片" + (r ? " ×" + r.n + "！已放進背包" : NS.PRACTICE ? "（練習模式，不放進背包）" : "！從主畫面進入才能放進背包"));
   };
   P.openNote = function () { var n = this.note; this.note = null; if (n) NS.FishingFinds.card(n); };
   P.sizeFish = function (k) { this.fish.scale.setScalar(0.13 + 0.4 * Math.pow(c01(k.cm / 100), 0.7)); };

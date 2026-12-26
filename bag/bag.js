@@ -32,8 +32,9 @@
     r_light: { ico: "🌅", name: "曙光碎片", kind: "loot", rar: 3, sell: 40, el: "light", desc: "第一道晨光凝成的碎片。每一天，都是重新開始的機會。" },
     // 解謎機關的寶物：練習場「水紋密碼陣」與隱藏寶箱，每天各一次（daily）；不會隨機掉落
     g_water: { ico: "💧", img: "bag/water-crystal.svg?v=1", name: "水之結晶", kind: "loot", rar: 2, sell: 20, desc: "解開水之機關才能得到的結晶。水靜下來，就能照見剛才發生的事。" },
-    g_light: { ico: "✨", img: "bag/light-crystal.svg?v=1", name: "光之結晶", kind: "loot", rar: 2, sell: 20, desc: "點亮光之迴路才能得到的結晶。看清事情背後的連結，路就會自己亮起來。" },
+    g_light: { ico: "✨", img: "bag/light-crystal.svg?v=1", name: "光之結晶", kind: "loot", rar: 2, sell: 20, desc: "解鎖 3D 學院的圖騰才能得到的結晶。看清事情背後的連結，路就會自己亮起來。" },
     g_wind: { ico: "🍃", img: "bag/wind-crystal.svg?v=1", name: "風之結晶", kind: "loot", rar: 2, sell: 20, desc: "喚醒風語石陣才能得到的結晶。把心意交給風，遠方的人也聽得見。" },
+    g_totem: { ico: "🪶", img: "bag/sky-feather.svg?v=1", name: "天穹之羽", kind: "loot", rar: 4, sell: 0, desc: "走遍 3D 學院九座圖騰的證明。從高處看見全貌，也記得每一步是怎麼走過來的。" },
     crown: { ico: "👑", name: "五元素之冠", kind: "loot", rar: 4, sell: 0, desc: "集齊五元素的力量才能合成的傳說之冠。不會掉落，只能合成。" }
   };
   // 魚獲：資料在 character/fishes.js（釣魚共用），圖示 bag/fish/<key>.png 是遊戲裡的 3D 魚；只能靠釣魚取得。free＝保育類，釣到就放生，不進背包
@@ -46,7 +47,7 @@
   // 漂流瓶的正念小語：不進背包，只記進圖鑑（seen["w_編號"]）；內容在 character/fishes.js
   var WORDS = w.MFFishes && w.MFFishes.words || [], WORD_IDS = WORDS.map(function (t, i) { var id = "w_" + (i + 1); ITEMS[id] = { ico: "💌", name: "小語 " + (i + 1), kind: "word", rar: 1, sell: 0, desc: t }; return id; });
   var ELS = ["earth", "water", "fire", "wind", "light"], ELZH = { earth: "地", water: "水", fire: "火", wind: "風", light: "光" };
-  var ORDER = ["xp2", "hp", "coinbag"].concat(BAITS, ["shard", "page", "crystal", "feather"], ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["g_water", "g_wind", "g_light", "crown"], FISH.filter(function (id) { return !ITEMS[id].free; }));
+  var ORDER = ["xp2", "hp", "coinbag"].concat(BAITS, ["shard", "page", "crystal", "feather"], ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["g_water", "g_wind", "g_light", "g_totem", "crown"], FISH.filter(function (id) { return !ITEMS[id].free; }));
   var DROP = [["shard", 30], ["page", 18], ["hp", 18], ["coinbag", 14], ["crystal", 10], ["xp2", 7], ["feather", 3]];   // 通用掉落權重
   var EL_COMMON = 0.45, EL_RARE = 0.08;   // 掉落時：45% 該元素普通、8% 該元素稀有、其餘照通用權重
   // 合成配方：need 材料 → out 成品
@@ -64,6 +65,7 @@
     [{ id: "crown", name: "傳說", ids: ["crown"], coin: 500, item: "xp2", n: 2 }, { id: "fish", name: "魚類圖鑑・到處都有", ids: fishAt("*"), coin: 100, item: "hp", n: 2 }], ["pool", "brook", "river", "pond"].map(function (k) { return { id: "fish_" + k, name: "魚類圖鑑・" + (w.MFFishes ? w.MFFishes.places[k] : ""), ids: fishAt(k), coin: 80, item: "coinbag" }; }), [["tree", "星光魚"], ["night", "月光魚"]].map(function (k) { return { id: "fish_" + k[0], name: "魚類圖鑑・" + k[1], ids: fishAt(k[0]), coin: 300, item: "coinbag", n: 3 }; })).filter(function (g) { return g.ids.length; });
   function fishAt(k) { return FL.filter(function (f) { return k === "*" ? f.at === "*" : f.at !== "*" && f.at.indexOf(k) >= 0; }).map(function (f) { return f.id; }); }
   BOOK.push({ id: "puzzle", name: "解謎寶物", ids: ["g_water"], coin: 50, item: "hp" });
+  BOOK.push({ id: "totem", name: "圖騰巡禮", ids: ["g_totem"], coin: 50, item: "coinbag" });
   BOOK.push({ id: "puzzle_light", name: "解謎寶物・光", ids: ["g_light"], coin: 50, item: "hp" });
   BOOK.push({ id: "puzzle_wind", name: "解謎寶物・風", ids: ["g_wind"], coin: 50, item: "hp" });
   if (WORD_IDS.length) BOOK.push({ id: "words", name: "漂流瓶小語", ids: WORD_IDS, coin: 300, item: "xp2", n: 2 });
@@ -126,6 +128,21 @@
   function daily(p, key, id, src) {
     if (!ITEMS[id]) return null; var b = bag(p), f = b.once && b.once.d === today() ? b.once : { d: today() }; if (f[key]) return null;
     var first = !b.seen[id]; f[key] = 1; b.once = f; add(p, id, 1); if (H.log) H.log(p, (src || "獲得") + "：" + label(id)); changed(); return { n: count(p, id), first: first };
+  }
+
+  /* 圖騰（天穹聖眼的傳送點）：解鎖紀錄存在玩家存檔 p.totem[地圖][圖騰 id]，跟著帳號同步雲端；每座只給一次獎勵，全部解鎖再給大獎（_all 標記，之後新增圖騰也不會重給） */
+  var TOTEM = {      // 練習場的圖騰只供練習，不記錄、不給獎勵
+    academy: { item: "g_light", all: { title: "天穹旅人", coin: 200, item: "g_totem" } } };
+  function totems(p, map) { return Object.keys((p.totem && p.totem[map]) || {}).filter(function (k) { return k !== "_all"; }); }
+  /** 解鎖一座；ids＝這張地圖全部圖騰的 id。已經解鎖過回傳 null，否則回傳 { item 獎勵文字, all 集滿時的文字 } */
+  function totem(p, map, id, name, ids) {
+    var C = TOTEM[map] || {}, m, out = { item: "", all: "" }; if (!id || id === "_all") return null; p.totem = p.totem && typeof p.totem === "object" ? p.totem : {}; m = p.totem[map] = p.totem[map] || {}; if (m[id]) return null; m[id] = today();
+    if (C.item && ITEMS[C.item]) { add(p, C.item, 1); out.item = label(C.item, 1); if (H.log) H.log(p, "解鎖圖騰「" + name + "」：" + out.item); }
+    if (C.all && !m._all && ids && ids.length && ids.every(function (k) { return m[k]; })) {
+      m._all = today(); var a = C.all, w0 = []; if (a.title) { p.titlesGot = p.titlesGot || []; if (p.titlesGot.indexOf(a.title) < 0) p.titlesGot.push(a.title); w0.push("稱號「" + a.title + "」"); } if (a.item) { add(p, a.item, 1); w0.push(label(a.item, 1)); }
+      if (H.save) H.save(); if (a.coin && H.grant) { H.grant(p, 0, a.coin, "解鎖全部圖騰，獲得" + w0.join("、")); w0.push(a.coin + " 智慧幣"); } out.all = w0.join("、");
+    }
+    changed(); return out;
   }
 
   /** 使用道具。ctx.heal(比例)：遊戲裡提供回復生命值（練習場） */
@@ -298,6 +315,6 @@
   d.addEventListener("keydown", function (e) { if (e.key === "Escape" && el && !el.hidden) { if (pop) { pop = null; render(); } else close(); } });
 
   function init(o) { for (var k in o) H[k] = o[k]; }
-  w.MFBag = { version: "1.0.0", init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label, icon: icon, FISH: FISH, catchFish: catchFish, catchFind: catchFind, findLeft: findLeft, daily: daily, bait: bait, eatBait: eatBait, fishToday: fishToday, fishBest: fishBest, FISH_DAY: FISH_DAY,
+  w.MFBag = { version: "1.0.0", init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label, icon: icon, FISH: FISH, catchFish: catchFish, catchFind: catchFind, findLeft: findLeft, daily: daily, totems: totems, totem: totem, bait: bait, eatBait: eatBait, fishToday: fishToday, fishBest: fishBest, FISH_DAY: FISH_DAY,
     xpMult: xpMult, xpLeft: xpLeft, newCount: newCount, RECIPES: RECIPES, BOOK: BOOK, craft: craft, canCraft: canCraft, bookClaim: bookClaim, bookClaimable: bookClaimable, XP_MULT: XP_MULT, open: open, close: close, isOpen: function () { return !!el && !el.hidden; }, render: render };
 })(window);

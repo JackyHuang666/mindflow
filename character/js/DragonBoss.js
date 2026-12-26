@@ -322,9 +322,9 @@
     function setLane(P0) { var d = Math.max(3.5, Math.hypot(P0.x - m.x, P0.z - m.z) - lane.len * 0.42); lane.x = m.x + Math.sin(lane.yaw) * d; lane.z = m.z + Math.cos(lane.yaw) * d; warn.lane(lane.x, lane.z, lane.yaw, lane.len, def.strafe.width); }
 
     /* 重生用實際時間計算，記在本機：離開場景、重新整理都照樣倒數 */
-    var DK = "mf-boss-" + def.id, diedAt = 0; try { diedAt = +w.localStorage.getItem(DK) || 0; } catch (e) {}
+    var DK = "mf-boss-" + def.id, REC = !(w.MFChar && w.MFChar.PRACTICE), diedAt = 0; try { if (REC) diedAt = +w.localStorage.getItem(DK) || 0; } catch (e) {}      // 練習場不記錄
     function left() { return diedAt ? Math.max(0, def.respawn - (Date.now() - diedAt) / 1000) : 0; }
-    function mark(v) { diedAt = v; try { if (v) w.localStorage.setItem(DK, String(v)); else w.localStorage.removeItem(DK); } catch (e) {} }
+    function mark(v) { diedAt = v; if (w.MFChar && w.MFChar.PRACTICE) return; try { if (v) w.localStorage.setItem(DK, String(v)); else w.localStorage.removeItem(DK); } catch (e) {} }
     function span(s) { return s >= 60 ? Math.ceil(s / 60) + " 分鐘" : Math.ceil(s) + " 秒"; }
 
     var api = {

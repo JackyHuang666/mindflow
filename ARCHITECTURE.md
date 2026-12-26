@@ -101,6 +101,8 @@
 - **化解負面效果（2026-12-25）**：擊退、暈眩、拉扯、緩速、灼燒、墜落等效果發生前先問 `player.absorb && player.absorb(種類, {x, z})`，true 就不作用（水元素「柔水化勁」）。環境改變移動速度用 `controller.envScale`，技能加成用 `controller.buffScale`。
 - **減速區（2026-12-25）**：新的機關、平台、敵人更新時一律 `dt *= MFChar.SlowZones.at(x, y, z)`，水元素「止水領域」才會讓它變慢；玩家不套用。
 - **機關紀錄（2026-12-25）**：新關卡的機關亮起、開關、變化時呼叫 `MFChar.MechLog.rec({ name, glyph, obj, h })`（`obj` 機關的 Object3D、`h` 編號高度；沒有位置的環境變化可省略 `obj`），水元素的「水鏡回溯」就能重現過去 10 秒。換場景時要 `MechLog.clear()`。
+- **練習場＝練習模式（2026-12-26）**：`gameBag.js` 在非 `/world/` 頁面設 `MFChar.PRACTICE = true`，`dailyLoot`、`onFish`、`onFind`、`useRod`、`eatBait`、`totemStore` 都不碰玩家資料；只讀釣竿、椅子款式。新功能若會寫入玩家資料，一律經過這些函式或先檢查 `PRACTICE`。
+- **圖騰獎勵（2026-12-26）**：`bag.js` 的 `TOTEM` 設定各地圖獎勵；`Totems.sync()` 進場對帳，`unlock()` → `MFChar.totemStore.claim()` → `__mfBag.totem()`。
 - **釣竿與魚餌（2026-12-25）**：資料在 `character/fishing-gear.js`（`window.MFGear`，三個頁面都要在 `bag.js`、`Fishing.js` 之前載入）。`Fishing.js` 用 `MFChar.fishGear()`、`MFChar.eatBait(id)`（`gameBag.js`）→ 主畫面 `__mfBag.gear()`、`eatBait()`、`useRod()`；經驗值由 `catchFish` 呼叫主畫面的 `fishXp`。釣竿剩餘次數存在 `p.rodUse`。單獨開遊戲頁可用 `?rod=star&bait=b_star` 測試。
 - **造型椅（2026-12-25）**：`character/chairs.js` 有 `shop` 的會出現在商店「釣魚」分頁；存檔 `p.chairs`、`p.chair`。釣魚時 `MFChar.chairOf()`（`gameBag.js`）→ 主畫面 `__mfBag.chair()`（商店程式 `GEAR`、`gearHTML`）→ `Fishing.loadChair(id)`（`build` 用 `ChairModels.js`，否則載 `glb`）。單獨開遊戲頁可用 `?chair=moon` 測試。
 - **魚獲（2026-12-25）**：`Fishing.js` 釣到魚呼叫 `MFChar.onFish({id,cm})`（在 `gameBag.js`）→ 主畫面 `__mfBag.fish` → `MFBag.catchFish`。存檔 `p.bag.fday`（今天入袋數）、`p.bag.fbig`（最大公分）。魚種資料只在 `character/fishes.js`（釣魚、背包、商店共用），外形由 `FishModels.js` 依資料建模；新增魚種＝加一筆＋圖示 `bag/fish/<key>.png`。地點由 `placeAt` 決定（3D 學院看各水面函式的 `kind`）。商店收購在 `index.html` 的 `renderSell()`。

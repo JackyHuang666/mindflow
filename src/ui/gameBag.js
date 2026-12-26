@@ -1,9 +1,9 @@
 /*!
- * gameBag — 3D 學院、練習場的背包（2026-12-24）
+ * gameBag — 3D 學院的背包（2026-12-24）
  * - 右上「⚙️ 設定」左邊加「🎒 背包」；電腦按 I 開關（I 改成固定操作，不能再放技能）。
  * - 資料在主畫面（window.parent.__mfBag，bag/bag.js）：遊戲是主畫面開的同網域頁面，直接共用同一份玩家存檔。
  *   單獨開啟遊戲頁（沒有主畫面）時背包不能用，按鈕會提示從主畫面進入。
- * - 只顯示道具與戰利品；回復藥水在有生命值的地方（練習場）可以喝。寵物食物、造型服裝在主畫面的背包。
+ * - 只顯示道具與戰利品；回復藥水在有生命值的地方可以喝。寵物食物、造型服裝在主畫面的背包。
  * - 3D 學院：出生點附近每天出現 6 個發光寶物，走過去自動撿起（每天換一批，存在這台裝置 mf-bag-pick-v1）。
  * 載入順序：gameBridge.js 之後。
  */
@@ -11,8 +11,12 @@
   "use strict";
   var d = w.document;
   var WORLD = /\/world\//.test(location.pathname) || !!w.__world;
+  /* 練習場（character/lab.html）是練習模式（2026-12-26）：不讀寫背包、圖鑑、經驗值、釣竿耐久、魚餌、圖騰等任何玩家資料，也沒有背包按鈕；只有真實遊戲（3D 學院、各遊戲）才算。
+   * 只讀取外觀類設定：釣魚坐的椅子、釣竿款式（GEAR()）。 */
+  var LAB = !WORLD, LABMSG = "練習模式，不計入背包與紀錄";
+  function GEAR() { try { return w.parent !== w && w.parent.__mfBag ? w.parent.__mfBag : null; } catch (e) { return null; } }
   function GL() { return w.__lab || w.__world || null; }
-  function B() { try { return w.parent !== w && w.parent.__mfBag ? w.parent.__mfBag : null; } catch (e) { return null; } }
+  function B() { return LAB ? null : GEAR(); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function mons() { var lab = w.__lab; return lab && lab.mons ? lab.mons : null; }
 
@@ -23,7 +27,9 @@
   function pic(x) { return x.img ? '<img class="mfb-img" src="' + esc(x.img) + '" alt="">' : x.ico; }
 
   // ---- 釣魚：釣到的魚放進背包（3D 學院、練習場共用；Fishing.js 呼叫），回傳接在提示後面的文字 ----
-  (w.MFChar = w.MFChar || {}).onFish = function (f) {
+  (w.MFChar = w.MFChar || {}).PRACTICE = LAB;
+  w.MFChar.onFish = function (f) {
+    if (LAB) return "（" + LABMSG + "）";
     var b = B(); if (!b || !b.fish) return "從主畫面進入才能放進背包。";
     var r = b.fish(f.id, f.cm); if (!r) return ""; if (!pan.hidden) render();
     return (r.first ? "✨ 新發現！" : r.record ? "🏆 刷新最大紀錄！" : "") + (r.freed ? "牠是保育類，已經放回水裡，記進圖鑑了" : r.kept ? "已放進背包（今天 " + r.n + "／" + r.max + "）" : "今天的魚簍滿了，放回水裡") + (r.xp ? "・經驗值 +" + r.xp : "");
@@ -31,22 +37,28 @@
 
   /** 解謎機關的寶物，每天每個來源限領一次；回傳提示文字（id、名稱見 bag/bag.js） */
   w.MFChar.dailyLoot = function (key, id, name, src) {
+    if (LAB) return { ok: false, msg: "（" + LABMSG + "）" };
     var b = B(); if (!b || !b.daily) return { ok: false, msg: "從主畫面進入，才能把「" + name + "」放進背包" };
     var r = b.daily(key, id, src); if (r && !pan.hidden) render();
     return r ? { ok: true, msg: "獲得「" + name + "」×1，已放進背包（共 " + r.n + "）" + (r.first ? "・✨ 新發現！" : "") } : { ok: false, msg: "今天已經領過「" + name + "」了，明天再來" };
   };
 
+  // 圖騰（Totems.js）：解鎖紀錄在主畫面的玩家存檔（同步雲端）；單獨開啟遊戲頁時 ready() 是 false，改存這台裝置、沒有獎勵
+  w.MFChar.totemStore = { ready: function () { var b = B(); return !!(b && b.totem); }, list: function (map) { return B().totems(map); }, claim: function (map, id, name, ids) { var r = B().totem(map, id, name, ids); if (r && !pan.hidden) render(); return r; } };
+
   // 釣魚坐的椅子：玩家在商店「釣魚」換上的那張（id 對應 character/chairs.js）；單獨開啟時用 ?chair= 測試
-  w.MFChar.chairOf = function () { var b = B(), m = /[?&]chair=(\w+)/.exec(location.search); return b && b.chair ? b.chair() : m ? m[1] : ""; };
+  w.MFChar.chairOf = function () { var b = GEAR(), m = /[?&]chair=(\w+)/.exec(location.search); return b && b.chair ? b.chair() : m ? m[1] : ""; };
 
   // 釣竿與魚餌（資料在 character/fishing-gear.js）；單獨開啟時用 ?rod=、?bait= 測試
-  w.MFChar.fishGear = function () { var b = B(), q = function (k) { var m = new RegExp("[?&]" + k + "=(\\w+)").exec(location.search); return m ? m[1] : ""; }; return b && b.gear ? b.gear() : { rod: q("rod"), bait: q("bait"), left: 5 }; };
+  w.MFChar.fishGear = function () { var b = GEAR(), q = function (k) { var m = new RegExp("[?&]" + k + "=(\\w+)").exec(location.search); return m ? m[1] : ""; }; if (LAB && b && b.gear) { var lg = b.gear(); return { rod: lg.rod, bait: "", left: 0 }; } return b && b.gear ? b.gear() : { rod: q("rod"), bait: q("bait"), left: 5 }; };
   w.MFChar.useRod = function () { var b = B(); return b && b.useRod ? b.useRod() : null; };
-  w.MFChar.eatBait = function (id) { var b = B(), n = b && b.eatBait ? b.eatBait(id) : 5; if (!pan.hidden) render(); return n; };
+  w.MFChar.eatBait = function (id) { if (LAB) return 5; var b = B(), n = b && b.eatBait ? b.eatBait(id) : 5; if (!pan.hidden) render(); return n; };
 
   // 驚喜物（漂流瓶、星光碎片）：今天還有沒有、放進背包
   w.MFChar.findLeft = function (key) { var b = B(); return b && b.findLeft ? b.findLeft(key) : 1; };
   w.MFChar.onFind = function (key) { var b = B(), r = b && b.find ? b.find(key) : null; if (r && !pan.hidden) render(); return r; };
+
+  if (LAB) return;      // 練習場沒有背包按鈕、面板與 I 鍵
 
   // ---- 右上按鈕 ----
   var ref = d.querySelector(".wmenu-wrap") || d.querySelector(".hud-menu");

@@ -55,6 +55,7 @@
 
   // ---- 同步 ----
   var pushTimer = 0, pushing = false, again = false;
+  var leaving = false;   // 雲端存檔已經套用、等重新整理：這段時間主畫面記憶體裡還是舊資料，不能再寫入，否則會蓋掉剛載入的進度（B-51）
   function schedulePush() { if (!sess || meta.pulling) return; clearTimeout(pushTimer); pushTimer = setTimeout(push, 2500); setState("dirty"); }
   function push(keepalive) {
     if (!sess) return Promise.resolve();
@@ -76,7 +77,7 @@
       if (!row) return push();                                    // 雲端還沒有存檔：上傳這台裝置的進度
       var newer = !meta.syncedAt || meta.uid !== sess.user.id || new Date(row.updated_at) > new Date(meta.syncedAt);
       if (firstLogin || newer) {                                  // 雲端比較新：換成雲端進度後重新整理
-        applySnapshot(row.data);
+        applySnapshot(row.data); leaving = true; clearTimeout(pushTimer); if (state === "dirty") state = "ok";
         meta = { uid: sess.user.id, syncedAt: row.updated_at }; writeJSON(META_KEY, meta);
         rawSet("mf-cloud-note", "已載入雲端存檔");
         location.reload(); return;
@@ -86,8 +87,8 @@
   }
 
   // 攔截寫入：學院的資料一變動，就排程上傳
-  ls.setItem = function (k, v) { rawSet(k, v); if (synced(k)) schedulePush(); };
-  ls.removeItem = function (k) { rawRemove(k); if (synced(k)) schedulePush(); };
+  ls.setItem = function (k, v) { if (leaving && synced(k)) return; rawSet(k, v); if (synced(k)) schedulePush(); };
+  ls.removeItem = function (k) { if (leaving && synced(k)) return; rawRemove(k); if (synced(k)) schedulePush(); };
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && state === "dirty") push(true); });
   window.addEventListener("pagehide", function () { if (state === "dirty") push(true); });
 
