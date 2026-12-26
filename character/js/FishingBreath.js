@@ -62,6 +62,7 @@
   /* ---------- 開花的聲音：五聲音階，一朵一個音，五朵連成一小段旋律 ---------- */
   var AC = null, NOTE = [523.25, 587.33, 659.25, 783.99, 880];
   function chime(i) {
+    if (w.MFChar.SoundSwitch && w.MFChar.SoundSwitch.off()) return;
     try { AC = AC || new (w.AudioContext || w.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); var t = AC.currentTime; [1, 2].forEach(function (m) { var o = AC.createOscillator(), g = AC.createGain(); o.type = "sine"; o.frequency.value = NOTE[i % 5] * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(m === 1 ? 0.07 : 0.018, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0004, t + 1.8); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 1.9); }); } catch (e) {}
   }
 

@@ -396,7 +396,7 @@
       var qHi = 1, qLo = 1;
       self._wSrc.forEach(function (s) { var dd = s.seg ? segD(s.seg, pp.x, pp.y, pp.z) : Math.hypot(pp.x - s.x, (pp.y - s.y) * 0.6, pp.z - s.z), t = Math.max(0, Math.min(1, (dd - s.r * 0.12) / (s.r * 0.88))), k = 1 - t * t * (3 - 2 * t); k *= k;   // 平方：走遠一點就明顯變小
         qHi *= 1 - k * s.vol; qLo *= 1 - k * s.vol * (s.hi ? 0.9 : 0.35); });          // 音源平順疊加（不是取最大值，交界不會有轉折）
-      var vol = w.__mfWaterVol == null ? 0.16 : w.__mfWaterVol, tn = ac.currentTime;
+      var SW = w.MFChar && w.MFChar.SoundSwitch, vol = SW && SW.off() ? 0 : w.__mfWaterVol == null ? 0.16 : w.__mfWaterVol, tn = ac.currentTime;
       self._wGain = [1 - qHi, 1 - qLo];
       gHi.gain.setTargetAtTime((1 - qHi) * vol, tn, 0.6); gLo.gain.setTargetAtTime((1 - qLo) * vol * 0.9, tn, 0.6);
     });

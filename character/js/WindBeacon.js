@@ -18,10 +18,10 @@
   function oc(x) { return 1 - Math.pow(1 - c01(x), 3); }
   var HD = E.NOISE + "const vec3 TEAL = vec3(0.10, 0.80, 0.44); const vec3 MIST = vec3(0.90, 1.0, 0.96); const vec3 DEEP = vec3(0.01, 0.32, 0.20);";
   /* 光柱：永遠面向鏡頭的直立光帶；遠處加寬（最小視角）、深度夾在可視範圍內 */
-  var PV = "uniform vec3 uB; uniform float uW, uK; varying vec2 vU; void main(){ vec3 c = cameraPosition - uB; c.y = 0.0; float d = length(c); vec3 r = d > 0.001 ? vec3(c.z, 0.0, -c.x) / d : vec3(1.0, 0.0, 0.0); float W = max(uW, d * 0.013); float y = position.y * " + H.toFixed(1) + " * uK; vU = vec2(position.x, y); gl_Position = projectionMatrix * viewMatrix * vec4(uB + r * position.x * W + vec3(0.0, y, 0.0), 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999); }";
-  var PF = HD + "uniform float uT, uA, uGh; varying vec2 vU; void main(){ float x = abs(vU.x), y = vU.y; float sw = sin(y * 0.9 - uT * 2.2) * 0.22; float n = fbm(vec2((vU.x + sw) * 2.4, y * 0.45 - uT * 1.5)), n2 = fbm(vec2((vU.x - sw) * 5.5 + 7.0, y * 0.9 - uT * 2.6));" +
-    " float body = 1.0 - smoothstep(0.15, 1.0, x), core = exp(-x * x * 16.0), st = smoothstep(0.50, 0.72, n2) * body; float edge = exp(-pow((x - 0.72 - (n - 0.5) * 0.16) * 13.0, 2.0)); float fade = (1.0 - smoothstep(0.35, 1.0, y / " + H.toFixed(1) + ")) * smoothstep(0.0, 0.25, y);" +
-    " float a = (body * (0.20 + 0.34 * n) + core * 0.34 + st * 0.26 + edge * 0.12) * fade * uA * mix(1.0, 0.34, uGh); if (a < 0.004) discard; vec3 c = mix(mix(DEEP, TEAL, 0.55 + 0.6 * n), MIST, clamp(core * 0.62 + st * 0.55, 0.0, 1.0)); gl_FragColor = vec4(c * a, a * 0.86); }";
+  var PV = "uniform vec3 uB; uniform float uW, uK; varying vec2 vU; void main(){ vec3 c = cameraPosition - uB; c.y = 0.0; float d = length(c); vec3 r = d > 0.001 ? vec3(c.z, 0.0, -c.x) / d : vec3(1.0, 0.0, 0.0); float W = max(uW, d * 0.013); float y = position.y * " + H.toFixed(1) + " * uK; vU = vec2(position.x, y); W *= 1.0 + 2.6 * smoothstep(0.35, 1.0, position.y); gl_Position = projectionMatrix * viewMatrix * vec4(uB + r * position.x * W + vec3(0.0, y, 0.0), 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999); }";
+  var PF = HD + "uniform float uT, uA, uGh; varying vec2 vU; void main(){ float x = clamp(vU.x, -1.0, 1.0), y = vU.y, k = y / " + H.toFixed(1) + ", u = asin(x) / 3.14159, ro = sqrt(max(0.0, 1.0 - x * x)); float fr = fbm(vec2(u * 6.0 + y * 0.42 - uT * 1.3, y * 0.24 - uT * 1.1)), bk = fbm(vec2(-u * 6.0 + y * 0.42 - uT * 1.3 + 9.0, y * 0.24 - uT * 1.1 + 4.0)), n = fbm(vec2(x * 1.6 + sin(y * 0.35 - uT * 0.8) * 0.4, y * 0.22 - uT * 0.7));" +
+    " float s1 = smoothstep(0.46, 0.74, fr), s2 = smoothstep(0.48, 0.76, bk), core = exp(-x * x * 5.0) * (0.5 + 0.7 * n), soft = 1.0 - smoothstep(0.45, 1.0, abs(x)); float cl = smoothstep(0.30, 1.0, k), fade = (1.0 - smoothstep(0.55, 1.0, k)) * smoothstep(0.0, 0.25, y) * mix(1.0, smoothstep(0.30, 0.62, n + 0.10 * (1.0 - k)), cl);" +
+    " float a = (ro * (0.13 + 0.22 * n) + core * 0.24 + s1 * 0.46 * ro + s2 * 0.20 * ro) * soft * fade * uA * mix(1.0, 0.34, uGh); a = min(a, 0.9); if (a < 0.004) discard; vec3 c = mix(mix(DEEP, TEAL, 0.60 + 0.5 * n), MIST, clamp(s1 * 0.62 + core * 0.42 + cl * 0.45, 0.0, 1.0)); gl_FragColor = vec4(c * a, a * 0.86); }";
   /* 風環：水平的氣流環，一圈圈沿光柱上升 */
   var RV = "uniform float uR, uHh; varying vec2 vU; void main(){ vU = uv; float s = 1.0 + 0.10 * (uv.y - 0.5); gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * uR * s, (uv.y - 0.5) * uHh, position.z * uR * s, 1.0); }";
   var RF = HD + "uniform float uT, uA, uS; varying vec2 vU; void main(){ float a0 = vU.x * 6.2831853; vec2 q = vec2(cos(a0 + uT * 2.6), sin(a0 + uT * 2.6)); float n = fbm(q * 1.5 + vec2(uS, vU.y * 1.4)), n2 = fbm(q * 3.4 + vec2(uS + 4.0, vU.y * 6.0)); float v = 1.0 - abs(vU.y * 2.0 - 1.0); float s = smoothstep(0.34, 0.66, n) * smoothstep(0.0, 0.5, v - (1.0 - n2) * 0.45); float a = s * uA; if (a < 0.005) discard; vec3 c = mix(TEAL, MIST, smoothstep(0.35, 0.75, n2 * 0.7 + v * 0.35)); gl_FragColor = vec4(c * a, a * 0.8); }";
@@ -32,7 +32,7 @@
     " float bw = smoothstep(0.35, 0.7, fbm(vec2(cos(a), sin(a)) * 2.6 + r * 0.8 - uT)); float d = uK * uR - r; float wave = uK > 0.0 && uK < 1.0 ? exp(-pow(d * 3.4, 2.0)) * (0.45 + 0.8 * bw) * (1.0 - uK) + smoothstep(0.0, 0.2, d) * exp(-d * 1.1) * bw * 0.55 * (1.0 - uK) : 0.0;" +
     " float gl = exp(-r * r * 2.2) * 0.75 * uGr, dk = (1.0 - smoothstep(R * 0.4, R * 1.15, r)) * 0.32 * uGr; float v = clamp(max(max(arm, li) * uGr, wave) , 0.0, 1.0); float al = clamp(max(max(v, gl), dk), 0.0, 1.0) * uA; if (al < 0.004) discard; vec3 c = mix(DEEP, mix(TEAL, MIST, clamp(v * 0.75 + gl * 0.5, 0.0, 1.0)), clamp(max(v, gl) * 1.6, 0.0, 1.0)); gl_FragColor = vec4(c * al, al * 0.9); }";
   /* 絲帶：繞著光柱往上的兩道風軌（靜態管線，頂點著色器擺位置） */
-  var SF = HD + "uniform float uT, uA; varying vec2 vU; void main(){ float x = vU.x, y = vU.y * 2.0 - 1.0; float n = fbm(vec2(x * 7.0 - uT * 1.4, y * 0.8)); float a = (1.0 - smoothstep(0.55, 1.0, abs(y))) * smoothstep(0.0, 0.16, x) * (1.0 - smoothstep(0.72, 1.0, x)) * (0.35 + 0.9 * smoothstep(0.3, 0.62, n)); float ed = exp(-pow((abs(y) - 0.6) * 6.0, 2.0)); a = clamp(a, 0.0, 1.0) * uA; if (a < 0.005) discard; vec3 c = mix(TEAL, MIST, clamp(ed * 0.7 + n * 0.45, 0.0, 1.0)); gl_FragColor = vec4(c * a, a * 0.78); }";
+  var SF = HD + "uniform float uT, uA; varying vec2 vU; void main(){ float x = vU.x, y = vU.y * 2.0 - 1.0; float n = fbm(vec2(x * 7.0 - uT * 1.4, y * 0.8)); float n2 = fbm(vec2(x * 22.0 - uT * 3.0, y * 2.4 + 5.0)); float a = (1.0 - smoothstep(0.25, 1.0, abs(y) + (n - 0.5) * 0.8)) * smoothstep(0.0, 0.16, x) * (1.0 - smoothstep(0.72, 1.0, x)) * (0.18 + 0.95 * smoothstep(0.36, 0.64, n2)); float ed = smoothstep(0.42, 0.66, n2); a = clamp(a, 0.0, 1.0) * uA; if (a < 0.005) discard; vec3 c = mix(TEAL, MIST, clamp(ed * 0.7 + n * 0.45, 0.0, 1.0)); gl_FragColor = vec4(c * a, a * 0.78); }";
   var SV = "uniform float uT, uP, uGr; varying vec2 vU; void main(){ vU = uv; float s = uv.x, h = s * 5.6 * uGr, a = s * 8.5 + uT * 1.5 + uP, r = 0.62 + 0.30 * sin(s * 5.0 + uT * 0.8 + uP) + s * 0.25; float wd = 0.17 * sin(3.14159 * clamp(s, 0.0, 1.0)) * (0.7 + 0.3 * sin(s * 11.0 + uT * 2.0)); gl_Position = projectionMatrix * modelViewMatrix * vec4(cos(a) * r, h + (uv.y - 0.5) * 2.0 * wd, sin(a) * r, 1.0); }";
   /* 飛行軌跡：位置由程式每幀更新 */
   var TV = "varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }";
@@ -76,7 +76,7 @@
     }
     function mesh(geo, vs, fs, u, ord, par) { u.uT = self.tm; var m = new T.Mesh(geo, E.glowMaterial(T, vs, fs, u)); m.frustumCulled = false; m.renderOrder = ord; par.add(m); return m; }
     B.root.add(B.base); this.g.add(B.root);
-    var pu = B.pu = { uB: V(new T.Vector3()), uW: V(0.55), uK: V(0), uA: V(0), uGh: V(0) }, gu = { uB: pu.uB, uW: pu.uW, uK: pu.uK, uA: pu.uA, uGh: V(1) };
+    var pu = B.pu = { uB: V(new T.Vector3()), uW: V(0.8), uK: V(0), uA: V(0), uGh: V(0) }, gu = { uB: pu.uB, uW: pu.uW, uK: pu.uK, uA: pu.uA, uGh: V(1) };
     B.ghost = mesh(this.geo.pl, PV, PF, gu, 17, B.root); B.ghost.material.depthTest = false; B.pillar = mesh(this.geo.pl, PV, PF, pu, 18, B.root);
     B.gu = { uA: V(0), uK: V(0), uR: V(3.4), uGr: V(0) }; B.gr = mesh(new T.PlaneGeometry(2, 2).rotateX(-PI / 2), GV, GF, B.gu, 14, B.root); B.gr.material.polygonOffset = true; B.gr.material.polygonOffsetFactor = B.gr.material.polygonOffsetUnits = -4;
     B.rings = []; for (i = 0; i < 4; i++) B.rings.push(mesh(this.geo.ri, RV, RF, { uR: V(1), uHh: V(0.3), uA: V(0), uS: V(i * 7.3) }, 19, B.base));
@@ -93,13 +93,15 @@
     B.halo = E.haloMesh(T, null, [[0.10, 0.80, 0.62], [0.85, 1.0, 0.95]]); B.halo.renderOrder = 22; this.g.add(B.halo);
     // 飛行軌跡：兩道絲帶互相纏繞
     B.tr = [0, 1].map(function () { var g = new T.BufferGeometry(), uv = new Float32Array(NT * 4), ix = [], k; for (k = 0; k < NT; k++) { uv[k * 4] = uv[k * 4 + 2] = 1 - k / (NT - 1); uv[k * 4 + 3] = 1; if (k < NT - 1) ix.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2); } g.setAttribute("position", new T.BufferAttribute(new Float32Array(NT * 6), 3)); g.setAttribute("uv", new T.BufferAttribute(uv, 2)); g.setIndex(ix); return mesh(g, TV, SF, { uA: V(0) }, 21, self.g); });
+    // 小光蝶：光柱展開時往四周散開飛走
+    B.ka = V(0); B.kids = []; for (i = 0; i < (low ? 3 : 7); i++) { var kd = new T.Group(); kd.rotation.order = "YXZ"; kd.visible = false; kd.userData.w = [1, -1].map(function (s) { var p = new T.Group(); p.scale.set(s, 1, -1); mesh(self.geo.wing, WV, WF, { uM: B.wu.uM, uA: B.ka }, 23, p); kd.add(p); return p; }); kd.userData.r = [Math.random(), Math.random(), Math.random()]; B.base.add(kd); B.kids.push(kd); }
     // 方向與距離標籤
     var d = B.tag = w.document.createElement("div"); d.className = "mfc-beacon"; d.innerHTML = "<i></i><b></b><span></span>"; d.hidden = true; w.document.body.appendChild(d);
     if (!w.document.getElementById("mfc-beacon-css")) { var st = w.document.createElement("style"); st.id = "mfc-beacon-css"; st.textContent = ".mfc-beacon{position:fixed;left:0;top:0;z-index:12;pointer-events:none;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(6,62,66,.78);color:#eafff8;font:700 12px/1.2 system-ui,'Noto Sans TC',sans-serif;white-space:nowrap;box-shadow:0 0 0 1.5px rgba(140,255,222,.75)}.mfc-beacon[hidden]{display:none}.mfc-beacon span{color:#8dffdc;font-variant-numeric:tabular-nums}.mfc-beacon i{width:0;height:0;border:5px solid transparent;border-bottom:9px solid #8dffdc;border-top:0}"; w.document.head.appendChild(st); }
     B.show = function (fly, base) { B.root.visible = !!base; B.fly.visible = B.halo.visible = !!fly; }; B.show(false, false); B.tr.forEach(function (m) { m.visible = false; });
     return B;
   };
-  P.free = function (B) { B.show(false, false); B.tr.forEach(function (m) { m.visible = false; }); B.tag.hidden = true; B.hist = B.tx = null; this.pool.push(B); };
+  P.free = function (B) { B.show(false, false); B.kids.forEach(function (m) { m.visible = false; }); B.tr.forEach(function (m) { m.visible = false; }); B.tag.hidden = true; B.hist = B.tx = null; this.pool.push(B); };
   P.warm = function () { if (this.geo) return; var B = this.make(); B.show(true, true); B.tr.forEach(function (m) { m.visible = true; }); B.wu.uA.value = 0; this.wB = B; this.wN = 3; };      // 先編譯著色器，第一次施放不卡
 
   P.hold = function (tip) { this.drop(); var B = this.make(); B.t = 0; B.st = "hold"; B.tip = tip; B.hist = null; B.q = null; this.held = B; };
@@ -135,6 +137,10 @@
       A.needsUpdate = true;
     });
   };
+  P.flock = function (B, t) {
+    var a = es(t / 0.25) * (1 - es((t - 1.9) / 1.0)), tm = this.tm.value; B.ka.value = a;
+    B.kids.forEach(function (m, i) { m.visible = a > 0.01; if (!m.visible) return; var q = m.userData.r, k = oc(t / 2.6), w0 = i * 2.4 + t * (0.7 + 0.5 * q[0]), r = 0.25 + k * (1.5 + 1.3 * q[1]), f = 0.5 + 0.7 * Math.sin(tm * (19 + 6 * q[2]) + i); m.position.set(Math.cos(w0) * r, 0.5 + t * (0.75 + 0.55 * q[2]) + 0.12 * Math.sin(t * 5 + i), Math.sin(w0) * r); m.rotation.set(-0.45, -w0 - 0.7, 0); m.scale.setScalar(0.085 + 0.045 * q[0]); m.userData.w[0].rotation.z = f; m.userData.w[1].rotation.z = -f; });
+  };
   P.push = function (B, dt) { B.ha = (B.ha || 0) + dt; if (!B.hist.length || B.ha > 0.018) { B.ha = 0; B.hist.unshift(B.fly.position.clone()); if (B.hist.length > NT) B.hist.pop(); } else B.hist[0].copy(B.fly.position); };
 
   P.update = function (dt) {
@@ -152,11 +158,12 @@
       q.left -= dt; if (q.left <= 0) { this.end(B); continue; }
       var o = es(q.left / OUT), cp = this.o.camera && this.o.camera.position, so = cp ? 0.4 + 0.6 * es((Math.hypot(cp.x - q.x, cp.z - q.z) - 2.5) / 4) : 1, g = oc(t / 0.7);                   // 收起：光柱變細、淡出
       B.pu.uK.value = oc(t / 0.9); B.pu.uA.value = es(t / 0.25) * o * so;      // so：鏡頭貼近時調淡，不擋住角色
-       B.pu.uW.value = 0.55 * (1 + 0.9 * Math.exp(-t * 5)) * (0.35 + 0.65 * o); B.gu.uA.value = o; B.gu.uGr.value = Math.max(0.01, g * (0.4 + 0.6 * o)); B.gu.uK.value = t < 1.1 ? oc(t / 1.1) : 0; B.su.uA.value = o * 0.95 * so; B.su.uGr.value = g;
+       B.pu.uW.value = 0.80 * (1 + 0.9 * Math.exp(-t * 5)) * (0.35 + 0.65 * o); B.gu.uA.value = o; B.gu.uGr.value = Math.max(0.01, g * (0.4 + 0.6 * o)); B.gu.uK.value = t < 1.1 ? oc(t / 1.1) : 0; B.su.uA.value = o * 0.95 * so; B.su.uGr.value = g;
       B.rings.forEach(function (m, n) { var c = (t * 0.30 + n / 4) % 1, u = m.material.uniforms; if (t < 0.9 && n === 0) c = t / 0.9 * 0.5; m.position.y = 0.15 + c * 4.6; m.rotation.set(0.10 * Math.sin(n * 2 + t), 0, 0.10 * Math.cos(n * 3 + t)); u.uR.value = 0.75 + 0.75 * Math.sin(PI * c); u.uHh.value = 0.34 * (1 - 0.4 * c); u.uA.value = Math.sin(PI * c) * es(t / 0.3) * o * so; });
       // 光蝶繞著光柱飛
       var w0 = t * 1.35, r = 0.95 + 0.18 * Math.sin(t * 0.9), tx = q.x + Math.cos(w0) * r, ty = q.y + 1.55 + 0.35 * Math.sin(t * 1.3), tz = q.z + Math.sin(w0) * r, m0 = Math.min(1, t * 0.9); p.x += (tx - p.x) * m0 * Math.min(1, dt * 9); p.y += (ty - p.y) * m0 * Math.min(1, dt * 5); p.z += (tz - p.z) * m0 * Math.min(1, dt * 9);
-      this.push(B, dt); this.trail(B, o * 0.85); this.pose(B, -w0, 0.17, o, 13, -0.55); this.mark(B, o);
+      this.push(B, dt); this.trail(B, o * 0.85); this.pose(B, -w0, 0.17, o, 13, -0.55); this.mark(B, o); if (t < 3.2) this.flock(B, t);
+      if (this.fx) { var nr = this.fx.near(q); if (nr > 0.02) { this.fx.hum("beacon", 0.045 * nr * o, 900); if ((B.wt = (B.wt || 0) - dt) <= 0) { B.wt = 2.4; if (t > 1) this.fx.pulse(q, 3.4, 0.3, 1.6); } } }
     }
   };
   /** 標籤：光柱在畫面裡＝貼在光柱旁；在畫面外＝貼在畫面邊緣、箭頭指方向 */

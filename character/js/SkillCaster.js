@@ -27,6 +27,7 @@
   // 很輕的音效（WebAudio 合成，不需要音檔）
   var AC = null;
   function beep(kind) {
+    if (NS.SoundSwitch && NS.SoundSwitch.off()) return; 
     try {
       AC = AC || new (w.AudioContext || w.webkitAudioContext)();
       if (AC.state === "suspended") AC.resume();

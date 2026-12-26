@@ -4,6 +4,7 @@
  *   gust(pos, R, 力道)    陣風：落葉與塵土往外吹、附近的草往外倒、斗篷揚起
  *   leaves(pos, n, opt)   立體落葉：翻飛、受風與重力飄落
  *   sound(種類, pos)      單次風聲：cast 起手、gust 陣風、lift 上升
+ *   rush(力道)            高速移動：畫面邊緣速度線＋鏡頭視野拉寬，每幀呼叫，停止呼叫就恢復（系統設定「減少動態效果」時不做）
  *   hum(key, 音量, 音高)  持續風聲：每幀呼叫，停止呼叫就淡出
  * 草：WindFX.G＝{ x, y: 半徑, z, w: 力道 }，草的著色器（浮空群島、3D 學院）讀這份，用 WindFX.BEND 這段程式
  * 斗篷：WindFX.cloak＝0～1.2，Cloak.js 取它和跑步飄動的較大值
@@ -52,7 +53,7 @@
   /* ---------- 風聲（程式合成，不需要音檔） ---------- */
   var AC = null, NB = null, OFF = /[?&]mute=1/.test(w.location.search);
   function ac() {
-    if (OFF) return null; try { if (w.localStorage.getItem("mf-sfx") === "0") return null; } catch (e) {}
+    if (OFF || (NS.SoundSwitch && NS.SoundSwitch.off())) return null;
     try { AC = AC || new (w.AudioContext || w.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) { OFF = true; return null; }
     if (!NB) { var n = Math.floor(AC.sampleRate * 3), d, a = 0, b = 0, i; NB = AC.createBuffer(1, n, AC.sampleRate); d = NB.getChannelData(0); for (i = 0; i < n; i++) { var x = Math.random() * 2 - 1; a = 0.985 * a + x * 0.12; b = 0.90 * b + x * 0.3; d[i] = (a + b) * 0.42; } for (i = 0; i < 4000; i++) { var k = i / 4000; d[i] = d[i] * k + d[n - 4000 + i] * (1 - k); } } return AC;
   }
@@ -60,10 +61,10 @@
   var SND = { cast: [380, 1500, 0.45, 0.10, 1.6], gust: [900, 260, 0.95, 0.20, 0.9], lift: [300, 1900, 1.5, 0.15, 1.8] };      // 起始頻率、結束頻率、秒數、音量、共振
   P.near = function (p) { if (!p) return 1; var c = this.o.center(), d = Math.hypot(p.x - c.x, (p.y || 0) - c.y, p.z - c.z); return Math.pow(c01(1 - d / 32), 2); };
   P.sound = function (kind, p, k) { var A = ac(), S = SND[kind], v = (k == null ? 1 : k) * this.near(p); if (!A || !S || v < 0.03) return; var c = chain(A, "bandpass", S[0], S[4]), t = A.currentTime; c.f.setValueAtTime(S[0], t); c.f.exponentialRampToValueAtTime(S[1], t + S[2] * 0.8); c.g.setValueAtTime(0.0001, t); c.g.exponentialRampToValueAtTime(S[3] * v, t + S[2] * 0.25); c.g.exponentialRampToValueAtTime(0.0001, t + S[2]); c.s.start(t, Math.random() * 2); c.s.stop(t + S[2] + 0.05); };
-  P.hum = function (key, vol, f) { var h = this.hs[key]; if (!h) { if (vol < 0.01) return; var A = ac(); if (!A) return; h = this.hs[key] = chain(A, "bandpass", f, 0.8); h.s.start(0, Math.random() * 2); } h.keep = 3; h.v = vol; h.hz = f; };
+  P.hum = function (key, vol, f) { if (NS.SoundSwitch && NS.SoundSwitch.off()) return; var h = this.hs[key]; if (!h) { if (vol < 0.01) return; var A = ac(); if (!A) return; h = this.hs[key] = chain(A, "bandpass", f, 0.8); h.s.start(0, Math.random() * 2); } h.keep = 3; h.v = vol; h.hz = f; };
 
   P.update = function (dt) {
-    this.tm.value += dt; var q = this.cs, i, k, self = this;
+    this.tm.value += dt; this.rushStep(dt); var q = this.cs, i, k, self = this;
     if (q && q.on) { q.t += dt; if (q.t >= q.dur + 0.35) { q.on = false; q.m.visible = false; } else { var c = this.o.center(); q.u.uC.value.set(c.x, c.y, c.z); this.o.tip(q.u.uTip.value); q.u.uK.value = q.t / q.dur; q.u.uA.value = Math.min(1, q.t * 9) * (1 - es((q.t - q.dur) / 0.35)); } }
     var G = this.gu, U = WindFX.G; if (G) { G.t += dt; if (G.t >= G.dur) { this.gu = null; U.w = 0; } else { var e = Math.min(1, G.t / 0.12) * Math.pow(1 - G.t / G.dur, 1.4) * G.k; U.x = G.x; U.z = G.z; U.y = G.R; U.w = e; } }
     if (this.hold > 0) { this.hold -= dt; } var cp = this.o.center(), cl = U.w > 0 ? U.w * (1 - es((Math.hypot(cp.x - U.x, cp.z - U.z) - U.y * 0.6) / (U.y * 0.5 + 0.1))) : 0; WindFX.cloak += (Math.max(cl * 1.1, this.hold > 0 ? this.hk : 0) - WindFX.cloak) * Math.min(1, dt * 8);
@@ -77,9 +78,21 @@
     }
     for (k in this.hs) { var h = this.hs[k], t = AC.currentTime; if (--h.keep > 0) { h.g.setTargetAtTime(Math.max(0.0001, h.v), t, 0.12); h.f.setTargetAtTime(h.hz, t, 0.2); } else { h.g.setTargetAtTime(0.0001, t, 0.15); h.s.stop(t + 0.9); delete this.hs[k]; } }
   };
+  /* 速度線：鏡頭前的一片全螢幕薄幕，只在畫面邊緣有往外拉的細風絲 */
+  var RV = "varying vec2 vU; void main(){ vU = position.xy * 2.0; gl_Position = vec4(vU, 0.0, 1.0); }";
+  var RF = COL + "uniform float uT, uA, uAs; varying vec2 vU; float hn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = vec2(mod(i.x, 150.0), i.y), b = vec2(mod(i.x + 1.0, 150.0), i.y); return mix(mix(h21(a), h21(b), f.x), mix(h21(a + vec2(0.0, 1.0)), h21(b + vec2(0.0, 1.0)), f.x), f.y); } void main(){ vec2 p = vU * vec2(mix(1.0, uAs, 0.45), 1.0); float r = length(p), a = atan(p.y, p.x) / 6.2831853 + 0.5; float n = hn(vec2(a * 150.0, r * 1.5 - uT * 7.0)), g = hn(vec2(a * 150.0 + 31.0, r * 0.7 - uT * 4.0)); float v = smoothstep(0.70, 0.98, n) * (0.25 + g) * smoothstep(0.66, 1.35, r) * uA; v = min(v * 0.8, 0.6); if (v < 0.01) discard; gl_FragColor = vec4(mix(TEAL, MIST, 0.55 + 0.45 * n) * v, v * 0.85); }";
+  var CALM = false; try { CALM = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  P.rush = function (k) { this.rt = 0.1; this.rv = k; };
+  P.rushStep = function (dt) {
+    var on = this.rt > 0, cm = this.o.camera, T = this.o.THREE, E = NS.EarthCataclysm, self = this, m = this.rm; if (on) this.rt -= dt; if (CALM || !E || !cm || (!on && !this.rk)) return;
+    this.rk = (this.rk || 0) + ((on ? this.rv : 0) - (this.rk || 0)) * Math.min(1, dt * (on ? 9 : 5)); if (!on && this.rk < 0.01) this.rk = 0;
+    if (!m) { m = this.rm = new T.Mesh(new T.PlaneGeometry(1, 1), E.glowMaterial(T, RV, E.NOISE + RF, { uT: this.tm, uA: { value: 0 }, uAs: { value: 1.6 } })); m.material.depthTest = false; m.frustumCulled = false; m.renderOrder = 60; m.onBeforeRender = function (r, s, c) { m.material.uniforms.uA.value = c === cm ? self.rk : 0; m.material.uniforms.uAs.value = cm.aspect || 1.6; }; this.g.add(m); }
+    m.visible = this.rk > 0; if (this.fs == null || cm.fov !== this.fs) this.f0 = cm.fov;      // 視窗改變大小時，頁面會重設視野，以新的為準
+    cm.fov = this.f0 + 10 * this.rk; this.fs = this.rk ? cm.fov : null; cm.updateProjectionMatrix();
+  };
   /** 斗篷持續揚起（滑翔、上升時每幀呼叫） */
   P.blow = function (k) { this.hold = 0.12; this.hk = k; };
-  P.clear = function () { this.gu = null; WindFX.G.w = 0; if (this.cs) { this.cs.on = false; this.cs.m.visible = false; } if (this.lv) { var self = this; this.lv.forEach(function (q, i) { q.on = false; self.lm.setMatrixAt(i, self._m.makeScale(1e-4, 1e-4, 1e-4)); }); this.lm.instanceMatrix.needsUpdate = true; } for (var k in this.hs) { try { this.hs[k].s.stop(); } catch (e) {} } this.hs = {}; };
+  P.clear = function () { this.rt = 0; if (this.rk) { this.rk = 0; this.rm.visible = false; if (this.fs != null && this.o.camera.fov === this.fs) { this.o.camera.fov = this.f0; this.o.camera.updateProjectionMatrix(); } this.fs = null; } this.gu = null; WindFX.G.w = 0; if (this.cs) { this.cs.on = false; this.cs.m.visible = false; } if (this.lv) { var self = this; this.lv.forEach(function (q, i) { q.on = false; self.lm.setMatrixAt(i, self._m.makeScale(1e-4, 1e-4, 1e-4)); }); this.lm.instanceMatrix.needsUpdate = true; } for (var k in this.hs) { try { this.hs[k].s.stop(); } catch (e) {} } this.hs = {}; };
   P.dispose = function () { this.clear(); this.o.scene.remove(this.g); this.g.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); };
   NS.WindFX = WindFX;
 })(window);

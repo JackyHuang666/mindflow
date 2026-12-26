@@ -95,8 +95,8 @@
     // 托舉旋風（type: "updraft"，風元素特殊技能 5）：走進風柱被吹到高空，接著抓著大蒲公英滑翔；所有人的風柱都在 WindColumn.live
     this.col = NS.WindColumn && this.list.some(function (s) { return s.type === "updraft"; }) ? new NS.WindColumn({ THREE: THREE, scene: o.scene, vfx: o.vfx, camera: o.camera, low: o.vfx && o.vfx.low, groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
     // 風元素特殊技能共用的特效零件（聚風起手、陣風、落葉、風聲）
-    this.wdfx = NS.WindFX && this.list.some(function (s) { return /^(beacon|chain|tunnel|gale|updraft)$/.test(s.type); }) ? new NS.WindFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, tip: function (v) { return self0.tipPos(v); }, center: function () { return o.player.controller.pos; } }) : null;
-    if (this.col) this.col.fx = this.wdfx;
+    this.wdfx = NS.WindFX && this.list.some(function (s) { return /^(beacon|chain|tunnel|gale|updraft)$/.test(s.type); }) ? new NS.WindFX({ THREE: THREE, scene: o.scene, camera: o.camera, vfx: o.vfx, low: o.vfx && o.vfx.low, tip: function (v) { return self0.tipPos(v); }, center: function () { return o.player.controller.pos; } }) : null;
+    if (this.col) this.col.fx = this.wdfx; if (this.beacon) this.beacon.fx = this.wdfx; if (this.tunnel) this.tunnel.fx = this.wdfx;
     this.safe = []; this.safeT = 0; this.clk = 0;
     this.chgs = {};                                              // 充能型技能：{ 技能 id: { n 目前次數, next 下一次補滿的時間 } }
     this.tz = 0; this.availKey = "";
@@ -1663,13 +1663,14 @@
   P.ride = function (q, rev) {
     var self = this, pl = this.player, C = pl.controller, W = NS.WindTunnel, B = (this.tnCfg || this.list.filter(function (s) { return s.type === "tunnel"; })[0]).tunnel, e0 = rev ? q.b : q.a, e1 = rev ? q.a : q.b, dx = e1.x - e0.x, dz = e1.z - e0.z, d = Math.hypot(dx, dz) || 1, yaw = Math.atan2(dx, dz), go = 0.25 + q.len / B.speed, A = { x: C.pos.x, y: C.pos.y, z: C.pos.z }, R = this.rd = { t: 0 }, E1 = { x: e1.x + dx / d, y: e1.y, z: e1.z + dz / d }, g = C.groundAt ? C.groundAt(E1.x, E1.z, e1.y + 0.6) : 0, p = {}; this.tnOut = true;
     if (g == null || Math.abs(g - e1.y) > 0.5 || (this.o.blinkLand && !this.o.blinkLand(E1.x, g, E1.z, C.p.radius))) E1 = { x: e1.x, y: e1.y, z: e1.z }; else E1.y = g;
-    if (this.status) this.status.immune = true; this.act.vibrate(16); this.note("RIDE " + (rev ? "back" : "go"));
+    if (this.status) this.status.immune = true; this.act.vibrate(16); this.note("RIDE " + (rev ? "back" : "go")); if (this.wdfx) this.wdfx.sound("lift");
     pl.sm.go("CLIMB", { quiet: true, segs: [{ clip: this.rideClip || "jumpAir", loop: true, fade: 0.12, speed: 0.55, yaw: yaw, tick: function (dt, pos) {
       if (R.done || (R.last && Math.hypot(pos.x - R.last.x, pos.y - R.last.y, pos.z - R.last.z) > 1)) { R.moved = true; return true; }
       R.t += dt; var u = Math.min(1, R.t / go), e = u + (u * u * (3 - 2 * u) - u) * 0.7, a = c01(u * go / 0.18), b = c01((1 - u) * go / 0.16); a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); W.at(q, rev ? 1 - e : e, p); p.y -= 0.42;
       pos.x = A.x + (p.x - A.x) * a; pos.y = A.y + (p.y - A.y) * a; pos.z = A.z + (p.z - A.z) * a; pos.x = E1.x + (pos.x - E1.x) * b; pos.y = E1.y + (pos.y - E1.y) * b; pos.z = E1.z + (pos.z - E1.z) * b; R.last = { x: pos.x, y: pos.y, z: pos.z };
+      if (self.wdfx) { var sp = Math.min(a, b); self.wdfx.blow(0.28); self.wdfx.rush(sp); self.wdfx.hum("ride", 0.15 * sp, 760); if ((R.lt = (R.lt || 0) - dt) <= 0) { R.lt = 0.07; self.wdfx.leaves({ x: pos.x, y: pos.y + 0.4, z: pos.z }, 1, { r0: 0.2, r1: 0.5, speed: [0.2, 0.8], up: [0.1, 0.8] }); } }
       if (self.vfx && Math.random() < dt * 40) self.vfx.burst({ pos: new self.THREE.Vector3(pos.x, pos.y + 0.5, pos.z), count: 1, speed: [0.2, 0.9], life: [0.35, 0.7], size: [0.09, 0.015], color: [0xf2fff9, 0x35dcb0], up: 0.1, drag: 1.5, jitter: 0.35 }); return u >= 1;
-    } }], onEnd: function () { if (self.rd === R) self.rd = null; if (self.status) self.status.immune = false; if (!R.moved) { self.tnLock = now() + 0.8; self.note("RIDE end"); } } });
+    } }], onEnd: function () { if (self.rd === R) self.rd = null; if (self.status) self.status.immune = false; if (!R.moved) { self.tnLock = now() + 0.8; if (self.wdfx) self.wdfx.gust(E1, 1.8, 0.5); self.note("RIDE end"); } } });
   };
   /* ---------- 領航風場（風元素特殊技能 4）---------- */
   /** 移動速度加成：同時有好幾種時取最高的，不疊加 */
