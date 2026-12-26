@@ -268,6 +268,7 @@
       ];
       // 不能叫 c.warps：那是傳送門（warpGate）的清單，會被蓋掉（B-29）
       c.gmWarps = WARP.filter(Boolean).map(function (q) { return { id: q[0], name: q[1], x: q[2] * S, z: q[3] * S, yaw: Math.atan2((q[4] - q[2]) * S, (q[5] - q[3]) * S), y: q[6] * S }; });
+      c.gmWarps.push({ id: "waterTrial", name: "智慧村・水掌機關", x: -149.5, z: 14, yaw: Math.PI / 2, y: -6 });
 
       if (PCGV && c.riverValley) {   // 等所有村莊都建好（要量兩側地面高度）   // 東、西兩條河谷：夾在中央本島和兩側村莊之間；河面一律低於兩側平地（auto），一層層往下
         c.riverValley({ pts: VWp, sheet: 1, hw: 10, ww: 5, auto: { start: 16, margin: 3 }, end: { land: WFLOW ? -1.2 * S - 0.45 : null }, seed: 31 });   // 西：落進智慧村的大池塘

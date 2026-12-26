@@ -31,6 +31,7 @@
       enabled: function () { return !!(cur && cur.props) && NS.SkillBook.isMain(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
       blinkNoGap: true, blinkBlock: o.blinkBlock, blinkLand: o.blinkLand, solidAt: o.solidAt,               // 瞬移：不能穿過欄杆、越過浮島邊緣；坐著時不能用
       drape: true, levels: true,                                             // 能量球、範圍魔法 Lv.1～5：等級和練習場共用同一份（character/skills/skillLevels.js 的 storageKey）
+      washables: o.washables || null,                                        // 柔水化勁的水掌可以影響的機關（world-water-trial.js）
       targets: function () { return []; }, obstacles: [], bounds: 1e6
     }) : null;
     var SS = NS.SkillSlots({ input: input, list: LIST, toast: toast, fixed: sks ? NS.CharacterSkillSystem.fixedKeys(w.MFCHAR_SKILLS) : {} }), N = SS.N, entry = SS.entry;
@@ -153,7 +154,7 @@
     /** 後製（線性緩衝）開啟時，等級特效的顏色要換算，畫面才會和練習場一致 */
     function setLinear(on) { var E = NS.EarthCataclysm; if (E && E.LIN) E.LIN.value = on ? 1 : 0; }
     function preRender(camera) { if (sks) sks.preRender(camera); }   // 範圍魔法的鏡頭震動：鏡頭位置算好之後、繪製之前
-    return { attach: attach, refresh: refresh, update: update, preRender: preRender, timeScale: timeScale, setLinear: setLinear, terrain: sks && sks.terrain };
+    return { attach: attach, refresh: refresh, update: update, preRender: preRender, timeScale: timeScale, setLinear: setLinear, vfx: vfx, sks: sks, element: function () { return sks && cur && cur.props ? sks.elementNow() : ""; }, terrain: sks && sks.terrain };
   }
   w.MFWorldSkills = { init: init };
 })(window);

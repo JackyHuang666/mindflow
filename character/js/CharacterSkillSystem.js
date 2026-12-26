@@ -853,7 +853,7 @@
   P.pushFront = function (R, p, yaw, half, r, sk) {
     var B = R.B, self = this; function inFan(x, z, pad) { var dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - yaw; return d - (pad || 0) <= r && (d < 0.6 || Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) <= half + Math.asin(Math.min(1, (pad || 0) / Math.max(d, 0.01)))); }
     (this.o.monsters ? this.o.monsters() : []).forEach(function (m) { if (m.down || m.dead || R.seen.indexOf(m) >= 0 || Math.abs((m.y || 0) - p.y) > 2 || !inFan(m.x, m.z, m.r || 0.4)) return; R.seen.push(m); var dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz) || 1, ok = self.o.shove && self.o.shove(m, dx / d, dz / d, B.force); if (ok) R.hit++; self.wfx.crown({ x: m.x, y: m.y || 0, z: m.z }, 0.6 + (m.r || 0.4) * 0.5, 0.6, { teal: 0.8, drops: 8 }); });
-    if (this.o.washables) this.o.washables().forEach(function (h) { h.wash(p, inFan, sk.fluid.push.wash, function (k, x, z) { self.wfx.ripple({ x: x, y: p.y, z: z }, 1.6, { dur: 1.1, teal: 0.5 }); self.note("WASH " + k); self.say(sk, k === "fire" ? "火徑澆熄了" : "泥沼沖散了", "ok"); }); });
+    if (this.o.washables) this.o.washables().forEach(function (h) { h.wash(p, inFan, sk.fluid.push.wash, function (k, x, z) { self.wfx.ripple({ x: x, y: p.y, z: z }, 1.6, { dur: 1.1, teal: 0.5 }); self.note("WASH " + k); self.say(sk, k === "fire" ? "火徑澆熄了" : k === "wheel" ? "水車轉動了" : "泥沼沖散了", "ok"); }); });
   };
   var ABS = { hit: "擊退", stun: "暈眩", pull: "拉扯", swamp: "泥沼", fire: "灼燒", burn: "灼燒", fall: "墜落" };
   /** 化解一次衝擊；持續型（泥沼、灼燒、拉扯）每 0.6 秒泛一次波紋 */

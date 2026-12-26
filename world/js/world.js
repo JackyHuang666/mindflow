@@ -228,10 +228,13 @@
   var WSK = window.MFWorldSkills ? MFWorldSkills.init({ THREE: THREE, player: player, input: input, toast: function (t) { toast(t); }, base: BASE, camYaw: function () { return cam.yaw; },
     waterAt: function (x, z) { return c.waterAt ? c.waterAt(x, z, C.pos.y) : null; }, placeAt: function (x, z) { return c.placeAt ? c.placeAt(x, z, C.pos.y) : "pond"; }, night: function () { return todCur.night > 0.5; },                 // 釣魚：水面高度
     cam: function () { return cam; },
+    washables: function () { return TRIAL ? TRIAL.list() : []; },               // 柔水化勁的水掌：可以推動、澆熄的機關
     solidAt: function (x, y, z) { return phys.solidAt(x, y, z); },               // 風脈傳送：風洞不能穿過建築
     blinkBlock: function () { return SIT ? "先站起來再瞬移" : null; }, blinkLand: function (x, y, z, r) { return phys.walkable(x, z, y, r) && !phys.blocked(x, z, y, 0); },
     scene: scene, camera: camera, dom: renderer.domElement, groundAt: function (x, z) { return phys.groundAt(x, z, C.pos.y + 0.5); }, low: QS.get("fx") === "low" || /iPhone|Android.+Mobile/i.test(navigator.userAgent) }) : null;
   TG = WSK && WSK.terrain || null;
+  // 智慧村的水掌機關：水車閘門、炭火石燈陣（走近才建立）
+  var TRIAL = WSK && MW.waterTrial ? MW.waterTrial({ THREE: THREE, scene: scene, phys: phys, player: player, toast: function (t) { toast(t); }, vfx: WSK.vfx, low: Q === "low" || phone, fx: function () { return WSK.sks && WSK.sks.wfx; }, isWater: function () { return WSK.element() === "water"; } }) : null;
   // 攀爬（預設技能，和練習場同一套）：按跳躍攀附岩壁／邊緣（之後地圖加上梯子、繩子也一樣），上下操作移動；超過 1.5 m 的邊緣不能往下跳
   var CLIMB = NS.ClimbSystem ? NS.ClimbSystem({ THREE: THREE, player: player, heightAt: function (x, z) { return C.groundAt(x, z, C.pos.y + 2); }, nullAs: -1e4,
     climbables: MAP.climbables || [], hint: function (t) { toast(t); },
@@ -542,6 +545,7 @@
     liftPanel();
     var wp = c.warps ? c.updateWarps(dt, C.pos) : null, warped = !!wp;            // 光門：走進去就傳送到另一邊（世界樹頂層：電梯廳 ↔ 外側觀景台）
     if (wp) { C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = wp.yaw; cam.yaw = wp.yaw + Math.PI; phys.prev.x = C.pos.x; phys.prev.z = C.pos.z; if (wp.msg) toast(wp.msg); }
+    if (TRIAL) TRIAL.update(dt);
     if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效
     if (CLIMB) CLIMB.update(dt);                                              // 攀爬提示（按跳躍攀附）
     if (C.pos.y < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點
@@ -619,7 +623,7 @@
   requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  window.__world = { stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
+  window.__world = { trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
     get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
     get shadowEvery() { return SHE; }, set shadowEvery(n) { setSHE(n); },
     toSpawn: toSpawn, warp: warp, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };
