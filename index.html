@@ -795,7 +795,7 @@
   /* v146 全螢幕面板（授權中心、商店、手機角色檔案）開著時：主畫面底圖整層隱藏、HUD 的無限動畫全部停掉，減少手機同時合成的圖層與重繪（手機實測開授權中心約 8 秒後被系統關掉） */
   .auth-open #stage,.shop-open #stage{visibility:hidden}
   .auth-open .hud-el,.auth-open .hud-el *,.shop-open .hud-el,.shop-open .hud-el *{animation:none !important}
-  @media (max-width:699px){ body:has(#pdraw.show) #stage{visibility:hidden} body:has(#pdraw.show) .hud-el,body:has(#pdraw.show) .hud-el *{animation:none !important} }
+  @media (max-width:699px) and (orientation:portrait){ body:has(#pdraw.show) #stage{visibility:hidden} } @media (max-width:699px){ body:has(#pdraw.show) .hud-el,body:has(#pdraw.show) .hud-el *{animation:none !important} }
   #shop{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;color:#eef3ff;font-family:var(--body);
     background:radial-gradient(ellipse 80% 50% at 30% 0%,#2a4290 0%,transparent 60%),#0e1838}
   #shop[hidden]{display:none}
@@ -1347,7 +1347,7 @@
 </section>
 <div id="pscrim" hidden></div>
 <aside id="pdraw" hidden role="dialog" aria-label="角色檔案">
-  <div class="pd-top"><h2>角色檔案</h2><button class="pd-x" id="pd-close" aria-label="關閉">×</button></div>
+  <div class="pd-top"><h2>角色檔案</h2><span class="lb-cur" id="lb-cur" aria-label="持有的錢幣"></span><button class="pd-x" id="pd-close" aria-label="關閉">×</button></div>
   <div id="pd-body"></div>
 </aside>
 <div id="lvup" hidden role="alert"></div>
@@ -1397,6 +1397,7 @@
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=22">
 <link rel="stylesheet" href="src/ui/petPage.css?v=1">
 <link rel="stylesheet" href="src/ui/drawerPage.css?v=2">
+<link rel="stylesheet" href="src/ui/lobby.css?v=1">   <!-- 角色大廳：橫式全螢幕外框與角色頁，要在 drawerPage.css 之後 -->
 <script src="wardrobe/wardrobe.js?v=37"></script>
 <link rel="stylesheet" href="bag/bag.css?v=4">
 <script src="character/chairs.js?v=4"></script>
@@ -4190,12 +4191,16 @@
     return '<div class="pd-bkpg" style="--c:' + (EL_C[el] || "#d9bf78") + '"><div class="pd-bkh"><h3>' + BK.names[b - 1] + "</h3><p>" + (el ? EL_ZH[el] + "元素導師專用的技能" : BK_SUB[b]) + "</p></div>" + bookTabsHTML(b) + '<div class="pd-bkg">' + h + "</div>" +
       (b === 2 ? '<div class="pd-bkx">' + cell(9) + "</div>" : "") + bookDetailHTML(p, b, sel) + "</div>";
   }
+  var PD_IC = {   // 角色大廳左側選單的圖示（橫式才顯示，版面在 src/ui/lobby.css）
+    me: '<circle cx="16" cy="10" r="6"/><path d="M5 28c0-7 5-10 11-10s11 3 11 10"/>', pet: '<ellipse cx="16" cy="21.5" rx="7" ry="6"/><circle cx="6" cy="14" r="2.6"/><circle cx="12" cy="8" r="2.6"/><circle cx="20" cy="8" r="2.6"/><circle cx="26" cy="14" r="2.6"/>',
+    skill: '<path d="M16 29V12M16 20l-8-6M16 17l8-6"/><circle cx="16" cy="7" r="4"/><circle cx="6" cy="12" r="3"/><circle cx="26" cy="9" r="3"/>', rank: '<path d="M9 5h14v8a7 7 0 0 1-14 0zM9 7H4c0 5 2 7 5 7M23 7h5c0 5-2 7-5 7M16 20v5M10 28h12"/>',
+    mates: '<circle cx="11" cy="11" r="5"/><circle cx="23" cy="13" r="4"/><path d="M2 27c0-6 4-8 9-8s9 2 9 8M22 20c5 0 8 2 8 7"/>' };
   function renderDrawer() {
     if (miniPet) setTimeout(renderMiniPet, 0);
     setTimeout(renderBuffs, 0);
     var p = curP(), h = "";
     var tabs = [["me", "角色"], ["pet", "寵物"], ["skill", "技能樹"], ["rank", "排行榜"], ["mates", "夥伴"]];
-    h += '<div class="pd-tabs">' + tabs.map(function (t) { return '<button data-pt="' + t[0] + '"' + (pdTab === t[0] ? ' class="on"' : "") + ">" + t[1] + (t[0] === "mates" && mateInbox() ? '<i class="pd-tn">' + mateInbox() + "</i>" : "") + "</button>"; }).join("") + "</div>";
+    h += '<div class="pd-tabs">' + tabs.map(function (t) { return '<button data-pt="' + t[0] + '"' + (pdTab === t[0] ? ' class="on"' : "") + ">" + '<svg class="pd-ic" viewBox="0 0 32 32" aria-hidden="true">' + PD_IC[t[0]] + "</svg>" + t[1] + (t[0] === "mates" && mateInbox() ? '<i class="pd-tn">' + mateInbox() + "</i>" : "") + "</button>"; }).join("") + "</div>";
     if (pdTab === "me") h += pdEdit === "avatar" ? renderAvatar(p) : pdEdit ? renderEdit(p) : renderMe(p);
     else if (pdTab === "pet") h += renderPet(p);
     else if (pdTab === "skill") h += renderSkillTree(p);
@@ -4210,6 +4215,9 @@
     if (pdTab !== "skill") h += '<p class="pd-muted pd-foot">第一階段：角色資料存在這台裝置與瀏覽器；接上雲端後會跨裝置同步。</p>';
     pdEl.classList.toggle("pd-wd", pdTab === "me" && pdSub === "wd");   // 我的穿搭：整頁剛好一個畫面高
     pdEl.classList.toggle("pd-book", pdTab === "skill");
+    pdEl.classList.toggle("pd-lobby", pdTab === "me" && !pdEdit && !pdSub);   // 角色大廳：中間透出學院場景
+    pdEl.querySelector(".pd-top h2").textContent = window.matchMedia("(orientation:landscape)").matches ? tabs.filter(function (t) { return t[0] === pdTab; })[0][1] : "角色檔案";
+    document.getElementById("lb-cur").innerHTML = "<b>🪙 " + fmt(p.coins) + "</b><b>⭐ " + fmt(mazeProg(p) && p.stars) + "</b>";
     pdEl.classList.add("pd-one");   // 橫式全畫面、一頁式（src/ui/drawerPage.css）
     pdEl.classList.toggle("pd-pet", pdTab === "pet");   // 寵物：整頁剛好一個畫面高（src/ui/petPage.css）
     var ros = pdBody.querySelector(".pet-roster"), rosX = ros ? ros.scrollLeft : -1;
@@ -4343,7 +4351,22 @@
       var nm = TILES.filter(function (x) { return x[0] === pdSub; })[0];
       return pdSub === "wd" ? S.wd : '<div class="pl-sub"><button class="pd-back" data-psub="">← 返回角色　<small>' + (nm ? nm[2] : "") + "</small></button>" + S[pdSub] + "</div>";   // 我的穿搭自己有返回鈕
     }
-    return h + '<div class="pl-page pl-me">' + hero + '<div class="pl-r"><div class="pl-chk">' + S.check + '</div><div class="pd-tiles">' + TILES.filter(function (x) { return x[0] === "edit" || x[0] === "growth" || S[x[0]]; }).map(function (x) {
+    // 角色大廳（2026-12-26，橫式）：中間角色與裝備格，右邊等級、簽到、功能清單。直式維持下面的 .pl-me 版面（src/ui/lobby.css 切換）
+    var stk = checked ? p.checkin.streak : p.checkin.last === daysAgo(1) ? p.checkin.streak : 0, strip = "";
+    for (i = -3; i <= 3; i++) {
+      var dd = i <= 0 ? daysAgo(-i) : "", got = i <= 0 && p.checkin.days.indexOf(dd) >= 0, up = i > 0 || (i === 0 && !checked), nx = RW.checkXP + Math.min(RW.checkStreakMax, (stk + (checked ? i - 1 : i)) * RW.checkStreakXP);
+      strip += '<li class="' + (got ? "ok" : i < 0 ? "miss" : "") + (i === 0 ? " td" : "") + '"><i aria-hidden="true">' + (got ? "✓" : i < 0 ? "–" : "🎁") + "</i><b>" + (i === 0 ? "今天" : "週" + "日一二三四五六".charAt(new Date(Date.now() + i * 864e5).getDay())) + "</b><small>" + (up ? "+" + nx + "<u> XP</u>" : got ? "已領取" : "未簽到") + "</small></li>";
+    }
+    var full = p.level >= MAX_LV, wait = p.cert && certReady(p) && p.cert.target === p.level + 1;
+    var lobby = '<div class="lb"><div class="lb-l"><div class="lb-id"><button class="pd-av" data-pa="avatar" aria-label="更換頭像"><img src="' + avatarOf(p) + '" alt=""><span class="pd-cam">📷</span></button><div><div class="lb-n">' + esc(p.name) + '</div><span class="pd-chip">' + titleOf(p.level) + "</span>" + (p.motto ? '<div class="lb-m">「' + esc(p.motto) + "」</div>" : "") + "</div></div>" + (window.MFWardrobe ? MFWardrobe.html() : "") +
+      '<div class="lb-act"><button type="button" class="pd-btn gold" data-psub="wd">我的穿搭</button><button type="button" class="pd-btn" data-pa="edit">編輯資料</button></div></div>' +
+      '<div class="lb-r"><section class="pd-card lb-lv"><div class="lb-h"><b>Lv.' + p.level + "</b><span>" + (wait ? (p.cert.status === "pending" ? "等待導師認證" : "認證未通過") : full ? "已達最高等級" : "再 " + fmt(need - p.xp) + " XP 升級") + "</span><em>" + (full ? fmt(p.xp) + " XP" : fmt(p.xp) + " / " + fmt(need)) + '</em></div><div class="lb-bar"><i style="width:' + (wait || full ? 100 : Math.min(100, p.xp / need * 100)) + '%"></i></div>' +
+      '<div class="lb-st"><div><b>' + fmt(p.coins) + "</b><small>智慧幣</small></div><div><b>" + fmt(p.stars) + "</b><small>智慧星星</small></div><div><b>" + myStreak(p) + " 天</b><small>連續簽到</small></div><div><b>" + fmt(myWeek(p)) + "</b><small>本週經驗值</small></div></div></section>" +
+      '<section class="pd-card lb-ck"><h3>每日簽到<small>連續簽到，經驗值加成最多 +' + RW.checkStreakMax + '</small></h3><ol class="lb-days">' + strip + "</ol>" + (checked ? "" : '<button class="pd-btn gold wide" data-pa="checkin">簽到領取 +' + nextXP + " XP、+" + RW.checkCoin + " 🪙</button>") + "</section>" +
+      '<nav class="pd-card lb-ls" aria-label="角色功能">' + TILES.filter(function (x) { return x[0] === "growth" || (S[x[0]] && x[0] !== "wd" && x[0] !== "check"); }).map(function (x) {
+        return '<button type="button" ' + (x[0] === "growth" ? 'data-pa="growth"' : 'data-psub="' + x[0] + '"') + '><i aria-hidden="true">' + x[1] + "</i><b>" + x[2] + "</b><small>" + esc(x[3] || (x[0] === "growth" ? "本週 +" + fmt(myWeek(p)) + " XP" : x[0] === "rule" ? "經驗值與智慧幣怎麼拿" : "")) + "</small>" + (x[4] ? '<em class="pd-dot" aria-label="待處理"></em>' : "") + "</button>"; }).join("") + "</nav>" +
+      '<div class="lb-ft">' + evh + '<div class="lb-idn">' + identityLine(p) + (window.MFCloud && MFCloud.gameId() ? "　ID " + MFCloud.gameId() + ' <button type="button" data-cl="copyid" aria-label="複製遊戲 ID">複製</button>' : "") + "</div></div></div></div>";
+    return h + lobby + '<div class="pl-page pl-me">' + hero + '<div class="pl-r"><div class="pl-chk">' + S.check + '</div><div class="pd-tiles">' + TILES.filter(function (x) { return x[0] === "edit" || x[0] === "growth" || S[x[0]]; }).map(function (x) {
       return '<button type="button" class="t-' + x[0] + '" ' + (x[0] === "edit" ? 'data-pa="edit"' : x[0] === "growth" ? 'data-pa="growth"' : 'data-psub="' + x[0] + '"') + '><i aria-hidden="true">' + x[1] + "</i><b>" + x[2] + "</b>" + (x[3] ? "<small>" + esc(x[3]) + "</small>" : "") + (x[4] ? '<em class="pd-dot" aria-label="待處理"></em>' : "") + "</button>"; }).join("") + "</div></div></div>";   // 橫式直接顯示簽到卡（.pl-chk），收起簽到格子
   }
   function renderCertCard(p) {
@@ -4546,6 +4569,9 @@
     else { q = A.act(k, a); ok = { accept: "你和「" + nm + "」成為夥伴了！", decline: "已婉拒邀請。", remove: "已移除「" + nm + "」。", block: "已封鎖「" + nm + "」。", unblock: "已解除封鎖。", cheer: "已為「" + nm + "」加油 👏" }[a]; }
     t.disabled = true; q.then(function () { mateMore = null; mateAsk = ""; toast(ok); if (document.activeElement) document.activeElement.blur(); redraw(); }).catch(function (e) { t.disabled = false; toast(/fetch|network|HTTP/i.test(e.message) ? "沒有成功，請檢查網路後再試一次。" : e.message); });
   }
+  pdEl.addEventListener("click", function (e) {   // 角色大廳：點裝備格＝打開我的穿搭的那一格（穿搭模組先記住是哪一格，再換頁）
+    if (e.target.closest(".lb [data-wd=slot]")) setTimeout(function () { pdSub = "wd"; renderDrawer(); pdBody.scrollTop = 0; }, 0);
+  }, true);
   pdEl.addEventListener("click", function (e) {
     var tf = e.target.closest("[data-ttl-fold]");
     if (tf) {
@@ -7811,5 +7837,5 @@
 })();
 </script>
 
-<script src="src/ui/panelTheme.js?v=3"></script>   <!-- 面板顏色：要放最後，才讀得到前面全部樣式 -->
+<script src="src/ui/panelTheme.js?v=4"></script>   <!-- 面板顏色：要放最後，才讀得到前面全部樣式 -->
 </body></html>

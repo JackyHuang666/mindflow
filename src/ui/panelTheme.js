@@ -88,6 +88,7 @@
   /** 個別修正 */
   function extra(t, C) {
     return "#h-title,#h-slogan,#h-title *,#h-slogan *,#plates{--ink:#fff;--muted:#c9d6f2;--gold:#f4cf73}#h-title .en,#h-slogan p{color:#fff}#h-slogan p{text-shadow:0 1px 3px rgba(8,22,70,.85)}" +
+      "@media (orientation:landscape){#pdraw.pd-one.pd-lobby{background:none}#pdraw.pd-lobby .pd-top{background:" + out(C.s1, 0.92) + "}#pdraw.pd-one.pd-lobby .pd-tabs{top:calc(var(--top) + env(safe-area-inset-top));bottom:0;align-content:start;background:" + out(C.s1, 0.92) + "}.lb-ft{padding:6px 14px;border-radius:14px;background:" + out(C.s1, 0.92) + "}}" +   // 角色大廳：淺色只用在邊框，中間不蓋霧面
       "#album{background:linear-gradient(180deg," + out(C.s1, 0.86) + "," + out(C.s2, 0.9) + ")}.mdk-n{color:#fff}" +
       "html,body{color-scheme:light}#pdraw{color:" + t.ink + "}#shop{background:linear-gradient(180deg," + out(C.s1, 0.8) + "," + out(C.s2, 0.86) + ")}" +
       "#h-actions button>span.lab{color:" + t.ink + ";text-shadow:none}#h-actions .act-main span.lab{color:" + t.bi + "}" +

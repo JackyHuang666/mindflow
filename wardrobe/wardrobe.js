@@ -450,7 +450,7 @@
     if (!vis) { if (!S.cleared && el.firstChild) { el.innerHTML = ""; S.cleared = true; S.hp = S.ep = S.tp = S.tc = null; S.msg = ""; IMG = {}; } return; }   // 離開時取消試戴
     if (S.cleared) { S.cleared = false; render(); return; }
     var pp = H.getP && H.getP(); if (pp && !owns(pp, shown(pp))) return;
-    if (S.auto && !S.drag && !document.hidden && visible() && Date.now() - S.last > (isShot(shown(pp), wd(pp).g) ? 1000 : 2500)) setFrame(S.frame + 1);
+    if (S.auto && !S.lb && !S.drag && !document.hidden && visible() && Date.now() - S.last > (isShot(shown(pp), wd(pp).g) ? 1000 : 2500)) setFrame(S.frame + 1);
   }
 
   function wear(p, id) {
@@ -586,7 +586,8 @@
       root.addEventListener("pointermove", onMove, { passive: false });
       root.addEventListener("pointerup", onUp); root.addEventListener("pointercancel", onUp);
     }
-    if (!root.querySelector("#wd-card")) return;
+    if (!root.querySelector("#wd-card")) { S.lb = false; return; }
+    var lb = !!root.querySelector(".lb #wd-card"); if (lb && !S.lb) S.frame = 1; S.lb = lb;   // 角色大廳：進來時面向玩家，不自動旋轉
     S.cleared = false; render();
     if (!S.timer) S.timer = setInterval(tick, 1100);
   }
