@@ -20,6 +20,12 @@
   function makeStaff(THREE, S) {
     S = S || {};
     var g = new THREE.Group(); g.name = "Prop_staff";
+    if (S.shape === "pointer") {                                       // 溫柔老師：細長的木教鞭（下粗上細、頂端圓頭），沒有水晶
+      var pw = std(THREE, 0x6d4634, { roughness: 0.6 }), pp = [[0, -0.070], [0.0062, -0.069], [0.0074, -0.064], [0.0072, -0.02], [0.0060, 0.06], [0.0044, 0.166], [0.0046, 0.172], [0.0062, 0.177], [0.0064, 0.182], [0.0046, 0.187], [0, 0.189]];
+      var pm = new THREE.Mesh(new THREE.LatheGeometry(pp.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 14), pw); pm.castShadow = true; g.add(pm);
+      g.userData.own = true; g.userData.tilt = -0.19; g.userData.tiltQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.19);                  // 站著時尖端往外斜
+      return g;
+    }
     var wood = std(THREE, 0x7a4b2a, { roughness: 0.8 }), wrap = std(THREE, S.wrap || 0xa86a3c, { roughness: 0.85 });
     var gold = std(THREE, S.metal || 0xd9a93f, { roughness: 0.35, metalness: 0.55 });
     var isKey = S.shape === "key"; if (isKey) wood = gold;             // 古鑰匙：整支都是古銅金屬
@@ -161,6 +167,20 @@
       var lg = new THREE.Mesh(new THREE.CircleGeometry(0.009, 20), std(THREE, 0xe6e8ee, { roughness: 0.25, metalness: 0.2 })); lg.position.set(LW / 2, 0, LD / 2 + 0.0016); g.add(lg); g.userData.laptop = true;
       g.children.forEach(function (c) { c.position.x -= LW - 0.086; c.position.y -= 0.060; c.position.z += 0.008; });       // 下緣對準手指勾住的位置，後段多留一點
 
+      return g;
+    }
+    if (S.bookShape === "text") {                                     // 溫柔老師：綠色硬皮課本（封面比書頁大一圈、書背微圓、封面壓一道溝）
+      var cv = std(THREE, S.book || 0x56704c, { roughness: 0.72 }), gv = std(THREE, S.groove || 0x455c3d, { roughness: 0.8 }), pg = std(THREE, 0xf3ead6, { roughness: 0.9 }), TW = 0.112, TH = 0.152, TD = 0.026, ct = 0.0032;
+      var bx0 = -0.012, by0 = 0.012, pb = new THREE.Mesh(new THREE.BoxGeometry(TW - 0.006, TH - 0.010, TD - ct), pg); pb.position.x = TW / 2 - 0.002; g.add(pb);      // 第一個子物件供 placeBook 量大小
+      var r0 = 0.005, cs = new THREE.Shape(), cx = TW / 2 - r0, cy = TH / 2 - r0;
+      cs.absarc(cx, cy, r0, 0, Math.PI / 2); cs.lineTo(-TW / 2, TH / 2); cs.lineTo(-TW / 2, -TH / 2); cs.absarc(cx, -cy, r0, Math.PI * 1.5, Math.PI * 2);
+      [-1, 1].forEach(function (e) {
+        var m = new THREE.Mesh(new THREE.ExtrudeGeometry(cs, { depth: ct - 0.0012, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 2, curveSegments: 5 }), cv); m.position.set(TW / 2, 0, e > 0 ? TD / 2 - ct + 0.0006 : -TD / 2 + 0.0006); m.castShadow = true; g.add(m);
+        var gr = new THREE.Mesh(new THREE.BoxGeometry(0.0022, TH - 0.001, 0.0008), gv); gr.position.set(0.012, 0, e * (TD / 2 + 0.0002)); g.add(gr);
+      });
+      var sp = new THREE.Mesh(new THREE.CylinderGeometry(TD / 2, TD / 2, TH + 0.0012, 14, 1, false, Math.PI, Math.PI), cv); sp.scale.x = 0.42; sp.position.x = 0.0006; sp.castShadow = true; g.add(sp);      // 圓書背
+      g.userData.own = g.userData.slim = true;
+      g.children.forEach(function (c) { c.position.x += bx0; c.position.y += by0; });                       // 書口對準手指扣住的位置，書往上多露一點
       return g;
     }
     var W = 0.1, H = 0.14, D = 0.03;
@@ -354,6 +374,7 @@
       if (kk > 0 && obj.parent) {
         obj.parent.getWorldQuaternion(hq); root.getWorldQuaternion(rq);
         if (extra) rq.multiply(extra);
+        if (obj.userData.tiltQ) rq.multiply(obj.userData.tiltQ);
         qa.copy(hq).multiply(obj.userData.q0); qb.copy(qa).slerp(rq, kk);
         if (along) keepOff(qb, rq);
         obj.quaternion.copy(hq.invert().multiply(qb));
@@ -390,7 +411,11 @@
     var palm = fist ? fist.palmL.clone().applyQuaternion(hq) : new THREE.Vector3();
     var tipB = F.Middle[2] || F.Middle[1];                                   // 拳心＝中指根部與彎回來的指尖中間（杖夾在掌心與四指之間）
     var c = F.Middle[0].getWorldPosition(new THREE.Vector3()).lerp(tipB.getWorldPosition(new THREE.Vector3()), 0.5).addScaledVector(palm, 0.004 * sc);
-    var tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s * 0.05);
+    var tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s * (st.userData.tilt ? -st.userData.tilt : 0.05));
+    if (st.userData.own) {                                             // 封口袖子：拳頭接在前臂的延長線上，手腕從袖口正中央出來
+      var sq = rq.clone().multiply(st.userData.tiltQ || tilt), up = new THREE.Vector3(0, 1, 0).applyQuaternion(sq), h = hand.getWorldPosition(new THREE.Vector3()), fd = h.clone().sub(hand.parent.getWorldPosition(new THREE.Vector3())).normalize();
+      var hd = fd.clone().addScaledVector(up, -fd.dot(up)).normalize(); c.copy(h).addScaledVector(fd, 0.016 * sc).addScaledVector(hd, 0.050 * sc);
+    }
     setWorld(THREE, st, c, rq.clone().multiply(tilt));
   }
 
@@ -453,8 +478,8 @@
     return g;
   }
   /** 藏起原本的手：手腕以外、權重屬於這隻手的三角面不畫（袖口保留） */
-  function hideHand(THREE, rig, side, whole) {                      // whole：短袖，連前臂一起藏（手肘以下整塊換掉）
-    var re = new RegExp(side + (whole ? "(Hand|ForeArm)" : "Hand")), hand = rig.bones[side + "Hand"], fore = rig.bones[side + "ForeArm"];
+  function hideHand(THREE, rig, side, whole) {                      // whole：短袖，連前臂一起藏（手肘以下整塊換掉）；"hand"：袖口本來就封住的衣服，整隻手都藏、不用內襯
+    var re = new RegExp(side + (whole && whole !== "hand" ? "(Hand|ForeArm)" : "Hand")), hand = rig.bones[side + "Hand"], fore = rig.bones[side + "ForeArm"];
     rig.root.traverse(function (m) {
       if (!m.isSkinnedMesh) return;
       var g = m.geometry, bs = m.skeleton.bones, hi = bs.indexOf(hand), fi = bs.indexOf(fore);
@@ -494,14 +519,17 @@
     var hand = rig.bones[side + "Hand"], mid = fingerBones(rig.root, side).Middle[0];
     var mat = new THREE.MeshPhysicalMaterial({ color: skin, vertexColors: true, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.32 });
     var grp = new THREE.Group(), me = new THREE.Mesh(gripGeometry(THREE, d, unit), mat); grp.name = "Prop_grip"; me.castShadow = true; grp.add(me);
-    if (obj.userData.laptop) { me.scale.set(0.80, 0.86, 0.95); me.position.fromArray(d.wrist).multiply(new THREE.Vector3(0.20, 0.14, 0.05)); }      // 握筆電：手掌小一點、手指短一點，以手腕為準縮放
+    if (obj.userData.laptop || obj.userData.slim) { me.scale.set(0.80, 0.86, 0.95); me.position.fromArray(d.wrist).multiply(new THREE.Vector3(0.20, 0.14, 0.05)); }      // 握筆電：手掌小一點、手指短一點，以手腕為準縮放
     var plain = mat.clone(); plain.vertexColors = false;
     var tube = new THREE.Mesh(new THREE.CylinderGeometry(0.0235, d.wr * 0.97, 1, 18, 1, true), plain); tube.castShadow = true; grp.add(tube);
+    var own = obj.userData.own, fore = hand.parent, e = new THREE.Vector3(), ball = null;                 // own：袖口封住的衣服，手腕順著前臂伸進袖子
+    if (own) { ball = new THREE.Mesh(new THREE.SphereGeometry(d.wr * 0.985, 18, 12), plain); ball.position.fromArray(d.wrist); grp.add(ball); }
     var a = new THREE.Vector3().fromArray(d.wrist), ya = Math.atan2(a.x, a.z), b = new THREE.Vector3(), f = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
     var orig = grp.updateMatrixWorld;
     grp.updateMatrixWorld = function (force) {
       obj.worldToLocal(b.setFromMatrixPosition(hand.matrixWorld)); obj.worldToLocal(f.copy(mid.position).applyMatrix4(hand.matrixWorld));
-      f.sub(b).normalize(); b.addScaledVector(f, -0.022);                        // 往袖子裡多伸一點，接縫藏在袖口內
+      if (own) { obj.worldToLocal(e.setFromMatrixPosition(fore.matrixWorld)); f.copy(b).sub(e).normalize(); b.addScaledVector(f, -0.030); } else
+      { f.sub(b).normalize(); b.addScaledVector(f, -0.022); }                       // 往袖子裡多伸一點，接縫藏在袖口內
       if (yaw) { grp.rotation.y = Math.atan2(b.x, b.z) - ya; b.applyAxisAngle(Y, -grp.rotation.y); }
       dir.copy(b).sub(a); var L = Math.max(1e-4, dir.length());
       tube.position.copy(a).addScaledVector(dir, 0.5); tube.scale.set(1, L, 1); tube.quaternion.setFromUnitVectors(Y, dir.divideScalar(L));
@@ -618,8 +646,9 @@
       // 握杖（參考圖）：上臂微往外前、手肘微彎；前臂斜向前上；前臂扭轉讓掌心朝身體中線；
       // 手腕再往下折一點讓手指朝前 → 拳頭的「指圈」變成直立，直立的杖身剛好從掌心與五指之間穿過
       if (fS) palmHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], fS.palm, V(-ss, 0, -0.15), holding);
-      aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], V(ss * 0.2, -0.95, 0.22), holding, swS);
-      aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], V(ss * 0.05, 0.55, 0.83), holding, swS);
+      var PT = opts.style && opts.style.shape === "pointer";          // 教鞭：手肘微張、拳頭舉到肩膀高度
+      aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], PT ? V(ss * 0.38, -0.86, 0.34) : V(ss * 0.2, -0.95, 0.22), holding, swS);
+      aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], PT ? V(ss * 0.15, 0.69, 0.71) : V(ss * 0.05, 0.55, 0.83), holding, swS);
       var FSm = fingerBones(root, SS).Middle;
       if (FSm && FSm[0]) aimHook(THREE, rig, B[SS + "Hand"], FSm[0], V(-ss * 0.15, 0.05, 1), holding, swS);
     }
@@ -638,7 +667,7 @@
     var skin = lin(THREE, opts.skin || 0xf4c18d);
     var grip = function (obj, side, kind, yaw) {
       if (SS !== "Left") return;
-      loadGrip(opts.base).then(function (J) { addGrip(THREE, rig, obj, side, J[kind], J.unit, skin, yaw); hideHand(THREE, rig, side); }).catch(function (e) { console.warn("[Props]", e.message); });
+      loadGrip(opts.base).then(function (J) { addGrip(THREE, rig, obj, side, J[kind], J.unit, skin, yaw); hideHand(THREE, rig, side, obj.userData.own ? "hand" : false); }).catch(function (e) { console.warn("[Props]", e.message); });
     };
     if (hasS) {
       var FS = fingerBones(root, SS);
@@ -659,7 +688,7 @@
       var bg = makeBag(THREE), bp = (opts.style && opts.style.bag) || [0.158, 0.322, -0.012];
       mount(THREE, B.Hips, bg, root.localToWorld(V(bp[0], bp[1], bp[2])), rq.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, bp[3] || 0, bp[4] || 0))), rs.x * 1.28); props.bag = bg;
     }
-    props.glow = function (k) { if (props.staff) props.staff.userData.crystal.emissiveIntensity = 0.55 * (k == null ? 1 : k); };
+    props.glow = function (k) { if (props.staff && props.staff.userData.crystal) props.staff.userData.crystal.emissiveIntensity = 0.55 * (k == null ? 1 : k); };
     props.bareHands = function (on) { bareHands(THREE, rig, on); };
     rig.props = props;
     return props;

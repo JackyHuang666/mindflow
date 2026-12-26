@@ -138,7 +138,7 @@
   }
   var spec = ""; try { spec = new URLSearchParams(w.location.search).get("eye") || ""; } catch (e) {}
   function wear(THREE, rig, m) {
-    var k = m && /^(earth|water|fire|wind|light|wiz|sage|biz|school)-(boy|girl)$/.exec(m.id); if (!k || !Object.prototype.hasOwnProperty.call(DEF, spec)) return null;
+    var k = m && /^(earth|water|fire|wind|light|wiz|sage|biz|school|teach)-(boy|girl)$/.exec(m.id); if (!k || !Object.prototype.hasOwnProperty.call(DEF, spec)) return null;
     try { return attach(THREE, rig, spec, k[2] === "girl" ? "f" : "m"); } catch (e) { console.error("眼鏡載入失敗", e); return null; }
   }
   NS.Glasses = { DEF: DEF, attach: attach, wear: wear };

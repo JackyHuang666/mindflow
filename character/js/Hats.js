@@ -365,7 +365,7 @@
   }
   var spec = ""; try { spec = new URLSearchParams(w.location.search).get("hat") || ""; } catch (e) {}
   function wear(THREE, rig, m) {
-    var g = m && /^(earth|water|fire|wind|light|wiz|sage|biz|school)-(boy|girl)$/.exec(m.id), d = DEF[spec.split(".")[0]];
+    var g = m && /^(earth|water|fire|wind|light|wiz|sage|biz|school|teach)-(boy|girl)$/.exec(m.id), d = DEF[spec.split(".")[0]];
     if (!g || !spec || !d || (d.g === "f") !== (g[2] === "girl")) return null;   // 男女款各戴各的
     try { return attach(THREE, rig, spec); } catch (e) { console.error("頭飾載入失敗", e); return null; }
   }

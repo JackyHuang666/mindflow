@@ -33,7 +33,7 @@
     { id: "school", zh: "校園制服", cat: "學院", price: 60, g: "MF", d: [[-1, -1], [-1, -1]], c3d: { m: "school-boy", f: "school-girl" }, any: 1 },
     { id: "sci", zh: "小小科學家", cat: "學院", price: 120, g: "U", d: [[1, -1], [-1, -1]] },
     { id: "sage", zh: "古風學者", cat: "學院", price: 140, g: "U", d: [[-1, 1], [-1, 1]], c3d: { m: "sage-boy", f: "sage-girl" }, any: 1 },
-    { id: "teach", zh: "溫柔老師", cat: "職業", price: 120, g: "MF", d: [[-1, 1], [1, -1]] },
+    { id: "teach", zh: "溫柔老師", cat: "職業", price: 120, g: "MF", d: [[-1, 1], [1, -1]], c3d: { m: "teach-boy", f: "teach-girl" }, any: 1 },
     { id: "biz", zh: "職場菁英", cat: "職業", price: 130, g: "MF", d: [[1, -1], [-1, 1]], c3d: { m: "biz-boy", f: "biz-girl" }, any: 1 },
     { id: "wiz", zh: "星空魔法師", cat: "奇幻", price: 180, g: "MF", d: [[-1, 1], [1, -1]], c3d: { m: "wiz-boy", f: "wiz-girl" }, any: 1 },
     { id: "earth", zh: "地元素導師", cat: "奇幻", price: 300, g: "MF", d: [[1, 1], [1, -1]], c3d: { m: "earth-boy", f: "earth-girl" } },   // c3d：買了之後練習場、3D 學院可以換成的 3D 角色
@@ -131,9 +131,11 @@
 
   // ---- 預先拍好的 3D 角色圖（img/r/<套裝>_<m|f>_<base|髮型>.webp，6×2 格＝12 個角度，每格 300×584）：試衣間看到的就是遊戲裡的樣子
   //   有拍的才列在 SHOT；沒列到的套裝照舊用四視角設定圖。重拍：角色、髮型、道具有改時要一起重做
-  var SHOT = {}, SVER = "4";
-  ["earth", "water", "fire", "wind", "light", "wiz", "sage", "biz", "school"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
+  var SHOT = {}, SVER = "5";
+  ["earth", "water", "fire", "wind", "light", "wiz", "sage", "biz", "school", "teach"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
   var ANG12 = ["正面", "右前方", "右前方", "右側", "右後方", "右後方", "背面", "左後方", "左後方", "左側", "左前方", "左前方"].map(function (n, i) { return [n, i * 30]; });
+  // 抬頭挺胸站姿的套裝（models.js 的 style.stance）：頭比導師高、也比較正，頭飾用另一組 head_s_…，眼鏡與頭飾的疊圖位置往上移（wardrobe.css 的 .s）。新套裝用這個站姿時要加進來
+  var STAND = { biz: 1, school: 1, teach: 1 };
   function isShot(id, g) { return !!SHOT[id + "_" + g]; }
   function shotSrc(id, g, hair) { return BASE + "img/r/" + id + "_" + g + "_" + (hair || "base") + ".webp?v=" + SVER; }
   /** 小圖：有拍 3D 圖的套裝用 img/r/…_thumb.webp（三格：全身、主武器、副武器），其他用縮圖集 */
@@ -160,7 +162,7 @@
   /** 一張或疊在一起的多張圖（用 | 隔開，前面的在上層）：全部載好才回報 */
   function needAll(u, cb) { var a = u.split("|"), n = a.length, good = true; a.forEach(function (x) { need1(x, function (ok) { good = good && ok; if (!--n && cb) cb(good); }); }); }
   function ready(u) { return u.split("|").every(function (x) { return IMG[x] && IMG[x].ok; }); }
-  function lay(sp, hd, u) { var a = u.split("|"); sp.style.backgroundImage = "url('" + a[0] + "')"; hd.className = "wd-hd" + (/\/head_f_/.test(u) ? " f" : ""); hd.style.backgroundImage = a[1] ? "url('" + a[1] + "')" : "none"; }   // 身體在上、戴頭飾的頭在下
+  function lay(sp, hd, u) { var a = u.split("|"); sp.style.backgroundImage = "url('" + a[0] + "')"; hd.className = "wd-hd" + (/\/head_(s_)?f_/.test(u) ? " f" : "") + (/\/head_s_/.test(u) ? " s" : ""); hd.style.backgroundImage = a[1] ? "url('" + a[1] + "')" : "none"; }   // 身體在上、戴頭飾的頭在下
   /** 只留最近用到的幾張圖，其他放掉（小記憶體手機連續試戴、換色才不會累積） */
   function trim(u) { u.split("|").forEach(function (x) { var m = IMG[x]; if (m) { delete IMG[x]; IMG[x] = m; } }); Object.keys(IMG).slice(0, -6).forEach(function (k) { if (IMG[k].ok) delete IMG[k]; }); }
   function paint() {
@@ -173,7 +175,7 @@
     if (!v.eye) { gl.style.backgroundImage = "none"; gl.dataset.u = ""; }
     else if (gl.dataset.u !== v.eye) {   // 角色圖和眼鏡疊圖都載好才顯示，避免眼鏡浮在舊髮型上
       gl.style.backgroundImage = "none"; gl.dataset.u = "";
-      need1(v.eye, function (ok) { if (!ok) { gl.dataset.u = ""; return; } needAll(v.src, function () { var q = H.getP(), n = S.root && S.root.querySelector("#wd-card .wd-gl"); if (n !== gl || !q || view(q).eye !== v.eye) return; gl.dataset.u = v.eye; gl.style.backgroundImage = "url('" + v.eye + "')"; }); });
+      need1(v.eye, function (ok) { if (!ok) { gl.dataset.u = ""; return; } needAll(v.src, function () { var q = H.getP(), n = S.root && S.root.querySelector("#wd-card .wd-gl"); if (n !== gl || !q || view(q).eye !== v.eye) return; gl.dataset.u = v.eye; gl.className = "wd-gl" + (/\/g\/(\w+?)_/.test(v.eye) && STAND[RegExp.$1] ? " s" : ""); gl.style.backgroundImage = "url('" + v.eye + "')"; }); });
     }
     if (sp.dataset.u === v.src) return;
     var put = function () { sp.dataset.u = v.src; lay(sp, hd, v.src); trim(v.src + (v.eye ? "|" + v.eye : "")); el.classList.remove("load"); S.lastSrc = v.src; S.lastSet = v.set; };
@@ -220,7 +222,7 @@
     H.toast("👓 已購買「" + d[1] + "」"); wearEye(p, id);
   }
   function eyeCell(i) { return '<i class="wd-ei" aria-hidden="true" style="background-image:url(\'' + BASE + "img/eye.webp?v=1');background-position:" + (i * 100 / (EYE.length - 1)).toFixed(3) + '% 0"></i>'; }
-  /** 眼鏡疊圖：img/r/g/<元素>_<m|f>_<髮型>.webp，每款兩列、每列 6 格（300×80），疊在角色圖每格的 148～228 像素高度 */
+  /** 眼鏡疊圖：img/r/g/<元素>_<m|f>_<髮型>.webp，每款兩列、每列 6 格（300×80），疊在角色圖每格的 148～228 像素高度（STAND 的套裝是 124～204） */
   function eyeSrc(id, g, hair, hat) { return BASE + "img/r/g/" + id + "_" + g + "_" + (hair || "base") + (hat ? "_hat" : "") + ".webp?v=" + SVER; }
   // ---- 頭飾（元素導師男生六款、女生六款，character/js/Hats.js）：五套導師共用同一頂，每款 50 智慧星星。存檔 p.wd.ht = { on 男生戴的, onf 女生戴的, own, c: { 款式: 顏色編號 } }
   //   預覽圖分層：img/r/h/<元素>_<髮型>.webp（身體，頭的位置挖空）疊在 img/r/h/head_<髮型>_<頭飾>_<顏色>.webp 上（每格 300×206，對應角色圖 54～260 像素高度）；戴頭飾時法杖握得較低，眼鏡疊圖用 …_hat.webp
@@ -257,8 +259,8 @@
   }
   function canHat(p) { return canHair(p); }
   function hatNow(p, g) { return canHair(p) ? (S.tp != null ? S.tp : hatCur(p)) : ""; }   // 舞台上要顯示的（含試戴）
-  function hatHead(hair, hat, n, g) { return BASE + "img/r/h/head_" + (g === "f" ? "f_" : "") + (hair || "base") + "_" + hat + "_" + n + ".webp?v=" + SVER; }
-  function hatSrc(id, hair, hat, n, g) { return BASE + "img/r/h/" + id + (g === "f" ? "_f_" : "_") + (hair || "base") + ".webp?v=" + SVER + "|" + hatHead(hair, hat, n, g); }
+  function hatHead(hair, hat, n, g, st) { return BASE + "img/r/h/head_" + (st ? "s_" : "") + (g === "f" ? "f_" : "") + (hair || "base") + "_" + hat + "_" + n + ".webp?v=" + SVER; }
+  function hatSrc(id, hair, hat, n, g) { return BASE + "img/r/h/" + id + (g === "f" ? "_f_" : "_") + (hair || "base") + ".webp?v=" + SVER + "|" + hatHead(hair, hat, n, g, STAND[id]); }
   function hatCell(i, n, g) { return '<i class="wd-ei wd-ti" aria-hidden="true" style="background-image:url(\'' + BASE + "img/hat" + (g === "f" ? "_f" : "") + ".webp?v=1');background-position:" + (i * 100 / (HATM.length - 1)).toFixed(3) + '% ' + (n * 100 / 3).toFixed(3) + '%"></i>'; }
   function wearHat(p, id) {
     var d = hatDef(id); if (!d || !canHat(p)) return;
