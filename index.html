@@ -343,7 +343,7 @@
   #h-player .xp i{transition:width .8s cubic-bezier(.2,.8,.2,1)}
   #h-player .xp.pulse{animation:xpPulse .7s ease-out}
   @keyframes xpPulse{0%{box-shadow:0 0 0 0 rgba(120,200,255,.9)}100%{box-shadow:0 0 0 14px rgba(120,200,255,0)}}
-  #pscrim{position:fixed;inset:0;z-index:24;background:rgba(4,10,30,.45);opacity:0;transition:opacity .3s}
+  #pscrim{position:fixed;inset:0;z-index:24;background:transparent;/* 只負責「點旁邊關閉」，不蓋顏色：透明度只給左側面板 */opacity:0;transition:opacity .3s}
   #pscrim.show{opacity:1}
   #pscrim[hidden],#pdraw[hidden]{display:none}
   #acad-menu{position:fixed;z-index:40;min-width:200px;padding:8px;border-radius:16px;background:linear-gradient(180deg,rgba(32,52,112,.97),rgba(20,34,80,.97));border:1px solid rgba(255,231,166,.6);box-shadow:0 10px 28px rgba(4,14,44,.55);color:#fff;font-family:var(--body);animation:amIn .16s ease-out}
@@ -7811,5 +7811,5 @@
 })();
 </script>
 
-<script src="src/ui/panelTheme.js?v=2"></script>   <!-- 面板顏色：要放最後，才讀得到前面全部樣式 -->
+<script src="src/ui/panelTheme.js?v=3"></script>   <!-- 面板顏色：要放最後，才讀得到前面全部樣式 -->
 </body></html>

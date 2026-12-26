@@ -53,7 +53,7 @@
     return q.l < 0.35 ? out(mix(C.ink, C.tint, 0.35), a * 0.35) : gold(q) ? out(C.tint, a * 0.8) : s;
   }
   function walk(rules, C, t) {
-    var o = "", i, j, R, S, b, p, v, r, n, solid;
+    var o = "", i, j, R, S, b, p, v, r, n, solid, veil;
     for (i = 0; i < rules.length; i++) {
       R = rules[i];
       if (R.cssRules && R.conditionText != null) { n = walk(R.cssRules, C, t); if (n) o += (R.type === 4 ? "@media " : R.type === 12 ? "@supports " : "@container ") + R.conditionText + "{" + n + "}\n"; continue; }
@@ -61,8 +61,10 @@
       S = R.style; b = "";
       // 同一條規則自己有鮮豔或金色底＝實心按鈕，字色不動
       solid = ((S.getPropertyValue("background") + S.getPropertyValue("background-image") + S.getPropertyValue("background-color")).match(RE) || []).some(function (x) { var z = parse(x), q = info(z[0]); return z[1] > 0.6 && q.d > 0.25 && !(blue(q) && q.l < 0.55); });
+      // 蓋住整個畫面的半透明遮罩（彈窗後面那層）保持原本的深色，不換成淺色，否則旁邊的遊戲畫面會像蓋了一層霧
+      veil = /fixed|absolute/.test(S.position) && S.top === "0px" && S.right === "0px" && S.bottom === "0px" && S.left === "0px" && (n = S.backgroundColor && HAS.test(S.backgroundColor) && parse(S.backgroundColor)) && n[1] < 0.85 && info(n[0]).l < 0.3;
       for (j = 0; j < S.length; j++) {
-        p = S[j]; v = S.getPropertyValue(p);
+        p = S[j]; v = S.getPropertyValue(p); if (veil && p === "background-color") continue;
         if (p.slice(0, 2) === "--") { n = { "--ink": t.ink, "--muted": t.soft, "--gold": t.acc, "--glass1": out(C.s1, ALPHA), "--glass2": out(C.s2, 0.92) }[p]; if (n) b += p + ":" + n + ";"; continue; }
         r = role(p); if (!r) continue;
         if (p === "color" && v === "white" && !solid) { b += "color:" + t.ink + ";"; continue; }
@@ -87,7 +89,7 @@
   function extra(t, C) {
     return "#h-title,#h-slogan,#h-title *,#h-slogan *,#plates{--ink:#fff;--muted:#c9d6f2;--gold:#f4cf73}#h-title .en,#h-slogan p{color:#fff}#h-slogan p{text-shadow:0 1px 3px rgba(8,22,70,.85)}" +
       "#album{background:linear-gradient(180deg," + out(C.s1, 0.86) + "," + out(C.s2, 0.9) + ")}.mdk-n{color:#fff}" +
-      "#pdraw{color:" + t.ink + "}#shop{background:linear-gradient(180deg," + out(C.s1, 0.8) + "," + out(C.s2, 0.86) + ")}" +
+      "html,body{color-scheme:light}#pdraw{color:" + t.ink + "}#shop{background:linear-gradient(180deg," + out(C.s1, 0.8) + "," + out(C.s2, 0.86) + ")}" +
       "#h-actions button>span.lab{color:" + t.ink + ";text-shadow:none}#h-actions .act-main span.lab{color:" + t.bi + "}" +
       // 主畫面按鈕：圓頂和名稱底用乾淨的單色漸層，不留陰影光暈；名稱底不透明，才不會透出後面圓頂的弧線
       "#h-actions .dome,#h-nav button,#h-nav button:hover{background:linear-gradient(180deg," + t.card + "," + t.s2 + ");border:2px solid " + t.line + ";box-shadow:inset 0 2px 0 rgba(255,255,255,.75)}#h-actions .dome::after{display:none}" +
