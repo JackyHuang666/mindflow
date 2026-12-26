@@ -37,7 +37,8 @@
       if (lod < 2) { var f = curve(P[bi], tAt(P[bi], Math.min(y - 0.75, S.top * h * (0.4 + 0.14 * up) * (st.low || 1)))), R = Math.min(f[3] * 0.62, S.tr * (st.low ? 0.95 : 0.6)); limb(M, [[f[0], f[1], f[2], R], [mix(f[0], x, 0.55), mix(f[1], y, 0.42), mix(f[2], z, 0.55), R * 0.65], [x, y, z, S.tr * 0.16]], lod ? 1 : 2, 3, bk); }
     }
     var mc = S.marks && lod === 0 ? 24 : 0;
-    K.foliage(M, T, B, { detail: [1, 1, 0][lod], grow: [0.94, 0.98, 1.12][lod], col: pal(T, S.leaf), center: [c0[0], S.ringY * h - 0.3, c0[1]], seed: s, span: 1.84, fluff: S.fluff || "leaf", budget: lod ? 0 : 898 - mc * 2, leaves: [320, 46, 0][lod], leaf: S.card * [1, 1.9, 0][lod], leafW: S.leafW, lift: S.lift, tip: S.tip && pal(T, [S.tip])[0], wind: 0.1, windY: 1.5, windH: 4, dapple: -S.dapple });
+    K.foliage(M, T, B, { detail: [1, 1, 0][lod], grow: [0.94, 0.98, 1.12][lod], col: pal(T, S.leaf), center: [c0[0], S.ringY * h - 0.3, c0[1]], seed: s, span: 1.84, fluff: S.fluff || "leaf", budget: lod ? 0 : 898 - mc * 2 - (S.reserve || 0), leaves: [320, 46, 0][lod], leaf: S.card * [1, 1.9, 0][lod], leafW: S.leafW, lift: S.lift, tip: S.tip && pal(T, [S.tip])[0], wind: 0.1, windY: 1.5, windH: 4, dapple: -S.dapple });
+    if (S.after) S.after(M, B, r, lod, T);                             // 掛果等附加物（S.reserve 先保留面數）
     if (mc) { var ck = pal(T, ["#3b332d"])[0]; for (i = 0; i < mc; i++) bandMark(M, RG[i % nt], i, mc, r, ck); }
     return M.build(T);
   }
@@ -165,6 +166,8 @@
     ["層雲直立", { q: 0.6, t: [[[0, Y, 0, 0.36], [0.1, 1.2, 0, 0.26], [-0.08, 2.6, 0, 0.18], [0.04, 3.9, 0, 0.1], [0, 4.8, 0, 0.04]]], p: [[0.34, 20, 1.05, 0.1, 0.8], [0.4, 195, 1.05, 0.05, 0.8], [0.54, 90, 0.8, 0.05, 0.7], [0.58, 285, 0.8, 0.05, 0.7], [0.72, 10, 0.55, 0.05, 0.62], [0.78, 190, 0.5, 0.1, 0.56], [1, 0, 0, 0, 0.5]] }],
     ["千年老柏", { q: 1.0, roots: 5, t: [[[0, Y, 0, 0.68], [0.22, 0.8, 0, 0.52], [-0.2, 1.8, 0.08, 0.42], [0.18, 3, 0, 0.28], [0, 4, 0, 0.12]]], twist: 3, jin: [[0.55, 330, 0.75, 0.4]], p: [[0.52, 15, 1.35, 0.5, 0.78], [0.56, 170, 1.4, 0.45, 0.85], [0.64, 85, 1.05, 0.4, 0.72], [0.68, 265, 1.05, 0.45, 0.74], [1, 0, 0, 0.35, 0.95]] }]
   ];
+
+  K.leafy = leafy; K.SP = SP; K.STYLE = STYLE;                         // 給果樹等擴充檔共用
 
   /* ───────── 四、登記 ───────── */
   var DIST = [28, 65, 900];
