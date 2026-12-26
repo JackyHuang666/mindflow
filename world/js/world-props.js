@@ -19,8 +19,20 @@
     var THREE = c.THREE, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot || 0;
     g.addM = function (geo, mk, px, py, pz, sx, sy, sz, ry, rx, rz) {
       var m = new THREE.Mesh(geo, typeof mk === "string" ? c.mat(mk) : mk);
-      m.position.set(px, py, pz); m.scale.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz); m.rotation.set(rx || 0, ry || 0, rz || 0, "YXZ"); g.add(m); return m;
+      m.position.set(px, py, pz); m.scale.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz); m.rotation.set(rx || 0, ry || 0, rz || 0, "YXZ"); g.add(m);
+      if ((mk === "stone" || mk === "stoneDark") && !rx && !rz) low.push(m);
+      return m;
     };
+    // 建築的台基、門階（離地 0.06～0.75 公尺的石塊頂面）：補上可以踩的高度，腳才不會陷進石頭裡
+    var low = []; c.phys.later(function (ph) {
+      var v = new THREE.Vector3(), sc = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
+      low.forEach(function (m) {
+        var P = m.geometry.parameters || {}, isB = m.geometry.type === "BoxGeometry", isC = m.geometry.type === "CylinderGeometry" && !P.openEnded; if (!isB && !isC) return;
+        m.matrixWorld.decompose(v, q, sc); var top = v.y + P.height * sc.y / 2, up = top - y; if (up < 0.06 || up > 0.75) return;
+        if (isB) { var wd = P.width * sc.x, dp = P.depth * sc.z; if (Math.min(wd, dp) < 0.5 || Math.max(wd, dp) < 2) return; e.setFromQuaternion(q, "YXZ"); ph.addRect(v.x, v.z, wd, dp, e.y, top, top, "plinth"); }
+        else if (Math.abs(sc.x - sc.z) < 0.01 * sc.x && P.radiusTop * sc.x > 1.5) ph.addCircle(v.x, v.z, P.radiusTop * sc.x, top, "plinth");
+      });
+    });
     return g;
   }
 

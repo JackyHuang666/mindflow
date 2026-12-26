@@ -27,7 +27,8 @@
       c.environment({ seed: 77, seaY: -32 });
 
       /* ---------- 中央浮島（只是外觀，可走的範圍由廣場、階梯、平台決定） ---------- */
-      c.island({ x: 0, z: -12, r: 18.4, h: -0.25, sz: 1.35, walk: false, rail: false, grass: true, depth: 30, seed: 3, rockIn: 0.955,
+      var PFX = !!(c.realPlaza && c.plazaGround);   // 主廣場草坡與新鋪面（world-ground-fx.js）
+      c.island({ x: 0, z: -12, r: 18.4, h: -0.25, sz: 1.35, walk: false, rail: false, grass: true, noTop: PFX, noBlades: PFX, depth: 30, seed: 3, rockIn: 0.955,
         falls: (c.realSheet && c.realMode && c.art.pcgValley ? [] : [{ a: PI * 0.92, w: 5, len: 26 }, { a: PI * 0.08, w: 5, len: 26 }]).concat([{ a: PI * 0.62, w: 3, len: 22 }, { a: PI * 0.38, w: 3, len: 22 }]) });   // 東西兩側的瀑布由寫實河谷取代
 
       /* ---------- 觀景台 → 雲端步道 → 能量核心廣場 ---------- */
@@ -61,7 +62,8 @@
         c.phys.addCircleObstacle(x, z, rr, -0.5, 0.75);
       });
       // 能量核心廣場（寫實版）：大理石鋪面、金色鑲嵌圓紋、鏤空護欄與水晶燈、四角寫實花圃（南側櫻花、北側櫸木）
-      if (REAL) c.realPlaza({ x: 0, z: 0, R: 11 * S, h: 0, reg: plaza, beds: beds });
+      if (REAL) c.realPlaza({ x: 0, z: 0, R: 11 * S, h: 0, reg: plaza, beds: beds, paveMat: PFX ? c.fxPave({ x: 0, z: 0, dark: [26.4, 40.8, 56] }) : null, paveR: PFX ? 57.05 : 0 });
+      if (PFX) { c.box("stoneDark", 0, -1, 57.2, 4.4 * S, 1.99, 2.4, 0, { cast: false }); c.plazaGround({ x: 0, z: 0, R: 57, y0: -0.04, slope: 9, zMin: -92, isle: { x: 0, z: -12 * S, rx: 20 * S * 0.985, rz: 20 * S * 1.35 * 0.985, y: -0.25 * S - 0.04 } }); c.phys.later(function (p) { p.addCircle(0, 0, 57, 0, "plaza"); }); }
 
       /* ---------- 大階梯 → 聖殿平台 → 中央聖殿（寫實版：白大理石台階＋金線、大理石平台、鏤空護欄與水晶燈、寫實柏樹） ---------- */
       // 三段大階梯：中央階梯 → 第一平台 → 左右兩道側階梯 → 第二平台 → 中央階梯 → 聖殿平台
@@ -144,7 +146,8 @@
         LFR.push(LFp(PI * 0.52, 11.9), [0, 11.5 + 1.6 - 0.04]);
         var LA = [[18, -228], [24, -237], [38, -243], [54, -244], [68, -240], [77, -232], [79.5, -220], [76, -210], [64, -206.5], [48, -208], [32, -212], [20, -219]];   // 池塘 A（殿堂東北方）
         var LB = [[-142, -212], [-134, -223], [-118, -230], [-96, -232.5], [-74, -231], [-56, -225], [-47, -215], [-53, -203], [-70, -195], [-90, -190.5], [-112, -192], [-131, -199]];   // 池塘 B（殿堂西北方）
-        LFS = c.pondStream({ x: -35.5, z: -26, h: 3.2, inflow: [[79, -278]], ponds: [{ poly: LA.map(LU), d: 1.7 }, { poly: LB.map(LU), d: 1.7 }, Object.assign([].concat(LU([78, -276.5]), [1.3, 2.0]), { real: true, d: 1.5 })],
+        LFS = c.pondStream({ x: -35.5, z: -26, h: 3.2, inflow: [[79, -278]], pass: function (x, z) { return z < -274; },   // 水潭北側的窄路：石頭不擋
+          ponds: [{ poly: LA.map(LU), d: 1.7 }, { poly: LB.map(LU), d: 1.7 }, Object.assign([].concat(LU([78, -276.5]), [1.3, 2.0]), { real: true, d: 1.5 })],
           rivers: [{ pts: LFR, w0: 1.1, w1: 2.2, real: true, lip: PI * 0.5 },
             { pts: [[76.5, -271], [73, -262], [67, -253], [60, -240]].map(LU), w0: 1.3, w1: 1.5, real: true },          // 瀑布水潭 → 池塘 A
             { pts: [[24, -224], [8, -227], [-12, -229], [-32, -226], [-52, -217]].map(LU), w0: 1.4, w1: 1.4, real: true },  // 池塘 A → 池塘 B

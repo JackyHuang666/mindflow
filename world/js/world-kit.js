@@ -101,15 +101,31 @@
     var m = r * 0.85;
     if (this.grids && this.gridHit(x, z, y, m)) return false;
     if (this.edges && this.overEdge(x, z, y)) return false;
-    if (this.groundAt(x, z, y, m) != null) return true;
+    var g0 = this.groundAt(x, z, y, m);
+    if (g0 != null && this.drops && y - g0 > 1.6 && this.inDrop(x, z, g0)) { var p0 = this.groundAt(this.prev.x, this.prev.z, y); if (p0 != null && p0 - g0 > 1.6) return false; }   // 高台、階梯旁邊的草地在下方：有護欄的高處不能直接走下去
+    if (g0 != null) return true;
     // 兩塊相鄰的區域（例如聖殿平台和兩側中段平台）接縫處：腳底四周都有地面就能走（原本只看單一區域，接縫會變成看不見的牆）
     if (this.groundAt(x, z, y) == null) return false;
     return this.groundAt(x + m, z, y) != null && this.groundAt(x - m, z, y) != null && this.groundAt(x, z + m, y) != null && this.groundAt(x, z - m, y) != null;
   };
+  /** drops：位在高台下方的草地（廣場四周）；這個高度是不是踩在這種草地上 */
+  Physics.prototype.inDrop = function (x, z, h) { for (var i = 0; i < this.drops.length; i++) { var v = this.heightIn(this.drops[i], x, z, 0); if (v != null && Math.abs(v - h) < 0.05) return true; } return false; };
+  /** 橋面離下方地面不到 2.4 公尺的橋段：從旁邊走不進橋身裡（橋面上照常走） */
+  Physics.prototype.fillBridges = function () {
+    var self = this; this.regions.slice().forEach(function (q) { if (q.type !== "path" || q.tag) return;
+      for (var s = 0; s < q.pts.length - 1; s++) { var a = q.pts[s], b = q.pts[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 3)), ry = Math.atan2(b[0] - a[0], b[1] - a[1]);
+        for (var m = 0; m < n; m++) { var t = (m + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, hy = a[2] + (b[2] - a[2]) * t, g = null; for (var k = -1; k <= 1; k++) { var h = self.groundAt(x + Math.cos(ry) * q.hw * 0.9 * k, z - Math.sin(ry) * q.hw * 0.9 * k, hy - 0.5 - self.stepUp); if (h != null && (g == null || h > g)) g = h; } if (g != null && hy - g < 2.4) self.addBoxObstacle(x, z, q.hw * 2 + 0.2, L / n + 0.1, ry, g - 1, hy - 0.5); } } });
+  };
   /** 島緣沒有柵欄：可走範圍延伸到島緣；浮島的岩體擋住從下方村莊走進來的人。要等地圖全部蓋好才做（河谷高度、植栽位置都是用原本的範圍算的） */
   Physics.prototype.openEdges = function () {
     var self = this; this.edges = this.regions.filter(function (g) { return g.edgeR; });
-    this.edges.forEach(function (g) { g.r = Math.max(g.r, g.edgeR); self.addCircleObstacle(g.x, g.z, g.rockR, g.h - 150, g.h - 2.5); });
+    this.edges.forEach(function (g) { g.r = Math.max(g.r, g.edgeR); self.addCircleObstacle(g.x, g.z, g.rockR, g.h - 150, g.h - 2.5); self.addCircleObstacle(g.x, g.z, g.lipR || g.rockR, g.h - 4, g.h - 0.6); });   // 頂到離島面 0.6 公尺：只差 2 公尺的兩座島，也不會從低的走進高的崖壁裡
+    (this._late || []).forEach(function (f) { f(self); }); this._late = null; this.fillBridges();
+  };
+  /** 地圖與植栽都放好以後才加的地面、障礙（台基、門階、欄杆、岸石）：太早加會改變植栽避讓的結果，樹的位置會整批跑掉 */
+  Physics.prototype.later = function (f) { if (this._late === null) f(this); else (this._late || (this._late = [])).push(f); };
+  /** 岸邊、草地上的石頭：露出地面超過 0.4 公尺才擋（矮的直接跨過去）；y＝地面高度、top＝石頭頂 */
+  Physics.prototype.addStone = function (x, z, r, y, top) { if (top - y > 0.4) this.later(function (ph) { for (var a = 0; a < 8; a++) if (ph.groundAt(x + Math.cos(a * 0.785) * 2.4, z + Math.sin(a * 0.785) * 2.4, y + 0.6) == null) return; ph.addCircleObstacle(x, z, r, y - 0.5, top); });   // 緊鄰島緣的石頭不擋，免得把窄路堵死
   };
   /** 站在島緣、往外一步會掉到 2 公尺以下：不能走（不會從島緣掉到下方的村莊或池塘裡） */
   Physics.prototype.overEdge = function (x, z, y) {
@@ -788,8 +804,8 @@
       falls: (o.falls || []).map(function (f) { return { a: f.a, w: (f.w || 3) * S, len: f.len ? f.len * S : 0, vert: !!f.vert, real: !!f.real, land: f.land != null ? f.land * S : null }; }) });
     var THREE = this.THREE, r = o.r, h = o.h, R = r + o.rim, sx = o.sx || 1, sz = o.sz || 1, self = this;
     var reg = o.walk === false ? null : this.phys.addCircle(o.x, o.z, r, h, o.tag);
-    if (reg && this.realMode && S > 1) { reg.edgeR = R - 0.8; reg.rockR = R * 0.97; }   // 島緣沒有柵欄：地圖蓋好後可走範圍延伸到離島緣 0.8 公尺（openEdges）
-    if (o.grass === true || (o.walk !== false && o.grass !== false)) (this.grassAreas || (this.grassAreas = [])).push({ x: o.x, z: o.z, R: R - 0.25, sx: o.sx, sz: o.sz, h: h - (o.grassDrop || 0.04), top: h, pave: o.pave || 0 });
+    if (reg && this.realMode && S > 1) { reg.edgeR = R - 0.8; reg.rockR = R * 0.97; reg.lipR = R + 0.8; }   // 島緣沒有柵欄：地圖蓋好後可走範圍延伸到離島緣 0.8 公尺（openEdges）
+    if (!o.noBlades && (o.grass === true || (o.walk !== false && o.grass !== false))) (this.grassAreas || (this.grassAreas = [])).push({ x: o.x, z: o.z, R: R - 0.25, sx: o.sx, sz: o.sz, h: h - (o.grassDrop || 0.04), top: h, pave: o.pave || 0 });
     // 草地頂面
     var top = this.geo("disc48", function () { var g = new THREE.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); return g; });
     if (o.noTop !== true) this.put(top, "grass", o.x, h - (o.grassDrop || 0.04), o.z, 0, R * sx, 1, R * sz, { cast: false });   // noTop：島頂另外畫（例如挖了寫實河道的草地）
@@ -1443,7 +1459,7 @@
         pos.push(P[j].x - dz / l * wj, 0, P[j].z + dx / l * wj, P[j].x + dz / l * wj, 0, P[j].z - dx / l * wj); uv.push(0, t * L / 6, 1, t * L / 6);
         if (j < n) idx.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2);
         if (j % 2 === 0) self.phys.addCircleObstacle(P[j].x, P[j].z, wj * 0.9, h - 0.5, h + 1.2);
-        if (!self.low && j % 3 === 1) [-1, 1].forEach(function (sd) { var ps = (0.35 + rr() * 0.6) * G; self.put(stones, rockM, P[j].x - dz / l * (wj + ps * 0.5) * sd, h + ps * 0.15, P[j].z + dx / l * (wj + ps * 0.5) * sd, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3); });
+        if (!self.low && j % 3 === 1) [-1, 1].forEach(function (sd) { var ps = (0.35 + rr() * 0.6) * G; self.phys.addStone(P[j].x - dz / l * (wj + ps * 0.5) * sd, P[j].z + dx / l * (wj + ps * 0.5) * sd, ps * 0.75, h, h + ps * 0.6); self.put(stones, rockM, P[j].x - dz / l * (wj + ps * 0.5) * sd, h + ps * 0.15, P[j].z + dx / l * (wj + ps * 0.5) * sd, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3); });
       }
       var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       var m = new THREE.Mesh(g, wM.flow); m.position.y = h + 0.07; m.renderOrder = 1; self.live.add(m);
@@ -1458,7 +1474,7 @@
           if (pd.shape) { for (var i = 0, j = pd.shape.length - 1, c = false; i < pd.shape.length; j = i++) { var a = pd.shape[i], b = pd.shape[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
           return pd.real && Math.hypot(x - (cx + pd[0] * S), z - (cz + pd[1] * S)) < pd[2] * S * 1.1; }) ? "pond" : "river"; };
       (this.waters = this.waters || []).push(wf); }   // 同一高度的河與池塘＝一整片水面；waters：釣魚用
-    var bankStones = function (x0, z0) { if (self.low) return; for (var q9 = 0; q9 < 2; q9++) { if (rr() < 0.42) continue; var ps = (0.22 + Math.pow(rr(), 2) * 0.95) * G, ox = (rr() - 0.5) * 2, oz = (rr() - 0.5) * 2, D = dfn(x0 + ox, z0 + oz); if (o.noStone && o.noStone(x0, z0)) continue; self.put(self.boulders ? self.boulders()[Math.floor(rr() * 3)] : stones, rockM, x0 + ox, h + D.y + ps * 0.1, z0 + oz, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3); } };
+    var bankStones = function (x0, z0) { if (self.low) return; for (var q9 = 0; q9 < 2; q9++) { if (rr() < 0.42) continue; var ps = (0.22 + Math.pow(rr(), 2) * 0.95) * G, ox = (rr() - 0.5) * 2, oz = (rr() - 0.5) * 2, D = dfn(x0 + ox, z0 + oz); if (o.noStone && o.noStone(x0, z0)) continue; if (!(o.pass && o.pass(x0, z0))) self.phys.addStone(x0 + ox, z0 + oz, ps * 0.8, h + D.y, h + D.y + ps * 0.62); self.put(self.boulders ? self.boulders()[Math.floor(rr() * 3)] : stones, rockM, x0 + ox, h + D.y + ps * 0.1, z0 + oz, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3); } };
     var WS = -0.45;                                                                // 寫實水面：比草地低 0.45 公尺
     (o.ponds || []).forEach(function (pd) { if (pd.poly) {   // 不規則的池塘（poly＝湖岸控制點）
         if (!realOK) return; self.lakeBlock(pd.shape, h - 0.5, h + 1.2);

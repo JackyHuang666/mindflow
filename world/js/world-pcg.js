@@ -120,7 +120,7 @@
         p = toW(rk[k][0], rk[k][2]); var sc = (0.5 + rk[k][3] * 0.9) * 1.4;
         if (!okAt(p[0], p[1], sc * 0.8, 1)) continue;
         y = yAt(p[0], p[1]); self.put(stones, rockM, p[0], y + sc * 0.12, p[1], rk[k][4], sc, sc * (0.45 + r() * 0.25), sc * (0.8 + r() * 0.4), { cast: !self.low }, r() * 3, r() * 3);
-        if (sc > 1.1) ph.addCircleObstacle(p[0], p[1], sc * 0.8, y - 0.5, y + sc * 0.5);
+        if (sc > 1.1) ph.addCircleObstacle(p[0], p[1], sc * 0.8, y - 0.5, y + sc * 0.5); else ph.addStone(p[0], p[1], sc * 0.75, y, y + sc * 0.6);
         nR++;
       }
       var bu = D.bushes, clumps = [], maxB = C.bushes || 46;
@@ -302,7 +302,7 @@
       // 岩石、灌木與花
       var rk = D.rocks, maxR = o.rocks || 50;
       for (var k9 = 0; k9 < rk.length && st.rocks < maxR; k9++) { var pr = toW(rk[k9][0], rk[k9][2]), sz = (0.5 + rk[k9][3] * 0.9) * 1.6; if (!okAt(pr[0], pr[1], sz * 0.8)) continue; var yr = landY(pr[0], pr[1]);
-        self.put(stones, rockS, pr[0], yr + sz * 0.12, pr[1], rk[k9][4], sz, sz * (0.45 + r() * 0.25), sz * (0.8 + r() * 0.4), { cast: !lowq }, r() * 3, r() * 3); if (sz > 1.1) ph.addCircleObstacle(pr[0], pr[1], sz * 0.8, yr - 0.5, yr + sz * 0.5); st.rocks++; }
+        self.put(stones, rockS, pr[0], yr + sz * 0.12, pr[1], rk[k9][4], sz, sz * (0.45 + r() * 0.25), sz * (0.8 + r() * 0.4), { cast: !lowq }, r() * 3, r() * 3); if (sz > 1.1) ph.addCircleObstacle(pr[0], pr[1], sz * 0.8, yr - 0.5, yr + sz * 0.5); else ph.addStone(pr[0], pr[1], sz * 0.75, yr, yr + sz * 0.6); st.rocks++; }
       var clumps = [];
       for (var k10 = 0; k10 < D.bushes.length && clumps.length < (o.bushes || 70); k10++) { var pq = toW(D.bushes[k10][0], D.bushes[k10][2]), br = 0.7 + D.bushes[k10][3] * 0.6; if (okAt(pq[0], pq[1], br)) clumps.push([pq[0], pq[1], br, landY(pq[0], pq[1])]); }
       if (clumps.length) { var Q = self.realQ(); self.realBush(clumps, h0, Math.round(clumps.length * 80 * Q), r, 1.15);

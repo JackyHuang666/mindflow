@@ -251,6 +251,9 @@
         var m = M.white.clone(); m.alphaMap = new THREE.CanvasTexture(cv); m.alphaTest = 0.5; m.side = THREE.DoubleSide; return m;
       })());
     }
+    // 欄杆的碰撞：只加在兩側都有差不多高的地面可走的地方（橋落在草地上的那一段、廣場草坡），其他地方本來就由可走範圍擋住
+    var solid = []; ph.later(function (p) { solid.forEach(function (s) { var dx = s[2] - s[0], dz = s[3] - s[1], L = Math.hypot(dx, dz) || 1, xm = (s[0] + s[2]) / 2, zm = (s[1] + s[3]) / 2, nx = -dz / L * 0.9, nz = dx / L * 0.9, g1 = p.groundAt(xm + nx, zm + nz, s[4] + 0.2), g2 = p.groundAt(xm - nx, zm - nz, s[4] + 0.2);
+      if (g1 == null || g2 == null || g1 < s[4] - 1.4 || g2 < s[4] - 1.4) return; p.addBoxObstacle(xm, zm, L + 0.1, 0.28, Math.atan2(-dz, dx), s[4] - 0.3, s[4] + 1.05); }); });
     var acc = 0, nextLamp = lampEvery ? lampEvery * 0.5 : 1e9, segs = 0; var hiQ = this.q === "high" || this.q === "ultra";
     for (var i = 0; i < pts.length - 1; i++) {
       var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / PL)), yaw = Math.atan2(-dz, dx), ha = a[2] != null ? a[2] : h, hb = b[2] != null ? b[2] : h, tilt = Math.atan2(hb - ha, L);
@@ -259,7 +262,7 @@
         var s = sl / PL, hm = ha + (hb - ha) * (t0 + t1) / 2, h0 = ha + (hb - ha) * t0, sl2 = sl / Math.cos(tilt);
         if (typeof force === "function") { if (!force(x0, z0, h0) || !force(x1, z1, ha + (hb - ha) * t1)) { segs = 0; continue; } }   // 自訂判斷（橋：只有橋面跟地面一樣高的地方才留缺口）
         else if (!force && (ph.covered(x0, z0, owner, 0.35) || ph.covered(x1, z1, owner, 0.35))) { segs = 0; continue; }
-        this.put(panelGeo, panelMat, xm, hm + 0.32, zm, yaw, s / Math.cos(tilt), 1, 1, {}, 0, tilt);
+        solid.push([x0, z0, x1, z1, hm]); this.put(panelGeo, panelMat, xm, hm + 0.32, zm, yaw, s / Math.cos(tilt), 1, 1, {}, 0, tilt);
         this.put(G.box, M.white, xm, hm + 1.05, zm, yaw, sl2 + 0.04, 0.1, 0.3, {}, 0, tilt); this.put(G.box, M.white, xm, hm + 0.27, zm, yaw, sl2 + 0.04, 0.1, 0.26, {}, 0, tilt);
         this.put(G.box, M.gold, xm, hm + 1.0, zm, yaw, sl2 + 0.04, 0.02, 0.31, { cast: false }, 0, tilt);
         var NG = this.low || this.phone ? 2 : 4;   // 手機：每片護欄寶石 4→2
@@ -610,7 +613,7 @@
     var THREE = this.THREE, M = this.realMats(), self = this, h = o.h || 0, X = o.x, Z = o.z, R = o.R, Q = this.realQ();
     var disc = this.geo("disc96", function () { var g = new THREE.CircleGeometry(1, 96); g.rotateX(-Math.PI / 2); return g; });
     var pave = M.slab.clone(); pave.map = M.slab.map.clone(); pave.map.repeat.set(R * 2 / 3, R * 2 / 3); pave.map.needsUpdate = true;
-    this.put(disc, pave, X, h + 0.005, Z, 0, R, 1, R, { cast: false });
+    this.put(disc, o.paveMat || pave, X, h + 0.005, Z, 0, o.paveR || R, 1, o.paveR || R, { cast: false });
     var inl = this.geo("realInlay", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
     this.put(inl, M.inlay, X, h + 0.015, Z, 0, R * 0.95, 1, R * 0.95, { cast: false });
     (o.beds || []).forEach(function (b, k) {
