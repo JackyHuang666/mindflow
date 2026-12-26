@@ -702,6 +702,7 @@
 
   /* ---------- 每幀 ---------- */
   P.update = function (dt) {
+    if (this.ss && this.ss.q && !this.sf && this.player.sm.state !== "CLIMB") this.goStars(this.ss.sk);      // 星盤投影：途中多按的那一下，落地後接著走（要在取用 this.sk 之前）
     var pl = this.player, sk = this.sk, i;
     if (this.state !== S.IDLE && !moving(pl)) this.holdYaw(dt);   // 移動中：面向交給移動方向（法術照樣飛向目標）
     if (this.aoe) this.aoe.update(dt);
@@ -1644,11 +1645,11 @@
   };
   P.offTruth = function () { var sk = this.sk, b = this.btn(sk); this.truth.end(); if (b) { b.el.classList.remove("sk-chg"); b.el.style.removeProperty("--chg"); } if (this.o.dom) this.o.dom.style.cursor = ""; if (this.trOn) { this.cdEnd[sk.id] = now() + sk.cooldown; this.note("TRUTH off " + this.trUsed.toFixed(1)); } this.trOn = false; this.trTg = null; };
   /* ---------- 星盤投影（光元素特殊技能 2）----------
-   *   點一下（或按住瞄準再放開）＝放一顆星標，最多 max 顆；放滿後再按一次＝依序瞬移。還沒放滿時，按住 hold 秒不拖曳＝提早出發
+   *   點一下（或按住瞄準再放開）＝放一顆星標，最多 max 顆；放滿後每按一下＝瞬移到下一顆（X.i）。還沒放滿時，按住 hold 秒不拖曳＝提早出發；出發後不能再加放
    *   每顆星標的正下方都要站得住，從角色看過去不能被牆擋住。第一顆放下後 duration 秒內沒出發就消失；出發或消失時才開始冷卻 */
   P.beginStars = function (sk) {
-    var B = sk.astral, X = this.ss, n = X ? X.list.length : 0, why, pl = this.player; if (this.sf) return false; if (this.sk === sk && this.state === S.RECOVERY) { this.aimTo = null; this.finish(); }      // 連點：不用等收招
-    if (n >= B.max) return this.goStars(sk);
+    var B = sk.astral, X = this.ss, n = X ? X.list.length : 0, why, pl = this.player; if (this.sf) { if (X && X.at + 1 + X.q < n) X.q++; return false; } if (this.sk === sk && this.state === S.RECOVERY)      /* 瞬移途中再按：記住，落地後接著走下一顆 */ { this.aimTo = null; this.finish(); }      // 連點：不用等收招
+    if (n >= B.max || (X && X.i > 0)) return this.goStars(sk);
     why = this.reason(sk) || (this.o.blinkBlock && this.o.blinkBlock()); if (why) { this.say(sk, String(why).replace("瞬移", "施放"), "no"); return false; }
     this.sk = sk; this.state = S.CHARGING; this.t = 0; this.chg = 0; this.clipName = null; this.lock = null; this.aimPt = null; this.aimTo = null; this.dragYaw = null; this.aoeDrag = null; this.orb = null; this.elem = this.elementNow(); this.bar.style.display = "none"; this.o.loadClip(sk.anim.cast).catch(function () {});
     if (this.o.dom && this.mouseMode()) this.o.dom.style.cursor = "crosshair"; this.note("AIM star " + (n + 1)); this.starQ = this.starAim(); return true;
@@ -1673,9 +1674,9 @@
   P.placeStar = function () {
     var self = this, sk = this.sk, B = sk.astral, an = sk.anim, sp = an.speed || 1, q = this.starAim(), X = this.ss, touch = !this.mouseMode() && this.o.input && this.o.input.touchUI, key = touch ? "點 " + sk.pos : "按 " + keyLab(sk.key); if (this.o.dom) this.o.dom.style.cursor = ""; this.aimPt = null; this.aoeDrag = null; this.stars.aim(null);
     if (!q) { this.say(sk, this.starWhy, "no"); this.state = S.IDLE; this.sk = null; this.aimTo = null; this.note("STAR blocked"); return; }
-    if (!X) X = this.ss = { sk: sk, list: [], left: B.duration }; X.list.push(q); this.stars.put(q, this.tipPos(new this.THREE.Vector3())); this.act.vibrate(10);
+    if (!X) X = this.ss = { sk: sk, list: [], left: B.duration, i: 0, q: 0 }; X.list.push(q); this.stars.put(q, this.tipPos(new this.THREE.Vector3())); this.act.vibrate(10);
     this.state = S.RECOVERY; this.t = 0; this.castDur = (an.dur || 1.6) / sp; this.impactAt = this.castDur * an.releaseAt; if (!moving(this.player)) this.player.sm.locoClip = "idle"; this.anim(an.cast, true, sp).then(function (c) { if (self.sk === sk && c && self.state === S.RECOVERY) self.clipName = c.name; });
-    this.say(sk, X.list.length >= B.max ? "星標 " + B.max + "/" + B.max + "：再" + key + " 出發" : "星標 " + X.list.length + "/" + B.max, "ok"); this.note("STAR " + X.list.length + " " + q.x.toFixed(1) + "," + q.z.toFixed(1));
+    this.say(sk, X.list.length >= B.max ? "星標 " + B.max + "/" + B.max + "：再" + key + " 前往第 1 顆" : "星標 " + X.list.length + "/" + B.max, "ok"); this.note("STAR " + X.list.length + " " + q.x.toFixed(1) + "," + q.z.toFixed(1));
   };
   P.updateStarCast = function (dt) {
     var st = this.player.sm.state, it = this.player.interaction, sk = this.sk, B = sk.astral; if (this.sf) return; this.t += dt;
@@ -1689,9 +1690,9 @@
   /** 每幀：倒數、鈕上的星標數量、特效 */
   P.updateStars = function (dt) {
     var X = this.ss, C = this.player.controller, b, f; if (X && !this.sf) {
-      X.left -= dt; f = X.list[0]; if (Math.hypot(f.x - C.pos.x, f.z - C.pos.z) > 45 || !this.avail(X.sk)) X.left = 0;      // 傳送到別處、換了元素：星標收回
+      X.left -= dt; f = X.list[X.i]; if (Math.hypot(f.x - C.pos.x, f.z - C.pos.z) > 45 || !this.avail(X.sk)) X.left = 0;      // 傳送到別處、換了元素：星標收回
       if (X.left <= 0) { if (this.sk === X.sk && this.state === S.CHARGING) this.cancel(); this.say(X.sk, "星標消失了", "no"); this.dropStars(); }
-      else { b = this.btn(X.sk); if (b) NS.chargeBadge(b.el, X.list.length, Math.ceil(X.left / X.sk.astral.duration * 24) / 24); }
+      else { b = this.btn(X.sk); if (b) NS.chargeBadge(b.el, X.list.length - X.i, Math.min(1, Math.ceil(X.left / X.sk.astral.duration * 24) / 24)); }
     }
     this.stars.update(dt);
   };
@@ -1700,13 +1701,13 @@
   P.goStars = function (sk) {
     var self = this, X = this.ss, B = sk.astral, pl = this.player, C = pl.controller, ob = pl.object, st = pl.sm.state, it = pl.interaction, why = st === "CLIMB" ? "攀爬中不能瞬移" : st === "HURT" ? "受擊中不能瞬移" : it && (it.held || it.pending) ? "先放下手上的物品" : this.state !== S.IDLE && this.sk !== sk ? "上一招還沒結束" : this.o.blinkBlock && this.o.blinkBlock(); if (why) { this.say(sk, why, "no"); if (this.sk === sk && this.state === S.CHARGING) this.cancel(); return false; }
     this.stars.aim(null); if (this.o.dom) this.o.dom.style.cursor = ""; this.endClip(0.05); this.sk = sk; this.state = S.CASTING; this.t = 0; this.clipName = null; this.lock = null; this.aimPt = null; this.aoeDrag = null; this.aimTo = null; this.elem = this.elementNow(); if (this.status) this.status.immune = true;
-    var L = X.list, n = L.length, H = B.lift - 0.75, pts = [{ x: C.pos.x, y: C.pos.y, z: C.pos.z }].concat(L.map(function (q) { return { x: q.x, y: q.g + H, z: q.z }; })), one = B.fly + B.stay, F = this.sf = { t: 0, done: false, land: false, vis: ob ? ob.visible : true }, ev = [], end = L[n - 1], T0 = n * one, i;
+    X.q = Math.max(0, X.q - 1); var L = X.list, at = X.at = X.i, to = L[at], H = B.lift - 0.75, pts = [{ x: C.pos.x, y: C.pos.y, z: C.pos.z }, { x: to.x, y: to.g + H, z: to.z }], n = 1, one = B.fly + B.stay, F = this.sf = { t: 0, done: false, land: false, vis: ob ? ob.visible : true }, ev = [], end = to, T0 = n * one, i;
     function show(v) { if (ob) ob.visible = v && F.vis; } function mid(p) { return { x: p.x, y: p.y + 0.75, z: p.z }; }
     for (i = 0; i < n; i++) (function (i) {
-      ev.push({ at: i * one, fn: function () { var dx = pts[i + 1].x - pts[i].x, dz = pts[i + 1].z - pts[i].z; self.stars.leg(mid(pts[i]), mid(pts[i + 1]), i); if (Math.hypot(dx, dz) > 0.2) C.yaw = C.targetYaw = C.faceOverride = Math.atan2(dx, dz); show(false); } });
-      ev.push({ at: i * one + B.fly, fn: function () { show(true); self.stars.boom(i, sk.area.radius); self.act.vibrate(18); self.starHit(sk, L[i], i); } });
+      ev.push({ at: i * one, fn: function () { var dx = pts[i + 1].x - pts[i].x, dz = pts[i + 1].z - pts[i].z; self.stars.leg(mid(pts[i]), mid(pts[i + 1]), at); if (Math.hypot(dx, dz) > 0.2) C.yaw = C.targetYaw = C.faceOverride = Math.atan2(dx, dz); show(false); } });
+      ev.push({ at: i * one + B.fly, fn: function () { show(true); X.i = at + 1; X.left = Math.max(X.left, B.next); self.stars.boom(at, sk.area.radius); self.act.vibrate(18); self.starHit(sk, to, at); } });
     })(i);
-    this.act.vibrate(14); this.note("STAR go n=" + n);
+    this.act.vibrate(14); this.note("STAR go " + (at + 1) + "/" + L.length);
     pl.sm.go("CLIMB", { quiet: true, segs: [{ clip: "jumpAir", loop: true, speed: 1, fade: 0.05, tick: function (dt, pos) {
       if (F.done) return true; if (F.last && Math.hypot(pos.x - F.last.x, pos.z - F.last.z) > 1) { F.moved = true; return true; }      // 途中被傳送：以新位置為準
       F.t += dt; while (ev.length && F.t >= ev[0].at) ev.shift().fn(); var k = Math.floor(F.t / one), u, a, b;
@@ -1715,10 +1716,10 @@
       F.last = { x: pos.x, z: pos.z }; return F.land;
     } }], onEnd: function () {
       F.done = true; var g = C.groundAt ? C.groundAt(C.pos.x, C.pos.z, C.pos.y + 0.3) : 0; if (!F.moved && (!F.land || g == null || C.pos.y - g > 0.3)) { C.grounded = false; C.jumpPhase = "air"; C.phaseT = 0; }      // 中斷，或落點的地面已經不見：自然落下
-      if (self.sf === F) { self.endStars(); if (self.sk === sk) { self.aimTo = null; self.finish(); } }
+      if (self.sf === F) { self.endStars(); if (self.sk === sk) { self.aimTo = null; self.finish(); } if (F.moved) X.q = 0; if (self.ss === X && !X.q) self.say(sk, "還有 " + (L.length - X.i) + " 顆：再按一次前往下一顆", "ok"); }
     } }); return true;
   };
-  P.endStars = function (stop) { var F = this.sf, ob = this.player.object; if (!F) return; this.sf = null; F.done = true; if (ob) ob.visible = F.vis; if (this.status) this.status.immune = false; this.dropStars(); this.note(stop ? "STAR stop" : "STAR land"); };
+  P.endStars = function (stop) { var F = this.sf, ob = this.player.object; if (!F) return; this.sf = null; F.done = true; if (ob) ob.visible = F.vis; if (this.status) this.status.immune = false; if (this.ss && this.ss.i >= this.ss.list.length) this.dropStars(); this.note(stop ? "STAR stop" : "STAR land"); };
   /** 光爆：以星標正下方為圓心 */
   P.starHit = function (sk, c, i) {
     var self = this, B = sk.astral, R = sk.area.radius, V = w.MFCHAR_SKILL_LEVELS, el = (V && V.elements[sk.element]) || { dmg: 1 }, dmg = Math.round(B.power * el.dmg), n = 0, q = { x: c.x, y: c.g, z: c.z };
@@ -1757,7 +1758,7 @@
   /* ---------- 創世光橋（光元素特殊技能 4）----------
    *   按一下進入光筆模式（duration 秒），再按一次提早結束；模式中照常走路、跳躍。電腦：按住左鍵拖曳；手機：手指在搖桿以外的畫面上拖曳
    *   筆尖沿著游標前進，每 STEP 公尺凝結一塊光磚。坡度：平橋（遇到較高的平台自動接上去）、上梯、下梯
-   *   光磚是真的地面：groundAt、collider 只在這裡包一層；踩在光磚上時不受「不能走出浮島」限制，但不會從側邊掉下去 */
+   *   光磚是真的地面：groundAt、collider 只在這裡包一層；踩在光磚上時不受「不能走出浮島」限制，但不會從側邊掉下去（防墜落：br.nearest 找橋身中線，超出橋寬就推回來） */
   P.beginPen = function (sk) {
     var why; if (this.pen) { this.endPen(); return true; } why = this.reason(sk) || (this.o.blinkBlock && this.o.blinkBlock()); if (why) { this.say(sk, String(why).replace("瞬移", "施放"), "no"); return false; }
     this.wrapGround(); var C = this.player.controller, B = sk.bridge; this.pen = { sk: sk, left: B.duration, ink: B.ink, mode: 0, st: null }; this.brSafe = { x: C.pos.x, y: C.pos.y, z: C.pos.z }; this.o.loadClip(sk.anim.cast).catch(function () {});
@@ -1782,7 +1783,7 @@
     function free(e) { var J = self.o.input && self.o.input.joystick; if (e.pointerType === "mouse" || !(self.o.input && self.o.input.touchUI)) return true; var lefty = self.o.input.lefty, z = J && J.zone ? J.zone() : { w: w.innerWidth * 0.42, top: 0 }; return e.clientY < z.top || (lefty ? e.clientX < w.innerWidth - z.w : e.clientX > z.w); }      // 搖桿區留給走路
     var ev = {
       pointerdown: function (e) { if (!self.pen || !self.o.dom || e.target !== self.o.dom || pid != null || (e.pointerType === "mouse" && e.button !== 0) || !free(e)) return; e.stopPropagation(); if (e.cancelable) e.preventDefault(); pid = e.pointerId; self.penDown(pt(e)); },
-      pointermove: function (e) { if (pid == null || e.pointerId !== pid) return; e.stopPropagation(); if (self.pen && self.pen.st) self.pen.st.m = pt(e); },
+      pointermove: function (e) { if (pid == null || e.pointerId !== pid) return; e.stopPropagation(); if (self.pen && self.pen.st) { var s = self.pen.st, a = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (a.length ? a : [e]).forEach(function (q) { s.m = pt(q); var l = s.q[s.q.length - 1]; if ((!l || Math.hypot(l.x - s.m.x, l.y - s.m.y) > 5) && s.q.length < 400) s.q.push(s.m); }); } },
       pointerup: function (e) { if (pid == null || e.pointerId !== pid || (e.pointerType === "mouse" && e.button !== 0)) return; e.stopPropagation(); pid = null; eat = now() + 0.4; if (self.pen && self.pen.st) { self.pen.st.m = pt(e); self.penStep(true); self.penUp(); } },
       pointercancel: function (e) { if (e.pointerId === pid) { pid = null; if (self.pen && self.pen.st) self.penUp(); } },
       click: function (e) { if (eat > now() && e.target === self.o.dom) { e.stopPropagation(); e.preventDefault(); } eat = 0; },
@@ -1792,9 +1793,9 @@
   /** 原本的地面（不含光磚）；沒有地面、雲海、熔岩＝null */
   P.baseG = function (x, z, y) { var g = this.brG ? this.brG(x, z, y) : 0; return g == null || (this.o.voidAt && this.o.voidAt(x, z, g)) ? null : g; };
   /** 游標射線：先碰到的地面或光磚，以及和筆尖同高的水平面 */
-  P.penRay = function (m, h) {
+  P.penRay = function (m, h, skip) {
     this.ndc.set(m.x / m.w * 2 - 1, -(m.y / m.h) * 2 + 1); this.ray.setFromCamera(this.ndc, this.o.camera); var O = this.ray.ray.origin, D = this.ray.ray.direction, C = this.player.controller, R = (this.pen ? this.pen.sk : this.penSk()).bridge.range, py = O.y, k, x, y, z, g, b, out = { hit: null, plane: null, yaw: Math.atan2(D.x, D.z) };
-    for (k = 0.4; k < 70; k += 0.3) { x = O.x + D.x * k; y = O.y + D.y * k; z = O.z + D.z * k; if (Math.hypot(x - C.pos.x, z - C.pos.z) > R + 12) break; g = this.baseG(x, z, py + 0.3); b = this.bridge.heightAt(x, z, py + 0.1); if (b != null && (g == null || b > g)) g = b; if (g != null && y <= g && py >= g - 0.35) { out.hit = { x: x, z: z, g: g, k: k }; break; } py = y; }
+    for (k = 0.4; k < 70; k += 0.3) { x = O.x + D.x * k; y = O.y + D.y * k; z = O.z + D.z * k; if (Math.hypot(x - C.pos.x, z - C.pos.z) > R + 12) break; g = this.baseG(x, z, py + 0.3); b = this.bridge.heightAt(x, z, py + 0.1, 0, skip); if (b != null && (g == null || b > g)) g = b; else b = null; if (g != null && y <= g && py >= g - 0.35) { out.hit = { x: x, z: z, g: b != null ? b - 0.06 : g, k: k }; break; } py = y; }
     if (h != null && D.y < -0.01) { k = (h - O.y) / D.y; if (k > 0) out.plane = { x: O.x + D.x * k, z: O.z + D.z * k, k: k }; } return out;
   };
   /** 上梯、下梯：游標射線和「從筆尖往前、每公尺升降 m 公尺」的斜面相交，畫出來的樓梯會停在游標的位置 */
@@ -1805,24 +1806,25 @@
   P.penDown = function (m) {
     var X = this.pen, C = this.player.controller, B = X.sk.bridge, r = this.penRay(m, null), H = r.hit, s, self = this, an = X.sk.anim; if (X.st) return; if (H && Math.hypot(H.x - C.pos.x, H.z - C.pos.z) > B.range) H = null;
     s = H ? { x: H.x, z: H.z, h: H.g + 0.06 } : { x: C.pos.x + Math.sin(r.yaw) * 0.4, z: C.pos.z + Math.cos(r.yaw) * 0.4, h: C.pos.y + 0.06 };      // 沒有指到地面：從角色腳邊開始
-    X.st = { m: m, x: s.x, z: s.z, h: s.h, h0: s.h, n: 0, yaw: r.yaw }; this.note("PEN down " + s.x.toFixed(1) + "," + s.h.toFixed(1) + "," + s.z.toFixed(1));
+    X.st = { m: m, q: [], x: s.x, z: s.z, h: s.h, h0: s.h, n: 0, yaw: r.yaw }; this.note("PEN down " + s.x.toFixed(1) + "," + s.h.toFixed(1) + "," + s.z.toFixed(1));
     if (this.state === S.IDLE && !/CLIMB|HURT|JUMP/.test(this.player.sm.state)) { this.sk = X.sk; this.state = S.CASTING; this.t = 0; this.chg = 0; this.clipName = null; this.castClip = null; this.lock = null; this.aimPt = null; this.aimTo = null; this.elem = this.elementNow(); if (!moving(this.player)) this.player.sm.locoClip = "idle"; this.anim(an.cast, true, an.speed).then(function (c) { if (self.sk === X.sk && c) self.clipName = c.name; }); X.st.pose = true; }
   };
   P.penUp = function (quiet) { var X = this.pen, s = X && X.st; if (!s) return; X.st = null; this.bridge.laser(null, null); if (s.pose && !quiet && this.sk === X.sk) { this.aimTo = null; this.finish(); } this.note("PEN up n=" + s.n); };
-  /** 筆尖往游標前進；all＝放開時把剩下的一次畫完 */
+  /** 筆尖依序走過手畫的每一個點（s.q），所以曲線、S 形、繞圈都照畫；轉彎限制最小半徑，線條才圓順。all＝放開時把剩下的一次畫完 */
   P.penStep = function (all) {
-    var X = this.pen, s = X.st, B = X.sk.bridge, C = this.player.controller, L = NS.LightBridge.STEP, i, r, t, d, dx, dz, nx, nz, nh, want, g;
-    for (i = 0; i < (all ? 40 : 4); i++) {
-      r = this.penRay(s.m, s.h); want = s.h;
+    var X = this.pen, s = X.st, B = X.sk.bridge, C = this.player.controller, L = NS.LightBridge.STEP, i, r, t, d, dx, dz, nx, nz, nh, want, g, m, a, df, lm;
+    for (i = 0; i < (all ? 120 : 12); i++) {
+      m = s.q[0] || s.m; r = this.penRay(m, s.h, s); want = s.h;
       if (X.mode === 0 && r.hit && (r.hit.g > s.h + 0.2 ? !r.plane || r.hit.k <= r.plane.k + 0.5 : Math.abs(r.hit.g - s.h) <= 0.6)) { t = r.hit; want = t.g + 0.06; }      // 平橋：指著較高的平台就往上接
-      else if (X.mode) { t = this.penSlope(s, (X.mode === 1 ? 1 : -1) * B.rise / L); if (!t) break; }
+      else if (X.mode) { t = this.penSlope(s, (X.mode === 1 ? 1 : -1) * B.rise / L); if (!t) { if (s.q.length) { s.q.shift(); continue; } break; } }
       else t = r.plane || { x: C.pos.x + Math.sin(r.yaw) * B.range, z: C.pos.z + Math.cos(r.yaw) * B.range };      // 看著天空：往那個方向一直畫
       dx = t.x - C.pos.x; dz = t.z - C.pos.z; d = Math.hypot(dx, dz); if (d > B.range) { t = { x: C.pos.x + dx / d * B.range, z: C.pos.z + dz / d * B.range }; }
-      dx = t.x - s.x; dz = t.z - s.z; d = Math.hypot(dx, dz); if (d < L) break; dx /= d; dz /= d; nx = s.x + dx * L; nz = s.z + dz * L;
+      dx = t.x - s.x; dz = t.z - s.z; d = Math.hypot(dx, dz); if (d < (s.q.length > 1 ? 0.32 : L)) { if (s.q.length) { s.q.shift(); continue; } break; }
+      a = Math.atan2(dx, dz); if (s.n) { df = NS.math.angleDiff(s.yaw, a); lm = d < 0.9 ? 1.3 : 0.6; if (Math.abs(df) < 2.3) a = s.yaw + Math.max(-lm, Math.min(lm, df)); } dx = Math.sin(a); dz = Math.cos(a); nx = s.x + dx * L; nz = s.z + dz * L;
       nh = s.h + (X.mode === 1 ? B.rise : X.mode === 2 ? -B.rise : Math.max(-B.rise, Math.min(B.rise, want - s.h))); if (nh > s.h0 + B.high) nh = s.h;
       g = this.baseG(nx, nz, s.h + 0.3); if (g != null && g > nh - 0.03) nh = g + 0.06;      // 地面隆起：貼著地面走
-      if (nh - s.h > 0.45 || (this.o.solidAt ? this.o.solidAt(nx, nh + 0.5, nz) : this.rayStop({ x: s.x, y: s.h + 0.5, z: s.z }, { x: nx + dx * 0.05, y: nh + 0.5, z: nz + dz * 0.05 }, -0.3))) { if (!s.hit) { s.hit = true; this.say(X.sk, "這裡被擋住了", "no"); } break; }
-      s.hit = false; this.bridge.add({ x: (s.x + nx) / 2, z: (s.z + nz) / 2, h: nh, h0: s.n ? s.h : nh, yaw: Math.atan2(dx, dz) }, B.life); s.x = nx; s.z = nz; s.h = nh; s.yaw = Math.atan2(dx, dz); s.n++; X.ink--;
+      if (nh - s.h > 0.45 || (this.o.solidAt ? this.o.solidAt(nx, nh + 0.5, nz) : this.rayStop({ x: s.x, y: s.h + 0.5, z: s.z }, { x: nx + dx * 0.05, y: nh + 0.5, z: nz + dz * 0.05 }, -0.3))) { if (!s.hit) { s.hit = true; this.say(X.sk, "這裡被擋住了", "no"); } s.q.length = 0; break; }
+      s.hit = false; s.last = this.bridge.add({ st: s, x0: s.x, z0: s.z, x1: nx, z1: nz, prev: s.last, n: s.n, x: (s.x + nx) / 2, z: (s.z + nz) / 2, h: nh, h0: s.n ? s.h : nh, yaw: Math.atan2(dx, dz) }, B.life); s.x = nx; s.z = nz; s.h = nh; s.yaw = Math.atan2(dx, dz); s.n++; X.ink--;
       if (X.ink <= 0) { this.say(X.sk, "光墨用完了", "no"); this.endPen(); return; }
     }
   };
@@ -1853,17 +1855,19 @@
   };
   /** 地面高度與碰撞包一層光磚（只包一次） */
   P.wrapGround = function () {
-    if (this.brG) return; var self = this, C = this.player.controller, br = this.bridge, g0 = C.groundAt, c0 = C.collider, px = C.pos.x, pz = C.pos.z, was = false; this.brG = function (x, z, y) { return g0 ? g0.call(C, x, z, y) : 0; };
+    if (this.brG) return; var self = this, C = this.player.controller, br = this.bridge, g0 = C.groundAt, c0 = C.collider, was = false; this.brG = function (x, z, y) { return g0 ? g0.call(C, x, z, y) : 0; };
     C.groundAt = function (x, z, y) { var g = g0 ? g0.call(C, x, z, y) : 0, b; if (!br.list.length) return g; b = br.heightAt(x, z, Math.min(y == null ? 1e9 : y, C.pos.y) + 0.45, 0.10); return b != null && (g == null || b > g) ? b : g; };      // 比腳高太多的光磚不算（從橋下走過、按跳躍不會誤判成牆）
     C.overObstacle = function (o) { if (!was || o.h != null) return false; var g = self.baseG(o.x, o.z, C.pos.y); return g == null || C.pos.y > g + 3; };      // 走在高處的光橋上：下面的練習靶、樹不會擋路
     C.collider = function (P2, v, r, c) {
-      var x0 = px, z0 = pz, real = !!c; if (!br.list.length) { was = false; if (real) { px = P2.x; pz = P2.z; } if (c0) c0.call(C, P2, v, r, c); return; }
-      function over(x, z) { var h = br.heightAt(x, z, P2.y + 0.45, 0.04); return h != null && P2.y - h < 3; } function base(x, z) { var g = self.baseG(x, z, P2.y); return g != null && (!C.grounded || g >= P2.y - 1.5) && (!self.o.blinkLand || self.o.blinkLand(x, g, z, r)); }
-      if (over(P2.x, P2.z)) { if (self.o.bridgeCollide) self.o.bridgeCollide(P2, v, r); if (real) was = true; }
-      else if (real && was && !base(P2.x, P2.z) && (C.grounded || self.o.blinkNoGap)) {      // 要走出橋的側邊：沿著邊緣滑，不會掉下去
-        var dx = P2.x - x0, dz = P2.z - z0, i, k, a, cs, sn, x, z, ok = false; for (i = 1; i <= 8 && !ok; i++) for (k = -1; k <= 1 && !ok; k += 2) { a = i * 0.18 * k; cs = Math.cos(a); sn = Math.sin(a); x = x0 + (dx * cs + dz * sn) * cs; z = z0 + (dz * cs - dx * sn) * cs; if (over(x, z) || base(x, z)) { ok = true; P2.x = x; P2.z = z; var vx = v.x, vz = v.z; v.x = (vx * cs + vz * sn) * cs; v.z = (vz * cs - vx * sn) * cs; } } if (!ok) { P2.x = x0; P2.z = z0; v.x = v.z = 0; }
-      } else { if (real) was = false; if (c0) c0.call(C, P2, v, r, c); }
-      if (real) { px = P2.x; pz = P2.z; }
+      var real = !!c; if (!br.list.length) { was = false; if (c0) c0.call(C, P2, v, r, c); return; }
+      function over(x, z) { var h = br.heightAt(x, z, P2.y + 0.45, 0.04); return h != null && P2.y - h < 3; }
+      function base(x, z) { var g = self.baseG(x, z, P2.y); return g != null && (C.grounded ? g >= P2.y - 0.5 : P2.y - g < 6) && (!self.o.blinkLand || self.o.blinkLand(x, g, z, r)); }      // 走路：旁邊的地面落差半公尺內才算接得上；跳躍：底下有地面就可以跳下橋
+      var q = real && (was || over(P2.x, P2.z)) ? br.nearest(P2.x, P2.z, P2.y) : null;
+      if (q && q.d > q.r && !base(P2.x, P2.z) && (C.grounded || !q.end)) {      // 防墜落：碰到橋邊就沿著橋身滑，彎道也會順著轉，速度大致保留
+        var k = q.r / q.d, nx = (P2.x - q.x) / q.d, nz = (P2.z - q.z) / q.d, vn = v.x * nx + v.z * nz, v0 = Math.hypot(v.x, v.z), v1; P2.x = q.x + (P2.x - q.x) * k; P2.z = q.z + (P2.z - q.z) * k;
+        if (vn > 0) { v.x -= vn * nx; v.z -= vn * nz; v1 = Math.hypot(v.x, v.z); if (v1 > v0 * 0.25) { k = Math.min(v0 / v1, 1.6); v.x *= k; v.z *= k; } } if (self.o.bridgeCollide) self.o.bridgeCollide(P2, v, r); was = true;
+      } else if (over(P2.x, P2.z)) { if (self.o.bridgeCollide) self.o.bridgeCollide(P2, v, r); if (real) was = true; }
+      else { if (real) was = false; if (c0) c0.call(C, P2, v, r, c); }
     };
   };
   /* ---------- 天穹聖眼（光元素特殊技能 5）----------
