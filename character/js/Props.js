@@ -37,6 +37,22 @@
       g.userData.own = g.userData.short = true; g.userData.tiltQ = new THREE.Quaternion();                                                              // 瓶子拿正，藥水面是平的；short：戴頭飾時不往下移（Hats.js）
       return g;
     }
+    if (S.shape === "lantern") {                                       // 冬日說書人：復古提燈（握住提把，燈身垂在拳頭下方）
+      var lm = std(THREE, S.metal || 0x6b4a38, { roughness: 0.42, metalness: 0.35 }), V2l = function (q) { return new THREE.Vector2(q[0], q[1]); }, dr = S.drop || 0.05, lk = S.size || 1;
+      var ln = new THREE.Group(); ln.position.y = -dr; ln.scale.setScalar(lk); g.add(ln);
+      var lat = function (p, m, o) { var x = new THREE.Mesh(new THREE.LatheGeometry(p.map(V2l), 28), m); x.renderOrder = o || 0; x.castShadow = !o; ln.add(x); return x; };
+      var tubeL = function (pts, r, into) { var x = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(function (q) { return new THREE.Vector3(q[0], q[1], 0); })), 22, r, 7), lm); x.castShadow = true; (into || ln).add(x); };
+      lat([[0, 0], [0.010, -0.0005], [0.0215, -0.006], [0.0225, -0.0085], [0.0165, -0.0105], [0.0160, -0.0200], [0.0205, -0.0225], [0.0215, -0.0270], [0.0190, -0.0335], [0, -0.0335]], lm);           // 頂蓋、煙囪
+      lat([[0, -0.0990], [0.0215, -0.0990], [0.0235, -0.1030], [0.0205, -0.1080], [0.0330, -0.1140], [0.0360, -0.1220], [0.0385, -0.1260], [0.0385, -0.1330], [0.0360, -0.1350], [0, -0.1350]], lm);      // 底座
+      var gp = new THREE.CatmullRomCurve3([[0.0165, -0.0325], [0.0195, -0.0420], [0.0268, -0.0555], [0.0292, -0.0690], [0.0268, -0.0830], [0.0208, -0.0950], [0.0188, -0.1005]].map(function (q) { return new THREE.Vector3(q[0], q[1], 0); })).getPoints(22);
+      var gg = new THREE.LatheGeometry(gp.map(function (q) { return new THREE.Vector2(q.x, q.y); }), 28), gc = [], c0 = lin(THREE, 0xfff3c4), c1 = lin(THREE, 0xe9b75c), cc = new THREE.Color();
+      for (var gi = 0; gi < gg.attributes.position.count; gi++) { var gk = Math.min(1, Math.pow(Math.abs(gg.attributes.position.getY(gi) + 0.071) / 0.034, 1.7)); cc.copy(c0).lerp(c1, gk); gc.push(cc.r, cc.g, cc.b); }
+      gg.setAttribute("color", new THREE.Float32BufferAttribute(gc, 3)); ln.add(new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ vertexColors: true })));                                                    // 發亮的燈罩：中間亮、上下偏橘
+      [-1, 1].forEach(function (e) { tubeL([[e * 0.018, -0.0240], [e * 0.034, -0.0270], [e * 0.0425, -0.0400], [e * 0.0430, -0.0850], [e * 0.0405, -0.1040], [e * 0.0310, -0.1150]], 0.0036); });               // 兩側支架
+      var hw = 0.0215 * lk + 0.004; tubeL([[-hw, -dr - 0.026 * lk], [-hw, -dr * 0.45], [-hw * 0.92, -0.012], [-hw * 0.55, 0], [0, 0.0005], [hw * 0.55, 0], [hw * 0.92, -0.012], [hw, -dr * 0.45], [hw, -dr - 0.026 * lk]], 0.0030, g);      // 提把
+      g.userData.own = g.userData.short = true; g.userData.bar = true; g.userData.tiltQ = new THREE.Quaternion();                   // bar：握的是橫桿（拳頭在上、手指往前彎下來）
+      return g;
+    }
     var wood = std(THREE, 0x7a4b2a, { roughness: 0.8 }), wrap = std(THREE, S.wrap || 0xa86a3c, { roughness: 0.85 });
     var gold = std(THREE, S.metal || 0xd9a93f, { roughness: 0.35, metalness: 0.55 });
     var isKey = S.shape === "key"; if (isKey) wood = gold;             // 古鑰匙：整支都是古銅金屬
@@ -181,7 +197,7 @@
       return g;
     }
     if (S.bookShape === "text") {                                     // 溫柔老師：綠色硬皮課本（封面比書頁大一圈、書背微圓、封面壓一道溝）
-      var cv = std(THREE, S.book || 0x56704c, { roughness: 0.72 }), gv = std(THREE, S.groove || 0x455c3d, { roughness: 0.8 }), pg = std(THREE, 0xf3ead6, { roughness: 0.9 }), TG = !!S.atom, TW = TG ? 0.1015 : 0.112, TH = TG ? 0.148 : 0.152, TD = TG ? 0.030 : 0.026, ct = 0.0032;      // TG：手的大小、位置和書本厚度跟元素導師一樣，換成四指繞過書口的扣書手
+      var cv = std(THREE, S.book || 0x56704c, { roughness: 0.72 }), gv = std(THREE, S.groove || 0x455c3d, { roughness: 0.8 }), pg = std(THREE, 0xf3ead6, { roughness: 0.9 }), TG = !!(S.atom || S.tale), TW = TG ? 0.1015 : 0.112, TH = TG ? 0.148 : 0.152, TD = TG ? 0.030 : 0.026, ct = 0.0032;      // TG：手的大小、位置和書本厚度跟元素導師一樣，換成四指繞過書口的扣書手
       var bx0 = TG ? 0 : -0.012, by0 = TG ? 0.004 : 0.012, pb = new THREE.Mesh(new THREE.BoxGeometry(TW - 0.006, TH - 0.010, TD - ct), pg); pb.position.x = TW / 2 - 0.002; g.add(pb);      // 第一個子物件供 placeBook 量大小
       var r0 = 0.005, cs = new THREE.Shape(), cx = TW / 2 - r0, cy = TH / 2 - r0;
       cs.absarc(cx, cy, r0, 0, Math.PI / 2); cs.lineTo(-TW / 2, TH / 2); cs.lineTo(-TW / 2, -TH / 2); cs.absarc(cx, -cy, r0, Math.PI * 1.5, Math.PI * 2);
@@ -190,6 +206,13 @@
         var gr = new THREE.Mesh(new THREE.BoxGeometry(0.0022, TH - 0.001, 0.0008), gv); gr.position.set(0.012, 0, e * (TD / 2 + 0.0002)); g.add(gr);
       });
       var sp = new THREE.Mesh(new THREE.CylinderGeometry(TD / 2, TD / 2, TH + 0.0012, 14, 1, false, Math.PI, Math.PI), cv); sp.scale.x = 0.42; sp.position.x = 0.0006; sp.castShadow = true; g.add(sp);      // 圓書背
+      if (S.tale) {                                                    // 冬日說書人：故事書封面（愛心＋兩側枝葉），書背另一個顏色
+        sp.material = std(THREE, S.spine || 0x8a6a55, { roughness: 0.75 });
+        var hs = new THREE.Shape(), hk = 0.0125; hs.moveTo(0, -hk); hs.bezierCurveTo(-hk * 1.5, -hk * 0.1, -hk * 1.15, hk, -hk * 0.5, hk); hs.bezierCurveTo(-hk * 0.15, hk, 0, hk * 0.75, 0, hk * 0.5); hs.bezierCurveTo(0, hk * 0.75, hk * 0.15, hk, hk * 0.5, hk); hs.bezierCurveTo(hk * 1.15, hk, hk * 1.5, -hk * 0.1, 0, -hk);
+        var lv = []; [-1, 1].forEach(function (e) { for (var i = 0; i < 8; i++) { var a = -1.0 + i * 0.30, r = 0.0285, x = e * Math.cos(a) * r, y = Math.sin(a) * r * 1.12, L = new THREE.Shape(); L.absellipse(x + e * (i % 2 ? 0.0030 : -0.0028), y, 0.0075, 0.0029, 0, Math.PI * 2, false, e > 0 ? a + (i % 2 ? 0.75 : 2.0) : Math.PI - a - (i % 2 ? 0.75 : 2.0)); lv.push(L); } });
+        var hg = new THREE.ShapeGeometry(hs, 10), lg2 = new THREE.ShapeGeometry(lv, 6), hm = std(THREE, 0xc8463c, { roughness: 0.6, side: THREE.DoubleSide }), vm = std(THREE, 0x5f7a48, { roughness: 0.7, side: THREE.DoubleSide });
+        [-1, 1].forEach(function (e) { [[hg, hm, 0.031], [lg2, vm, 0.036]].forEach(function (q) { var m = new THREE.Mesh(q[0], q[1]); m.position.set(TW / 2 + 0.004, q[2], e * (TD / 2 + 0.0007)); if (e < 0) m.rotation.y = Math.PI; g.add(m); }); });
+      }
       if (S.atom) {                                                    // 小小科學家：封面的原子圖案（三條軌道＋原子核），前後都有
         var am = std(THREE, S.atom, { roughness: 0.5 }), ag = new THREE.TorusGeometry(0.026, 0.0019, 6, 40), ay = 0.037;      // 圖案在手的上方
         [-1, 1].forEach(function (e) {
@@ -432,7 +455,8 @@
     var tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s * (st.userData.tilt ? -st.userData.tilt : 0.05));
     if (st.userData.own) {                                             // 封口袖子：拳頭接在前臂的延長線上，手腕從袖口正中央出來
       var sq = rq.clone().multiply(st.userData.tiltQ || tilt), up = new THREE.Vector3(0, 1, 0).applyQuaternion(sq), h = hand.getWorldPosition(new THREE.Vector3()), fd = h.clone().sub(hand.parent.getWorldPosition(new THREE.Vector3())).normalize();
-      var hd = fd.clone().addScaledVector(up, -fd.dot(up)).normalize(); c.copy(h).addScaledVector(fd, 0.016 * sc).addScaledVector(hd, 0.050 * sc);
+      var hd, br = st.userData.bar; if (br) up.set(1, 0, 0).applyQuaternion(sq);                                              // 橫桿：拳頭在桿子的垂直面上接手腕
+      hd = fd.clone().addScaledVector(up, -fd.dot(up)).normalize(); c.copy(h).addScaledVector(fd, 0.016 * sc).addScaledVector(hd, (br ? 0.034 : 0.050) * sc);
     }
     setWorld(THREE, st, c, rq.clone().multiply(tilt));
   }
@@ -660,14 +684,16 @@
     var blendBegin = blendHooks(THREE, armB.filter(Boolean), weight);
     var U = V(0, 1, 0);
     var swS = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.7, fmax: 0.15, measure: B[SS + "Arm"], lean: new THREE.Quaternion(), eu: new THREE.Euler(), ss: ss }, swB = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.6, fmax: 0.5, out: bs * 0.32, measure: B[BS + "Arm"] };
+    if (opts.style && opts.style.shape === "lantern") { swS.k = 0.18; swS.fmax = 0.05; }                    // 提燈：走路時手穩一點，燈才不會撞到腿
     if (hasS && B[SS + "Arm"]) {
       // 握杖（參考圖）：上臂微往外前、手肘微彎；前臂斜向前上；前臂扭轉讓掌心朝身體中線；
       // 手腕再往下折一點讓手指朝前 → 拳頭的「指圈」變成直立，直立的杖身剛好從掌心與五指之間穿過
       if (fS) palmHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], fS.palm, V(-ss, 0, -0.15), holding);
-      var PT = opts.style && /^(pointer|flask)$/.test(opts.style.shape);          // 教鞭、燒瓶
-      var FK = PT && opts.style.shape === "flask";                      // 燒瓶比較寬，手收近身體一點：手肘微張、拳頭舉到肩膀高度
-      aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], FK ? V(ss * 0.36, -0.92, 0.14) : PT ? V(ss * 0.38, -0.86, 0.34) : V(ss * 0.2, -0.95, 0.22), holding, swS);
-      aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], FK ? V(ss * 0.12, 0.76, 0.64) : PT ? V(ss * 0.15, 0.69, 0.71) : V(ss * 0.05, 0.55, 0.83), holding, swS);
+      var PT = opts.style && /^(pointer|flask|lantern)$/.test(opts.style.shape);          // 教鞭、燒瓶
+      var FK = PT && opts.style.shape !== "pointer";                      // 燒瓶比較寬，手收近身體一點：手肘微張、拳頭舉到肩膀高度
+      var LN = PT && opts.style.shape === "lantern";                   // 提燈：手肘往外張、前臂放平，燈身才不會碰到袖子
+      aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], LN ? V(ss * 0.57, -0.81, 0.10) : FK ? V(ss * 0.36, -0.92, 0.14) : PT ? V(ss * 0.38, -0.86, 0.34) : V(ss * 0.2, -0.95, 0.22), holding, swS);
+      aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], LN ? V(ss * 0.10, 0.66, 0.74) : FK ? V(ss * 0.12, 0.76, 0.64) : PT ? V(ss * 0.15, 0.69, 0.71) : V(ss * 0.05, 0.55, 0.83), holding, swS);
       var FSm = fingerBones(root, SS).Middle;
       if (FSm && FSm[0]) aimHook(THREE, rig, B[SS + "Hand"], FSm[0], V(-ss * 0.15, 0.05, 1), holding, swS);
     }
@@ -686,13 +712,14 @@
     var skin = lin(THREE, opts.skin || 0xf4c18d);
     var grip = function (obj, side, kind, yaw) {
       if (SS !== "Left") return;
-      loadGrip(opts.base, obj.userData.grip).then(function (J) { addGrip(THREE, rig, obj, side, J[kind], J.unit, skin, yaw); hideHand(THREE, rig, side, obj.userData.own ? "hand" : false); }).catch(function (e) { console.warn("[Props]", e.message); });
+      loadGrip(opts.base, obj.userData.grip).then(function (J) { var on = obj; if (obj.userData.bar) { on = new THREE.Group(); on.rotation.z = Math.PI / 2; on.userData = { own: true }; obj.add(on); on.updateMatrixWorld(true); }      // 橫桿：握姿手轉 90 度
+        addGrip(THREE, rig, on, side, J[kind], J.unit, skin, yaw); hideHand(THREE, rig, side, obj.userData.own ? "hand" : false); }).catch(function (e) { console.warn("[Props]", e.message); });
     };
     if (hasS) {
       var FS = fingerBones(root, SS);
       var st = makeStaff(THREE, opts.style);
       mount(THREE, B[SS + "Hand"], st, wp(B[SS + "Hand"]), rq.clone(), rs.x);
-      stabilize(THREE, st, root, opts.upright != null ? opts.upright : 0.85, swS.lean, FS.Middle ? FS.Middle[0].position.clone().normalize() : null);
+      stabilize(THREE, st, root, opts.upright != null ? opts.upright : st.userData.bar ? 0.96 : 0.85, st.userData.bar ? null : swS.lean, FS.Middle ? FS.Middle[0].position.clone().normalize() : null);
       onFirstHold(st, held, function () { placeStaff(THREE, st, root, B[SS + "Hand"], FS, fS, ss); grip(st, SS, "fist", true); });
       props.staff = st; props.fistStaff = fS && fS.state;
     }
