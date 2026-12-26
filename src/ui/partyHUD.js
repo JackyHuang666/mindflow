@@ -1,9 +1,9 @@
 /* ============================================================================
- * partyHUD.js — 3D 學院的玩家介面：上方「自己＋隊友血條列」、頭頂名牌（多人連線的前置）
+ * partyHUD.js — 3D 學院的玩家介面：左上「自己＋隊友血條」、頭頂名牌（多人連線的前置）
  *   var ph = MFUI.mountPartyHUD({ THREE, camera, player, store, hud, name, playerHp() })
  *   ph.setRemotes(list)   // 連線後由網路層呼叫；list＝RemotePlayerHUD（sessionTypes.js）
  *
- *   上方列：自己（頭像、暱稱、血量數字）＋隊友（最多 4 位，其餘「+N」；窄螢幕 2 位）
+ *   上方列：自己（頭像、暱稱、等級、血量數字；o.card＝{lv, av}）＋隊友（排在下面，最多 4 位，其餘「+N」；手機 3 位）
  *   頭頂：平常只有暱稱；戰鬥中（combat＝true，或 5 秒內扣過血）才在名字下方加細血條
  *         名字顏色：自己綠、隊友藍、其他玩家白；其他玩家 15 m 外漸淡、30 m 外隱藏，隊友不隱藏
  *         同時最多 20 個名牌：隊友優先，其次離自己近的
@@ -24,10 +24,11 @@
 
     /* ---------- 上方列 ---------- */
     var strip = el("div", "mfp-strip"); strip.setAttribute("aria-label", "自己與隊友的生命值");
-    var me = el("div", "mfp-me", '<b class="mfp-av"></b><span class="mfp-nm"></span><em></em><i><u></u></i>');
+    var me = el("div", "mfp-me", '<b class="mfp-av"></b><span class="mfp-hd"><span class="mfp-nm"></span><small class="mfp-lv" hidden></small></span><i><u></u><em></em></i>');
     var mates = el("div", "mfp-mates");
     strip.appendChild(me); strip.appendChild(mates); d.body.appendChild(strip);
     me.querySelector(".mfp-nm").textContent = myName;
+    var card = o.card || {}, lv = me.querySelector(".mfp-lv"); if (card.lv) { lv.textContent = "Lv." + card.lv; lv.hidden = false; }
     var meAv = me.querySelector(".mfp-av"), meTxt = me.querySelector("em"), meBar = me.querySelector("u"), meKey = "";
     meAv.title = "導師資料（C）";
     meAv.addEventListener("click", function () { var a = d.querySelector(".mfs-ingame .mfs-av"); if (a) a.click(); });   // 原本在底部的頭像按鈕（電腦版）
@@ -35,11 +36,13 @@
     function drawMe() {
       var H = o.playerHp(), m = store.get().mentor | 0, key = H.hp + "/" + H.max + "/" + m; if (key === meKey) return; meKey = key;
       var k = ratio(H.hp, H.max);
-      meTxt.textContent = H.hp + "/" + H.max; meBar.style.width = (k * 100).toFixed(1) + "%"; me.classList.toggle("low", k <= LOW);
-      meAv.textContent = EL_ZH[m] || "地"; me.style.setProperty("--c", MFUI.elementColor(ELS[m] || "earth"));
+      meTxt.textContent = H.hp + " / " + H.max; meBar.style.width = (k * 100).toFixed(1) + "%"; me.classList.toggle("low", k <= LOW);
+      meAv.textContent = EL_ZH[m] || "地";
+      if (card.av) { var im = new Image(); im.alt = ""; im.onload = function () { meAv.appendChild(im); }; im.src = card.av; }   // 有頭像就蓋在元素字上；載入失敗時仍看得到元素字
+      me.style.setProperty("--c", MFUI.elementColor(ELS[m] || "earth"));
     }
     function drawMates() {
-      var party = remotes.filter(function (r) { return r.party; }), max = w.innerWidth < 780 ? 2 : 4, on = {};
+      var party = remotes.filter(function (r) { return r.party; }), max = w.innerHeight < 460 ? 3 : 4, on = {};
       party.slice(0, max).forEach(function (r) {
         on[r.id] = 1; var c = cards[r.id];
         if (!c) { c = cards[r.id] = el("div", "mfp-mate", '<b class="mfp-av"></b><span class="mfp-nm"></span><i><u></u></i>'); mates.insertBefore(c, more); }
@@ -53,6 +56,7 @@
     }
 
     /* ---------- 頭頂名牌 ---------- */
+    if (o.tags === false) { w.setInterval(drawMe, 100); drawMe(); return { setRemotes: function () {}, remotes: function () { return []; } }; }   // 練習場：頭上另有血條，不用名牌
     var layer = el("div", "mfp-tags"); d.body.appendChild(layer);
     var tags = {}, seen = {};                                     // seen：上一次的血量與最後扣血時間
     function hurtAt(id, hp) { var s = seen[id] || (seen[id] = { hp: hp, t: -1e9 }); if (hp < s.hp) s.t = w.performance.now(); s.hp = hp; return s.t; }

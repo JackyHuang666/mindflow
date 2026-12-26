@@ -80,7 +80,7 @@
         if (!aimEl) { aimEl = w.document.createElement("i"); aimEl.className = "mfc-aim"; self.el.appendChild(aimEl); }
         var L = Math.min(d, h.rad * 2.6);
         aimEl.style.display = back ? "none" : "";
-        aimEl.style.setProperty("--px", b.style.getPropertyValue("--px") || "0px"); aimEl.style.setProperty("--py", b.style.getPropertyValue("--py") || "0px");
+        var bs = w.getComputedStyle(b); aimEl.style.setProperty("--px", bs.getPropertyValue("--px") || "0px"); aimEl.style.setProperty("--py", bs.getPropertyValue("--py") || "0px");   // 位置可能由樣式表指定
         aimEl.style.width = L + "px"; aimEl.style.setProperty("--rot", Math.atan2(dy, dx).toFixed(3) + "rad");
         self.emit("aim", { id: def.id, aim: h.aim, cancel: back });
       },

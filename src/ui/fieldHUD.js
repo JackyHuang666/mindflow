@@ -1,0 +1,24 @@
+/* ============================================================================
+ * fieldHUD.js — 3D 學院：小地圖下方的地名、選單裡的「慶祝」（排版在 fieldHUD.css）
+ *   地名：在光梯樓層上＝樓層名；中央廣場範圍內＝中央廣場；其他＝最近的村莊
+ * ========================================================================== */
+(function (w) {
+  "use strict";
+  var d = w.document, el = d.getElementById("wPlace"), hp = d.getElementById("wHappy"), PLAZA = 60, NEAR = 75;
+  if (hp) hp.addEventListener("click", function () { if (w.__world) w.__world.input.push("celebrate", "touch"); });
+  if (!el) return;
+  function place() {
+    var W = w.__world, P = W.player.controller.pos, best = null, bd = NEAR;
+    (W.ctx.lifts || []).forEach(function (L) {
+      if (!best && L.stops && L.names && Math.hypot(P.x - L.x, P.z - L.z) < 40 && P.y > L.stops[0] - 3) {
+        for (var i = 1, k = 0; i < L.stops.length; i++) if (Math.abs(L.stops[i] - P.y) < Math.abs(L.stops[k] - P.y)) k = i;
+        best = L.names[k];
+      }
+    });
+    if (best) return best;
+    if (Math.hypot(P.x, P.z) < PLAZA) return "中央廣場";
+    W.ctx.portals.forEach(function (p) { var q = Math.hypot(P.x - p.x, P.z - p.z); if (p.name && q < bd) { bd = q; best = p.name; } });
+    return best || "身心智慧學院";
+  }
+  w.setInterval(function () { if (!w.__world || !w.__world.ready) return; var t = place(); if (el.textContent !== t) el.textContent = t; }, 500);
+})(window);

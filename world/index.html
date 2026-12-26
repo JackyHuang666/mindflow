@@ -7,23 +7,23 @@
 <title>身心智慧學院・3D 全景｜SWT MindFlow</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=2">
 <link rel="stylesheet" href="../character/css/controls.css?v=ctl6">
-<link rel="stylesheet" href="css/world.css?v=13">
+<link rel="stylesheet" href="css/world.css?v=14">
 <!-- LoL 風格操作介面（電腦版）：src/ui/，由 gameBridge.js 接到 3D 學院 -->
 <link rel="stylesheet" href="../src/ui/GameHUD.css?v=8">
 <link rel="stylesheet" href="../src/ui/uiAdaptation.css?v=7">
-<link rel="stylesheet" href="../src/ui/gameBridge.css?v=11">
-<link rel="stylesheet" href="../src/ui/partyHUD.css?v=1">
+<link rel="stylesheet" href="../src/ui/gameBridge.css?v=12">
+<link rel="stylesheet" href="../src/ui/partyHUD.css?v=2">
 <link rel="stylesheet" href="../src/ui/gameBag.css?v=3">
+<link rel="stylesheet" href="../src/ui/fieldHUD.css?v=1">
 </head>
 <body>
 <div id="stage" class="mfc-ui">
   <canvas id="cv"></canvas>
   <header class="whud">
-    <button class="wbtn" id="wBack" data-mfc-pass>‹ 返回學院</button>
     <span id="wTitle" hidden></span>
     <span class="wspacer"></span>
     <div class="wmenu-wrap">
-      <button class="wbtn" id="wMenuBtn" data-mfc-pass aria-haspopup="true" aria-expanded="false">⚙️ 設定</button>
+      <button class="wbtn" id="wMenuBtn" data-mfc-pass aria-haspopup="true" aria-expanded="false" aria-label="選單"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg></i><span>選單</span></button>
       <div class="wmenu" id="wMenu" data-mfc-pass data-mfc-scroll hidden>
         <div class="wmenu-list" id="wMenuList">
           <button class="wbtn" data-mfc-pass data-sub="char">角色選擇</button>
@@ -33,6 +33,8 @@
           <button class="wbtn" data-mfc-pass data-sub="time">時段選擇</button>
           <button class="wbtn" data-mfc-pass data-sub="cam">鏡頭遠近</button>
           <button class="wbtn" id="wHelp" data-mfc-pass data-close>操作說明</button>
+          <button class="wbtn" id="wHappy" data-mfc-pass data-close>慶祝</button>
+          <button class="wbtn wmenu-exit" id="wBack" data-mfc-pass>返回學院</button>
         </div>
         <div class="wmenu-sub" id="wMenuSub" hidden></div>
       </div>
@@ -40,6 +42,7 @@
     </div>
   </header>
   <canvas id="wMap" class="wmap" data-mfc-pass title="地圖（點一下放大／縮小）"></canvas>
+  <b id="wPlace" class="fh-place" aria-live="off"></b>
   <div id="wPrompt" class="wprompt" data-mfc-pass hidden>
     <div><b id="wPName"></b><small id="wPSub"></small></div>
     <button class="wbtn go" id="wGo">🚪 進入</button>
@@ -50,7 +53,7 @@
   <div id="wHelpBox" class="whelp" data-mfc-pass hidden>
     <div class="card">
       <h3>操作說明</h3>
-      <p><b>手機／平板</b>：左手推搖桿移動（推到底會跑步），右手按「跳躍」和技能（從技能鈕往外拖可以瞄準方向）；右半邊畫面拖曳轉動鏡頭，兩指捏合縮放。右上「⚙️ 設定」可以換角色、調整按鈕大小與位置、時段、鏡頭。</p>
+      <p><b>手機／平板</b>：左手推搖桿移動（推到底會跑步），右手按「跳躍」和技能（從技能鈕往外拖可以瞄準方向）；右半邊畫面拖曳轉動鏡頭，兩指捏合縮放。右上是背包、技能書和選單，「選單」可以換角色、調整操作、時段、鏡頭，也從這裡返回學院。</p>
       <p><b>電腦</b>：WASD／方向鍵移動、Shift 跑步、Space 跳躍、1～6 技能、X 慶祝；滑鼠拖曳轉動鏡頭、滾輪縮放。</p>
       <p>走到各學院大門前，按「🚪 進入」（電腦按 E）就會回到學院主畫面並進入該村莊。</p>
       <p class="small">點一下關閉</p>
@@ -66,7 +69,7 @@
 <script src="../character/js/core.js"></script>
 <script src="../character/js/MultiTouchManager.js?v=2"></script>
 <script src="../character/js/VirtualJoystick.js?v=ctl6"></script>
-<script src="../character/js/MobileActionController.js?v=ctl9"></script>
+<script src="../character/js/MobileActionController.js?v=ctl10"></script>
 <script src="../character/js/InputManager.js?v=ctl5"></script>
 <script src="../character/js/ControlSettings.js?v=1"></script>
 <script src="../character/js/CharacterController.js?v=10"></script>
@@ -100,7 +103,7 @@
 <script src="../character/js/Fishing.js?v=16"></script>
 <script src="../character/js/SkillKeyboard.js?v=7"></script>
 <script src="../character/skills/books.js?v=7"></script>
-<script src="../character/js/SkillSlots.js?v=18"></script>
+<script src="../character/js/SkillSlots.js?v=19"></script>
 <script src="../character/js/VFXManager.js?v=1"></script>
 <script src="../character/js/ElementalAoEManager.js?v=4"></script>
 <script src="../character/js/EarthCataclysm.js?v=8"></script>
@@ -200,9 +203,10 @@
 <script src="../src/ui/uiStateConfig.js?v=11"></script>
 <script src="../src/ui/useLoLInput.js?v=8"></script>
 <script src="../src/ui/GameHUD.js?v=14"></script>
-<script src="../src/ui/partyHUD.js?v=1"></script>
-<script src="../src/ui/gameBridge.js?v=21"></script>
-<script src="../src/ui/gameBag.js?v=10"></script>
+<script src="../src/ui/partyHUD.js?v=2"></script>
+<script src="../src/ui/gameBridge.js?v=22"></script>
+<script src="../src/ui/gameBag.js?v=11"></script>
+<script src="../src/ui/fieldHUD.js?v=1"></script>
 <script>if (/[?&]perf=1(&|$)/.test(location.search)) { var __pf = document.createElement("script"); __pf.src = "js/world-perf.js?v=15"; document.body.appendChild(__pf); }</script>
 </body>
 </html>

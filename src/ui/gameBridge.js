@@ -206,9 +206,13 @@
     function playerHp() { return mons ? { hp: Math.max(0, Math.round(mons.hp)), max: mons.hpMax } : { hp: 300, max: 300 }; }
     // 3D 學院：上方血條列＋頭頂名牌（partyHUD.js，多人連線的前置）；練習場：頭頂血條
     if (WORLD && U.mountPartyHUD) {
-      var ph = w.__mfParty = U.mountPartyHUD({ THREE: THREE, camera: camera, player: player, store: store, hud: hud, name: myName(), playerHp: playerHp });
+      var ph = w.__mfParty = U.mountPartyHUD({ THREE: THREE, camera: camera, player: player, store: store, hud: hud, name: myName(), card: myCard(), playerHp: playerHp });
       if (/[?&]mptest=1(&|$)/.test(w.location.search)) (function wait() { if (!L.ready || L.intro) { w.setTimeout(wait, 300); return; } U.startPartyDemo({ THREE: THREE, scene: L.scene, player: player, ph: ph, groundAt: function (x, z, y) { return player.controller.groundAt(x, z, y); } }); })();
-    } else hpBar();
+    } else {
+      if (U.mountPartyHUD) U.mountPartyHUD({ THREE: THREE, camera: camera, player: player, store: store, hud: hud, name: myName(), card: myCard(), playerHp: playerHp, tags: false });
+      hpBar();
+    }
+    function myCard() { try { var b = w.parent !== w && w.parent.MFAppBridge; return (b && b.playerCard && b.playerCard()) || {}; } catch (e) { return {}; } }   // 等級、頭像
     function myName() {   // 遊戲暱稱：由主畫面提供（同網站的上一層視窗）；直接開啟這一頁時顯示「玩家」
       try { var b = w.parent !== w && w.parent.MFAppBridge; return (b && b.playerName && b.playerName()) || "玩家"; } catch (e) { return "玩家"; }
     }

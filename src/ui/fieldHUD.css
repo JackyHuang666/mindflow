@@ -1,0 +1,57 @@
+/* fieldHUD.css — 3D 學院、練習場的畫面排版（2026-12-27），最後載入
+ *   左上＝自己與隊友（partyHUD.css）、右上＝小地圖＋背包／技能書／選單、右下＝戰鬥（gameBridge.css）、左下＝搖桿
+ *   --fu：介面倍率（手機 1、小手機 0.9、平板 1.4、電腦 1.25），三種裝置位置相同、只差大小 */
+html { --fu: 1; --fh-t: calc(8px + env(safe-area-inset-top, 0px)); --fh-r: max(12px, env(safe-area-inset-right, 0px)); --fh-l: max(12px, env(safe-area-inset-left, 0px)); --fh-mw: calc(92px * var(--fu)); --fh-mh: calc(76px * var(--fu)); }
+@media (max-height: 345px) { html { --fu: .9; } }
+@media (min-height: 600px) { html.mfs-lolm { --fu: 1.4; } }
+html.mfs-lol { --fu: 1.25; }
+@media (max-height: 640px) { html.mfs-lol { --fu: 1; } }
+
+/* ---------- 右上：小地圖 ---------- */
+.wmap:not(.big), html.mfc-touch.mfc-lefty .wmap:not(.big), .mfs-root.mfs-ingame[data-layout] .mfs-mm { left: auto; right: var(--fh-r); top: var(--fh-t); width: var(--fh-mw); height: var(--fh-mh); border-radius: calc(12px * var(--fu)); box-sizing: border-box;
+  background: rgba(12,20,48,.78); border: 1px solid rgba(255,255,255,.5); box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+.mfs-root.mfs-ingame[data-layout] .mfs-mm canvas { object-fit: contain; border-radius: inherit; }
+.fh-place, .mfs-root.mfs-ingame .mfs-area { position: absolute; z-index: 29; pointer-events: none; text-align: center; color: #fff; font: 700 calc(11px * var(--fu))/1.2 "Noto Sans TC", system-ui, sans-serif; text-shadow: 0 0 3px rgba(0,0,0,.9), 0 1px 2px #000; white-space: nowrap; }
+.fh-place { right: var(--fh-r); min-width: var(--fh-mw); top: calc(var(--fh-t) + var(--fh-mh) + 3px); }
+.mfs-root.mfs-ingame .mfs-area { bottom: calc(-16px * var(--fu)); }
+
+/* ---------- 右上：圖示列（圖示＋小字） ---------- */
+.whud, .hud-top { padding: var(--fh-t) calc(var(--fh-r) + var(--fh-mw) + 10px * var(--fu)) 0 var(--fh-l); gap: calc(8px * var(--fu)); flex-wrap: nowrap; align-items: flex-start; }
+.hud-menu, .wmenu-wrap { display: flex; gap: calc(8px * var(--fu)); }
+#wMenuBtn, #hud-menu-btn, .hud-menu > .hud-mbtn, .mfb-btn, .mfc-topbook { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: calc(3px * var(--fu)); width: calc(42px * var(--fu)); min-height: 0; margin: 0 !important; padding: 0;
+  border: 0 !important; border-radius: calc(12px * var(--fu)); background: none !important; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; cursor: pointer; font: 600 calc(10.5px * var(--fu))/1.15 "Noto Sans TC", system-ui, sans-serif; white-space: nowrap; text-shadow: 0 0 3px rgba(0,0,0,.9), 0 1px 2px #000; }
+.hud-menu > .hud-mbtn[hidden], .hud-menu > button[hidden] { display: none; }
+#wMenuBtn::before, #hud-menu-btn::before, .hud-menu > .hud-mbtn::before, .mfb-btn::before, .mfc-topbook::before { content: ""; position: absolute; inset: -6px -4px -4px; }   /* 點擊範圍比圖示大 */
+#wMenuBtn i, .hud-menu > .hud-mbtn i, .mfb-btn i, .mfc-topbook i { display: grid; place-items: center; width: calc(36px * var(--fu)); height: calc(36px * var(--fu)); border-radius: 50%; background: rgba(12,20,48,.72); border: 1px solid rgba(255,255,255,.28); box-sizing: border-box; }
+#wMenuBtn svg, .hud-menu > .hud-mbtn svg, .mfb-btn svg, .mfc-topbook svg { width: 56%; height: 56%; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#wMenuBtn[aria-expanded="true"] i, #hud-menu-btn[aria-expanded="true"] i { background: #2f7f73; border-color: #c9fff0; }
+#wMenuBtn:hover i, .hud-menu > .hud-mbtn:hover i, .mfb-btn:hover i, .mfc-topbook:hover i { border-color: #fff; }
+.mfc-topbook em { position: absolute; right: 0; top: calc(-2px * var(--fu)); min-width: calc(15px * var(--fu)); height: calc(15px * var(--fu)); border-radius: 999px; display: grid; place-items: center; font: 700 calc(10px * var(--fu))/1 "Noto Sans TC", system-ui, sans-serif; color: #3a2600; background: #f2c95c; text-shadow: none; }   /* 目前是哪一本 */
+.mfb-btn .mfb-k { position: absolute; right: 0; top: calc(-2px * var(--fu)); margin: 0; background: rgba(12,20,48,.9); border: 1px solid rgba(255,255,255,.35); }
+
+/* ---------- 選單、提示：讓開新的上方兩角 ---------- */
+.wmenu, .hud-dd { box-sizing: border-box; max-height: calc(100vh - var(--fh-t) - 58px * var(--fu) - max(8px, env(safe-area-inset-bottom, 0px))); }
+.whud:has([aria-expanded="true"]), .hud-top:has([aria-expanded="true"]) { z-index: 45; }                                          /* 選單打開時蓋在提示文字上面 */
+html:has(#wMenuBtn[aria-expanded="true"]) .mfp-tags, html:has(#hud-menu-btn[aria-expanded="true"]) .mfs-hpbar { visibility: hidden; }   /* 頭頂名牌不要疊在選單上 */
+.wmenu-exit, .hud-list .hud-exit { border-top: 1px solid rgba(255,255,255,.18) !important; border-radius: 0 0 10px 10px !important; }
+.mfc-bkmenu { max-height: calc(100vh - var(--fh-t) - 60px * var(--fu) - max(8px, env(safe-area-inset-bottom, 0px))); overflow-y: auto; box-sizing: border-box; }
+html.mfc-touch .wprompt { top: calc(var(--fh-t) + 58px * var(--fu)); max-width: calc(100vw - 2 * (var(--fh-l) + 112px * var(--fu))); }
+html.mfc-touch .wlift { top: calc(var(--fh-t) + 58px * var(--fu)); right: auto; left: 50%; transform: translateX(-50%); }   /* 樓層面板：上方中間、一排四格，不擋技能鈕 */
+html.mfc-touch .wlift div { width: calc(308px * var(--fu)); }
+html.mfc-touch .wlift button { width: calc(73px * var(--fu)); font-size: calc(12px * var(--fu)); }
+.wlift { z-index: 41; }
+html.mfc-touch .wtoast { top: calc(var(--fh-t) + 130px * var(--fu)); }
+.pop { top: calc(var(--fh-t) + 60px * var(--fu)); right: calc(var(--fh-r) + var(--fh-mw) + 10px); }
+@media (max-height: 460px) {                                   /* 手機：選單第一層排兩欄，不用捲動就看得到全部 */
+  .wmenu-list:not([hidden]), #hud-list:not([hidden]) { display: grid; grid-template-columns: auto auto; }
+  .wmenu-exit, .hud-list .hud-exit { grid-column: 1 / -1; }
+  .wmenu .wbtn, .hud-list button { padding: 8px 12px; font-size: 14px; }
+  .mfc-bkmenu button { padding-top: 3px !important; padding-bottom: 3px !important; } .mfc-bkmenu img { width: 18px; height: 25px; }
+}
+
+/* ---------- 練習場：狀態小標排在自己的血條下面 ---------- */
+.hud-left { position: absolute; left: calc(var(--fh-l) + 4px); top: calc(var(--fh-t) + 54px * var(--fu)); }
+.hud-title { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; padding: 0; }
+.hud-title b { display: none; }
+
+html.intro .fh-place, html.mfs-zen .fh-place, html.mfs-port .fh-place { display: none; }

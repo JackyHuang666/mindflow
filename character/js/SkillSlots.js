@@ -162,9 +162,9 @@
         anchor.parentNode.insertBefore(tb, anchor);
         tb.addEventListener("click", function (e) { e.stopPropagation(); bkMenu.hidden ? openMenu(tb, true) : (bkMenu.hidden = true); });
       }
-      tb.hidden = !on || input.touchUI;
-      tb.textContent = "📖 " + NS.SkillBook.name(n);
-      tb.title = "技能書（點一下切換）";
+      tb.hidden = !on;                                            // 2026-12-27：手機、平板也用右上這一顆
+      tb.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.3 5.3 7.9 4.7 4 4.7v13.6c3.9 0 6.3.6 8 1.8 1.7-1.2 4.1-1.8 8-1.8V4.7c-3.9 0-6.3.6-8 1.8zM12 6.5v13.6"/></svg></i><span>技能書</span><em>' + ((BD().tabs || [])[n - 1] || n) + "</em>";
+      tb.title = NS.SkillBook.name(n) + "（點一下切換技能書）";
     }
     function placeBook() {   // 放在技能圈最上方的再上面一點（跳躍鈕正上方）
       if (!bk || bk.hidden) return;

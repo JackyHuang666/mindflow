@@ -63,7 +63,7 @@
   // ---- 右上按鈕 ----
   var ref = d.querySelector(".wmenu-wrap") || d.querySelector(".hud-menu");
   var btn = d.createElement("button"); btn.type = "button"; btn.setAttribute("data-mfc-pass", ""); btn.className = "mfb-btn " + (WORLD ? "wbtn" : "hud-mbtn");
-  btn.innerHTML = '🎒 背包<span class="mfb-k">I</span>'; btn.setAttribute("aria-label", "背包（I）");
+  btn.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7V5.8a3.5 3.5 0 0 1 7 0V7M5.5 11a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v8a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19zM8.5 20.5V15h7v5.5M10.5 11h3"/></svg></i><span>背包</span><span class="mfb-k">I</span>'; btn.setAttribute("aria-label", "背包（I）");
   if (ref && ref.parentNode) ref.parentNode.insertBefore(btn, ref); else { btn.classList.add("mfb-float"); d.body.appendChild(btn); }
 
   // ---- 背包面板 ----
