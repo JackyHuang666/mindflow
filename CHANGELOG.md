@@ -75,6 +75,17 @@
 - **影響功能**：角色控制器新增滑翔（`glide`，預設關閉）；3D 學院的碰撞只在滑翔且人在室外時允許越過沒有地面的地方。平常跳躍、二段跳、迷宮、情緒氣象站不變。
 - **修改檔案**：`character/js/WindColumn.js`（新）、`CharacterSkillSystem.js`、`CharacterController.js`、`lab.js`、合併版 `mindflow-character.js`、`character/skills/skills.js`、`skills/icons/wind-updraft.webp`（新）、`tools/skill_icons.py`、`world/js/world.js`、`world/js/world-kit.js`、`index.html`、`character/lab.html`、`character/test.html`、`world/index.html`、`maze/play.html`、`weather/play.html`、`PROJECT_MAP.md`、`ARCHITECTURE.md`
 - **測試結果**：練習場、手機、浮空群島跨島滑翔、按跳躍落下、落空送回、模擬隊友的風柱、3D 學院飛出平台後送回都正常，無錯誤。怪獸不會被吹起。實機未測。
+## 2026-12-26 時裝「校園制服」：短袖、短褲／百褶裙、書包，可以換上並在遊戲中移動、施放技能
+- **修改內容**：
+  1. 校園制服（男、女）有了 3D 角色：男生米色短袖襯衫、校徽、深藍短褲、條紋運動鞋；女生白襯衫、紅領結、百褶裙、樂福鞋；男女都背深藍書包。不分屬性，五本技能書都能用（60 星，男女共用）。
+  2. 短袖露出手臂，手臂和手重新製作：前臂到手掌一整塊，四根手指各自獨立。
+  3. 站著時雙手握書包背帶（`style.straps`，`Props.js` 的 `standTall`）：拳頭＋手腕＋前臂是一整塊（`strap_school.json`，依這個站姿製作），走跑、施法時換回自己的手。
+  4. 我的穿搭：12 角度預覽、髮型、頭飾、眼飾即時更新。
+  5. 男生領子是一整片翻領，後面和兩側貼著頭底、前面開 V 字；頭底原本漏掉的幾片面補回來。
+- **影響功能**：時裝商店、我的穿搭、練習場、3D 學院。其他造型不變。
+- **修改檔案**：`character/models/`（`models.js`、`school_*`、`bald_school_*`、`strap_school.json`）、`character/js/`（Props、Hair、Glasses、Hats）、`wardrobe/wardrobe.js`、`wardrobe/img/r/`、各頁版本號。
+- **測試結果**：無頭瀏覽器：60 星購買、男女換上、帶進練習場；五本技能書都施放過（男生地、水、火，女生地、火、風、光）；3D 學院男女走動與施放；展示窗 70 種組合全部相符。沒有 JS 錯誤。手機實機未測。
+- **已知**：女生跑步時手會擦過裙襬；「巨岩搬運」在自動測試中沒有搬運動作（職場菁英也一樣，未查）。
 
 ## 2026-12-25 風元素特殊技能 4：領航風場
 - **修改內容**：

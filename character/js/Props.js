@@ -439,8 +439,8 @@
   /* 握姿手（models/grip.json，離線雕好的小網格）：原模型手指是低面數相黏的網格，彎成拳頭會擠成一團，
      所以拿道具時把原本的手藏起來，換成跟著道具的握姿手，再用一段手腕接回袖口。fist＝握法杖，clasp＝按住書封 */
   var gripData = {};
-  function loadGrip(base) {
-    var u = (base || "models/") + "grip.json?v=1";
+  function loadGrip(base, file) {
+    var u = (base || "models/") + (file || "grip.json?v=1");
     return gripData[u] || (gripData[u] = w.fetch(u).then(function (r) { if (!r.ok) throw new Error("grip " + r.status); return r.json(); }));
   }
   function gripGeometry(THREE, d, unit) {
@@ -453,8 +453,8 @@
     return g;
   }
   /** 藏起原本的手：手腕以外、權重屬於這隻手的三角面不畫（袖口保留） */
-  function hideHand(THREE, rig, side) {
-    var re = new RegExp(side + "Hand"), hand = rig.bones[side + "Hand"], fore = rig.bones[side + "ForeArm"];
+  function hideHand(THREE, rig, side, whole) {                      // whole：短袖，連前臂一起藏（手肘以下整塊換掉）
+    var re = new RegExp(side + (whole ? "(Hand|ForeArm)" : "Hand")), hand = rig.bones[side + "Hand"], fore = rig.bones[side + "ForeArm"];
     rig.root.traverse(function (m) {
       if (!m.isSkinnedMesh) return;
       var g = m.geometry, bs = m.skeleton.bones, hi = bs.indexOf(hand), fi = bs.indexOf(fore);
@@ -464,13 +464,13 @@
       // 袖口內襯：手腕後面一片深色圓片，從袖口看進去是陰影，不會看到空的袖管
       var ln = new THREE.Mesh(new THREE.CircleGeometry(0.031, 20), new THREE.MeshBasicMaterial({ color: lin(THREE, 0x6b4c38), side: THREE.DoubleSide }));
       ln.applyMatrix4(m.skeleton.boneInverses[hi].clone().multiply(m.bindMatrix).multiply(new THREE.Matrix4().compose(h.clone().addScaledVector(ax, -0.018),
-        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax), new THREE.Vector3(1, 1, 1)))); ln.name = "Prop_sleeve"; hand.add(ln);
+        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax), new THREE.Vector3(1, 1, 1)))); ln.name = "Prop_sleeve"; if (!whole) hand.add(ln);
       if ((g.userData.noHand || {})[side]) return;
       var P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, hit = new Uint8Array(P.count), v = new THREE.Vector3(), isH = bs.map(function (b) { return re.test(b.name); });
       for (var k = 0; k < P.count; k++) {
         var s = (isH[I.getX(k)] ? W.getX(k) : 0) + (isH[I.getY(k)] ? W.getY(k) : 0) + (isH[I.getZ(k)] ? W.getZ(k) : 0) + (isH[I.getW(k)] ? W.getW(k) : 0);
         v.fromBufferAttribute(P, k).sub(h); var d = v.dot(ax), rr = v.addScaledVector(ax, -d).length();       // d：離手腕多遠、rr：離手臂中軸多遠（袖口在外圈，手腕在內圈）
-        hit[k] = s > 0.4 && (d > 0.0115 || (d > -0.02 && rr < 0.025)) ? 1 : 0;
+        hit[k] = s > 0.4 && (whole || d > 0.0115 || (d > -0.02 && rr < 0.025)) ? 1 : 0;
       }
       var a = g.index.array, out = [];
       for (var t = 0; t < a.length; t += 3) if (!(hit[a[t]] || hit[a[t + 1]] || hit[a[t + 2]])) out.push(a[t], a[t + 1], a[t + 2]);
@@ -512,7 +512,7 @@
   }
 
   /** 挺拔站姿：站著不動時抬頭挺胸、雙腿打直、腳尖朝正前方；走跑、施法時平滑放開 */
-  function standTall(THREE, rig, props, EASE, free) {
+  function standTall(THREE, rig, props, EASE, free, straps, opts) {
     var B = rig.bones, root = rig.root, V = function (x, y, z) { return new THREE.Vector3(x, y, z); }, Q = function () { return new THREE.Quaternion(); };
     if (!B.Hips || !B.LeftFoot || !B.RightFoot) return;
     var ri = root.getWorldQuaternion(Q()).invert(), rot = function (x, y) { return Q().setFromEuler(new THREE.Euler(x, y, 0)); };
@@ -532,11 +532,32 @@
       rise = Math.max(rise, (a.distanceTo(k) + k.distanceTo(f)) * -dir.y - (a.y - f.y));
       if (T) { var td = at(T).sub(f), yaw = Math.atan2(td.x, td.z); add(F, rot(0, -yaw)); add(T, rot(0, -yaw)); }
     });
-    if (free && B[free + "Arm"]) {                                      // 沒拿東西的手：自然垂在身側、手肘微彎、手心朝大腿
+    var basis = function (d, f) { d = d.clone().normalize(); f = f.clone().addScaledVector(d, -f.dot(d)).normalize(); return new THREE.Matrix4().makeBasis(d, f, d.clone().cross(f)); };
+    if (straps) {                                                      // 雙手握書包背帶：straps＝背帶握點離肩膀的位置 [外, 上, 前]（以手臂全長為 1）
+      var held = [], chest = B.LeftShoulder && B.LeftShoulder.parent || B.Spine1, rs = root.getWorldScale(V(0, 0, 0)).x, u1 = 0;
+      ["Left", "Right"].forEach(function (S) {
+        var fx = S === "Left" ? 1 : -1, FB = fingerBones(root, S), A = at(B[S + "Arm"]), E = at(B[S + "ForeArm"]), H = at(B[S + "Hand"]), l1 = A.distanceTo(E), l2 = E.distanceTo(H), L = l1 + l2; u1 = L / 0.226;
+        var g = V(fx * straps[0], straps[1], straps[2]).multiplyScalar(L), t = g.clone().add(V(fx * 0.031, -0.008, -0.002).multiplyScalar(u1)).applyAxisAngle(V(1, 0, 0), -0.09);
+        var d = t.length(), n = t.clone().divideScalar(d), x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+        var pole = V(fx * 0.34, -0.93, -0.22); pole.addScaledVector(n, -pole.dot(n)).normalize(); var el = n.clone().multiplyScalar(x).addScaledVector(pole, h);
+        add(B[S + "Arm"], Q().setFromUnitVectors(E.clone().sub(A).normalize(), el.clone().normalize())); add(B[S + "ForeArm"], Q().setFromUnitVectors(H.clone().sub(E).normalize(), t.clone().sub(el).normalize()));
+        if (FB.Middle && FB.Index && FB.Pinky) add(B[S + "Hand"], Q().setFromRotationMatrix(basis(V(-fx * 0.80, 0.36, 0.20), V(fx * 0.3, 1, 0.12)).multiply(basis(at(FB.Middle[0]).sub(H), at(FB.Index[0]).sub(at(FB.Pinky[0]))).transpose())));
+        var an = new THREE.Group(); an.name = "Prop_strap"; an.visible = false; held.push(an);
+        mount(THREE, chest, an, root.localToWorld(A.clone().add(g)), root.getWorldQuaternion(Q()), rs);
+      });
+      // 握住時換成握姿手，走跑、施法時換回自己的手（模型只換一次索引，不重複載入）
+      // 拳頭＋手腕＋前臂是一整塊（strap_school.json，依這個站姿做的），所以手腕沒有接縫
+      loadGrip(opts.base, "strap_school.json?v=1").then(function (J) {
+        var mat = new THREE.MeshPhysicalMaterial({ color: lin(THREE, opts.style.skin || 0xf4c18d), vertexColors: true, roughness: 0.74, clearcoat: 0.1, clearcoatRoughness: 0.45 });
+        ["Left", "Right"].forEach(function (S, i) { var me = new THREE.Mesh(gripGeometry(THREE, J[opts.style.strapHand + S.charAt(0)], J.unit), mat); me.name = "Prop_grip"; me.castShadow = true; held[i].add(me); hideHand(THREE, rig, S, true); });
+        var sm = null; root.traverse(function (o) { if (o.isSkinnedMesh && o.geometry.userData.fullIndex) sm = o; });
+        hook(B.Hips, function () { var on = weight() > 0.55; held[0].visible = held[1].visible = on; if (sm && !!sm.userData.cutGeo === on) bareHands(THREE, rig, !on); });
+      }).catch(function (e) { console.warn("[Props]", e.message); });
+    }
+    else if (free && B[free + "Arm"]) {                                      // 沒拿東西的手：自然垂在身側、手肘微彎、手心朝大腿
       var fx = free === "Left" ? 1 : -1, FB = fingerBones(root, free), A = at(B[free + "Arm"]), E = at(B[free + "ForeArm"]), H = at(B[free + "Hand"]), up2 = V(fx * 0.17, -0.98, 0).normalize(), lo2 = V(fx * 0.05, -0.97, 0.22).normalize();
       add(B[free + "Arm"], Q().setFromUnitVectors(E.clone().sub(A).normalize(), up2)); add(B[free + "ForeArm"], Q().setFromUnitVectors(H.clone().sub(E).normalize(), lo2));
       if (FB.Middle && FB.Index && FB.Pinky) {                             // 手掌：指尖順著前臂往下、食指側朝前
-        var basis = function (d, f) { d = d.clone().normalize(); f = f.clone().addScaledVector(d, -f.dot(d)).normalize(); return new THREE.Matrix4().makeBasis(d, f, d.clone().cross(f)); };
         add(B[free + "Hand"], Q().setFromRotationMatrix(basis(V(-fx * 0.02, -0.93, 0.36), V(-fx * 0.25, 0, 1)).multiply(basis(at(FB.Middle[0]).sub(H), at(FB.Index[0]).sub(at(FB.Pinky[0]))).transpose())));
       }
     }
@@ -611,7 +632,7 @@
       aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], LT ? V(bs * 0.04, -0.87, 0.46) : V(bs * 0.1, -0.4, 0.91), holding, swB);
     }
     blendBegin();
-    if (opts.style && opts.style.stance) standTall(THREE, rig, props, EASE, hasS ? null : SS);
+    if (opts.style && opts.style.stance) standTall(THREE, rig, props, EASE, hasS ? null : SS, opts.style.straps, opts);
     root.updateMatrixWorld(true);
     // 握姿手只做了「左手法杖、右手書」這一組；載入失敗就沿用原本的手
     var skin = lin(THREE, opts.skin || 0xf4c18d);
