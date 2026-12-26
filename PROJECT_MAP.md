@@ -64,6 +64,7 @@
 | `character/js/LightSky.js` | 光元素特殊技能 5「天穹聖眼」：光翼、散開的雲層、金色光柱 |
 | `character/js/Totems.js` | 圖騰（傳送點）：模型、走近解鎖、3D 學院的紀錄與獎勵在玩家存檔 `p.totem`（`bag.js` 的 `totem()`，單獨開頁時才存 `mf-totem-<地圖>`），練習場不記錄；清單在 `lab.js`、`world.js` 的 `TOTEMS` |
 | `character/js/SkillRooms.js` | 練習場的技能練習場：`ROOMS` 清單、選單、任務面板；場地物件靠 `lab.js` 的區域標籤 `STN` 分區 |
+| `character/js/SkillRooms-water.js` | 水元素技能練習場 1～5 |
 | `character/js/SkillRooms-fire.js` | 火元素技能練習場 1～5 |
 | `character/js/SkillRooms-wind.js` | 風元素技能練習場 1～5 |
 | `character/js/SkillRooms-light.js` | 光元素技能練習場 2～5；其他元素照這個格式一個元素一個檔案 |

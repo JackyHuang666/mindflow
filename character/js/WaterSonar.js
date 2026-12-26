@@ -84,7 +84,7 @@
 
   /** 波前碰到目標：空中折射出水滴標記＋角色身邊的方向指標 */
   P.mark = function (it, dur) {
-    var THREE = this.THREE;
+    var THREE = this.THREE; if (!it.pos()) return;      // 聲納波還沒到，目標就倒下或消失了（B-55）
     if (it.noMark) { if (it.onHit) it.onHit(it); return; }           // 只要顯形、不放標記（例如隱形道路）
     var old = this.marks.filter(function (k) { return k.key === it.key; })[0];
     if (old) { old.until = this.t + dur; return; }                    // 已經標記：延長時間
