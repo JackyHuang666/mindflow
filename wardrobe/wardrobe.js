@@ -31,7 +31,7 @@
     { id: "story", zh: "冬日說書人", cat: "休閒", price: 120, g: "MF", d: [[-1, 1], [1, -1]] },
     { id: "swim", zh: "夏日泳裝", cat: "休閒", price: 110, g: "MF", d: [[-1, 1], [-1, 1]] },
     { id: "school", zh: "校園制服", cat: "學院", price: 60, g: "MF", d: [[-1, -1], [-1, -1]], c3d: { m: "school-boy", f: "school-girl" }, any: 1 },
-    { id: "sci", zh: "小小科學家", cat: "學院", price: 120, g: "U", d: [[1, -1], [-1, -1]] },
+    { id: "sci", zh: "小小科學家", cat: "學院", price: 120, g: "U", d: [[1, -1], [-1, -1]], c3d: { m: "sci-boy", f: "sci-girl" }, any: 1 },
     { id: "sage", zh: "古風學者", cat: "學院", price: 140, g: "U", d: [[-1, 1], [-1, 1]], c3d: { m: "sage-boy", f: "sage-girl" }, any: 1 },
     { id: "teach", zh: "溫柔老師", cat: "職業", price: 120, g: "MF", d: [[-1, 1], [1, -1]], c3d: { m: "teach-boy", f: "teach-girl" }, any: 1 },
     { id: "biz", zh: "職場菁英", cat: "職業", price: 130, g: "MF", d: [[1, -1], [-1, 1]], c3d: { m: "biz-boy", f: "biz-girl" }, any: 1 },
@@ -132,10 +132,10 @@
   // ---- 預先拍好的 3D 角色圖（img/r/<套裝>_<m|f>_<base|髮型>.webp，6×2 格＝12 個角度，每格 300×584）：試衣間看到的就是遊戲裡的樣子
   //   有拍的才列在 SHOT；沒列到的套裝照舊用四視角設定圖。重拍：角色、髮型、道具有改時要一起重做
   var SHOT = {}, SVER = "5";
-  ["earth", "water", "fire", "wind", "light", "wiz", "sage", "biz", "school", "teach"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
+  ["earth", "water", "fire", "wind", "light", "wiz", "sage", "biz", "school", "teach", "sci"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
   var ANG12 = ["正面", "右前方", "右前方", "右側", "右後方", "右後方", "背面", "左後方", "左後方", "左側", "左前方", "左前方"].map(function (n, i) { return [n, i * 30]; });
   // 抬頭挺胸站姿的套裝（models.js 的 style.stance）：頭比導師高、也比較正，頭飾用另一組 head_s_…，眼鏡與頭飾的疊圖位置往上移（wardrobe.css 的 .s）。新套裝用這個站姿時要加進來
-  var STAND = { biz: 1, school: 1, teach: 1 };
+  var STAND = { biz: 1, school: 1, teach: 1, sci: 1 };
   function isShot(id, g) { return !!SHOT[id + "_" + g]; }
   function shotSrc(id, g, hair) { return BASE + "img/r/" + id + "_" + g + "_" + (hair || "base") + ".webp?v=" + SVER; }
   /** 小圖：有拍 3D 圖的套裝用 img/r/…_thumb.webp（三格：全身、主武器、副武器），其他用縮圖集 */

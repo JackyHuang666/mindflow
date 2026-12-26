@@ -16,10 +16,10 @@
   function dress(spec) {
     var a = String(spec || "").split("_"), want = { m: a[0], f: a[1] };
     (w.MFCHAR_LAB_MODELS || []).forEach(function (m) {
-      var k = /^(earth|water|fire|wind|light|wiz|sage|biz|school|teach)-(boy|girl)$/.exec(m.id); if (!k) return;
+      var k = /^(earth|water|fire|wind|light|wiz|sage|biz|school|teach|sci)-(boy|girl)$/.exec(m.id); if (!k) return;
       var g = k[2] === "girl" ? "f" : "m", st = want[g]; if (STYLES[g].indexOf(st) < 0) return;
       m.hair = st;
-      var own = /^(biz|school|teach)$/.test(k[1]);                                           // 有自己身體模型的套裝（短上衣、長褲…）：光頭版也是自己的檔案，貼圖寫在模型檔裡
+      var own = /^(biz|school|teach|sci)$/.test(k[1]);                                           // 有自己身體模型的套裝（短上衣、長褲…）：光頭版也是自己的檔案，貼圖寫在模型檔裡
       m.url = "models/bald_" + (own ? k[1] + "_" : "") + k[2] + ".gltf.json?v=" + (own ? "1" : VER);
       if (g === "f") m.height = (m.height || 1) * 0.9534;                       // 載入時依檔案記錄的總高縮放：女生光頭版少了頭髮高度要補回；男生檔案的總高紀錄沒變，不用補
       if (g === "f") { if (!own) m.cloak = "models/bald_girl_cloak.json?v=" + VER; m.face = "models/bald_girl?v=" + VER; }   // 光頭女生的網格不同，披風、表情貼片的頂點資料跟著換

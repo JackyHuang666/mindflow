@@ -38,6 +38,7 @@
 | `character/models/biz_*`、`bald_biz_*` | 時裝「職場菁英」：自己的身體模型（頭、手、骨架同導師，衣服與鞋是新的），貼圖寫在 `.gltf.json` 裡，`models.js` 不用 `tex`／`cloak`；`bald_` 是換髮型用。這類套裝要列進 `Hair.js` 的 `own` |
 | `character/models/school_*`、`bald_school_*`、`strap_school.json` | 時裝「校園制服」：做法同職場菁英；`strap_school.json` 是站著握背帶的手（男女、左右共四隻，依站姿位置製作，改 `style.straps` 就要重做） |
 | `character/models/teach_*`、`bald_teach_*` | 時裝「溫柔老師」：做法同職場菁英；教鞭、課本由 `Props.js` 產生（`style.shape: "pointer"`、`bookShape: "text"`） |
+| `character/models/sci_*`、`bald_sci_*`、`grip_hold.json` | 時裝「小小科學家」：做法同溫柔老師，長袍下襬跟大腿；燒瓶 `style.shape: "flask"`、書封原子圖案 `style.atom`、扣書手 `grip_hold.json`（`Props.js`） |
 | `character/js/Hats.js` | 元素導師頭飾（男生六款帽子、女生六款髮箍，程式產生模型，網址 `hat=<款式>.<顏色>`，頭髮掛好後才呼叫）；選購介面在 `wardrobe/wardrobe.js` 的 `HATM`／`HATF`（`p.wd.ht`）。改款式、顏色、髮型或法杖要重拍 `wardrobe/img/r/h/`（身體、頭部分層）、`img/r/g/*_hat.webp` 與 `img/hat.webp`。展示窗頭飾圖有兩組：`wardrobe/img/r/h/head_*`（元素導師站姿）、`head_s_*`（抬頭挺胸站姿，`wardrobe.js` 的 `STAND`） |
 | `character/mindflow-character.js` | 上述模組的**合併版**（遊戲頁實際載入的檔案） | — |
 | `character/models/` | Tripo 生成角色（`boy`／`girl`／`earth_boy`／`earth_girl` 的 `.gltf.json`＋臉部／斗篷資料）；`models.js` 為造型清單 | — |
