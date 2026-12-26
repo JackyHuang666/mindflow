@@ -122,7 +122,8 @@
     this.still = NS.StillField && this.list.some(function (s) { return s.type === "still"; }) ? new NS.StillField({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low }) : null;
     // 柔水化勁（type: "fluid"，水元素特殊技能 5）：擊退、暈眩、灼燒、泥沼、墜落發生前都先問 player.absorb(種類, 來源)，回傳 true＝化解掉了
     this.skin = NS.WaterSkin && this.list.some(function (s) { return s.type === "fluid"; }) ? new NS.WaterSkin({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, player: o.player, low: o.vfx && o.vfx.low }) : null;
-    this.tai = this.skin && this.wfx && NS.WaterTaichi ? new NS.WaterTaichi({ THREE: THREE, scene: o.scene, fx: this.wfx, low: o.vfx && o.vfx.low, camera: o.camera, player: o.player, max: 3 }) : null;      // 接、蓄、還：水袖、勁珠、水掌
+    this.tai = this.skin && this.wfx && NS.WaterTaichi ? new NS.WaterTaichi({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low, camera: o.camera, player: o.player, max: 3 }) : null;      // 接、蓄、還：水袖、勁珠、水掌
+    if (this.tai) this.skin.o.tai = this.tai;
     if (this.skin) { var me = this; o.player.absorb = function (kind, from) { return me.absorb(kind, from); }; }
     this.sonar = NS.WaterSonar && this.list.some(function (s) { return s.type === "sonar"; }) ? new NS.WaterSonar({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.wfx, low: o.vfx && o.vfx.low }) : null;
     this.pulse = NS.EarthPulse && this.list.some(function (s) { return s.type === "pulse"; }) ? new NS.EarthPulse({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, low: o.vfx && o.vfx.low,
@@ -695,6 +696,7 @@
     if (this.mirror) this.mirror.update(dt, this.o.camera);
     if (this.still) this.still.update(dt);
     if (this.skin && this.status.fluid && !this.skin.update(dt)) this.endFluid();
+    else if (this.skin && this.skin.melt) this.skin.meltStep(dt);
     if (this.tai) this.tai.update(dt);
     if (this.scan) { if (!(sk && sk.type === "scan" && this.state === S.CHARGING)) this.scan.hideAim(); this.scan.update(dt); if (this.elementNow() === "water") this.scan.touch(this.player.controller.pos); }   // 只有水元素導師碰到顯形中的物件才會解除隱藏
     if (this.blinkFx) this.blinkFx.update(dt);
@@ -859,7 +861,7 @@
     var st = this.status; if (!st.fluid || !this.skin) return false; var C = this.player.controller, t = now(), last = this._abs || (this._abs = {}), cont = kind === "swamp" || kind === "fire" || kind === "burn" || kind === "pull", fresh = !cont || t - (last[kind] || -9) > 1.6, got = false;      // 持續型：每次踏進去只算一次
     if (cont && t - (last[kind] || -9) < 0.6) return true; last[kind] = t;
     var p = { x: C.pos.x, y: C.pos.y + 0.1, z: C.pos.z }; if (from) { var dx = from.x - p.x, dz = from.z - p.z, d = Math.hypot(dx, dz) || 1; p.x += dx / d * 0.24; p.z += dz / d * 0.24; p.y = C.pos.y + 0.6; }
-    this.skin.hit(p, cont ? 0.35 : 1, from); if (this.tai) { this.tai.hit(from, cont ? 0.35 : 1); got = fresh && this.tai.add(p); }
+    this.skin.hit(p, cont ? 0.35 : 1, from); if (this.tai) { this.tai.hit(from, cont ? 0.35 : 1); this.tai.kind(kind, p); got = fresh && this.tai.add(p, kind); }
     if (!st.boost) { st.boost = true; this.skin.boost = 1; C.buffScale = this.fluidCfg.fluid.speed; this.say(this.fluidCfg, "化解" + (ABS[kind] || "衝擊") + "：移動速度 +" + Math.round((C.buffScale - 1) * 100) + "%", "ok"); }
     else if (got) this.say(this.fluidCfg, "化解" + (ABS[kind] || "衝擊") + "：勁珠 " + this.tai.n + "/" + this.tai.max, "ok");
     return true;
