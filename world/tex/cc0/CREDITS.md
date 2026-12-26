@@ -19,6 +19,7 @@
 | rock064_*（3D 學院主要浮島岩層、碎石） | [ambientCG Rock064](https://ambientcg.com/view?id=Rock064)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 | pave_ashlar_*（3D 學院步道、橋面、廣場外圈主磚；nr＝法線 RG＋粗糙度 B） | [ambientCG Bricks113A](https://ambientcg.com/view?id=Bricks113A)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 | pave_setts_*（收邊、轉彎、路口分隔帶；nr 同上） | [ambientCG PavingStones150](https://ambientcg.com/view?id=PavingStones150)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
+| pave_moss_*（智慧村・水學院圓形鋪面；nr＝法線 RG＋粗糙度 B） | [ambientCG PavingStones036](https://ambientcg.com/view?id=PavingStones036)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 | moss_ground_*（草地與石板交界） | [ambientCG Ground086](https://ambientcg.com/view?id=Ground086)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 | travertine001_*（3D 學院戶外鋪路磁磚、橋面） | [ambientCG Travertine001](https://ambientcg.com/view?id=Travertine001)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 

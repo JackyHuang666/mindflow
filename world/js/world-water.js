@@ -311,7 +311,7 @@
     }
     for (j = 0; j < n; j++) for (i = 0; i < n; i++) { var a = vid[j * (n + 1) + i], b = vid[j * (n + 1) + i + 1], c = vid[(j + 1) * (n + 1) + i], d = vid[(j + 1) * (n + 1) + i + 1]; if (a < 0 || b < 0 || c < 0 || d < 0) continue; idx.push(a, c, b, b, c, d); }
     var gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); gg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); gg.setIndex(idx); gg.computeVertexNormals();
-    var m = this.mats.carvedLawn || (this.mats.carvedLawn = (function () { var mm = mat.clone(); mm.vertexColors = true; return mm; })());
+    var m = mat.userData.noEnhance ? mat : this.mats.carvedLawn || (this.mats.carvedLawn = (function () { var mm = mat.clone(); mm.vertexColors = true; return mm; })());
     var mesh = new THREE.Mesh(gg, m); mesh.position.set(X, h - 0.02, Z); mesh.receiveShadow = true; this.live.add(mesh);
     return depthAt;
   };

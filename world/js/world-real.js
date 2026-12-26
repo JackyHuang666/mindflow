@@ -623,7 +623,7 @@
       var cap = self.geo("realBedCap" + rr, function () { var g = new THREE.RingGeometry(rr - 0.3, rr + 0.06, 96); g.rotateX(-Math.PI / 2); return g; });
       self.put(cap, M.white, b.x, h + 0.43, b.z, 0, 1, 1, 1, { cast: false });
       [[rr + 0.065, 0.45], [rr + 0.005, 0.2]].forEach(function (q) { var tg = self.geo("realBedGold" + q[0].toFixed(2), function () { var g = new THREE.TorusGeometry(q[0], 0.014, 3, 96); g.rotateX(Math.PI / 2); return g; }); self.put(tg, M.gold, b.x, h + q[1], b.z, 0, 1, 1, 1, { cast: false }); });
-      var LR = Math.max(1, Math.round(rr / 2.5)), lawn = self.mats["realBedLawn" + LR] || (self.mats["realBedLawn" + LR] = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, LR, LR); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, LR, LR); return m; })());
+      var LR = Math.max(1, Math.round(rr / 2.5)), lawn = self.fxLawn ? self.fxLawn({ edge: [0, 0, -99] }) : self.mats["realBedLawn" + LR] || (self.mats["realBedLawn" + LR] = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, LR, LR); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, LR, LR); return m; })());
       self.put(disc, lawn, b.x, h + 0.4, b.z, 0, rr - 0.3, 1, rr - 0.3, { cast: false });
       // 沿牆內側一圈花
       var clumps = [], nC = Math.round(rr * 7); for (var i = 0; i < nC; i++) { var a = i / nC * Math.PI * 2 + r() * 0.1, d = rr - 0.9 - r() * 2.2; clumps.push([b.x + Math.cos(a) * d, b.z + Math.sin(a) * d, 0.18 + r() * 0.16]); }
@@ -651,7 +651,7 @@
   P.realVillage = function (o) {
     var THREE = this.THREE, M = this.realMats(), self = this, h = o.h, X = o.x, Z = o.z, r = rng(o.seed || 41), ph = this.phys, Q = this.realQ();
     if (o.reg) o.reg.realRim = true;   // 島緣灌叢改寫實（cliffGreen）
-    var LR = Math.max(1, Math.round(o.R / 2.5)), lawn = this.mats["realLawn" + LR] || (this.mats["realLawn" + LR] = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, LR, LR); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, LR, LR); return m; })());
+    var LR = Math.max(1, Math.round(o.R / 2.5)), lawn = this.fxLawn ? this.fxLawn({ vc: !!(o.carve && o.carve.field && this.carvedLawn), edge: [X, Z, o.pave] }) : this.mats["realLawn" + LR] || (this.mats["realLawn" + LR] = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, LR, LR); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, LR, LR); return m; })());
     var disc = this.geo("disc96", function () { var g = new THREE.CircleGeometry(1, 96); g.rotateX(-Math.PI / 2); return g; });
     var carveD = o.carve && o.carve.field && this.carvedLawn ? this.carvedLawn(X, Z, o.R, h, o.carve.field, lawn) : null;   // 挖了寫實河道的草地（world-water.js）
     if (!carveD) this.put(disc, lawn, X, h - 0.02, Z, 0, o.R, 1, o.R, { cast: false });
@@ -668,7 +668,7 @@
     (o.keep || []).forEach(function (k) {
       var ax = k[0], az = k[1], dx = k[2] - ax, dz = k[3] - az, L = Math.hypot(dx, dz); if (L < 1) return;
       var t1 = 1; for (var t = 0; t <= 1; t += 0.01) if (Math.hypot(ax + dx * t - X, az + dz * t - Z) < o.pave - 1) { t1 = t; break; }
-      var L1 = L * t1, cx = ax + dx * t1 / 2, cz = az + dz * t1 / 2, yaw = Math.atan2(dx, dz), ux = dz / L, uz = -dx / L;
+      var L1 = L * t1, cx = ax + dx * t1 / 2, cz = az + dz * t1 / 2, yaw = Math.atan2(dx, dz), ux = dz / L, uz = -dx / L; if (self.fxLawn && L1 < 3) return;   // 橋面已照圓弧接到鋪面，不用補這一小段
       var m = self.mats["realPath" + Math.round(L1)] || (self.mats["realPath" + Math.round(L1)] = (function () { var mm = M.slab.clone(); mm.map = mm.map.clone(); mm.map.needsUpdate = true; mm.map.repeat.set(PW / 3, L1 / 3); return mm; })());
       self.put(pl, m, cx, h + 0.012, cz, yaw, PW, 1, L1, { cast: false });
       [-1, 1].forEach(function (sd) { self.put(G.box, M.gold, cx + ux * sd * PW / 2, h + 0.02, cz + uz * sd * PW / 2, yaw, 0.06, 0.02, L1, { cast: false }); });
@@ -693,7 +693,8 @@
         self.realBush(clumps, h, Math.round(clumps.length * 90 * Q), r);
         [[0xff6fae, 5, 0.05, 30], [0xffffff, 14, 0.055, 26], [0xd987ff, 5, 0.045, 16]].forEach(function (F) { self.realFlowers(clumps, h, Math.round(clumps.length * F[3] * Q), F[0], F[1], F[2], r, true); });
       }
-      if (o.pave < o.r - 1) self.realBlades(X, Z, o.r - 0.4, h, function (x, z) { if (Math.hypot(x - X, z - Z) < o.pave + 0.3) return 0; if (carveD && carveD(x, z).e < 2.6) return 0; for (var i = 0; i < (o.keep || []).length; i++) if (segD(x, z, o.keep[i]) < (o.pathW || 6) / 2 + 0.2) return 0; return 0.5; }, 22000, o.pcgY);
+      var decks = ph.regions.filter(function (g) { return g.type === "path" && g.pts.some(function (p) { return Math.hypot(p[0] - X, p[1] - Z) < o.r + 4; }); });   // 草葉不長在橋面、步道上
+      if (o.pave < o.r - 1) self.realBlades(X, Z, o.r - 0.4, h, function (x, z) { for (var d = 0; d < decks.length; d++) if (ph.heightIn(decks[d], x, z, -0.4) != null) return 0; if (Math.hypot(x - X, z - Z) < o.pave + 0.3) return 0; if (carveD && carveD(x, z).e < 2.6) return 0; for (var i = 0; i < (o.keep || []).length; i++) if (segD(x, z, o.keep[i]) < (o.pathW || 6) / 2 + 0.2) return 0; return 0.5; }, 22000, o.pcgY);
     });
   };
 
@@ -705,6 +706,7 @@
     var THREE = this.THREE, M = this.realMats(), G = this.realGeo(), self = this, h = o.h || 0, X = o.x, Z = o.z, PR = o.plazaR, AW = o.aveW / 2, z0 = Z - PR * 0.85, z1 = o.aveTo;
     // 寫實草皮（蓋住原本的草地頂面）
     var lawn = M.lawn.clone(), LR = Math.round(o.R / 2.5); lawn.map = this.realTex("grass_diff_1k.jpg", 1, LR, LR); lawn.normalMap = this.realTex("grass_nor_1k.jpg", 0, LR, LR);
+    if (this.fxLawn) lawn = this.fxLawn();
     var disc = this.geo("disc96", function () { var g = new THREE.CircleGeometry(1, 96); g.rotateX(-Math.PI / 2); return g; });
     this.put(disc, lawn, X, h - 0.02, Z, 0, o.R, 1, o.R, { cast: false });
     // 大理石廣場＋步道（金色細裂紋石板）
@@ -753,10 +755,14 @@
     var n = Math.max(4, Math.round(Math.abs(o.h1 - o.h0) / 0.28)), seg = L / n, base0 = Math.min(o.h0, o.h1) - 0.6 * this.S;
     for (var k = 0; k < n; k++) {
       var f = (k + 0.5) / n, p = at(f), ry = Math.atan2(p.tx, p.tz), top = o.h0 + (o.h1 - o.h0) * f, bot = o.slab ? top - o.slab : base0, tl = Math.hypot(p.tx, p.tz) || 1;
-      this.box(k % 2 ? M.stepA : M.stepB, p.x, (top + bot) / 2, p.z, W, top - bot, seg + 0.03, ry, { cast: false });
+      this.box(this.fxStepMat ? this.fxStepMat() : k % 2 ? M.stepA : M.stepB, p.x, (top + bot) / 2, p.z, W, top - bot, seg + 0.03, ry, { cast: false });
       var e = (o.h1 < o.h0 ? 1 : -1) * seg / 2;
       this.box(M.gold, p.x + p.tx / tl * e, top + 0.005, p.z + p.tz / tl * e, W, 0.012, 0.05, ry, { cast: false });
     }
+    if (this.fxWall) [-1, 1].forEach(function (sd) {   // 側面連續貼石材，跟著弧度走
+      var sk = [], NK = 48; for (var j = 0; j <= NK; j++) { var r = at(j / NK), tl = Math.hypot(r.tx, r.tz) || 1, off = sd * (W / 2 + 0.07); sk.push([r.x - r.tz / tl * off, r.z + r.tx / tl * off, o.h0 + (o.h1 - o.h0) * j / NK - 0.16]); }
+      if (sd < 0) sk.reverse(); self.fxWall(sk, function (i) { return o.slab ? sk[i][2] - o.slab + 0.14 : base0; });
+    });
     // 物理：沿曲線的坡道（兩端各多延伸一點，和平台重疊）
     var pts = [], NP = 28, s0 = at(0), s1 = at(1), l0 = Math.hypot(s0.tx, s0.tz) || 1, l1 = Math.hypot(s1.tx, s1.tz) || 1, ext = 0.8;
     pts.push([s0.x - s0.tx / l0 * ext, s0.z - s0.tz / l0 * ext, o.h0]);

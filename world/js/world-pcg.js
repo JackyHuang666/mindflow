@@ -198,7 +198,7 @@
     for (q = 0; q < NN; q++) if (DC[q] <= CR - 10) hts[q] = NaN;
     ph.addGridObstacle({ x: x0 - cell / 2 + half, z: z0 - cell / 2 + half, rot: 0, n: n, cell: cell, half: half, bits: bits, hts: hts, floor: h0, base: h0 - 1, top: h1 + 60, tag: "pcgLand" });
     // ── 外觀：草地（緩坡）與岩面（陡坡、岩壁）分成兩張網格 ──
-    var LR = SZ / 5.04, lawn = this.mats.pcgLandLawn || (this.mats.pcgLandLawn = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, LR, LR); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, LR, LR); m.vertexColors = true; return m; })());
+    var LR = SZ / 5.04, lawn = this.fxLawn ? this.fxLawn({ vc: true, edge: [0, 0, -99] }) : this.mats.pcgLandLawn || (this.mats.pcgLandLawn = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, LR, LR); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, LR, LR); m.vertexColors = true; return m; })());
     var rockM = this.triRock ? this.triRock({ weights: true }) : this.mat("rockDark"), rockC = this.triRock ? this.triRock({}) : rockM;
     var GL = { pos: [], col: [], uv: [], idx: [], map: {} }, GR = { pos: [], col: [], uv: [], idx: [], map: {} };
     var vtx = function (G, qq, rock) {
@@ -418,7 +418,7 @@
       var q = [V[k][j], V[k + 1][j], V[k][j + 1], V[k + 1][j + 1]], dy = Math.max(Math.abs(q[0][1] - q[1][1]), Math.abs(q[2][1] - q[3][1])), rock = dy > 1.6, G = rock ? GR : GL;
       var i0 = push(G, q[0], rock), i1 = push(G, q[1], rock), i2 = push(G, q[2], rock), i3 = push(G, q[3], rock); G.idx.push(i0, i2, i1, i1, i2, i3);
     }
-    var lawn = this.mats.valleyLawn || (this.mats.valleyLawn = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, 1, 1); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, 1, 1); m.vertexColors = true; return m; })());
+    var lawn = this.fxLawn ? this.fxLawn({ vc: true, edge: [0, 0, -99] }) : this.mats.valleyLawn || (this.mats.valleyLawn = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, 1, 1); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, 1, 1); m.vertexColors = true; return m; })());
     var rockW = this.triRock ? this.triRock({ weights: true }) : this.mat("rockDark"), rockC = this.triRock ? this.triRock({}) : rockW;
     var mk = function (G, mat) { if (!G.idx.length) return; var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(G.pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(G.col, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(G.uv, 2)); g.setIndex(G.idx); g.computeVertexNormals(); var m = new THREE.Mesh(g, mat); m.receiveShadow = true; self.live.add(m); };
     mk(GL, lawn); mk(GR, rockC);
@@ -487,7 +487,7 @@
       pos.push(x, h - 0.07 + D.y, z); col.push(g * 0.95, g * (1 - D.wet * 0.12), g * (1 - D.wet * 0.25)); uv.push(x / 5.04, z / 5.04);
     }
     for (j = 0; j < nz - 1; j++) for (i = 0; i < nx - 1; i++) { var a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; if (In[a] || In[b] || In[c] || In[d]) idx.push(a, c, b, b, c, d); }
-    var lawn = this.mats.valleyLawn || (this.mats.valleyLawn = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, 1, 1); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, 1, 1); m.vertexColors = true; return m; })());
+    var lawn = this.fxLawn ? this.fxLawn({ vc: true, edge: [0, 0, -99] }) : this.mats.valleyLawn || (this.mats.valleyLawn = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, 1, 1); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, 1, 1); m.vertexColors = true; return m; })());
     var mk = function (p, c2, u, ix, mat) { var g2 = new THREE.BufferGeometry(); g2.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g2.setAttribute("color", new THREE.Float32BufferAttribute(c2, 3)); if (u) g2.setAttribute("uv", new THREE.Float32BufferAttribute(u, 2)); g2.setIndex(ix); g2.computeVertexNormals(); var m = new THREE.Mesh(g2, mat); m.receiveShadow = true; self.live.add(m); };
     mk(pos, col, uv, idx, lawn);
     // 島緣岩壁＋往下收的島底

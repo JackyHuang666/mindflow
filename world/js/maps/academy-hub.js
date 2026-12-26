@@ -68,14 +68,14 @@
       /* ---------- 大階梯 → 聖殿平台 → 中央聖殿（寫實版：白大理石台階＋金線、大理石平台、鏤空護欄與水晶燈、寫實柏樹） ---------- */
       // 三段大階梯：中央階梯 → 第一平台 → 左右兩道側階梯 → 第二平台 → 中央階梯 → 聖殿平台
       c.ramp({ x: 0, z: -11.55, w: 6, d: 2.1, h0: 0.7, h1: 0, tag: "stairs", real: REAL });
-      c.terrace({ x: 0, z: -14.275, w: 15, d: 3.35, h: 0.7, tag: "landing1", railSkip: ["n"], real: REAL });
+      c.terrace({ x: 0, z: -14.275, w: 15, d: 3.35, h: 0.7, tag: "landing1", axis: true, railSkip: ["n"], real: REAL });
       [-1, 1].forEach(function (sd) { c.ramp({ x: sd * 4.6, z: -15, w: 2.6, d: 2.0, h0: 1.5, h1: 0.7, tag: "stairs2", real: REAL }); });
       [-1, 1].forEach(function (sd) { if (REAL) c.realCypress(sd * 2.2 * S, 0.7 * S, -15.4 * S, 15, 2.1, 70 + sd); else c.tree(sd * 2.2 * S, 0.7 * S, -15.4 * S, 0.8 * T, "cypress", true); });
       var emb = new c.THREE.Mesh(new c.THREE.CircleGeometry(3.6, 48), new c.THREE.MeshBasicMaterial({ map: c.tex.emblem("sun", "#ffe39a"), transparent: true, depthWrite: false }));
       emb.position.set(0, 0.7 * S + 4.2, -16 * S + 0.6); c.live.add(emb);                                   // 第二平台擋土牆上的金色徽章
-      c.terrace({ x: 0, z: -17.775, w: 15, d: 3.55, h: 1.5, tag: "landing2", railSkip: ["n"], real: REAL });
+      c.terrace({ x: 0, z: -17.775, w: 15, d: 3.55, h: 1.5, tag: "landing2", axis: true, railSkip: ["n"], real: REAL });
       c.ramp({ x: 0, z: -18.5, w: 5, d: 2.2, h0: 2.4, h1: 1.5, tag: "stairs3", real: REAL });
-      var terr = c.terrace({ x: 0, z: -27.8, w: 34, d: 16.4, h: 2.4, tag: "terrace", real: REAL });
+      var terr = c.terrace({ x: 0, z: -27.8, w: 34, d: 16.4, h: 2.4, tag: "terrace", axis: true, real: REAL });
       // 平台邊緣的隱形擋牆（高的一層不能直接跳到低的一層；階梯口留空）
       var ledge = function (x0, x1, z, h) { c.phys.addBoxObstacle((x0 + x1) / 2 * S, z * S + 0.2, (x1 - x0) * S, 0.4, 0, h * S - 0.5, h * S + 2); };
       ledge(-7.5, -5.9, -16, 1.5); ledge(-3.3, 3.3, -16, 1.5); ledge(5.9, 7.5, -16, 1.5);
@@ -95,6 +95,9 @@
       // 靜心空間：扁長玻璃殼主殿＋前方玻璃圓頂冥想光門＋層疊水池；島緣多道大瀑布
       // 2026-12-20 依參考圖調整（示意）：往西移、降到廣場下方 6 公尺、土地加大（可走半徑 14）；北緣伸到養生村崖下，
       // 養生村南緣的瀑布落進北邊的水潭 → 分成東西兩條河繞著主殿 → 在島的正南方匯流，從島緣形成一道垂直落下的大瀑布
+      // 各村專屬石材（使用者提供的 10 款之中）；vBands：半徑 30 公尺的村莊圓形鋪面分圈
+      var LOC = { water: { d: "pave_moss_diff_1k.jpg", n: "pave_moss_nr_1k.jpg", per: [3.2, 3.2], tint: [0.86, 0.84, 0.92], sat: 0.6 } };
+      var vBands = [["slab", 0, 12], ["strip", 12, 12.25], ["set", 12.25, 13.75], ["strip", 13.75, 14], ["loc", 14, 27.8], ["strip", 27.8, 28.05], ["set", 28.05, 30.1]];
       var WX = -36, WZ = 0.5, WH = -1.2, WR = 14, WRim = 2.6, WE = 0.8, WB = WX + Math.sqrt(WR * WR - WE * WE) - 0.1, WP = WX + 5.9;   // WB：橋跨過島緣的位置；WP：橋接到磁磚地面的位置
       c.layoutMoves = (c.layoutMoves || []).concat([{ x0: -29.5 * S, z0: 6 * S, r: 13.1 * S, dx: -5.5 * S, dy: -1.6 * S, dz: 0 }, { x0: -35 * S, z0: 6 * S, r: 13.1 * S, dx: (WX + 35) * S, dy: 0, dz: (WZ - 6) * S }]);   // 佈置模式擺在舊島上的物件跟著島移動（兩次調整依序套用）
       // 2026-12-20 依參考圖：河面加寬（東支 16 公尺、西支 13 公尺），東西兩支各自流到島緣，形成兩道垂直落下的瀑布（東南緣、西南緣）
@@ -104,7 +107,7 @@
       var pol = function (a, r) { return [Math.cos(a) * r, Math.sin(a) * r]; };
       var arcR = function (a0, a1, r0, r1) { var pts = [], n = Math.max(3, Math.ceil(Math.abs(a1 - a0) / 0.16)); for (var i = 0; i <= n; i++) { var t = i / n, a = a0 + (a1 - a0) * t, rr = r0 + (r1 - r0) * t + (i > 0 && i < n ? Math.sin(i * 1.3) * 0.3 : 0); pts.push(pol(a, rr)); } return pts; };
       var arc = function (a0, a1) { var pts = [], n = Math.max(3, Math.ceil(Math.abs(a1 - a0) / 0.18)); for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n, d = WRd + (i > 0 && i < n ? Math.sin(i * 1.3) * 0.35 : 0); pts.push([Math.cos(a) * d, Math.sin(a) * d]); } return pts; };
-      var wm = c.island({ x: WX, z: WZ, r: WR, rim: WRim, h: WH, noTop: REAL && !!c.realRiver, pave: 6, depth: 16, seed: 11, lamps: 0, rail: !REAL, grass: !REAL, paveMat: REAL ? c.realPaveMat(6 * S) : undefined, falls: WF, rimGap: REAL && c.realRiver && c.realSheet && c.art.pcgValley ? [-65 * PI / 180, -7 * PI / 180] : null });
+      var wm = c.island({ x: WX, z: WZ, r: WR, rim: WRim, h: WH, noTop: REAL && !!c.realRiver, pave: 6, depth: 16, seed: 11, lamps: 0, rail: !REAL, grass: !REAL, paveMat: PFX ? c.fxPave({ x: WX * S, z: WZ * S, spokes: 12, loc: LOC.water, bands: vBands }) : REAL ? c.realPaveMat(6 * S) : undefined, falls: WF, rimGap: REAL && c.realRiver && c.realSheet && c.art.pcgValley ? [-65 * PI / 180, -7 * PI / 180] : null });
       var WPx = -35.5 - WX, WPz = -26 + 11.5 + 1.6 - WZ + 1.1;                        // 水潭：在養生村南緣瀑布的正下方
       // 2026-12-25 依使用者標記的水流圖：島的東北側是大三角形池塘（養生村、智慧殿堂兩路瀑布在這裡匯流）→ 西支繞主殿、東支經過拱橋下 → 兩道南緣瀑布；河道全部改成挖下去的寫實河道
       var WFLOW = REAL && c.realRiver && c.realSheet && c.waterLand && c.art.pcgValley, WU = function (q) { return [q[0] / S - WX, q[1] / S - WZ]; }, WLAKE = [[-184, -62], [-173, -62], [-158, -61.5], [-146, -66], [-134, -72], [-123, -82], [-115, -94], [-104, -95], [-100.5, -80], [-99, -60], [-99, -40], [-101, -24], [-107, -14], [-116, -12], [-124, -19], [-134, -31], [-146, -42], [-160, -44], [-174, -42], [-185, -41], [-193, -44], [-195, -52], [-192, -60]];
@@ -120,7 +123,7 @@
       ] });
       if (WFLOW) c.waterLand({ h: WH * S, field: WS15.field, core: { x: WX * S, z: WZ * S, R: (WR + WRim) * S }, depth: 24, seed: 61, bushes: 18,   // 大池塘超出圓形島的部分：補一塊土地
         outline: [[-160, -67], [-146, -71.5], [-133, -78.5], [-122, -89], [-115, -101], [-102, -102], [-94, -92], [-91.5, -70], [-91, -45], [-92, -22], [-95, -6], [-104, -3], [-122, -20], [-140, -45]] });
-      c.bridge({ pts: [[-10, 1.6, 0], [-11.9, 1.4, 0], [-16, 0.9, 0.55], [WB, WZ - WE, WH + 0.8], [WX + WRd - 0.3, WZ - WE - 0.05, WH + 0.55], [WP, WZ - WE - 0.1, WH]], w: 3.6, lampEvery: 6, real: REAL });   // 拱橋：中段拱起，往下跨過島緣與河道，接到主殿前的磁磚地面
+      c.bridge({ pts: [[-10, 1.6, 0], [-11.9, 1.4, 0], [-16, 0.9, 0.55], [WB, WZ - WE, WH + 0.8], [WX + WRd - 0.3, WZ - WE - 0.05, WH + 0.55], [WP + (PFX ? 0.3 : 0), WZ - WE - 0.1, WH]].concat(PFX ? [[WX + 5.4, WZ - WE - 0.1, WH]] : []), w: 3.6, lampEvery: 6, real: REAL, clip: PFX ? [WX * S, WZ * S, 29.8, WH * S] : null });   // 拱橋：中段拱起，往下跨過島緣與河道，接到主殿前的磁磚地面
       var mind = c.mindHall({ x: WX - 1.5, y: WH, z: WZ + 0.5, rot: PI / 2 });
       c.label(WX - 1.5, WH + 9.5, WZ + 0.5, "智慧村・水學院", "認知覺醒", "#9fe9ff");
       c.portal({ id: "mind", name: "智慧村", sub: "認知覺醒・水學院", x: mind.door[0], z: mind.door[1], r: 3.4 });

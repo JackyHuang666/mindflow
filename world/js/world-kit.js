@@ -984,7 +984,11 @@
     var THREE = this.THREE, pl = this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
     var mat = real ? (this.mats["realTerr" + o.w + "x" + o.d] || (this.mats["realTerr" + o.w + "x" + o.d] = (function () { var m = RM.slab.clone(); m.map = m.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(o.w / 3, o.d / 3); return m; })()))
       : this.mats["road" + o.w + "x" + o.d] || (this.mats["road" + o.w + "x" + o.d] = (function () { var m = self.mat("road").clone(); m.map = self.tex.road().clone(); m.map.needsUpdate = true; m.map.repeat.set(o.w / 4, o.d / 4); return m; })());
-    this.put(pl, mat, o.x, o.h + 0.005, o.z, o.rot || 0, o.w, 1, o.d, { cast: false });
+    if (real && this.fxFloor && !o.rot) {   // 平台地面與擋土牆貼面（world-ground-fx.js）
+      this.fxFloor(o.x, o.z, o.w, o.d, o.h + 0.005, o.axis);
+      var ha = o.w / 2 + 0.165, hb = o.d / 2 + 0.165, yT = o.h - 0.05, yB = o.h - 0.05 - (o.thick || 2.6), C4 = [[-ha, hb], [ha, hb], [ha, -hb], [-ha, -hb], [-ha, hb]].map(function (q) { return [o.x + q[0], o.z + q[1], yT]; });
+      for (var e4 = 0; e4 < 4; e4++) this.fxWall([C4[e4], C4[e4 + 1]], function () { return yB; }, true);
+    } else this.put(pl, mat, o.x, o.h + 0.005, o.z, o.rot || 0, o.w, 1, o.d, { cast: false });
     if (real) [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(function (e) { self.box(RM.gold, o.x + e[0] * (o.w / 2 + 0.16), o.h - 0.12, o.z + e[1] * (o.d / 2 + 0.16), e[0] ? 0.04 : o.w + 0.34, 0.06, e[1] ? 0.04 : o.d + 0.34, 0, { cast: false }); });
     if (o.rail !== false) this.railJobs.push(function () {
       if (!real) { self.railRect(reg, o.h, o.railSkip); return; }
@@ -1001,11 +1005,14 @@
       var lz = -o.d / 2 + (k + 0.5) * o.d / n, top = o.h0 + (o.h1 - o.h0) * (k + 0.5) / n, base = Math.min(o.h0, o.h1) - 0.6 * S;
       if (o.real && this.realMats) {   // 寫實版：白大理石台階＋每階前緣一道金線
         var RM2 = this.realMats();
-        this.box(k % 2 ? RM2.stepA : RM2.stepB, o.x + lz * s, (top + base) / 2, o.z + lz * c, o.w, top - base, o.d / n + 0.01, o.rot || 0, { cast: false });
+        this.box(this.fxStepMat ? this.fxStepMat() : k % 2 ? RM2.stepA : RM2.stepB, o.x + lz * s, (top + base) / 2, o.z + lz * c, o.w, top - base, o.d / n + 0.01, o.rot || 0, { cast: false });
         var lzE = lz + (o.h1 < o.h0 ? 1 : -1) * o.d / n / 2;
         this.box(RM2.gold, o.x + lzE * s, top + 0.005, o.z + lzE * c, o.w, 0.012, 0.05, o.rot || 0, { cast: false });
       } else this.box(k % 2 ? "stone" : "stoneDark", o.x + lz * s, (top + base) / 2, o.z + lz * c, o.w, top - base, o.d / n + 0.01, o.rot || 0, { cast: false });
     }
+    if (o.real && this.fxWall) [-1, 1].forEach(function (sd) {   // 階梯側面貼石材
+      var off = sd * (o.w / 2 + 0.03), yb = Math.min(o.h0, o.h1) - 0.6 * S, P2 = [-1, 1].map(function (t) { var lz = t * o.d / 2; return [o.x + off * c + lz * s, o.z - off * s + lz * c, (t < 0 ? o.h0 : o.h1) - 0.16]; }); if (sd > 0) P2.reverse(); self.fxWall(P2, function () { return yb; });
+    });
     if (o.walls || (o.walls !== false && S > 1)) [-1, 1].forEach(function (sd) {   // 階梯兩側的隱形擋牆：不會從側面穿過台階
       var off = o.w / 2 + 0.2; self.phys.addBoxObstacle(o.x + sd * off * c, o.z - sd * off * s, 0.3, o.d, o.rot || 0, Math.min(o.h0, o.h1) - 1, Math.max(o.h0, o.h1));
     });
@@ -1017,13 +1024,13 @@
     });
     return reg;
   };
-  /** 橋／步道：控制點 [x,z,h]，自動平滑；寬度 w */
+  /** 橋／步道：控制點 [x,z,h]，自動平滑；寬度 w；clip：[x, z, r, h]（公尺）橋尾照村莊圓形鋪面切齊 */
   P.bridge = function (o) {
     var S = this.S, K = S > 1 ? S * 0.5 : 1;                                     // K：橋身結構（厚度、拱）的放大倍數
     o = Object.assign({}, o, { w: o.w * S, lampEvery: (o.lampEvery || 7) * (S > 1 ? 3 : 1) });
     var THREE = this.THREE, self = this, cp = o.pts.map(function (p) { return new THREE.Vector3(p[0] * S, p[2] * S, p[1] * S); });
     var curve = cp.length > 2 ? new THREE.CatmullRomCurve3(cp, false, "centripetal") : new THREE.LineCurve3(cp[0], cp[1]);
-    var L = curve.getLength(), FX = o.real && this.realMats && this.fxDeckMat, SEG = S > 1 ? (FX ? 2.5 : 6) : 1.6, n = Math.max(2, Math.ceil(L / SEG)), PZ = FX && this._fxPlaza, V = function (v) { return [v.x, v.z, PZ && Math.hypot(v.x - PZ[0], v.z - PZ[1]) < PZ[2] + 9 ? Math.max(v.y, Math.min(cp[0].y, 0)) : v.y]; }, pts = curve.getSpacedPoints(n).map(V);   // 平滑曲線在上坡前會略微下沉，廣場邊緣以橋頭高度為下限，橋面才不會低過草皮
+    var L = curve.getLength(), FX = o.real && this.realMats && this.fxDeckMat, SEG = S > 1 ? (FX ? 2.5 : 6) : 1.6, n = Math.max(2, Math.ceil(L / SEG)), PZ = FX && this._fxPlaza, V = function (v) { return [v.x, v.z, PZ && Math.hypot(v.x - PZ[0], v.z - PZ[1]) < PZ[2] + 9 ? Math.max(v.y, Math.min(cp[0].y, 0)) : FX && o.clip && Math.hypot(v.x - o.clip[0], v.z - o.clip[1]) < o.clip[2] + 9 ? Math.max(v.y, o.clip[3]) : v.y]; }, pts = curve.getSpacedPoints(n).map(V);   // 平滑曲線在上坡前會略微下沉，廣場邊緣以橋頭高度為下限，橋面才不會低過草皮
     var reg = this.phys.addPath(pts, o.w, o.tag), wd = o.w;
     var deck = this.mats["bridgeDeck" + wd] || (this.mats["bridgeDeck" + wd] = (function () { var m = self.mat("road").clone(); m.map = self.tex.road().clone(); m.map.needsUpdate = true; if (S > 1) m.map.repeat.set(wd / 6, SEG / 6); else m.map.repeat.set(1, 1.6 / wd); return m; })());
     if (o.real && this.realMats) deck = this.mats["realDeck" + wd] || (this.mats["realDeck" + wd] = (function () { var m = self.realMats().slab.clone(); m.map = m.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(wd / 3, SEG / 3); return m; })());   // 寫實版：大理石板（world-real.js）
@@ -1034,12 +1041,13 @@
       var bx = this.geo("box", function () { return new THREE.BoxGeometry(1, 1, 1); });
       if (!FX) this.put(this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; }), deck, mx, my + 0.005, mz, yaw, wd, 1, seg + 0.06, { cast: false }, slope);
       if (FX && this._fxPlaza && Math.hypot(mx - this._fxPlaza[0], mz - this._fxPlaza[1]) < this._fxPlaza[2] - 0.8) continue;   // 廣場範圍內不放橋身
+      if (FX && o.clip && Math.hypot(mx - o.clip[0], mz - o.clip[1]) < o.clip[2] + 2.2) continue;
       this.put(bx, "stoneDark", mx, my - 0.3 * K - (FX ? 0.03 : 0), mz, yaw, wd + 0.25, 0.6 * K, seg + 0.08, { cast: false }, slope);
       this.put(bx, "stone", mx, my - 0.95 * K, mz, yaw, wd * 0.55, 0.8 * K, seg + 0.08, { cast: false }, slope);
     }
     if (FX) {   // 橋面、步道：沿曲線連續鋪設（world-ground-fx.js），轉彎不斷開；和主廣場相接處照圓弧切齊
       var fine = curve.getSpacedPoints(Math.max(n, Math.ceil(L / 1.25))).map(V), near = PZ && fine.some(function (p) { return Math.hypot(p[0] - PZ[0], p[1] - PZ[1]) < PZ[2] + 1; });
-      this.batch.add(this.fxRibbon(fine, wd), this.fxDeckMat(near ? PZ : null), new THREE.Matrix4(), { cast: false });
+      this.batch.add(this.fxRibbon(fine, wd), this.fxDeckMat([near ? PZ : null, o.clip].filter(Boolean)), new THREE.Matrix4(), { cast: false });
     }
     // 橋下的拱（每隔幾段一個）
     var aStep = Math.max(2, Math.round(6.4 * K / SEG));
@@ -1366,7 +1374,7 @@
     var cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, top = box.max.y, half = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
     parts.forEach(function (p) { p.g.translate(-cx, -top, -cz); p.g.computeBoundingSphere(); });   // 原點＝島頂中央（高度＝島頂）
     var grass = this.mat("grass"), list = [], spots = [];
-    if (this.realMats) grass = this.mats.farLawn || (this.mats.farLawn = (function () { var m = self.realMats().lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, 6, 6); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, 6, 6); return m; })());   // 寫實草皮（和村莊島面同一種）
+    if (this.realMats) grass = this.mats.farLawn || (this.mats.farLawn = (function () { if (self.fxLawn) return self.fxLawn(); var m = self.realMats().lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, 6, 6); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, 6, 6); return m; })());   // 寫實草皮（和村莊島面同一種）
     var hit = new THREE.Raycaster(), probe = parts.map(function (p) { return new THREE.Mesh(p.g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); });
     var surf = function (mtx, wx, wz, wy) {   // 島頂地面（世界座標）：從島頂上方往下打在模型上
       var o = new THREE.Vector3(wx, wy + 60, wz), best = null;
