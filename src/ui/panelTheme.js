@@ -19,7 +19,7 @@
     mint: { n: "晴空薄荷", s1: "#effcff", s2: "#c6f1f9", card: "#ffffff", ink: "#12414f", soft: "#306273", acc: "#036881", line: "#89d2e0", tint: "#25bce5", b1: "#9ae4fe", b2: "#3ac9f3", bi: "#022e3a", ic: "#0da2c6", c1: "#53d6fe", c2: "#0ab3db" }
   };
   var LIST = ["night", "cream", "peach", "caramel", "matcha", "lavender", "mint"];
-  var SKIP = /plate|lb-bg|#h-title|#h-slogan|#mf-intro|\.p3|#mfc-lab|wd-floor|\.wd-fig|pd-bkd|pd-bkl|mdk-c[cbtdsf]|\.lv-box|\.pl-ph|\.al-(?!top)|\.mfs-/;
+  var SKIP = /plate|lb-bg|rk-b\b|em\.r[123]|#h-title|#h-slogan|#mf-intro|\.p3|#mfc-lab|wd-floor|\.wd-fig|pd-bkd|pd-bkl|mdk-c[cbtdsf]|\.lv-box|\.pl-ph|\.al-(?!top)|\.mfs-/;
   var RE = /rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi, HAS = /rgba?\(|#[0-9a-f]{3,8}\b/i, ALPHA = 0.88;   // ALPHA：面板透明度
 
   function hex(x) { return [1, 3, 5].map(function (i) { return parseInt(x.substr(i, 2), 16); }); }
@@ -87,13 +87,16 @@
   }
   /** 角色大廳（橫式全螢幕角色檔案）的淺色款：背景跟主畫面同時段，所以卡片、選單都用接近實心的淺色，不透出後面的夜景 */
   function lobby(t, C) {
-    var L = "#pdraw.pd-one", fill = out(mix(C.card, C.s1, 0.35), 0.96), card = "background:" + fill + ";border-color:" + out(C.card, 0.9) + ";box-shadow:0 5px 16px rgba(6,12,40,.22)";
+    var L = "#pdraw.pd-one", B = "#pdraw.pd-book .pd-bkd", fill = out(mix(C.card, C.s1, 0.35), 0.96), card = "background:" + fill + ";border-color:" + out(C.card, 0.9) + ";box-shadow:0 5px 16px rgba(6,12,40,.22)";
     return "@media (orientation:landscape){" + L + "," + L + ".pd-lobby{background:" + t.s2 + "}#pdraw:not(.pd-lobby) #lb-bg::after{background:linear-gradient(180deg," + out(C.s1, 0.86) + "," + out(C.s2, 0.9) + ")}" +
       L + " .pd-top{background:none}" + L + " .pd-top h2," + L + " .pd-x,.lb-cur b{" + card + "}.lb-cur b{color:" + t.ink + "}" +
       L + " .pd-tabs," + L + ".pd-wd .pd-tabs{" + card + "}" + L + " .pd-tabs button{color:" + t.soft + "}" + L + " .pd-tabs button.on{color:" + t.bi + ";background:linear-gradient(180deg," + t.b1 + "," + t.b2 + ")}" +
       ".lb-r .pd-card,.lb-ft,.lb-id,.lb .wd-sbox,.lb .wd-arw,.lb-act .pd-btn:not(.gold),.lb .wd-slot.on .wd-sbox{" + card + "}.lb .wd-sl,.lb .wd-slot.on .wd-sl{color:" + t.ink + ";background:" + fill + "}.lb-n,.lb-st b,.lb-h>em{color:" + t.ink + "}" +
       ".lb-days li{background:" + t.s1 + ";border-color:" + t.line + "}.lb-days .ok{background:" + t.s2 + ";color:" + t.acc + "}.lb-days .miss{opacity:1;background:none;border-style:dashed;color:" + t.soft + "}.lb-days .td{border-color:" + t.c2 + "}.lb-days .td.ok{background:linear-gradient(180deg," + t.b1 + "," + t.b2 + ");color:" + t.bi + "}" +
-      ".lb-bar{background:" + t.s2 + "}.lb-bar i{background:linear-gradient(90deg," + t.c1 + "," + t.c2 + ")}.lb-act .gold,.lb-ck .gold{background:linear-gradient(180deg," + t.c1 + "," + t.c2 + ");color:" + t.bi + "}.lb-ft{color:" + t.soft + "}}";
+      ".lb-bar{background:" + t.s2 + "}.lb-bar i{background:linear-gradient(90deg," + t.c1 + "," + t.c2 + ")}.lb-act .gold,.lb-ck .gold{background:linear-gradient(180deg," + t.c1 + "," + t.c2 + ");color:" + t.bi + "}.lb-ft,.mt-pv{color:" + t.soft + "}" +
+      ".pt-r .pt-card,.pt-pick,.pt-l .pet-name,.pt-l .pt-sum,.pt-evo div,.pt-l .pet-exp,.mt-pv,.lb-r .rk-me,#pdraw.pd-book .pd-bkd{" + card + "}.pt-evo div.on{border-color:" + t.c2 + "}.rk-nm,.mt-s b{color:" + t.ink + ";background:" + fill + "}.rk-p.me .rk-nm{color:" + t.bi + ";background:" + t.b1 + "}.lb-r .rk-me{border-color:" + t.c2 + "}.rk-me>b{color:" + t.acc + "}.rk-me span small{color:" + t.soft + "}" +
+      ".rk-seg button.on{color:" + t.bi + ";border-color:" + t.c2 + ";background:linear-gradient(180deg," + t.b1 + "," + t.b2 + ")}.mt-s.none .mt-av{color:" + t.acc + ";background:" + fill + ";border-color:" + t.line + "}" +
+      B + "{color:" + t.ink + "}" + B + " picture{background:radial-gradient(ellipse at 50% 60%," + t.card + "," + t.s2 + ")}" + B + " :is(h4 small,h4 em,dt,.pd-bkl small){color:" + t.soft + "}" + B + " p.nx{color:" + t.acc + "}" + B + " kbd{border-color:" + t.line + ";background:" + t.s2 + ";color:" + t.ink + "}" + B + " dl div{background:" + t.s2 + "}" + B + " .pd-bkl i{background:" + t.s2 + "}" + B + " .pd-bkl i.on{background:" + t.c2 + "}" + B + " .pd-bka .pd-btn:not(.gold){color:" + t.ink + ";border-color:" + t.line + ";background:" + t.card + "}}";
   }
   /** 個別修正 */
   function extra(t, C) {

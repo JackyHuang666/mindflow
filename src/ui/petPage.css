@@ -90,7 +90,7 @@
   .pt-r .pt-sk{flex:1 0 auto;min-height:0;display:flex;flex-direction:column}
   .pt-r .sk-list{flex:1;min-height:0;grid-auto-rows:minmax(44px,1fr);max-height:190px}
 }
-@media (min-width:700px) and (min-height:561px){
+@media (min-width:700px) and (min-height:561px) and (orientation:portrait){
   .pt-r{gap:10px}.pt-card{padding:12px}
   .pt-r .pet-mini{flex-basis:76px}.pt-r .pet-mini .p3{width:56px}
   .pt-r .pet-food{min-height:64px}.pt-r .pet-food i{font-size:30px}.pt-r .pet-food b,.pt-r .sk-tx b{font-size:15px}.pt-r .sk-tx small{font-size:12.5px}.pt-r .sk-ic{width:30px;font-size:24px}
@@ -99,7 +99,7 @@
 /* 較窄的畫面：收掉已解鎖技能的圖示，字才放得下 */
 @media (max-width:799px) and (orientation:landscape),(max-width:480px){.pt-r .sk-row:not(.lock) .sk-ic{display:none}.pt-r .sk-tx small{font-size:11px}.pt-evo .p3{display:none}.pt-r .pet-food{column-gap:3px;padding-left:4px;padding-right:4px}.pt-r .pet-food i{font-size:20px}.pt-r .pet-food b{font-size:12px}}
 /* 手機：名單改成橫式小卡 */
-@media (max-height:560px) and (orientation:landscape),(max-width:599px) and (orientation:portrait){
+@media (orientation:landscape),(max-width:599px) and (orientation:portrait){
   .pt-r .pet-mini,.pt-r .pet-mini.add{flex:0 0 auto;max-width:118px;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;column-gap:4px;padding:2px 6px 2px 3px;text-align:left}
   .pt-r .pet-mini .p3{width:34px;grid-row:1/3}
   .pt-r .pet-mini.add{max-width:none}.pt-r .pet-mini.add i{grid-row:1/3}
@@ -115,7 +115,7 @@
   .pt-evo{gap:4px;align-self:start}.pt-evo div{white-space:normal;text-align:center}
 }
 /* 手機橫放：標題列併進分頁列，把高度留給內容 */
-@media (max-height:560px) and (orientation:landscape){
+@media (orientation:landscape){   /* 2026-12-26 起電腦也用這套，由 lobby.css 的 --z 等比例放大 */
   #pdraw.pd-pet .pd-top{position:absolute;right:10px;top:6px;z-index:4;padding:0;border:0}
   #pdraw.pd-pet .pd-top h2{display:none}
   #pdraw.pd-pet .pd-x{width:40px;height:40px}
@@ -130,7 +130,7 @@
   .pt-pick .pet-pick .p3{width:min(100%,36vh)}
 }
 .pt-help .pt-sg p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (max-height:560px) and (orientation:landscape){.pt-help{padding:6px 12px}.pt-sg{gap:5px 14px}.pt-help .pt-st{min-height:38px;padding-top:4px}}
+@media (orientation:landscape){.pt-help{padding:6px 12px}.pt-sg{gap:5px 14px}.pt-help .pt-st{min-height:38px;padding-top:4px}}
 /* 有瀏覽器網址列的矮螢幕：再收一點 */
 @media (max-height:350px) and (orientation:landscape){
   .pt-help .pt-sg p{-webkit-line-clamp:1}

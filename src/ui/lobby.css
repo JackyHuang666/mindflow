@@ -1,7 +1,7 @@
 /* 角色大廳（2026-12-26）：橫式的角色檔案改成全螢幕。骨架＝左側懸浮選單、中間主角站在學院廣場、右側資訊，五個分頁共用；角色頁（.lb）在這支。
    版面以手機橫放（812×375）為準，電腦、平板用 --z 等比例放大（index.html 的 lobbyScene() 計算），所以這裡只有一套尺寸。
    廣場背景 #lb-bg 跟主畫面同一個時段。直式維持原本版面。要在 drawerPage.css 之後載入。淺色款的顏色在 panelTheme.js 的 lobby()。 */
-.pd-ic,.lb,.lb-cur,#lb-bg{display:none}
+.pd-ic,.lb,.lb-cur,#lb-bg,.pd-bkd picture.big,.pt-floor{display:none}
 @media (orientation:landscape){
   #pdraw.pd-one,#pdraw.pd-one.pd-wd,#pdraw.pd-one.pd-pet{--rail:calc(66px*var(--z,1));--top:calc(46px*var(--z,1));width:100vw;border-right:0;box-shadow:none;background:#0e183e;-webkit-backdrop-filter:none;backdrop-filter:none}
   /* 後面的主畫面淡出（只改透明度；用 visibility 會讓夥伴資料停止更新） */
@@ -27,10 +27,9 @@
   #pdraw.pd-one .pd-tabs button.on{color:#3a2300;font-weight:700;background:linear-gradient(180deg,#ffe08a,#f2b33d)}
   #pdraw.pd-one .pd-tabs .pd-tn{position:absolute;right:4px;top:5px}
   #pdraw.pd-one #pd-body,#pdraw.pd-one.pd-wd #pd-body{padding:4px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(var(--rail) + 8px + env(safe-area-inset-left))}
-  /* 其他分頁先沿用原本的內容版面 */
-  #pdraw.pd-one :is(.pl-page,.pt-page,.pt-pick),#pdraw.pd-book.pd-one .pd-bkpg{height:100%;width:100%;max-width:1240px;margin:0 auto}
-  #pdraw.pd-one.pd-wd .wd-card{width:100%;max-width:1240px;margin:0 auto}
-  #pdraw.pd-one .pl-sub{max-width:1000px;margin:0 auto}
+  /* 各分頁的內容用同一個比例放大 */
+  #pdraw.pd-one #pd-body>:is(.pl-page,.pt-page,.pt-pick,.pl-sub,.pd-bkpg,.wd-card){zoom:var(--z,1);width:100%;margin:0 auto}
+  #pdraw.pd-one #pd-body>:is(.pl-page,.pt-page,.pt-pick,.pd-bkpg,.wd-card){height:100%}
   #pdraw.pd-one .pl-page.pl-me{display:none}
 
   /* 角色頁 */
@@ -85,6 +84,81 @@
   .lb-ft{display:none}
   .pd-lobby .pd-test{margin-top:20px}
 }
+@media (orientation:landscape){
+  /* 寵物：左邊寵物站在廣場，右邊名單、餵食、技能（細部尺寸在 petPage.css） */
+  .pt-page{gap:10px}.pt-page .pt-l{flex:1 1 0;padding:0;background:none;border:0}.pt-page .pt-r{flex:0 0 51.5%;gap:6px;justify-content:center;overflow-y:auto}
+  .pt-r .pt-card,.pt-pick{background:rgba(18,30,76,.92);border-color:rgba(160,185,255,.26)}
+  .pt-r .pt-card{flex:none;padding:7px 12px}.pt-r .pt-sk{flex:1 1 auto;max-height:200px}
+  .pt-l .pet-name{position:absolute;left:0;top:0;z-index:3;width:auto;max-width:100%;padding:4px 6px 4px 14px;border-radius:22px;background:rgba(16,27,68,.88)}
+  .pt-l .pet-name .pt-ib{width:32px;height:32px}
+  /* 成長階段排在左側（像角色頁的裝備格），下方只留親密度和加成，寵物才夠大 */
+  .pt-l .pt-evo{position:absolute;left:0;top:50px;z-index:3;grid-template-columns:62px;gap:4px}
+  .pt-l .pt-evo div{flex-direction:column;gap:0;padding:2px 2px 4px;border-radius:12px;font-size:11px;line-height:1.2;text-align:center}.pt-l .pt-evo .p3{display:block;width:32px}.pt-l .pt-evo small{font-size:11px}
+  .pt-l .pt-box{padding:26px 0 0 40px}
+  .pt-l .pet-stage{width:min(100cqw,118cqh)}
+  .pt-l .pt-sum{display:flex;align-items:center;gap:8px;min-height:30px;padding:2px 10px;white-space:nowrap}.pt-l .pt-sum b{flex:none}.pt-l .pt-sum span{flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}
+  .pt-floor{display:block;position:absolute;left:22%;right:22%;top:74%;height:14%;border-radius:50%;z-index:-1;background:radial-gradient(ellipse,rgba(8,12,34,.5),rgba(8,12,34,0) 66%)}
+  .pt-l .pet-stage{z-index:0}.pt-l .pet-say{left:68%;top:12%}
+  .pt-l .pet-exp{height:20px;background:rgba(16,27,68,.92)}.pt-evo div{background:rgba(16,27,68,.88)}.pt-l .pt-sum{background:rgba(16,27,68,.9)}
+  .pt-pick{padding:12px 16px}.pt-pick .pet-pick .p3{width:min(100%,130px)}
+
+  /* 技能樹：背景調暗，左邊七本書與八個技能，右邊整張說明卡 */
+  #pdraw.pd-book.pd-one .pd-bkpg{grid-template-columns:minmax(0,1fr) 51.5%;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"t d" "g d" "x d";column-gap:10px}
+  #pdraw.pd-book .pd-bkt{padding:2px 0 6px;gap:2px}
+  #pdraw.pd-book .pd-bkt button{flex-direction:column;gap:1px;height:62px;padding:3px 0;border-radius:12px;font-size:12px}#pdraw.pd-book .pd-bkt img{width:29px}
+  #pdraw.pd-book .pd-bkt button.on{background:rgba(255,211,107,.2);box-shadow:inset 0 0 0 1px rgba(255,211,107,.6)}#pdraw.pd-book .pd-bkt button.on img{transform:none}
+  #pdraw.pd-book .pd-bkg{padding:0;gap:4px;align-content:space-evenly}
+  #pdraw.pd-book .pd-bkg button i{width:70px;height:70px}#pdraw.pd-book .pd-bkg button i.ic{font-size:32px;line-height:64px}
+  #pdraw.pd-book .pd-bkg button span{font-size:13px}
+  #pdraw.pd-book .pd-bkd{align-self:stretch;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:10px;padding:14px 16px;overflow-y:auto;border-radius:16px;background:rgba(18,30,76,.94);border:1px solid rgba(160,185,255,.26);color:#fff}
+  #pdraw.pd-book .pd-bkd>div{flex:none}
+  #pdraw.pd-book .pd-bkd picture{align-self:center;width:100%;height:118px;background:radial-gradient(ellipse at 50% 60%,rgba(255,226,150,.28),rgba(255,226,150,0) 70%),rgba(6,12,40,.4)}
+  #pdraw.pd-book .pd-bkd picture.big{display:grid;height:auto;background:none;overflow:visible}#pdraw.pd-book .pd-bkd picture.big img{width:74px;height:74px;filter:drop-shadow(0 0 12px rgba(255,200,90,.45))}
+  #pdraw.pd-book .pd-bkd h4{font-size:20px}#pdraw.pd-book .pd-bkd p{font-size:13px;line-height:1.55;margin:6px 0 8px}
+  #pdraw.pd-book .pd-bkd :is(h4 small,h4 em,dt,.pd-bkl small){color:#c6d4f5;font-size:12px}#pdraw.pd-book .pd-bkd p.nx{color:#ffe7a6;font-size:12px;margin:3px 0 8px}
+  #pdraw.pd-book .pd-bkd kbd{border-color:rgba(255,214,120,.55);background:rgba(255,211,107,.16);color:#ffe7a6}
+  #pdraw.pd-book .pd-bkd dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin-bottom:8px}
+  #pdraw.pd-book .pd-bkd dl div{flex-direction:column;gap:0;padding:4px 9px;border-radius:9px;background:rgba(255,255,255,.08)}#pdraw.pd-book .pd-bkd dt{font-size:11px}#pdraw.pd-book .pd-bkd dd{font-size:13px}
+  #pdraw.pd-book .pd-bkl i{background:rgba(255,255,255,.2)}#pdraw.pd-book .pd-bkl i.on{background:#ffd36b}
+  #pdraw.pd-book .pd-bkd .pd-btn{min-height:40px;font-size:14px}#pdraw.pd-book .pd-bkd .pd-bka .pd-btn:not(.gold){color:#fff;border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.1)}
+
+  #pdraw.pd-book .pd-bkd.none{text-align:center}#pdraw.pd-book .pd-bkd.none :is(h4,p){display:block;text-align:center}
+
+  /* 排行榜：前三名站上頒獎台 */
+  .rk-pod{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:6px;padding:0 6px 14px}
+  .rk-p{height:100%;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+  .rk-f{position:relative;flex:0 1 auto;width:100%;height:calc(100% - 118px)}.pod1 .rk-f{height:calc(100% - 128px)}.pod3 .rk-f{height:calc(100% - 122px)}
+  .rk-f .wd-fig,.rk-f .wd-fig.shot{bottom:-3px;height:min(100%,178px);transform:translateX(-50%);filter:drop-shadow(0 4px 6px rgba(6,12,36,.4))}.pod1 .rk-f .wd-fig,.pod1 .rk-f .wd-fig.shot{height:min(100%,200px)}
+  .rk-f .wd-fr{overflow:visible;clip-path:none}
+  .rk-b{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px 12px 6px 6px;color:#3a2300;box-shadow:0 8px 14px rgba(6,12,40,.35),inset 0 2px 0 rgba(255,255,255,.6)}
+  .rk-b b{font:600 30px/1 var(--fun)}.rk-b strong{font:600 13px/1.2 var(--fun);white-space:nowrap}.rk-b small{font-size:10px;font-weight:400}
+  .pod1 .rk-b{height:100px;background:linear-gradient(180deg,#ffe99a,#f0ac3c)}.pod2 .rk-b{height:78px;color:#28303e;background:linear-gradient(180deg,#f2f5fb,#aeb9cc)}.pod3 .rk-b{height:62px;background:linear-gradient(180deg,#ffd9b4,#cd8a4e)}
+  .rk-nm{order:3;max-width:100%;margin-top:5px;padding:2px 10px;border-radius:11px;font:400 13px/1.4 var(--round);color:#fff;background:rgba(16,27,68,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rk-p.me .rk-nm{color:#3a2300;background:#ffd36b}
+  .rk-h{flex:none}.rk-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .rk-seg button{min-width:0;min-height:32px;padding:0 2px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#fff;font:400 12px var(--round);white-space:nowrap;cursor:pointer}
+  .rk-seg button.on{color:#3a2300;font-weight:700;border-color:#ffd36b;background:linear-gradient(180deg,#ffe08a,#f2b33d)}
+  .lb-r .rk-ls{flex:0 1 auto;min-height:0;overflow-y:auto;padding:6px 8px}
+  .rk .rank{gap:4px}.rk .rank li{padding:3px 8px;min-height:36px}.rk .rk-av{width:30px;height:30px}.rk .rank em{width:22px;height:22px;font-size:12px}.rk .rk-n{display:flex;align-items:baseline;gap:8px}.rk .rk-n small{white-space:nowrap}
+  .rk .rank strong{font-size:14px}
+  .rk-me{flex:none;display:flex;align-items:center;gap:12px}.lb-r .rk-me{border-color:#ffd36b;background:rgba(74,62,40,.94)}
+  .rk-me>b{flex:none;font:600 20px/1 var(--fun);color:#ffd36b;white-space:nowrap}.rk-me span{flex:1;min-width:0;font-size:14px;line-height:1.35}.rk-me span small{display:block;font-size:12px;color:#dbe5ff}.rk-me strong{font:600 15px var(--fun);white-space:nowrap}.rk-me strong small{font-size:11px}
+
+  /* 夥伴：自己在中間，兩側是夥伴 */
+  .mt .wd-col{display:none}.mt .wd-nav{gap:120px}
+  .mt-c1,.mt-c2{position:absolute;top:4px;bottom:44px;z-index:3;display:flex;flex-direction:column;justify-content:center;gap:12px}
+  .mt-c1{left:max(0px,calc(50% - 170px))}.mt-c2{right:max(0px,calc(50% - 170px))}
+  .mt-s{display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;padding:0;border:0;background:none;color:#fff;font:inherit}
+  .mt-s .mt-av{width:52px;height:52px;font-size:22px}.mt-s b{max-width:100%;padding:1px 8px;border-radius:9px;font:400 11px/1.4 var(--round);background:rgba(16,27,68,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+  .mt-s.none{cursor:pointer}.mt-s.none .mt-av{color:#ffe7a6;background:rgba(16,27,68,.8);box-shadow:none;border:1.5px dashed rgba(255,214,120,.6);box-sizing:border-box}.mt-s.none[disabled]{cursor:default;opacity:.75}
+  .mt .lb-r{overflow-y:auto}.mt .lb-r:has(.mt-ls){justify-content:flex-start}.mt .lb-r:has(.mt-in) .mt-pv{display:none}
+  .mt .pd-card{flex:none}.lb-r .mt-one{padding:18px 20px}.mt-one p{margin:0 0 10px;font-size:13px;line-height:1.6}.mt-one p:last-child{margin:0}
+  .mt .mt-inv input{height:38px}.mt .mt-inv .pd-btn{min-height:38px;padding:0 14px}
+  .mt-cp{border:1px solid rgba(255,214,120,.55);border-radius:9px;background:none;color:#ffe7a6;font:inherit;padding:1px 9px;cursor:pointer}
+  .lb-r .mt-ls{flex:0 1 auto;min-height:128px;display:flex;flex-direction:column}.mt-ls>h3{flex:none}.mt-ls>div{min-height:0;overflow-y:auto}
+  .mt .mate{margin:0 0 4px;padding:4px 6px;gap:7px}.mt .mate .mt-av{width:32px;height:32px;font-size:14px}.mt .mate .pd-mini{min-height:34px;padding:4px 9px;font-size:12px}.mt .mate .rk-n b{font-size:13px}.mt .mate .rk-n small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mt-in{max-height:112px;overflow-y:auto}.mt-bh{margin-top:6px!important}.mt-pv{flex:none;margin:0;padding:4px 12px;border-radius:12px;font-size:11px;line-height:1.5;color:#c6d4f5;background:rgba(18,30,76,.88)}
+}
 /* 電腦、平板：高度較多，加寬列距並顯示活動與遊戲 ID */
 @media (orientation:landscape) and (min-height:561px){
   .lb-ls button{min-height:38px}.lb-st{margin-top:9px}.lb-r .pd-card{padding:11px 14px}.lb-r .lb-ls{padding:0}
@@ -94,3 +168,9 @@
 @media (orientation:landscape) and (max-width:760px){.lb-days u{display:none}.lb-ls small{font-size:11px}}
 @keyframes lbBreath{0%,100%{scale:1 1}50%{scale:1 1.012}}
 @media (prefers-reduced-motion:reduce){.lb .wd-fr{animation:none}}
+/* 較窄的橫式手機 */
+@media (orientation:landscape) and (max-width:760px){
+  .rk-h h3 small,.pt-r .pet-food b{display:none}.pt-r .pet-food{grid-template-columns:1fr;justify-items:center;padding:2px}.pt-r .pet-food i{grid-row:auto;font-size:18px;line-height:1.15}.pt-r .pet-food small{font-size:11px}.pt-r .pet-food em{margin-left:3px;font-size:11px}
+  .rk .rk-n b{flex:none}.rk .rk-n small{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #pdraw.pd-book .pd-bkg button i{width:58px;height:58px}#pdraw.pd-book .pd-bkg button i.ic{line-height:52px;font-size:26px}#pdraw.pd-book .pd-bkg button span{font-size:12px}
+}

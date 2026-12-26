@@ -185,6 +185,14 @@
     el.classList.add("load");
     needAll(v.src, function (ok) { var now = S.root && S.root.querySelector("#wd-card .wd-sp"), q = H.getP(); if (now !== sp || view(q).src !== v.src) return; if (ok) put(); else { el.classList.remove("load"); S.msg = "圖片載入失敗，請檢查網路後再點一次"; var t = S.root.querySelector("#wd-card .wd-tip"); if (t) t.textContent = S.msg; } });
   }
+  /** 靜態的正面全身圖（排行榜頒獎台）：傳玩家存檔＝他現在的穿著；傳 { id, g }＝指定套裝。版面由使用的地方決定 */
+  function figure(p) {
+    function im(c, u, pos, size) { return '<i class="' + c + '" style="' + (u ? "background-image:url('" + u + "');" : "") + "background-position:" + pos + (size ? ";background-size:" + size : "") + '"></i>'; }
+    if (p.id && p.g) { var q = seq(outOf(p.id), p.g)[0]; return '<span class="wd-fig"><span class="wd-fr' + (q[1] ? " flip" : "") + '">' + im("wd-sp", src(p.id, p.g), bgx(q[0]) + " 0") + "</span></span>"; }
+    var keep = S.frame; S.frame = 0; var v = view(p); S.frame = keep;
+    var a = v.src.split("|"), st = /\/head_s_/.test(a[1] || "") || STAND[(v.set || "").slice(0, -2)] ? " s" : "";
+    return '<span class="wd-fig' + (v.shot ? " shot" : "") + '"><span class="wd-fr' + (v.flip ? " flip" : "") + '">' + (a[1] ? im("wd-hd" + (/\/head_(s_)?f_/.test(a[1]) ? " f" : "") + (/\/head_s_/.test(a[1]) ? " s" : ""), a[1], v.hpos) : "") + im("wd-sp", a[0], v.pos, v.size) + (v.eye ? im("wd-gl" + st, v.eye, v.epos) : "") + "</span></span>";
+  }
   function figLab(p, v) { return outOf(shown(p)).zh + "，" + v.a[0]; }
 
   // ---- 髮型（元素導師的 3D 角色專用，character/js/Hair.js）：擁有任一套該性別的導師就能換；每人免費一款，其他每款 50 智慧星星
@@ -605,5 +613,5 @@
   }
   function current(p) { var w = wd(p); return { id: w.cur, g: w.g, name: outOf(w.cur).zh, img: src(w.cur, w.g) }; }
 
-  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, owns: function (p, id, g) { return owns(p, id, g); }, chars3d: chars3d, hairQS: hairQS, eyeQS: eyeQS, hatQS: hatQS, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
+  global.MFWardrobe = { version: "1.0.0", init: init, html: html, mount: mount, current: current, figure: figure, owns: function (p, id, g) { return owns(p, id, g); }, chars3d: chars3d, hairQS: hairQS, eyeQS: eyeQS, hatQS: hatQS, OUTFITS: OUT, PARTS: PARTS, GROUPS: GROUPS, shop: shopApi };
 })(window);
