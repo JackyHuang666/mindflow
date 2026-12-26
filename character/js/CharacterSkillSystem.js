@@ -1629,19 +1629,20 @@
   };
   /** 瞄準點：電腦＝游標下的地面；手機＝拖曳；直接點一下＝還沒標記的敵人，沒有敵人就在前方左、右、中交錯。站不住或被擋住就往回收 */
   P.starAim = function () {
-    var sk = this.sk, B = sk.astral, A = sk.area, C = this.player.controller, P0 = C.pos, L = this.ss ? this.ss.list : [], cy = this.o.camYaw ? this.o.camYaw() : C.yaw + Math.PI, yaw = Math.atan2(-Math.sin(cy), -Math.cos(cy)), d = A.range, self = this, a, x, z, g, y, st, hit = false;
+    var sk = this.sk, B = sk.astral, A = sk.area, C = this.player.controller, P0 = C.pos, L = this.ss ? this.ss.list : [], cy = this.o.camYaw ? this.o.camYaw() : C.yaw + Math.PI, yaw = Math.atan2(-Math.sin(cy), -Math.cos(cy)), d = A.range, self = this, a, x, z, g, y, hit = false, tries = null;
     if (this.mouseMode() && !(this.mouse && this.mouse.ui)) { this.mouseAim(true); this.lock = null; if (this.aimPt) { yaw = Math.atan2(this.aimPt.x - P0.x, this.aimPt.z - P0.z); d = Math.min(d, Math.hypot(this.aimPt.x - P0.x, this.aimPt.z - P0.z)); } }
     else if (this.aoeDrag) { yaw = this.aoeDrag.yaw; d = this.aoeDrag.dist; }
     else {
       var bd = A.range, best = null; (this.o.targets ? this.o.targets() : []).forEach(function (t) { var dx = t.x - P0.x, dz = t.z - P0.z, q = Math.hypot(dx, dz), an = Math.atan2(dx, dz) - yaw; if (t.down || q > bd || q < 1.6 || Math.abs(Math.atan2(Math.sin(an), Math.cos(an))) > 1.1 || L.some(function (s) { return Math.hypot(s.x - t.x, s.z - t.z) < 2.2; })) return; bd = q; best = t; });
       if (best) { yaw = Math.atan2(best.x - P0.x, best.z - P0.z); d = bd; } else { yaw += [0.42, -0.42, 0][L.length] || 0; d = Math.min(A.range, A.dist + L.length * 2.6); }
+      tries = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4];      // 直接點一下：這個方向放不下就往兩旁找
     }
-    this.aimTo = yaw; a = { x: P0.x, y: P0.y + 0.9, z: P0.z };
-    for (; d >= B.min; d -= 0.4) {
+    a = { x: P0.x, y: P0.y + 0.9, z: P0.z };
+    var yaw0 = yaw, d0 = d, i; tries = tries || [0]; for (i = 0; i < tries.length; i++) for (yaw = yaw0 + tries[i], d = d0; d >= B.min; d -= 0.4) {
       x = P0.x + Math.sin(yaw) * d; z = P0.z + Math.cos(yaw) * d; g = this.farGround(x, z); if (g == null || !this.farStand(x, z, g, 0.08)) continue; y = g + B.lift; if (this.rayStop(a, { x: x, y: y, z: z }, 0.15)) { hit = true; continue; }
-      if (L.some(function (s) { return Math.hypot(s.x - x, s.z - z) < 1.5 && Math.abs(s.g - g) < 2; })) continue; return { x: x, y: y, z: z, g: g };
+      if (L.some(function (s) { return Math.hypot(s.x - x, s.z - z) < 1.5 && Math.abs(s.g - g) < 2; })) continue; this.aimTo = yaw; return { x: x, y: y, z: z, g: g };
     }
-    this.starWhy = hit ? "被牆擋住了，換個位置" : "這裡放不下星標，換個位置"; return null;
+    this.aimTo = yaw0; this.starWhy = hit ? "被牆擋住了，換個位置" : "這裡放不下星標，換個位置"; return null;
   };
   P.placeStar = function () {
     var self = this, sk = this.sk, B = sk.astral, an = sk.anim, sp = an.speed || 1, q = this.starAim(), X = this.ss, touch = !this.mouseMode() && this.o.input && this.o.input.touchUI, key = touch ? "點 " + sk.pos : "按 " + keyLab(sk.key); if (this.o.dom) this.o.dom.style.cursor = ""; this.aimPt = null; this.aoeDrag = null; this.stars.aim(null);
