@@ -1722,17 +1722,18 @@
     var THREE = this.THREE, self = this, L = this.lin.bind(this), r = rng(o.seed || 77), S = this.S;
     // 天空、雲海、雲片、地平線放在同一個群組，整組依地圖比例放大
     var envG = new THREE.Group(); envG.name = "Sky"; envG.scale.setScalar(S); this.live.add(envG);
-    var U = { top: { value: L("#1f6fe0") }, mid: { value: L("#6fb6ff") }, hor: { value: L("#e6f4ff") }, sunCol: { value: L("#fff2d0") }, sunDir: { value: new THREE.Vector3(-0.35, 0.55, -0.75).normalize() }, stars: { value: 0 }, sunSize: { value: 1 }, haze: { value: 0.55 } };
+    var U = { top: { value: L("#1f6fe0") }, mid: { value: L("#6fb6ff") }, hor: { value: L("#e6f4ff") }, sunCol: { value: L("#fff2d0") }, sunDir: { value: new THREE.Vector3(-0.35, 0.55, -0.75).normalize() }, stars: { value: 0 }, sunSize: { value: 1 }, haze: { value: 0.55 }, dk: { value: 0 }, anti: { value: L("#a9789c") } };   // dk：黃昏程度；anti：黃昏時背對太陽那一側的地平線顏色
     var sky = new THREE.Mesh(new THREE.SphereGeometry(720, 48, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U,
       vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
       fragmentShader: [
-        "uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 sunCol; uniform vec3 sunDir; uniform float stars; uniform float sunSize; uniform float haze; varying vec3 vP;",
+        "uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 sunCol; uniform vec3 sunDir; uniform float stars; uniform float sunSize; uniform float haze; uniform float dk; uniform vec3 anti; varying vec3 vP;",
         "float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
         "void main(){",
         "  vec3 d = normalize(vP); float h = d.y;",
-        "  vec3 c = h > 0.12 ? mix(mid, top, smoothstep(0.12, 0.8, h)) : mix(hor, mid, smoothstep(-0.08, 0.12, h));",
-        "  c = mix(c, hor * 1.04, exp(-abs(h) * 14.0) * haze);",                 // 地平線的空氣霧化
+        "  float e = mix(0.12, 0.26, dk), sw = 0.5 + 0.5 * dot(normalize(d.xz + 1e-4), normalize(sunDir.xz + 1e-4)); vec3 hr = mix(hor, mix(anti, hor, smoothstep(0.15, 0.95, sw)), dk);",   // 黃昏：太陽那側金橘，另一側紫粉
+        "  vec3 c = h > e ? mix(mid, top, smoothstep(e, mix(0.8, 0.72, dk), h)) : mix(hr, mid, smoothstep(-0.08, e, h));",
+        "  c = mix(c, hr * 1.04, exp(-abs(h) * 14.0) * haze);",                 // 地平線的空氣霧化
         "  float s = max(dot(d, normalize(sunDir)), 0.0);",
         "  c += sunCol * (smoothstep(0.9993 - 0.0006 * sunSize, 0.9997, s) * 2.2 + pow(s, 80.0) * 0.6 + pow(s, 7.0) * 0.22 + pow(s, 2.0) * 0.06 * (1.0 - h));",
         "  if (stars > 0.0 && h > 0.0) { vec2 g = vec2(atan(d.z, d.x) * 180.0, h * 260.0); vec2 id = floor(g); float st = step(0.985, h21(id)) * h21(id + 7.0); vec2 f = fract(g) - 0.5; c += vec3(0.9, 0.95, 1.0) * st * smoothstep(0.35, 0.0, length(f)) * stars * 1.6 * smoothstep(0.0, 0.25, h); }",
@@ -1788,7 +1789,7 @@
       }
     };
     // 雲：使用從主畫面與參考圖裁出的手繪雲片（3 種），分「浮島下方雲層」與「遠方雲團」兩層；沒有手繪雲時才用立體雲球
-    var spr = [this.art.cloudSprite, this.art.cloudSprite2, this.art.cloudSprite3].filter(Boolean).map(function (img, i) { var t = new THREE.Texture(img); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; return self.spriteMat("cloud" + i, "#ffffff", 0.95, t); });
+    var spr = [this.art.cloudSprite, this.art.cloudSprite2, this.art.cloudSprite3].filter(Boolean).map(function (img, i) { var t = new THREE.Texture(img); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; var cm0 = self.spriteMat("cloud" + i, "#ffffff", 0.95, t); cm0.fog = false; return cm0; });   // 不吃霧：遠處的雲片會整片變成霧色，像一塊塊橘色／黑色剪影
     if (spr.length) {
       var nLow = this.low ? 30 : this.phone ? 60 : 110, nHi = this.low ? 10 : this.phone ? 22 : 40;
       for (var i = 0; i < nLow; i++) { var a = r() * Math.PI * 2, d = 18 + Math.sqrt(r()) * 150, sc = 20 + r() * 40, cl = new THREE.Sprite(spr[i % spr.length]); cl.position.set(Math.cos(a) * d, (o.seaY || -30) + 4 + r() * 14, Math.sin(a) * d - 8); cl.scale.set(sc * (r() < 0.5 ? -1 : 1), sc * 0.55, 1); envG.add(cl); }
@@ -1804,6 +1805,11 @@
       var ht = new THREE.Texture(this.art.horizon); ht.needsUpdate = true; ht.encoding = THREE.sRGBEncoding; ht.wrapS = THREE.RepeatWrapping;
       var HR = 640, HH = Math.PI * 2 * HR / 16;                                        // 原圖比例 16:1
       var hz = new THREE.Mesh(new THREE.CylinderGeometry(HR, HR, HH, 96, 1, true), new THREE.MeshBasicMaterial({ map: ht, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false }));
+      // 黃昏、夜晚：圖裡的藍天變透明（露出天空本身的漸層，不會有接縫），雲和遠山、石柱島依時段重新上色；白天維持原圖
+      var hU = this.horU = { hK: { value: 0 }, hLit: { value: L("#ffffff") }, hShd: { value: L("#ffffff") }, hLand: { value: L("#ffffff") }, hSun: { value: new THREE.Vector3(0, 0, -1) }, hW: { value: 0 } };
+      hz.material.onBeforeCompile = function (sh) { Object.assign(sh.uniforms, hU); sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvHp = position;");
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHp; uniform float hK, hW; uniform vec3 hLit, hShd, hLand, hSun;")
+          .replace("#include <map_fragment>", "#include <map_fragment>\nif (hK > 0.001) { vec3 t = diffuseColor.rgb; float l = dot(t, vec3(0.25, 0.65, 0.10)), bl = (t.b - t.r) / max(t.b, 0.02), cl = 1.0 - smoothstep(0.22, 0.78, bl), isl = smoothstep(0.02, 0.10, t.g - t.b * 0.92) * (1.0 - smoothstep(0.55, 0.75, l)), mt = (1.0 - smoothstep(0.30, 0.44, l)) * (1.0 - smoothstep(0.80, 0.90, bl)), ld = max(isl, mt); float sw = mix(1.0, 0.62 + 0.55 * smoothstep(-0.4, 1.0, dot(normalize(vHp.xz), normalize(hSun.xz))), hW); vec3 cc = mix(hShd, hLit, smoothstep(0.30, 0.92, l)) * sw, gc = hLand * (0.55 + 1.9 * l) * mix(1.0, sw, 0.5); vec3 rc = mix(cc, gc, ld); float a = max(cl * 0.92, ld * mix(0.72, 0.95, isl)); diffuseColor.rgb = mix(t, rc, hK); diffuseColor.a *= mix(1.0, a, hK); }"); };
       hz.position.y = -6 + HH * 0.27; hz.renderOrder = -8; envG.add(hz); this.horizonMesh = hz;
     }
     // 低空霧帶：浮島之間緩慢飄移的薄霧（空氣透視、層次感）
@@ -1871,13 +1877,14 @@
   /** 時段（白天／黃昏／夜晚）：由 world.js 傳入混合好的設定，這裡負責場景內的天空、雲、發光強度 */
   P.applyTime = function (T) {
     var U = this.skyU, self = this;
-    if (U) { U.top.value.copy(T.top); U.mid.value.copy(T.mid); U.hor.value.copy(T.hor); U.sunCol.value.copy(T.sunCol); U.sunDir.value.copy(T.skySun); U.stars.value = T.stars; U.sunSize.value = T.sunSize; if (T.haze != null) U.haze.value = T.haze; }
+    if (U) { U.top.value.copy(T.top); U.mid.value.copy(T.mid); U.hor.value.copy(T.hor); U.sunCol.value.copy(T.sunCol); U.sunDir.value.copy(T.skySun); U.stars.value = T.stars; U.sunSize.value = T.sunSize; if (T.haze != null) U.haze.value = T.haze; if (T.anti) { U.dk.value = T.dusk || 0; U.anti.value.copy(T.anti); } }
     if (this.seaMat) this.seaMat.color.copy(T.sea);
     if (this.mats.cloud) { this.mats.cloud.color.copy(T.cloud); this.mats.cloud.emissive.copy(T.cloud); this.mats.cloud.emissiveIntensity = T.cloudGlow; }
     Object.keys(this.mats).forEach(function (k) { if (k.indexOf("sprcloud") === 0) self.mats[k].color.copy(T.cloud); });
     if (this.mtnMats) { this.mtnMats[0].color.copy(T.mtn).multiplyScalar(0.85); this.mtnMats[1].color.copy(T.mtn); if (this.mtnMats[2]) this.mtnMats[2].color.copy(T.mtn).lerp(T.hor, 0.55); }
-    if (this.horizonMesh) this.horizonMesh.material.color.copy(T.cloud).multiplyScalar(1 - T.night * 0.3);
-    if (this.cirrus) { var co = 0.9 * (T.dusk || 0) + 0.35 * (T.night || 0); this.cirrus.material.color.copy(T.cloud); this.cirrus.material.opacity = co; this.cirrus.visible = co > 0.02; }   // 白天不顯示高空卷雲（使用者：早上天空要乾淨晴朗，卷雲看起來像霧霾）
+    if (this.horU && T.hzLit) { var hq = this.horU; hq.hK.value = Math.min(1, (T.dusk || 0) + (T.night || 0)); hq.hW.value = T.dusk || 0; hq.hLit.value.copy(T.hzLit); hq.hShd.value.copy(T.hzShd); hq.hLand.value.copy(T.hzLand); hq.hSun.value.copy(T.skySun); }
+    else if (this.horizonMesh) this.horizonMesh.material.color.copy(T.cloud).multiplyScalar(1 - T.night * 0.3);
+    if (this.cirrus) { var co = 0.42 * (T.dusk || 0) + 0.12 * (T.night || 0); this.cirrus.material.color.copy(T.cloud); this.cirrus.material.opacity = co; this.cirrus.visible = co > 0.02; }   // 白天不顯示高空卷雲（使用者：早上天空要乾淨晴朗，卷雲看起來像霧霾）
     if (this.seaU) { this.seaU.uLit.value.copy(T.cloud); this.seaU.uShade.value.copy(T.cloud).lerp(T.mid, 0.45).multiplyScalar(0.8); this.seaU.uSun.value.copy(T.skySun).setY(Math.max(0.25, T.skySun.y)); this.seaU.uFogC.value.copy(T.fog); this.seaU.uFogD.value = T.dens; }
     if (this.fallMat) this.fallMat.color.copy(T.fall);
     if (this.mistMat) this.mistMat.color.copy(T.cloud);
