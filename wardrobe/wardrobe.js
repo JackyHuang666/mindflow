@@ -26,7 +26,7 @@
   // 套裝：id、名稱、分類、價格（智慧星星）、g：MF＝分男女版、U＝男女共用；d：男／女的［斜側、側面］臉朝右＝1、朝左＝-1
   var OUT = [
     { id: "bp", zh: "背包客", cat: "冒險", price: 0, g: "MF", d: [[1, -1], [1, -1]] },
-    { id: "yoga", zh: "瑜伽運動", cat: "運動", price: 90, g: "MF", d: [[-1, 1], [-1, 1]] },
+    { id: "yoga", zh: "瑜伽運動", cat: "運動", price: 90, g: "MF", d: [[-1, 1], [-1, 1]], c3d: { m: "yoga-boy", f: "yoga-girl" }, any: 1, noEye: 1 },
     { id: "ball", zh: "籃球健將", cat: "運動", price: 100, g: "MF", d: [[1, -1], [-1, 1]], c3d: { m: "ball-boy", f: "ball-girl" }, any: 1 },
     { id: "story", zh: "冬日說書人", cat: "休閒", price: 120, g: "MF", d: [[-1, 1], [1, -1]], c3d: { m: "story-boy", f: "story-girl" }, any: 1 },
     { id: "swim", zh: "夏日泳裝", cat: "休閒", price: 110, g: "MF", d: [[-1, 1], [-1, 1]] },
@@ -55,7 +55,7 @@
     school: [["校徽短袖襯衫", "top", "M", 0, "top"], ["紅領結白襯衫", "top", "F", 0, "top"], ["深藍短褲", "bottom", "M", 0, "bottom"], ["深藍百褶裙", "bottom", "F", 0, "bottom"], ["深藍書包", "bag", "U", 2, "back"], ["白色帆布鞋", "shoes", "M", 0, "shoes"], ["咖啡皮鞋＋白襪", "shoes", "F", 0, "shoes"]],
     sci: [["白色實驗袍", "coat", "U", 0, "coat"], ["卡其長褲", "bottom", "U", 0, "bottom"], ["白色球鞋", "shoes", "U", 0, "shoes"], ["錐形燒瓶", "held", "U", 0, "L"], ["原子科學書", "book", "U", 0, "R"]],
     sage: [["古風學者長袍", "coat", "U", 0, "coat"], ["古風長褲", "bottom", "U", 0, "bottom"], ["古風布鞋", "shoes", "U", 0, "shoes"], ["皮革書包", "bag", "U", 0, "Rlow"], ["古董鑰匙", "held", "U", 0, "L"], ["古籍", "book", "U", 0, "R"]],
-    teach: [["卡其西裝外套", "coat", "M", 0, "coat"], ["卡其針織外套", "coat", "F", 0, "coat"], ["白色上衣", "top", "U", 0, "top"], ["咖啡九分褲", "bottom", "M", 0, "bottom"], ["咖啡百褶裙", "bottom", "F", 0, "bottom"], ["咖啡樂福鞋", "shoes", "M", 0, "shoes"], ["圓頭平底鞋", "shoes", "F", 0, "shoes"], ["教鞭", "held", "U", 0, "R"], ["綠色課本", "book", "U", 0, "L"]],
+    teach: [["卡其西裝外套", "coat", "M", 0, "coat"], ["卡其針織外套", "coat", "F", 0, "coat"], ["白色上衣", "top", "U", 0, "top"], ["咖啡九分褲", "bottom", "M", 0, "bottom"], ["咖啡百褶裙", "bottom", "F", 0, "bottom"], ["咖啡樂福鞋", "shoes", "M", 0, "shoes"], ["圓頭平底鞋", "shoes", "F", 0, "shoes"], ["指讀棒", "held", "U", 0, "R"], ["綠色課本", "book", "U", 0, "L"]],
     biz: [["深藍西裝外套", "coat", "U", 0, "coat"], ["白襯衫", "top", "U", 0, "top"], ["藍色斜紋領帶", "scarf", "M", 0, "scarf"], ["西裝長褲", "bottom", "U", 0, "bottom"], ["咖啡皮鞋", "shoes", "M", 0, "shoes"], ["黑色低跟鞋", "shoes", "F", 0, "shoes"], ["銀色筆電", "held", "U", 0, "L"]],
     wiz: [["星空法袍", "coat", "M", 0, "whole"], ["星空法袍（長裙版）", "coat", "F", 0, "whole"], ["星芒水晶杖", "held", "M", 0, "R"], ["星星法杖", "held", "F", 0, "R"], ["魔法書", "book", "U", 0, "L"], ["黑色長靴", "shoes", "M", 0, "shoes"], ["咖啡平底鞋", "shoes", "F", 0, "shoes"], ["圓框眼鏡", "glasses", "M", 0, "glasses"]],
     earth: [["地元素絨布斗篷", "coat", "M", 0, "whole"], ["地元素斗篷（長裙版）", "coat", "F", 0, "whole"], ["大地水晶杖", "held", "U", 0, "R"], ["大地魔法書", "book", "U", 0, "L"], ["黑色長靴", "shoes", "M", 0, "shoes"], ["咖啡平底鞋", "shoes", "F", 0, "shoes"]],
@@ -91,7 +91,7 @@
   // 擁有＝整套兌換過（預設背包客、舊版整套兌換），或是目前性別需要的部位都買齊了
   function owns(p, id, g) { var w = wd(p), gs = needG(id, g || w.g); return !!w.own[id] || (gs.length > 0 && gs.every(function (G) { return hasPart(p, id, G.id); })); }
   // ---- 分部位購買：每套依裝備格（頭部裝備、身體服裝、隨身配件、手腳裝備、手飾）分開購買，買齊才解鎖 360° 轉動
-  function partsFor(id, g) { return PARTS[id].map(function (x, k) { return x.concat([k]); }).filter(function (x) { return fits(x[2], g) && !(x[1] === "hair" && outOf(id).c3d); }); }   // 有 3D 角色的套裝髮型另外選，不當部位賣
+  function partsFor(id, g) { return PARTS[id].map(function (x, k) { return x.concat([k]); }).filter(function (x) { return fits(x[2], g) && !(x[1] === "hair" && outOf(id).c3d) && !(x[1] === "glasses" && outOf(id).noEye); }); }   // 有 3D 角色的套裝髮型另外選；noEye＝3D 角色沒有含眼鏡（眼飾另外選），都不當部位賣
   function needG(id, g) {   // 這套在這個性別有裝備的格子
     var ps = partsFor(id, g);
     return GROUPS.filter(function (G) { var keys = G.subs.map(function (q) { return q[1]; }); return ps.some(function (x) { return keys.indexOf(x[1]) >= 0; }); });
@@ -132,10 +132,10 @@
   // ---- 預先拍好的 3D 角色圖（img/r/<套裝>_<m|f>_<base|髮型>.webp，6×2 格＝12 個角度，每格 300×584）：試衣間看到的就是遊戲裡的樣子
   //   有拍的才列在 SHOT；沒列到的套裝照舊用四視角設定圖。重拍：角色、髮型、道具有改時要一起重做
   var SHOT = {}, SVER = "5";
-  ["earth", "water", "fire", "wind", "light", "wiz", "sage", "biz", "school", "teach", "sci", "story", "ball"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
+  ["earth", "water", "fire", "wind", "light", "wiz", "sage", "biz", "school", "teach", "sci", "story", "ball", "yoga"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
   var ANG12 = ["正面", "右前方", "右前方", "右側", "右後方", "右後方", "背面", "左後方", "左後方", "左側", "左前方", "左前方"].map(function (n, i) { return [n, i * 30]; });
   // 抬頭挺胸站姿的套裝（models.js 的 style.stance）：頭比導師高、也比較正，頭飾用另一組 head_s_…，眼鏡與頭飾的疊圖位置往上移（wardrobe.css 的 .s）。新套裝用這個站姿時要加進來
-  var STAND = { biz: 1, school: 1, teach: 1, sci: 1, story: 1, ball: 1 };
+  var STAND = { biz: 1, school: 1, teach: 1, sci: 1, story: 1, ball: 1, yoga: 1 };
   function isShot(id, g) { return !!SHOT[id + "_" + g]; }
   function shotSrc(id, g, hair) { return BASE + "img/r/" + id + "_" + g + "_" + (hair || "base") + ".webp?v=" + SVER; }
   /** 小圖：有拍 3D 圖的套裝用 img/r/…_thumb.webp（三格：全身、主武器、副武器），其他用縮圖集 */
