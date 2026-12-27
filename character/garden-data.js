@@ -123,7 +123,10 @@
       care: {"env": [["⛰️ 海拔", "涼爽、乾爽的坡地最好。"], ["🏠 室內外", "戶外，排水好的花圃或斜坡。"], ["☀️ 光照", "全日照，每天 6～8 小時。"], ["🕒 季節", "春末開花。"], ["🌡️ 溫度", "很耐寒，夏天喜歡乾燥。"], ["🪨 土壤與濕度", "排水要好，pH 6.5～7。"]], "do": [["💧 澆水頻率", "很耐旱，久沒下雨再澆透。"], ["🧪 肥料", "低氮、磷鉀較多。氮太多根莖會爛。"], ["📅 施肥頻率", "早春一次，花後再一次。"], ["✂️ 分株", "每 3～4 年夏末分株，花才會多。"], ["⏳ 成長時間", "夏末種下根莖，隔年春天開花。"], ["💜 收成", "第一朵花苞快打開時剪。"]], "more": [["🌱 種植深度", "根莖要露出一點，讓太陽曬到，不要埋深。"], ["🩺 看懂訊號", "根莖變軟、發臭，是軟腐病。"], ["🐛 病蟲害", "鳶尾鑽心蟲、軟腐病。枯葉要清乾淨。"], ["⚠️ 安全", "根莖有毒，貓狗不能吃。"], ["🔎 小發現", "下垂的花瓣上有一排「鬍鬚」，幫蜜蜂指路。"], ["🎮 遊戲差異", "真實種根莖，遊戲用種籽代表。"]]} },
     daffodil: { name: "喇叭水仙", cat: "flower", diff: 3, price: 300, scale: 1.7, n: 5, spread: 0.46, stage: ["種籽", "發芽", "幼苗", "花苞", "開花"], wet: [30, 78], dry: 1.0, cool: 1, maxN: 80,
       need: [{ N: 8 }, { N: 12 }, { N: 18, P: 18 }, { P: 30, K: 26 }, { K: 20 }], eat: { N: 0.3, P: 0.42, K: 0.4, M: 0.14 }, sun: "full", goal: "開花", crop: { name: "水仙花束", ico: "💛" },
-      care: {"env": [["⛰️ 海拔", "涼爽的高地，冬天要夠冷。"], ["🏠 室內外", "花圃、草地、樹下、盆栽都可以。"], ["☀️ 光照", "全日照最好，半日照也能開花。"], ["🕒 季節", "秋天種球根，早春開花。"], ["🌡️ 溫度", "非常耐寒，球根要經過寒冷才開花。"], ["🪨 土壤與濕度", "排水好，中性到微酸。"]], "do": [["💧 澆水頻率", "種下時澆透；春天生長時不能太乾。"], ["🧪 肥料", "球根肥，氮要少。"], ["📅 施肥頻率", "秋天種下時和春天發芽時。"], ["✂️ 花後照顧", "剪掉謝花，葉子至少留 6 週，等它變黃。"], ["⏳ 成長時間", "球根隔年春天開花；從種籽要好幾年。"], ["💛 收成", "花苞垂下、快打開時剪。"]], "more": [["🌱 種植深度", "球根底部約在土面下 15 公分。"], ["🩺 看懂訊號", "葉多花少，是太擠了，要挖起來分開。"], ["🐛 病蟲害", "很少。鹿和兔子都不敢吃。"], ["⚠️ 安全", "全株有毒，球根最毒，別當成洋蔥。"], ["🔎 小發現", "切口的黏液會讓別的花早謝，先單獨泡水再混插。"], ["🎮 遊戲差異", "真實都種球根，遊戲用種籽代表。"]]} }
+      care: {"env": [["⛰️ 海拔", "涼爽的高地，冬天要夠冷。"], ["🏠 室內外", "花圃、草地、樹下、盆栽都可以。"], ["☀️ 光照", "全日照最好，半日照也能開花。"], ["🕒 季節", "秋天種球根，早春開花。"], ["🌡️ 溫度", "非常耐寒，球根要經過寒冷才開花。"], ["🪨 土壤與濕度", "排水好，中性到微酸。"]], "do": [["💧 澆水頻率", "種下時澆透；春天生長時不能太乾。"], ["🧪 肥料", "球根肥，氮要少。"], ["📅 施肥頻率", "秋天種下時和春天發芽時。"], ["✂️ 花後照顧", "剪掉謝花，葉子至少留 6 週，等它變黃。"], ["⏳ 成長時間", "球根隔年春天開花；從種籽要好幾年。"], ["💛 收成", "花苞垂下、快打開時剪。"]], "more": [["🌱 種植深度", "球根底部約在土面下 15 公分。"], ["🩺 看懂訊號", "葉多花少，是太擠了，要挖起來分開。"], ["🐛 病蟲害", "很少。鹿和兔子都不敢吃。"], ["⚠️ 安全", "全株有毒，球根最毒，別當成洋蔥。"], ["🔎 小發現", "切口的黏液會讓別的花早謝，先單獨泡水再混插。"], ["🎮 遊戲差異", "真實都種球根，遊戲用種籽代表。"]]} },
+    cranberry: { name: "蔓越莓", cat: "fruit", diff: 4, price: 180, scale: 1.35, n: 4, spread: 0.6, stage: ['種籽', '發芽', '幼苗', '開花', '結果'], wet: [44, 88], dry: 1.3, again: 3, cool: 1, maxN: 78,
+      need: [{ N: 10 }, { N: 18 }, { N: 28, P: 14 }, { N: 20, P: 26, K: 24 }, { K: 34, M: 18 }], eat: { N: 0.5, P: 0.34, K: 0.5, M: 0.24 }, sun: "full", goal: "結果", crop: { name: "蔓越莓", ico: "🍒" },
+      care: {"env": [["⛰️ 海拔", "涼爽的高地。原產北美洲的濕地。"], ["🏠 室內外", "戶外；用酸性土種在寬盆裡也可以。"], ["☀️ 光照", "全日照，結果最多。"], ["🕒 季節", "春末到夏天開花，秋天採果。"], ["🌡️ 溫度", "冬天要約三個月的低溫（0～7°C）。"], ["🪨 土壤與濕度", "一定要酸，pH 4～5。沙質、濕潤又排水。"]], "do": [["💧 澆水頻率", "根很淺，每隔幾天就澆，保持微濕但不積水。"], ["🧪 肥料", "喜酸植物的肥，少量就好。"], ["📅 施肥頻率", "第一年每 3～4 週給一點點，之後更少。"], ["✂️ 修剪鋪沙", "剪掉太密的走莖，土面薄薄鋪一層沙。"], ["⏳ 成長時間", "種下後約 2～3 年開始結果。"], ["🍒 收成", "果實變深紅時，用手輕輕摘。"]], "more": [["🪰 授粉", "要靠蜜蜂和熊蜂幫忙，果實才會多。"], ["🩺 看懂訊號", "葉子發黃但葉脈還綠，多半是土不夠酸。"], ["🐛 病蟲害", "蔓越莓果蟲、象鼻蟲、果腐病。"], ["⚠️ 安全", "果實可以吃，但很酸。"], ["🔎 小發現", "它平常不是長在水裡，農夫採收時才灌水。"], ["🎮 遊戲差異", "真實要兩三年才結果，遊戲幾天就結果。"]]} }
   };
   /* 長成要幾天（使用者 2026-12-27：實際體驗約 3～10 天，依養護難度）：從種籽開始 4／5／6.5／8.5／10 天，從幼苗開始是它的 75%（3～7.5 天）；每天看一次就夠。
    * 四個階段（種籽→發芽→幼苗→成株或開花→長成）各佔 10%、15%、35%、40%；可以重複收成的（草莓、果樹）之後每 3 天收一次 */
@@ -132,11 +135,12 @@
   /** 舊存檔（天數調整前種下的）換算成同樣的階段與完成比例 */
   var OLD = { snake: [10, 14, 24, 24], sunflower: [8, 16, 24, 24], strawberry: [10, 14, 24, 24], monstera: [10, 14, 24, 24], orbifolia: [10, 14, 24, 24] };
   function upgrade(s) { if (!s || s.v === 2) return s; var o = OLD[s.id], P = plants[s.id], g = s.g, i = 0, a = 0; s.v = 2; if (!o) return s; while (i < 4 && g >= a + o[i] - 1e-6) { a += o[i]; i++; } s.g = i > 3 ? total(P) : at(P, i) + (g - a) / o[i] * P.stages[i]; return s; }
-  /* 種植的地方：air 空氣濕度（0 乾、1 普通、2 潮濕）、light（full 全日照、bright 明亮、dim 室內光、shade 散射光）、only 只能種這一類（epi 附生、tree 果樹、vine 攀藤）、drain 排水快、temp（cool 涼、mild 溫和、warm 暖）、level 梯田的高低層（low 溫暖、high 涼爽，對應 LEVEL）、out 戶外的樹蔭（沒有電，不能用補光燈）、dry 水分蒸發倍率
+  /* 種植的地方：air 空氣濕度（0 乾、1 普通、2 潮濕）、light（full 全日照、bright 明亮、dim 室內光、shade 散射光）、only 只能種這一類（epi 附生、tree 果樹、vine 攀藤）、drain 排水快、temp（cool 涼、mild 溫和、warm 暖）、level 梯田的高低層（low 溫暖、high 涼爽、top 更涼，對應 LEVEL）、out 戶外的樹蔭（沒有電，不能用補光燈）、dry 水分蒸發倍率
    * nursery 育苗台：發芽比較快，但只養到幼苗，之後要移植 */
   var envs = {
     terrace: { name: "梯田第 1～2 層", ico: "🌻", tip: "全日照，梯田裡最溫暖。夏天的花最喜歡這裡。", air: 0, light: "full", temp: "cool", dry: 1, level: "low" },
-    terrace2: { name: "梯田第 3～4 層", ico: "🌷", tip: "全日照，比下面涼爽。薰衣草、玫瑰、鬱金香和莓果最喜歡這裡。", air: 0, light: "full", temp: "cool", dry: 1, level: "high" },
+    terrace2: { name: "梯田第 3～4 層", ico: "🌷", tip: "全日照，比下面涼爽。薰衣草、玫瑰、鬱金香最喜歡這裡。", air: 0, light: "full", temp: "cool", dry: 1, level: "high" },
+    terrace3: { name: "梯田第 5～6 層", ico: "🫐", tip: "全日照，比第 3～4 層更涼。草莓、藍莓、蔓越莓這些莓果最喜歡這裡。", air: 0, light: "full", temp: "cool", dry: 1, level: "top" },
     nursery: { name: "溫室・育苗台", ico: "🌱", tip: "溫暖，發芽快 1.5 倍。養到幼苗就要移植到別的格子。", air: 1, light: "dim", temp: "warm", dry: 1, fast: 1.5, nursery: true },
     rain: { name: "溫室・雨林濕地床", ico: "🌴", tip: "溫暖、潮濕、散射光。觀葉植物最喜歡這裡。", air: 2, light: "shade", temp: "warm", dry: 0.7 },
     dry: { name: "溫室・多肉砂床", ico: "🏜️", tip: "乾爽、明亮、排水快。多肉最喜歡這裡。", air: 0, light: "bright", temp: "warm", dry: 1, drain: true },
@@ -162,7 +166,7 @@
     p:     { name: "磷肥", ico: "🌸", kind: "肥料", price: 12, add: { P: 45 }, desc: "長根、開花。葉子發紫時補。" },
     k:     { name: "鉀肥", ico: "🍎", kind: "肥料", price: 12, add: { K: 45 }, desc: "結果更好。老葉邊緣焦褐時補。" },
     m:     { name: "鈣鎂鐵肥", ico: "🦴", kind: "肥料", price: 15, add: { M: 45 }, desc: "新葉捲曲、葉脈間變黃時補。" },
-    shade: { name: "遮陽網", ico: "⛱️", kind: "環境", price: 60, at: "terrace terrace2", desc: "梯田用。幫怕曬的植物擋掉強光。" },
+    shade: { name: "遮陽網", ico: "⛱️", kind: "環境", price: 60, at: "terrace terrace2 terrace3", desc: "梯田用。幫怕曬的植物擋掉強光。" },
     lamp:  { name: "植物補光燈", ico: "💡", kind: "環境", price: 120, at: "nursery rain dry wall pot", desc: "溫室用。喜歡全日照的植物需要。" },
     mist:  { name: "加濕噴霧器", ico: "🌫️", kind: "環境", price: 100, desc: "空氣太乾時用。竹芋、龜背芋需要。" },
     soap:  { name: "園藝皂液", ico: "🫧", kind: "照顧", price: 8, desc: "噴在蚜蟲、葉蟎上，不用農藥。" },
@@ -186,18 +190,21 @@
   /** 這個地方能不能種：附生植物只能上蘭花牆；果樹只能種樹穴（可以先在育苗台育苗） */
   function can(id, a) { var k = plants[id].kind, E = envs[a]; return E.only ? k === E.only : k === "epi" ? false : k === "tree" || k === "vine" ? !!E.nursery : true; }
   /** 溫度合不合：0 適合、1 稍涼、2 太冷；溫室是暖的 */
-  /* 梯田越往上越涼（使用者 2026-12-27 同意）：種錯層只少一顆愛心、慢一成，不影響品質。莓果規劃在第 5～6 層，開放前先算在涼爽層 */
-  var LEVEL = { dahlia: "low", geranium: "low", marigold: "low", cleome: "low", gerbera: "low", snapdragon: "high", peony: "high", delphinium: "high", iris: "high", daffodil: "high", cosmos: "low", zinnia: "low", sunflower: "low", lavender: "high", tulip: "high", rose: "high", chrysanth: "high", strawberry: "high", blueberry: "high", raspberry: "high", blackberry: "high" };
-  function cold(id, a) { var k = SITE[id], t = envs[a || "terrace"].temp; if (LEVEL[id] === "low" && envs[a || "terrace"].level === "high") return 1; return t === "warm" ? 0 : k === "green" ? (t === "cool" ? 2 : 1) : k === "warm" ? 1 : 0; }
+  /* 梯田越往上越涼（使用者 2026-12-27 同意）：種錯層只少一顆愛心、慢一成，不影響品質。莓果在第 5～6 層（top） */
+  var RANK = { low: 0, high: 1, top: 2 };
+  /** 植物喜歡的層減掉這一層：負的＝這層太涼、正的＝這層太熱、0＝剛好或不分層 */
+  function gap(id, e) { return LEVEL[id] && e.level ? RANK[LEVEL[id]] - RANK[e.level] : 0; }
+  var LEVEL = { cranberry: "top", dahlia: "low", geranium: "low", marigold: "low", cleome: "low", gerbera: "low", snapdragon: "high", peony: "high", delphinium: "high", iris: "high", daffodil: "high", cosmos: "low", zinnia: "low", sunflower: "low", lavender: "high", tulip: "high", rose: "high", chrysanth: "high", strawberry: "top", blueberry: "top", raspberry: "top", blackberry: "top" };
+  function cold(id, a) { var k = SITE[id], t = envs[a || "terrace"].temp; if (gap(id, envs[a || "terrace"]) < 0) return 1; return t === "warm" ? 0 : k === "green" ? (t === "cool" ? 2 : 1) : k === "warm" ? 1 : 0; }
   /** 光線：sun 太曬、dark 太暗、"" 剛好；dryAir 空氣太乾；heat 偏熱（草莓和 cool:1 的植物喜歡涼爽） */
   function light(s) { var P = plants[s.id], L = env(s).light; return P.sun === "shade" ? (L === "full" && !s.shade ? "sun" : "") : s.lamp || L === "full" || P.sun === "bright" && L === "bright" ? "" : "dark"; }
   function dryAir(s) { return (plants[s.id].hum || 0) > env(s).air && !s.mist; }
   function damp(s) { return plants[s.id].hum < 0 && env(s).air > 1; }      // 不喜歡悶濕（多肉）
-  function heat(s) { return LEVEL[s.id] === "high" && env(s).level === "low" || env(s).temp === "warm" && (s.id === "strawberry" || !!plants[s.id].cool); }
+  function heat(s) { return gap(s.id, env(s)) > 0 || env(s).temp === "warm" && (s.id === "strawberry" || !!plants[s.id].cool); }
   /** 適合度：三顆愛心（最少 1 顆）；溫度、光線、空氣不合各少 1 顆，用用品改善後會加回來 */
   function fit(s) { return Math.max(1, 3 - (cold(s.id, s.at) || heat(s) || damp(s) ? 1 : 0) - (light(s) ? 1 : 0) - (dryAir(s) ? 1 : 0)); }
   /** 最適合的地點；梯田上層還沒開放，涼爽的果樹先種在高台果園 */
-  function home(id) { var L = LEVEL[id]; return L ? L === "low" ? envs.terrace : envs.terrace2 : sites[plants[id].kind === "tree" && SITE[id] === "terrace" ? "forest" : SITE[id]]; }
+  function home(id) { var L = LEVEL[id]; return L ? envs[["terrace", "terrace2", "terrace3"][RANK[L]]] : sites[plants[id].kind === "tree" && SITE[id] === "terrace" ? "forest" : SITE[id]]; }
   /** 目前缺什麼（依急迫程度排序）；每一項：key、名稱、看到的症狀、原因、該做什麼 */
   function needs(s) {
     var P = plants[s.id], st = stage(s), nd = P.need[st], out = [];
@@ -212,7 +219,7 @@
     if (dryAir(s)) out.push({ key: "air", ico: "🌫️", name: "空氣太乾", sign: "葉尖、葉緣焦褐", why: "它來自潮濕的雨林，濕度要高一點。", act: "mist", soft: true });
     if (damp(s)) out.push({ key: "cold", ico: "🌫️", name: "這裡太潮濕", sign: "容易悶爛", why: "它喜歡乾爽通風，最適合溫室的多肉砂床。", act: "", soft: true, lv: 1 });
     if (heat(s)) out.push({ key: "cold", ico: "🌡️", name: "這裡偏熱", sign: "長得比較慢", why: "它喜歡冷涼，最適合種在" + home(s.id).name + "。", act: "", soft: true, lv: 1 });
-    if (cold(s.id, s.at)) out.push({ key: "cold", ico: "🌡️", name: cold(s.id, s.at) > 1 ? "這裡太涼" : "夜裡偏涼", sign: "長得比較慢", why: (env(s).level === "high" && LEVEL[s.id] ? "它喜歡溫暖，這層比較涼" : env(s).temp === "cool" ? "梯田海拔較高" : "高台夜裡比溫室涼") + (LEVEL[s.id] ? "，最適合種在" : "，它最適合種在") + home(s.id).name + "。", act: "", soft: true, lv: cold(s.id, s.at) });
+    if (cold(s.id, s.at)) out.push({ key: "cold", ico: "🌡️", name: cold(s.id, s.at) > 1 ? "這裡太涼" : "夜裡偏涼", sign: "長得比較慢", why: (gap(s.id, env(s)) < 0 ? LEVEL[s.id] === "low" ? "它喜歡溫暖，這層比較涼" : "這層偏涼" : env(s).temp === "cool" ? "梯田海拔較高" : "高台夜裡比溫室涼") + (LEVEL[s.id] ? "，最適合種在" : "，它最適合種在") + home(s.id).name + "。", act: "", soft: true, lv: cold(s.id, s.at) });
     return out;
   }
   /** 生長速度：0～1 */

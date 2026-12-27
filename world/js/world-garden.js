@@ -1,5 +1,5 @@
 /*!
- * world-garden — 生活技能 2「種植」小示意：雲嶺梯田第 1～4 層各 3 格（第 1 層是 0～2，第 2～4 層接在最後 23～31，舊存檔的順序不變）＋溫室 12 格（1、2 育苗台、3、4 雨林濕地床、5、6 多肉砂床、7、8 蘭花牆、9、10 大花盆、11、12 圓頂樹穴）＋森林高台 8 格（world-forest.js：1～3 果園、4、5 葡萄棚架、6～8 樹蔭花圃）（2026-12-27）
+ * world-garden — 生活技能 2「種植」小示意：雲嶺梯田第 1～6 層各 3 格（第 1 層是 0～2，第 2～6 層接在最後 23～37，舊存檔的順序不變）＋溫室 12 格（1、2 育苗台、3、4 雨林濕地床、5、6 多肉砂床、7、8 蘭花牆、9、10 大花盆、11、12 圓頂樹穴）＋森林高台 8 格（world-forest.js：1～3 果園、4、5 葡萄棚架、6～8 樹蔭花圃）（2026-12-27）
  *   只有 GM（網址 gm=1）看得到；規則與資料在 character/garden-data.js（MFGarden）。
  *   個人花園：每位玩家只有自己的一份，不同步給其他玩家（多人連線時也不送出）。紀錄存在玩家帳號 p.garden（主畫面 __mfBag.garden，同步雲端）；直接開 3D 學院頁時改存這台裝置，不扣智慧幣。
  *   沒靠近就不佔記憶體：梯田 150 公尺內才建，森林高台 150 公尺內才建，溫室跟著室內一起建立與釋放（life）。
@@ -10,9 +10,9 @@
   var MW = w.MFWorld, G = w.MFGarden, d = w.document; if (!MW || !G || new URLSearchParams(location.search).get("gm") !== "1") return;
   var A = MW.garden = {}, KEY = "mf-garden-demo-v1", BK = w.MFCHAR_BOOKS, C = Math.cos, S = Math.sin;
   if (BK && BK.life && !BK.books[1][2]) { BK.books[1][2] = "gardening"; BK.life.gardening = { act: "garden", name: "種植", brief: "到養生村的園圃播種、澆水、施肥。先看看植物缺什麼，再照顧它。", icon: ((d.currentScript && d.currentScript.src) || "").replace(/world\/js\/.*$/, "") + "character/skills/life/gardening.svg?v=1" }; }
-  var SPOT = ["terrace", "terrace", "terrace", "nursery", "nursery", "rain", "rain", "dry", "dry", "wall", "wall", "pot", "pot", "dome", "dome", "grove", "grove", "grove", "vine", "vine", "glade", "glade", "glade", "terrace", "terrace", "terrace", "terrace2", "terrace2", "terrace2", "terrace2", "terrace2", "terrace2"], GH = 3, FO = 15, TE = 23, N = SPOT.length, st = load(), beds = new Array(N), T, W, open = -1, tab = "now", sub = "env", pend = null, was = true, geoCache = {}, fly = [], page = 0;
+  var SPOT = ["terrace", "terrace", "terrace", "nursery", "nursery", "rain", "rain", "dry", "dry", "wall", "wall", "pot", "pot", "dome", "dome", "grove", "grove", "grove", "vine", "vine", "glade", "glade", "glade", "terrace", "terrace", "terrace", "terrace2", "terrace2", "terrace2", "terrace2", "terrace2", "terrace2", "terrace3", "terrace3", "terrace3", "terrace3", "terrace3", "terrace3"], GH = 3, FO = 15, TE = 23, N = SPOT.length, st = load(), beds = new Array(N), T, W, open = -1, tab = "now", sub = "env", pend = null, was = true, geoCache = {}, fly = [], page = 0;
   function host() { try { var B = w.parent !== w && w.parent.__mfBag; return B && B.garden && B.garden.get && B.garden.get() ? B.garden : null; } catch (e) { return null; } }
-  /** 紀錄：{ t 上次時間, beds[32], own 永久用品數量, m 每種種成幾次 }；帳號裡還沒有時，接手這台裝置的試玩紀錄 */
+  /** 紀錄：{ t 上次時間, beds[38], own 永久用品數量, m 每種種成幾次 }；帳號裡還沒有時，接手這台裝置的試玩紀錄 */
   function load() {
     var H = host(), v = null, o = H && H.get(); try { v = JSON.parse(o && o.data || localStorage.getItem(KEY)); } catch (e) {} if (!v || !v.beds) v = { t: Date.now(), beds: [] };
     v.own = v.own || {}; v.m = v.m || {}; for (var i = 0; i < N; i++) { v.beds[i] = v.beds[i] || null; if (v.beds[i]) { v.beds[i].at = SPOT[i]; v.beds[i].cost = +v.beds[i].cost || 0; G.upgrade(v.beds[i]); } } v.beds.length = N; return v;
@@ -111,7 +111,7 @@
   /** 人在哪裡就建哪裡：梯田 150 公尺內、森林高台 150 公尺內、溫室跟著室內 */
   function life(p) {
     var q = tier(0), e = Math.hypot(q.x + C(q.a) * q.r - p.x, q.z + S(q.a) * q.r - p.z), H = MW.greenhouse, on = H && H.alive() && H.plots, t;
-    if (!beds[0] && e < 150) for (t = 0; t < 4; t++) build(t); else if (beds[0] && e > 180) { release(0, GH); release(TE, N); }
+    if (!beds[0] && e < 150) for (t = 0; t < 6; t++) build(t); else if (beds[0] && e > 180) { release(0, GH); release(TE, N); }
     if (!beds[3] && on) { H.plots.forEach(function (q, n) { indoor(q, n, GH); }); placed(GH, FO); } else if (beds[3] && !on) release(GH, FO);
     var O = MW.forest; if (!O || !W.ctx.pcgLandY) return; e = Math.hypot(O.x - p.x, O.z - p.z);
     if (!beds[FO] && e < 150) { O.build(W); O.plots.forEach(function (q, n) { indoor(q, n, FO); }); placed(FO, TE); } else if (beds[FO] && e > 180) { release(FO, TE); O.free(W); }
