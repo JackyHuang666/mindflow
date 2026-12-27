@@ -88,10 +88,10 @@
     var cellOf = function (x, z) { return Math.floor((z + H) / C) * N + Math.floor((x + H) / C); }, L0 = [Math.cos(LAND.a) * LAND.r, Math.sin(LAND.a) * LAND.r], seen = new Uint8Array(N * N), st = [cellOf(L0[0], L0[1])]; seen[st[0]] = 1;
     while (st.length) { q = st.pop(); for (i = 0; i < 4; i++) { var nq = q + NB[i]; if (nq < 0 || nq >= N * N || seen[nq] || bad[nq] || G[nq] !== G[nq] || Math.abs(G[nq] - G[q]) > C * 0.9) continue; seen[nq] = 1; st.push(nq); } }
     var ly = G[cellOf(L0[0], L0[1])];
-    if (o.from) { var fx = o.from[0] - o.x, fz = o.from[1] - o.z, fm = [fx * c - fz * s, fx * s + fz * c], fl = Math.hypot(L0[0] - fm[0], L0[1] - fm[1]); line([fm[0], fm[1], ly], [L0[0] + (L0[0] - fm[0]) / fl * 2, L0[1] + (L0[1] - fm[1]) / fl * 2, ly], 4.2); }
+    if (o.from) { var fx = o.from[0] - o.x, fz = o.from[1] - o.z, fm = [fx * c - fz * s, fx * s + fz * c], fl = Math.hypot(L0[0] - fm[0], L0[1] - fm[1]); line([fm[0] - (L0[0] - fm[0]) / fl * 8, fm[1] - (L0[1] - fm[1]) / fl * 8, ly], [L0[0] + (L0[0] - fm[0]) / fl * 2, L0[1] + (L0[1] - fm[1]) / fl * 2, ly], 4.6); }
     var bits = new Uint8Array(Math.ceil(N * N / 8)), hts = new Float32Array(N * N).fill(NaN), set = function (B2, k) { B2[k >> 3] |= 1 << (k & 7); }, walk = 0;
-    for (q = 0; q < N * N; q++) { if (G[q] === G[q]) hts[q] = G[q] + oy; if (rr[q] >= 14.6 && !seen[q]) { var dk = lane(-H + (q % N + 0.5) * C, -H + (Math.floor(q / N) + 0.5) * C); if (dk == null || G[q] > dk + 0.5) set(bits, q); } if (seen[q] && rr[q] >= 15) walk++; }
-    ph.addGridObstacle({ x: o.x, z: o.z, rot: rot, n: N, cell: C, half: H, bits: bits, hts: hts, floor: oy + F2, base: oy - 30, top: oy + 19, tag: "treeIsle" });
+    for (q = 0; q < N * N; q++) { if (G[q] === G[q]) hts[q] = G[q] + oy; if (rr[q] >= 14.6 && !seen[q] && cols[q]) {   /* 島外的空中不算障礙（光梯、橋、鏡頭都會用到；那裡沒有地面，本來就走不過去） */ var dk = lane(-H + (q % N + 0.5) * C, -H + (Math.floor(q / N) + 0.5) * C); if (dk == null) set(bits, q); else hts[q] = NaN;   /* 橋的通道裡只用橋面高度：島緣岩石的高點不當地面，也不當成頭頂的障礙 */ } if (seen[q] && rr[q] >= 15) walk++; }
+    ph.addGridObstacle({ x: o.x, z: o.z, rot: rot, n: N, cell: C, half: H, bits: bits, hts: hts, floor: oy + F2, base: oy - 30, top: oy + 19, solidEdge: true, tag: "treeIsle" });   // solidEdge：島緣內插時維持自己的高度（原本會往 2F 樓板高度翹起來）
     // ── 3. 各樓層：樓板範圍內，樹幹實心的地方與樓板邊緣擋住；電梯洞口沒有地面 ──
     var fine = raster(0.5, 96, 24), area = [], floorGrid = function (y, R, tag) {
       var n = 96, cc = 0.5, h = 24, b = new Uint8Array(n * n / 8), ht = new Float32Array(n * n).fill(NaN), free = new Uint8Array(n * n), a = 0;
