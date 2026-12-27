@@ -38,8 +38,9 @@
           <button class="wbtn" id="wHelp" data-mfc-pass data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.600c-1 .6-1.500 1.200-1.500 2.400M12 17.500v.1M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span>操作說明</span></button>
           <button class="wbtn wmenu-exit" id="wBack" data-mfc-pass><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M20 12H9.500M16 8l4 4-4 4"/></svg><span>返回學院</span></button>
         </div>
-        <div class="wmenu-list" id="wMenuGm" hidden>   <!-- GM 專用：地圖傳送、佈置模式由 world-layout.js 加入；看板編輯在下面 -->
+        <div class="wmenu-list" id="wMenuGm" hidden>   <!-- GM 專用：地圖傳送、佈置模式由 world-layout.js 加入；看板編輯、除錯資訊在下面 -->
           <button class="wbtn" data-mfc-pass data-sub="board" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4zM8 20l2-4M16 20l-2-4M8 12l3-3 2 2 3-3"/></svg><span>看板編輯</span></button>
+          <button class="wbtn" id="wDebug" data-mfc-pass data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7.5 9.500l3 2.500-3 2.500M13 15h4"/></svg><span>除錯資訊</span></button>
         </div>
         <div class="wmenu-sub" id="wMenuSub" hidden></div>
       </div>
@@ -216,7 +217,7 @@
 <script src="js/world-celestial.js?v=1"></script>
 <script src="js/world-texfree.js?v=4"></script>
 <script src="js/world.js?v=81"></script>
-<script src="js/world-layout.js?v=27"></script>
+<script src="js/world-layout.js?v=30"></script>
 <script src="../src/ui/uiStateConfig.js?v=11"></script>
 <script src="../src/ui/useLoLInput.js?v=8"></script>
 <script src="../src/ui/GameHUD.js?v=14"></script>

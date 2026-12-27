@@ -825,7 +825,7 @@
 
 
     load(); ui();
-    w.__layout = { eco: FE, keep: KEEP, assets: ASSETS, items: items, native: NATIVE, removed: REMOVED, pickNative: function (h, e) { return pickNative(h, e); }, nselect: function (o) { nselect(o); }, removeNative: function (o) { removeNative(o); }, toggle: toggle, place: place, save: save, undo: undo, hist: hist, arm: arm, act: act, handle: handle, setTop: setTop, pendingDraft: pendingDraft, DKEY: DKEY, get topView() { return topView; }, get details() { return details; }, putAt: putAt, why: why, select: select, remove: remove, groundHit: groundHit, get open() { return open; }, KEY: KEY };
+    w.__layout = { budget: function () { var v = inventory(); return { tris: v.total, trisMax: BUDGET, calls: v.calls, callsMax: CALLS_BUDGET, items: items.length + KEEP.length, itemsMax: MAX, unknown: v.unknown }; }, eco: FE, keep: KEEP, assets: ASSETS, items: items, native: NATIVE, removed: REMOVED, pickNative: function (h, e) { return pickNative(h, e); }, nselect: function (o) { nselect(o); }, removeNative: function (o) { removeNative(o); }, toggle: toggle, place: place, save: save, undo: undo, hist: hist, arm: arm, act: act, handle: handle, setTop: setTop, pendingDraft: pendingDraft, DKEY: DKEY, get topView() { return topView; }, get details() { return details; }, putAt: putAt, why: why, select: select, remove: remove, groundHit: groundHit, get open() { return open; }, KEY: KEY };
   }
 
   (function wait() { var W = w.__world; if (W && W.ready && W.ctx && W.phys) start(W); else setTimeout(wait, 400); })();

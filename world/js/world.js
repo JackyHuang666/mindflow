@@ -536,6 +536,10 @@
     d.addEventListener("pointerdown", function (e) { if (!mn.hidden && !e.target.closest(".wmenu-wrap") && !e.target.closest(".wskpop")) show(false); }, true);
   })();
   $("wHelpBox").onclick = function () { $("wHelpBox").hidden = true; };
+  $("wDebug").onclick = function () {   // GM：除錯資訊，第一次點才載入
+    if (window.__wdebug) return window.__wdebug.toggle();
+    var x = d.createElement("script"); x.src = "js/world-debug.js?v=1"; x.onload = function () { window.__wdebug.show(true); }; x.onerror = function () { x.remove(); toast("除錯資訊載入失敗，請再點一次"); }; d.body.appendChild(x);
+  };
 
   /* ===== 小地圖（由可走區域自動畫出；點一下放大） ===== */
   var mapCv = $("wMap"), mapBg = null, mapT = 0, B = (function () {
@@ -580,6 +584,7 @@
   if (AI.length) { player.object.visible = false; applyChar(function () { player.object.visible = true; ready(); }); } else ready();
   function frame(now) {
     requestAnimationFrame(frame);
+    var cap = window.__world.fpsCap; if (cap && now - last < 1000 / cap - 2) return;   // 除錯資訊：30／60 FPS 測試
     var rawDt = Math.max(0, Math.min((now - last) / 1000, 0.25)), dt = Math.min(rawDt, 0.05); last = now; clockT += dt;   // 第一格的時間戳可能早於 last（載入很久時差好幾秒），不能是負的
     if (WSK && WSK.timeScale) dt = WSK.timeScale(dt);                         // 技能命中瞬間的頓幀
     var s = input.sample(dt);
