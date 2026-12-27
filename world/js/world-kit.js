@@ -814,7 +814,7 @@
     var tall = o.walk === false && !o.grass ? 1 : 1.45;                             // 主要浮島：高聳的懸崖
     var NR = tall > 1 && this.nearRock();                                         // 主要浮島（五村、智慧殿堂、世界樹…）：改用使用者提供的浮島近景模型當岩石底座
     var bSeed = o.seed || ((o.x * 31 + o.z * 17) | 0);
-    if (NR) this.nearRim(o.x, o.z, h, R, sx, sz, bSeed, (o.falls || []).filter(function (f) { return f.vert; }), o.rimGap);                          // 不規則土層＋草唇（與岩石自然銜接）
+    if (NR) this.nearRim(o.x, o.z, h, R, sx, sz, bSeed, (o.falls || []).filter(function (f) { return f.vert; }), o.rimGap, o.lawnR);                          // 不規則土層＋草唇（與岩石自然銜接）
     else this.put(this.geo("band", function () { return new THREE.CylinderGeometry(1, 0.96, 1, 40, 1, true); }), "earth", o.x, h - 0.6 * S, o.z, 0, R * sx, 1.15 * S, R * sz, { cast: false });
     var depth = (o.depth || R * 1.4) * tall, seed = o.seed || ((o.x * 31 + o.z * 17) | 0);
     var key = "cliff" + seed;
@@ -903,7 +903,7 @@
   /** 主要浮島的島緣（配合浮島近景模型）：
    *  土層＝低多邊形、平面著色，下緣高低起伏、一條條往下伸進岩石凹處（越往下越往內縮，自然沒入岩石）；
    *  草唇＝草皮邊緣往外凸一點再往下垂，蓋住草皮與土層的交界。 */
-  P.nearRim = function (x, z, h, R, sx, sz, seed, vf, gap) {   // gap：[起, 迄]（角度）這一段和旁邊的土地相連，島緣的土層、草唇收到地面下
+  P.nearRim = function (x, z, h, R, sx, sz, seed, vf, gap, lawnR) {   // gap：[起, 迄]（角度）這一段和旁邊的土地相連，島緣的土層、草唇收到地面下
     vf = vf || []; var low = function (a) { return NS.inArc(a, gap) ? 0.55 : 0; };
     var notch = function (a) { for (var q = 0; q < vf.length; q++) { var d = Math.abs(((a - vf[q].a + Math.PI * 3) % (Math.PI * 2)) - Math.PI), hw = vf[q].w / 2 / R + 0.03; if (d < hw) return 1; if (d < hw + 0.05) return (hw + 0.05 - d) / 0.05; } return 0; };   // 溪流出口：草唇留缺口
     var THREE = this.THREE, S = this.S, self = this;
@@ -926,7 +926,8 @@
       return g;
     });
     var mE = this.triRock({ moss: 1 }) || this.mats.nrEarth || (this.mats.nrEarth = new THREE.MeshStandardMaterial({ color: this.lin("#8a6a45"), roughness: 1, flatShading: true, side: THREE.DoubleSide }));   // 土層＝苔蘚岩
-    this.put(band, mE, x, h, z, 0, R * sx, S, R * sz, { cast: false });
+    var bIn = this.cliffLip && S > 1 && this.realTex ? 0.968 * (lawnR || 1) : 1; this.put(band, mE, x, h - (bIn < 1 ? 0.5 : 0), z, 0, R * sx * bIn, S, R * sz * bIn, { cast: false });   // 有一體草唇時，土層縮到裡面當襯底
+    if (this.cliffLip && S > 1 && this.realTex) { this.cliffLip({ x: x, z: z, h: h, R: R, sx: sx, sz: sz, edge: lawnR || 1, notch: notch, low: low }); return; }   // 草皮捲下去的一體草唇（world-cliff.js）
     var lip = this.geo("nrLip" + seed + (gap ? "g" : "") + "_" + vf.map(function (f) { return f.a.toFixed(2); }).join(","), function () {
       var r = rng(seed * 7 + 5), AA = angs(72), NS2 = AA.length - 1, pos = [], idx = [], prof = [[0.975, -0.03], [1.018, -0.12], [1.022, -0.34], [1.012, -0.62]];
       for (var i = 0; i <= NS2; i++) {
@@ -1085,7 +1086,7 @@
       else this.bush(bx, h - 0.05, bz, (0.7 + r() * 0.6) * G, r() < 0.5 ? "leaf" : "leafDark");
     }
     if (rimC) { this.realBush(rimC, h - 0.1, Math.round(rimC.length * 110 * this.realQ()), r, 2.1); var self2 = this; [[0xff6fae, 5, 0.05], [0xffffff, 14, 0.055]].forEach(function (F) { self2.realFlowers(rimC, h - 0.1, Math.round(rimC.length * 12 * self2.realQ()), F[0], F[1], F[2], r, true); }); }
-    if (surf && this.S > 1) { this.cliffRocks({ x: x, z: z, R: R, sx: sx || 1, sz: sz || 1, h: h, owner: owner, falls: falls, gap: gap, surf: surf }); return; }   // 主要浮島：岩塊、苔穗、樹根（world-cliff.js），取代平面葉片與直條樹根
+    if (surf && this.S > 1) { this.cliffRocks({ x: x, z: z, R: R, sx: sx || 1, sz: sz || 1, h: h, owner: owner, falls: falls, gap: gap, surf: surf, edge: owner ? 1 : 0.985 }); return; }   // 主要浮島：岩塊（world-cliff.js），取代平面葉片與直條樹根
     if (!this.art.leaves) return;
     for (var v = 0; v < nV; v++) {
       var av = r() * Math.PI * 2; if (nearFall(av)) continue;

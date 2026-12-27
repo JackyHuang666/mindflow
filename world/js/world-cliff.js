@@ -1,9 +1,9 @@
 /*!
- * world-cliff.js — 主要浮島的崖壁裝飾（參考世界樹浮島）：草緣下一層層突出的苔蘚岩塊、從草緣垂下的枯黃苔穗、少量盤繞的立體樹根
+ * world-cliff.js — 主要浮島的崖壁裝飾（參考世界樹浮島）：草皮捲下去的一體草唇（cliffLip，全畫質）、草緣下一層層突出的苔蘚岩塊。只有岩石、草皮、青苔；大型樹根與垂藤只有世界樹才有（使用者 2026-12-27）
  *   由 world-kit.js 的 cliffGreen 呼叫；只有外觀，不影響碰撞。岩塊外緣不超過草緣，所以從島面往下看不會凸出來。
  *   this.cliffRocks({ x, z, R, sx, sz, h, owner, falls, gap, surf(角度, 高度) → 岩面離島心的距離 })
  *   崖壁往外加厚的區段登記在 this.cliffOver：[{ x, z, a0, a1（弧度）, add（公尺） }]
- *   每座島各合成一個網格（岩塊、苔穗、樹根共三個），鏡頭外的島會自動略過。
+ *   每座島各合成一個網格（草唇、岩塊共兩個），鏡頭外的島會自動略過。
  */
 (function (w) {
   "use strict";
@@ -27,6 +27,37 @@
     if (nor) g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); else g.computeVertexNormals(); g.computeBoundingSphere();
     var m = new THREE.Mesh(g, mat); m.name = name; m.receiveShadow = true; c.live.add(m); return m;
   }
+  /** 草緣的外形：ov 往外凸幾公尺、D 往下垂幾公尺；同一座島的草唇、岩塊共用，才會互相貼合。t＝沿島緣的參數角 */
+  P.lipShape = function (x, z, R, sx, sz) {
+    var per = Math.PI * R * (sx + sz), r = NS.util.rng(((x * 7 + z * 11) | 0) + 77), W = function (lam) { return [Math.max(2, Math.round(per / lam)), r() * 6.28]; }, a = W(23), b = W(9.5), c = W(4.3), d = W(31), e = W(12), f = W(5.2), n = function (q, t) { return Math.sin(t * q[0] + q[1]); };
+    return { per: per, at: function (t) { var u = n(d, t) * 0.5 + n(e, t) * 0.8 + n(f, t) * 0.45; return { ov: 0.95 + 0.35 * n(a, t) + 0.3 * n(b, t) + 0.2 * n(c, t), D: 2.7 + 1.15 * u + 0.55 * Math.max(0, u) * n(c, t) }; } };
+  };
+  /** 草唇材質：上面和草皮同一套算法（接得上、沒有縫），往下依雜訊過渡成苔蘚，再到岩石 */
+  P.lipMat = function () {
+    if (this.mats.cliffLip) return this.mats.cliffLip; var THREE = this.THREE, t = this.triRock({ weights: true }), m = t.clone(), lowq = this.low || this.phone, gd = { value: this.realTex("grass_diff_1k.jpg", 1, 1, 1) }, TB = NS.treeBark(lowq); m.envMapIntensity = 0.35;
+    m.onBeforeCompile = function (sh) {
+      t.onBeforeCompile(sh); sh.uniforms.uGd = gd; sh.uniforms.uTN = NS.treeNight;
+      sh.fragmentShader = "uniform sampler2D uGd; float lipG = 0.0;\n" + sh.fragmentShader.replace("#include <common>", "#include <common>\n" + TB.fn)
+        .replace("diffuseColor.rgb *= pow(rc, vec3(2.2)) * 1.25;", "vec3 rk = pow(rc, vec3(2.2)) * 1.25 * mix(vec3(1.12, 0.96, 0.74), vec3(0.62, 0.90, 0.36), wM); vec2 q = vWP.xz - WN.xz * vWP.y; float ga = tbN(vec3(vWP.xz * 0.045, 3.0)), gb = tbN(vec3(vWP.xz * 0.21, 9.0));" +
+          " vec3 g1 = mix(pow(texture2D(uGd, q / 2.7).rgb, vec3(2.2)), pow(texture2D(uGd, q.yx / 7.3 + 0.37).rgb, vec3(2.2)), 0.35 + 0.3 * gb), gt = mix(vec3(0.085, 0.150, 0.030), vec3(0.170, 0.205, 0.050), ga); gt = mix(gt, vec3(0.110, 0.185, 0.045), gb * 0.6);" +
+          " g1 = gt * (0.42 + 4.3 * dot(g1, vec3(0.3, 0.6, 0.1))) * vec3(0.92, 0.96, 1.0); lipG = smoothstep(0.36, 0.64, vColor.g + 0.62 * (tbN(vWP * 0.55) - 0.5) + 0.42 * (tbN(vWP * 2.1 + 7.0) - 0.5)); lipG = max(lipG, smoothstep(0.93, 0.99, vColor.g)); diffuseColor.rgb *= mix(rk, g1, lipG);")
+        .replace("normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);", "normal = normalize(mix((viewMatrix * vec4(nW, 0.0)).xyz, normal, lipG * 0.9));")
+        .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.2;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb * uTN * vec3(0.10, 0.15, 0.26), lipG);");
+    };
+    m.customProgramCacheKey = function () { return "cliffLip" + (lowq ? "L" : ""); }; m.userData.noEnhance = true; return (this.mats.cliffLip = m);
+  };
+  /** 草唇：從草皮邊緣捲下去的一體邊緣。o = { x, z, h, R, sx, sz, edge（草皮邊緣在 R 的幾倍）, notch(a) 瀑布口 0～1, low(a) 收到地面下的量 } */
+  P.cliffLip = function (o) {
+    var S = this.S, lowq = this.low || this.phone, F = this.lipShape(o.x, o.z, o.R, o.sx, o.sz), n = Math.round(F.per / (lowq ? 2.4 : 1.15)), r = NS.util.rng(((o.x * 5 + o.z * 3) | 0) + 9), pos = [], col = [], ix = [], K = 10, i, k, yL = (o.edge < 1 ? -0.04 : -0.02), DM = [0, 0, 0, 0, 1, 3, 6, 11, 15, 18], GW = [1, 1, 1, 0.97, 0.84, 0.62, 0.42, 0.22, 0.05, 0];
+    for (i = 0; i < n; i++) {
+      var t = i / n * Math.PI * 2, q = F.at(t), nt = o.notch(t), dn = o.low(t) * S, ov = q.ov, D = q.D, c = Math.cos(t), s = Math.sin(t), ex = c * o.R * o.sx * o.edge, ez = s * o.R * o.sz * o.edge, L = Math.hypot(ex, ez), ux = ex / L, uz = ez / L;
+      var prof = [[-1.1, yL - 0.16], [-0.12, yL - 0.022], [ov * 0.5, yL - 0.12], [ov * 0.86, yL - 0.42], [ov * 1.0, yL - 0.95], [ov * 0.98, -0.9 - D * 0.24], [ov * 0.8, -0.9 - D * 0.5], [ov * 0.45, -0.9 - D * 0.76], [-0.1, -0.9 - D], [-2.4, -1.1 - D]];
+      for (k = 0; k < K; k++) { var p = prof[k], j = k > 3 && k < 9 ? 0.32 : 0, off = p[0] + (r() - 0.5) * j, y = p[1] + (r() - 0.5) * j * 1.4; if (nt > 0) { off = off * (1 - nt) - (0.4 + k * 0.05) * nt; y = y * (1 - nt) - (1.75 + 0.06 * k) * nt; } y += o.h - dn; pos.push(o.x + ex + ux * off, y, o.z + ez + uz * off); col.push(y + DM[k], GW[k] * (1 - nt * 0.8), 0); }
+    }
+    for (i = 0; i < n; i++) for (k = 0; k < K - 1; k++) { var A = i * K + k, B = ((i + 1) % n) * K + k; ix.push(A, B, A + 1, B, B + 1, A + 1); }
+    var m = mesh(this, pos, col, ix, this.lipMat(), "cliff-lip"), nn = m.geometry.attributes.normal; for (i = 0; i < n; i++) for (k = 0; k < 2; k++) nn.setXYZ(i * K + k, 0, 1, 0);   // 內側兩圈法線朝上：和草皮受光一致
+  };
+
   /** 岩塊材質：沿用 triRock（三向投影、朝上長苔），稜面銳利一點、底面與石縫壓暗，看得出一塊一塊 */
   P.cliffMats = function () {
     if (this._cliffM) return this._cliffM; var THREE = this.THREE, t = this.triRock({}), rock = t.clone(), self = this;
@@ -37,9 +68,7 @@
         .replace("diffuseColor.rgb *= pow(rc, vec3(2.2)) * 1.25;", "diffuseColor.rgb *= pow(rc, vec3(2.2)) * 1.25 * vAO * mix(0.30, 1.0, smoothstep(-0.75, 0.15, WN.y));");
     };
     rock.customProgramCacheKey = function () { return "cliffRock" + (self.low || self.phone ? "L" : ""); };
-    var hang = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0.3 });
-    var root = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.3 });
-    return (this._cliffM = { rock: rock, hang: hang, root: root });
+    return (this._cliffM = { rock: rock });
   };
 
   P.cliffRocks = function (o) {
@@ -47,52 +76,24 @@
     var B = this._cliffB || (this._cliffB = [[0, 1, 2, 3].map(function (q) { return block(THREE, 2, 31 + q * 7); }), [0, 1, 2].map(function (q) { return block(THREE, 1, 71 + q * 7); })]);
     var dA = function (a, b) { return Math.abs(((a - b + Math.PI * 3) % PI2 + PI2) % PI2 - Math.PI); };
     var over = (this.cliffOver || []).filter(function (q) { return Math.hypot(q.x - x0, q.z - z0) < 1; });
-    var at = function (t) {   // 沿島緣的參數角 → 世界角度、草緣距離、向外方向
-      var ex = Math.cos(t) * o.R * o.sx, ez = Math.sin(t) * o.R * o.sz, a = Math.atan2(ez, ex), L = Math.hypot(ex, ez), add = 0; over.forEach(function (q) { if (a > q.a0 && a < q.a1) add = q.add; }); return { a: a, L: L, c: Math.cos(a), s: Math.sin(a), add: add };
+    var F = this.lipShape(x0, z0, o.R, o.sx, o.sz), eg = o.edge || 1, at = function (t) {   // 沿島緣的參數角 → 世界角度、草緣距離、向外方向
+      var ex = Math.cos(t) * o.R * o.sx, ez = Math.sin(t) * o.R * o.sz, a = Math.atan2(ez, ex), L = Math.hypot(ex, ez), add = 0; over.forEach(function (q) { if (a > q.a0 && a < q.a1) add = q.add; }); var q0 = F.at(t); return { ov: q0.ov, D: q0.D, a: a, L: L, c: Math.cos(a), s: Math.sin(a), add: add };
     };
     var wet = function (a, pad) { return NS.inArc(a, o.gap) || o.falls.some(function (f) { return dA(a, f.a) < f.w / 2 / o.R + pad; }); };
     // ── 1. 岩塊：四排交錯，越下面越小越疏 ──
     var pos = [], col = [], ix = [], e = new THREE.Euler(), q4 = new THREE.Quaternion(), mt = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3(), ct = new THREE.Vector3();
-    [[7.0, 11.5, 8.6, 0.98, 0], [13.0, 11.0, 8.2, 0.95, 0], [19.0, 10.0, 7.6, 0.78, 0], [24.6, 8.6, 6.8, 0.5, 1], [29.6, 7.4, 6.0, 0.26, 1]].forEach(function (R0, row) {
+    [[3.0, 7.0, 4.4, 0.46, 0], [7.0, 11.5, 8.6, 0.98, 0], [13.0, 11.0, 8.2, 0.95, 0], [19.0, 10.0, 7.6, 0.78, 0], [24.6, 8.6, 6.8, 0.5, 1], [29.6, 7.4, 6.0, 0.26, 1]].forEach(function (R0, row) {
       var n = Math.round(per / R0[1]), t = r() * 0.1;
       for (var i = 0; i < n; i++) {
-        var A = at((i + 0.5 * (row % 2)) / n * PI2 + t + (r() - 0.5) * 0.25 / n * PI2), wd = R0[1] * (0.92 + r() * 0.6), ht = R0[2] * (0.8 + r() * 0.5), th = 6.6 + r() * 3.2 - row * 0.5, dy = R0[0] + (r() - 0.5) * 2.4, pick = B[R0[4]], G = pick[Math.floor(r() * pick.length)], tw = (r() - 0.5) * 0.35, k0 = r(), k1 = r(), sh = 0.82 + r() * 0.36;
+        var A = at((i + 0.5 * (row % 2)) / n * PI2 + t + (r() - 0.5) * 0.25 / n * PI2), wd = R0[1] * (0.92 + r() * 0.6), ht = R0[2] * (0.8 + r() * 0.5), top = row === 0, th = top ? 3.4 + r() * 1.6 : 7.1 + r() * 3.2 - row * 0.5, dy = R0[0] + (r() - 0.5) * (top ? 1.2 : 2.4), pick = B[R0[4]], G = pick[Math.floor(r() * pick.length)], tw = (r() - 0.5) * 0.35, k0 = r(), k1 = r(), sh = 0.82 + r() * 0.36;
         if (k0 > R0[3] || wet(A.a, 0.035 + wd * 0.3 / o.R)) continue;
-        var sf = A.add ? A.L + A.add - 0.6 : o.surf(A.a, h - dy); if (sf == null) continue;
-        var d = Math.min(sf + th * 0.18, A.L * 1.005 + A.add - th * 0.5 - row * 0.5 - k1 * 1.2); if (A.L - d > 16) continue;   // 岩體在這裡縮進去很多：不放，免得懸空
+        var sf = A.add ? A.L + A.add - 0.6 : o.surf(A.a, h - dy); if (row > 0 && row < 4 && (sf == null || A.L - sf > 9)) sf = A.L - 3.5;   /* 岩體有凹洞：照樣補上岩塊 */ if (sf == null) continue; if (top) { dy = Math.max(dy, ht * 0.5 + 0.95); sf = 1e9; }
+        var d = Math.min(sf + th * 0.18, top ? A.L * eg + A.ov * 0.9 + A.add - th * 0.5 + k1 * 0.7 : A.L * 1.005 + A.add - th * 0.5 - (row - 1) * 0.5 - k1 * 1.2); if (A.L - d > 16) continue;   // 岩體在這裡縮進去很多：不放，免得懸空
         q4.setFromEuler(e.set((k1 - 0.5) * 0.42, -A.a + tw, (r() - 0.5) * 0.36, "YXZ")); mt.compose(ct.set(x0 + A.c * d, h - dy, z0 + A.s * d), q4, sc.set(th / 2, ht / 2, wd / 2));
         var b0 = pos.length / 3; for (var j = 0; j < G.v.length; j += 3) { v.set(G.v[j], G.v[j + 1], G.v[j + 2]); var edge = Math.min(1, 0.42 + 0.75 * Math.max(0, v.x)); v.applyMatrix4(mt); pos.push(v.x, v.y, v.z); col.push(edge * sh, 0, 0); }   // 靠岩壁那側壓暗＝石縫的陰影
         for (j = 0; j < G.ix.length; j++) ix.push(b0 + G.ix[j]);
       }
     });
     if (ix.length) mesh(this, pos, col, ix, M.rock, "cliff-rock").castShadow = true;
-    // ── 2. 苔穗：草緣垂下的一束束枯草，上綠下黃，長短不一 ──
-    pos = []; col = []; ix = []; var nor = [];
-    var strand = function (px, py, pz, A, L, W, lean, out) {
-      var tx = -A.s, tz = A.c, b = pos.length / 3, K = 4, sh = 0.75 + r() * 0.5, wv = r() * 6, tn = r() - 0.4;
-      for (var k = 0; k <= K; k++) { var f = k / K, hw = W * [0.55, 1.0, 0.86, 0.5, 0.03][k] * (0.85 + 0.3 * Math.sin(k * 2.1 + wv)), cx = px + tx * lean * f * L + A.c * (out * Math.sin(f * 2.4) - f * f * 0.5), cz = pz + tz * lean * f * L + A.s * (out * Math.sin(f * 2.4) - f * f * 0.5), cy = py - f * L, bow = A.c * hw * 0.5, bz = A.s * hw * 0.5;
-        var dry = Math.min(1, f * 0.9 + tn * 0.5), R1 = (0.105 + 0.215 * dry) * sh, G1 = (0.165 + 0.085 * dry) * sh, B1 = (0.028 + 0.052 * dry) * sh;
-        pos.push(cx - tx * hw, cy, cz - tz * hw, cx + bow, cy, cz + bz, cx + tx * hw, cy, cz + tz * hw); col.push(R1 * 0.7, G1 * 0.7, B1 * 0.7, R1 * 1.15, G1 * 1.15, B1 * 1.15, R1 * 0.7, G1 * 0.7, B1 * 0.7);
-        nor.push(A.c - tx * 0.7, 0.35, A.s - tz * 0.7, A.c, 0.45, A.s, A.c + tx * 0.7, 0.35, A.s + tz * 0.7);
-        if (k) for (var s = 0; s < 2; s++) { var q = b + (k - 1) * 3 + s; ix.push(q, q + 3, q + 1, q + 1, q + 3, q + 4); } }
-    };
-    var nT = Math.round(per / 4.6); for (var i = 0; i < nT; i++) {
-      var A = at((i + r() * 0.9) / nT * PI2), big = r(), D = A.L * 1.006, px = x0 + A.c * D, pz = z0 + A.s * D; if (wet(A.a, 0.03) || ph.covered(px, pz, o.owner, 1.2)) continue;
-      if (big < 0.34) continue; var m = 7 + Math.round(big * 9), span = 1.4 + big * 2.6;
-      for (var j = 0; j < m; j++) { var u = (j + r() * 0.8) / m * 2 - 1, L = (2.4 + big * big * 6.4) * (1 - u * u * 0.6) * (0.5 + r() * 0.8), up = r(); strand(px - A.s * u * span - A.c * up * 0.9, h - 2.3 - up * 1.6, pz + A.c * u * span - A.s * up * 0.9, A, L + 1.6, 0.3 + r() * 0.42, (r() - 0.5) * 0.3, 0.2 + r() * 0.45); }
-    }
-    if (ix.length) mesh(this, pos, col, ix, M.hang, "cliff-hang", nor);
-    // ── 3. 樹根：兩三條一組，沿岩塊外側彎著往下，末端變細 ──
-    pos = []; col = []; ix = []; var nR = Math.round(per / 38), SG = 9, RS = 6;
-    for (i = 0; i < nR; i++) {
-      var A2 = at((i + r() * 0.8) / nR * PI2), g2 = 2 + Math.floor(r() * 2), L0 = 8 + r() * 8; if (wet(A2.a, 0.07) || ph.covered(x0 + A2.c * A2.L, z0 + A2.s * A2.L, o.owner, 1.2)) { continue; }
-      for (var g3 = 0; g3 < g2; g3++) {
-        var L2 = L0 * (0.6 + r() * 0.5), ra = 0.30 + r() * 0.22, w1 = r() * 6, off = (g3 - (g2 - 1) / 2) * 1.1, am = 0.5 + r() * 0.7, pts = [], tone = 0.8 + r() * 0.4;
-        for (var k2 = 0; k2 <= SG; k2++) { var f2 = k2 / SG, tt = off * (1 - f2 * 0.5) + Math.sin(f2 * 5.5 + w1) * am * (0.3 + f2), dd = A2.L * 1.0 + A2.add * Math.min(1, f2 * 3) - 0.1 + Math.sin(f2 * 4 + w1 * 1.7) * 0.4 - f2 * f2 * 2.4; pts.push(new THREE.Vector3(x0 + A2.c * dd - A2.s * tt, h - 3.2 - f2 * L2, z0 + A2.s * dd + A2.c * tt)); }
-        var b2 = pos.length / 3; pts.forEach(function (p, k) { var f = k / SG, rr = ra * (1 - f * 0.86) * (1 + 0.15 * Math.sin(k * 2.3 + w1)); for (var s = 0; s < RS; s++) { var an = s / RS * PI2 + f * 2, cx = Math.cos(an) * rr, cy = Math.sin(an) * rr, lt = (s % 2 ? 0.72 : 1.1) * tone; pos.push(p.x - A2.s * cx + A2.c * cy, p.y, p.z + A2.c * cx + A2.s * cy); col.push(0.165 * lt, 0.108 * lt, 0.052 * lt); } });
-        for (k2 = 0; k2 < SG; k2++) for (var s2 = 0; s2 < RS; s2++) { var a0 = b2 + k2 * RS + s2, a1 = b2 + k2 * RS + (s2 + 1) % RS; ix.push(a0, a1, a0 + RS, a1, a1 + RS, a0 + RS); }
-      }
-    }
-    if (ix.length) { var rm = mesh(this, pos, col, ix, M.root, "cliff-root"); rm.material.side = THREE.DoubleSide; }
   };
 })(window);
