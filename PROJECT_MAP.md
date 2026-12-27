@@ -137,6 +137,7 @@
 | `world/map/`、`tools/map/` | 空照圖與走得到的範圍／重拍工具（`capture.py`、`bake.py`） | 地圖外觀大改後重拍 |
 | `src/ui/gameBag.js/.css` | 3D 學院右上「🎒 背包」（I 鍵）、回復藥水、3D 學院每日 6 個發光寶物撿取（`mf-bag-pick-v1`） | `gameBridge.js` 之後載入 |
 | `src/ui/potion.js/.css` | 回復藥水鈕（目前只有練習場，用免費的練習藥水；之後 3D 學院改用背包） | `character/lab.html` |
+| `src/ui/iosBand.js` | iPhone 主畫面 App 橫放時上方多一條空白的偵測與重算 | `index.html` |
 | `tools/` | `stamp-version.py`（同時更新 `index.html` 版本號與 `version.json`）、`coin-source.html`（智慧幣圖示原檔） | — |
 
 ## 三、技術架構摘要（詳見 ARCHITECTURE.md）
