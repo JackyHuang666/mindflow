@@ -1085,9 +1085,9 @@
     // 前方玻璃圓頂＋白色肋＋冥想光門（白色厚圓框、金色內環）
     var FX = 1.6, FZ = 1.3, FR = 2.6;
     g.addM(new THREE.CylinderGeometry(FR + 0.15, FR + 0.25, 0.3, 48), "stone", FX, 0.0, FZ);
-    var fd = g.addM(new THREE.SphereGeometry(FR, IN ? 72 : 48, IN ? 28 : 16, 0, Math.PI * 2, 0, Math.PI / 2), "glass", FX, 0.15, FZ, 1, 1.05, 1); fd.userData.batch = { cast: false }; if (IN) IN.trim(fd);
-    for (var k = 0; k < 8; k++) if (k !== 4) { var rb = g.addM(new THREE.TorusGeometry(FR + 0.01, 0.06, 4, 60, Math.PI), "stone", FX, 0.15, FZ, 1, 1.05, 1, k / 8 * Math.PI); if (IN) IN.trim(rb); else w.MFWorld.mindGateClear(rb); }   // 正面那一道肋會擋住光門，不畫
-    var rh = g.addM(new THREE.TorusGeometry(FR * 0.72, 0.05, 4, IN ? 96 : 40), "stone", FX, 0.15 + FR * 0.73, FZ, 1, 1, 1, 0, Math.PI / 2); if (IN) IN.trim(rh);
+    var fd = g.addM(new THREE.SphereGeometry(FR, IN ? 72 : 48, IN ? 28 : 16, 0, Math.PI * 2, 0, Math.PI / 2), "glass", FX, 0.15, FZ, 1, 1.05, 1); fd.userData.batch = { cast: false }; w.MFWorld.mindDomeFit(fd, "glass");
+    for (var k = 0; k < 8; k++) if (k !== 4) { var rb = g.addM(new THREE.TorusGeometry(FR + 0.01, 0.06, 4, 60, Math.PI), "stone", FX, 0.15, FZ, 1, 1.05, 1, k / 8 * Math.PI); if (IN || k === 3 || k === 5) w.MFWorld.mindDomeFit(rb, k === 3 || k === 5 ? "front" : ""); }   // 正面那一道肋會擋住光門，不畫
+    var rh = g.addM(new THREE.TorusGeometry(FR * 0.72, 0.05, 4, IN ? 96 : 40), "stone", FX, 0.15 + FR * 0.73, FZ, 1, 1, 1, 0, Math.PI / 2); if (IN) w.MFWorld.mindDomeFit(rh);
     var PY = 1.68, PR = 1.6, PZ = FZ + 2.12;
     g.addM(new THREE.TorusGeometry(PR + 0.2, 0.24, 10, 64), "stone", FX, PY, PZ);
     g.addM(new THREE.BoxGeometry(4.4, 0.03, 0.9), "stone", FX, 0.015, PZ + 0.35);   // 門前石階（約 30 公分）

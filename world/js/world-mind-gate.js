@@ -48,8 +48,18 @@
     "if(!gl_FrontFacing){al*=.55;L*=.5;}",
     "diffuseColor.rgb*=mix(wc,lc*1.2,L);diffuseColor.a*=clamp(mix(al,.96,L*mix(1.,.6,uGn)),0.,1.);"
   ].join("\n");
-  /** 玻璃圓頂的肋骨：擋在水幕前面的那一段拿掉（還沒合併的網格，配置單位；大門圓心 (1.6, 1.68)） */
-  NS.mindGateClear = function (m) { m.updateMatrix(); var p = m.geometry.attributes.position, a = m.geometry.index.array, v = new m.position.constructor(), ix = [], j, u; for (j = 0; j < a.length; j += 3) { var X = 0, Y = 0, Z = 0; for (u = 0; u < 3; u++) { v.fromBufferAttribute(p, a[j + u]).applyMatrix4(m.matrix); X += v.x / 3; Y += v.y / 3; Z += v.z / 3; } if (Z > 2.4 && Math.hypot(X - 1.6, Y - 1.68) < 1.8) continue; ix.push(a[j], a[j + 1], a[j + 2]); } m.geometry.setIndex(ix); };
+  /** 沿著 f(x, y, z)＝0 精準裁切還沒合併的網格：f＞0 的部分拿掉，切口落在邊上，不會留下鋸齒（座標：主殿區域、公尺） */
+  function clip(m, f) {
+    m.updateMatrix(); var g = m.geometry.toNonIndexed(), at = ["position", "normal", "uv"].map(function (n) { return g.attributes[n]; }), out = [[], [], []], v = new m.position.constructor(), i, j, k, a;
+    for (i = 0; i < at[0].count; i += 3) {
+      var P = []; for (j = 0; j < 3; j++) { v.fromBufferAttribute(at[0], i + j).applyMatrix4(m.matrix).multiplyScalar(5); var e = { f: f(v.x, v.y, v.z), d: [] }; for (a = 0; a < 3; a++) e.d.push(Array.prototype.slice.call(at[a].array, (i + j) * at[a].itemSize, (i + j + 1) * at[a].itemSize)); P.push(e); }
+      var Q = []; for (j = 0; j < 3; j++) { var A = P[j], B = P[(j + 1) % 3]; if (A.f <= 0) Q.push(A.d); if (A.f > 0 !== B.f > 0) { var t = A.f / (A.f - B.f); Q.push(A.d.map(function (q, n) { return q.map(function (x, c) { return x + (B.d[n][c] - x) * t; }); })); } }
+      for (k = 1; k + 1 < Q.length; k++) [Q[0], Q[k], Q[k + 1]].forEach(function (q) { for (var n = 0; n < 3; n++) Array.prototype.push.apply(out[n], q[n]); });
+    }
+    var G = new g.constructor(), F32 = at[0].constructor; ["position", "normal", "uv"].forEach(function (n, a) { G.setAttribute(n, new F32(new Float32Array(out[a]), at[a].itemSize)); }); G.setIndex(out[0].map(function (q, n) { return n; }).slice(0, out[0].length / 3)); m.geometry = G;
+  }
+  /** 前方玻璃圓頂的接合：glass 收在水幕平面；front（正面兩根肋骨）收在橫環；室內開放時，全部收在主殿外牆（一樓樓頂以上照舊） */
+  NS.mindDomeFit = function (m, kind) { var IN = NS.mindInside; clip(m, function (x, y, z) { var a = kind === "front" ? Math.min(10.24 - y, z - 7) : kind === "glass" ? z - 17.1 : -1; if (IN) a = Math.max(a, Math.min(11.6 - y, (1 - Math.sqrt(Math.pow(x / 28, 2) + Math.pow((z + 13) / 17, 2))) * 20)); return a; }); };
   NS.mindGate = function (T, o) {
     var u = { uGt: { value: 0 }, uGn: { value: 0 }, uGb: { value: o.inside ? 0 : 0.3 }, uGa: { value: art(T) } };
     var m = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: T.DoubleSide }); m.extensions = { derivatives: true };
