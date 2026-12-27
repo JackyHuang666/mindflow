@@ -44,21 +44,23 @@
   function wood(seed) { return mat(["#8f7a62", "#9c876e", "#85705a", "#a6927a"][seed % 4]); }
   function build(q) {
     var circ = [], root = new T.Group(); root.name = "Garden"; root.position.set(q.x + C(q.a) * q.r, q.y, q.z + S(q.a) * q.r); root.rotation.y = Math.PI / 2 - q.a; W.scene.add(root);
-    var i, j, m; for (i = 0; i < 26; i++) box(root, wood(i * 7 + (i % 3)), -5.4 + i * 0.432, 0.07, 0, 0.41, 0.1, 4.1);         // 木棧板地面
-    box(root, wood(2), 0, -0.42, 0, 11.1, 0.88, 3.95);
-    for (i = 0; i < 3; i++) {
-      var g = new T.Group(); g.position.set(-3.5 + i * 3.5, 0.12, -0.15); root.add(g); m = wood(i + 1); var LX = 2.6, LZ = 1.9;
-      [-1, 1].forEach(function (s) { box(g, m, 0, 0.2, s * LZ / 2, LX + 0.12, 0.4, 0.12); box(g, m, s * LX / 2, 0.2, 0, 0.12, 0.4, LZ - 0.1); [-1, 1].forEach(function (u) { box(g, wood(2), s * LX / 2, 0.25, u * LZ / 2, 0.18, 0.54, 0.18); }); });
-      var sg = new T.PlaneGeometry(LX - 0.1, LZ - 0.1, 26, 20), P = sg.attributes.position; sg.rotateX(-Math.PI / 2); for (j = 0; j < P.count; j++) P.setY(j, 0.32 + C(P.getZ(j) * 10.5) * 0.028 + S(P.getX(j) * 23 + j) * 0.012 + S(P.getZ(j) * 31 + P.getX(j) * 17) * 0.01); sg.computeVertexNormals();
+    // 直接種在田土裡（2026-12-27 使用者決定，不用木盆）：每格是一塊翻鬆、微微隆起的土畦，四角小木樁、前面一塊編號木牌
+    var i, j; for (i = 0; i < 3; i++) {
+      var g = new T.Group(); g.position.set(-3.5 + i * 3.5, 0, -0.1); root.add(g); var LX = 2.8, LZ = 2.1;
+      var sg = new T.PlaneGeometry(LX, LZ, 32, 26), P = sg.attributes.position; sg.rotateX(-Math.PI / 2);
+      for (j = 0; j < P.count; j++) { var px = P.getX(j), pz = P.getZ(j), ed = Math.min(1, Math.min(LX / 2 - Math.abs(px), LZ / 2 - Math.abs(pz)) / 0.28); ed = ed * ed * (3 - 2 * ed); P.setY(j, -0.04 + ed * (0.2 + C(pz * 9) * 0.035 + S(px * 23 + j) * 0.012 + S(pz * 31 + px * 17) * 0.01)); } sg.computeVertexNormals();
       var soil = new T.Mesh(sg, mat("#6a4a32", 1)); soil.receiveShadow = true; g.add(soil);
-      var hit = new T.Mesh(new T.BoxGeometry(LX, 1.6, LZ), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 0.8; g.add(hit);
-      var net = new T.Group(); net.visible = false; g.add(net); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (u) { box(net, wood(3), u[0] * 1.3, 1.05, u[1] * 0.95, 0.07, 2.1, 0.07); });
-      var cl = new T.Mesh(new T.PlaneGeometry(2.9, 2.2, 8, 6), new T.MeshLambertMaterial({ color: 0x2f4a3a, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false })), cp = cl.geometry.attributes.position; cl.geometry.rotateX(-Math.PI / 2); for (j = 0; j < cp.count; j++) cp.setY(j, -0.12 * C(cp.getX(j) / 1.45 * 1.57) * C(cp.getZ(j) / 1.1 * 1.57)); cl.geometry.computeVertexNormals(); cl.position.y = 2.12; cl.castShadow = true; net.add(cl);
-      var wp = new T.Vector3(0, 0, 0); beds[i] = { root: root, g: g, soil: soil, net: net, sy: 0.32, k0: 1, lz: 1, im: null, sig: "", wp: wp, tag: null };
-      var yaw = root.rotation.y; [-0.85, 0, 0.85].forEach(function (x) { var X = g.position.x + x, Z = g.position.z; circ.push({ x: root.position.x + X * C(yaw) + Z * S(yaw), z: root.position.z - X * S(yaw) + Z * C(yaw), r: 0.88, base: q.y - 1, top: q.y + 1.1 }); });
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (u) { var st0 = new T.Mesh(new T.CylinderGeometry(0.035, 0.045, 0.42, 8), wood(u[0] + 2)); st0.position.set(u[0] * 1.36, 0.17, u[1] * 1.0); st0.castShadow = true; g.add(st0); });
+      var pl = plate(i + 1); pl.position.set(-0.98, 0.34, 1.0); g.add(pl); box(g, wood(1), -0.98, 0.16, 0.975, 0.05, 0.4, 0.03);
+      var net = new T.Group(); net.visible = false; g.add(net); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (u) { box(net, wood(3), u[0] * 1.3, 0.95, u[1] * 0.95, 0.07, 2.1, 0.07); });
+      var cl = new T.Mesh(new T.PlaneGeometry(2.9, 2.2, 8, 6), new T.MeshLambertMaterial({ color: 0x2f4a3a, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false })), cp = cl.geometry.attributes.position; cl.geometry.rotateX(-Math.PI / 2); for (j = 0; j < cp.count; j++) cp.setY(j, -0.12 * C(cp.getX(j) / 1.45 * 1.57) * C(cp.getZ(j) / 1.1 * 1.57)); cl.geometry.computeVertexNormals(); cl.position.y = 2.02; cl.castShadow = true; net.add(cl);
+      var wp = new T.Vector3(0, 0, 0); beds[i] = { root: root, g: g, soil: soil, net: net, sy: 0.15, k0: 1, lz: 1, im: null, sig: "", wp: wp, tag: null, tone: [[0.21, 0.125, 0.075], [0.06, 0.034, 0.02]] };
+      var yaw = root.rotation.y; [-0.8, 0, 0.8].forEach(function (x) { var X = g.position.x + x, Z = g.position.z; circ.push({ x: root.position.x + X * C(yaw) + Z * S(yaw), z: root.position.z - X * S(yaw) + Z * C(yaw), r: 0.8, base: q.y - 1, top: q.y + 1.1 }); });
     }
-    circ.forEach(function (o) { W.phys.circles.push(o); }); sign(root); var cn = can(root, [-5.0, 0.12, 1.3]); for (i = 0; i < 3; i++) { beds[i].can = cn; beds[i].circ = i ? null : circ; dev(beds[i], 0.4, 1.3); } placed(0, 3);
+    circ.forEach(function (o) { W.phys.circles.push(o); }); sign(root); var cn = can(root, [-5.0, 0.03, 1.75]); for (i = 0; i < 3; i++) { beds[i].can = cn; beds[i].circ = i ? null : circ; dev(beds[i], 0.4, 1.3); } placed(0, 3);
   }
+  /** 編號小牌 */
+  function plate(n) { var cv = d.createElement("canvas"); cv.width = cv.height = 128; var x = cv.getContext("2d"); x.fillStyle = "#fff6df"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#5a8f4e"; x.lineWidth = 10; x.strokeRect(5, 5, 118, 118); x.fillStyle = "#4a3a28"; x.font = "bold " + (n > 9 ? 74 : 88) + "px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n, 64, 70); var tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding; return new T.Mesh(new T.PlaneGeometry(0.26, 0.26), new T.MeshLambertMaterial({ map: tx, side: T.DoubleSide })); }
   /** 溫室的種植格：每一格自己一個 root（位置、朝向由 world-greenhouse.js 決定，正面朝走道）
    *  LX／LZ／H 外框；k 植株放大；n 最多幾株；sd 站的距離、cd 鏡頭距離；tone 土的顏色（乾、濕）；lh 補光燈高度；cn 澆水壺位置；hide 平常不顯示澆水壺 */
   var KIND = {
@@ -78,8 +80,7 @@
     else { [-1, 1].forEach(function (s) { box(g, m, 0, H / 2, s * LZ / 2, LX + 0.1, H, 0.09); box(g, m, s * LX / 2, H / 2, 0, 0.09, H, LZ - 0.08); if (D.post) [-1, 1].forEach(function (u) { box(g, mat(D.post), s * LX / 2, H / 2 + 0.05, u * LZ / 2, 0.16, H + 0.1, 0.16); }); }); if (p.at === "wall") box(g, m, 0, 0.02, 0, LX, 0.05, LZ); sg = new T.PlaneGeometry(LX - 0.08, LZ - 0.08, 22, 12); }
     sg.rotateX(-Math.PI / 2); var P = sg.attributes.position; for (j = 0; j < P.count; j++) P.setY(j, H - 0.05 + S(P.getX(j) * 23 + j) * 0.012 + S(P.getZ(j) * 31 + P.getX(j) * 17) * 0.01); sg.computeVertexNormals();
     var soil = new T.Mesh(sg, mat("#6a4a32", 1)); soil.receiveShadow = true; g.add(soil);
-    var cv = d.createElement("canvas"); cv.width = cv.height = 128; var x = cv.getContext("2d"); x.fillStyle = "#fff6df"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#5a8f4e"; x.lineWidth = 10; x.strokeRect(5, 5, 118, 118); x.fillStyle = "#4a3a28"; x.font = "bold " + (n > 8 ? 74 : 88) + "px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n + 1, 64, 70); var tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
-    var pl = new T.Mesh(new T.PlaneGeometry(0.26, 0.26), new T.MeshLambertMaterial({ map: tx, side: T.DoubleSide })); if (D.round) { pl.position.set(-D.round * 0.62, H + 0.16, D.round * 0.62); box(g, wood(1), pl.position.x, H - 0.06, pl.position.z - 0.02, 0.04, 0.4, 0.03); } else { pl.position.set(-LX / 2 + 0.24, D.hide ? H / 2 - 0.02 : Math.min(0.3, H * 0.55), LZ / 2 + 0.056); if (D.hide) pl.scale.setScalar(0.72); } g.add(pl);
+    var pl = plate(n + 1); if (D.round) { pl.position.set(-D.round * 0.62, H + 0.16, D.round * 0.62); box(g, wood(1), pl.position.x, H - 0.06, pl.position.z - 0.02, 0.04, 0.4, 0.03); } else { pl.position.set(-LX / 2 + 0.24, D.hide ? H / 2 - 0.02 : Math.min(0.3, H * 0.55), LZ / 2 + 0.056); if (D.hide) pl.scale.setScalar(0.72); } g.add(pl);
     var b = { root: rt, g: g, soil: soil, net: new T.Group(), sy: H - 0.05, k0: D.k, nmax: D.n, lz: D.lz, D: D, tone: D.tone, inside: true, im: null, sig: "", wp: new T.Vector3(), tag: null };
     b.can = can(rt, D.cn || [LX / 2 - 0.2, H, 0.02]); if (D.hide) { b.can.scale.setScalar(0.6); b.can.visible = false; } dev(b, H, D.lh); beds[n + base] = b;
     if (D.out) box(g, mat("#8f8674"), 0, -0.25, 0, D.round ? 1.5 : LX - 0.1, 0.5, D.round ? 1.5 : LZ - 0.1);      // 地面不平時不會懸空
@@ -113,7 +114,7 @@
   function sign(root) {
     var cv = d.createElement("canvas"); cv.width = 512; cv.height = 160; var x = cv.getContext("2d"); x.fillStyle = "#8a6f52"; x.fillRect(0, 0, 512, 160); x.strokeStyle = "rgba(90,56,28,.35)"; x.lineWidth = 3; [38, 80, 122].forEach(function (y) { x.beginPath(); x.moveTo(0, y); x.lineTo(512, y + 3); x.stroke(); });
     x.fillStyle = "#fff7e2"; x.font = "bold 96px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("雲嶺梯田", 256, 84); var tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
-    var SX = -5.3; [-0.95, 0.95].forEach(function (u) { box(root, wood(2), SX + u, 0.9, -1.85, 0.1, 2.4, 0.1); }); box(root, wood(0), SX, 1.9, -1.86, 2.3, 0.74, 0.07); var p = new T.Mesh(new T.PlaneGeometry(2.2, 0.66), new T.MeshLambertMaterial({ map: tx })); p.position.set(SX, 1.9, -1.81); root.add(p);
+    var SX = -5.3; [-0.95, 0.95].forEach(function (u) { box(root, wood(2), SX + u, 0.9, -1.3, 0.1, 2.4, 0.1); }); box(root, wood(0), SX, 1.9, -1.31, 2.3, 0.74, 0.07); var p = new T.Mesh(new T.PlaneGeometry(2.2, 0.66), new T.MeshLambertMaterial({ map: tx })); p.position.set(SX, 1.9, -1.26); root.add(p);
   }
   function can(root, home) { var canG;      // 澆水壺：平常放在地上，澆水時飛到植物上方
     canG = new T.Group(); var m = mat("#6fb3a8", 0.45), b = new T.Mesh(new T.CylinderGeometry(0.17, 0.2, 0.34, 18), m); b.position.y = 0.17; canG.add(b); var sp = new T.Mesh(new T.CylinderGeometry(0.03, 0.045, 0.42, 10), m); sp.position.set(0.3, 0.24, 0); sp.rotation.z = -0.95; canG.add(sp); var ro = new T.Mesh(new T.CylinderGeometry(0.085, 0.035, 0.07, 14), m); ro.position.set(0.48, 0.37, 0); ro.rotation.z = -0.95; canG.add(ro); var h = new T.Mesh(new T.TorusGeometry(0.15, 0.02, 8, 20, 3.5), m); h.position.set(-0.13, 0.27, 0); h.rotation.z = 0.9; canG.add(h);

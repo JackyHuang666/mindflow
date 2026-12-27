@@ -79,7 +79,7 @@
       if (mxd > cell * 0.75 && !(inSector(ang(lx4, lz4)) && Math.hypot(lx4, lz4) <= T.rOut + SX + 1.3)) setBit(i);   // 坡度約 37° 以上
     }
     var W = new Float32Array(n * n); for (i = 0; i < n * n; i++) W[i] = hts[i] === hts[i] ? hts[i] + base : NaN;
-    var grid = this.phys.addGridObstacle({ x: o.x, z: o.z, rot: 0, n: n, cell: cell, half: half, bits: bits, hts: W, floor: base, base: base - 1, top: base + 200, tag: "backHill" });
+    var grid = this.phys.addGridObstacle({ x: o.x, z: o.z, rot: 0, n: n, cell: cell, half: half, bits: bits, hts: W, floor: base, base: base - 1, top: base + 200, tag: "backHill", camFree: true });
     // ── 模型（島頂） ──
     var m0 = mesh.material, mat = m0.clone(); if (mat.map) { mat.map.encoding = THREE.sRGBEncoding; mat.map.anisotropy = 4; }
     mat.roughness = 0.95; mat.metalness = 0; mat.envMapIntensity = 0.4; if (mat.normalScale) mat.normalScale.set(0.8, 0.8);

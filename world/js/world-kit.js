@@ -215,7 +215,8 @@
   /** 跟隨鏡頭用：細的東西（樹幹、柱子、燈、欄杆、桌椅）不算，經過時鏡頭不會被拉近又彈開；牆、建築、浮島照算 */
   Physics.prototype.camSolid = function (x, y, z) {
     var c = this.circles, b = this.boxes; if (!this._cc || this._cn !== c.length + b.length) { this._cn = c.length + b.length; this._cc = c.filter(function (q) { return q.r >= 2; }); this._cb = b.filter(function (q) { return Math.min(q.hw, q.hd) >= 0.7 && Math.max(q.hw, q.hd) >= 1.2; }); }
-    this.circles = this._cc; this.boxes = this._cb; var h = this.solidAt(x, y, z); this.circles = c; this.boxes = b; return h;
+    var gs = this.grids; if (gs && gs.some(function (q) { return q.camFree; })) this.grids = gs.filter(function (q) { return !q.camFree; });      // camFree：防跌落的隱形牆只擋角色，不擋鏡頭（地形本身由地面高度檢查）
+    this.circles = this._cc; this.boxes = this._cb; var h = this.solidAt(x, y, z); this.circles = c; this.boxes = b; this.grids = gs; return h;
   };
   /** 跟隨鏡頭用：這個點是否在高的細東西裡（樹幹、柱子：高 4 公尺以上、半徑 0.3～2 公尺；立牌：高 2～8 公尺的薄板） */
   Physics.prototype.camPillar = function (x, y, z) {
