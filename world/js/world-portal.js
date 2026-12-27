@@ -131,13 +131,18 @@
     off:   { color: 0x888888, icon: "lock", dress: "none", off: true }
   };
   P.warpGate = function (o) {
-    var c = this, low = c.low || c.phone, q = build(c.THREE, Object.assign({ name: o.name, sub: o.sub, low: low }, TH[o.theme || "game"])), g = q.group, far = low ? 90 : 170, tn = 0, t0 = -9;
+    /* 傳送門本體走近才建、走遠釋放（B-64 第 3 項）：指示牌、徽記、石環每座約 1.5 MB。碰撞與傳送範圍一直都在。 */
+    var c = this, T = c.THREE, low = c.low || c.phone, arg = Object.assign({ name: o.name, sub: o.sub, low: low }, TH[o.theme || "game"]), lazy = low && !/[?&]zone=0(&|$)/.test(w.location.search), q = null, g = new T.Group(), far = low ? 90 : 170, tn = 0, t0 = -9, nt = 0;
+    function make() { q = build(T, arg); while (q.group.children.length) g.add(q.group.children[0]); g.traverse(function (m) { m.updateMatrix(); }); q.night(nt); }
+    function drop() { g.children.slice().forEach(function (m) { g.remove(m); if (m.geometry) m.geometry.dispose(); [].concat(m.material || []).forEach(function (k) { ["map", "emissiveMap"].forEach(function (n) { if (k[n]) k[n].dispose(); }); k.dispose(); }); }); q = null; }
+    if (!lazy) make();
     g.name = "WarpGate"; g.position.set(o.x, o.y, o.z); g.rotation.y = o.face || 0; c.live.add(g);
     var cs = Math.cos(o.face || 0), sn = Math.sin(o.face || 0), at = function (lx, lz) { return [o.x + lx * cs + lz * sn, o.z - lx * sn + lz * cs]; };
     c.phys.later(function (ph) { [[-1.42, 0, .5], [1.42, 0, .5], [-1.9, 0, .3], [1.9, 0, .3], [2.72, .78, .14]].forEach(function (k) { var a = at(k[0], k[1]); ph.addCircleObstacle(a[0], a[1], k[2], o.y - .5, o.y + 2.4); }); });
-    (c.todHooks || (c.todHooks = [])).push(function (T) { q.night((T && T.night) || 0); });
+    (c.todHooks || (c.todHooks = [])).push(function (T) { nt = (T && T.night) || 0; if (q) q.night(nt); });
     c.anims.push(function (t) {
-      tn = t; var W = w.__world, cam = W && W.camera; if (cam) { g.visible = cam.position.distanceToSquared(g.position) < far * far; if (!g.visible) return; }
+      tn = t; var W = w.__world, cam = W && W.camera; if (cam) { var d2 = cam.position.distanceToSquared(g.position); g.visible = d2 < far * far; if (!g.visible) { if (q && lazy && d2 > (far + 15) * (far + 15)) drop(); return; } if (!q) make(); }
+      if (!q) return;
       var pl = W && W.player && W.player.object, d = pl ? pl.position.distanceTo(g.position) : 99, k = Math.max(0, Math.min(1, (7 - d) / 5)) + Math.max(0, 1 - (t - t0) * 1.5) * 1.5; q.near.value += (k - q.near.value) * .12; q.tick(t);
     });
     var W2 = { x: o.x, z: o.z, y: o.y, r: 0.85, to: o.to, yaw: o.yaw, msg: o.msg, pick: o.pick, front: at(0, 3.4), face: o.face || 0, name: o.name, flash: function () { t0 = tn; } };

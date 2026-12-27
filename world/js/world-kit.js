@@ -639,6 +639,7 @@
     };
     T.art = {};
     T.drop = function (t) { Object.keys(cache).forEach(function (k) { if (cache[k] === t) delete cache[k]; }); };   // 區域釋放時（world-zones.js）：忘掉這張，下次用到重畫
+    T.each = function (f) { Object.keys(cache).forEach(function (k) { f(cache[k]); }); };
     T.dispose = function () { Object.keys(cache).forEach(function (k) { cache[k].dispose(); }); };
     return T;
   }
@@ -1951,7 +1952,7 @@
     this._lampGlows();
     this.grassField();
     this.batchStat = this.batch.stat;   // 只有 ?perf=1／?bstat=1 才有
-    this.meshes = this.batch.build(this.root, this.phone || this.low);
+    this.meshes = (this.phone || this.low) && this.farBuild && !NS.farOff ? this.farBuild(this.batch, this.root) : this.batch.build(this.root, this.phone || this.low);   // 手機：遠近分級（world-far.js）
     var THREE = this.THREE;
     this.meshes.forEach(function (m) { if (m.material.userData.alphaCard) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.material.map, alphaTest: 0.45 }); });
     var tris = 0, verts = 0; this.meshes.forEach(function (m) { var g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; verts += g.attributes.position.count; });

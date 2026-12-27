@@ -593,7 +593,7 @@
     liftPanel();
     var wp = c.warps ? c.updateWarps(dt, C.pos) : null, warped = !!wp;            // 光門：走進去就傳送到另一邊（世界樹頂層：電梯廳 ↔ 外側觀景台）
     if (wp) { C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = wp.yaw; cam.yaw = wp.yaw + Math.PI; phys.prev.x = C.pos.x; phys.prev.z = C.pos.z; if (wp.msg) toast(wp.msg); }
-    if (c.updateZones) c.updateZones(C.pos);   // 沒有靠近的室內不佔記憶體：走進去才建、離開就釋放（world-zones.js）
+    if (c.updateZones) c.updateZones(C.pos); if (c.updateFar) { c.updateFar(C.pos); c.updateFarTex(C.pos); }   // 沒有靠近的室內不佔記憶體：走進去才建、離開就釋放（world-zones.js）
     if (TRIAL) TRIAL.update(dt); windStones(dt);
     if (TOTEMS) TOTEMS.update(dt, C.pos);
     if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效
@@ -671,7 +671,8 @@
     stream = MW.createStreamer(THREE, scene, c, { onLoad: function () { applyTod(todCur); } });
     Object.keys(MW.modules || {}).forEach(function (id) { stream.register(MW.modules[id]); });
   }
-  var texFree = (phone || Q === "low") && MW.freeTextures ? MW.freeTextures(renderer, c) : null;   // 手機：貼圖上傳顯示卡後放開原稿（world-texfree.js，B-64）
+  var texFree = (phone || Q === "low") && MW.freeTextures ? MW.freeTextures(renderer, c, function () { return player; }) : null;   // 手機：貼圖上傳顯示卡後放開原稿（world-texfree.js，B-64）
+  if (c._far) { scene.updateMatrixWorld(true); c.updateFar(C.pos, true); c.farTextures(renderer); if (c._far.tex) c._far.tex.tick(C.pos, true); }   // 手機：遠處只留低面數模型與小貼圖（world-far.js）
   requestAnimationFrame(frame);
 
   // 給自動化測試使用

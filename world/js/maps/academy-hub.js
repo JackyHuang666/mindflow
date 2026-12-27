@@ -201,9 +201,7 @@
       var CFS = EV ? c.pondStream({ x: 29.5, z: 4, h: 0.4, ponds: [Object.assign([].concat(VU(29.5, 4)([138.3, -32.5]), [1.05, 2.6]), { real: true, d: 1.2 })],
         rivers: [{ pts: [[136, -31.5], [126, -29], [114.5, -21], [107, -9], [104.5, 6], [104.5, 22], [104.8, 36], [106.5, 50], [110.5, 62]].map(VU(29.5, 4)).concat([rimP(CFa, 12.1)]), w0: 1.0, w1: 1.0, real: true, lip: CFa }] }) : null;
       c.bridge({ pts: EV ? [[10, 1.6, 0], [11.9, 2.05, 0], [15, 3, 0.35], [19.6, 3.75, 0.82], [22, 3.95, 0.82], [24.2, 4, 0.4]] : [[10, 1.6, 0], [15, 3, 0.2], [20.5, 3.8, 0.4]], w: 3.6, lampEvery: 6, real: REAL, glow: GLW && GLW.road });
-      var chess, coHall = function () { return c.cocreateHall({ x: 30.2, y: 0.4, z: 4, rot: -PI / 2 }); };
-      if (c.farZone && /[?&]far=1(&|$)/.test(location.search)) chess = c.farZone({ id: "co-hall", name: "共創村", x: 30.2 * S, z: 4 * S, near: 95, out: 115, build: coHall });   // 樣本（?far=1）：遠處用低面數版，走近才建完整版
-      else chess = coHall();
+      var chess = c.cocreateHall({ x: 30.2, y: 0.4, z: 4, rot: -PI / 2 });
       [-1, 1].forEach(function (sd) { c.lotusPool({ x: EV ? 23.9 : 22.8, y: 0.4, z: 4 + sd * 4.9, r: EV ? 1.15 : 1.5, simple: true }); });
       c.label(30.2, 0.4 + 12, 4, "共創村・風學院", "智慧棋局", "#d9b8ff");
       c.portal({ id: "chess", name: "共創村", sub: "智慧棋局・風學院", x: chess.door[0], z: chess.door[1], r: 3.4 });
