@@ -1,9 +1,9 @@
 /* partyHUD.css — 3D 學院、練習場：左上自己與隊友；3D 學院另有頭頂名牌 */
 /* 左上：自己（頭像、等級、血條），隊友排在下面；尺寸乘 --fu（fieldHUD.css） */
-.mfp-strip { position: fixed; z-index: 28; top: calc(8px + env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); pointer-events: none; color: #fff; font: 600 calc(12px * var(--fu))/1.2 "Noto Sans TC", system-ui, sans-serif; }
-.mfp-me { display: grid; grid-template: "a n" auto "a b" auto / auto 1fr; align-content: center; column-gap: calc(8px * var(--fu)); row-gap: calc(4px * var(--fu)); width: calc(206px * var(--fu)); height: calc(48px * var(--fu)); box-sizing: border-box; padding-right: calc(16px * var(--fu));
+.mfp-strip { position: fixed; z-index: 28; top: var(--fh-t); left: var(--fh-l); pointer-events: none; color: #fff; font: 600 calc(12px * var(--fu))/1.2 "Noto Sans TC", system-ui, sans-serif; }
+.mfp-me { display: grid; grid-template: "a n" auto "a b" auto / auto 1fr; align-content: center; column-gap: calc(8px * var(--fu)); row-gap: calc(4px * var(--fu)); width: calc(192px * var(--fu)); height: calc(44px * var(--fu)); box-sizing: border-box; padding-right: calc(14px * var(--fu));
   border-radius: 999px; background: linear-gradient(90deg, rgba(12,20,48,.78) 55%, rgba(12,20,48,.3)); }
-.mfp-av { grid-area: a; position: relative; width: calc(44px * var(--fu)); height: calc(44px * var(--fu)); border-radius: 50%; border: calc(2px * var(--fu)) solid var(--c); background: #0b1322; display: grid; place-items: center; overflow: hidden; font: 700 calc(19px * var(--fu))/1 "Noto Serif TC", serif; }
+.mfp-av { grid-area: a; position: relative; width: calc(40px * var(--fu)); height: calc(40px * var(--fu)); border-radius: 50%; border: calc(2px * var(--fu)) solid var(--c); background: #0b1322; display: grid; place-items: center; overflow: hidden; font: 700 calc(19px * var(--fu))/1 "Noto Serif TC", serif; }
 .mfp-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 html.mfs-lol .mfp-me .mfp-av { pointer-events: auto; cursor: pointer; }
 .mfp-hd { grid-area: n; display: flex; align-items: center; gap: calc(6px * var(--fu)); min-width: 0; }
@@ -18,7 +18,7 @@ html.mfs-lol .mfp-me .mfp-av { pointer-events: auto; cursor: pointer; }
 .mfp-mate u, .mfp-tag.mate u, .mfp-tag.other u { background: linear-gradient(180deg, #9fd4ff, #3a8ee6); }
 .mfp-me.low u, .mfp-tag.me.low u { background: linear-gradient(180deg, #ff9a7a, #e2322a); }
 .mfp-mate.low u, .mfp-tag.mate.low u { background: linear-gradient(180deg, #ffd07a, #f08a1c); }
-.mfp-mates { display: flex; flex-direction: column; align-items: flex-start; gap: calc(5px * var(--fu)); margin: calc(6px * var(--fu)) 0 0 calc(4px * var(--fu)); }
+.mfp-mates { display: flex; flex-direction: column; align-items: flex-start; gap: calc(5px * var(--fu)); margin: calc(5px * var(--fu)) 0 0 calc(2px * var(--fu)); }
 .mfp-mate { display: grid; grid-template: "a n" auto "a b" auto / auto calc(66px * var(--fu)); align-content: center; column-gap: calc(5px * var(--fu)); row-gap: calc(2px * var(--fu)); }
 .mfp-mate .mfp-av { width: calc(24px * var(--fu)); height: calc(24px * var(--fu)); font-size: calc(11px * var(--fu)); }
 .mfp-mate .mfp-nm { font-size: calc(10px * var(--fu)); line-height: 1.15; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
@@ -39,4 +39,5 @@ html.mfs-lol .mfp-me .mfp-av { pointer-events: auto; cursor: pointer; }
 .mfs-ingame[data-layout="desktop"] .mfs-bar { grid-template-columns: auto auto; grid-template-areas: "sk ax"; padding: 7px 9px 10px; }
 /* 開場動畫、純淨模式、手機直式：收起 */
 html.intro .mfp-strip, html.intro .mfp-tags, html.mfs-zen .mfp-strip, html.mfs-zen .mfp-tags, html.mfs-port .mfp-strip { display: none !important; }
-@media (max-height: 460px) { .mfp-tag { font-size: 11px; } }
+@media (max-height: 460px) { .mfp-tag { font-size: 11px; }
+  .mfp-mates { display: grid; grid-template-columns: auto auto auto; justify-content: start; gap: 3px 8px; } .mfp-mate { grid-template-columns: auto 50px; } .mfp-mate:nth-child(odd) { grid-column: 1; } .mfp-mate:nth-child(even) { grid-column: 2; } .mfp-more { grid-column: 3; align-self: center; } }   /* 手機：隊友兩欄兩列，收在瀏海上方的角落 */

@@ -3,7 +3,7 @@
  *   var ph = MFUI.mountPartyHUD({ THREE, camera, player, store, hud, name, playerHp() })
  *   ph.setRemotes(list)   // 連線後由網路層呼叫；list＝RemotePlayerHUD（sessionTypes.js）
  *
- *   上方列：自己（頭像、暱稱、等級、血量數字；o.card＝{lv, av}）＋隊友（排在下面，最多 4 位，其餘「+N」；手機 3 位）
+ *   上方列：自己（頭像、暱稱、等級、血量數字；o.card＝{lv, av}）＋隊友（排在下面，最多 4 位，其餘「+N」）
  *   頭頂：平常只有暱稱；戰鬥中（combat＝true，或 5 秒內扣過血）才在名字下方加細血條
  *         名字顏色：自己綠、隊友藍、其他玩家白；其他玩家 15 m 外漸淡、30 m 外隱藏，隊友不隱藏
  *         同時最多 20 個名牌：隊友優先，其次離自己近的
@@ -42,7 +42,7 @@
       me.style.setProperty("--c", MFUI.elementColor(ELS[m] || "earth"));
     }
     function drawMates() {
-      var party = remotes.filter(function (r) { return r.party; }), max = w.innerHeight < 460 ? 3 : 4, on = {};
+      var party = remotes.filter(function (r) { return r.party; }), max = 4, on = {};
       party.slice(0, max).forEach(function (r) {
         on[r.id] = 1; var c = cards[r.id];
         if (!c) { c = cards[r.id] = el("div", "mfp-mate", '<b class="mfp-av"></b><span class="mfp-nm"></span><i><u></u></i>'); mates.insertBefore(c, more); }

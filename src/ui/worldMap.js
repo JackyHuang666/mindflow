@@ -91,7 +91,7 @@
   function takeMini() { mini.__mf = 1; mini.onclick = function () { open(true); }; mini.title = "打開地圖（M）"; }
   function drawMini() {
     var r = mini.clientWidth, S = Math.round(r * DPR); if (!S) return; if (mini.width !== S || mini.height !== S) { mini.width = S; mini.height = S; }
-    var g = mini.getContext("2d"), p = P().pos, s = S / VIEW, u = S / 92, c = S / 2; g.clearRect(0, 0, S, S); paint(g, S, S, p.x, p.z, s);
+    var g = mini.getContext("2d"), p = P().pos, s = S / VIEW, u = S / 88, c = S / 2; g.clearRect(0, 0, S, S); paint(g, S, S, p.x, p.z, s);
     function edge(x, z, rad, color, st) { var dx = (x - p.x) * s, dy = (z - p.z) * s, L = Math.hypot(dx, dy), R = c - 6 * u; if (L > R) { dx *= R / L; dy *= R / L; } dot(g, c + dx, c + dy, rad * u, color, st); }
     beacons().forEach(function (b) { edge(b.x, b.z, 3.4, "#19c79c", "#fff"); });
     var near = AREAS.map(function (a) { return { a: a, q: Math.hypot(a.x - p.x, a.z - p.z) }; }).filter(function (o) { return o.q > VIEW * 0.42 && o.q < 260; }).sort(function (a, b) { return a.q - b.q; }).slice(0, 4);
@@ -134,7 +134,7 @@
   }
   function X(x) { return cv.clientWidth / 2 + (x - cx) * S; }
   function Y(z) { return cv.clientHeight / 2 + (z - cz) * S; }
-  function side() { return big.querySelector(".mfw-ls").offsetWidth + 24; }
+  function side() { return cv.clientWidth - big.querySelector(".mfw-ls").offsetLeft + 12; }
   function mid() { return (cv.clientWidth - side() + 40 * U) / 2; }           // 右側清單以外的中央
   function clamp() { cx = Math.max(M.x0, Math.min(M.x0 + M.size, cx)); cz = Math.max(M.z0, Math.min(M.z0 + M.size, cz)); }
   function fitS() { return Math.min((cv.clientWidth - side() - 80 * U) / 790, (cv.clientHeight - 24) / 640); }

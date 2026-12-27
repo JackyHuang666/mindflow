@@ -8,7 +8,7 @@ html.mfw-open #stage > *:not(#cv), html.mfw-open .mfs-root, html.mfw-open .mfp-s
 .mfw canvas:active { cursor: grabbing; }
 .mfw-t, .mfw-ls, .mfw-cd { position: absolute; background: rgba(12,20,48,.72); border: 1px solid rgba(255,255,255,.2); }
 .mfw-t { left: var(--fh-l); top: var(--fh-t); padding: calc(7px * var(--fu)) calc(14px * var(--fu)); border-radius: 999px; font-size: calc(15px * var(--fu)); font-weight: 700; line-height: 1.3; pointer-events: none; }
-.mfw-ls { right: var(--fh-r); top: calc(var(--fh-t) + 46px * var(--fu)); max-height: calc(100% - var(--fh-t) - 46px * var(--fu) - max(12px, env(safe-area-inset-bottom, 0px))); width: calc(196px * var(--fu)); box-sizing: border-box; padding: calc(9px * var(--fu)); border-radius: calc(14px * var(--fu)); display: flex; flex-direction: column; gap: calc(6px * var(--fu)); }
+.mfw-ls { right: var(--sr); top: calc(var(--fh-t) + 46px * var(--fu)); max-height: calc(100% - var(--fh-t) - 46px * var(--fu) - max(12px, env(safe-area-inset-bottom, 0px))); width: calc(196px * var(--fu)); box-sizing: border-box; padding: calc(9px * var(--fu)); border-radius: calc(14px * var(--fu)); display: flex; flex-direction: column; gap: calc(6px * var(--fu)); }
 .mfw-pg { display: flex; justify-content: space-between; font-size: calc(13px * var(--fu)); font-weight: 700; padding: 0 calc(4px * var(--fu)); }
 .mfw-pg b { color: #ffd97a; }
 .mfw-bar { flex: none; height: calc(6px * var(--fu)); margin: 0 calc(4px * var(--fu)); border-radius: 9px; background: rgba(0,0,0,.45); overflow: hidden; }
@@ -22,11 +22,11 @@ html.mfw-open #stage > *:not(#cv), html.mfw-open .mfs-root, html.mfw-open .mfp-s
 .mfw-b { position: absolute; display: grid; place-items: center; width: calc(38px * var(--fu)); height: calc(38px * var(--fu)); padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(12,20,48,.8); color: #fff; font: 700 calc(17px * var(--fu))/1 system-ui, sans-serif; cursor: pointer; }
 .mfw-b::before { content: ""; position: absolute; inset: -3px; }
 .mfw-b svg { width: 55%; height: 55%; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
-.mfw { --bb: max(12px, env(safe-area-inset-bottom, 0px)); }
+.mfw { --bb: 12px; --sr: max(12px, env(safe-area-inset-right, 0px)); --sl: max(12px, env(safe-area-inset-left, 0px)); }
 .mfw-b.x { right: var(--fh-r); top: var(--fh-t); }
-.mfw-b.me { left: var(--fh-l); bottom: var(--bb); } .mfw-b.out { left: var(--fh-l); bottom: calc(var(--bb) + 44px * var(--fu)); } .mfw-b.in { left: var(--fh-l); bottom: calc(var(--bb) + 88px * var(--fu)); }
-.mfw-cd { left: calc(var(--fh-l) + 50px * var(--fu)); bottom: var(--bb); max-width: calc(100% - var(--fh-l) - var(--fh-r) - 264px * var(--fu)); box-sizing: border-box; display: flex; align-items: center; gap: calc(12px * var(--fu)); padding: calc(7px * var(--fu)) calc(12px * var(--fu)); border-radius: calc(12px * var(--fu)); font-size: calc(12.5px * var(--fu)); line-height: 1.45; }
+.mfw-b.me { left: var(--sl); bottom: var(--bb); } .mfw-b.out { left: var(--sl); bottom: calc(var(--bb) + 44px * var(--fu)); } .mfw-b.in { left: var(--sl); bottom: calc(var(--bb) + 88px * var(--fu)); }
+.mfw-cd { left: calc(var(--sl) + 50px * var(--fu)); bottom: var(--bb); max-width: calc(100% - var(--sl) - var(--sr) - 264px * var(--fu)); box-sizing: border-box; display: flex; align-items: center; gap: calc(12px * var(--fu)); padding: calc(7px * var(--fu)) calc(12px * var(--fu)); border-radius: calc(12px * var(--fu)); font-size: calc(12.5px * var(--fu)); line-height: 1.45; }
 .mfw-cd[hidden] { display: none; }
 .mfw-cd b { margin-right: calc(10px * var(--fu)); font-size: calc(15px * var(--fu)); color: #ffe7a6; } .mfw-cd p { margin: 0; color: #d5deef; }
 .mfw-cd button { flex: none; padding: calc(9px * var(--fu)) calc(14px * var(--fu)); border: 0; border-radius: 999px; background: linear-gradient(180deg, #f6d27a, #e0a940); color: #3a2600; font-family: inherit; font-size: calc(13px * var(--fu)); font-weight: 700; line-height: 1; cursor: pointer; }
-@media (max-width: 640px) { .mfw-ls { width: calc(168px * var(--fu)); } .mfw-cd { max-width: calc(100% - var(--fh-l) - var(--fh-r) - 230px * var(--fu)); } .mfw-cd p { display: none; } }
+@media (max-width: 640px) { .mfw-ls { width: calc(168px * var(--fu)); } .mfw-cd { max-width: calc(100% - var(--sl) - var(--sr) - 230px * var(--fu)); } .mfw-cd p { display: none; } }
