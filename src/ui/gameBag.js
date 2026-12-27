@@ -69,11 +69,19 @@
   // ---- 背包面板 ----
   var pan = d.createElement("div"); pan.className = "mfb-pan"; pan.hidden = true; pan.setAttribute("data-mfc-pass", ""); pan.setAttribute("data-mfc-scroll", ""); pan.setAttribute("role", "dialog"); pan.setAttribute("aria-label", "背包");
   d.body.appendChild(pan);
-  var sel = null, wasEnabled = true;
+  var sel = null, wasEnabled = true, tab = "";
+  function meta() { try { var M = w.parent.MFBag; if (M && M.CATS) return M; } catch (e) {} return null; }   // 分類名稱和主畫面背包（bag/bag.js）共用一份
   function render() {
     var b = B();
     if (!b) { pan.innerHTML = '<div class="mfb-box"><div class="mfb-hd"><b>🎒 背包</b><button class="mfb-x" data-bx aria-label="關閉">×</button></div><p class="mfb-empty">請從主畫面進入 3D 學院或練習場，才能使用背包。</p></div>'; return; }
     var items = b.list(), left = b.xpLeft ? b.xpLeft() : 0, it = null;
+    var M = meta(), all = items, tabs = "";
+    if (M) {
+      var has = function (c) { return all.filter(function (x) { return x.cat === c; }); };
+      if (!tab) tab = (M.CATS.filter(function (c) { return has(c[0]).length; })[0] || M.CATS[0])[0];
+      tabs = '<div class="mfb-tabs" role="tablist">' + M.CATS.map(function (c) { var n = has(c[0]).reduce(function (s, x) { return s + x.n; }, 0); return '<button type="button" role="tab" data-bt="' + c[0] + '" aria-selected="' + (c[0] === tab) + '">' + c[2] + " " + c[1] + (n ? "<i>" + n + "</i>" : "") + "</button>"; }).join("") + "</div>";
+      items = has(tab);
+    }
     items.forEach(function (x) { if (x.id === sel) it = x; }); if (!it) sel = null;
     // 2026-12-24 欄位格：道具在前、戰利品在後，固定 20 格（滿了自動加一排），空格也顯示
     var cols = w.matchMedia && w.matchMedia("(orientation: landscape) and (max-height: 430px)").matches ? 7 : 5;   // 手機橫放 7 欄×3 排，其他 5 欄×4 排
@@ -81,9 +89,10 @@
     for (var i = 0; i < nSlot; i++) { var x = items[i];
       g += x ? '<button type="button" class="mfb-slot r' + x.rar + (x.id === sel ? " sel" : "") + '" data-bi="' + x.id + '" aria-label="' + esc(x.name) + " ×" + x.n + '"><span>' + pic(x) + "</span>" + (x.n > 1 ? "<em>" + x.n + "</em>" : "") + "</button>" : '<i class="mfb-slot empty" aria-hidden="true"></i>'; }
     var h = '<div class="mfb-box"><div class="mfb-hd"><b>🎒 背包</b><small class="mfb-cap">欄位 ' + items.length + " / " + nSlot + "</small>" + (left ? '<span class="mfb-buff">🎫 經驗 ×1.5・剩 ' + left + " 分</span>" : "") + '<button class="mfb-x" data-bx aria-label="關閉">×</button></div>' +
-      '<div class="mfb-slots">' + g + "</div>";
-    if (it) h += '<div class="mfb-info r' + it.rar + '"><b>' + pic(it) + " " + esc(it.name) + '</b><small>' + (it.kind === "use" ? "道具" : "戰利品") + "・擁有 " + it.n + (it.sell ? "・賣 " + it.sell + " 🪙" : "") + "</small><p>" + esc(it.desc) + '</p><div class="mfb-row">' +
+      tabs + '<div class="mfb-slots">' + g + "</div>";
+    if (it) h += '<div class="mfb-info r' + it.rar + '"><b>' + pic(it) + " " + esc(it.name) + '</b><small>' + (M ? M.CATS.filter(function (c) { return c[0] === it.cat; })[0][1] : it.kind === "use" ? "道具" : "戰利品") + "・擁有 " + it.n + (it.sell ? "・賣 " + it.sell + " 🪙" : "") + "</small><p>" + esc(it.desc) + '</p><div class="mfb-row">' +
       (it.kind === "use" ? '<button class="mfb-act gold" data-ba="use">' + (it.act || "使用") + "</button>" : "") + (it.sell ? '<button class="mfb-act" data-ba="sell">賣 1 個（+' + it.sell + " 🪙）</button>" : "") + "</div></div>";
+    else if (M && !items.length) h += '<p class="mfb-tip">' + M.CAT_NONE[tab] + "玩遊戲挑戰、完成任務、撿發光寶物都有機會拿到。</p>";
     else h += '<p class="mfb-tip">點格子查看說明。玩遊戲挑戰、完成任務' + (WORLD ? "、在這裡撿發光寶物" : "") + "都能拿到道具；寵物食物、造型服裝在主畫面的背包。</p>";
     pan.innerHTML = h + "</div>";
   }
@@ -98,6 +107,7 @@
     var t = e.target.closest("button"), b = B();
     if (!t) { if (e.target === pan) close(); return; }
     if (t.hasAttribute("data-bx")) return close();
+    if (t.dataset.bt) { tab = t.dataset.bt; sel = null; return render(); }
     if (t.dataset.bi) { sel = sel === t.dataset.bi ? null : t.dataset.bi; return render(); }
     if (!b || !sel) return;
     var r;

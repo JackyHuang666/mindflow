@@ -8,7 +8,7 @@
  */
 (function (w) {
   "use strict";
-  var d = w.document, H = {}, tab = "use", pop = null;
+  var d = w.document, H = {}, tab = "sup", pop = null;
   var XP_MULT = 1.5, XP_MIN = 30;
   function healText(n) { return "恢復 " + n + " 點生命值。3D 學院目前還沒有會受傷的地方，先收好，之後有怪獸時就能喝。練習場另外提供練習用藥水，不會用掉背包裡的。"; }
   // kind：use＝可使用的道具、loot＝戰利品；rar：稀有度 1～4；sell：賣出單價（0＝不能賣）
@@ -202,8 +202,13 @@
     return { ok: true, msg: "📖 圖鑑「" + g.name + "」集滿！獲得 " + g.coin + " 智慧幣" + (g.item ? "、" + label(g.item, g.n || 1) : "") + "。" };
   }
   function bookClaimable(p) { var b = bag(p); return BOOK.filter(function (g) { return !b.book[g.id] && bookDone(p, g); }).length; }
+  // 分類（2026-12-27）：主畫面與 3D 學院的背包共用；新道具會自動歸類，特例寫在道具的 cat
+  var CATS = [["sup", "補給", "🧪", "藥水、經驗卷、寶袋"], ["fish", "釣魚", "🎣", "魚餌與釣到的魚"], ["el", "元素", "🔮", "五元素寶物，可以合成"], ["gem", "珍寶", "💎", "冒險撿到的收藏，可以賣出"]];
+  var CAT_NONE = { sup: "還沒有補給品。", fish: "還沒有魚餌或魚獲。商店「釣魚」可以買魚餌。", el: "還沒有元素寶物。", gem: "還沒有珍寶。" };
+  function catOf(id) { var it = ITEMS[id]; return it.cat || (it.bait || it.fish ? "fish" : it.kind === "use" ? "sup" : it.el || /^g_(water|wind|light|earth|fire)$/.test(id) || id === "crown" || id === "crystal" ? "el" : "gem"); }
+  function inCat(p, c) { return ORDER.filter(function (id) { return catOf(id) === c && count(p, id) > 0; }); }
   /** 給遊戲頁（iframe）的清單：[{ id, ico, name, kind, n, desc, sell }] */
-  function list(p) { return ORDER.filter(function (id) { return count(p, id) > 0; }).map(function (id) { var it = ITEMS[id]; return { id: id, ico: it.ico, name: it.name, kind: it.kind, rar: it.rar, n: count(p, id), desc: (bait(p) === id ? "【使用中】" : "") + it.desc + bigText(p, id), act: act(p, id), sell: it.sell, img: it.img ? new URL(it.img, d.baseURI).href : "" }; }); }
+  function list(p) { return ORDER.filter(function (id) { return count(p, id) > 0; }).map(function (id) { var it = ITEMS[id]; return { id: id, cat: catOf(id), ico: it.ico, name: it.name, kind: it.kind, rar: it.rar, n: count(p, id), desc: (bait(p) === id ? "【使用中】" : "") + it.desc + bigText(p, id), act: act(p, id), sell: it.sell, img: it.img ? new URL(it.img, d.baseURI).href : "" }; }); }
   function bigText(p, id) { var c = fishBest(p, id); return c ? "最大紀錄 " + c + " 公分。" : ""; }
   function icon(id) { var it = ITEMS[id]; return it.img ? '<img class="bg-img" src="' + it.img + '" alt="">' : it.ico; }
 
@@ -221,14 +226,14 @@
   // 2026-12-24 改成遊戲常見的欄位格：固定方格（空格也顯示）、右下角數量、邊框顏色＝稀有度，點格子在右側（手機在下方）看詳細
   var SLOTS = 30, COLS = 6;
   function TABS(p) {
-    var n = function (k) { return ORDER.filter(function (id) { return ITEMS[id].kind === k; }).reduce(function (s, id) { return s + count(p, id); }, 0); };
+    var n = function (k) { return inCat(p, k).reduce(function (s, id) { return s + count(p, id); }, 0); };
     var fn = (H.foods ? H.foods(p) : []).reduce(function (s, f) { return s + f.n; }, 0);
     var nc = RECIPES.filter(function (r) { return canCraft(p, r) > 0; }).length, nb = bookClaimable(p);
-    return [["use", "道具", n("use")], ["loot", "戰利品", n("loot")], ["craft", "合成", nc, nc > 0], ["book", "圖鑑", nb, nb > 0], ["food", "寵物食物", fn], ["wear", "造型服裝", null]];
+    return CATS.map(function (c) { return [c[0], c[1], n(c[0])]; }).concat([["food", "寵物食物", fn], ["wear", "造型", null], ["craft", "合成", nc, nc > 0], ["book", "圖鑑", nb, nb > 0]]);
   }
   /** 目前分頁的物品：[{ key, ico(html), name, n, rar, tag, desc, acts }] */
   function entries(p) {
-    if (tab === "use" || tab === "loot") return ORDER.filter(function (id) { return ITEMS[id].kind === tab && count(p, id) > 0; }).map(function (id) {
+    if (CAT_NONE[tab]) return inCat(p, tab).map(function (id) {
       var it = ITEMS[id]; return { key: id, ico: icon(id), name: it.name, n: count(p, id), rar: it.rar, tag: RAR[it.rar] + (bait(p) === id ? "・使用中" : ""), on: bait(p) === id, desc: it.desc + bigText(p, id), item: it }; });
     if (tab === "food") return (H.foods ? H.foods(p) : []).filter(function (f) { return f.n > 0; }).map(function (f) {
       return { key: f.id, ico: f.ico, name: f.name, n: f.n, rar: 1, tag: (f.sp || "") + "的食物", desc: "給" + (f.sp || "") + "吃的食物。到「寵物」那裡點食物就能餵牠，增加親密度。", food: true }; });
@@ -253,12 +258,12 @@
         (x.n != null && x.n > 1 ? '<em class="bg-sn">' + x.n + "</em>" : "") + (x.on ? '<i class="bg-son" aria-hidden="true">✓</i>' : "") + "</button>" : '<span class="bg-slot empty" aria-hidden="true"></span>';
     }
     d.getElementById("bg-main").innerHTML = h + "</div>";
-    d.getElementById("bg-cap").innerHTML = "<span>欄位 " + es.length + " / " + nSlot + "</span><small>" + { use: "可使用的道具", loot: "戰利品可收藏或賣出", food: "寵物食物", wear: "已擁有的造型" }[tab] + "</small>";
+    d.getElementById("bg-cap").innerHTML = "<span>欄位 " + es.length + " / " + nSlot + "</span><small>" + ({ food: "寵物食物", wear: "已擁有的造型" }[tab] || CATS.filter(function (c) { return c[0] === tab; })[0][3]) + "</small>";
     var dt = d.getElementById("bg-detail");
     if (!sel) {
       dt.className = "bg-detail none";
       dt.innerHTML = es.length ? "<p>點左邊的格子，查看物品說明與使用方式。</p>" :
-        "<p>" + { use: "還沒有道具。", loot: "還沒有戰利品。", food: "背包裡沒有寵物食物。每日簽到、商店都能拿到。", wear: "還沒有造型。" }[tab] + (tab === "use" || tab === "loot" ? "<br>玩遊戲挑戰過關、完成任務、在 3D 學院撿寶物、釣魚，都有機會拿到。" : "") + "</p>" +
+        "<p>" + ({ food: "背包裡沒有寵物食物。每日簽到、商店都能拿到。", wear: "還沒有造型。" }[tab] || CAT_NONE[tab]) + (CAT_NONE[tab] ? "<br>玩遊戲挑戰過關、完成任務、在 3D 學院撿寶物、釣魚，都有機會拿到。" : "") + "</p>" +
         (tab === "food" && H.gotoShop ? '<div class="bg-row"><button class="bg-btn" data-bga="shopfood">🛒 買食物</button></div>' : tab === "wear" && H.gotoShop ? '<div class="bg-row"><button class="bg-btn" data-bga="shopwear">🛒 買更多造型</button></div>' : "");
       return;
     }
@@ -314,11 +319,11 @@
     if (r) { if (r.msg && H.toast) H.toast(r.msg); render(); }
   }
   function newCount(p) { return +bag(p).nw || 0; }
-  function open(t) { ensure(); if (t) tab = t; pop = null; el.hidden = false; d.body.classList.add("shop-open"); var p = H.getP(); if (newCount(p)) { bag(p).nw = 0; if (H.save) H.save(); if (H.onChange) H.onChange(); } render(); }
+  function open(t) { ensure(); if (t) tab = { use: "sup", loot: "gem" }[t] || t; else if (CAT_NONE[tab] && !inCat(H.getP(), tab).length) tab = (CATS.filter(function (c) { return inCat(H.getP(), c[0]).length; })[0] || CATS[0])[0]; pop = null; el.hidden = false; d.body.classList.add("shop-open"); var p = H.getP(); if (newCount(p)) { bag(p).nw = 0; if (H.save) H.save(); if (H.onChange) H.onChange(); } render(); }
   function close() { if (!el) return; el.hidden = true; pop = null; d.body.classList.remove("shop-open"); if (H.onClose) H.onClose(); }
   d.addEventListener("keydown", function (e) { if (e.key === "Escape" && el && !el.hidden) { if (pop) { pop = null; render(); } else close(); } });
 
   function init(o) { for (var k in o) H[k] = o[k]; }
-  w.MFBag = { version: "1.0.0", init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label, icon: icon, FISH: FISH, catchFish: catchFish, catchFind: catchFind, findLeft: findLeft, daily: daily, totems: totems, totem: totem, bait: bait, eatBait: eatBait, fishToday: fishToday, fishBest: fishBest, FISH_DAY: FISH_DAY,
+  w.MFBag = { version: "1.0.0", CATS: CATS, CAT_NONE: CAT_NONE, catOf: catOf, init: init, ITEMS: ITEMS, ORDER: ORDER, count: count, add: add, take: take, drop: drop, roll: roll, use: use, sell: sell, list: list, label: label, icon: icon, FISH: FISH, catchFish: catchFish, catchFind: catchFind, findLeft: findLeft, daily: daily, totems: totems, totem: totem, bait: bait, eatBait: eatBait, fishToday: fishToday, fishBest: fishBest, FISH_DAY: FISH_DAY,
     xpMult: xpMult, xpLeft: xpLeft, newCount: newCount, RECIPES: RECIPES, BOOK: BOOK, craft: craft, canCraft: canCraft, bookClaim: bookClaim, bookClaimable: bookClaimable, XP_MULT: XP_MULT, open: open, close: close, isOpen: function () { return !!el && !el.hidden; }, render: render };
 })(window);

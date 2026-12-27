@@ -63,8 +63,11 @@
 .bg-bk span{grid-row:1/3;font-size:32px;text-align:center}.bg-bk b{font:400 13px var(--round,inherit)}.bg-bk small{font-size:11px;line-height:1.45;color:#c6d4f5}
 .bg-bk.unk{opacity:.55;border-style:dashed}.bg-bk.unk span{color:#8ea0c8}
 .bg-bk.r2{border-color:rgba(110,190,255,.7)}.bg-bk.r3{border-color:rgba(190,130,255,.85)}.bg-bk.r4{border-color:#ffd36b}
-@media (max-width:520px){.bg-tabs{flex-wrap:wrap}.bg-tabs button{flex:1 1 30%;font-size:14px;padding:9px 2px}.bg-rcb{margin-left:0;width:100%}}
+@media (max-width:520px){.bg-tabs{flex-wrap:wrap}.bg-tabs button{flex:1 1 22%;font-size:13.5px;padding:9px 1px}.bg-tabs i{margin-left:2px;padding:1px 4px}.bg-rcb{margin-left:0;width:100%}}
 .bg-cap span{white-space:nowrap;flex:none}
 
 /* 魚獲圖片（2026-12-25） */
 .bg-img{width:1.35em;height:1.35em;object-fit:contain;display:inline-block;vertical-align:middle;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+
+/* 手機橫放：3 排看完 30 格，不用捲動（2026-12-27） */
+@media (max-height:480px) and (orientation:landscape){.bg-slots{grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;padding:6px}.bg-slot{border-radius:8px}.bg-si{font-size:clamp(18px,3vw,26px)}#bag .bg-tabs{margin-bottom:8px}#bag .bg-tabs button{padding:8px 2px;font-size:14px}}

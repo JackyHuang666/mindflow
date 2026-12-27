@@ -1,11 +1,11 @@
 /* ============================================================================
- * fieldHUD.js — 3D 學院：小地圖下方的地名、選單裡的「慶祝」（排版在 fieldHUD.css）
+ * fieldHUD.js — 3D 學院：小地圖下方的地名、選單裡的「背包」（排版在 fieldHUD.css）
  *   地名：在光梯樓層上＝樓層名；中央廣場範圍內＝中央廣場；其他＝最近的村莊
  * ========================================================================== */
 (function (w) {
   "use strict";
-  var d = w.document, el = d.getElementById("wPlace"), hp = d.getElementById("wHappy"), PLAZA = 60, NEAR = 75;
-  if (hp) hp.addEventListener("click", function () { if (w.__world) w.__world.input.push("celebrate", "touch"); });
+  var d = w.document, el = d.getElementById("wPlace"), bg = d.getElementById("wBag"), PLAZA = 60, NEAR = 75;
+  if (bg) bg.addEventListener("click", function () { var b = d.querySelector(".mfb-btn"); if (b) b.click(); });   // 和右上角的背包鈕開同一個面板（gameBag.js）
   if (!el) return;
   function place() {
     var W = w.__world, P = W.player.controller.pos, best = null, bd = NEAR;
