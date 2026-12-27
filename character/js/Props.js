@@ -46,6 +46,25 @@
       g.userData.own = g.userData.short = true; g.userData.tiltQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.10); g.userData.grip = "grip_bottle.json?v=1"; g.userData.right = true; g.userData.reach = 0.060;
       return g;
     }
+    if (S.shape === "coconut") {                                       // 夏日泳裝：椰子飲料（右手掌心朝上托住），吸管、小紙傘；原點＝椰子中心
+      var cr = S.size || 0.052, cg = function (ny, f) {                  // 以高度比例 0～1 繞一圈的曲面：f(t, 角度) → [半徑, 高]
+        var p = [], ix = [], N = 48; for (var i = 0; i <= ny; i++) for (var j = 0; j <= N; j++) { var a = j / N * Math.PI * 2, q = f(i / ny, a); p.push(Math.sin(a) * q[0], q[1], Math.cos(a) * q[0]); }
+        for (i = 0; i < ny; i++) for (j = 0; j < N; j++) { var k = i * (N + 1) + j; ix.push(k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1); }
+        var e = new THREE.BufferGeometry(); e.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); e.setIndex(ix); e.computeVertexNormals(); return e; };
+      var cm = function (e, m) { var x = new THREE.Mesh(e, m); x.castShadow = true; g.add(x); return x; }, bump = function (u, a) { return 1 + 0.010 * Math.sin(a * 9 + u * 5) + 0.007 * Math.sin(a * 17 - u * 9); };
+      var husk = std(THREE, S.metal || 0x9a7f48, { roughness: 0.8 }), meat = std(THREE, 0xf3efd9, { roughness: 0.6 }), sph = function (u, a) { return [cr * Math.sin(u) * bump(u, a), -cr * Math.cos(u) * 0.98]; };
+      cm(cg(20, function (t, a) { return sph(0.001 + t * 2.34, a); }), husk);
+      cm(cg(12, function (t, a) { var lo = 2.10 + 0.075 * Math.sin(a * 7) + 0.04 * Math.sin(a * 4 + 1), q = sph(lo + (2.40 - lo) * Math.min(1, t * 1.5), a), w = t < 0.12 ? 0 : 0.0018; if (t > 0.67) { var z = (t - 0.67) / 0.33; return [(q[0] + w) * (1 - 0.16 * z), q[1] - 0.004 * z * z]; } return [q[0] + w, q[1] + w * 0.6]; }), meat);      // 削開的白色果肉邊
+      var ju = cm(new THREE.CircleGeometry(cr * 0.63, 32), std(THREE, 0xfaf8ea, { roughness: 0.3 })); ju.rotation.x = -Math.PI / 2; ju.position.y = cr * 0.66;
+      cm(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.008, 0.020, 0.004], [-0.0125, 0.070, 0.002], [-0.0145, 0.0800, 0.002], [-0.0220, 0.0850, 0.004], [-0.0400, 0.0905, 0.008]].map(function (q) { return new THREE.Vector3(q[0], q[1], q[2]); })), 28, 0.0032, 8), std(THREE, 0xe8cf6a, { roughness: 0.5 }));
+      var um = new THREE.Group(); um.position.set(0.012, 0.030, 0.012); um.rotation.set(0.10, 0, -0.42); g.add(um);
+      var us = new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 0.056, 6), std(THREE, 0xd9b98a)); us.position.y = 0.028; um.add(us);
+      var ug = new THREE.ConeGeometry(0.036, 0.018, 24, 1, true).toNonIndexed(), uc = [], un = ug.attributes.position.count, pal = [0xf06a9b, 0xf6d05a, 0x67c7b5, 0xa58bd6, 0xf08a5a, 0x8fd06a, 0x62aee0, 0xf4a6c4].map(function (h) { return lin(THREE, h); });
+      for (var ui = 0; ui < un; ui++) { var c8 = pal[Math.floor(ui / un * 8) % 8]; uc.push(c8.r, c8.g, c8.b); }
+      ug.setAttribute("color", new THREE.Float32BufferAttribute(uc, 3)); ug.computeVertexNormals(); var uu = new THREE.Mesh(ug, std(THREE, 0xffffff, { roughness: 0.7, vertexColors: true, side: THREE.DoubleSide })); uu.position.y = 0.052; uu.castShadow = true; um.add(uu);
+      g.userData.own = g.userData.short = true; g.userData.round = cr; g.userData.upright = 0;
+      return g;
+    }
     if (S.shape === "ball") {                                          // 籃球健將：籃球（夾在左側腰際，手掌從外側往下托住）
       var br = S.size || 0.082, bw = std(THREE, S.metal || 0xe07a34, { roughness: 0.62 }), bs2 = std(THREE, 0x5a2c17, { roughness: 0.8 }), bg = new THREE.Group(); g.add(bg);
       var sp = new THREE.Mesh(new THREE.SphereGeometry(br, 48, 32), bw); sp.castShadow = true; bg.add(sp);
@@ -270,6 +289,32 @@
       var r = new THREE.Group(), c = new THREE.Mesh(new THREE.CylinderGeometry(q[3], q[3], q[4], 14), paper), i = new THREE.Mesh(new THREE.CylinderGeometry(q[3] * 0.55, q[3] * 0.55, 0.0015, 12), dark), t = new THREE.Mesh(new THREE.CylinderGeometry(q[3] * 1.06, q[3] * 1.06, 0.008, 14, 1, true), dark);
       i.position.y = q[4] / 2 + 0.0004; t.position.y = 0.012; c.castShadow = true; r.add(c, i, t); r.position.set(0.018, q[1], q[0]); r.rotation.x = q[2]; g.add(r);
     });
+    return g;
+  }
+
+  /** 夏日泳裝：草編提籃＋捲起的彩色毛巾。原點＝前臂中心，+Z 順著前臂；兩條提把從手臂上方繞過去 */
+  function makeBasket(THREE) {
+    var g = new THREE.Group(); g.name = "Prop_book"; var straw = std(THREE, 0xd2ad72, { roughness: 0.85 }), add = function (e, m, o) { var x = new THREE.Mesh(e, m); x.castShadow = true; (o || g).add(x); return x; };
+    var top = -0.088, H = 0.125, rows = 11, sub = 4, N = 72, p = [], ix = [], i, j, rim = function (a, u, off) {      // u：0 底～1 口
+      var A = 0.072 + 0.022 * u + off, Bz = 0.041 + 0.010 * u + off, s = Math.sin(a), c = Math.cos(a), r = 1 / Math.pow(Math.pow(Math.abs(s) / Bz, 2.8) + Math.pow(Math.abs(c) / A, 2.8), 1 / 2.8); return [s * r, c * r]; };
+    var ring = function (u, off, y) { for (var k = 0; k <= N; k++) { var a = k / N * Math.PI * 2, q = rim(a, u, off(a)); p.push(q[0], y(a), q[1]); } };
+    p.push(0, top - H, 0); for (j = 1; j <= N; j++) p.push(0, top - H, 0);
+    for (i = 0; i <= rows * sub; i++) (function (t, f) { ring(t, function (a) { return 0.0030 * Math.sqrt(Math.max(0, 1 - f * f)) + 0.0006 * Math.sin(a * 36 + i * 1.6); }, function () { return top - H + H * t; }); })(i / (rows * sub), (i % sub) / sub * 2 - 1 + 0.02);
+    ring(1, function () { return -0.004; }, function () { return top; }); ring(0.8, function () { return -0.004; }, function () { return top - 0.030; });
+    for (j = 0; j <= N; j++) p.push(0, top - 0.030, 0);
+    var R = p.length / 3 / (N + 1); for (i = 0; i < R - 1; i++) for (j = 0; j < N; j++) { var k = i * (N + 1) + j; ix.push(k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1); }
+    var e = new THREE.BufferGeometry(); e.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); e.setIndex(ix); e.computeVertexNormals(); add(e, straw);
+    [-0.034, 0.034].forEach(function (z) {                                                                       // 提把：兩股繩子，內側籃口 → 手臂上方 → 外側籃口
+      [0, Math.PI].forEach(function (ph) {
+        var c = [], base = new THREE.CatmullRomCurve3([[-0.0535, top - 0.020], [-0.0530, top + 0.010], [-0.0470, -0.030], [-0.0330, 0.018], [0, 0.0385], [0.0330, 0.018], [0.0470, -0.030], [0.0530, top + 0.010], [0.0535, top - 0.020]].map(function (q) { return new THREE.Vector3(q[0], q[1], z * (q[1] < -0.05 ? 1 : 0.92)); }));
+        for (var i2 = 0; i2 <= 60; i2++) { var t = i2 / 60, b = base.getPointAt(t), w2 = t * 70 + ph; b.z += Math.cos(w2) * 0.0024; b.x += Math.sin(w2) * 0.0018; b.y += Math.sin(w2) * 0.0012; c.push(b); }
+        add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c), 110, 0.0031, 6), straw); }); });
+    var tw = new THREE.Group(); tw.position.set(0, top + 0.006, 0); g.add(tw); var len = 0.152, col = [0x5cb8dc, 0xf08ab4, 0xf6cf5e, 0xef6f62, 0xf6cf5e, 0xef6f62, 0xf3a56b, 0xf6cf5e], w1 = len / col.length;
+    col.forEach(function (h, n) { var m = add(new THREE.CylinderGeometry(0.0335, 0.0335, w1, 28, 1, true), std(THREE, h, { roughness: 0.95 }), tw); m.rotation.x = Math.PI / 2; m.position.z = -len / 2 + w1 * (n + 0.5); });
+    [1, -1].forEach(function (s) {                                                                            // 兩端：毛巾捲的螺旋
+      var c = [], c2 = []; for (var q = 0; q <= 60; q++) { var t = q / 60, a = t * Math.PI * 5, r = 0.0025 + 0.0275 * t; c.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, s * (len / 2 - 0.001))); r = Math.max(0, r - 0.0055); c2.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, s * (len / 2 - 0.0025))); }
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c), 90, 0.0040, 7), std(THREE, s > 0 ? 0xf08ab4 : 0xf6cf5e, { roughness: 0.95 }), tw); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c2), 90, 0.0032, 7), std(THREE, s > 0 ? 0x5cb8dc : 0xf3a56b, { roughness: 0.95 }), tw);
+      var d = add(new THREE.CircleGeometry(0.0333, 28), std(THREE, s > 0 ? 0xf08ab4 : 0xf6cf5e, { roughness: 0.95 }), tw); d.position.z = s * (len / 2 - 0.002); if (s < 0) d.rotation.y = Math.PI; });
     return g;
   }
 
@@ -728,7 +773,9 @@
     var SS = (opts.staffHand || opts.style && opts.style.staffHand) === "Right" ? "Right" : "Left", BS = SS === "Left" ? "Right" : "Left";
     var ss = SS === "Left" ? 1 : -1, bs = -ss;                       // +1＝角色左側（+X）
     var hasS = list.indexOf("staff") >= 0 && B[SS + "Hand"], hasB = list.indexOf("book") >= 0 && B[BS + "Hand"];
-    var fS = hasS ? makeFist(THREE, rig, SS, opts.style && opts.style.shape === "ball" ? 0.30 : 0.85, !(opts.style && opts.style.shape === "ball")) : null;          // 握拳要在站姿下算彎曲軸；握杖的手拇指扣住
+    var RD = !!opts.style && /^(ball|coconut)$/.test(opts.style.shape), CO = RD && opts.style.shape === "coconut", BK = !hasB && opts.style && opts.style.basket && B[BS + "ForeArm"];      // 圓的東西用自己的手貼住；CO：椰子掌心朝上托；BK：另一隻前臂掛提籃
+    var fK = BK ? makeFist(THREE, rig, BS, 0.32, false) : null;
+    var fS = hasS ? makeFist(THREE, rig, SS, RD ? 0.30 : 0.85, !RD) : null;          // 握拳要在站姿下算彎曲軸；握杖的手拇指扣住
     var fB = hasB ? makeFist(THREE, rig, BS, 0.75) : null;             // 抱書的手：手指彎起來包住書的下緣
     var fH = !hasB && opts.style && opts.style.hip ? makeFist(THREE, rig, BS, 0, true) : null;      // 插腰的手：站著時手指彎起來貼著腰
     var hw = 0, hwT = 0, EASE = 0.24;                                 // 固定姿勢的比例 0～1，0.24 秒過渡
@@ -739,23 +786,23 @@
       return hw * hw * (3 - 2 * hw);
     };
     var holding = function () { return weight() > 0; }, held = function () { return weight() >= 1; };
-    var armB = []; if (hasS) armB.push(B[SS + "Arm"], B[SS + "ForeArm"], B[SS + "Hand"]); if (hasB) armB.push(B[BS + "Arm"], B[BS + "ForeArm"]);
+    var armB = []; if (hasS) armB.push(B[SS + "Arm"], B[SS + "ForeArm"], B[SS + "Hand"]); if (hasB) armB.push(B[BS + "Arm"], B[BS + "ForeArm"]); if (BK) armB.push(B[BS + "Arm"], B[BS + "ForeArm"], B[BS + "Hand"]);
     var blendBegin = blendHooks(THREE, armB.filter(Boolean), weight);
     var U = V(0, 1, 0);
     var swS = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.7, fmax: 0.15, measure: B[SS + "Arm"], lean: new THREE.Quaternion(), eu: new THREE.Euler(), ss: ss }, swB = { q: new THREE.Quaternion(), ax: V(1, 0, 0), k: 0.6, fmax: 0.5, out: bs * 0.32, measure: B[BS + "Arm"] };
     if (opts.style && opts.style.shape === "lantern") { swS.k = 0.18; swS.fmax = 0.05; }                    // 提燈：走路時手穩一點，燈才不會撞到腿
-    var BL = opts.style && opts.style.shape === "ball"; if (BL) { swS.k = 0.12; swS.fmax = 0.04; }          // 抱球：手臂穩穩夾著，走跑只跟著微微晃
+    var BL = opts.style && opts.style.shape === "ball"; if (BL) { swS.k = 0.12; swS.fmax = 0.04; } if (CO) { swS.k = 0.15; swS.fmax = 0.05; } if (BK) { swB.k = 0.15; swB.fmax = 0.06; }          // 抱球：手臂穩穩夾著，走跑只跟著微微晃
     if (hasS && B[SS + "Arm"]) {
       // 握杖（參考圖）：上臂微往外前、手肘微彎；前臂斜向前上；前臂扭轉讓掌心朝身體中線；
       // 手腕再往下折一點讓手指朝前 → 拳頭的「指圈」變成直立，直立的杖身剛好從掌心與五指之間穿過
-      if (fS) palmHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], fS.palm, BL ? V(-ss * 0.80, 0.60, 0.10) : V(-ss, 0, -0.15), holding);
+      if (fS) palmHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], fS.palm, CO ? V(-ss * 0.10, 1, -0.10) : BL ? V(-ss * 0.80, 0.60, 0.10) : V(-ss, 0, -0.15), holding);
       var PT = opts.style && /^(pointer|flask|lantern|bottle)$/.test(opts.style.shape);          // 指讀棒、燒瓶
       var FK = PT && opts.style.shape !== "pointer";                      // 燒瓶比較寬，手收近身體一點：手肘微張、拳頭舉到肩膀高度
       var LN = PT && opts.style.shape === "lantern";                   // 提燈：手肘往外張、前臂放平，燈身才不會碰到袖子
-      aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], BL ? V(ss * (opts.style.out || 0.83), -0.60, -0.10) : LN ? V(ss * 0.57, -0.81, 0.10) : FK ? V(ss * 0.36, -0.92, 0.14) : PT ? V(ss * 0.38, -0.86, 0.34) : V(ss * 0.2, -0.95, 0.22), holding, swS);
-      aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], BL ? V(ss * 0.28, -0.88, 0.38) : LN ? V(ss * 0.10, 0.66, 0.74) : FK ? V(ss * 0.12, 0.76, 0.64) : PT ? V(ss * 0.15, 0.69, 0.71) : V(ss * 0.05, 0.55, 0.83), holding, swS);
+      aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], CO ? V(ss * 0.42, -0.90, 0.06) : BL ? V(ss * (opts.style.out || 0.83), -0.60, -0.10) : LN ? V(ss * 0.57, -0.81, 0.10) : FK ? V(ss * 0.36, -0.92, 0.14) : PT ? V(ss * 0.38, -0.86, 0.34) : V(ss * 0.2, -0.95, 0.22), holding, swS);
+      aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], CO ? V(ss * 0.34, 0.46, 0.82) : BL ? V(ss * 0.28, -0.88, 0.38) : LN ? V(ss * 0.10, 0.66, 0.74) : FK ? V(ss * 0.12, 0.76, 0.64) : PT ? V(ss * 0.15, 0.69, 0.71) : V(ss * 0.05, 0.55, 0.83), holding, swS);
       var FSm = fingerBones(root, SS).Middle;
-      if (FSm && FSm[0]) aimHook(THREE, rig, B[SS + "Hand"], FSm[0], BL ? V(-ss * 0.35, -0.55, 0.75) : V(-ss * 0.15, 0.05, 1), holding, swS);
+      if (FSm && FSm[0]) aimHook(THREE, rig, B[SS + "Hand"], FSm[0], CO ? V(-ss * 0.10, 0.06, 1) : BL ? V(-ss * 0.35, -0.55, 0.75) : V(-ss * 0.15, 0.05, 1), holding, swS);
     }
     if (hasB && B[BS + "Arm"]) {
       // 抱書（參考圖）：上臂貼著身體側邊下垂、手肘彎；前臂往前稍往內、略往下，手在右腰前；
@@ -765,8 +812,14 @@
       aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], LT ? V(bs * 0.44, -0.88, -0.12) : V(bs * 0.3, -0.95, 0.06), holding, swB);
       aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], LT ? V(bs * 0.04, -0.87, 0.46) : V(bs * 0.1, -0.4, 0.91), holding, swB);
     }
+    if (BK) {                                                          // 提籃掛在前臂上：手肘彎成直角、手掌朝上微彎，走路、跑步也提著
+      palmHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], fK.palm, V(-bs * 0.55, 0.85, -0.10), holding);
+      aimHook(THREE, rig, B[BS + "Arm"], B[BS + "ForeArm"], V(bs * 0.56, -0.83, 0.02), holding, swB);
+      aimHook(THREE, rig, B[BS + "ForeArm"], B[BS + "Hand"], V(bs * 0.12, 0.24, 0.96), holding, swB);
+      var FKm = fingerBones(root, BS).Middle; if (FKm && FKm[0]) aimHook(THREE, rig, B[BS + "Hand"], FKm[0], V(-bs * 0.12, 0.34, 0.93), holding, swB);
+    }
     blendBegin();
-    if (opts.style && opts.style.stance) standTall(THREE, rig, props, EASE, hasS ? (hasB ? null : BS) : SS, opts.style.straps, opts, fH);
+    if (opts.style && opts.style.stance) standTall(THREE, rig, props, EASE, hasS ? (hasB || BK ? null : BS) : SS, opts.style.straps, opts, fH);
     root.updateMatrixWorld(true);
     // 握姿手只做了「左手法杖、右手書」這一組；載入失敗就沿用原本的手
     var skin = lin(THREE, opts.skin || 0xf4c18d);
@@ -789,6 +842,9 @@
       mount(THREE, B[BS + "Hand"], bk, wp(B[BS + "Hand"]), rq.clone(), rs.x);
       onFirstHold(bk, held, function () { placeBook(THREE, bk, rig, B[BS + "Hand"], FB, fB, bs); grip(bk, BS, "clasp", false); });
       props.book = bk; props.fistBook = fB && fB.state;
+    }
+    if (BK) {
+      var bs1 = makeBasket(THREE), fa = B[BS + "ForeArm"]; mount(THREE, fa, bs1, wp(fa).lerp(wp(B[BS + "Hand"]), 0.55), rq.clone(), rs.x); stabilize(THREE, bs1, root, 1); props.bag = bs1; props.fistBag = fK && fK.state;
     }
     if (list.indexOf("bag") >= 0 && B.Hips) {
       var bg = makeBag(THREE), bp = (opts.style && opts.style.bag) || [0.158, 0.322, -0.012];

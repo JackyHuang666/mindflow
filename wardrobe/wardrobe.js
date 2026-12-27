@@ -29,7 +29,7 @@
     { id: "yoga", zh: "瑜伽運動", cat: "運動", price: 90, g: "MF", d: [[-1, 1], [-1, 1]], c3d: { m: "yoga-boy", f: "yoga-girl" }, any: 1, noEye: 1 },
     { id: "ball", zh: "籃球健將", cat: "運動", price: 100, g: "MF", d: [[1, -1], [-1, 1]], c3d: { m: "ball-boy", f: "ball-girl" }, any: 1 },
     { id: "story", zh: "冬日說書人", cat: "休閒", price: 120, g: "MF", d: [[-1, 1], [1, -1]], c3d: { m: "story-boy", f: "story-girl" }, any: 1 },
-    { id: "swim", zh: "夏日泳裝", cat: "休閒", price: 110, g: "MF", d: [[-1, 1], [-1, 1]] },
+    { id: "swim", zh: "夏日泳裝", cat: "休閒", price: 110, g: "MF", d: [[-1, 1], [-1, 1]], c3d: { m: "swim-boy", f: "swim-girl" }, any: 1, bagHand: 1 },
     { id: "school", zh: "校園制服", cat: "學院", price: 60, g: "MF", d: [[-1, -1], [-1, -1]], c3d: { m: "school-boy", f: "school-girl" }, any: 1 },
     { id: "sci", zh: "小小科學家", cat: "學院", price: 120, g: "U", d: [[1, -1], [-1, -1]], c3d: { m: "sci-boy", f: "sci-girl" }, any: 1 },
     { id: "sage", zh: "古風學者", cat: "學院", price: 140, g: "U", d: [[-1, 1], [-1, 1]], c3d: { m: "sage-boy", f: "sage-girl" }, any: 1 },
@@ -91,7 +91,7 @@
   // 擁有＝整套兌換過（預設背包客、舊版整套兌換），或是目前性別需要的部位都買齊了
   function owns(p, id, g) { var w = wd(p), gs = needG(id, g || w.g); return !!w.own[id] || (gs.length > 0 && gs.every(function (G) { return hasPart(p, id, G.id); })); }
   // ---- 分部位購買：每套依裝備格（頭部裝備、身體服裝、隨身配件、手腳裝備、手飾）分開購買，買齊才解鎖 360° 轉動
-  function partsFor(id, g) { return PARTS[id].map(function (x, k) { return x.concat([k]); }).filter(function (x) { return fits(x[2], g) && !(x[1] === "hair" && outOf(id).c3d) && !(x[1] === "glasses" && outOf(id).noEye); }); }   // 有 3D 角色的套裝髮型另外選；noEye＝3D 角色沒有含眼鏡（眼飾另外選），都不當部位賣
+  function partsFor(id, g) { return PARTS[id].map(function (x, k) { return x.concat([k]); }).filter(function (x) { return fits(x[2], g) && !((x[1] === "hair" || x[1] === "hat") && outOf(id).c3d) && !(x[1] === "glasses" && outOf(id).noEye); }); }   // 有 3D 角色的套裝髮型、帽子另外選；noEye＝3D 角色沒有含眼鏡（眼飾另外選），都不當部位賣
   function needG(id, g) {   // 這套在這個性別有裝備的格子
     var ps = partsFor(id, g);
     return GROUPS.filter(function (G) { var keys = G.subs.map(function (q) { return q[1]; }); return ps.some(function (x) { return keys.indexOf(x[1]) >= 0; }); });
@@ -132,10 +132,10 @@
   // ---- 預先拍好的 3D 角色圖（img/r/<套裝>_<m|f>_<base|髮型>.webp，6×2 格＝12 個角度，每格 300×584）：試衣間看到的就是遊戲裡的樣子
   //   有拍的才列在 SHOT；沒列到的套裝照舊用四視角設定圖。重拍：角色、髮型、道具有改時要一起重做
   var SHOT = {}, SVER = "5";
-  ["earth", "water", "fire", "wind", "light", "wiz", "sage", "biz", "school", "teach", "sci", "story", "ball", "yoga"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
+  ["earth", "water", "fire", "wind", "light", "wiz", "sage", "biz", "school", "teach", "sci", "story", "ball", "yoga", "swim"].forEach(function (k) { SHOT[k + "_m"] = SHOT[k + "_f"] = 1; });
   var ANG12 = ["正面", "右前方", "右前方", "右側", "右後方", "右後方", "背面", "左後方", "左後方", "左側", "左前方", "左前方"].map(function (n, i) { return [n, i * 30]; });
   // 抬頭挺胸站姿的套裝（models.js 的 style.stance）：頭比導師高、也比較正，頭飾用另一組 head_s_…，眼鏡與頭飾的疊圖位置往上移（wardrobe.css 的 .s）。新套裝用這個站姿時要加進來
-  var STAND = { biz: 1, school: 1, teach: 1, sci: 1, story: 1, ball: 1, yoga: 1 };
+  var STAND = { biz: 1, school: 1, teach: 1, sci: 1, story: 1, ball: 1, yoga: 1, swim: 1 };
   function isShot(id, g) { return !!SHOT[id + "_" + g]; }
   function shotSrc(id, g, hair) { return BASE + "img/r/" + id + "_" + g + "_" + (hair || "base") + ".webp?v=" + SVER; }
   /** 小圖：有拍 3D 圖的套裝用 img/r/…_thumb.webp（三格：全身、主武器、副武器），其他用縮圖集 */
@@ -326,6 +326,7 @@
     { id: "hat", zh: "頭飾", side: "l", sub: "hat" }, { id: "eye", zh: "眼飾", side: "l", sub: "glasses" }, { id: "hair", zh: "髮型", side: "l", sub: "hair" },
     { id: "main", zh: "主武器", side: "r", sub: "held" }, { id: "side", zh: "副武器", side: "r", sub: "book" }, { id: "set", zh: "套裝", side: "r" }
   ];
+  function inSlot(x, s, id) { return x[1] === s.sub || s.id === "side" && x[1] === "bag" && !!outOf(id).bagHand; }   // bagHand：提包拿在手上（夏日泳裝的提籃），穿搭畫面放在副武器；商店仍算隨身配件
   var ICO = {
     hat: '<path d="M4 17h16M6 17l-1.500-9 4.500 3.500L12 6l3 5.500L19.500 8 18 17"/>',
     eye: '<circle cx="7" cy="13" r="3.500"/><circle cx="17" cy="13" r="3.500"/><path d="M10.500 12.500q1.500-1.200 3 0M3.500 12l1-4M20.500 12l-1-4"/>',
@@ -402,7 +403,7 @@
       return r;
     }
     // 頭飾、眼飾、主副武器（以及非導師的髮型）：目前跟著套裝，之後可以單獨更換
-    var ps = c.parts.filter(function (x) { return x[1] === c.slot.sub; }), k = c.slot.id;
+    var ps = c.parts.filter(function (x) { return inSlot(x, c.slot, cid); }), k = c.slot.id;
     r.items = ps.map(function (x) { return card("none", "", pic(cid, g, x[5], 60, k), x[0], "跟著套裝", "on"); }).join("");
     if (k === "hair" || k === "eye" || k === "hat") {
       var t = OUT.filter(function (x) { return x.c3d && owns(p, x.id, g); })[0];
@@ -426,7 +427,7 @@
     var c = { g: g, cid: cid, o: o, full: full, parts: partsFor(cid, g), slot: SLOTS.filter(function (s) { return s.id === S.slot; })[0] || SLOTS[5] };
     var T = tray(p, c), bdg = o.g === "U" ? ["男女共用", "u"] : g === "m" ? ["男生版", "m"] : ["女生版", "f"], A = angs(cid, g), a = A[(S.frame % A.length + A.length) % A.length];
     function slot(s) {
-      var ps = s.sub ? c.parts.filter(function (x) { return x[1] === s.sub; }) : [], tut = s.id === "hair" && canHair(p), eyt = s.id === "eye" && canHair(p), htt = s.id === "hat" && canHat(p), hid = tut ? (S.hp != null ? S.hp : hairCur(p, g)) : "";
+      var ps = s.sub ? c.parts.filter(function (x) { return inSlot(x, s, cid); }) : [], tut = s.id === "hair" && canHair(p), eyt = s.id === "eye" && canHair(p), htt = s.id === "hat" && canHat(p), hid = tut ? (S.hp != null ? S.hp : hairCur(p, g)) : "";
       var im = s.id === "set" ? pic(cid, g, "whole", 50, "set") : tut ? hairCell(g, hairIdx(g, hid)) : eyt ? eyeCell(eyeIdx(eyeNow(p))) : htt && hatNow(p, g) ? hatCell(hatIdx(hatNow(p, g), g), hatCol(p, hatNow(p, g)), g) : ps.length ? pic(cid, g, ps[0][5], 50, s.id) : ico(s.id);
       var nm = s.id === "set" ? o.zh : tut ? hairDef(g, hid)[1] : eyt ? eyeDef(eyeNow(p))[1] : htt ? hatDef(hatNow(p, g))[1] : ps.length ? ps.map(function (x) { return x[0]; }).join("、") : "未裝備";
       var empty = s.id !== "set" && !tut && !eyt && !(htt && hatNow(p, g)) && !ps.length;
