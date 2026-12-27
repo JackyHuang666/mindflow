@@ -6595,6 +6595,12 @@
       Object.keys(bgmTr).forEach(function (k) { bgmApply(bgmTr[k]); }); bgmSubs();
     });
     bgmSubs();
+    // 3D 學院選單的「音樂」讀取與修改同一組設定（world/js/world.js）
+    window.__mfBgm = {
+      get: function () { return { on: !!bgm.on, vol: bgm.vol, name: BGM_NAME[bgmSlot()] }; },
+      setOn: function (v) { if (on.checked !== !!v) { on.checked = !!v; on.dispatchEvent(new Event("change")); } },
+      setVol: function (v) { vol.value = Math.max(0, Math.min(100, Math.round(+v) || 0)); vol.dispatchEvent(new Event("input")); }
+    };
   })();
 
   // ---------------------------------------------------------------- 設定下拉選單

@@ -73,6 +73,10 @@ html.mfc-touch .wprompt { top: calc(52px + var(--sa-t)); left: 50%; transform: t
 .wmenu-sub .wsub-hd .wbtn { width: auto; justify-content: flex-start; padding: 8px 10px; font-size: 14px; color: #cfe2f6; }
 .wmenu-sub .wbtn.on { color: #7ee0c3; }
 .wmenu-sub .wbtn.on::after { content: "✓"; margin-left: 8px; font-weight: 800; }
+.wsub-vol { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 15px; color: #fff; white-space: nowrap; }
+.wsub-vol input { flex: 1; width: 150px; min-width: 0; height: 28px; margin: 0; accent-color: #7ee0c3; touch-action: none; }
+.wsub-vol output { min-width: 2em; text-align: right; font-variant-numeric: tabular-nums; }
+.wsub-nt { padding: 0 12px 8px; font-size: 13px; color: #cfe2f6; text-align: right; }
 #wMenuBtn[aria-expanded="true"] { background: rgba(126,224,195,.3); border-color: #c9fff0; }
 /* 左右手對調：技能鈕在左下，地圖改到右上（設定鈕下方） */
 html.mfc-touch.mfc-lefty .wmap:not(.big) { left: auto; right: calc(12px + var(--sa-r)); }

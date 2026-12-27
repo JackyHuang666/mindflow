@@ -483,20 +483,27 @@
   // 右上「⚙️ 設定」下拉選單：第一層只有項目名稱（靠右），點進去才是細部選項
   (function () {
     var mb = $("wMenuBtn"), mn = $("wMenu"), list = $("wMenuList"), sub = $("wMenuSub"), cur = null;
+    // 背景音樂由主畫面播放（index.html 的 __mfBgm）：開關與音量和主畫面「效果設定」是同一組；單獨開啟 3D 學院時沒有這一項
+    var BGM = null; try { if (EMBED && window.parent.__mfBgm) BGM = window.parent.__mfBgm; } catch (e) { BGM = null; }
+    function bgmLabel() { if (!BGM) return; var b = $("wBgm"), g = BGM.get(); b.hidden = false; b.textContent = "音樂：" + (g.on ? "音量 " + g.vol : "關"); }
     function show(on) { mn.hidden = !on; mb.setAttribute("aria-expanded", on ? "true" : "false"); if (on) back(); }
-    function back() { cur = null; sub.hidden = true; list.hidden = false; }
+    function back() { bgmLabel(); cur = null; sub.hidden = true; list.hidden = false; }
     var SUB = {
       char: { title: "角色選擇", items: function () { return AI.map(function (m, i) { return [i, m.label, i === charIdx]; }); },
         pick: function (i) { if (i === charIdx) return; charIdx = i; applyChar(); var q = new URLSearchParams(location.search); q.set("char", AI[charIdx].id); history.replaceState(null, "", "?" + q); } },
       time: { title: "時段選擇", items: function () { return TIME_ORDER.map(function (k) { return [k, TIME_LABEL[k], k === timeMode]; }); },
         pick: function (k) { setTime(k); } },
       cam: { title: "鏡頭遠近", items: function () { return PRESETS.map(function (p, i) { return [i, p[2], i === preset]; }); },
-        pick: function (i) { preset = +i; cam.dist = PRESETS[preset][0]; cam.pitch = cam.pitch0 = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; } }
+        pick: function (i) { preset = +i; cam.dist = PRESETS[preset][0]; cam.pitch = cam.pitch0 = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; } },
+      bgm: { title: "背景音樂", items: function () { return [["toggle", BGM.get().on ? "已開啟" : "已關閉", BGM.get().on]]; }, pick: function () { BGM.setOn(!BGM.get().on); },
+        extra: function () { var g = BGM.get(); return '<label class="wsub-vol"><span>音量</span><input type="range" min="0" max="100" step="1" value="' + g.vol + '" aria-label="背景音樂音量" data-mfc-pass><output>' + g.vol + "</output></label><small class=\"wsub-nt\">" + bgmNote() + "</small>"; } }
     };
+    function bgmNote() { var g = BGM.get(); return !g.on ? "音樂已關閉" : g.vol ? "播放中：" + g.name : "音量是 0，聽不到音樂"; }
+    sub.addEventListener("input", function (e) { if (cur !== "bgm" || e.target.type !== "range") return; BGM.setVol(e.target.value); e.target.nextElementSibling.textContent = e.target.value; sub.querySelector(".wsub-nt").textContent = bgmNote(); });
     function open(k) {
       cur = k; var S = SUB[k];
       sub.innerHTML = '<div class="wsub-hd"><button class="wbtn" data-back>‹ 返回</button><b>' + S.title + "</b></div>" +
-        S.items().map(function (it) { return '<button class="wbtn' + (it[2] ? " on" : "") + '" data-v="' + it[0] + '">' + it[1] + "</button>"; }).join("");
+        S.items().map(function (it) { return '<button class="wbtn' + (it[2] ? " on" : "") + '" data-v="' + it[0] + '">' + it[1] + "</button>"; }).join("") + (S.extra ? S.extra() : "");
       list.hidden = true; sub.hidden = false;
     }
     mb.onclick = function () { show(mn.hidden); };
