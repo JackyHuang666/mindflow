@@ -34,4 +34,4 @@ for j in range(G):
         if np.hypot(X-AR[b][0],Z-AR[b][1])<=AR[b][2]: cnt[b]+=1
 print(cnt,(m>=4).sum())
 bits=np.packbits((m>=4).astype(np.uint8).ravel()); b=base64.b64encode(bits.tobytes()).decode()
-open(O+'academy-map.js','w').write('/* 由 tools/map/bake.py 產生，不要手改：3D 學院空照圖的範圍（公尺）與走得到的 12 公尺方格（80×80，每格 1 位元） */\nwindow.MFMapData = { x0: %.3f, z0: %.3f, size: %.3f, cell: %d, grid: %d, base: "map/academy-", ver: 1,\n  walk: "%s" };\n'%(x0,z0,2*H,C,G,b)); print(len(b))
+open(O+'academy-map.js','w').write('/* 由 tools/map/bake.py 產生，不要手改：3D 學院空照圖的範圍（公尺）與走得到的 12 公尺方格（80×80，每格 1 位元） */\nwindow.MFMapData = { x0: %.3f, z0: %.3f, size: %.3f, cell: %d, grid: %d, base: "map/academy-", ver: 2,\n  walk: "%s" };\n'%(x0,z0,2*H,C,G,b)); print(len(b))

@@ -651,7 +651,7 @@
   P.realVillage = function (o) {
     var THREE = this.THREE, M = this.realMats(), self = this, h = o.h, X = o.x, Z = o.z, r = rng(o.seed || 41), ph = this.phys, Q = this.realQ();
     if (o.reg) o.reg.realRim = true;   // 島緣灌叢改寫實（cliffGreen）
-    var LR = Math.max(1, Math.round(o.R / 2.5)), lawn = this.fxLawn ? this.fxLawn({ vc: !!(o.carve && o.carve.field && this.carvedLawn), edge: [X, Z, o.pave], glow: o.glow ? { col: o.glow.ring, r: o.pave - 2.075, seg: (o.apron || []).map(function (A) { return [A[0], A[1], X, Z, A[2] / 2 - 1.47]; }) } : null }) : this.mats["realLawn" + LR] || (this.mats["realLawn" + LR] = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, LR, LR); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, LR, LR); return m; })());
+    var LR = Math.max(1, Math.round(o.R / 2.5)), lawn = this.fxLawn ? this.fxLawn({ vc: !!(o.carve && o.carve.field && this.carvedLawn), edge: [X, Z, o.pave], glow: o.glow ? { col: o.glow.ring, r: o.pave - 2.075, seg: (o.apron || []).map(function (A) { return [A[0], A[1], X, Z, A[2] / 2 - 1.47]; }).concat((o.roads || []).map(function (A) { return [A.pts[2][0], A.pts[2][1], A.pts[0][0], A.pts[0][1], A.w / 2 - 1.47]; })) } : null }) : this.mats["realLawn" + LR] || (this.mats["realLawn" + LR] = (function () { var m = M.lawn.clone(); m.map = self.realTex("grass_diff_1k.jpg", 1, LR, LR); m.normalMap = self.realTex("grass_nor_1k.jpg", 0, LR, LR); return m; })());
     var disc = this.geo("disc96", function () { var g = new THREE.CircleGeometry(1, 96); g.rotateX(-Math.PI / 2); return g; });
     var carveD = o.carve && o.carve.field && this.carvedLawn ? this.carvedLawn(X, Z, o.R, h, o.carve.field, lawn) : null;   // 挖了寫實河道的草地（world-water.js）
     if (!carveD) this.put(disc, lawn, X, h - 0.02, Z, 0, o.R, 1, o.R, { cast: false });
@@ -672,6 +672,11 @@
       for (var i = 0; i <= 16; i++) { var t = i / 16, w = 1 - t, b0 = w * w * w, b1 = 3 * w * w * t, b2 = 3 * w * t * t, b3 = t * t * t; pts.push([A[0] * b0 + P1[0] * b1 + P2[0] * b2 + E[0] * b3, A[1] * b0 + P1[1] * b1 + P2[1] * b2 + E[1] * b3, h]); }
       pts.unshift([A[0] - dir[0] * 0.8, A[1] - dir[1] * 0.8, h - 0.02]);   // 往橋面底下多塞一截：兩段方向差一點點時，接縫不會露出草
       self.batch.add(self.fxRibbon(pts, A[2]), self.fxDeckMat([[X, Z, o.pave - 0.2]], o.glow && o.glow.road), new THREE.Matrix4(), { cast: false }); aprons.push({ pts: pts, hw: hw });
+    });
+    // 草地上的石板路（o.roads＝[{ pts: [[x, z]…], w }]，第一點在鋪面裡，照圓弧切齊）
+    if (this.fxRibbon) (o.roads || []).forEach(function (A) {
+      var cu = new THREE.CatmullRomCurve3(A.pts.map(function (p) { return new THREE.Vector3(p[0], h, p[1]); }), false, "centripetal"), pts = cu.getSpacedPoints(Math.max(8, Math.round(cu.getLength() / 1.6))).map(function (v) { return [v.x, v.z, h]; });
+      self.batch.add(self.fxRibbon(pts, A.w), self.fxDeckMat([[X, Z, o.pave - 0.2]], o.glow && o.glow.road), new THREE.Matrix4(), { cast: false }); aprons.push({ pts: pts, hw: A.w / 2 });
     });
     function onApron(x, z, pad) { return aprons.some(function (a) { return a.pts.some(function (p, i) { if (!i) return false; var q = a.pts[i - 1], dx = p[0] - q[0], dz = p[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - q[0] - dx * t, z - q[1] - dz * t) < a.hw + pad; }); }); }
     // 步道（橋頭到鋪面）：大理石板＋兩側金邊

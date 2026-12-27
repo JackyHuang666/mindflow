@@ -1223,12 +1223,26 @@
     this.glowSprite(cq[0], y + (DY + DR + 1.35) * S, cq[1], 2.4 * S, "#9fe9ff", 0.55);
     this.anims.push(function (t) { crys.rotation.y = t * 0.7; });
     var lr = W(0, 0); this.runeRing(lr[0], y + 2.62 * S, lr[1], 5.38 * S, 0.12 * S, "#c9ffb0", 0.06, false, 12 * WK);
-    // 碰撞：主殿、門廊、涼亭、長廊
-    if (GH) GH.build(this, { x: x, y: y, z: z, rot: rot }); else {
-    var c0 = W(0, 0); this.phys.addCircleObstacle(c0[0], c0[1], 5.4 * S, y - 1, y + 9 * S);
-    var pc = W(0, 5.3 * S); this.phys.addBoxObstacle(pc[0], pc[1], 5.6 * S, 1.6 * S, rot, y - 1, y + 3 * S); }
-    var tc = W(tx * S, tz * S); this.phys.addCircleObstacle(tc[0], tc[1], 1.75 * S, y - 1, y + 4 * S);
-    var gc = W(gx * S, gz * S); this.phys.addBoxObstacle(gc[0], gc[1], (GR * 2 + 0.3) * S, (GL + 0.3) * S, rot, y - 1, y + 3.3 * S);
+    // 碰撞：照實際外形（牆在 4.4，列柱、門柱各自一根），柱廊走道、涼亭、長廊都走得進去
+    var ph = this.phys, post = function (lx, lz, r2, h) { var p = W(lx * S, lz * S); ph.addCircleObstacle(p[0], p[1], r2 * S, y - 1, y + h * S); };
+    if (GH) GH.build(this, { x: x, y: y, z: z, rot: rot });
+    // 地圖建造期間先用整塊範圍佔位（石頭、花草、樹不會長到走道上），全部蓋好後才換成逐柱碰撞
+    var hold = [], nC = ph.circles.length, nB = ph.boxes.length, tc = W(tx * S, tz * S), pc = W(0, 5.3 * S), gm2 = W(gx * S, gz * S);
+    ph.addCircleObstacle(x, z, 5.6 * S, y - 1, y + 9 * S); ph.addCircleObstacle(tc[0], tc[1], 1.75 * S, y - 1, y + 4 * S);
+    ph.addBoxObstacle(pc[0], pc[1], 5.6 * S, 1.6 * S, rot, y - 1, y + 3 * S); ph.addBoxObstacle(gm2[0], gm2[1], (GR * 2 + 0.3) * S, (GL + 0.3) * S, rot, y - 1, y + 3.3 * S);
+    hold = ph.circles.slice(nC).concat(ph.boxes.slice(nB));
+    var solids = function () {
+      ph.circles = ph.circles.filter(function (q) { return hold.indexOf(q) < 0; }); ph.boxes = ph.boxes.filter(function (q) { return hold.indexOf(q) < 0; });
+      if (!GH) post(0, 0, 4.42, 9);
+      ring(22, 5.0, function (cx, cz) { post(cx, cz, 0.16, 2.2); });
+      [-2.2, -1.2, 1.2, 2.2].forEach(function (cx) { post(cx, 5.7, 0.19, 2.2); });
+      [-1, 1].forEach(function (sd) { var p = W(sd * 2.3, fz - 0.9); ph.addBoxObstacle(p[0], p[1], 0.8, 0.8, rot, y - 1, y + 4.2); });
+      ring(8, 1.3, function (cx, cz) { post(tx + cx, tz + cz, 0.15, 2.3); });
+      for (var gk = 0; gk <= 6; gk++) [-1, 1].forEach(function (sd) { post(gx + sd * GR, gz - GL / 2 + gk * GL / 6, 0.13, 1.8); });
+      for (gk = 0; gk < 4; gk++) post(gx + (gk % 2 ? 0.5 : -0.5), gz - GL / 2 + 0.9 + gk * 1.2, 0.08, 1);
+      var gc = W(gx * S, (gz - GL / 2) * S); ph.addBoxObstacle(gc[0], gc[1], GR * 2 * S, 1.4, rot, y - 1, y + 3.3 * S);
+    };
+    if (S > 1 && ph.later) ph.later(solids); else solids();
     var dd = W(0, 6.1 * S + 2.6);
     return { door: dd, open: !!GH };
   };

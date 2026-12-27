@@ -7,7 +7,7 @@
 (function (w) {
   "use strict";
   var NS = w.MFWorld; if (!NS || new URLSearchParams(location.search).get("gm") !== "1") return;
-  var C = Math.cos, S = Math.sin, PI = Math.PI, R = 21.6, GAP = 0.13;      // R＝室內牆半徑；GAP＝門洞的半角（弧度，約 2.8 公尺）
+  var C = Math.cos, S = Math.sin, PI = Math.PI, R = 21.6, WALL = 21.8, GAP = 0.13;      // R＝室內牆半徑；GAP＝門洞的半角（弧度，約 2.8 公尺）
   function rnd(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 
   function build(c, o) {
@@ -62,7 +62,7 @@
     // ── 植物清單：P(種類, x, y, z, 大小, 轉向) ──
     var PL = {}, P = function (id, x, y, z, k, rot, tilt) { (PL[id] || (PL[id] = [])).push([x, y, z, k || 1, rot == null ? r() * 6.28 : rot, tilt || 0]); };
     var pot = function (x, y, z, k, col) { cyl("paint", col || ["#c9744c", "#d98a5e", "#e8e2d4", "#8fae9b", "#5f8f8a"][(r() * 5) | 0], x, y + 0.13 * k, z, 0.17 * k, 0.12 * k, 0.26 * k, 14); put("paint", new T.TorusGeometry(0.17 * k, 0.02 * k, 6, 16), "#efe6d6", x, y + 0.26 * k, z, 0, PI / 2); cyl("paint", "#4a3322", x, y + 0.245 * k, z, 0.155 * k, 0.155 * k, 0.02, 14); return y + 0.25 * k; };
-    var potted = function (id, x, y, z, k, pk) { P(id, x, pot(x, y, z, pk || 1), z, k); };
+    var potted = function (id, x, y, z, k, pk) { P(id, x, pot(x, y, z, pk || 1), z, k); PL[id][PL[id].length - 1].fix = true; };
     var board = function (x, y, z, ry2, wd2, name, sub) {
       var cv = document.createElement("canvas"); cv.width = 512; cv.height = 192; var q = cv.getContext("2d"); q.fillStyle = "#3f5b45"; q.fillRect(0, 0, 512, 192); q.strokeStyle = "#e2c27a"; q.lineWidth = 7; q.strokeRect(12, 12, 488, 168); q.textAlign = "center"; q.fillStyle = "#fff8e4"; q.font = "bold 70px 'Noto Sans TC',sans-serif"; q.fillText(name, 256, 96); q.fillStyle = "#dbe8c8"; q.font = "34px 'Noto Sans TC',sans-serif"; q.fillText(sub, 256, 150);
       var t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 4; var m = new T.Mesh(new T.PlaneGeometry(wd2, wd2 * 0.375), new T.MeshStandardMaterial({ map: t, roughness: 0.8, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12 })); m.position.set(x, y, z); m.rotation.y = ry2; g.add(m);
@@ -145,7 +145,7 @@
     // 噴霧管線與霧
     [15.4, 18.2].forEach(function (rr) { for (var k = 0; k < 9; k++) { var q = pol(117 + k * 5.8, rr); box("metal", "#8fa7a0", q[0], 5.6, q[1], 1.75, 0.05, 0.05, q[2]); cyl("metal", "#c9a24e", q[0], 5.52, q[1], 0.02, 0.05, 0.12, 6); if (k % 4 === 0) cyl("metal", "#8fa7a0", q[0], 8.5, q[1], 0.012, 0.012, 5.8, 4); } });
     var fogT = (function () { var cv = document.createElement("canvas"); cv.width = cv.height = 128; var q = cv.getContext("2d"), k, gr; for (k = 0; k < 9; k++) { var X = 64 + C(k * 2.4) * k * 3.6, Y = 64 + S(k * 2.4) * k * 2.6, rr = 44 - k * 2; gr = q.createRadialGradient(X, Y, 0, X, Y, rr); gr.addColorStop(0, "rgba(255,255,255,.17)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); } return new T.CanvasTexture(cv); })(), fogs = [];
-    for (i = 0; i < (low ? 6 : 13); i++) { var fq = pol(117 + r() * 48, 14 + r() * 5), fm = new T.Sprite(new T.SpriteMaterial({ map: fogT, transparent: true, opacity: 0.3, depthWrite: false, color: 0xf0fff8 })); fm.position.set(fq[0], 1.0 + r() * 2.6, fq[1]); fm.scale.set(5.5, 2.6, 1); fm.userData.s = [fq[0], fq[1], r() * 6]; g.add(fm); fogs.push(fm); }
+    for (i = 0; i < (low ? 6 : 13); i++) { var fq = pol(117 + r() * 48, 14 + r() * 3.4), fm = new T.Sprite(new T.SpriteMaterial({ map: fogT, transparent: true, opacity: 0.3, depthWrite: false, color: 0xf0fff8 })); fm.position.set(fq[0], 1.0 + r() * 2.6, fq[1]); fm.scale.set(5.5, 2.6, 1); fm.userData.s = [fq[0], fq[1], r() * 6]; g.add(fm); fogs.push(fm); }
 
     // ── 6. 中央陽光圓頂（先放樹形感受比例）與後方預留區 ──
     put("paint", new T.CylinderGeometry(6.6, 6.7, 0.55, 64, 1, true), "#e4dccb", 0, 0.27, 0); put("paint", new T.RingGeometry(6.2, 6.75, 64, 1), "#f7f4ec", 0, 0.56, 0, 0, -PI / 2); put("soil", new T.CircleGeometry(6.3, 48), "#8a8a52", 0, 0.46, 0, 0, -PI / 2); put("metal", new T.TorusGeometry(6.72, 0.04, 6, 80), "#d4a848", 0, 0.5, 0, 0, PI / 2); solid.push([0, 0, 6.8]);
@@ -189,16 +189,23 @@
     Object.keys(L).forEach(function (k) {
       var n = 0, o2 = 0, G; L[k] = L[k].map(function (q) { var c9 = q.userData.c; q = q.index ? q.toNonIndexed() : q; q.userData.c = c9; n += q.attributes.position.count; return q; });
       var p = new Float32Array(n * 3), nn = new Float32Array(n * 3), uv = new Float32Array(n * 2), cc = new Float32Array(n * 3), world = k === "floor" || k === "soil" || k === "sand", src = L[k];
-      src.forEach(function (q) { var ct = q.attributes.position.count, P0 = q.attributes.position.array, N0 = q.attributes.normal.array, U0 = q.attributes.uv.array, cl = q.userData.c, j; p.set(P0, o2 * 3); nn.set(N0, o2 * 3); for (j = 0; j < ct; j++) { cc[(o2 + j) * 3] = cl.r; cc[(o2 + j) * 3 + 1] = cl.g; cc[(o2 + j) * 3 + 2] = cl.b; uv[(o2 + j) * 2] = world ? P0[j * 3] * 0.24 : U0[j * 2] * (k === "wood" ? 0.5 : 1.5); uv[(o2 + j) * 2 + 1] = world ? P0[j * 3 + 2] * 0.24 : U0[j * 2 + 1] * (k === "wood" ? 0.5 : 1.5); } o2 += ct; });
+      src.forEach(function (q) { var ct = q.attributes.position.count, P0 = q.attributes.position.array, N0 = q.attributes.normal.array, U0 = q.attributes.uv.array, cl = q.userData.c, j; if (k !== "floor" && k !== "glow") for (j = 0; j < ct; j++) { var hx = P0[j * 3], hz = P0[j * 3 + 2], hr = Math.hypot(hx, hz); if (hr > WALL && P0[j * 3 + 1] < 11 && !(hz > 20 && Math.abs(hx) < 3.7)) { P0[j * 3] *= WALL / hr; P0[j * 3 + 2] *= WALL / hr; } } p.set(P0, o2 * 3); nn.set(N0, o2 * 3); for (j = 0; j < ct; j++) { cc[(o2 + j) * 3] = cl.r; cc[(o2 + j) * 3 + 1] = cl.g; cc[(o2 + j) * 3 + 2] = cl.b; uv[(o2 + j) * 2] = world ? P0[j * 3] * 0.24 : U0[j * 2] * (k === "wood" ? 0.5 : 1.5); uv[(o2 + j) * 2 + 1] = world ? P0[j * 3 + 2] * 0.24 : U0[j * 2 + 1] * (k === "wood" ? 0.5 : 1.5); } o2 += ct; });
       G = new T.BufferGeometry(); G.setAttribute("position", new T.BufferAttribute(p, 3)); G.setAttribute("normal", new T.BufferAttribute(nn, 3)); G.setAttribute("uv", new T.BufferAttribute(uv, 2)); G.setAttribute("color", new T.BufferAttribute(cc, 3));
       var m = new T.Mesh(G, M[k]); m.receiveShadow = k !== "glow"; m.castShadow = k !== "glow" && k !== "floor" && k !== "soil" && k !== "sand"; g.add(m);
     });
+    /** 靠牆的植物：葉尖不能超過外牆。先往內移（最多 1.5 公尺，盆栽不移），還是超過才縮小 */
+    var fit = function (q, pa) {
+      var far = function () { var m = 0, cy = C(q[4]), sy = S(q[4]), ct = C(q[5]), st2 = S(q[5]), j; for (j = 0; j < pa.length; j += 3) { var X = pa[j], Y = pa[j + 1] * ct - pa[j + 2] * st2, Z = pa[j + 1] * st2 + pa[j + 2] * ct, X2 = X * cy + Z * sy, Z2 = -X * sy + Z * cy; m = Math.max(m, Math.hypot(q[0] + X2 * q[3], q[2] + Z2 * q[3])); } return m; };
+      if (Math.hypot(q[0], q[2]) + q[3] * 1.6 < WALL - 0.3) return; var r0 = Math.hypot(q[0], q[2]), e = far() - (WALL - 0.25), t, k; if (e <= 0) return;
+      if (!q.fix && q[1] < 3) { t = Math.min(1.5, e) / r0; var dg = Math.atan2(q[2], q[0]) * 180 / PI, wet = dg > 111 && dg < 171, h0 = wet ? hgt(q[0], q[2]) : 0; q[0] *= 1 - t; q[2] *= 1 - t; if (wet) q[1] += hgt(q[0], q[2]) - h0; }
+      for (k = 0; k < 12 && far() > WALL - 0.2; k++) q[3] *= 0.92;
+    };
     var addPlants = function () {
       var E = NS.eco, WH = new T.Color(1, 1, 1), W0 = w.__world,      // WH：材質和玩家種的植物共用，兩邊都要有 instanceColor，否則 r128 會讀到空的屬性
          F = E.createField({ THREE: T, scene: W0.scene, renderer: W0.renderer, quality: W0.quality, maxItems: 1 }), m4 = new T.Matrix4(), qt = new T.Quaternion(), ev = new T.Euler(), ids = Object.keys(PL), first = "eco_pl_" + ids[0];
       return ids.reduce(function (pr, id) { return pr.then(function () { return F.preload("eco_pl_" + id); }).then(function () {
         var mt = F.geometryOf("eco_pl_" + id, 0).mat, im = new T.InstancedMesh(E.generators["pl_" + id](T, 0, E.defs["eco_pl_" + id].seed), mt, PL[id].length); if (mt.customDepth) im.customDepthMaterial = mt.customDepth;
-        PL[id].forEach(function (q, j) { ev.set(q[5], q[4], 0); m4.compose(new T.Vector3(q[0], q[1], q[2]), qt.setFromEuler(ev), new T.Vector3(q[3], q[3], q[3])); im.setMatrixAt(j, m4); im.setColorAt(j, WH); }); im.frustumCulled = false; im.castShadow = PL[id][0][3] > 1; im.receiveShadow = true; g.add(im); A.plants += PL[id].length; }); }, Promise.resolve(first)).then(function () { A.ready = true; });
+        PL[id].forEach(function (q, j) { fit(q, im.geometry.attributes.position.array); ev.set(q[5], q[4], 0); m4.compose(new T.Vector3(q[0], q[1], q[2]), qt.setFromEuler(ev), new T.Vector3(q[3], q[3], q[3])); im.setMatrixAt(j, m4); im.setColorAt(j, WH); }); im.frustumCulled = false; im.castShadow = PL[id][0][3] > 1; im.receiveShadow = true; g.add(im); A.plants += PL[id].length; }); }, Promise.resolve(first)).then(function () { A.ready = true; });
     };
     (function () {      // 育苗盤的小苗：兩片子葉
       var v = [], n = [], k; [0, PI].forEach(function (t) { var x1 = C(t), z1 = S(t); v.push(0, 0.05, 0, x1 * 0.03 - z1 * 0.016, 0.07, z1 * 0.03 + x1 * 0.016, x1 * 0.062, 0.078, z1 * 0.062, 0, 0.05, 0, x1 * 0.062, 0.078, z1 * 0.062, x1 * 0.03 + z1 * 0.016, 0.07, z1 * 0.03 - x1 * 0.016); }); v.push(-0.004, 0, 0, 0.004, 0, 0, 0, 0.055, 0); for (k = 0; k < v.length / 3; k++) n.push(0, 1, 0);
@@ -209,8 +216,7 @@
     // 夜晚：吊燈的暖光（不加真的燈，用自發光）
     var warm = lin("#ffb566"), nt = -1; (c.todHooks || (c.todHooks = [])).push(function (T1) { var h = (T1 && T1.night) || 0; if (h === nt) return; nt = h; [["floor", 0.2], ["wood", 0.16], ["soil", 0.12], ["rock", 0.07], ["paint", 0.1]].forEach(function (k) { M[k[0]].emissive.copy(warm); if (M[k[0]].map && !M[k[0]].emissiveMap) { M[k[0]].emissiveMap = M[k[0]].map; M[k[0]].needsUpdate = true; } M[k[0]].emissiveIntensity = k[1] * h; }); });
     // ── 碰撞：牆（留門洞）、家具、花床；地面高度 ──
-    var ph = c.phys, y = o.y, n2 = 64; for (i = 0; i < n2; i++) { a = A0 + (i + 0.5) / n2 * 2 * PI; if (Math.abs(((a - A0 + PI) % (2 * PI)) - PI) < GAP + 0.02) continue; var p3 = W(C(a) * 24.4, S(a) * 24.4); ph.addCircleObstacle(p3[0], p3[1], 2.4, y - 1, y + 45); }
-    [-1, 1].forEach(function (s) { var p4 = W(s * 4.6, 26); ph.addBoxObstacle(p4[0], p4[1], 3.4, 9, o.rot, y - 1, y + 12); });
+    var ph = c.phys, y = o.y, n2 = 48; for (i = 0; i < n2; i++) { a = A0 + (i + 0.5) / n2 * 2 * PI; if (i === 0 || i === n2 - 1) continue; var p3 = W(C(a) * 21.55, S(a) * 21.55); ph.addBoxObstacle(p3[0], p3[1], 2.95, 1.4, o.rot - a + PI / 2, y - 1, y + 45); }      // 牆厚 1.4 公尺（20.85～22.25）：外面的柱廊走道留給玩家
     solid.forEach(function (s) { var q = W(s[0], s[1]); if (s.length === 3) ph.addCircleObstacle(q[0], q[1], s[2], y - 1, y + 1.1); else ph.addBoxObstacle(q[0], q[1], s[2], s[3], o.rot + s[4], y - 1, y + s[5]); });
     (c.indoors || (c.indoors = [])).push({ x: o.x, z: o.z, r: 21.5, y0: y - 1, y1: y + 42 });
     (function wait(n3) { if (w.__world && w.__world.ready) addPlants(); else if (n3 < 1200) setTimeout(wait, 250, n3 + 1); })(0);
