@@ -304,8 +304,9 @@
         c.fxFill({ poly: [[84, 25], [97, 25], [99, 46], [103, 55], [107, 63], [95, 58.5], [85, 59.5], [73, 63.5], [77, 56], [77.6, 50], [80.6, 43], [83.4, 37]], h: -4.1, depth: 15, taper: 0.3, seed: 909 });                  // 東河谷尾端和共創村之間
         c.fxFill({ poly: [[-141, -77], [-135, -76.5], [-127.5, -83], [-129, -88], [-141, -85]], h: -6.2, depth: 9, taper: 0.1, seed: 910 });
         // 智慧村南緣（兩道瀑布之間與後方）：從草皮邊緣往下長出崖壁，接住底下的岩體
+        (c.cliffOver || (c.cliffOver = [])).push({ x: WX * S, z: WZ * S, a0: 50 * PI / 180, a1: 73 * PI / 180, add: 6.4 });   // 岩塊跟著加厚的崖壁往外移（world-cliff.js）
         if (WS15) { var dW = c.carveDepthFn(WS15.field), RC = (WR + WRim) * S - 0.35, wp = []; for (var ai = 34; ai <= 86; ai += 2) wp.push([WX * S + Math.cos(ai * PI / 180) * RC, WZ * S + Math.sin(ai * PI / 180) * RC]);
-          c.fxCliff({ pts: wp, y: function (x, z) { return WH * S + dW(x, z).y - 0.12; }, depth: 44, dir: function (x, z, k) { var an = Math.atan2(z / S - WZ, x / S - WX) * 180 / PI, mid = Math.max(0, Math.min(1, (an - 50) / 4, (73 - an) / 3)), f = mid * 4.2 * Math.min(1, k / 0.16) * (1 - k * 0.6) - 4 * k * k; return [(x / S - WX) * S / RC * f, (z / S - WZ) * S / RC * f]; }, seed: 911 }); }
+          c.fxCliff({ pts: wp, y: function (x, z) { return WH * S + dW(x, z).y - 0.12; }, depth: 44, dir: function (x, z, k) { var an = Math.atan2(z / S - WZ, x / S - WX) * 180 / PI, mid = Math.max(0, Math.min(1, (an - 50) / 4, (73 - an) / 3)), f = mid * 6 * Math.min(1, k / 0.16) * (1 - k * 0.35) - 3 * k * k; return [(x / S - WX) * S / RC * f, (z / S - WZ) * S / RC * f]; }, seed: 911 }); }
       }
       /* ---------- 花草樹木（村莊內的樹有碰撞；中央浮島外圍只是景觀） ---------- */
       var vil = [

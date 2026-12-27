@@ -842,14 +842,16 @@
     if (NR) this.put(NR.gi, NR.m, o.x, h - 0.35 * S, o.z, (seed % 7) * 0.9, R * sx * 1.02, depth + 0.8 * S, R * sz * 1.02, { cast: false });
     else this.put(under, o.dark ? "rockDark" : "rock", o.x, h - 1.15 * S, o.z, (seed % 7) * 0.4, R * sx, depth, R * sz, { cast: false });
     this.phys.solids.push({ x: o.x, z: o.z, rx: R * sx, rz: R * sz, top: h, bottom: h - 1.15 * S - depth });
-    var hugO = null;
+    var hugO = null, surfM = null, surfR = new THREE.Raycaster();
     if (NR && (o.falls || []).length) {   // 瀑布沿著浮島模型的岩壁往下：用同樣的位置、角度、縮放擺一個探測用網格，水平打光線找岩面
       var pm = new THREE.Mesh(NR.g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), rc = new THREE.Raycaster();
       pm.matrixWorld.compose(new THREE.Vector3(o.x, h - 0.35 * S, o.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (seed % 7) * 0.9, 0, "YXZ")), new THREE.Vector3(R * sx * 1.02, depth + 0.8 * S, R * sz * 1.02));
       hugO = function (a) { return { cx: o.x, cz: o.z, f: function (yw) { var far = R * Math.max(sx, sz) * 3; rc.set(new THREE.Vector3(o.x + Math.cos(a) * far, yw, o.z + Math.sin(a) * far), new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a))); rc.far = far; var hh = rc.intersectObject(pm, false)[0]; return hh ? far - hh.distance : null; } }; };
     }
     (o.falls || []).forEach(function (f) { var hv = hugO ? { hug: hugO(f.a), vert: !!f.vert, real: !!f.real, land: f.land } : null; self.waterfall(o.x + Math.cos(f.a) * R * sx * (f.vert ? (R - (f.real && o.noTop ? 0.04 : 0.15) * S) / R : 0.98), f.vert ? (f.real && self.realSheet && o.noTop ? h - 0.45 : h + 0.03) : h - 0.15, o.z + Math.sin(f.a) * R * sz * (f.vert ? (R - (f.real && o.noTop ? 0.04 : 0.15) * S) / R : 0.98), f.a, f.w, f.len || depth * 0.9, hv); });
-    if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || [], !!NR, o.rimGap); });
+    if (tall > 1 && !this.low) this.railJobs.push(function () { self.cliffGreen(o.x, o.z, R, sx, sz, h, reg, o.falls || [], !!NR, o.rimGap, NR && self.cliffRocks ? function (a, yw) {   // 岩面距離（world-cliff.js 放岩塊用）：從島外水平打光線
+      var pm2 = surfM || (surfM = (function () { var q = new THREE.Mesh(NR.gi, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); q.matrixWorld.compose(new THREE.Vector3(o.x, h - 0.35 * S, o.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (seed % 7) * 0.9, 0, "YXZ")), new THREE.Vector3(R * sx * 1.02, depth + 0.8 * S, R * sz * 1.02)); return q; })()), far = R * Math.max(sx, sz) * 3;
+      surfR.set(new THREE.Vector3(o.x + Math.cos(a) * far, yw, o.z + Math.sin(a) * far), new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a))); surfR.far = far; var hh = surfR.intersectObject(pm2, false)[0]; return hh ? far - hh.distance : null; } : null); });
     if (reg && o.rail !== false) this.railJobs.push(function () { self.railCircle(reg, o.x, o.z, r + 0.1, h, o.lamps); });
     return reg;
   };
@@ -1069,7 +1071,7 @@
   };
 
   /** 崖頂邊緣一圈灌木與小樹、崖壁垂下的藤蔓（避開橋頭、瀑布） */
-  P.cliffGreen = function (x, z, R, sx, sz, h, owner, falls, nr, gap) {
+  P.cliffGreen = function (x, z, R, sx, sz, h, owner, falls, nr, gap, surf) {
     var rimC = null, THREE = this.THREE, r = rng((x * 13 + z * 7) | 0), ph = this.phys, per = Math.PI * 2 * R * ((sx || 1) + (sz || 1)) / 2;
     var nearFall = function (a) { return NS.inArc(a, gap) || falls.some(function (f) { var d = Math.abs(((a - f.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI); return d < 0.22; }); };
     var vine = this.geo("vine", function () { var g = new THREE.PlaneGeometry(1, 1, 1, 4); g.translate(0, -0.5, 0); var p = g.attributes.position; for (var i = 0; i < p.count; i++) p.setZ(i, Math.pow(-p.getY(i), 1.5) * 0.25); return g; });
@@ -1083,6 +1085,7 @@
       else this.bush(bx, h - 0.05, bz, (0.7 + r() * 0.6) * G, r() < 0.5 ? "leaf" : "leafDark");
     }
     if (rimC) { this.realBush(rimC, h - 0.1, Math.round(rimC.length * 110 * this.realQ()), r, 2.1); var self2 = this; [[0xff6fae, 5, 0.05], [0xffffff, 14, 0.055]].forEach(function (F) { self2.realFlowers(rimC, h - 0.1, Math.round(rimC.length * 12 * self2.realQ()), F[0], F[1], F[2], r, true); }); }
+    if (surf && this.S > 1) { this.cliffRocks({ x: x, z: z, R: R, sx: sx || 1, sz: sz || 1, h: h, owner: owner, falls: falls, gap: gap, surf: surf }); return; }   // 主要浮島：岩塊、苔穗、樹根（world-cliff.js），取代平面葉片與直條樹根
     if (!this.art.leaves) return;
     for (var v = 0; v < nV; v++) {
       var av = r() * Math.PI * 2; if (nearFall(av)) continue;
