@@ -1398,7 +1398,7 @@
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=22">
 <link rel="stylesheet" href="src/ui/petPage.css?v=2">
 <link rel="stylesheet" href="src/ui/drawerPage.css?v=3">
-<link rel="stylesheet" href="src/ui/lobby.css?v=3">   <!-- 角色大廳：橫式全螢幕外框與角色頁，要在 drawerPage.css 之後 -->
+<link rel="stylesheet" href="src/ui/lobby.css?v=4">   <!-- 角色大廳：橫式全螢幕外框與角色頁，要在 drawerPage.css 之後 -->
 <script src="wardrobe/wardrobe.js?v=41"></script>
 <link rel="stylesheet" href="bag/bag.css?v=4">
 <script src="character/chairs.js?v=4"></script>
@@ -4210,8 +4210,17 @@
     im.style.backgroundPosition = Math.min(0, Math.max(W - bw, cx - bw / 2)).toFixed(0) + "px " + Math.min(0, Math.max(H - bh, cy - bh * 0.915)).toFixed(0) + "px";
     bg.style.setProperty("--cx", cx.toFixed(0) + "px"); bg.classList.toggle("day", src === SCENES.main.src);
   }
+  /** 技能樹一頁式（2026-12-27）：依實際可用的寬高決定技能圖示與名稱大小；說明卡放不下時，文字一點一點縮到剛好（字體選「特大」也不捲動、不重疊）。版面在 src/ui/lobby.css */
+  function fitBook() {
+    var pg = pdBody.querySelector(".pd-bkpg"), g = pg && pg.querySelector(".pd-bkg"), d = pg && pg.querySelector(".pd-bkd"), k = FONT_K[fontMode] || 1; if (!g || !g.clientWidth) return;
+    var cw = g.clientWidth / 4, f4 = Math.min(14 * k, cw / 4.15), f5 = Math.min(f4, cw / 5.2), ic = Math.min(70, cw - 13);
+    if (wide()) ic = Math.min(ic, g.clientHeight / 2 - f4 * 1.3 - 14); else ic = Math.min(ic, window.innerHeight < 740 ? 50 : 64);
+    pg.style.setProperty("--f4", f4.toFixed(1) + "px"); pg.style.setProperty("--f5", f5.toFixed(1) + "px"); pg.style.setProperty("--ic", Math.max(34, ic).toFixed(0) + "px");
+    d.classList.remove("tight"); if (d.scrollHeight > d.clientHeight + 1) d.classList.add("tight");      // 先收起說明卡裡重複的圖示，再縮文字
+    for (var z = 1; z > 0.62; z -= 0.04) { d.style.setProperty("--fs", z.toFixed(2)); if (d.scrollHeight <= d.clientHeight + 1) break; }
+  }
   function wide() { return window.innerWidth > window.innerHeight; }
-  (function (w) { window.addEventListener("resize", function () { if (pdEl.hidden) return; if (w !== wide() && !typing()) { w = wide(); renderDrawer(); } else lobbyScene(); }); })(wide());   // 直式、橫式的排行榜與夥伴是不同版面，轉向時重畫
+  (function (w) { window.addEventListener("resize", function () { if (pdEl.hidden) return; if (w !== wide() && !typing()) { w = wide(); renderDrawer(); } else { lobbyScene(); fitBook(); } }); })(wide());   // 直式、橫式的排行榜與夥伴是不同版面，轉向時重畫
   function renderDrawer() {
     if (miniPet) setTimeout(renderMiniPet, 0);
     setTimeout(renderBuffs, 0);
@@ -4242,7 +4251,7 @@
     pdBody.innerHTML = h;
     if (pdTab === "pet" && (ros = pdBody.querySelector(".pet-roster"))) { var rc = ros.querySelector(".on"); ros.scrollLeft = rosX >= 0 ? rosX : rc ? rc.offsetLeft - ros.offsetLeft - 60 : 0; }   // 名單停在原位置；第一次打開捲到目前的寵物
     if (window.MFWardrobe) MFWardrobe.mount(pdBody);
-    lobbyScene();
+    lobbyScene(); fitBook();
   }
   if (window.MFWardrobe) MFWardrobe.init({ openShop: function () { closeDrawer(); shWdOn = true; openShop("fashion"); }, getP: function () { return curP(); }, save: function () { saveP(); }, testMode: function () { return testMode(); }, toast: function (m) { toast(m); },
     log: function (p, text) { plog(p, 0, 0, text, "star"); }, onChange: function () { renderDrawer(); } });
@@ -4652,7 +4661,7 @@
     if (t.dataset.bks) {                       // 點技能格：只換選取狀態與下方說明，不重畫整頁
       var en = renderSkillTree.slot = +t.dataset.bks, pg = pdBody.querySelector(".pd-bkpg");
       pg.querySelectorAll("[data-bks]").forEach(function (q) { var on = +q.dataset.bks === en; q.classList.toggle("on", on); q.setAttribute("aria-pressed", on); });
-      pg.querySelector(".pd-bkd").outerHTML = bookDetailHTML(p, bookNo(), en); return;
+      pg.querySelector(".pd-bkd").outerHTML = bookDetailHTML(p, bookNo(), en); fitBook(); return;
     }
     if (t.dataset.psub != null) { pdSub = t.dataset.psub || null; renderDrawer(); pdBody.scrollTop = 0; return; }   // 角色分頁的功能格子／返回
     if (t.dataset.pt) { pdTab = t.dataset.pt; pdEdit = false; pdSub = null; renderSkillTree.book = 0; renderDrawer(); pdBody.scrollTop = 0; return; }
@@ -7901,5 +7910,5 @@
 })();
 </script>
 
-<script src="src/ui/panelTheme.js?v=5"></script>   <!-- 面板顏色：要放最後，才讀得到前面全部樣式 -->
+<script src="src/ui/panelTheme.js?v=6"></script>   <!-- 面板顏色：要放最後，才讀得到前面全部樣式 -->
 </body></html>
