@@ -55,6 +55,11 @@ html.mfc-touch .wtoast { top: calc(var(--fh-t) + 130px * var(--fu)); }
 .hud-title { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; padding: 0; }
 .hud-title b { display: none; }
 
+/* 單一技能練習場（SkillRooms.js）：說明面板貼左邊、緊接在血條下面；狀態標籤收起 */
+body.skr-on .hud-left { display: none; }
+body .skr-panel { left: max(8px, env(safe-area-inset-left, 0px)); top: calc(var(--fh-t) + 49px * var(--fu)); box-sizing: border-box; padding: 7px 10px 8px; }
+@media (max-height: 460px) { body .skr-panel { width: 186px; border-top-width: 3px; } body .skr-row button, body .skr-tabs button { min-height: 32px; } }
+
 html.mfs-lol .mfs-root .mfs-bar { bottom: 4px; }
 
 html.intro .fh-place, html.mfs-zen .fh-place, html.mfs-port .fh-place { display: none; }
