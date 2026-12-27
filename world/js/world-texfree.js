@@ -39,7 +39,7 @@
     st.sweep = function () {
       var seen = new Set();
       function mat(m) { if (!m || seen.has(m)) return; seen.add(m); var k; for (k in m) check(m[k]); if (m.uniforms) for (k in m.uniforms) check(m.uniforms[k] && m.uniforms[k].value); }
-      [ctx.root, ctx.live].forEach(function (g) { if (g) g.traverse(function (o) { if (Array.isArray(o.material)) o.material.forEach(mat); else mat(o.material); }); });
+      [ctx.root, ctx.live].forEach(function (g) { if (g) g.children.forEach(function (ch) { if (ch.userData.zone) return; ch.traverse(function (o) { if (Array.isArray(o.material)) o.material.forEach(mat); else mat(o.material); }); }); });   // 按需載入的區域整組釋放，不用放開原稿
     };
     setInterval(st.sweep, 4000);
     return st;

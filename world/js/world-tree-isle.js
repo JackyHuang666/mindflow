@@ -177,13 +177,17 @@
     var lift = this.spiralLift({ x: sp[0], z: sp[1], y0: oy + FL[0][1], y1: oy + DECK, r: SH.r, stops: FL.slice(1).map(function (f) { return oy + f[1]; }), names: FL.map(function (f) { return f[0]; }).concat(["頂層 觀景台"]) });
     var lp = W(L0[0], L0[1]), dW = W(GATE.outTo[0], GATE.outTo[1]);
     (this.indoors || (this.indoors = [])).push({ x: o.x, z: o.z, r: 14.8, y0: oy - 1, y1: oy + 70.5 });   // 鏡頭在樹裡：外面的地名牌隱藏
-    if (this.treeHallS) this.treeHallS({ x: o.x, z: o.z, y: oy + FL[0][1], rot: rot });   // 1F 晁海品質認證委員會（world-tree-hall-s.js）
-    if (this.treeHall2) this.treeHall2({ x: o.x, z: o.z, y: oy + FL[1][1], rot: rot });   // 2F 營運市場中心（world-tree-hall2.js）
-    if (this.treeHall3) this.treeHall3({ x: o.x, z: o.z, y: oy + FL[2][1], rot: rot });   // 3F 內容傳播中心（world-tree-hall3.js）
-    if (this.treeHall4) this.treeHall4({ x: o.x, z: o.z, y: oy + FL[3][1], rot: rot });   // 4F 課程研發中心（world-tree-hall4.js）
-    if (this.treeHall5) this.treeHall5({ x: o.x, z: o.z, y: oy + FL[4][1], rot: rot });   // 5F 研發實驗室（world-tree-hall5.js）
-    if (this.treeHall6) this.treeHall6({ x: o.x, z: o.z, y: oy + FL[5][1], rot: rot });   // 6F 品牌總策劃（world-tree-hall6.js）
-    if (this.treeHall7) this.treeHall7({ x: o.x, z: o.z, y: oy + FL[6][1], rot: rot });   // 7F 晁海總院（world-tree-hall7.js）
+    // 各樓層室內：走進去才建立、離開就釋放（world-zones.js）。從外面看不到室內（單向玻璃），所以沒建也不影響外觀；光梯出發時先建目的樓層；觀景台的玻璃地板看得到 7F
+    //   1F world-tree-hall-s.js、2F～7F world-tree-hall2.js～7.js
+    ["treeHallS", "treeHall2", "treeHall3", "treeHall4", "treeHall5", "treeHall6", "treeHall7"].forEach(function (fn, k) {
+      if (!self[fn]) return; var y = oy + FL[k][1], build = function () { self[fn]({ x: o.x, z: o.z, y: y, rot: rot }); }; if (!self.zone) return build();
+      self.zone({ id: "tree-" + (k + 1) + "F", name: FL[k][0], build: build, want: function (P) {
+        if (Math.hypot(P.x - o.x, P.z - o.z) > RD + 1) return 0;
+        if (k === 6 && P.y > oy + DECK - 1.5) return 1;
+        if (Math.hypot(P.x - o.x, P.z - o.z) > RF + 0.5) return 0;
+        if (lift && lift.rider) return Math.abs(lift.to - y) < 1 ? 1 : 0;
+        return P.y > y - 1 && P.y < y + 9 ? 2 : 0; } });
+    });
     if (crown && ix) {   // 模型樹冠的三角形整批拿掉（省面數，也不再投影）；跨過觀景台地板的三角形由著色器切齊
       var ks = [], cy0 = crown.cut; for (i = 0; i < nt; i++) { var ia = ix.getX(i * 3), ib = ix.getX(i * 3 + 1), ic = ix.getX(i * 3 + 2); if (Math.min(V[ia * 3 + 1], V[ib * 3 + 1], V[ic * 3 + 1]) < cy0) ks.push(ia, ib, ic); } tree.geometry.setIndex(ks);
     }

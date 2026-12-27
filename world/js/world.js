@@ -120,6 +120,7 @@
   var todCur = TOD[wantedTime()], todFrom = todCur, todTo = todCur, todK = 1, todName = wantedTime(), envDirty = true, POST = null;
   function applyTod(T) {
     c.applyTime(T);
+    c._tod = T;
     scene.fog.color.copy(T.fog); scene.fog.density = T.dens;
     hemi.color.copy(T.hemiS); hemi.groundColor.copy(T.hemiG); hemi.intensity = T.hemiI;
     sun.color.copy(T.sun); sun.intensity = T.sunI; SUN.copy(T.sunDir);
@@ -573,6 +574,7 @@
     liftPanel();
     var wp = c.warps ? c.updateWarps(dt, C.pos) : null, warped = !!wp;            // 光門：走進去就傳送到另一邊（世界樹頂層：電梯廳 ↔ 外側觀景台）
     if (wp) { C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = wp.yaw; cam.yaw = wp.yaw + Math.PI; phys.prev.x = C.pos.x; phys.prev.z = C.pos.z; if (wp.msg) toast(wp.msg); }
+    if (c.updateZones) c.updateZones(C.pos);   // 沒有靠近的室內不佔記憶體：走進去才建、離開就釋放（world-zones.js）
     if (TRIAL) TRIAL.update(dt); windStones(dt);
     if (TOTEMS) TOTEMS.update(dt, C.pos);
     if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效
@@ -591,11 +593,11 @@
       b.radius += ((ins ? 0.7 : FULL ? 0.55 : 0.45) - b.radius) * kb;
     }
     if (c._inside && c.indoorEnvs && pmrem) c.indoorEnvs.forEach(function (e) {   // 第一次走進室內：從室內中央拍環境貼圖，給地板、桌面、金屬反射
-      if (e.done) return; e.done = true;
+      if (e.done || (c.zoneLoading && c.zoneLoading(e))) return; e.done = true;   // 這一區的貼圖還沒載完：等一下再拍，不然反射是黑的
       var rt = new THREE.WebGLCubeRenderTarget(e.low ? 128 : 256, { format: THREE.RGBFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, encoding: THREE.sRGBEncoding });
       var cc = new THREE.CubeCamera(0.3, 400, rt), pv = player.object.visible; cc.position.copy(e.pos); player.object.visible = false;
       scene.add(cc); cc.update(renderer, scene); scene.remove(cc); player.object.visible = pv;
-      var env = pmrem.fromCubemap(rt.texture).texture; rt.dispose();
+      e.rt = pmrem.fromCubemap(rt.texture); var env = e.rt.texture; rt.dispose();
       e.mats.forEach(function (m) { m.envMap = env; m.envMapIntensity = m.envMapIntensity == null ? 1 : Math.max(m.envMapIntensity, 0.9); m.needsUpdate = true; });
     });
     if (c.grassAround) c.grassAround(C.pos.x, C.pos.z);                       // 大地圖：小草跟著玩家周圍重排
