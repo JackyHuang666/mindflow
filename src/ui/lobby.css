@@ -1,7 +1,7 @@
 /* 角色大廳（2026-12-26）：橫式的角色檔案改成全螢幕。骨架＝左側懸浮選單、中間主角站在學院廣場、右側資訊，五個分頁共用；角色頁（.lb）在這支。
    版面以手機橫放（812×375）為準，電腦、平板用 --z 等比例放大（index.html 的 lobbyScene() 計算），所以這裡只有一套尺寸。
    廣場背景 #lb-bg 跟主畫面同一個時段。直式維持原本版面。要在 drawerPage.css 之後載入。淺色款的顏色在 panelTheme.js 的 lobby()。 */
-.pd-ic,.lb,.lb-cur,#lb-who,#lb-bg,.pd-bkd picture.big,.pt-floor{display:none}
+.pd-ic,.lb,.lb-cur,#lb-who,#lb-bg,.pt-floor{display:none}
 @media (orientation:landscape){
   #pdraw.pd-one,#pdraw.pd-one.pd-wd,#pdraw.pd-one.pd-pet{--rail:calc(66px*var(--z,1));--top:calc(46px*var(--z,1));width:100vw;padding-left:0;border-right:0;box-shadow:none;background:#0e183e;-webkit-backdrop-filter:none;backdrop-filter:none}
   /* 後面的主畫面淡出（只改透明度；用 visibility 會讓夥伴資料停止更新） */
@@ -114,7 +114,6 @@
   #pdraw.pd-book .pd-bkd{align-self:stretch;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:10px;padding:14px 16px;overflow-y:auto;border-radius:16px;background:rgba(18,30,76,.94);border:1px solid rgba(160,185,255,.26);color:#fff}
   #pdraw.pd-book .pd-bkd>div{flex:none}
   #pdraw.pd-book .pd-bkd picture{align-self:center;width:100%;height:118px;background:radial-gradient(ellipse at 50% 60%,rgba(255,226,150,.28),rgba(255,226,150,0) 70%),rgba(6,12,40,.4)}
-  #pdraw.pd-book .pd-bkd picture.big{display:grid;height:auto;background:none;overflow:visible}#pdraw.pd-book .pd-bkd picture.big img{width:74px;height:74px;filter:drop-shadow(0 0 12px rgba(255,200,90,.45))}
   #pdraw.pd-book .pd-bkd h4{font-size:20px}#pdraw.pd-book .pd-bkd p{font-size:13px;line-height:1.55;margin:6px 0 8px}
   #pdraw.pd-book .pd-bkd :is(h4 small,h4 em,dt,.pd-bkl small){color:#c6d4f5;font-size:12px}#pdraw.pd-book .pd-bkd p.nx{color:#ffe7a6;font-size:12px;margin:3px 0 8px}
   #pdraw.pd-book .pd-bkd kbd{border-color:rgba(255,214,120,.55);background:rgba(255,211,107,.16);color:#ffe7a6}
@@ -199,9 +198,6 @@
   #pdraw.pd-book .pd-bkg button i{width:min(70px,16.5vw);height:min(70px,16.5vw)}
   #pdraw.pd-book .pd-bkd{position:relative;padding:10px 14px;gap:8px}
   #pdraw.pd-book .pd-bkd picture{height:96px}
-  #pdraw.pd-book .pd-bkd picture.big{position:absolute;left:14px;top:12px;width:46px;height:46px}#pdraw.pd-book .pd-bkd picture.big img{width:46px;height:46px}
-  #pdraw.pd-book .pd-bkd picture.big+div{align-self:stretch;margin:auto 0}
-  #pdraw.pd-book .pd-bkd.txt:has(.big){justify-content:flex-start}#pdraw.pd-book .pd-bkd picture.big+div>:is(h4,h4+p){margin-left:56px}#pdraw.pd-book .pd-bkd picture.big+div>h4+p{min-height:24px}
 }
 /* 字體選「大／特大」時：標籤不折行；右欄放不下就在欄內上下滑，不切掉內容 */
 @media (orientation:landscape){
@@ -251,9 +247,16 @@
   #pdraw.pd-book.pd-one .pd-bkg{min-height:0;gap:0 4px;align-content:center;grid-template-rows:repeat(2,minmax(0,min(50%,132px)))}
   #pdraw.pd-book.pd-one .pd-bkx{padding-top:3px}
   #pdraw.pd-book.pd-one .pd-bkd.txt{display:flex;flex-direction:column;justify-content:flex-start}#pdraw.pd-book.pd-one .pd-bkd.txt>div{flex:none;align-self:stretch;margin:auto 0}
-  #pdraw.pd-book.pd-one .pd-bkd.txt picture.big{position:static;align-self:center;flex:0 1 auto;display:grid;width:64px;height:64px;margin:auto 0 0}#pdraw.pd-book.pd-one .pd-bkd.txt picture.big img{width:64px;height:64px}
-  #pdraw.pd-book.pd-one .pd-bkd.txt picture.big+div{margin:0 0 auto}:root:root #pdraw.pd-book.pd-one .pd-bkd.txt picture.big+div>:is(h4,h4+p){margin-left:0;min-height:0}
-  #pdraw.pd-book.pd-one .pd-bkd.tight picture.big{display:none}#pdraw.pd-book.pd-one .pd-bkd.tight picture.big+div{margin:auto 0}   /* 說明很長：不重複顯示圖示，左邊技能格已經有 */
+  /* 沒有動作示範的技能：只放文字。標題固定在上、按鈕固定在下，換技能時位置不變；很高的畫面整塊置中 */
+  #pdraw.pd-book.pd-one .pd-bkd.txt{display:flex;flex-direction:column;justify-content:flex-start;padding:16px 18px}
+  #pdraw.pd-book.pd-one .pd-bkd.txt>div{flex:none;align-self:stretch;box-sizing:border-box;min-height:min(100%,clamp(340px,56vh,520px));margin:auto 0;display:flex;flex-direction:column}
+  #pdraw.pd-book.pd-one .pd-bkd.txt :is(.pd-bka,.pd-btn:last-child){margin-top:auto}#pdraw.pd-book.pd-one .pd-bkd.txt .pd-bka .pd-btn{margin-top:0}
+  #pdraw.pd-book.pd-one .pd-bkd.txt dl:has(>div:nth-child(4):last-child){grid-template-columns:1fr 1fr}
+  #pdraw.pd-book.pd-one .pd-bkd.txt .pd-btn{flex:none}#pdraw.pd-book.pd-one .pd-bkd.txt .pd-bka .pd-btn{flex:1}
+  :root:root #pdraw.pd-book.pd-one .pd-bkd.txt h4{font-size:calc(20px*var(--fk)*var(--fs,1));padding-bottom:calc(8px*var(--fs,1));border-bottom:1px solid rgba(150,130,90,.28)}
+  :root:root #pdraw.pd-book.pd-one .pd-bkd.txt p{font-size:calc(15px*var(--fk)*var(--fs,1));line-height:1.55;margin:calc(10px*var(--fs,1)) 0 calc(12px*var(--fs,1))}
+  :root:root #pdraw.pd-book.pd-one .pd-bkd.txt p.nx{font-size:calc(13px*var(--fk)*var(--fs,1));margin:calc(4px*var(--fs,1)) 0 calc(10px*var(--fs,1))}
+  :root:root #pdraw.pd-book.pd-one .pd-bkd.txt dd{font-size:calc(14.5px*var(--fk)*var(--fs,1))}#pdraw.pd-book.pd-one .pd-bkd.txt dl{gap:8px;margin-bottom:calc(12px*var(--fs,1))}#pdraw.pd-book.pd-one .pd-bkd.txt dl div{padding:calc(6px*var(--fs,1)) 11px}
 }
 @media (orientation:portrait){
   :root:root #pdraw.pd-one .pd-tabs button{padding-left:0;padding-right:0;white-space:nowrap;font-size:min(calc(14px*var(--fk)),4.1vw)}
@@ -267,7 +270,6 @@
   :root:root #pdraw.pd-book.pd-one .pd-bkt button{font-size:min(calc(16px*var(--fk)),19px)}
   #pdraw.pd-book.pd-one .pd-bkg{gap:10px 4px;padding:10px 0 4px}
   #pdraw.pd-book.pd-one .pd-bkd{flex:0 1 auto;margin-top:10px}
-  #pdraw.pd-book.pd-one .pd-bkd picture.big{display:none}
   #pdraw.pd-book.pd-one .pd-bkd:not(.txt) picture{width:104px;height:110px}
 }
 @media (orientation:portrait) and (max-height:700px){
