@@ -21,7 +21,7 @@ assert(G.price("snake", "seed") === 24 && G.price("strawberry", "sprout") === 18
 var h = G.plant("orbifolia", "sprout", "nursery"); assert(G.needs(h).some(function (n) { return n.act === "mist"; })); G.care(h, "mist"); assert(!G.needs(h).some(function (n) { return n.key === "air"; }) && G.fit(h) === 3);
 var l = G.plant("strawberry", "sprout", "rain"); assert(G.needs(l).some(function (n) { return n.act === "lamp"; }) && G.fit(l) === 1); G.care(l, "lamp"); assert(G.fit(l) === 2);
 // 5～12 號格：每種植物都有三顆愛心的地方、照提示能長成；放錯類別不能種；獎勵依難度，賺得回種籽錢
-var BEST = { burro: "dry", phalaenopsis: "wall", tillandsia: "wall", fiddle: "pot", schefflera: "pot", mango: "dome", coconut: "dome", snake: "dry", hydrangea: "glade", lilyvalley: "glade", foxglove: "glade", navel: "grove", fuyu: "grove", concord: "vine" };
+var BEST = { burro: "dry", phalaenopsis: "wall", tillandsia: "wall", fiddle: "pot", schefflera: "pot", mango: "dome", coconut: "dome", snake: "dry", hydrangea: "glade", lilyvalley: "glade", foxglove: "glade", navel: "grove", fuyu: "grove", concord: "vine", apple: "grove" };
 Object.keys(BEST).forEach(function (id) { assert(G.can(id, BEST[id])); var s = G.plant(id, "seed", BEST[id]); assert(G.fit(s) === 3, id + " 適合度"); for (var i = 0; i < 200 && !G.done(s); i++) { G.needs(s).forEach(function (n) { if (n.act) G.care(s, n.act); }); G.step(s, 12, true); } assert(G.done(s) && G.stars(s) === 3, id + " " + s.q); console.log(BEST[id], id, days(s) + " 天", s.q | 0); });
 assert(!G.can("mango", "rain") && G.can("mango", "nursery") && !G.can("phalaenopsis", "nursery") && !G.can("snake", "wall") && !G.can("snake", "dome") && G.can("snake", "pot"));
 var bz = G.plant("burro", "sprout", "rain"); assert(G.needs(bz).some(function (n) { return n.name === "這裡太潮濕"; }) && G.fit(bz) === 1);
@@ -34,6 +34,8 @@ Object.keys(G.plants).forEach(function (id) { var c = G.pace(id); assert(c.seed 
   ["seed", "sprout"].forEach(function (k) { var s = G.plant(id, k, a), n = 0, look = function () { G.needs(s).forEach(function (x) { if (x.act) G.care(s, x.act); }); }; look(); while (!G.done(s) && n < 30) { G.step(s, 24, true); n++; look(); } assert(n >= 3 && n <= 11, id + k + n); console.log("每天看一次", id, k, n + " 天", "品質", Math.round(s.q), "・全速 " + c[k] + " 天"); }); });
 var ov = G.plant("strawberry", "seed"); ov.g = 36; delete ov.v; G.upgrade(ov); assert(G.stage(ov) === 2 && Math.abs(G.progress(ov).part - 0.5) < 0.01); // 收益平衡：15 格種滿、三星、從種籽開始，平均每天的利潤要接近釣魚（一天全賣約 130）
 [0, 5].forEach(function (m) { var ids = Object.keys(G.plants), a = ids.reduce(function (n, id) { return n + G.reward({ id: id, kind: "seed" }, 3, m).profit / G.pace(id).seed; }, 0) / ids.length * 15; console.log("15 格每天利潤 熟練 " + m + "：" + Math.round(a)); assert(a > 100 && a < 175); });
+["concord", "apple", "mango"].forEach(function (id) { var v = G.plant(id, "sprout", BEST[id]); for (var i = 0; i < 9; i++) { v.g = 1e3; assert(G.harvest(v).keep, id + " 要能一直收成"); } });
+assert(G.home("apple").name === "森林高台" && G.fit(G.plant("apple", "seed", "grove")) === 3 && Object.keys(G.plants).length === 28);
 // 森林高台：果樹、葡萄、林地花各有自己的格子；樹蔭下不能開燈；同時最多 MAX 株
 assert(G.can("mango", "grove") && !G.can("concord", "grove") && G.can("concord", "nursery") && !G.can("concord", "terrace") && !G.can("navel", "glade") && !G.can("hydrangea", "vine"));
 assert(G.fit(G.plant("mango", "seed", "grove")) === 2 && G.fit(G.plant("fuyu", "seed", "dome")) === 2 && G.fit(G.plant("navel", "seed", "dome")) === 3);
