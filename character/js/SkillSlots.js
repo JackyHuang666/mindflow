@@ -162,7 +162,7 @@
         anchor.parentNode.insertBefore(tb, anchor);
         tb.addEventListener("click", function (e) { e.stopPropagation(); bkMenu.hidden ? openMenu(tb, true) : (bkMenu.hidden = true); });
       }
-      tb.hidden = !on;                                            // 2026-12-27：手機、平板也用右上這一顆
+      tb.hidden = !on || input.touchUI;                          // 手機、平板用右下角技能圈旁的 📖
       tb.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.3 5.3 7.9 4.7 4 4.7v13.6c3.9 0 6.3.6 8 1.8 1.7-1.2 4.1-1.8 8-1.8V4.7c-3.9 0-6.3.6-8 1.8zM12 6.5v13.6"/></svg></i><span>技能書</span><em>' + ((BD().tabs || [])[n - 1] || n) + "</em>";
       tb.title = NS.SkillBook.name(n) + "（點一下切換技能書）";
     }
@@ -179,6 +179,10 @@
       bkMenu.innerHTML = "<b>切換技能書</b>" + [1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<button type="button" data-book="' + i + '"' + (i === n ? ' class="on"' : NS.SkillBook.locked(i) ? ' class="lock"' : "") + ">" + ((BD().covers || [])[i - 1] ? '<img src="' + BD().covers[i - 1] + '" alt="">' : "<span>" + i + "</span>") + (names[i - 1] || "第 " + i + " 本") + (NS.SkillBook.locked(i) ? "<em>🔒</em>" : "") + "</button>"; }).join("");
       bkMenu.hidden = false;
       var r = (anchor || bk).getBoundingClientRect(), mw = bkMenu.offsetWidth, mh = bkMenu.offsetHeight;
+      if (!below && r.top - mh - 8 < 8) {                       // 上方放不下（手機、平板在右下角）：從按鈕旁邊展開，不蓋住按鈕
+        bkMenu.style.left = Math.max(8, r.left > w.innerWidth / 2 ? r.left - mw - 8 : Math.min(w.innerWidth - mw - 8, r.right + 8)) + "px";
+        bkMenu.style.top = Math.max(6, Math.min(w.innerHeight - mh - 6, r.top + r.height / 2 - mh / 2)) + "px"; return;
+      }
       bkMenu.style.left = Math.max(8, Math.min(w.innerWidth - mw - 8, r.right - mw)) + "px";
       bkMenu.style.top = Math.max(8, Math.min(w.innerHeight - mh - 8, below ? r.bottom + 8 : r.top - mh - 8)) + "px";
     }

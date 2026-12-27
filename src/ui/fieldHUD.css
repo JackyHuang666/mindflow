@@ -36,6 +36,7 @@ html.mfs-lol { --fu: 1.25; }
 html:has(#wMenuBtn[aria-expanded="true"]) .mfp-tags, html:has(#hud-menu-btn[aria-expanded="true"]) .mfs-hpbar { visibility: hidden; }   /* 頭頂名牌不要疊在選單上 */
 .wmenu-exit, .hud-list .hud-exit { border-top: 1px solid rgba(255,255,255,.18) !important; border-radius: 0 0 10px 10px !important; }
 .mfc-bkmenu { max-height: calc(100vh - var(--fh-t) - 60px * var(--fu) - max(8px, env(safe-area-inset-bottom, 0px))); overflow-y: auto; box-sizing: border-box; }
+html.mfs-lolm .mfc-bkmenu { max-height: calc(100vh - 12px); }
 html.mfc-touch .wprompt { top: calc(var(--fh-t) + 58px * var(--fu)); max-width: calc(100vw - 2 * (var(--fh-l) + 112px * var(--fu))); }
 html.mfc-touch .wlift { top: calc(var(--fh-t) + 58px * var(--fu)); right: auto; left: 50%; transform: translateX(-50%); }   /* 樓層面板：上方中間、一排四格，不擋技能鈕 */
 html.mfc-touch .wlift div { width: calc(308px * var(--fu)); }
