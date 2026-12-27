@@ -102,10 +102,11 @@
   /** 舊存檔（天數調整前種下的）換算成同樣的階段與完成比例 */
   var OLD = { snake: [10, 14, 24, 24], sunflower: [8, 16, 24, 24], strawberry: [10, 14, 24, 24], monstera: [10, 14, 24, 24], orbifolia: [10, 14, 24, 24] };
   function upgrade(s) { if (!s || s.v === 2) return s; var o = OLD[s.id], P = plants[s.id], g = s.g, i = 0, a = 0; s.v = 2; if (!o) return s; while (i < 4 && g >= a + o[i] - 1e-6) { a += o[i]; i++; } s.g = i > 3 ? total(P) : at(P, i) + (g - a) / o[i] * P.stages[i]; return s; }
-  /* 種植的地方：air 空氣濕度（0 乾、1 普通、2 潮濕）、light（full 全日照、bright 明亮、dim 室內光、shade 散射光）、only 只能種這一類（epi 附生、tree 果樹、vine 攀藤）、drain 排水快、temp（cool 涼、mild 溫和、warm 暖）、out 戶外的樹蔭（沒有電，不能用補光燈）、dry 水分蒸發倍率
+  /* 種植的地方：air 空氣濕度（0 乾、1 普通、2 潮濕）、light（full 全日照、bright 明亮、dim 室內光、shade 散射光）、only 只能種這一類（epi 附生、tree 果樹、vine 攀藤）、drain 排水快、temp（cool 涼、mild 溫和、warm 暖）、level 梯田的高低層（low 溫暖、high 涼爽，對應 LEVEL）、out 戶外的樹蔭（沒有電，不能用補光燈）、dry 水分蒸發倍率
    * nursery 育苗台：發芽比較快，但只養到幼苗，之後要移植 */
   var envs = {
-    terrace: { name: "後山梯田", ico: "⛰️", tip: "海拔較高、涼爽、日照強。", air: 0, light: "full", temp: "cool", dry: 1 },
+    terrace: { name: "梯田第 1～2 層", ico: "🌻", tip: "全日照，梯田裡最溫暖。夏天的花最喜歡這裡。", air: 0, light: "full", temp: "cool", dry: 1, level: "low" },
+    terrace2: { name: "梯田第 3～4 層", ico: "🌷", tip: "全日照，比下面涼爽。薰衣草、玫瑰、鬱金香和莓果最喜歡這裡。", air: 0, light: "full", temp: "cool", dry: 1, level: "high" },
     nursery: { name: "溫室・育苗台", ico: "🌱", tip: "溫暖，發芽快 1.5 倍。養到幼苗就要移植到別的格子。", air: 1, light: "dim", temp: "warm", dry: 1, fast: 1.5, nursery: true },
     rain: { name: "溫室・雨林濕地床", ico: "🌴", tip: "溫暖、潮濕、散射光。觀葉植物最喜歡這裡。", air: 2, light: "shade", temp: "warm", dry: 0.7 },
     dry: { name: "溫室・多肉砂床", ico: "🏜️", tip: "乾爽、明亮、排水快。多肉最喜歡這裡。", air: 0, light: "bright", temp: "warm", dry: 1, drain: true },
@@ -131,7 +132,7 @@
     p:     { name: "磷肥", ico: "🌸", kind: "肥料", price: 12, add: { P: 45 }, desc: "長根、開花。葉子發紫時補。" },
     k:     { name: "鉀肥", ico: "🍎", kind: "肥料", price: 12, add: { K: 45 }, desc: "結果更好。老葉邊緣焦褐時補。" },
     m:     { name: "鈣鎂鐵肥", ico: "🦴", kind: "肥料", price: 15, add: { M: 45 }, desc: "新葉捲曲、葉脈間變黃時補。" },
-    shade: { name: "遮陽網", ico: "⛱️", kind: "環境", price: 60, at: "terrace", desc: "梯田用。幫怕曬的植物擋掉強光。" },
+    shade: { name: "遮陽網", ico: "⛱️", kind: "環境", price: 60, at: "terrace terrace2", desc: "梯田用。幫怕曬的植物擋掉強光。" },
     lamp:  { name: "植物補光燈", ico: "💡", kind: "環境", price: 120, at: "nursery rain dry wall pot", desc: "溫室用。喜歡全日照的植物需要。" },
     mist:  { name: "加濕噴霧器", ico: "🌫️", kind: "環境", price: 100, desc: "空氣太乾時用。竹芋、龜背芋需要。" },
     soap:  { name: "園藝皂液", ico: "🫧", kind: "照顧", price: 8, desc: "噴在蚜蟲、葉蟎上，不用農藥。" },
@@ -155,16 +156,18 @@
   /** 這個地方能不能種：附生植物只能上蘭花牆；果樹只能種樹穴（可以先在育苗台育苗） */
   function can(id, a) { var k = plants[id].kind, E = envs[a]; return E.only ? k === E.only : k === "epi" ? false : k === "tree" || k === "vine" ? !!E.nursery : true; }
   /** 溫度合不合：0 適合、1 稍涼、2 太冷；溫室是暖的 */
-  function cold(id, a) { var k = SITE[id], t = envs[a || "terrace"].temp; return t === "warm" ? 0 : k === "green" ? (t === "cool" ? 2 : 1) : k === "warm" ? 1 : 0; }
+  /* 梯田越往上越涼（使用者 2026-12-27 同意）：種錯層只少一顆愛心、慢一成，不影響品質。莓果規劃在第 5～6 層，開放前先算在涼爽層 */
+  var LEVEL = { cosmos: "low", zinnia: "low", sunflower: "low", lavender: "high", tulip: "high", rose: "high", chrysanth: "high", strawberry: "high", blueberry: "high", raspberry: "high", blackberry: "high" };
+  function cold(id, a) { var k = SITE[id], t = envs[a || "terrace"].temp; if (LEVEL[id] === "low" && envs[a || "terrace"].level === "high") return 1; return t === "warm" ? 0 : k === "green" ? (t === "cool" ? 2 : 1) : k === "warm" ? 1 : 0; }
   /** 光線：sun 太曬、dark 太暗、"" 剛好；dryAir 空氣太乾；heat 偏熱（草莓和 cool:1 的植物喜歡涼爽） */
   function light(s) { var P = plants[s.id], L = env(s).light; return P.sun === "shade" ? (L === "full" && !s.shade ? "sun" : "") : s.lamp || L === "full" || P.sun === "bright" && L === "bright" ? "" : "dark"; }
   function dryAir(s) { return (plants[s.id].hum || 0) > env(s).air && !s.mist; }
   function damp(s) { return plants[s.id].hum < 0 && env(s).air > 1; }      // 不喜歡悶濕（多肉）
-  function heat(s) { return env(s).temp === "warm" && (s.id === "strawberry" || !!plants[s.id].cool); }
+  function heat(s) { return LEVEL[s.id] === "high" && env(s).level === "low" || env(s).temp === "warm" && (s.id === "strawberry" || !!plants[s.id].cool); }
   /** 適合度：三顆愛心（最少 1 顆）；溫度、光線、空氣不合各少 1 顆，用用品改善後會加回來 */
   function fit(s) { return Math.max(1, 3 - (cold(s.id, s.at) || heat(s) || damp(s) ? 1 : 0) - (light(s) ? 1 : 0) - (dryAir(s) ? 1 : 0)); }
   /** 最適合的地點；梯田上層還沒開放，涼爽的果樹先種在高台果園 */
-  function home(id) { return sites[plants[id].kind === "tree" && SITE[id] === "terrace" ? "forest" : SITE[id]]; }
+  function home(id) { var L = LEVEL[id]; return L ? L === "low" ? envs.terrace : envs.terrace2 : sites[plants[id].kind === "tree" && SITE[id] === "terrace" ? "forest" : SITE[id]]; }
   /** 目前缺什麼（依急迫程度排序）；每一項：key、名稱、看到的症狀、原因、該做什麼 */
   function needs(s) {
     var P = plants[s.id], st = stage(s), nd = P.need[st], out = [];
@@ -179,7 +182,7 @@
     if (dryAir(s)) out.push({ key: "air", ico: "🌫️", name: "空氣太乾", sign: "葉尖、葉緣焦褐", why: "它來自潮濕的雨林，濕度要高一點。", act: "mist", soft: true });
     if (damp(s)) out.push({ key: "cold", ico: "🌫️", name: "這裡太潮濕", sign: "容易悶爛", why: "它喜歡乾爽通風，最適合溫室的多肉砂床。", act: "", soft: true, lv: 1 });
     if (heat(s)) out.push({ key: "cold", ico: "🌡️", name: "這裡偏熱", sign: "長得比較慢", why: "它喜歡冷涼，最適合種在" + home(s.id).name + "。", act: "", soft: true, lv: 1 });
-    if (cold(s.id, s.at)) out.push({ key: "cold", ico: "🌡️", name: cold(s.id, s.at) > 1 ? "這裡太涼" : "夜裡偏涼", sign: "長得比較慢", why: (env(s).temp === "cool" ? "梯田海拔較高" : "高台夜裡比溫室涼") + "，它最適合種在" + home(s.id).name + "。", act: "", soft: true, lv: cold(s.id, s.at) });
+    if (cold(s.id, s.at)) out.push({ key: "cold", ico: "🌡️", name: cold(s.id, s.at) > 1 ? "這裡太涼" : "夜裡偏涼", sign: "長得比較慢", why: (env(s).level === "high" && LEVEL[s.id] ? "它喜歡溫暖，這層比較涼" : env(s).temp === "cool" ? "梯田海拔較高" : "高台夜裡比溫室涼") + (LEVEL[s.id] ? "，最適合種在" : "，它最適合種在") + home(s.id).name + "。", act: "", soft: true, lv: cold(s.id, s.at) });
     return out;
   }
   /** 生長速度：0～1 */
