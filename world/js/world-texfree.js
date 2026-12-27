@@ -46,8 +46,9 @@
       g.putImageData(id, 0, 0); st.rebuilt++; return cv;
     }
     function own(t, v) { Object.defineProperty(t, "image", { configurable: true, enumerable: true, writable: true, value: v }); }
+    function cvUrl(im) { return im.tagName === "IMG" && /^(https?|\/)/.test(im.src) ? im.src : im.__mfUrl; }   // 圖檔的網址：world-far.js 之後照網址重讀
     function free(t) {
-      var cv = t.image, W = cv.width, H = cv.height, ref = new w.WeakRef(cv); cv = null; t.__mfWH = [W, H];
+      var cv = t.image, W = cv.width, H = cv.height, ref = new w.WeakRef(cv); cv = null; t.__mfWH = [W, H]; t.__mfUrl = cvUrl(t.image) || null;
       Object.defineProperty(t, "image", { configurable: true, enumerable: true,
         get: function () { var c = ref.deref(); if (!c) own(t, c = rebuild(t, W, H)); return c; }, set: function (v) { own(t, v); } });
       st.freed++; st.mb += W * H * 4 / 1048576; w.__mfArraysFreed = true;
@@ -55,7 +56,7 @@
     function check(t) {
       if (!t || !t.isTexture) return;
       var d = Object.getOwnPropertyDescriptor(t, "image"), c = d && d.value;                  // 已放開的貼圖是 getter，沒有 value
-      if (!c || !(c.tagName === "CANVAS" || (w.ImageBitmap && c instanceof w.ImageBitmap)) || !c.width || !c.height || t.premultiplyAlpha) return;
+      if (!c || !(c.tagName === "CANVAS" || (c.tagName === "IMG" && c.complete && cvUrl(c)) || (w.ImageBitmap && c instanceof w.ImageBitmap)) || !c.width || !c.height || t.premultiplyAlpha) return;
       var p = P.get(t); if (p.__webglTexture && p.__version === t.version) free(t);
     }
     st.sweep = function () {

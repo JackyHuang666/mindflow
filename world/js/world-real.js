@@ -9,13 +9,17 @@
   "use strict";
   var NS = w.MFWorld, P = NS.Ctx.prototype, rng = NS.util.rng;
 
+  var IMGS = {};
   P.realQ = function () { return this.low ? 0.25 : this.phone ? 0.4 : this.q === "mid" ? 0.6 : 1; };
   P.realTex = function (name, srgb, rx, ry, rot) {
     var k = "realtex_" + name + "_" + (rx || 1) + "_" + (ry || 1) + "_" + (rot || 0); if (this.mats[k]) return this.mats[k];
-    var THREE = this.THREE, small = this.low || this.phone, t = new THREE.TextureLoader().load((w.WORLD_TEX_BASE || "tex/") + "cc0/" + name, small ? function (tx) {
-      // 手機／低畫質：貼圖縮成 512（顯示記憶體少 3/4，避免 iPhone 載入 3D 學院時因記憶體不足被系統關掉）
-      var im = tx.image; if (!im || (im.width || 0) <= 512) return; var cv = document.createElement("canvas"); cv.width = cv.height = 512; cv.getContext("2d").drawImage(im, 0, 0, 512, 512); tx.image = cv; tx.needsUpdate = true;
-    } : undefined);
+    var THREE = this.THREE, small = this.low || this.phone, t = new THREE.Texture(), url = (w.WORLD_TEX_BASE || "tex/") + "cc0/" + name, q = IMGS[url];
+    if (!q) { q = IMGS[url] = []; var end = function (im) { delete IMGS[url]; q.forEach(function (tx) { if (im) { tx.image = im; tx.needsUpdate = true; } }); };   // 同一張圖同時被好幾種鋪法用到：只讀一次
+      new THREE.ImageLoader().load(url, function (im) {
+        // 手機／低畫質：貼圖縮成 512（顯示記憶體少 3/4）。正常會直接載到縮好的小圖（world-small.js），這裡是沒有小圖時的備援
+        if (small && (im.width || 0) > 512) { var cv = document.createElement("canvas"); cv.width = cv.height = 512; cv.getContext("2d").drawImage(im, 0, 0, 512, 512); im = cv; }
+        end(im); }, undefined, function () { end(null); }); }
+    q.push(t);
     if (srgb) t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || rx || 1); t.anisotropy = this.opt.aniso || 1;
     if (rot) t.rotation = rot; return (this.mats[k] = t);
   };

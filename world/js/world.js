@@ -53,12 +53,15 @@
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
 
+  // 手機、平板、低畫質：大圖改載縮好的小圖（world-small.js；所有經過 three.js 載入器的圖檔與模型都會套用）
+  var lite = (phone || Q === "low") && MW.smallUrl && !/[?&]sm=0(&|$)/.test(location.search), sml = lite ? MW.smallUrl : function (u) { return u; };
+  if (lite) THREE.DefaultLoadingManager.setURLModifier(sml);
   /* ===== 手繪貼圖（從主畫面與分鏡圖裁出，tex/）：先載入再建圖；載入失敗時改用程式貼圖 ===== */
   var ART = { foliage: "foliage.jpg", blossom: "blossom.jpg", cliff: "cliff.jpg", fall: "fall.jpg", bark: "bark.jpg", marble: "marble.jpg", cloud: "cloud.jpg", cloudSprite: "cloud_sprite.png", cloudSprite2: "cloud_sprite2.png", cloudSprite3: "cloud_sprite3.png", horizon: "horizon.png" };
   var art = {}, artBase = window.WORLD_TEX_BASE || "tex/";
   var artJobs = Object.keys(ART).map(function (k) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { art[k] = im; ok(); }; im.onerror = function () { ok(); }; im.src = artBase + ART[k] + "?v=2"; }); });
   if (THREE.GLTFLoader) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/near_island.glb?v=1", function (g) { art.nearIsland = g.scene; ok(); }, undefined, function () { ok(); }); }));   // 主要浮島的岩石底座（使用者提供，models/near_island.glb）
-  [["travertine", "tex/cc0/travertine001_diff_1k.jpg?v=1"], ["travertineN", "tex/cc0/travertine001_nor_1k.jpg?v=1"]].forEach(function (q) { artJobs.push(new Promise(function (ok) { var im = new Image(); im.onload = function () { art[q[0]] = im; ok(); }; im.onerror = function () { ok(); }; im.src = q[1]; })); });   // 戶外鋪路磁磚（使用者提供的 ambientCG Travertine001）
+  [["travertine", "tex/cc0/travertine001_diff_1k.jpg?v=1"], ["travertineN", "tex/cc0/travertine001_nor_1k.jpg?v=1"]].forEach(function (q) { artJobs.push(new Promise(function (ok) { var im = new Image(); im.onload = function () { art[q[0]] = im; ok(); }; im.onerror = function () { ok(); }; im.src = sml(q[1]); })); });   // 戶外鋪路磁磚（使用者提供的 ambientCG Travertine001）
   if (THREE.GLTFLoader) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/backhill_terrace.glb?v=1", function (g) { art.backHill = g.scene; ok(); }, undefined, function () { ok(); }); }));   // map_15 養生村後山的島頂（使用者提供，models/backhill_terrace.glb）
   // （2026-12-21 使用者要求刪除天空中帶樹的浮島：不再載入 models/far_island.glb）
   // 世界樹＋浮島（使用者提供，models/world_tree_isle.glb；2026-12-24 起取代舊世界樹與舊浮島；?wt=old 可看舊版比對）
@@ -68,13 +71,14 @@
   if (THREE.GLTFLoader && oldTree && window.MFWorldTreeData) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/world_tree.glb?v=1", function (g) { art.worldTree = g.scene; ok(); }, undefined, function () { ok(); }); }));
   if (!/[?&]pcg=0/.test(location.search) && window.fetch) artJobs.push(fetch("scenes/pcg/forest_valley_lite.json?v=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) art.pcgValley = d; }).catch(function () {}));   // 養生村：Vision PCG 森林河谷資料（地形、樹木岩石位置；?pcg=0 可關掉比對）
   Promise.all(artJobs).then(start);
-  function start() {
+  async function start() {
   // 程式化 PBR 細節貼圖：用 Canvas 在執行時畫出大理石磚紋、石牆、屋瓦、凹凸岩石、金邊雕花、水波法線、葉片（world-tex.js）
   if (Q !== "low" && MW.genTextures) { var GT = MW.genTextures(phone || Q === "mid" ? 256 : 512); Object.keys(GT).forEach(function (k) { if (k !== "ms") art[k] = GT[k]; }); }
   /* ===== 建立地圖 ===== */
   var c = MW.createContext(THREE, scene, { quality: Q, phone: phone, art: art, scale: WS, aniso: Math.min(4, renderer.capabilities.getMaxAnisotropy()) });
   var t0b = performance.now();
-  MAP.build(c);
+  var bld = MAP.build(c);                                                 // 地圖的 build 可以分段（產生器，在各村之間停一下）
+  if (bld && bld.next) { if (c.buildStaged && (phone || Q === "low") && !MW.farOff) await c.buildStaged(bld, renderer, new THREE.Vector3(MAP.spawn.x, 0, MAP.spawn.z)); else while (!bld.next().done); }   // 手機：建完一村就存好、釋放，再建下一村；電腦：一次建完
   var stats = c.finish();
   c.realism();                                                            // 寫實細節：石材、地磚、屋瓦、岩層的凹凸與粗糙度、水波
   // 實例化物件分區塊（P3 實驗，預設關閉）：?ic=N 開啟，N=格子邊長（公尺）。實測 draw calls 增加 2～3 倍、三角面幾乎不減，故預設不用
@@ -673,7 +677,7 @@
   }
   var texFree = (phone || Q === "low") && MW.freeTextures ? MW.freeTextures(renderer, c, function () { return player; }) : null;   // 手機：貼圖上傳顯示卡後放開原稿（world-texfree.js，B-64）
   if (c._far) { scene.updateMatrixWorld(true); c.updateFar(C.pos, true); c.farTextures(renderer); if (c._far.tex) c._far.tex.tick(C.pos, true); }   // 手機：遠處只留低面數模型與小貼圖（world-far.js）
-  requestAnimationFrame(frame);
+  if (c.farReady) c.farReady(4000).then(function () { requestAnimationFrame(frame); }); else requestAnimationFrame(frame);   // 手機：先把遠處的模型與原圖存好、放掉，才開始畫（建圖暫存和顯示記憶體的高峰錯開）
 
   // 給自動化測試使用
   window.__world = { texFree: texFree, stones: function () { return STONES; }, totems: TOTEMS, trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,

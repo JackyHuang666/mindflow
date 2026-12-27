@@ -21,7 +21,8 @@
     sun: { dir: [-0.35, 0.8, 0.55], color: "#fff0d6", intensity: 1.75 },
     // 進場空拍：[鏡頭 x, y, z, 看向 x, y, z]；最後一點＝玩家身後的跟隨鏡頭位置（銜接不跳動）
     intro: { dur: 14, path: [[-390.0,290.0,480.0,0.0,40.0,-100.0],[-150.0,210.0,290.0,0.0,40.0,-90.0],[130.0,170.0,130.0,-20.0,60.0,-150.0],[220.0,140.0,-60.0,160.0,70.0,-225.0],[60.0,100.0,0.0,0.0,50.0,-150.0],[10.0,20.0,165.0,0.0,10.0,100.0],[0.0,3.15,171.1,0.0,1.17,168.0]] },
-    build: function (c) {
+    /* 分段建立：yield＝手機在這裡把建好的部分存起來並釋放，再繼續（world-far.js buildStaged）。yield 只能放在這個函式的最外層 */
+    build: function* (c) {
       c.realMode = !!c.realPlaza;   // 寫實模式：c.tree / c.bush 改用寫實樹與灌木
       var PI = Math.PI;
       c.environment({ seed: 77, seaY: -32 });
@@ -63,6 +64,7 @@
       if (REAL) c.realPlaza({ x: 0, z: 0, R: 11 * S, h: 0, reg: plaza, beds: beds, paveMat: PFX ? c.fxPave({ x: 0, z: 0, spokes: 16, bands: [["slab", 14, 26], ["strip", 26, 26.25], ["set", 26.25, 27.85], ["strip", 27.85, 28.1], ["slab", 28.1, 40], ["strip", 40, 40.25], ["set", 40.25, 41.85], ["strip", 41.85, 42.1], ["ash", 42.1, 54.6], ["strip", 54.6, 54.85], ["set", 54.85, 57.1]], glow: GLW ? { col: GLW.road, r: [54.725, 40.125, 26.125] } : undefined }) : null, paveR: PFX ? 57.05 : 0 });
       if (PFX) { c.box("stoneDark", 0, -1.04, 57.2, 4.4 * S, 1.99, 2.4, 0, { cast: false }); c.plazaGround({ x: 0, z: 0, R: 57, glow: GLW ? { col: GLW.road, r: 54.725, seg: [[-57, 6.5, -80, 4.5, 7.53], [57, 9.8, 75, 15, 7.53]] } : null, y0: -0.04, slope: 9, zMin: -92, isle: { x: 0, z: -12 * S, rx: 20 * S * 0.985, rz: 20 * S * 1.35 * 0.985, y: -0.25 * S - 0.04 } }); c.phys.later(function (p) { p.addCircle(0, 0, 57, 0, "plaza"); }); }
 
+      yield;
       /* ---------- 大階梯 → 聖殿平台 → 中央聖殿（寫實版：白大理石台階＋金線、大理石平台、鏤空護欄與水晶燈、寫實柏樹） ---------- */
       // 三段大階梯：中央階梯 → 第一平台 → 左右兩道側階梯 → 第二平台 → 中央階梯 → 聖殿平台
       c.ramp({ x: 0, z: -11.55, w: 6, d: 2.1, h0: 0.7, h1: 0, tag: "stairs", real: REAL });
@@ -88,6 +90,7 @@
       c.portal({ id: "hallin", name: "智慧殿堂", sub: "整合心智、精神、策略與團隊智慧", x: pal.door[0], z: pal.door[1] + 0.4, r: 3.4 });
       (HALL2 ? [] : [-15, -11.5, -7.5, 7.5, 11.5, 15]).forEach(function (x, i) { if (REAL) c.realCypress(x * S, 2.4 * S, -20.6 * S, 15, 2.1, 80 + i); else c.tree(x * S, 2.4 * S, -20.6 * S, 0.8 * T, "cypress", true); });
 
+      yield;
       /* ---------- 西：智慧村（水學院） ---------- */
       // 浮島放大到半徑 11.5、往西移 1.5（主殿後方留出可繞行的步道）
       // 靜心空間：扁長玻璃殼主殿＋前方玻璃圓頂冥想光門＋層疊水池；島緣多道大瀑布
@@ -135,6 +138,7 @@
       if (REAL) c.realVillage({ glow: GLW ? { road: GLW.road, ring: GLW.water } : null, x: WX * S, z: WZ * S, r: WR * S, R: (WR + WRim) * S, h: WH * S, pave: 6 * S, reg: wm, carve: WS15, railGap: WFLOW, kinds: ["zelkova", "cypress", "zelkova", "cypress"], trees: 7, seed: 111,
         keep: [[WP * S, (WZ - WE - 0.1) * S, mind.door[0], mind.door[1]]] });
 
+      yield;
       /* ---------- 西北：養生村（地學院） ---------- */
       // 玻璃溫室圓頂殿（兩層白色拱廊）＋前方蓮花倒影池＋北側金頂涼亭＋南側玻璃長廊溫室；島緣多道瀑布
       var PCGV = REAL && c.realRiver && c.pcgValley && c.art.pcgValley, LFS = null, LFR = null;   // 養生村試做 Vision PCG 森林河谷（資料載入失敗時維持原樣）
@@ -174,6 +178,7 @@
       c.label(-39.2, 3.2 + 12.5, -26.2, "養生村・地學院", "覺察之門", "#c9ffb0");
       if (!life.open) c.portal({ id: "gate", name: "養生村", sub: "覺察之門・地學院", x: life.door[0], z: life.door[1], r: 3.4 });
 
+      yield;
       /* ---------- map_15 養生村・後山梯田藥圃（50 地圖總藍圖原訂：中心 {−275, 22, −368}、半徑 42、L1；與養生村相鄰） ---------- */
       // 2026-12-20 面積加大為 5 倍（半徑 42 → 94）：沿藍圖原本的方向往外推，和養生村保持約 12.5 公尺的間距
       // 島頂＝使用者提供的模型（中央岩峰＋草坡），島底＝浮島近景岩石；岩峰南面八層梯田（每層一種藥草）＋石階；一座拱橋從養生村西北緣過來
@@ -192,6 +197,7 @@
         }
       }
 
+      yield;
       /* ---------- 東：共創村（風學院，紫色圓頂） ---------- */
       // 紫色玻璃大穹頂宮殿（兩層白色拱廊、三拱門廊）＋列柱翼廊與紫頂八角涼亭＋水晶燈座、蓮花池、紫色法陣；島緣多道瀑布
       // 2026-12-25 水流：導師村的河落進北緣水潭 → 沿村莊西側往南 → 西南緣瀑布 → 圓滿村
@@ -206,6 +212,7 @@
       c.label(30.2, 0.4 + 12, 4, "共創村・風學院", "智慧棋局", "#d9b8ff");
       c.portal({ id: "chess", name: "共創村", sub: "智慧棋局・風學院", x: chess.door[0], z: chess.door[1], r: 3.4 });
 
+      yield;
       /* ---------- 東北：導師村（火學院，金色殿堂）→ 世界樹 ---------- */
       // 知識殿堂：奶油金色多山牆莊園＋金色穹頂火焰尖頂；門前發光法陣與小水池；島緣多道瀑布
       // 2026-12-25 水流：東側河谷的分流點（同樣 Y 12）→ 從西北緣流進村莊 → 沿西側往南 → 南緣瀑布 → 共創村
@@ -218,6 +225,7 @@
       c.label(35.4, 2.4 + 15, -20, "導師村・知識殿堂", "心智突破", "#ffd58a");
       c.portal({ id: "mentor", name: "導師村", sub: "心智突破・火學院", x: mentor.door[0], z: mentor.door[1], r: 3.4 });
 
+      yield;
       // 世界樹＋浮島（使用者提供的「世界樹與浮島.glb」，2026-12-24 取代舊的樹與浮島）：實際公尺比例，島寬約 235 m、模型 0＝Y 60；
       // 島比舊的大（舊 136 m），中心由 (160, -225) 往東北移到 (202, -300)，避開導師村與養生村新土地。載入失敗或 ?wt=old 時用舊版
       // 2026-12-27 光梯移到導師村北緣（使用者圈選的位置，正對世界樹浮島南端）：島頂只需要一小段短橋；導師村側用石板路（MROAD，realVillage 的 roads）接到圓形鋪面
@@ -242,6 +250,7 @@
       }
       c.label(TX, TLY, TZ, "世界樹", "晁海十階成長路徑", "#ffe39a");
 
+      yield;
       /* ---------- 東南：圓滿村（光學院，櫻花金殿） ---------- */
       // 白金色圓頂神殿（正面火焰拱窗、兩側小圓頂）＋青色水晶花台、水晶方尖碑、花瓣倒影池、地面光紋、白色圓頂涼亭；島緣多道瀑布
       // 2026-12-25 水流：共創村的河落進北緣水潭 → 沿西北側 → 西緣瀑布落進雲海
@@ -321,6 +330,7 @@
         if (WS15) { var dW = c.carveDepthFn(WS15.field), RC = (WR + WRim) * S - 0.35, wp = []; for (var ai = 34; ai <= 86; ai += 2) wp.push([WX * S + Math.cos(ai * PI / 180) * RC, WZ * S + Math.sin(ai * PI / 180) * RC]);
           c.fxCliff({ pts: wp, y: function (x, z) { return WH * S + dW(x, z).y - 0.12; }, depth: 44, dir: function (x, z, k) { var an = Math.atan2(z / S - WZ, x / S - WX) * 180 / PI, mid = Math.max(0, Math.min(1, (an - 50) / 4, (73 - an) / 3)), f = mid * 6 * Math.min(1, k / 0.16) * (1 - k * 0.35) - 3 * k * k; return [(x / S - WX) * S / RC * f, (z / S - WZ) * S / RC * f]; }, seed: 911 }); }
       }
+      yield;
       /* ---------- 花草樹木（村莊內的樹有碰撞；中央浮島外圍只是景觀） ---------- */
       var vil = [
         [wm, WX, WZ, WR, WH, ["round", "round", "cypress", "bush", "flowers"], [[WP, WZ - WE - 0.1, mind.door[0] / S, mind.door[1] / S]], "flower"],
