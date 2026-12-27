@@ -24,6 +24,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 
 .pop { position: absolute; z-index: 31; right: calc(12px + var(--sa-r)); top: calc(62px + var(--sa-t)); background: rgba(255,255,255,.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.14); font-size: 13px; max-width: min(360px, calc(100vw - 24px)); }
 .pop .row { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.pop .row[hidden] { display: none; }                      /* 例如只給 GM 的「一擊斃殺」 */
 .pop .row span { min-width: 34px; color: #5b6b70; }
 .pop input[type=range] { width: 140px; }
 .debug #dbg-txt { font: 12px/1.55 ui-monospace, Menlo, monospace; white-space: pre; }

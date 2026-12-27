@@ -561,3 +561,7 @@
 - **錯誤訊息**：`sks.status is not a function`（每 0.15 秒一次，那一格不會畫完）。
 - **原因**：✅ `CharacterSkillSystem` 的 `this.status`（霸體、護盾狀態）和原型上的 `status()` 同名，函式被蓋掉。
 - **修復**：`lab.js` 改呼叫 `CharacterSkillSystem.prototype.status.call(sks)`，不改名、不動其他使用處。
+
+## B-61 「一擊斃殺」一般玩家也看得到 — 已修復（2026-12-27）
+- **原因**：✅ `.pop .row { display: flex }` 蓋過 `hidden` 屬性，GM 專用列一直顯示。
+- **修復**：`lab.css` 加 `.pop .row[hidden] { display: none; }`。

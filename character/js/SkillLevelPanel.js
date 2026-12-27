@@ -15,7 +15,7 @@
     var st = d.createElement("style");
     st.textContent =
       ".slp-btn{position:absolute;right:12px;top:64px;z-index:30;padding:6px 10px;border:0;border-radius:9px;background:rgba(28,42,47,.82);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer}" +
-      ".slp{position:absolute;right:12px;top:100px;z-index:30;width:262px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.94);box-shadow:0 6px 20px rgba(0,0,0,.18);font:13px/1.5 system-ui,sans-serif;color:#24343a}" +
+      ".slp{overflow:auto;box-sizing:border-box;position:absolute;right:12px;top:100px;z-index:30;width:262px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.94);box-shadow:0 6px 20px rgba(0,0,0,.18);font:13px/1.5 system-ui,sans-serif;color:#24343a}" +
       ".slp[hidden]{display:none}.slp h4{margin:0 0 6px;font-size:14px}.slp .row{display:flex;gap:4px;margin:6px 0;flex-wrap:wrap}" +
       ".slp .b{flex:1;min-width:38px;padding:5px 0;border:1px solid #c9d6da;border-radius:7px;background:#f4f8f9;color:#24343a;font:700 13px system-ui,sans-serif;cursor:pointer}" +
       ".slp .b.on{background:#2c4148;color:#fff;border-color:#2c4148}.slp .b:disabled{opacity:.4;cursor:default}" +
@@ -24,6 +24,13 @@
     var btn = d.createElement("button"); btn.className = "slp-btn"; btn.textContent = "⚡ 技能等級"; d.body.appendChild(btn);
     var el = d.createElement("div"); el.className = "slp"; el.hidden = true; d.body.appendChild(el);
     var S = { el: "earth", type: "orb" };
+    /** 放在小地圖左邊、右上按鈕列下方，不蓋住小地圖（沒有小地圖時照原本的位置） */
+    function dock() {
+      var m = d.querySelector(".mfs-mm"), q = m && m.getBoundingClientRect(), n = q && q.width && q.left > w.innerWidth / 2 ? Math.round(w.innerWidth - q.left + 8) : 12;
+      var bar = n > 12 && d.querySelector(".hud-menu"), t = bar ? Math.round(bar.getBoundingClientRect().bottom + 8) : 64;
+      btn.style.right = el.style.right = n + "px"; btn.style.top = t + "px"; el.style.top = t + 36 + "px"; el.style.maxHeight = "calc(100vh - " + (t + 48) + "px)";
+    }
+    dock(); w.addEventListener("resize", dock); [500, 2000, 5000].forEach(function (ms) { w.setTimeout(dock, ms); });      // 小地圖比這個面板晚建立
     function lv() { return SL.get(S.type, S.el); }
     function draw() {
       if (!SL.ready(S.el, lv())) for (var q = C.maxLevel; q > 0; q--) if (SL.ready(S.el, q)) { SL.set(S.type, S.el, q); break; }   // 只做好部分等級的元素：自動切到已完成的等級
@@ -49,7 +56,7 @@
       el.querySelector("[data-reset]").onclick = function () { SL.clearTest(); draw(); };
       el.querySelector("input").oninput = function (e) { SL.set(S.type, S.el, +e.target.value); draw(); };
     }
-    btn.onclick = function () { el.hidden = !el.hidden; if (!el.hidden) { var me = sks && sks.elementNow ? sks.elementNow() : null; if (me && C.elements[me] && C.elements[me].fx) S.el = me; draw(); } };   // 打開時先選目前角色的元素
+    btn.onclick = function () { dock(); el.hidden = !el.hidden; if (!el.hidden) { var me = sks && sks.elementNow ? sks.elementNow() : null; if (me && C.elements[me] && C.elements[me].fx) S.el = me; draw(); } };   // 打開時先選目前角色的元素
     ["pointerdown", "keydown", "wheel"].forEach(function (ev) { el.addEventListener(ev, function (e) { e.stopPropagation(); }); });   // 操作面板時不要轉鏡頭、不要觸發按鍵施放
     return { el: el, draw: draw };
   };
