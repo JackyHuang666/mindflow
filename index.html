@@ -1398,7 +1398,7 @@
 <link rel="stylesheet" href="wardrobe/wardrobe.css?v=22">
 <link rel="stylesheet" href="src/ui/petPage.css?v=2">
 <link rel="stylesheet" href="src/ui/drawerPage.css?v=3">
-<link rel="stylesheet" href="src/ui/lobby.css?v=4">   <!-- 角色大廳：橫式全螢幕外框與角色頁，要在 drawerPage.css 之後 -->
+<link rel="stylesheet" href="src/ui/lobby.css?v=5">   <!-- 角色大廳：橫式全螢幕外框與角色頁，要在 drawerPage.css 之後 -->
 <script src="wardrobe/wardrobe.js?v=41"></script>
 <link rel="stylesheet" href="bag/bag.css?v=4">
 <script src="character/chairs.js?v=4"></script>
@@ -4210,6 +4210,12 @@
     im.style.backgroundPosition = Math.min(0, Math.max(W - bw, cx - bw / 2)).toFixed(0) + "px " + Math.min(0, Math.max(H - bh, cy - bh * 0.915)).toFixed(0) + "px";
     bg.style.setProperty("--cx", cx.toFixed(0) + "px"); bg.classList.toggle("day", src === SCENES.main.src);
   }
+  /** 角色、寵物的橫式右欄（2026-12-27）：字體選「大／特大」放不下時，整欄等比縮到剛好，不切掉內容 */
+  function fitPage() {
+    var el = pdBody.querySelector(".lb-r,.pt-r"); if (!el || pdTab === "rank" || pdTab === "mates") return; el.style.zoom = ""; if (!wide()) return;
+    function bad() { return el.scrollHeight > el.clientHeight + 1 || [].some.call(el.querySelectorAll(".sk-row,.pt-card"), function (r) { return r.scrollHeight > r.clientHeight + 2; }) || [].some.call(el.querySelectorAll(".pd-card h3 small,.pt-h small,.sk-tx small,.pet-food b"), function (r) { return r.scrollWidth > r.clientWidth + 1; }); }
+    for (var z = 0.97; z > 0.7 && bad(); z -= 0.03) el.style.zoom = z.toFixed(2);
+  }
   /** 技能樹一頁式（2026-12-27）：依實際可用的寬高決定技能圖示與名稱大小；說明卡放不下時，文字一點一點縮到剛好（字體選「特大」也不捲動、不重疊）。版面在 src/ui/lobby.css */
   function fitBook() {
     var pg = pdBody.querySelector(".pd-bkpg"), g = pg && pg.querySelector(".pd-bkg"), d = pg && pg.querySelector(".pd-bkd"), k = FONT_K[fontMode] || 1; if (!g || !g.clientWidth) return;
@@ -4220,7 +4226,7 @@
     for (var z = 1; z > 0.62; z -= 0.04) { d.style.setProperty("--fs", z.toFixed(2)); if (d.scrollHeight <= d.clientHeight + 1) break; }
   }
   function wide() { return window.innerWidth > window.innerHeight; }
-  (function (w) { window.addEventListener("resize", function () { if (pdEl.hidden) return; if (w !== wide() && !typing()) { w = wide(); renderDrawer(); } else { lobbyScene(); fitBook(); } }); })(wide());   // 直式、橫式的排行榜與夥伴是不同版面，轉向時重畫
+  (function (w) { window.addEventListener("resize", function () { if (pdEl.hidden) return; if (w !== wide() && !typing()) { w = wide(); renderDrawer(); } else { lobbyScene(); fitBook(); fitPage(); } }); })(wide());   // 直式、橫式的排行榜與夥伴是不同版面，轉向時重畫
   function renderDrawer() {
     if (miniPet) setTimeout(renderMiniPet, 0);
     setTimeout(renderBuffs, 0);
@@ -4251,7 +4257,8 @@
     pdBody.innerHTML = h;
     if (pdTab === "pet" && (ros = pdBody.querySelector(".pet-roster"))) { var rc = ros.querySelector(".on"); ros.scrollLeft = rosX >= 0 ? rosX : rc ? rc.offsetLeft - ros.offsetLeft - 60 : 0; }   // 名單停在原位置；第一次打開捲到目前的寵物
     if (window.MFWardrobe) MFWardrobe.mount(pdBody);
-    lobbyScene(); fitBook();
+    lobbyScene(); fitBook(); fitPage();
+    requestAnimationFrame(function () { if (!pdEl.hidden) { fitBook(); fitPage(); } });   // 剛打開時面板還沒有尺寸，顯示後再算一次
   }
   if (window.MFWardrobe) MFWardrobe.init({ openShop: function () { closeDrawer(); shWdOn = true; openShop("fashion"); }, getP: function () { return curP(); }, save: function () { saveP(); }, testMode: function () { return testMode(); }, toast: function (m) { toast(m); },
     log: function (p, text) { plog(p, 0, 0, text, "star"); }, onChange: function () { renderDrawer(); } });
@@ -4356,7 +4363,7 @@
       (p.cert && certReady(p) && p.cert.target === p.level + 1 ? '<div class="pd-xp"><i style="width:100%"></i><b>' + (p.cert.status === "pending" ? "已達升級門檻・等待認證「" + titleOf(p.cert.target) + "」" : "認證未通過・請查看下方說明") + "</b></div>" :
       p.level >= MAX_LV ? '<div class="pd-xp"><i style="width:100%"></i><b>已達最高等級 Lv.' + MAX_LV + "・累積 " + fmt(p.xp) + " XP</b></div>" :
       '<div class="pd-xp"><i style="width:' + Math.min(100, p.xp / need * 100) + '%"></i><b>' + fmt(p.xp) + " / " + fmt(need) + " XP　距離升級還差 " + fmt(need - p.xp) + "</b></div>") +
-      '<div class="pd-stats"><div><b>' + fmt(p.coins) + '</b><small>🪙 智慧幣</small></div><div><b>' + fmt(mazeProg(p) && p.stars) + '</b><small>⭐ 智慧星星</small></div><div><b>' + myStreak(p) + '</b><small>🔥 連續天數</small></div><div><b>' + fmt(myWeek(p)) + '</b><small>✨ 本週經驗值</small></div></div></div>';
+      '<div class="pd-stats"><div><b>' + fmt(p.coins) + '</b><small><i>🪙</i> 智慧幣</small></div><div><b>' + fmt(mazeProg(p) && p.stars) + '</b><small><i>⭐</i> 智慧星星</small></div><div><b>' + myStreak(p) + '</b><small><i>🔥</i> 連續天數</small></div><div><b>' + fmt(myWeek(p)) + '</b><small><i>✨</i> 本週經驗值</small></div></div></div>';
     S.wd = window.MFWardrobe ? MFWardrobe.html() : "";   // 我的穿搭（360° 試衣間，wardrobe/wardrobe.js）
     if (p.cert || p.level >= CERT_FROM - 5) S.cert = renderCertCard(p);
     var days = "";
@@ -6742,7 +6749,7 @@
       if (tw > avail && avail > 0) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * avail / tw).toFixed(2) + "px";
     });
   }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitHudLabels(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitHudLabels(); if (!pdEl.hidden) { fitBook(); fitPage(); } });
   document.querySelectorAll("#g-font button").forEach(function (b) {
     b.addEventListener("click", function () {
       if (b.dataset.font === fontMode) return;
