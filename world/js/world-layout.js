@@ -12,7 +12,7 @@
 (function (w) {
   "use strict";
   var QS = new URLSearchParams(location.search), GM = QS.get("gm") === "1";
-  var MAP_ID = QS.get("map") || "academy-hub", KEY = "swt-layout-" + MAP_ID, MAX = 150, CALLS_BUDGET = (w.MFWorld && w.MFWorld.layoutCallBudget) || 100, BUDGET = (w.MFWorld && w.MFWorld.layoutBudget) || 300000;   // CALLS_BUDGET：GM 佈置的 draw call 上限（每 100 次約 1 ms；改 MFWorld.layoutCallBudget）。BUDGET：GM 佈置總三角面上限（含植栽；手機約 +3 ms 的量級，要調整改 MFWorld.layoutBudget）
+  var MAP_ID = QS.get("map") || "academy-hub", KEY = "swt-layout-" + MAP_ID, MAX = 300;   // 物件上限；三角面、繪製次數、記憶體的總量在 world-budget.js（扣掉場地現有的東西，剩下的才是場佈額度）
 
   // ── 素材庫（id、名稱、分類、建立方式；建立時原點在 (0,0,0)、朝 +Z） ──────────
   var ASSETS = [
@@ -641,14 +641,15 @@
     function ui() {
       syncPlantAssets(); if (dirty) draftSoon();
       var cats = {}; ASSETS.forEach(function (a) { (cats[a.cat] = cats[a.cat] || []).push(a); });
-      var inv = inventory(), pct = Math.round(inv.total / BUDGET * 100), pc = Math.round(inv.calls / CALLS_BUDGET * 100);
+      var inv = inventory(), sb = (open && w.MFWorld.siteBudget(true)) || { total: 1, used: 0, calls: 0, callsMax: 1 }, pct = Math.round(sb.used / sb.total * 100), pc = Math.round(sb.calls / sb.callsMax * 100), pm = sb.mem ? Math.round(sb.mem.used / sb.mem.max * 100) : 0;
       function col(p) { return p >= 100 ? "#ff6a6a" : p >= 80 ? "#ffc94a" : "#5fd48a"; }
       function bar(p) { return '<div style="height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin:2px 0 5px"><div style="height:6px;border-radius:3px;width:' + Math.min(100, p) + '%;background:' + col(p) + '"></div></div>'; }
       var h = '<h4>📊 預算與佈置清單 <button class="x" data-k="close">✕</button></h4>';
-      h += '<div class="info" style="margin:0 0 6px"><b>佈置總預算</b>（手機 30 FPS 用）'
-        + '<br>三角面　現在 ' + fmtN(inv.total) + '／上限 ' + fmtN(BUDGET) + '（' + pct + '%）' + bar(pct)
-        + 'Draw call　現在 ' + inv.calls + '／上限 ' + CALLS_BUDGET + '（' + pc + '%）' + bar(pc)
-        + (pct >= 100 || pc >= 100 ? '<span style="color:#ff8a8a">已達上限，不能再放或複製</span><br>' : "")
+      h += '<div class="info" style="margin:0 0 6px"><b>這裡的總預算</b>（含建築、地形、草皮；換場地會重算）'
+        + '<br>三角面　已用 ' + fmtN(sb.used) + '／' + fmtN(sb.total) + '（' + pct + '%）' + bar(pct)
+        + 'Draw call　已用 ' + sb.calls + '／' + sb.callsMax + '（' + pc + '%）' + bar(pc)
+        + (sb.mem ? '記憶體　已用 ' + sb.mem.used + '／' + sb.mem.max + ' MB（' + pm + '%）' + bar(pm) : "")
+        + (pct >= 100 || pc >= 100 || pm >= 100 ? '<span style="color:#ff8a8a">這裡已達上限，不能再放或複製</span><br>' : "")
         + "手機約 +" + inv.ms + " ms／幀（粗估）"
         + (inv.unknown ? "　另有 " + inv.unknown + " 個面數待量測" : "") + "</div>";
       h += '<div class="row"><button data-k="meas">📊 量測全部素材面數</button></div>';
@@ -665,9 +666,9 @@
       h += '<div class="info">操作：素材卡拖進場景放下（拖回素材列取消）、點一下素材卡連續放；按住物件拖曳移動、拖黃色把手旋轉（Shift 每 15° 對齊）；手機可一指按住物件、另一指旋轉或捏合縮放。快捷鍵：, . 旋轉（R 是技能鍵，不能用）、[ ] 縮放、Ctrl＋D 複製、Delete 刪除、Ctrl＋Z 還原、Esc 取消選取。原有植栽點樹幹附近、水晶燈柱點柱子。</div>';
       h += '<button class="sv' + (dirty ? " d" : "") + '" data-k="save">✓ 套用' + (reloadNeed ? "並重新載入" : dirty ? "（有尚未套用的修改）" : "") + "</button>";
       pan.innerHTML = h; pan.hidden = !(open && details);
-      var worst = Math.max(pct, pc);
+      var worst = Math.max(pct, pc, pm);
       chip.className = "gmc" + (worst >= 100 ? " bad" : worst >= 80 ? " warn" : "");
-      chip.innerHTML = "📊 預算 " + worst + "%・手機 +" + inv.ms + " ms " + (details ? "▴" : "▾");
+      chip.innerHTML = "📊 這裡已用 " + worst + "% " + (details ? "▴" : "▾");
       chip.hidden = !open;
       strip(); tools();
     }
@@ -764,9 +765,11 @@
       sc = sc || 1; return Math.round(a.n * sc * sc * w.MFWorld.plants.densityOf(a.plant, c.q)) * t;
     }
     function overBudget(addTris, addCalls) {   // 回傳超標原因（字串）或 null
-      if (addTris == null) return null; var iv = inventory();
-      if (iv.total + addTris > BUDGET) return "超過佈置面數上限 " + fmtN(BUDGET) + " 面";
-      if (addCalls != null && iv.calls + addCalls > CALLS_BUDGET) return "超過 draw call 上限 " + CALLS_BUDGET + " 次";
+      if (addTris == null) return null;
+      var q = w.MFWorld.siteBudget(); if (!q) return null;
+      if (addTris > q.left) return "這裡的三角面預算不夠（還剩 " + fmtN(Math.max(0, q.left)) + " 面）";
+      if (addCalls !== 0 && (addCalls || 0) > q.callsLeft) return "這裡的繪製次數不夠（還剩 " + Math.max(0, q.callsLeft) + " 次）";
+      if (q.mem && q.mem.left <= 0) return "記憶體已到安全上限，再放可能會閃退";
       return null;
     }
     function plantRep() { return w.MFWorld && w.MFWorld.plants ? w.MFWorld.plants.report(scene) : null; }
@@ -825,7 +828,7 @@
 
 
     load(); ui();
-    w.__layout = { budget: function () { var v = inventory(); return { tris: v.total, trisMax: BUDGET, calls: v.calls, callsMax: CALLS_BUDGET, items: items.length + KEEP.length, itemsMax: MAX, unknown: v.unknown }; }, eco: FE, keep: KEEP, assets: ASSETS, items: items, native: NATIVE, removed: REMOVED, pickNative: function (h, e) { return pickNative(h, e); }, nselect: function (o) { nselect(o); }, removeNative: function (o) { removeNative(o); }, toggle: toggle, place: place, save: save, undo: undo, hist: hist, arm: arm, act: act, handle: handle, setTop: setTop, pendingDraft: pendingDraft, DKEY: DKEY, get topView() { return topView; }, get details() { return details; }, putAt: putAt, why: why, select: select, remove: remove, groundHit: groundHit, get open() { return open; }, KEY: KEY };
+    w.__layout = { count: function () { return { n: items.length + KEEP.length, max: MAX }; }, eco: FE, keep: KEEP, assets: ASSETS, items: items, native: NATIVE, removed: REMOVED, pickNative: function (h, e) { return pickNative(h, e); }, nselect: function (o) { nselect(o); }, removeNative: function (o) { removeNative(o); }, toggle: toggle, place: place, save: save, undo: undo, hist: hist, arm: arm, act: act, handle: handle, setTop: setTop, pendingDraft: pendingDraft, DKEY: DKEY, get topView() { return topView; }, get details() { return details; }, putAt: putAt, why: why, select: select, remove: remove, groundHit: groundHit, get open() { return open; }, KEY: KEY };
   }
 
   (function wait() { var W = w.__world; if (W && W.ready && W.ctx && W.phys) start(W); else setTimeout(wait, 400); })();

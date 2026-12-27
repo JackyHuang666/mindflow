@@ -17,7 +17,7 @@
       ".wdbg-hd button{position:relative;pointer-events:auto;min-width:calc(30px*var(--fu,1));height:calc(24px*var(--fu,1));padding:0 calc(6px*var(--fu,1));border-radius:7px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.12);color:inherit;font:inherit;cursor:pointer;white-space:nowrap}" +
       ".wdbg-hd button::before{content:'';position:absolute;inset:-7px 0}.wdbg-hd button[aria-pressed=true]{background:rgba(255,224,138,.3);color:#ffe7a6}" +
       ".wdbg-b{display:grid;grid-template-columns:minmax(0,1fr);column-gap:12px;font-variant-numeric:tabular-nums}.wdbg.two .wdbg-b{grid-template-columns:repeat(2,minmax(0,1fr))}" +
-      ".wdbg-q{display:flex;gap:6px;margin-top:3px;padding-top:3px;border-top:1px solid rgba(255,255,255,.18)}.wdbg-q i{flex:none;font-style:normal;color:#ffe7a6}.wdbg-q p{margin:0;display:flex;flex-wrap:wrap;column-gap:10px;min-width:0}.wdbg-q u{text-decoration:none;white-space:nowrap;color:#9ff0b8}.wdbg-q u b{font-weight:700}.wdbg-q small{font-size:.9em;color:#a9bfe8}.wdbg-q .warn{color:#ffd36b}.wdbg-q .bad{color:#ff9a9a}.wdbg.sm .wdbg-q{display:block}.wdbg.sm .wdbg-q p{display:block}.wdbg.sm .wdbg-q u{display:block}html.mfc-touch body:has(.wdbg:not([hidden])) .wprompt{top:var(--wdbg-b)}.wdbg.sm{font-size:calc(10px*var(--fu,1))}.wdbg.sm .wdbg-hd b{font-size:0}.wdbg.sm button{min-width:0;padding:0 calc(5px*var(--fu,1))}.wdbg-b div{display:flex;gap:6px;min-width:0}.wdbg-b i{flex:none;font-style:normal;color:#a9bfe8}.wdbg-b span{min-width:0;overflow-wrap:anywhere}";
+      ".wdbg-q{display:flex;gap:6px;margin-top:3px;padding-top:3px;border-top:1px solid rgba(255,255,255,.18)}.wdbg-q i{flex:none;font-style:normal;color:#ffe7a6}.wdbg-q p{margin:0;display:flex;flex-wrap:wrap;column-gap:10px;min-width:0}.wdbg-q u{text-decoration:none;white-space:nowrap;color:#9ff0b8}.wdbg-q u b{font-weight:700}.wdbg-q s{text-decoration:none;color:#c9d6f2;width:100%}.wdbg.sm .wdbg-q s{display:none}.wdbg-q small{margin-left:3px;font-size:.9em;color:#a9bfe8}.wdbg-q .warn{color:#ffd36b}.wdbg-q .bad{color:#ff9a9a}.wdbg.sm .wdbg-q{display:block}.wdbg.sm .wdbg-q p{display:block}.wdbg.sm .wdbg-q u{display:block}html.mfc-touch body:has(.wdbg:not([hidden])) .wprompt{top:var(--wdbg-b)}.wdbg.sm{font-size:calc(10px*var(--fu,1))}.wdbg.sm .wdbg-hd b{font-size:0}.wdbg.sm button{min-width:0;padding:0 calc(5px*var(--fu,1))}.wdbg-b div{display:flex;gap:6px;min-width:0}.wdbg-b i{flex:none;font-style:normal;color:#a9bfe8}.wdbg-b span{min-width:0;overflow-wrap:anywhere}";
     d.head.appendChild(s);
   }
   function wan(v) { return v >= 1e4 ? (v / 1e4).toFixed(v >= 1e6 ? 0 : 1) + " 萬" : String(v); }
@@ -36,19 +36,21 @@
       ["頁面", T.innerWidth + "×" + T.innerHeight + "／螢幕 " + w.screen.width + "×" + w.screen.height]
     ];
   }
-  /* 場佈額度：和佈置模式「預算與佈置清單」同一份算法（world-layout.js 的 budget()），上限也相同 */
+  /* 這裡還可用：world-budget.js 的總量，扣掉玩家所在場地現有的東西；佈置模式用同一份 */
   function quota() {
-    var L = w.__layout, q = L && L.budget ? L.budget() : null; if (!q) return null;
-    var k = [["三角面", q.tris, q.trisMax, wan], ["繪製", q.calls, q.callsMax, function (v) { return v + " 次"; }], ["物件", q.items, q.itemsMax, function (v) { return v + " 個"; }]];
-    return k.map(function (x) { var left = x[2] - x[1], p = Math.round(x[1] / x[2] * 100); return { name: x[0], left: left > 0 ? x[3](left).trim() : left < 0 ? "超過 " + x[3](-left).trim() : "已滿", used: x[3](x[1]).trim(), max: x[3](x[2]).trim(), pct: p, lv: p >= 100 ? "bad" : p >= 80 ? "warn" : "" }; }).concat(q.unknown ? [{ note: q.unknown + " 個面數待量測" }] : []);
+    var q = w.MFWorld.siteBudget && w.MFWorld.siteBudget(), L = w.__layout; if (!q) return null;
+    var c = function (v) { return v + " 次"; }, mb = function (v) { return Math.round(v) + " MB"; }, k = [["三角面", q.used, q.total, wan], ["繪製", q.calls, q.callsMax, c]];
+    if (q.mem) k.push(["記憶體", q.mem.used, q.mem.max, mb]); if (L && L.count) k.push(["物件", L.count().n, L.count().max, function (v) { return v + " 個"; }]);
+    var r = k.map(function (x) { var left = x[2] - x[1], p = Math.round(x[1] / x[2] * 100); return { name: x[0], left: left > 0 ? x[3](left).trim() : left < 0 ? "超過 " + x[3](-left).trim() : "已滿", used: x[3](x[1]).trim(), max: x[3](x[2]).trim(), pct: p, lv: p >= 100 ? "bad" : p >= 80 ? "warn" : "" }; });
+    r.kinds = [["建築", "build"], ["草皮", "grass"], ["場佈", "deco"], ["角色", "char"]].map(function (x) { return x[0] + " " + Math.round(q.kinds[x[1]] / 1e4) + " 萬"; }).join("・"); return r;
   }
   function drawQuota() {
-    var q = quota(), h = q ? q.map(function (x) { return x.note ? "<u>" + x.note + "</u>" : '<u class="' + x.lv + '">' + x.name + " <b>" + x.left + "</b><small>已用 " + x.pct + "%</small></u>"; }).join("") : "<u>佈置資料載入中…</u>";
+    var q = quota(), h = q ? q.map(function (x) { return '<u class="' + x.lv + '">' + x.name + " <b>" + x.left + "</b><small>已用 " + x.pct + "%</small></u>"; }).join("") + "<s>目前：" + q.kinds + "</s>" : "<u>場地資料載入中…</u>";
     if (h !== lastQ) { lastQ = h; qBox.innerHTML = h; place(); }
   }
   function extra() {   // 只放進「複製」的內容
     var pl = d.getElementById("wPlace"), mem = performance.memory, dv = W.input.device || {};
-    return [["地點", pl && pl.textContent || "—"], ["平均", S.ms + " ms"], ["裝置", dv.kind || "—"]].concat((quota() || []).filter(function (x) { return !x.note; }).map(function (x) { return ["場佈" + x.name, "還可放 " + x.left + "（已用 " + x.used + "／" + x.max + "，" + x.pct + "%）"]; }), mem ? [["記憶體", Math.round(mem.usedJSHeapSize / 1048576) + " MB"]] : []);
+    return [["地點", pl && pl.textContent || "—"], ["平均", S.ms + " ms"], ["裝置", dv.kind || "—"]].concat((quota() || []).map(function (x) { return ["這裡的" + x.name, "還可用 " + x.left + "（已用 " + x.used + "／" + x.max + "，" + x.pct + "%）"]; }), mem ? [["記憶體", Math.round(mem.usedJSHeapSize / 1048576) + " MB"]] : []);
   }
   function place() {   // 橫式放在左上玩家卡與右上圖示之間；空間不夠（直式）就放到小地圖下面
     if (!box || box.hidden) return;
@@ -70,7 +72,7 @@
   function flush() {
     // 用實際有畫的格數算，30／60 FPS 上限時才會準
     if (drawn && sum) { S.fps = Math.round(drawn * 1000 / sum); S.ms = Math.round(sum / drawn); S.worst = Math.round(gapMax); S.calls = Math.round(calls / drawn); S.tris = Math.round(tris / drawn); }
-    sum = calls = tris = drawn = gapMax = 0; draw(); if (++qT % 2 === 0) drawQuota();
+    sum = calls = tris = drawn = gapMax = 0; draw(); if (++qT % 4 === 0) drawQuota();
   }
   function hook() {
     orig = R.render;
@@ -90,7 +92,7 @@
   function build() {
     css(); box = d.createElement("div"); box.className = "wdbg"; box.hidden = true;
     box.innerHTML = '<div class="wdbg-hd"><b>除錯資訊</b>' + [[0, "自動"], [60, "60"], [30, "30"]].map(function (x) { return '<button type="button" data-mfc-pass data-cap="' + x[0] + '" aria-label="幀率上限 ' + x[1] + '">' + x[1] + "</button>"; }).join("") +
-      '<button type="button" data-mfc-pass data-copy>複製</button><button type="button" data-mfc-pass data-x aria-label="關閉">✕</button></div><div class="wdbg-b">' + read().map(function (x) { return "<div><i>" + x[0] + "</i><span></span></div>"; }).join("") + '</div><div class="wdbg-q"><i>場佈還可放</i><p></p></div>';
+      '<button type="button" data-mfc-pass data-copy>複製</button><button type="button" data-mfc-pass data-x aria-label="關閉">✕</button></div><div class="wdbg-b">' + read().map(function (x) { return "<div><i>" + x[0] + "</i><span></span></div>"; }).join("") + '</div><div class="wdbg-q"><i>這裡還可用</i><p></p></div>';
     d.body.appendChild(box); qBox = box.querySelector(".wdbg-q p"); rows = [].slice.call(box.querySelectorAll(".wdbg-b span")); cap(W.fpsCap || 0);
     box.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.cap != null) cap(+b.dataset.cap); else if (b.dataset.copy != null) copy(b); else show(false); });
     w.addEventListener("resize", function () { w.setTimeout(place, 300); });
