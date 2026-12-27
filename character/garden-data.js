@@ -18,7 +18,20 @@
       care: {"env": [["⛰️ 海拔", "平地到涼爽高地的夏天都能種。梯田下層較暖，最適合。"], ["🏠 室內外", "戶外最好。矮生種可以用大盆放陽台。"], ["☀️ 光照", "全日照，每天至少 6 小時直射。"], ["🕒 日照長短", "看品種：多數在短日照下較早開花，也有不受影響的。"], ["🌡️ 溫度", "土溫 16°C 以上再播種，喜歡溫暖。"], ["🪨 土壤與濕度", "不積水就好，pH 6.0～6.8。要通風，才不易長霉。"]], "do": [["💧 澆水頻率", "約每週一次澆透；開花前後 20 天不能忘。"], ["🧪 肥料", "先用均衡肥。氮太多會晚開花，開花前改重磷鉀。"], ["📅 施肥頻率", "種下時一半，生長中期再給另一半。"], ["✂️ 支撐", "高的品種要立支柱，花頭很重。"], ["⏳ 成長時間", "7～10 天發芽，70～120 天開花。"], ["🌻 收成", "花瓣剛展開的清晨剪花；要種籽就等花盤乾。"]], "more": [["🐝 授粉", "花盤吸引蜜蜂，由牠們幫忙結籽。"], ["🩺 看懂訊號", "老葉先黃＝缺氮；葉子發紫、長得慢＝缺磷。"], ["🐛 病蟲害", "留意蚜蟲與霜霉病，保持通風。"], ["🌱 繁殖", "直接播種，深約 2.5 公分。不喜歡移植。"], ["🔎 小發現", "一朵向日葵，其實是幾百朵小花組成的。"], ["🎮 遊戲差異", "真實要兩三個月，遊戲縮成幾天。開完花就結束。"]]} },
     strawberry: { name: "草莓", cat: "fruit", price: 300, scale: 1.25, n: 4, spread: 0.6, stage: ["種籽", "發芽", "幼苗", "開花", "結果"], stages: [10, 14, 24, 24], wet: [42, 86], dry: 1.7, again: 3,
       need: [{ N: 15 }, { N: 20 }, { N: 35, P: 20 }, { P: 40, K: 35, M: 25 }, { K: 45, M: 25 }], eat: { N: 0.6, P: 0.55, K: 0.85, M: 0.45 }, sun: "full", goal: "結果", crop: { name: "草莓", ico: "🍓" },
-      care: {"env": [["⛰️ 海拔", "喜歡冷涼。台灣平地種秋末到春天，夏天育苗多選 400 公尺以上。"], ["🏠 室內外", "戶外或通風溫室，也適合盆栽、高架。"], ["☀️ 光照", "全日照，每天 6～8 小時。"], ["🕒 日照長短", "圖鑑的「Albion」是日中性；一般品種要短日照才開花。"], ["🌡️ 溫度", "18～25°C 最好，超過 30°C 長不好。"], ["🪨 土壤與濕度", "微酸 pH 5.5～6.5、排水好。葉子保持乾爽。"]], "do": [["💧 澆水頻率", "每週約 2.5 公分水量，根淺，乾了就補。澆根部。"], ["🧪 肥料", "均衡肥打底；開花結果重磷、鉀，也要鈣。"], ["📅 施肥頻率", "日中性品種在結果期每週少量給一次。"], ["✂️ 修剪", "種下 4～6 週內先摘花；平時剪掉走莖，果實較多。"], ["⏳ 成長時間", "定植後約 10～14 週開始結果；開花到採收約 30 天。"], ["🍓 收成", "全紅才採，早上涼的時候採，1～3 天採一次。"]], "more": [["🐝 授粉", "蜜蜂幫忙授粉，果形才會飽滿。"], ["🩺 看懂訊號", "新葉捲曲＝缺鈣；老葉邊緣焦＝缺鉀。"], ["🐛 病蟲害", "葉蟎、灰黴病、炭疽病。通風、不淋葉子最重要。"], ["🌱 繁殖", "用走莖長出的小苗，種時芽心和土面齊平。"], ["🔎 小發現", "表面的「籽」才是果實，紅色是膨大的花托。"], ["🎮 遊戲差異", "真實多用幼苗種，遊戲也能從種籽開始。"]]} }
+      care: {"env": [["⛰️ 海拔", "喜歡冷涼。台灣平地種秋末到春天，夏天育苗多選 400 公尺以上。"], ["🏠 室內外", "戶外或通風溫室，也適合盆栽、高架。"], ["☀️ 光照", "全日照，每天 6～8 小時。"], ["🕒 日照長短", "圖鑑的「Albion」是日中性；一般品種要短日照才開花。"], ["🌡️ 溫度", "18～25°C 最好，超過 30°C 長不好。"], ["🪨 土壤與濕度", "微酸 pH 5.5～6.5、排水好。葉子保持乾爽。"]], "do": [["💧 澆水頻率", "每週約 2.5 公分水量，根淺，乾了就補。澆根部。"], ["🧪 肥料", "均衡肥打底；開花結果重磷、鉀，也要鈣。"], ["📅 施肥頻率", "日中性品種在結果期每週少量給一次。"], ["✂️ 修剪", "種下 4～6 週內先摘花；平時剪掉走莖，果實較多。"], ["⏳ 成長時間", "定植後約 10～14 週開始結果；開花到採收約 30 天。"], ["🍓 收成", "全紅才採，早上涼的時候採，1～3 天採一次。"]], "more": [["🐝 授粉", "蜜蜂幫忙授粉，果形才會飽滿。"], ["🩺 看懂訊號", "新葉捲曲＝缺鈣；老葉邊緣焦＝缺鉀。"], ["🐛 病蟲害", "葉蟎、灰黴病、炭疽病。通風、不淋葉子最重要。"], ["🌱 繁殖", "用走莖長出的小苗，種時芽心和土面齊平。"], ["🔎 小發現", "表面的「籽」才是果實，紅色是膨大的花托。"], ["🎮 遊戲差異", "真實多用幼苗種，遊戲也能從種籽開始。"]]} },
+    monstera: { name: "龜背芋", cat: "leaf", price: 100, scale: 1.25, n: 2, spread: 0.95, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], stages: [10, 14, 24, 24], wet: [26, 74], dry: 1.0, hum: 1,
+      need: [{ N: 10 }, { N: 18 }, { N: 32, K: 12 }, { N: 32, K: 18, M: 12 }, { N: 18 }], eat: { N: 0.6, P: 0.2, K: 0.4, M: 0.2 }, sun: "shade", goal: "長成", crop: { name: "龜背芋盆栽", ico: "🪴" },
+      care: {"env": [["⛰️ 海拔", "中美洲熱帶雨林植物，怕冷。適合溫暖平地或溫室。"], ["🏠 室內外", "室內、溫室最好。戶外要有樹蔭或遮陰。"], ["☀️ 光照", "明亮散射光，不要直曬。太暗會徒長。"], ["🕒 日照長短", "觀葉植物，對日照長短沒有特別要求。"], ["🌡️ 溫度", "16～29°C，避開冷風。"], ["🪨 土壤與濕度", "排水好、有機質多，pH 6～8。濕度最好 50% 以上。"]], "do": [["💧 澆水頻率", "表土乾了 2～5 公分再澆透。太濕會爛根。"], ["🧪 肥料", "均衡的觀葉植物肥。"], ["📅 施肥頻率", "生長季每兩週一次，冬天每月一次。"], ["✂️ 支撐", "會攀爬，立一根水苔柱讓氣根抓住。"], ["⏳ 成長時間", "長得快，但葉子要長大、成熟才會開裂。"], ["🪴 收成", "觀葉用；剪下帶節的莖，就能種成新的一盆。"]], "more": [["🌱 繁殖", "用帶節的莖扦插，或高壓繁殖。"], ["🩺 看懂訊號", "莖拉長、葉子稀疏＝光線不夠。"], ["🐛 病蟲害", "介殼蟲、粉介殼蟲、葉蟎、薊馬。太濕會有蕈蚋。"], ["⚠️ 安全", "全株含草酸鈣，人和寵物都不能吃；修剪要戴手套。"], ["🔎 小發現", "葉子的洞，科學家推測能讓風穿過去。"], ["🎮 遊戲差異", "真實多用扦插，遊戲也能從種籽開始。"]]} },
+    orbifolia: { name: "圓葉竹芋", cat: "leaf", price: 110, scale: 1.45, n: 3, spread: 0.7, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], stages: [10, 14, 24, 24], wet: [42, 84], dry: 1.15, hum: 2,
+      need: [{ N: 10 }, { N: 18 }, { N: 28, K: 10 }, { N: 28, K: 14, M: 14 }, { N: 16 }], eat: { N: 0.5, P: 0.18, K: 0.32, M: 0.25 }, sun: "shade", goal: "長成", crop: { name: "圓葉竹芋盆栽", ico: "🪴" },
+      care: {"env": [["⛰️ 海拔", "熱帶植物，怕冷。適合溫暖平地或溫室。"], ["🏠 室內外", "室內、溫室。浴室這種潮濕的地方也適合。"], ["☀️ 光照", "明亮但不直曬。溫室栽培常遮掉八成以上的光。"], ["🕒 日照長短", "觀葉植物，對日照長短沒有特別要求。"], ["🌡️ 溫度", "室內 16～21°C 就能養，低於 13°C 會凍傷。"], ["🪨 土壤與濕度", "保濕又排水，pH 約 6。喜歡潮濕的空氣。"]], "do": [["💧 澆水頻率", "春夏保持微濕；秋冬等表土乾再澆，但不能全乾。"], ["🧪 肥料", "均衡的觀葉植物液肥。"], ["📅 施肥頻率", "4～9 月每月一次，秋冬不施肥。"], ["✂️ 換盆", "長滿盆再換，約幾年一次，春夏進行。"], ["⏳ 成長時間", "葉叢慢慢變大，要好幾年才需要換盆。"], ["🪴 收成", "觀葉用；長滿後分株，變成新的一盆。"]], "more": [["🌱 繁殖", "春天分株，每一份要留幾片葉子。"], ["🩺 看懂訊號", "葉尖、葉緣焦褐，多半是空氣太乾。"], ["🐛 病蟲害", "葉蟎、粉介殼蟲、介殼蟲、蕈蚋。"], ["💧 水質", "雨水最好。自來水含氟，葉緣可能出現枯斑。"], ["🔎 小發現", "很多竹芋晚上會把葉子合起來，像在祈禱。"], ["🎮 遊戲差異", "真實多用分株或組織培養苗，遊戲可以從種籽開始。"]]} }
+  };
+  /* 種植的地方：air 空氣濕度（0 乾、1 普通、2 潮濕）、light（full 全日照、dim 室內光、shade 散射光）、temp（cool 涼、warm 暖）、dry 水分蒸發倍率
+   * nursery 育苗台：發芽比較快，但只養到幼苗，之後要移植 */
+  var envs = {
+    terrace: { name: "後山梯田", ico: "⛰️", tip: "海拔較高、涼爽、日照強。", air: 0, light: "full", temp: "cool", dry: 1 },
+    nursery: { name: "溫室・育苗台", ico: "🌱", tip: "溫暖，發芽快 1.5 倍。養到幼苗就要移植到別的格子。", air: 1, light: "dim", temp: "warm", dry: 1, fast: 1.5, nursery: true },
+    rain: { name: "溫室・雨林濕地床", ico: "🌴", tip: "溫暖、潮濕、散射光。觀葉植物最喜歡這裡。", air: 2, light: "shade", temp: "warm", dry: 0.7 }
   };
   /* 種植地點（2026-12-27 使用者：後山梯田海拔較高，植物適合種在哪裡要規劃）：188 種各有一個最適合的地點；terrace 下層較暖種夏季花、上層較涼種高冷果樹；green、warm 都在溫室殿，還沒建 */
   var sites = {
@@ -35,9 +48,9 @@
     p:     { name: "磷肥", ico: "🌸", kind: "肥料", price: 12, add: { P: 45 }, desc: "長根、開花。葉子發紫時補。" },
     k:     { name: "鉀肥", ico: "🍎", kind: "肥料", price: 12, add: { K: 45 }, desc: "結果更好。老葉邊緣焦褐時補。" },
     m:     { name: "鈣鎂鐵肥", ico: "🦴", kind: "肥料", price: 15, add: { M: 45 }, desc: "新葉捲曲、葉脈間變黃時補。" },
-    shade: { name: "遮陽網", ico: "⛱️", kind: "環境", price: 60, desc: "梯田、高台用。幫怕曬的植物擋掉強光。" },
-    lamp:  { name: "植物補光燈", ico: "💡", kind: "環境", price: 120, desc: "溫室用。室內光線不夠時補光。", ready: false },
-    mist:  { name: "加濕噴霧器", ico: "🌫️", kind: "環境", price: 100, desc: "溫室用。喜歡潮濕的竹芋、蕨類需要。", ready: false },
+    shade: { name: "遮陽網", ico: "⛱️", kind: "環境", price: 60, at: "terrace", desc: "梯田、高台用。幫怕曬的植物擋掉強光。" },
+    lamp:  { name: "植物補光燈", ico: "💡", kind: "環境", price: 120, at: "nursery rain", desc: "溫室用。喜歡全日照的植物需要。" },
+    mist:  { name: "加濕噴霧器", ico: "🌫️", kind: "環境", price: 100, desc: "空氣太乾時用。竹芋、龜背芋需要。" },
     soap:  { name: "園藝皂液", ico: "🫧", kind: "照顧", price: 8, desc: "噴在蚜蟲、葉蟎上，不用農藥。" },
     soil:  { name: "排水介質土", ico: "🪨", kind: "照顧", price: 20, desc: "種多肉、虎尾蘭用，比較不會積水。", ready: false },
     straw: { name: "稻草覆蓋", ico: "🌾", kind: "照顧", price: 15, desc: "鋪在土上，水分乾得比較慢。", ready: false },
@@ -52,12 +65,17 @@
   var GRACE = 24, LOSE = 0.6, BACK = 0.3, QMIN = 20;      // 有需求沒處理超過 24 小時，品質每小時 −0.6（不會枯死，最低 20）；照顧好會慢慢恢復
   function total(P) { return P.stages.reduce(function (a, b) { return a + b; }, 0); }
   function at(P, i) { var s = 0; for (var k = 0; k < i; k++) s += P.stages[k]; return s; }
-  function plant(id, kind) { var P = plants[id]; return { id: id, kind: kind, g: kind === "sprout" ? at(P, 2) : 0, w: 55, n: { N: 45, P: 45, K: 45, M: 45 }, q: 80, bad: 0, bug: 0, age: 0, shade: 0, crops: 0 }; }
+  function plant(id, kind, where) { var P = plants[id]; return { id: id, kind: kind, at: where || "terrace", g: kind === "sprout" ? at(P, 2) : 0, w: 55, n: { N: 45, P: 45, K: 45, M: 45 }, q: 80, bad: 0, bug: 0, age: 0, shade: 0, lamp: 0, mist: 0, crops: 0 }; }
   function stage(s) { var P = plants[s.id], i = 0; while (i < 4 && s.g >= at(P, i + 1) - 1e-6) i++; return i; }
-  /** 溫度合不合：0 適合、1 稍涼、2 太冷（目前只有後山梯田：海拔較高、夜裡涼） */
-  function cold(id) { var k = SITE[id]; return k === "green" ? 2 : k === "warm" ? 1 : 0; }
-  /** 適合度：三顆愛心（最少 1 顆）；溫度不合少 1 顆，怕曬又沒有遮陽網再少 1 顆 */
-  function fit(s) { return 3 - (cold(s.id) ? 1 : 0) - (plants[s.id].sun === "shade" && !s.shade ? 1 : 0); }
+  function env(s) { return envs[s.at || "terrace"]; }
+  /** 溫度合不合：0 適合、1 稍涼、2 太冷；溫室是暖的 */
+  function cold(id, a) { var k = SITE[id]; return envs[a || "terrace"].temp !== "cool" ? 0 : k === "green" ? 2 : k === "warm" ? 1 : 0; }
+  /** 光線：sun 太曬、dark 太暗、"" 剛好；dryAir 空氣太乾；heat 偏熱（草莓喜歡冷涼，超過 30°C 長不好） */
+  function light(s) { var P = plants[s.id], L = env(s).light; return P.sun === "shade" ? (L === "full" && !s.shade ? "sun" : "") : L !== "full" && !s.lamp ? "dark" : ""; }
+  function dryAir(s) { return (plants[s.id].hum || 0) > env(s).air && !s.mist; }
+  function heat(s) { return env(s).temp === "warm" && s.id === "strawberry"; }
+  /** 適合度：三顆愛心（最少 1 顆）；溫度、光線、空氣不合各少 1 顆，用用品改善後會加回來 */
+  function fit(s) { return Math.max(1, 3 - (cold(s.id, s.at) || heat(s) ? 1 : 0) - (light(s) ? 1 : 0) - (dryAir(s) ? 1 : 0)); }
   /** 目前缺什麼（依急迫程度排序）；每一項：key、名稱、看到的症狀、原因、該做什麼 */
   function needs(s) {
     var P = plants[s.id], st = stage(s), nd = P.need[st], out = [];
@@ -66,19 +84,22 @@
     ["N", "P", "K", "M"].forEach(function (k) { if (nd[k] && s.n[k] < nd[k]) out.push({ key: k, ico: { N: "🍃", P: "🌸", K: "🍎", M: "🦴" }[k], name: "缺" + NUT[k].name, sign: { N: "下面的老葉先變黃", P: "葉子發紫、長得慢", K: "老葉邊緣焦褐", M: "新葉捲曲、葉脈間變黃" }[k], why: NUT[k].name + "負責" + NUT[k].role + "，「" + P.stage[st] + "」時特別需要。", act: { N: "n", P: "p", K: "k", M: "m" }[k] }); });
     if (P.maxN && st >= 2 && st < 4 && s.n.N > P.maxN) out.push({ key: "maxN", ico: "🍃", name: "氮太多", sign: "只長葉子、不開花", why: "先別再給氮肥，植物會慢慢用掉。", act: "" });
     if (s.bug) out.push({ key: "bug", ico: "🐛", name: "有蚜蟲", sign: "嫩葉上有小蟲、葉子捲起", why: "蚜蟲會吸走汁液。", act: "soap" });
-    if (P.sun === "shade" && !s.shade) out.push({ key: "sun", ico: "☀️", name: "太曬了", sign: "葉色變淡", why: "梯田是全日照，它喜歡散射光。", act: "shade", soft: true });
-    if (cold(s.id)) out.push({ key: "cold", ico: "🌡️", name: cold(s.id) > 1 ? "這裡太涼" : "夜裡偏涼", sign: "長得比較慢", why: "梯田海拔較高，它最適合種在" + sites[SITE[s.id]].name + "。", act: "", soft: true, lv: cold(s.id) });
+    if (light(s) === "sun") out.push({ key: "sun", ico: "☀️", name: "太曬了", sign: "葉色變淡", why: "梯田是全日照，它喜歡散射光。", act: "shade", soft: true });
+    if (light(s) === "dark") out.push({ key: "dark", ico: "💡", name: "光線不夠", sign: "莖拉得細長、葉色淡", why: "它喜歡全日照，溫室裡要補光。", act: "lamp", soft: true });
+    if (dryAir(s)) out.push({ key: "air", ico: "🌫️", name: "空氣太乾", sign: "葉尖、葉緣焦褐", why: "它來自潮濕的雨林，濕度要高一點。", act: "mist", soft: true });
+    if (heat(s)) out.push({ key: "cold", ico: "🌡️", name: "這裡偏熱", sign: "長得比較慢", why: "它喜歡冷涼，最適合種在" + sites[SITE[s.id]].name + "。", act: "", soft: true, lv: 1 });
+    if (cold(s.id, s.at)) out.push({ key: "cold", ico: "🌡️", name: cold(s.id, s.at) > 1 ? "這裡太涼" : "夜裡偏涼", sign: "長得比較慢", why: "梯田海拔較高，它最適合種在" + sites[SITE[s.id]].name + "。", act: "", soft: true, lv: cold(s.id, s.at) });
     return out;
   }
   /** 生長速度：0～1 */
-  function rate(s) { var L = needs(s), r = 1; if (s.w <= 5) return 0; L.forEach(function (x) { r *= x.key === "water" ? 0.4 : x.key === "wet" ? 0.5 : x.key === "sun" ? 0.85 : x.key === "cold" ? (x.lv > 1 ? 0.7 : 0.9) : x.key === "bug" ? 0.6 : 0.65; }); return Math.max(0.2, r); }
+  function rate(s) { var L = needs(s), r = 1; if (s.w <= 5) return 0; L.forEach(function (x) { r *= x.key === "water" ? 0.4 : x.key === "wet" ? 0.5 : x.key === "sun" || x.key === "air" ? 0.85 : x.key === "dark" ? 0.7 : x.key === "cold" ? (x.lv > 1 ? 0.7 : 0.9) : x.key === "bug" ? 0.6 : 0.65; }); return Math.max(0.2, r) * (stage(s) < 2 && env(s).fast || 1); }
   function clamp(v) { return Math.max(0, Math.min(100, v)); }
   /** 前進 h 小時（一次最多算 60 天）；bugs＝是否會長蟲 */
   function step(s, h, bugs) {
-    h = Math.min(h, 1440); var P = plants[s.id], T = total(P);
+    h = Math.min(h, 1440); var P = plants[s.id], E = env(s), T = E.nursery ? at(P, 3) - 0.01 : total(P);
     while (h > 1e-6) {
       var d = Math.min(1, h); h -= d; var hard = needs(s).filter(function (x) { return !x.soft; }).length, r = rate(s), st = stage(s), k;
-      s.g = Math.min(T, s.g + r * d); s.age += d; s.w = clamp(s.w - P.dry * d * (s.shade ? 0.8 : 1) * (st < 2 ? 0.7 : 1));
+      s.g = Math.min(T, s.g + r * d); s.age += d; s.w = clamp(s.w - P.dry * E.dry * d * (s.shade ? 0.8 : 1) * (st < 2 ? 0.7 : 1));
       if (st > 0) for (k in P.eat) s.n[k] = clamp(s.n[k] - P.eat[k] * d * (st < 2 ? 0.4 : 1));
       s.bad = hard ? s.bad + d : 0; s.q = hard ? (s.bad > GRACE ? Math.max(QMIN, s.q - LOSE * d) : s.q) : Math.min(100, s.q + BACK * d);
       if (bugs && !s.bug && st >= 2 && Math.floor(s.age / 60) > Math.floor((s.age - d) / 60)) s.bug = 1;      // 每 60 小時來一次蚜蟲
@@ -86,6 +107,10 @@
     return s;
   }
   function stars(s) { return s.q >= 75 ? 3 : s.q >= 45 ? 2 : 1; }
+  /** 育苗台的幼苗長好了，可以移植 */
+  function ready(s) { return !!env(s).nursery && s.g >= at(plants[s.id], 3) - 0.02; }
+  /** 移植到別的地方；向日葵不喜歡移植，品質少一點 */
+  function move(s, where) { s.at = where; s.shade = s.lamp = s.mist = 0; if (s.id === "sunflower") { s.q = Math.max(QMIN, s.q - 5); return "移植好了。向日葵不喜歡移植，根受了一點傷，過幾天會恢復。"; } return "移植好了，記得把水澆透，讓根和新的土貼在一起。"; }
   function done(s) { return s.g >= total(plants[s.id]) - 1e-6; }
   /** 進度：目前階段、這一階段完成幾成、整體幾成、還要幾小時（依目前速度估計，停止生長時是 Infinity） */
   function progress(s) { var P = plants[s.id], st = stage(s), a = at(P, st), len = P.stages[st] || 1, r = rate(s), T = total(P); return { st: st, name: P.stage[st], part: st > 3 ? 1 : (s.g - a) / len, all: s.g / T, next: st > 3 ? "" : P.stage[st + 1], toNext: st > 3 ? 0 : r ? (a + len - s.g) / r : Infinity, toDone: r ? (T - s.g) / r : Infinity, rate: r }; }
@@ -95,6 +120,8 @@
     if (what === "water") { if (s.w > P.wet[1] - 12 && !force) return { ask: true, msg: "土還是濕的，現在不用澆。" + (P.sun === "shade" ? "它最怕水太多。" : "") }; s.w = clamp(s.w + 45); return { ok: true, msg: s.w > P.wet[1] ? "水有點多了，下次等土乾一點再澆。" : "澆好了，土變濕潤。" }; }
     if (what === "soap") { if (!s.bug) return { ok: false, msg: "沒有看到蟲，先不用噴。" }; s.bug = 0; return { ok: true, msg: "蚜蟲清掉了，嫩葉可以好好長。" }; }
     if (what === "shade") { s.shade = s.shade ? 0 : 1; return { ok: true, msg: s.shade ? "架好遮陽網，光線變柔和了。" : "收起遮陽網。" }; }
+    if (what === "lamp") { s.lamp = s.lamp ? 0 : 1; return { ok: true, msg: s.lamp ? "補光燈打開了，光線夠了。" : "關掉補光燈。" }; }
+    if (what === "mist") { s.mist = s.mist ? 0 : 1; return { ok: true, msg: s.mist ? "噴霧器打開了，空氣變潮濕。" : "關掉噴霧器。" }; }
     var g = goods[what]; if (!g || !g.add) return { ok: false, msg: "" };
     var nd = P.need[stage(s)], use = Object.keys(g.add).some(function (k) { return nd[k] && s.n[k] < nd[k] + 25; });
     if (!use && !force) return { ask: true, msg: "現在不缺這種養分，給太多會肥傷。" };
@@ -105,5 +132,5 @@
   /** 收成：依品質給 1～3 份；草莓可以再結果，其他收完空出位置 */
   function harvest(s) { var P = plants[s.id], n = stars(s); s.crops++; if (P.again && s.crops < 4) { s.g = at(P, P.again); return { n: n, keep: true, crop: P.crop }; } return { n: n, keep: false, crop: P.crop }; }
 
-  w.MFGarden = { pace: pace, sites: sites, SITE: SITE, plants: plants, goods: goods, NUT: NUT, price: price, plant: plant, stage: stage, needs: needs, rate: rate, step: step, stars: stars, done: done, progress: progress, care: care, harvest: harvest, fit: fit, total: total };
+  w.MFGarden = { envs: envs, ready: ready, move: move, pace: pace, sites: sites, SITE: SITE, plants: plants, goods: goods, NUT: NUT, price: price, plant: plant, stage: stage, needs: needs, rate: rate, step: step, stars: stars, done: done, progress: progress, care: care, harvest: harvest, fit: fit, total: total };
 })(typeof window !== "undefined" ? window : global);

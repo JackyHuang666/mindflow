@@ -90,8 +90,9 @@
       fill(at, ry2, len); solid.push([q[0], q[1], len, 1.05, ry2, 1.0]);
     };
     var tray = function (at, ry2, u, v, n) { var e = at(u, v), i2, j2, f; box("paint", "#3c4541", e[0], 0.92, e[1], 0.62, 0.07, 0.4, ry2); box("soil", "#5a4630", e[0], 0.945, e[1], 0.58, 0.04, 0.36, ry2); for (i2 = 0; i2 < 5; i2++) for (j2 = 0; j2 < 3; j2++) { f = at(u - 0.23 + i2 * 0.115, v - 0.11 + j2 * 0.11); sprout.push([f[0], 0.965, f[1], 0.5 + n * 0.28 + r() * 0.15, r() * 6.3]); } }, sprout = [];
-    bench(57, 13.4, 3.0, true, function (at, ry2) { [-1.05, -0.35, 0.35, 1.05].forEach(function (u, k) { [-0.23, 0.23].forEach(function (v) { tray(at, ry2, u, v, k * 0.6); }); }); });
-    bench(41, 13.4, 3.0, true, function (at, ry2) { ["pilea", "fittonia", "peperomia", "hypoestes", "violet", "tineke"].forEach(function (id, k) { [-0.24, 0.2].forEach(function (v) { var e = at(-1.2 + k * 0.48, v); potted(id, e[0], 0.88, e[1], 0.5, 0.75); }); }); });
+    var plots = [], PLOT_RAIN = [126, 154].map(function (d) { return pol(d, 14.75); });      // 種植格：1、2＝育苗台，3、4＝雨林木棧道旁（world-garden.js 會放上土與植物）
+    [41, 57].forEach(function (d) { bench(d, 13.4, 3.0, false, function () { var q = pol(d, 13.4); plots.push({ at: "nursery", x: q[0], z: q[1], y: 0.885, yaw: q[2] + PI }); }); });
+    PLOT_RAIN.forEach(function (q) { plots.push({ at: "rain", x: q[0], z: q[1], y: 0, yaw: q[2] + PI }); });
     bench(25, 13.4, 3.0, false, function (at, ry2) {      // 換盆工作台：盆器、介質、工具、澆水壺
       var e = at(-0.95, 0.05), k; for (k = 0; k < 4; k++) cyl("paint", "#c9744c", e[0], 0.99 + k * 0.07, e[1], 0.17, 0.12, 0.22, 14); e = at(-0.5, -0.22); for (k = 0; k < 3; k++) cyl("paint", "#d98a5e", e[0], 0.96 + k * 0.06, e[1], 0.12, 0.09, 0.16, 12);
       e = at(0.15, 0); box("wood", "#ead8b6", e[0], 0.95, e[1], 0.8, 0.12, 0.55, ry2); box("soil", "#4a3322", e[0], 0.99, e[1], 0.72, 0.08, 0.47, ry2); e = at(0.2, 0.05); cyl("metal", "#9aa39c", e[0], 1.08, e[1], 0.05, 0.02, 0.2, 8, ry2, 0, 1.2); cyl("wood", "#ead8b6", e[0] + 0.14, 1.12, e[1], 0.022, 0.022, 0.16, 8, ry2, 0, 1.2);
@@ -108,7 +109,8 @@
     var s1 = pol(66, 11.7); cyl("wood", "#ead8b6", s1[0], 0.75, s1[1], 0.045, 0.055, 1.5, 8); board(s1[0], 1.6, s1[1] - 0.06, PI + 0.25, 1.35, "育苗工作區", "播種・換盆・補光");
 
     // ── 5. 雨林潮濕區（進門左手邊：角度 114°～166°）：土丘、岩壁小瀑布、溪流水潭、木棧道、大葉植物、霧 ──
-    var hgt = function (x2, z2) { var d = Math.hypot(x2, z2), q = Math.atan2(z2, x2) * 180 / PI; if (d < 13.35 && q > 118 && q < 160) return 0.02; var e = Math.min((d - 11.9) / 1.2, (21.0 - d) / 1.0, (q - 112) / 5, (170 - q) / 5); if (e <= 0) return -0.3; e = Math.min(1, e); e = e * e * (3 - 2 * e); var back = Math.max(0, Math.min(1, (d - 14.5) / 5)); return e * (0.38 + back * back * 1.5 * (0.6 + 0.4 * S(q * 0.12 + 1)) + 0.12 * S(x2 * 1.7) * C(z2 * 1.4)) - 0.02; };
+    var nearPlot = function (x2, z2) { return Math.min(Math.hypot(x2 - PLOT_RAIN[0][0], z2 - PLOT_RAIN[0][1]), Math.hypot(x2 - PLOT_RAIN[1][0], z2 - PLOT_RAIN[1][1])); };
+    var hgt = function (x2, z2) { if (nearPlot(x2, z2) < 1.75) return 0.06; var d = Math.hypot(x2, z2), q = Math.atan2(z2, x2) * 180 / PI; if (d < 13.35 && q > 118 && q < 160) return 0.02; var e = Math.min((d - 11.9) / 1.2, (21.0 - d) / 1.0, (q - 112) / 5, (170 - q) / 5); if (e <= 0) return -0.3; e = Math.min(1, e); e = e * e * (3 - 2 * e); var back = Math.max(0, Math.min(1, (d - 14.5) / 5)); return e * (0.38 + back * back * 1.5 * (0.6 + 0.4 * S(q * 0.12 + 1)) + 0.12 * S(x2 * 1.7) * C(z2 * 1.4)) - 0.02; };
     var FALL = pol(140, 18.6), POOL = pol(140, 15.4);
     var inPool = function (x2, z2) { return Math.hypot((x2 - POOL[0]), (z2 - POOL[1])) - 1.75 - 0.2 * S(Math.atan2(z2 - POOL[1], x2 - POOL[0]) * 3); };
     (function () {      // 土丘
@@ -118,7 +120,7 @@
     })();
     var stone = function (x2, y2, z2, a2, b2, d2, col) { var q = new T.IcosahedronGeometry(1, 2), p = q.attributes.position, n = {}, j, s0 = r() * 9; for (j = 0; j < p.count; j++) { var X = p.getX(j), Y = p.getY(j), Z = p.getZ(j), f = 1 + 0.16 * S(X * 3.1 + s0) * C(Y * 2.7 + s0) + 0.1 * S(Z * 5.3 + X * 4 + s0); p.setXYZ(j, X * f * a2, Y * f * b2, Z * f * d2); } q.computeVertexNormals(); put("rock", q, col || ["#c9ced0", "#b4bcba", "#dadfdc"][(r() * 3) | 0], x2, y2, z2, r() * 6.3); };
     // 花床邊緣石、岩壁、水潭石
-    for (i = 0; i <= 34; i++) { var q0 = pol(113 + 56 * i / 34, 12.05 + (i % 2) * 0.1); if (Math.abs(113 + 56 * i / 34 - 140) < 7) continue; if (113 + 56 * i / 34 > 118 && 113 + 56 * i / 34 < 160) q0 = pol(113 + 56 * i / 34, 13.5); stone(q0[0], 0.14, q0[1], 0.32 + r() * 0.16, 0.28 + r() * 0.12, 0.3 + r() * 0.1); }
+    for (i = 0; i <= 34; i++) { var q0 = pol(113 + 56 * i / 34, 12.05 + (i % 2) * 0.1); if (Math.abs(113 + 56 * i / 34 - 140) < 7 || Math.abs(113 + 56 * i / 34 - 126) < 5.6 || Math.abs(113 + 56 * i / 34 - 154) < 5.6) continue; if (113 + 56 * i / 34 > 118 && 113 + 56 * i / 34 < 160) q0 = pol(113 + 56 * i / 34, 13.5); stone(q0[0], 0.14, q0[1], 0.32 + r() * 0.16, 0.28 + r() * 0.12, 0.3 + r() * 0.1); }
     [[0, 0.7, 1.5, 1.5], [-6, 0.6, 1.3, 1.2], [6, 0.7, 1.4, 1.35], [-3, 1.9, 1.2, 1.0], [3.4, 2.0, 1.1, 1.0], [0, 2.7, 1.3, 0.85], [-9.5, 0.7, 1.0, 0.9], [10, 0.6, 1.0, 1.0]].forEach(function (k) { var q = pol(140 + k[0], 19.3 + (Math.abs(k[0]) > 5 ? 0.2 : 0)); stone(q[0], k[1], q[1], k[2], k[3], k[2] * 0.75); });
     for (i = 0; i < 15; i++) { a = i / 15 * 2 * PI; if (Math.abs(a - 2.44) < 0.35) continue; stone(POOL[0] + C(a) * 2.0, 0.42, POOL[1] + S(a) * 2.0, 0.34 + r() * 0.2, 0.22 + r() * 0.1, 0.32); }
     // 水面與瀑布（同一支簡單流水材質）
@@ -130,7 +132,7 @@
     walk.forEach(function (q, j) { box("wood", wd(), q[0], 0.07, q[1], 0.235, 0.05, 1.3, q[2] + (r() - 0.5) * 0.04); }); [-0.6, 0.6].forEach(function (v) { for (i = 0; i < 38; i += 2) { var q = pol(122 + 34 * i / 38 + 0.45, 11.95 + S(PI * i / 38) * 0.55 + v); box("wood", "#c9b490", q[0], 0.05, q[1], 0.5, 0.09, 0.07, q[2]); } });
     // 植栽：前低後高；避開水潭、棧道、瀑布
     var big = ["monstera", "adansonii", "strelitzia", "monsterafruit", "schefflera", "fiddle", "cuprea"], mid = ["orbifolia", "zebrina", "ornata", "clarinervium", "polly", "silverdragon", "freddie", "maculata", "angelwing", "peru"], lo = ["maidenhair", "rabbitfoot", "fittonia", "moonvalley", "rosso", "maranta", "ctenanthe", "whitestar", "triostar", "rattlesnake"];
-    var nB = low ? 26 : 44, nM = low ? 46 : 90, nL = low ? 60 : 130, seat = [], tryP = function (list, n, r0, r1, k0, k1, gap, seed) { for (var t = 0, c0 = 0; t < n * 14 && c0 < n; t++) { var dg2 = 114.5 + r() * 53, rr = r0 + r() * (r1 - r0), q = pol(dg2, rr); if (inPool(q[0], q[1]) < 0.45 || (Math.abs(dg2 - 140) < 7 && rr > 16.2) || (rr < 13.55 && dg2 > 119 && dg2 < 159)) continue; if (seat.some(function (s0) { return Math.hypot(s0[0] - q[0], s0[1] - q[1]) < (gap + s0[2]) * 0.5; })) continue; seat.push([q[0], q[1], gap]); P(list[(c0 + ((r() * 3) | 0)) % list.length], q[0], hgt(q[0], q[1]) - 0.03, q[1], k0 + r() * (k1 - k0)); c0++; } };
+    var nB = low ? 26 : 44, nM = low ? 46 : 90, nL = low ? 60 : 130, seat = [], tryP = function (list, n, r0, r1, k0, k1, gap, seed) { for (var t = 0, c0 = 0; t < n * 14 && c0 < n; t++) { var dg2 = 114.5 + r() * 53, rr = r0 + r() * (r1 - r0), q = pol(dg2, rr); if (inPool(q[0], q[1]) < 0.45 || nearPlot(q[0], q[1]) < 1.75 + gap * 0.75 || (Math.abs(dg2 - 140) < 7 && rr > 16.2) || (rr < 13.55 && dg2 > 119 && dg2 < 159)) continue; if (seat.some(function (s0) { return Math.hypot(s0[0] - q[0], s0[1] - q[1]) < (gap + s0[2]) * 0.5; })) continue; seat.push([q[0], q[1], gap]); P(list[(c0 + ((r() * 3) | 0)) % list.length], q[0], hgt(q[0], q[1]) - 0.03, q[1], k0 + r() * (k1 - k0)); c0++; } };
     tryP(big, nB, 16.4, 20.6, 2.0, 3.0, 1.15); tryP(mid, nM, 13.7, 20, 1.25, 1.75, 0.62); tryP(lo, nL, 12.3, 19, 1.1, 1.6, 0.38);
     // 岩壁上、水潭邊的蕨類與附生植物
     for (i = 0; i < 16; i++) { var qf = pol(131 + r() * 18, 18.3 + r() * 0.6); if (Math.abs(Math.atan2(qf[1], qf[0]) * 180 / PI - 140) < 2.4) continue; P(["maidenhair", "rabbitfoot", "tillandsia", "phalaenopsis"][i % 4], qf[0], 1.1 + r() * 2.0, qf[1], 1.3 + r() * 0.5, null, 0.25); }
@@ -165,7 +167,7 @@
     };
     (function () {      // 育苗盤的小苗：兩片子葉
       var v = [], n = [], k; [0, PI].forEach(function (t) { var x1 = C(t), z1 = S(t); v.push(0, 0.05, 0, x1 * 0.03 - z1 * 0.016, 0.07, z1 * 0.03 + x1 * 0.016, x1 * 0.062, 0.078, z1 * 0.062, 0, 0.05, 0, x1 * 0.062, 0.078, z1 * 0.062, x1 * 0.03 + z1 * 0.016, 0.07, z1 * 0.03 - x1 * 0.016); }); v.push(-0.004, 0, 0, 0.004, 0, 0, 0, 0.055, 0); for (k = 0; k < v.length / 3; k++) n.push(0, 1, 0);
-      var q = new T.BufferGeometry(); q.setAttribute("position", new T.Float32BufferAttribute(v, 3)); q.setAttribute("normal", new T.Float32BufferAttribute(n, 3)); var im = new T.InstancedMesh(q, new T.MeshStandardMaterial({ color: lin("#7cc24a"), roughness: 0.8, side: T.DoubleSide }), sprout.length), m4 = new T.Matrix4(), qt = new T.Quaternion(), up = new T.Vector3(0, 1, 0); sprout.forEach(function (s, j) { m4.compose(new T.Vector3(s[0], s[1], s[2]), qt.setFromAxisAngle(up, s[4]), new T.Vector3(s[3], s[3], s[3])); im.setMatrixAt(j, m4); }); im.frustumCulled = false; g.add(im);
+      var q = new T.BufferGeometry(); q.setAttribute("position", new T.Float32BufferAttribute(v, 3)); q.setAttribute("normal", new T.Float32BufferAttribute(n, 3)); var im = new T.InstancedMesh(q, new T.MeshStandardMaterial({ color: lin("#7cc24a"), roughness: 0.8, side: T.DoubleSide }), sprout.length), m4 = new T.Matrix4(), qt = new T.Quaternion(), up = new T.Vector3(0, 1, 0); sprout.forEach(function (s, j) { m4.compose(new T.Vector3(s[0], s[1], s[2]), qt.setFromAxisAngle(up, s[4]), new T.Vector3(s[3], s[3], s[3])); im.setMatrixAt(j, m4); }); im.frustumCulled = false; if (sprout.length) g.add(im);
     })();
     sprites.forEach(function (s) { var q = W(s[0], s[2]); c.glowSprite(q[0], g.position.y + s[1], q[1], s[3], s[4] || "#ffe2a0", s[4] ? 0.28 : 0.5); });
     c.anims.push(function (t) { uW.value = t; fogs.forEach(function (f) { var s = f.userData.s; f.position.x = s[0] + S(t * 0.12 + s[2]) * 1.2; f.position.z = s[1] + C(t * 0.1 + s[2]) * 0.9; f.material.opacity = 0.2 + 0.1 * S(t * 0.4 + s[2] * 2); }); });
@@ -177,7 +179,7 @@
     solid.forEach(function (s) { var q = W(s[0], s[1]); if (s.length === 3) ph.addCircleObstacle(q[0], q[1], s[2], y - 1, y + 1.1); else ph.addBoxObstacle(q[0], q[1], s[2], s[3], o.rot + s[4], y - 1, y + s[5]); });
     (c.indoors || (c.indoors = [])).push({ x: o.x, z: o.z, r: 21.5, y0: y - 1, y1: y + 42 });
     (function wait(n3) { if (w.__world && w.__world.ready) addPlants(); else if (n3 < 1200) setTimeout(wait, 250, n3 + 1); })(0);
-    A.group = g; A.W = W; A.at = o;
+    A.group = g; A.W = W; A.at = o; A.plots = plots.map(function (p) { var q = W(p.x, p.z); return { at: p.at, x: q[0], z: q[1], y: g.position.y + p.y, yaw: o.rot + p.yaw }; });
   }
   var A = NS.greenhouse = { build: build, gap: GAP, plants: 0, ready: false };
 })(window);

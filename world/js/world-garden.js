@@ -1,5 +1,5 @@
 /*!
- * world-garden — 生活技能 2「種植」小示意：養生村・後山梯田第 1 層的 3 格園圃（2026-12-27）
+ * world-garden — 生活技能 2「種植」小示意：後山梯田第 1 層 3 格＋溫室 4 格（1、2 育苗台、3、4 雨林濕地床）（2026-12-27）
  *   只有 GM（網址 gm=1）看得到；規則與資料在 character/garden-data.js（MFGarden）。
  *   個人花園：每位玩家只有自己的一份，不同步給其他玩家（多人連線時也不送出）。示意版存在這台裝置 mf-garden-demo-v1，不寫入玩家存檔。
  *   MFWorld.garden.use()：技能「種植」按下時由 world-skills.js 呼叫；植物模型沿用圖鑑植物（E.young：1 還沒開花、2 還沒結果）。
@@ -9,10 +9,12 @@
   var MW = w.MFWorld, G = w.MFGarden, d = w.document; if (!MW || !G || new URLSearchParams(location.search).get("gm") !== "1") return;
   var A = MW.garden = {}, KEY = "mf-garden-demo-v1", BK = w.MFCHAR_BOOKS, C = Math.cos, S = Math.sin;
   if (BK && BK.life && !BK.books[1][2]) { BK.books[1][2] = "gardening"; BK.life.gardening = { act: "garden", name: "種植", brief: "到養生村的園圃播種、澆水、施肥。先看看植物缺什麼，再照顧它。", icon: ((d.currentScript && d.currentScript.src) || "").replace(/world\/js\/.*$/, "") + "character/skills/life/gardening.svg?v=1" }; }
-  var N = 3, st = load(), beds = [], T, W, root, open = -1, tab = "now", sub = "env", pend = null, was = true, geoCache = {}, fly = [];
-  function load() { var v; try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (!v || !v.beds || v.beds.length !== N) v = { t: Date.now(), beds: [null, null, null] }; return v; }
+  var SPOT = ["terrace", "terrace", "terrace", "nursery", "nursery", "rain", "rain"], N = SPOT.length, st = load(), beds = [], T, W, root, open = -1, tab = "now", sub = "env", pend = null, was = true, geoCache = {}, fly = [];
+  function load() { var v; try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (!v || !v.beds) v = { t: Date.now(), beds: [] }; for (var i = 0; i < N; i++) { v.beds[i] = v.beds[i] || null; if (v.beds[i]) v.beds[i].at = SPOT[i]; } return v; }
   function save() { st.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
   function tick(h) { st.beds.forEach(function (s) { if (s) G.step(s, h, true); }); save(); }
+  /** 格子的名字：梯田第 1 格、溫室 1 號格 */
+  function bedName(i) { return i < 3 ? "梯田第 " + (i + 1) + " 格" : "溫室 " + (i - 2) + " 號格"; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* ───────── 3D：木框園圃、土、植物 ───────── */
@@ -23,7 +25,7 @@
     root = new T.Group(); root.name = "Garden"; root.position.set(q.x + C(q.a) * q.r, q.y, q.z + S(q.a) * q.r); root.rotation.y = Math.PI / 2 - q.a; W.scene.add(root);
     var i, j, m; for (i = 0; i < 26; i++) box(root, wood(i * 7 + (i % 3)), -5.4 + i * 0.432, 0.07, 0, 0.41, 0.1, 4.1);         // 木棧板地面
     box(root, wood(2), 0, -0.42, 0, 11.1, 0.88, 3.95);
-    for (i = 0; i < N; i++) {
+    for (i = 0; i < 3; i++) {
       var g = new T.Group(); g.position.set(-3.5 + i * 3.5, 0.12, -0.15); root.add(g); m = wood(i + 1); var LX = 2.6, LZ = 1.9;
       [-1, 1].forEach(function (s) { box(g, m, 0, 0.2, s * LZ / 2, LX + 0.12, 0.4, 0.12); box(g, m, s * LX / 2, 0.2, 0, 0.12, 0.4, LZ - 0.1); [-1, 1].forEach(function (u) { box(g, wood(2), s * LX / 2, 0.25, u * LZ / 2, 0.18, 0.54, 0.18); }); });
       var sg = new T.PlaneGeometry(LX - 0.1, LZ - 0.1, 26, 20), P = sg.attributes.position; sg.rotateX(-Math.PI / 2); for (j = 0; j < P.count; j++) P.setY(j, 0.32 + C(P.getZ(j) * 10.5) * 0.028 + S(P.getX(j) * 23 + j) * 0.012 + S(P.getZ(j) * 31 + P.getX(j) * 17) * 0.01); sg.computeVertexNormals();
@@ -31,26 +33,44 @@
       var hit = new T.Mesh(new T.BoxGeometry(LX, 1.6, LZ), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 0.8; g.add(hit);
       var net = new T.Group(); net.visible = false; g.add(net); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (u) { box(net, wood(3), u[0] * 1.3, 1.05, u[1] * 0.95, 0.07, 2.1, 0.07); });
       var cl = new T.Mesh(new T.PlaneGeometry(2.9, 2.2, 8, 6), new T.MeshLambertMaterial({ color: 0x2f4a3a, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false })), cp = cl.geometry.attributes.position; cl.geometry.rotateX(-Math.PI / 2); for (j = 0; j < cp.count; j++) cp.setY(j, -0.12 * C(cp.getX(j) / 1.45 * 1.57) * C(cp.getZ(j) / 1.1 * 1.57)); cl.geometry.computeVertexNormals(); cl.position.y = 2.12; cl.castShadow = true; net.add(cl);
-      var wp = new T.Vector3(0, 0, 0); beds.push({ g: g, soil: soil, hit: hit, net: net, im: null, sig: "", wp: wp, tag: null });
+      var wp = new T.Vector3(0, 0, 0); beds.push({ root: root, g: g, soil: soil, net: net, sy: 0.32, k0: 1, lz: 1, im: null, sig: "", wp: wp, tag: null });
       var ph = W.phys, yaw = root.rotation.y; [-0.85, 0, 0.85].forEach(function (x) { var X = g.position.x + x, Z = g.position.z; ph.circles.push({ x: root.position.x + X * C(yaw) + Z * S(yaw), z: root.position.z - X * S(yaw) + Z * C(yaw), r: 0.88, base: q.y - 1, top: q.y + 1.1 }); });
     }
-    sign(); can(); root.updateMatrixWorld(true); beds.forEach(function (b, i) { b.g.getWorldPosition(b.wp); mkTag(b, i); });
+    sign(); var cn = can(root, [-5.0, 0.12, 1.3]); beds.forEach(function (b) { b.can = cn; dev(b, 0.4, 1.3); }); if (MW.greenhouse && MW.greenhouse.plots) MW.greenhouse.plots.forEach(indoor);
+    beds.forEach(function (b, i) { b.root.updateMatrixWorld(true); b.g.getWorldPosition(b.wp); mkTag(b, i); });
+  }
+  /** 溫室的種植格：每一格自己一個 root（位置、朝向由 world-greenhouse.js 決定，正面朝中央走道） */
+  function indoor(p, n) {
+    var nur = p.at === "nursery", rt = new T.Group(), g = new T.Group(), LX = nur ? 2.5 : 2.3, LZ = nur ? 0.84 : 1.7, H = nur ? 0.2 : 0.5, m = mat(nur ? "#c9ae84" : "#d8bd90"), j; rt.name = "GardenIn"; rt.position.set(p.x, p.y, p.z); rt.rotation.y = p.yaw; W.scene.add(rt); rt.add(g);
+    [-1, 1].forEach(function (s) { box(g, m, 0, H / 2, s * LZ / 2, LX + 0.1, H, 0.09); box(g, m, s * LX / 2, H / 2, 0, 0.09, H, LZ - 0.08); if (!nur) [-1, 1].forEach(function (u) { box(g, mat("#b8975f"), s * LX / 2, H / 2 + 0.05, u * LZ / 2, 0.16, H + 0.1, 0.16); }); });
+    var sg = new T.PlaneGeometry(LX - 0.08, LZ - 0.08, 22, 12), P = sg.attributes.position; sg.rotateX(-Math.PI / 2); for (j = 0; j < P.count; j++) P.setY(j, H - 0.05 + S(P.getX(j) * 23 + j) * 0.012 + S(P.getZ(j) * 31 + P.getX(j) * 17) * 0.01); sg.computeVertexNormals();
+    var soil = new T.Mesh(sg, mat("#6a4a32", 1)); soil.receiveShadow = true; g.add(soil);
+    var cv = d.createElement("canvas"); cv.width = cv.height = 128; var x = cv.getContext("2d"); x.fillStyle = "#fff6df"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#5a8f4e"; x.lineWidth = 10; x.strokeRect(5, 5, 118, 118); x.fillStyle = "#4a3a28"; x.font = "bold 88px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n + 1, 64, 70); var tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
+    var pl = new T.Mesh(new T.PlaneGeometry(0.26, 0.26), new T.MeshLambertMaterial({ map: tx })); pl.position.set(-LX / 2 + 0.24, nur ? H / 2 - 0.02 : 0.3, LZ / 2 + 0.056); if (nur) pl.scale.setScalar(0.72); g.add(pl);
+    var b = { root: rt, g: g, soil: soil, net: new T.Group(), sy: H - 0.05, k0: nur ? 0.72 : 1, lz: nur ? 0.42 : 0.85, inside: true, im: null, sig: "", wp: new T.Vector3(), tag: null };
+    b.can = can(rt, nur ? [1.05, 0, 0.02].map(function (v, k) { return k === 1 ? 0.2 : v; }) : [1.35, 0.06, 1.05]); if (nur) { b.can.scale.setScalar(0.6); b.can.visible = false; } dev(b, H, nur ? 1.0 : 1.35); beds.push(b);
+  }
+  /** 補光燈（桿＋粉白燈條）與噴霧器（小水霧機）：打開時才出現 */
+  function dev(b, H, h) {
+    var L = b.lampG = new T.Group(), M = b.mistG = new T.Group(), w1 = mat("#eef0ea", 0.4); L.visible = M.visible = false; b.g.add(L); b.g.add(M);
+    [-1.12, 1.12].forEach(function (x) { box(L, w1, x, H + h / 2, 0, 0.045, h, 0.045); }); box(L, w1, 0, H + h, 0, 2.3, 0.06, 0.24); var gl = new T.Mesh(new T.BoxGeometry(2.1, 0.03, 0.16), new T.MeshBasicMaterial({ color: 0xffd3f3, toneMapped: false })); gl.position.set(0, H + h - 0.045, 0); L.add(gl);
+    var body = new T.Mesh(new T.CylinderGeometry(0.11, 0.14, 0.3, 16), mat("#8fc6cf", 0.35)); body.position.set(1.0, b.sy + 0.15, b.lz * 0.5); M.add(body); var cv = d.createElement("canvas"); cv.width = cv.height = 64; var q = cv.getContext("2d"), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.fillRect(0, 0, 64, 64); var tx = new T.CanvasTexture(cv);
+    b.puffs = []; for (var i = 0; i < 6; i++) { var sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); sp.userData.o = i / 6; M.add(sp); b.puffs.push(sp); }
   }
   function sign() {
     var cv = d.createElement("canvas"); cv.width = 512; cv.height = 160; var x = cv.getContext("2d"); x.fillStyle = "#8a6f52"; x.fillRect(0, 0, 512, 160); x.strokeStyle = "rgba(90,56,28,.35)"; x.lineWidth = 3; [38, 80, 122].forEach(function (y) { x.beginPath(); x.moveTo(0, y); x.lineTo(512, y + 3); x.stroke(); });
     x.fillStyle = "#fff7e2"; x.font = "bold 74px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("我的開心花園", 256, 84); var tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
     var SX = -5.3; [-0.95, 0.95].forEach(function (u) { box(root, wood(2), SX + u, 0.9, -1.85, 0.1, 2.4, 0.1); }); box(root, wood(0), SX, 1.9, -1.86, 2.3, 0.74, 0.07); var p = new T.Mesh(new T.PlaneGeometry(2.2, 0.66), new T.MeshLambertMaterial({ map: tx })); p.position.set(SX, 1.9, -1.81); root.add(p);
   }
-  var canG;
-  function can() {      // 澆水壺：平常放在地上，澆水時飛到植物上方
+  function can(root, home) { var canG;      // 澆水壺：平常放在地上，澆水時飛到植物上方
     canG = new T.Group(); var m = mat("#6fb3a8", 0.45), b = new T.Mesh(new T.CylinderGeometry(0.17, 0.2, 0.34, 18), m); b.position.y = 0.17; canG.add(b); var sp = new T.Mesh(new T.CylinderGeometry(0.03, 0.045, 0.42, 10), m); sp.position.set(0.3, 0.24, 0); sp.rotation.z = -0.95; canG.add(sp); var ro = new T.Mesh(new T.CylinderGeometry(0.085, 0.035, 0.07, 14), m); ro.position.set(0.48, 0.37, 0); ro.rotation.z = -0.95; canG.add(ro); var h = new T.Mesh(new T.TorusGeometry(0.15, 0.02, 8, 20, 3.5), m); h.position.set(-0.13, 0.27, 0); h.rotation.z = 0.9; canG.add(h);
-    canG.traverse(function (o) { if (o.isMesh) o.castShadow = true; }); canG.scale.setScalar(0.95); canG.userData.home = [-5.0, 0.12, 1.3]; canG.position.fromArray(canG.userData.home); root.add(canG);
+    canG.traverse(function (o) { if (o.isMesh) o.castShadow = true; }); canG.scale.setScalar(0.95); canG.userData.home = home; canG.position.fromArray(home); root.add(canG); cans.push(canG); return canG;
   }
-  var dropM, dropG;
+  var cans = [], dropM, dropG;
   function drops(b, what) {      // 水滴／肥料顆粒
     dropG = dropG || new T.SphereGeometry(1, 8, 6); dropM = dropM || { water: new T.MeshBasicMaterial({ color: 0x9fdcff }), feed: new T.MeshLambertMaterial({ color: 0xe9c46a }), soap: new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }) };
-    for (var i = 0; i < 46; i++) { var m = new T.Mesh(dropG, dropM[what]); m.scale.setScalar(what === "water" ? 0.018 : 0.024); m.visible = false; var p = b.g.position; m.position.set(p.x + (Math.random() - 0.5) * (what === "water" ? 0.5 : 1.8), 1.75 + Math.random() * 0.15, p.z + (Math.random() - 0.5) * (what === "water" ? 0.4 : 1.1)); root.add(m); fly.push({ m: m, t: -0.35 - i * 0.028, v: 0 }); }
-    if (what === "water") canG.userData.t = 0, canG.userData.b = b;
+    for (var i = 0; i < 46; i++) { var m = new T.Mesh(dropG, dropM[what]); m.scale.setScalar(what === "water" ? 0.018 : 0.024); m.visible = false; var p = b.g.position; m.position.set(p.x + (Math.random() - 0.5) * (what === "water" ? 0.5 : 1.8), 1.43 + b.sy + Math.random() * 0.15, p.z + (Math.random() - 0.5) * (what === "water" ? 0.4 : 1.1) * b.lz); b.root.add(m); fly.push({ m: m, y: b.sy + 0.13, t: -0.35 - i * 0.028, v: 0 }); }
+    if (what === "water") b.can.visible = true, b.can.userData.t = 0, b.can.userData.b = b;
   }
   /* 植物外觀：同一種植物依階段換幾何（種籽＝小土堆、發芽＝兩片子葉、幼苗＝還沒開花的小株…） */
   function sprout() { if (geoCache.sprout) return geoCache.sprout; var K = MW.eco.kit, M = new K.Mesh(), c = [0.32, 0.6, 0.18], c2 = [0.5, 0.78, 0.3], j; function tri(a, b, e, q) { M.t(M.v(a, [0, 1, 0], c, 0.02), M.v(b, [0, 1, 0], q, 0.03), M.v(e, [0, 1, 0], q, 0.03)); }
@@ -59,7 +79,7 @@
   function geo(id, y) { var k = id + y; if (!geoCache[k]) { MW.eco.young = y; try { geoCache[k] = MW.eco.generators["pl_" + id](T, 0, MW.eco.defs["eco_pl_" + id].seed); } finally { MW.eco.young = 0; } } return geoCache[k]; }
   var F, m4, qt, ev, col;
   function plantMesh(b, s) {
-    var P = G.plants[s.id], i = G.stage(s), sig = s.id + i + (s.shade ? "n" : ""); b.net.visible = !!s.shade; if (b.sig === sig) return; b.sig = sig; if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; }
+    var P = G.plants[s.id], i = G.stage(s), sig = s.id + i + (s.shade ? "n" : ""); b.net.visible = !!s.shade; b.lampG.visible = !!s.lamp; b.mistG.visible = !!s.mist; if (b.sig === sig) return; b.sig = sig; if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; }
     if (i === 0) { b.im = new T.InstancedMesh(new T.SphereGeometry(0.13, 12, 7, 0, 6.3, 0, 1.4), b.soil.material, P.n); b.k = [1, 0.55]; b.col = 0; return add(); }
     var id = "eco_pl_" + s.id; F.preload(id).then(function () { if (b.sig !== sig) return; var L = F.geometryOf(id, 0);
       var k = [0, 1.5, 0.52, 0.92, 1][i] * P.scale / (i === 1 ? P.scale : 1), y = i === 2 ? 1 : i === 3 ? (s.id === "strawberry" ? 2 : 1) : 0;
@@ -70,14 +90,14 @@
   function pose(b, s) {
     var wet = s ? s.w / 100 : 0.25; b.soil.material.color.setRGB(0.15, 0.085, 0.045).lerp(col.setRGB(0.042, 0.024, 0.014), wet); if (!s || !b.im) return;
     var L = G.needs(s).map(function (x) { return x.key; }), dry = L.indexOf("water") >= 0 ? (s.w <= 5 ? 1 : 0.6) : 0, yel = Math.min(1, (L.filter(function (k) { return /^(N|P|K|M|wet)$/.test(k); }).length * 0.45) + (100 - s.q) / 160), key = [dry, yel.toFixed(2), b.sig, Math.round(G.progress(s).part * 10)].join(); if (b.look === key) return; b.look = key;
-    var P = G.plants[s.id], n = P.n, grow = b.k[0] * (0.86 + 0.14 * G.progress(s).part), j;
-    for (j = 0; j < n; j++) { var x = (j - (n - 1) / 2) * P.spread * (n > 3 ? 0.95 : 1.2), z = (j % 2 ? 0.28 : -0.24) * (n > 3 ? 1.2 : 1), v = 0.92 + ((j * 37) % 17) / 100; ev.set(dry * 0.3 * (j % 2 ? 1 : -1), j * 2.1 + 0.4, dry * 0.26); qt.setFromEuler(ev); m4.compose(new T.Vector3(x, 0.32, z), qt, new T.Vector3(grow * v, grow * v * b.k[1] * (1 - dry * 0.22), grow * v)); b.im.setMatrixAt(j, m4); if (b.col) b.im.setColorAt(j, col.setRGB(1 + yel * 0.12, 1 - yel * 0.12 - dry * 0.12, 1 - yel * 0.6 - dry * 0.2)); }
+    var P = G.plants[s.id], n = P.n, grow = b.k0 * b.k[0] * (0.86 + 0.14 * G.progress(s).part), j;
+    for (j = 0; j < n; j++) { var x = (j - (n - 1) / 2) * P.spread * (n > 3 ? 0.95 : 1.2), z = (j % 2 ? 0.28 : -0.24) * (n > 3 ? 1.2 : 1) * b.lz, v = 0.92 + ((j * 37) % 17) / 100; ev.set(dry * 0.3 * (j % 2 ? 1 : -1), j * 2.1 + 0.4, dry * 0.26); qt.setFromEuler(ev); m4.compose(new T.Vector3(x, b.sy, z), qt, new T.Vector3(grow * v, grow * v * b.k[1] * (1 - dry * 0.22), grow * v)); b.im.setMatrixAt(j, m4); if (b.col) b.im.setColorAt(j, col.setRGB(1 + yel * 0.12, 1 - yel * 0.12 - dry * 0.12, 1 - yel * 0.6 - dry * 0.2)); }
     b.im.instanceMatrix.needsUpdate = true; if (b.im.instanceColor) b.im.instanceColor.needsUpdate = true;
   }
 
   /* ───────── 植物上方的小標籤：進度＋目前缺什麼 ───────── */
   function mkTag(b, i) { var e = b.tag = d.createElement("button"); e.type = "button"; e.className = "gd-tag"; e.setAttribute("data-mfc-pass", ""); e.onclick = function () { show(i); }; d.body.appendChild(e); }
-  function tagHTML(s) { if (!s) return '<b>＋ 種植</b>'; var p = G.progress(s), L = todo(s); return "<b>" + G.plants[s.id].name + "・" + p.name + '</b><i class="gd-bar"><u style="width:' + Math.round(p.all * 100) + '%"></u></i><em class="' + (G.done(s) ? "ok" : L.length ? "bad" : "ok") + '">' + (G.done(s) ? "✨ 可以收成" : L.length ? L.slice(0, 2).map(function (n) { return n.ico + n.name; }).join("・") : "🌿 長得很好") + "</em>"; }
+  function tagHTML(s) { if (!s) return '<b>＋ 種植</b>'; var p = G.progress(s), L = todo(s); return "<b>" + G.plants[s.id].name + "・" + p.name + '</b><i class="gd-bar"><u style="width:' + Math.round(p.all * 100) + '%"></u></i><em class="' + (G.done(s) || G.ready(s) ? "ok" : L.length ? "bad" : "ok") + '">' + (G.done(s) ? "✨ 可以收成" : G.ready(s) ? "🌱 可以移植" : L.length ? L.slice(0, 2).map(function (n) { return n.ico + n.name; }).join("・") : "🌿 長得很好") + "</em>"; }
 
   /* ───────── 面板（一頁式；靠左邊線，右邊留給花園） ───────── */
   var pan = d.createElement("section"); pan.className = "gd-pan"; pan.hidden = true; pan.setAttribute("data-mfc-pass", ""); pan.setAttribute("aria-label", "種植"); d.body.appendChild(pan);
@@ -88,37 +108,39 @@
   function hearts(n) { return "♥♥♥".slice(0, n) + "♡♡♡".slice(n); }
   function meter(n, v, lo, hi) { return '<div class="gd-m"><span>' + n + '</span><i><s style="left:' + lo + "%;width:" + (hi - lo) + '%"></s><u class="' + (v < lo || v > hi ? "bad" : "") + '" style="width:' + Math.round(v) + '%"></u></i><small>' + (v < lo ? "不足" : v > hi ? "過多" : "剛好") + "</small></div>"; }
   function render() {
-    if (open < 0) return; var s = st.beds[open], h;
+    if (open < 0) return; var s = st.beds[open], h, E = G.envs[SPOT[open]];
     if (!s) {
-      h = '<header><b>🌱 第 ' + (open + 1) + ' 格・選擇植物</b><button data-x aria-label="關閉">✕</button></header><p class="gd-tip">⛰️ 後山梯田：海拔較高、涼爽、日照強。愛心越多越適合這裡。</p><div class="gd-pick">' + Object.keys(G.plants).map(function (id) { var P = G.plants[id]; return '<div class="gd-card"><img src="../plants/' + id + '.webp" alt=""><b>' + P.name + "</b><small>" + hearts(G.fit({ id: id })) + "<br>" + G.sites[G.SITE[id]].ico + "最適合" + G.sites[G.SITE[id]].name + '</small><button data-sow="' + id + '|seed">種籽 🪙' + G.price(id, "seed") + '</button><button data-sow="' + id + '|sprout">幼苗 🪙' + G.price(id, "sprout") + "</button></div>"; }).join("") + '</div><p class="gd-tip">種籽便宜，可以看到發芽；幼苗貴一點，但快約一天半。試玩不扣智慧幣。</p>';
+      h = '<header><b>🌱 ' + bedName(open) + '・選擇植物</b><button data-x aria-label="關閉">✕</button></header><p class="gd-tip">' + E.ico + " " + E.name + "：" + E.tip + '愛心越多越適合。</p><div class="gd-pick">' + Object.keys(G.plants).map(function (id) { var P = G.plants[id]; return '<div class="gd-card"><img src="../plants/' + id + '.webp" alt=""><b>' + P.name + "</b><small>" + hearts(G.fit({ id: id, at: SPOT[open] })) + "<br>" + G.sites[G.SITE[id]].ico + "最適合" + G.sites[G.SITE[id]].name + '</small><button data-sow="' + id + '|seed">種籽 🪙' + G.price(id, "seed") + '</button><button data-sow="' + id + '|sprout">幼苗 🪙' + G.price(id, "sprout") + "</button></div>"; }).join("") + '</div><p class="gd-tip">種籽便宜，可以看到發芽；幼苗貴一點，但比較快。試玩不扣智慧幣。</p>';
       pan.innerHTML = h; return;
     }
-    var P = G.plants[s.id], p = G.progress(s), L = todo(s), cold = G.needs(s).filter(function (x) { return x.key === "cold"; })[0], q = G.stars(s), ok = G.done(s), nd = P.need[p.st];
+    var P = G.plants[s.id], p = G.progress(s), L = todo(s), cold = G.needs(s).filter(function (x) { return x.key === "cold"; })[0], q = G.stars(s), ok = G.done(s), rdy = G.ready(s), nd = P.need[p.st];
     h = '<header><img src="../plants/' + s.id + '.webp" alt=""><div><b>' + P.name + '</b><small>品質 <em>' + "★★★".slice(0, q) + "</em>" + "☆☆☆".slice(q) + "　適合度 " + hearts(G.fit(s)) + '</small></div><button data-x aria-label="關閉">✕</button></header>' +
       '<ol class="gd-steps">' + P.stage.map(function (n, i) { return '<li class="' + (i < p.st ? "on" : i === p.st ? "now" : "") + '"><i></i>' + n + "</li>"; }).join("") + "</ol>" +
-      '<div class="gd-prog"><i class="gd-bar"><u style="width:' + Math.round(p.all * 100) + '%"></u></i><span>' + (ok ? "長成了，可以收成！" : "完成 " + Math.round(p.all * 100) + "%・到「" + p.next + "」" + (p.toNext === Infinity ? "：停止生長中" : "還要 " + hrs(p.toNext))) + "</span></div>" +
+      '<div class="gd-prog"><i class="gd-bar"><u style="width:' + Math.round(p.all * 100) + '%"></u></i><span>' + (ok ? "長成了，可以收成！" : rdy ? "幼苗長好了，移植到別的格子繼續長" : "完成 " + Math.round(p.all * 100) + "%・到「" + p.next + "」" + (p.toNext === Infinity ? "：停止生長中" : "還要 " + hrs(p.toNext))) + "</span></div>" +
       '<nav><button data-tab="now" class="' + (tab === "now" ? "on" : "") + '">現在狀態</button><button data-tab="care" class="' + (tab === "care" ? "on" : "") + '">養護方法</button><button data-tab="shop" class="' + (tab === "shop" ? "on" : "") + '">園藝用品</button></nav><div class="gd-body">';
     if (tab === "now") {
-      h += '<div class="gd-need">' + (L.length ? L.slice(0, 2).map(function (n) { var g = G.goods[n.act]; return '<div class="gd-n"><b>' + n.ico + " " + n.name + "</b><p>" + n.sign + "。<span>" + n.why + "</span></p>" + (n.act ? '<button data-do="' + n.act + '">' + (n.act === "water" ? "澆水" : n.act === "shade" ? "架遮陽網" : n.act === "soap" ? "噴皂液" : "施" + g.name) + "</button>" : "") + "</div>"; }).join("") + (L.length > 2 ? '<p class="gd-more">另外還有：' + L.slice(2).map(function (n) { return n.ico + n.name; }).join("、") + "</p>" : "") : '<div class="gd-n good"><b>🌿 ' + (ok ? "照顧得很好" : "現在什麼都不缺") + "</b><p>" + (ok ? "品質越高，收成越多。" : "讓它安靜長大，晚點再來看看。") + "</p></div>") + (cold ? '<p class="gd-more cool">🌡️ ' + cold.name + "：" + cold.why + "</p>" : "") + "</div>" +
+      h += '<div class="gd-need">' + (L.length ? L.slice(0, 2).map(function (n) { var g = G.goods[n.act]; return '<div class="gd-n"><b>' + n.ico + " " + n.name + "</b><p>" + n.sign + "。<span>" + n.why + "</span></p>" + (n.act ? '<button data-do="' + n.act + '">' + (n.act === "water" ? "澆水" : n.act === "shade" ? "架遮陽網" : n.act === "lamp" ? "開補光燈" : n.act === "mist" ? "開噴霧器" : n.act === "soap" ? "噴皂液" : "施" + g.name) + "</button>" : "") + "</div>"; }).join("") + (L.length > 2 ? '<p class="gd-more">另外還有：' + L.slice(2).map(function (n) { return n.ico + n.name; }).join("、") + "</p>" : "") : '<div class="gd-n good"><b>🌿 ' + (ok ? "照顧得很好" : "現在什麼都不缺") + "</b><p>" + (ok ? "品質越高，收成越多。" : "讓它安靜長大，晚點再來看看。") + "</p></div>") + (cold ? '<p class="gd-more cool">🌡️ ' + cold.name + "：" + cold.why + "</p>" : "") + "</div>" +
         '<div class="gd-ms">' + meter("💧 水分", s.w, P.wet[0], P.wet[1]) + ["N", "P", "K", "M"].map(function (k) { return meter({ N: "🍃 氮", P: "🌸 磷", K: "🍎 鉀", M: "🦴 鈣鎂鐵" }[k], s.n[k], nd[k] || 0, k === "N" && P.maxN && p.st >= 2 && p.st < 4 ? P.maxN : 100); }).join("") + "</div>" +
-        '<div class="gd-act">' + (ok ? '<button class="gold" data-crop>✂️ 收成</button>' : '<button class="blue" data-do="water">💧 澆水</button><button data-tab="shop">🧪 施肥</button>') + '<button data-dig>🧹 清空</button></div>';
+        '<div class="gd-act">' + (ok ? '<button class="gold" data-crop>✂️ 收成</button>' : rdy ? '<button class="gold" data-tab="move">🌱 移植</button><button class="blue" data-do="water">💧 澆水</button>' : '<button class="blue" data-do="water">💧 澆水</button><button data-tab="shop">🧪 施肥</button>') + '<button data-dig>🧹 清空</button></div>';
+    } else if (tab === "move") { h += '<p class="gd-tip">要移到哪一格？愛心越多越適合' + P.name + '。</p><div class="gd-move">' + SPOT.map(function (a, i) { if (G.envs[a].nursery) return ""; var u = st.beds[i]; return '<button data-to="' + i + '"' + (u ? " disabled" : "") + "><b>" + G.envs[a].ico + " " + bedName(i) + "</b><small>" + (u ? "已經種了" + G.plants[u.id].name : hearts(G.fit({ id: s.id, at: a }))) + "</small></button>"; }).join("") + "</div>";
     } else if (tab === "care") { var pc = G.pace(s.id); h += '<div class="gd-sub">' + [["env", "環境"], ["do", "照顧"], ["more", "知識"]].map(function (x) { return '<button data-sub="' + x[0] + '" class="' + (sub === x[0] ? "on" : "") + '">' + x[1] + "</button>"; }).join("") + '<span>🎮 遊戲：' + pc.seed + " 天長成・約 " + (pc.water > 36 ? Math.round(pc.water / 24) + " 天" : pc.water + " 小時") + '澆一次</span></div><dl class="gd-care">' + P.care[sub].map(function (c) { return "<div><dt>" + c[0] + "</dt><dd>" + c[1] + "</dd></div>"; }).join("") + "</dl>"; }
-    else h += '<div class="gd-shop">' + Object.keys(G.goods).map(function (id) { var g = G.goods[id], hot = L.some(function (n) { return n.act === id; }); return '<button data-do="' + id + '"' + (g.ready === false ? " disabled" : "") + ' class="' + (hot ? "hot" : "") + '"><b>' + g.ico + " " + g.name + (hot ? "<i>需要</i>" : g.ready === false ? "<i>規劃中</i>" : "") + "</b><small>" + "<span>" + g.desc + "　</span>🪙" + g.price + "</small></button>"; }).join("") + "</div>";
+    else h += '<div class="gd-shop">' + Object.keys(G.goods).map(function (id) { var g = G.goods[id], hot = L.some(function (n) { return n.act === id; }); var no = g.ready === false || g.at && g.at.split(" ").indexOf(SPOT[open]) < 0, on = s[id] === 1; return '<button data-do="' + id + '"' + (no ? " disabled" : "") + ' class="' + (hot ? "hot" : "") + '"><b>' + g.ico + " " + g.name + (hot ? "<i>需要</i>" : g.ready === false ? "<i>規劃中</i>" : no ? "<i>" + (g.at === "terrace" ? "戶外用" : "溫室用") + "</i>" : on ? "<i class=\"use\">使用中</i>" : "") + "</b><small>" + "<span>" + g.desc + "　</span>🪙" + g.price + "</small></button>"; }).join("") + "</div>";
     h += '</div><p class="gd-say" role="status">' + esc(A.msg || "") + '</p><footer><span>試玩</span><button data-h="6">快轉 6 小時</button><button data-h="24">快轉 1 天</button></footer>'; pan.innerHTML = h;
   }
   function show(i) { open = i; tab = "now"; pend = null; A.msg = ""; if (pan.hidden && W.input) { was = W.input.enabled !== false; W.input.enabled = false; } pan.hidden = false; d.body.classList.add("gd-open"); render(); look(beds[i]); }
   function hide() { if (pan.hidden) return; pan.hidden = true; open = -1; d.body.classList.remove("gd-open"); if (W.input) W.input.enabled = was; }
   /** 站到這一格前面、面向植物，鏡頭轉到斜前方，植物落在面板右側 */
-  function look(b) { var yaw = root.rotation.y, X = b.g.position.x - 1.5, Z = 1.75, x = root.position.x + X * C(yaw) + Z * S(yaw), z = root.position.z - X * S(yaw) + Z * C(yaw), c = W.cam; W.warp(x, z, yaw + Math.PI - 0.6, root.position.y); c.yaw = yaw + 0.1; c.pitch = 0.4; c.dist = Math.min(c.dist, 6); }
+  function look(b) { var root = b.root, yaw = root.rotation.y, X = b.g.position.x - (b.inside ? 1.0 : 1.5), Z = b.inside ? 1.5 : 1.75, x = root.position.x + X * C(yaw) + Z * S(yaw), z = root.position.z - X * S(yaw) + Z * C(yaw), c = W.cam; W.warp(x, z, yaw + Math.PI - 0.6, root.position.y); c.yaw = yaw + 0.1; c.pitch = 0.4; c.dist = b.inside ? 4.6 : 6; }
   function act(what) {
     var s = st.beds[open], force = pend === what, r = G.care(s, what, force); pend = r.ask ? what : null; if (r.ask) { say(r.msg + "（再按一次仍然執行）"); return; }
-    if (r.ok) { if (what !== "shade") drops(beds[open], what === "water" ? "water" : what === "soap" ? "soap" : "feed"); save(); if (what !== "shade" && tab === "shop") tab = "now"; } A.msg = r.msg; draw(); render();
+    if (r.ok) { var sw = what === "shade" || what === "lamp" || what === "mist"; if (!sw) drops(beds[open], what === "water" ? "water" : what === "soap" ? "soap" : "feed"); save(); if (!sw && tab === "shop") tab = "now"; } A.msg = r.msg; draw(); render();
   }
   pan.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t || t.disabled) return; var D = t.dataset, s = st.beds[open];
     if ("x" in D) return hide();
-    if (D.sow) { var a = D.sow.split("|"); st.beds[open] = G.plant(a[0], a[1]); save(); A.msg = "種下" + G.plants[a[0]].name + "了，先看看它現在需要什麼。"; tab = "now"; draw(); return render(); }
+    if (D.sow) { var a = D.sow.split("|"); st.beds[open] = G.plant(a[0], a[1], SPOT[open]); save(); A.msg = "種下" + G.plants[a[0]].name + "了，先看看它現在需要什麼。"; tab = "now"; draw(); return render(); }
     if (D.tab) { tab = D.tab; pend = null; return render(); }
+    if (D.to) { var to = +D.to, mv = G.move(s, SPOT[to]); st.beds[to] = s; st.beds[open] = null; save(); hide(); draw(); return toast("🌱 " + G.plants[s.id].name + "移到" + bedName(to) + "。" + mv.replace(/^移植好了[。，]/, "")); }
     if (D.sub) { sub = D.sub; return render(); }
     if (D.do) return act(D.do);
     if (D.h) { tick(+D.h); pend = null; A.msg = "過了 " + (D.h === "24" ? "1 天" : "6 小時") + "。"; draw(); return render(); }
@@ -129,20 +151,21 @@
   var tEl = d.createElement("div"), tT; tEl.className = "gd-toast"; d.body.appendChild(tEl); function toast(t) { tEl.textContent = t; tEl.classList.add("on"); clearTimeout(tT); tT = setTimeout(function () { tEl.classList.remove("on"); }, 2600); }
 
   function near() { var p = W.player.controller.pos, k = -1, D = 3.4; beds.forEach(function (b, i) { var e = Math.hypot(b.wp.x - p.x, b.wp.z - p.z); if (e < D && Math.abs(b.wp.y - p.y) < 2.5) { D = e; k = i; } }); return k; }
-  A.use = function () { if (!root) toast("花園還在準備"); else { var k = near(); if (k < 0) toast("走到養生村・後山梯田的「我的開心花園」，靠近園圃再種植"); else show(k); } return Promise.resolve(0.1); };
-  function draw() { beds.forEach(function (b, i) { var s = st.beds[i]; if (s) { plantMesh(b, s); pose(b, s); } else { if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; } b.sig = ""; b.net.visible = false; pose(b, null); } b.tag.innerHTML = tagHTML(s); }); }
+  A.use = function () { if (!root) toast("花園還在準備"); else { var k = near(); if (k < 0) toast("走到養生村的後山梯田「我的開心花園」或溫室種植格旁邊，再種植"); else show(k); } return Promise.resolve(0.1); };
+  function draw() { beds.forEach(function (b, i) { var s = st.beds[i]; if (s) { plantMesh(b, s); pose(b, s); } else { if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; } b.sig = ""; b.net.visible = b.lampG.visible = b.mistG.visible = false; pose(b, null); } b.tag.innerHTML = tagHTML(s); }); }
 
   var last = 0, v3, sec = 0;
   function frame(now) {
-    w.requestAnimationFrame(frame); var dt = Math.min(0.05, (now - last) / 1000); last = now; var p = W.player.controller.pos, dd = Math.hypot(root.position.x - p.x, root.position.z - p.z); root.visible = dd < 130;
+    w.requestAnimationFrame(frame); var dt = Math.min(0.05, (now - last) / 1000); last = now; var p = W.player.controller.pos, dd = 1e9; beds.forEach(function (b) { b.dd = Math.hypot(b.wp.x - p.x, b.wp.z - p.z) + (Math.abs(b.wp.y - p.y) > 6 ? 40 : 0); b.root.visible = b.dd < (b.inside ? 70 : 130); dd = Math.min(dd, b.dd); });
     if (dd > 60) { beds.forEach(function (b) { b.tag.style.display = "none"; }); return; }
     if ((sec += dt) > 20) { sec = 0; tick((Date.now() - st.t) / 36e5); draw(); if (!pan.hidden && !pend) render(); }
     F.tick(W.camera, now / 1000);
-    var iw = w.innerWidth, ih = w.innerHeight; beds.forEach(function (b, i) { v3.copy(b.wp); v3.y += st.beds[i] ? 1.95 : 1.1; if (st.beds[i] && st.beds[i].shade) v3.y += 0.75; v3.project(W.camera); var on = v3.z < 1 && Math.abs(v3.x) < 1 && Math.abs(v3.y) < 1 && dd < 24 && (open < 0 || open === i); b.tag.style.display = on ? "" : "none"; if (on) b.tag.style.transform = "translate(-50%,-100%) translate(" + ((v3.x + 1) / 2 * iw).toFixed(1) + "px," + ((1 - v3.y) / 2 * ih).toFixed(1) + "px)"; });
-    var U = canG.userData, H = U.home; if (U.t != null) { U.t += dt; var k = Math.min(1, U.t / 0.35), o = U.t > 1.9 ? Math.max(0, 1 - (U.t - 1.9) / 0.4) : k, q = U.b.g.position; canG.position.set(H[0] + (q.x - 0.62 - H[0]) * o, H[1] + (1.62 - H[1]) * o, H[2] + (q.z - H[2]) * o); canG.rotation.z = -0.75 * o; if (U.t > 2.3) U.t = null; }
-    for (var i = fly.length - 1; i >= 0; i--) { var f = fly[i]; f.t += dt; if (f.t < 0) continue; f.m.visible = true; f.v += 6 * dt; f.m.position.y -= f.v * dt; if (f.m.position.y < 0.45) { root.remove(f.m); fly.splice(i, 1); } }
+    var iw = w.innerWidth, ih = w.innerHeight; beds.forEach(function (b, i) { v3.copy(b.wp); v3.y += b.inside ? b.sy + (st.beds[i] ? (b.k0 < 1 ? 0.95 : 1.75) : 0.45) : st.beds[i] ? 1.95 : 1.1; if (st.beds[i] && st.beds[i].lamp) v3.y += 0.35; if (st.beds[i] && st.beds[i].shade) v3.y += 0.75; v3.project(W.camera); var on = v3.z < 1 && Math.abs(v3.x) < 1 && Math.abs(v3.y) < 1 && b.dd < (b.inside ? 13 : 24) && (open < 0 || open === i); b.tag.style.display = on ? "" : "none"; if (on) b.tag.style.transform = "translate(-50%,-100%) translate(" + ((v3.x + 1) / 2 * iw).toFixed(1) + "px," + ((1 - v3.y) / 2 * ih).toFixed(1) + "px)"; });
+    cans.forEach(function (canG) { var U = canG.userData, H = U.home; if (U.t != null) { U.t += dt; var k = Math.min(1, U.t / 0.35), o = U.t > 1.9 ? Math.max(0, 1 - (U.t - 1.9) / 0.4) : k, q = U.b.g.position; canG.position.set(H[0] + (q.x - 0.62 - H[0]) * o, H[1] + (1.3 + U.b.sy - H[1]) * o, H[2] + (q.z - H[2]) * o); canG.rotation.z = -0.75 * o; if (U.t > 2.3) { U.t = null; if (U.b.k0 < 1) canG.visible = false; } } });
+    beds.forEach(function (b) { if (b.mistG.visible && b.root.visible) b.puffs.forEach(function (q) { var k = (now / 2600 + q.userData.o) % 1; q.position.set(1.0 - k * 1.5, b.sy + 0.35 + S(k * 3.1) * 0.35, b.lz * 0.5 - k * 0.3); q.scale.setScalar(0.25 + k * 0.9); q.material.opacity = 0.75 * (1 - k); }); });
+    for (var i = fly.length - 1; i >= 0; i--) { var f = fly[i]; f.t += dt; if (f.t < 0) continue; f.m.visible = true; f.v += 6 * dt; f.m.position.y -= f.v * dt; if (f.m.position.y < f.y) { f.m.parent.remove(f.m); fly.splice(i, 1); } }
   }
-  (function wait(n) { W = w.__world; if (W && W.ready && W.ctx.garden15) { T = W.THREE; F = MW.eco.createField({ THREE: T, scene: W.scene, renderer: W.renderer, quality: W.quality, maxItems: 1 }); m4 = new T.Matrix4(); qt = new T.Quaternion(); ev = new T.Euler(); col = new T.Color(); v3 = new T.Vector3(); build(W.ctx.garden15); tick((Date.now() - st.t) / 36e5); draw(); A.ready = true; A.state = st; A.show = show; A.hide = hide; A.draw = function () { draw(); render(); }; A.go = function () { look(beds[1]); }; frame(0); return; } if (n < 900) setTimeout(function () { wait(n + 1); }, 250); })(0);
+  (function wait(n) { W = w.__world; if (W && W.ready && W.ctx.garden15 && (!MW.greenhouse || MW.greenhouse.ready || n > 160)) { T = W.THREE; F = MW.eco.createField({ THREE: T, scene: W.scene, renderer: W.renderer, quality: W.quality, maxItems: 1 }); m4 = new T.Matrix4(); qt = new T.Quaternion(); ev = new T.Euler(); col = new T.Color(); v3 = new T.Vector3(); build(W.ctx.garden15); tick((Date.now() - st.t) / 36e5); draw(); A.ready = true; A.state = st; A.show = show; A.hide = hide; A.draw = function () { draw(); render(); }; A.go = function (i) { look(beds[i == null ? 1 : i]); }; frame(0); return; } if (n < 900) setTimeout(function () { wait(n + 1); }, 250); })(0);
 
   var css = d.createElement("style"); css.textContent = [
     ".gd-tag{position:fixed;left:0;top:0;z-index:20;border:0;border-radius:12px;padding:5px 9px 6px;background:rgba(255,250,238,.92);color:#4a3a28;font:600 12px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 3px 10px rgba(60,40,20,.25);cursor:pointer;white-space:nowrap}.gd-tag b{display:block}.gd-tag em{font-style:normal;font-size:11px}.gd-tag em.bad{color:#b8481f}.gd-tag em.ok{color:#2f7a45}",
@@ -157,7 +180,8 @@
     ".gd-sub{display:flex;gap:4px;align-items:center}.gd-sub button{padding:5px 10px;font-size:12px}.gd-sub .on{background:#8a6f52;color:#fff}.gd-sub span{font-size:11px;color:#7a674a;margin-left:auto;text-align:right}.gd-care{margin:0;display:flex;flex-direction:column;justify-content:space-between;flex:1}.gd-care dt{font-weight:700;font-size:13px}.gd-care dd{margin:0;font-size:12.5px}.gd-shop{display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:1;min-height:0}.gd-shop button{text-align:left;padding:5px 8px;overflow:hidden}.gd-shop small{display:block;font-weight:400;font-size:11px;line-height:1.35}.gd-shop i{float:right;font-style:normal;font-size:10px;background:#d9763a;color:#fff;border-radius:6px;padding:1px 5px}.gd-shop button:disabled{opacity:.62}.gd-shop button:disabled i{background:#8d7d63}.gd-shop .hot{box-shadow:inset 0 0 0 2px #d9763a}",
     ".gd-say{margin:0;min-height:18px;font-size:12.5px;color:#2f7a45;font-weight:600}.gd-pan footer{display:flex;gap:6px;align-items:center;border-top:1px dashed #d8c7a4;padding-top:6px}.gd-pan footer button{flex:1;padding:6px;font-size:12px}.gd-pan footer span{font-size:11px;color:#8d7d63}",
     ".gd-tip{margin:0;font-size:12.5px}.gd-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gd-card{background:#f5ead2;border-radius:12px;padding:7px 5px;text-align:center;display:flex;flex-direction:column;gap:5px}.gd-card img{width:100%;height:78px;object-fit:contain}.gd-card small{font-size:11px;color:#a8431c}.gd-card button{background:#5a8f4e;color:#fff;padding:7px 2px;font-size:12px}",
+    ".gd-move{display:grid;grid-template-columns:1fr 1fr;gap:6px}.gd-move button{text-align:left;padding:9px 10px}.gd-move small{display:block;color:#a8431c;font-weight:400}.gd-move button:disabled{opacity:.55}.gd-shop i.use{background:#4c9a4f}",
     ".gd-toast{position:fixed;z-index:70;left:50%;top:18%;transform:translateX(-50%);background:rgba(255,249,236,.96);color:#4a3a28;border-radius:14px;padding:9px 16px;font:600 14px system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .25s}.gd-toast.on{opacity:1}",
-    "@media(min-height:461px){.gd-pan{bottom:auto;max-height:100%}.gd-act{margin-top:4px}.gd-care{gap:7px}}@media(max-height:460px){.gd-sub button{padding:3px 9px}.gd-pan{gap:4px;padding-top:6px;padding-bottom:6px;width:min(430px,56vw);font-size:13px}.gd-pan header img{width:32px;height:32px}.gd-pan header b{font-size:14px}.gd-pan [data-x]{padding:6px 10px}.gd-prog{display:flex;gap:8px;align-items:center}.gd-prog .gd-bar{flex:1}.gd-prog span{font-size:11.5px}.gd-steps li{font-size:10px}.gd-pan nav button{padding:5px 4px}.gd-body{gap:3px}.gd-n{padding:3px 8px;margin-bottom:3px}.gd-n p{font-size:11px;line-height:1.3}.gd-ms{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.gd-ms .gd-m:first-child{grid-column:1/3}.gd-m{margin:2px 0;grid-template-columns:66px 1fr 26px;font-size:11px}.gd-act button{padding:4px 6px}.gd-n{margin-bottom:2px}.gd-care{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;align-content:space-between}.gd-care dt{font-size:11.5px}.gd-care dd{font-size:11px;line-height:1.35}.gd-n p span,.gd-shop small span{display:none}.gd-shop{grid-template-columns:repeat(3,1fr);gap:4px}.gd-shop button{padding:4px 7px;font-size:12px}.gd-say{font-size:11.5px;min-height:15px}.gd-pan footer{padding-top:3px}.gd-pan footer button{padding:4px}.gd-card img{height:52px}}"
+    "@media(min-height:461px){.gd-pan{bottom:auto;max-height:100%}.gd-act{margin-top:4px}.gd-care{gap:7px}}@media(max-height:460px){.gd-sub button{padding:3px 9px}.gd-pan{gap:4px;padding-top:6px;padding-bottom:6px;width:min(430px,56vw);font-size:13px}.gd-pan header img{width:32px;height:32px}.gd-pan header b{font-size:14px}.gd-pan [data-x]{padding:6px 10px}.gd-prog{display:flex;gap:8px;align-items:center}.gd-prog .gd-bar{flex:1}.gd-prog span{font-size:11.5px}.gd-steps li{font-size:10px}.gd-pan nav button{padding:5px 4px}.gd-body{gap:3px}.gd-n{padding:3px 8px;margin-bottom:3px}.gd-n p{font-size:11px;line-height:1.3}.gd-ms{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.gd-ms .gd-m:first-child{grid-column:1/3}.gd-m{margin:2px 0;grid-template-columns:66px 1fr 26px;font-size:11px}.gd-act button{padding:4px 6px}.gd-n{margin-bottom:2px}.gd-care{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;align-content:space-between}.gd-care dt{font-size:11.5px}.gd-care dd{font-size:11px;line-height:1.35}.gd-n p span,.gd-shop small span{display:none}.gd-shop{grid-template-columns:repeat(3,1fr);gap:4px}.gd-shop button{padding:4px 7px;font-size:12px}.gd-say{font-size:11.5px;min-height:15px}.gd-pan footer{padding-top:3px}.gd-pan footer button{padding:4px}.gd-pick{grid-template-columns:1fr 1fr;gap:5px}.gd-card{display:grid;grid-template-columns:46px 1fr 1fr;gap:2px 5px;align-items:center;padding:5px 6px;text-align:left}.gd-card img{height:42px;grid-row:1/3}.gd-card b{grid-column:2/4;font-size:13px}.gd-card small{grid-column:2/4;font-size:10.5px;line-height:1.25}.gd-card button{padding:6px 1px;font-size:11px}.gd-card button:first-of-type{grid-column:1/3}.gd-card button:last-of-type{grid-column:3/4}.gd-pick+.gd-tip{font-size:11px}}"
   ].join(""); d.head.appendChild(css);
 })(window);
