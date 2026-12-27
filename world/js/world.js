@@ -650,10 +650,11 @@
     stream = MW.createStreamer(THREE, scene, c, { onLoad: function () { applyTod(todCur); } });
     Object.keys(MW.modules || {}).forEach(function (id) { stream.register(MW.modules[id]); });
   }
+  var texFree = (phone || Q === "low") && MW.freeTextures ? MW.freeTextures(renderer, c) : null;   // 手機：貼圖上傳顯示卡後放開原稿（world-texfree.js，B-64）
   requestAnimationFrame(frame);
 
   // 給自動化測試使用
-  window.__world = { stones: function () { return STONES; }, totems: TOTEMS, trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
+  window.__world = { texFree: texFree, stones: function () { return STONES; }, totems: TOTEMS, trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
     get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
     get shadowEvery() { return SHE; }, set shadowEvery(n) { setSHE(n); },
     toSpawn: toSpawn, warp: warp, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };
