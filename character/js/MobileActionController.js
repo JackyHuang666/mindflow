@@ -97,6 +97,9 @@
     return b;
   };
 
+  /** 自訂位移的名稱：有技能欄編號的在橫式用 s1～s8（換技能書、換技能時位置不變），其他用按鈕 id */
+  MobileActionController.prototype.offKey = function (b) { var n = w.innerWidth > w.innerHeight && b.el.dataset.mfsSlot; return n ? "s" + n : b.def.id; };
+
   /** 依目前看得到的按鈕重新排列（px）。按鈕數、螢幕方向改變時自動呼叫。 */
   MobileActionController.prototype.relayout = function () {
     var self = this, W = w.innerWidth, H = w.innerHeight, port = H > W;
@@ -105,10 +108,13 @@
       .sort(function (a, b) { return (a.def.slot - b.def.slot) || 0; });
     var main = this.el.offsetWidth, btn = list.length ? list[0].el.offsetWidth : 0;
     var off = this.btnOff || {}, sx = this.lefty ? -1 : 1;        // 自訂位置（右手座標）；左右手對調時整個水平鏡像
-    var key = [W, H, main, btn, list.map(function (b) { return b.def.id; }).join(), sx, JSON.stringify(off)].join("|");
+    var key = [W, H, main, btn, list.map(function (b) { return b.def.id + (b.el.dataset.mfsSlot || ""); }).join(), sx, JSON.stringify(off)].join("|");
     if (key === this._layKey) return;
     this._layKey = key;
     if (!main || !btn) { this._layKey = ""; return; }          // 還沒顯示（電腦模式），之後再排
+    Object.keys(this.buttons).forEach(function (k) {              // 橫式三圈排法（src/ui/gameBridge.css）的位置由樣式決定，這裡只給玩家拖曳的位移
+      var o = off[self.offKey(self.buttons[k])] || [0, 0], st = self.buttons[k].el.style; st.setProperty("--ox", (sx * o[0]).toFixed(1) + "px"); st.setProperty("--oy", o[1].toFixed(1) + "px");
+    });
     var n = list.length, R1 = main / 2 + btn / 2 + GAP;
     function ring(items, arc, rMin) {                            // 一圈：平均分配角度，半徑至少讓相鄰按鈕不重疊
       var k = items.length, step = k > 1 ? Math.min(STEP_MAX, (arc[0] - arc[1]) / (k - 1)) : 0;
@@ -118,7 +124,7 @@
         setR: function (r) { R = Math.max(R, r); this.R = R; },
         place: function () { items.forEach(function (bt, i) {
         var rad = (a0 - step * i) * Math.PI / 180;
-        var o = off[bt.def.id] || [0, 0];
+        var o = off[self.offKey(bt)] || [0, 0];
         bt.el.style.setProperty("--px", (sx * (Math.cos(rad) * R + o[0])).toFixed(1) + "px");
         bt.el.style.setProperty("--py", (-Math.sin(rad) * R + o[1]).toFixed(1) + "px");
       }); } };

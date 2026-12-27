@@ -44,13 +44,13 @@ html.mfs-zen .hud-top, html.mfs-zen .whud, html.mfs-zen .wmap, html.mfs-zen .mfc
  *   以右下角大鈕中心為圓心：第 1 圈＝技能欄 1（58 px）；第 2 圈（半徑 72，42 px）＝技能欄 2（5°）、3（47.5°）、4（90°）；
  *   第 3 圈（半徑 122，40 px）＝技能欄 5（0°）、6（22°）、7（44°）、8（66°）、跳躍（88°；原本 98°，往內收避開 iPhone 瀏海與動態島）；
  *   抓取／進入＝大鈕左下的小鈕、📖 技能書＝大鈕右上的小鈕（外觀 28 px，點擊範圍 44 px）。技能書、抓取、跳躍都要留在右下角（使用者指定）。
- *   尺寸乘 --fu（fieldHUD.css：手機 1、平板 1.4）；左右手對調時 --sx＝-1，整組左右鏡像。慶祝在選單裡。 */
+ *   尺寸乘 --ku＝--fu（fieldHUD.css：手機 1、平板 1.4）× 操作設定的「按鈕大小」；玩家單獨拖曳的位移是 --ox／--oy（MobileActionController.relayout() 寫入）。左右手對調時 --sx＝-1，整組左右鏡像。慶祝在選單裡。 */
 @media (orientation: landscape) {
-  html.mfs-lolm { --mfs-sr: max(10px, env(safe-area-inset-right, 0px) - 33px); --mfs-sb: 12px; --mfs-sl: max(10px, env(safe-area-inset-left, 0px) - 33px); --sx: 1; }
+  html.mfs-lolm { --mfs-sr: max(10px, env(safe-area-inset-right, 0px) - 33px); --mfs-sb: 12px; --mfs-sl: max(10px, env(safe-area-inset-left, 0px) - 33px); --sx: 1; --ku: calc(var(--fu) * var(--mfc-kb, 1)); }
   html.mfs-lolm.mfc-lefty { --sx: -1; }
-  html.mfs-lolm .mfc-actions { right: calc(var(--mfs-sr) + 21px * var(--fu)) !important; bottom: var(--mfs-sb) !important; width: calc(58px * var(--fu)) !important; height: calc(58px * var(--fu)) !important;
-    --r2: calc(72px * var(--fu)); --r3: calc(122px * var(--fu)); --b: calc(40px * var(--fu)); }   /* 21 px＝大鈕右上的技能書小鈕貼齊邊線 */
-  html.mfs-lolm.mfc-lefty .mfc-actions { right: auto !important; left: calc(var(--mfs-sl) + 21px * var(--fu)) !important; }
+  html.mfs-lolm .mfc-actions { right: calc(var(--mfs-sr) + 21px * var(--ku)) !important; bottom: var(--mfs-sb) !important; width: calc(58px * var(--ku)) !important; height: calc(58px * var(--ku)) !important;
+    --r2: calc(72px * var(--ku)); --r3: calc(122px * var(--ku)); --b: calc(40px * var(--ku)); }   /* 21 px＝大鈕右上的技能書小鈕貼齊邊線 */
+  html.mfs-lolm.mfc-lefty .mfc-actions { right: auto !important; left: calc(var(--mfs-sl) + 21px * var(--ku)) !important; }
   html.mfs-lolm .mfc-joy { left: var(--mfs-sl); bottom: var(--mfs-sb); }
   html.mfs-lolm.mfc-lefty .mfc-joy { left: auto; right: var(--mfs-sr); }
   html.mfs-lolm .mfc-actions .mfc-btn { width: var(--b) !important; height: var(--b) !important; border: 2px solid rgba(214,190,120,.75) !important;
@@ -59,35 +59,35 @@ html.mfs-zen .hud-top, html.mfs-zen .whud, html.mfs-zen .wmap, html.mfs-zen .mfc
   html.mfs-lolm .mfc-actions .mfc-btn::before { inset: -4px; }
   html.mfs-lolm .mfc-actions .mfc-btn .mfc-btn-lb { display: none !important; }
   html.mfs-lolm .mfc-actions .mfc-btn .mfc-btn-ic { font-size: 0 !important; line-height: 1; }
-  html.mfs-lolm .mfc-actions .mfc-btn .mfc-btn-ic::before { content: attr(data-mfs-icon); font-size: calc(18px * var(--fu)); font-weight: 400; }
+  html.mfs-lolm .mfc-actions .mfc-btn .mfc-btn-ic::before { content: attr(data-mfs-icon); font-size: calc(18px * var(--ku)); font-weight: 400; }
   html.mfs-lolm .mfc-actions .mfc-btn.id-jump .mfc-btn-ic::before { color: #f2dc9a; font-weight: 800; }
   html.mfs-lolm .mfc-actions .mfc-btn.unavail { filter: grayscale(1) brightness(.6); }
   html.mfs-lolm .mfc-actions .mfc-btn.pressed { --s: .92; border-color: #f2dc9a !important; }
   /* 第 1 圈 */
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="1"] { --px: 0px !important; --py: 0px !important; --b: calc(58px * var(--fu)); }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="1"] .mfc-btn-ic::before { font-size: calc(26px * var(--fu)); }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="1"] { --px: calc(0px + var(--ox, 0px)) !important; --py: calc(0px + var(--oy, 0px)) !important; --b: calc(58px * var(--ku)); }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="1"] .mfc-btn-ic::before { font-size: calc(26px * var(--ku)); }
   /* 第 2 圈 */
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="2"] { --px: calc(var(--r2) * -0.996 * var(--sx)) !important; --py: calc(var(--r2) * -0.087) !important; --b: calc(42px * var(--fu)); }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="3"] { --px: calc(var(--r2) * -0.676 * var(--sx)) !important; --py: calc(var(--r2) * -0.737) !important; --b: calc(42px * var(--fu)); }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="4"] { --px: calc(var(--r2) * -0.000 * var(--sx)) !important; --py: calc(var(--r2) * -1.000) !important; --b: calc(42px * var(--fu)); }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="2"] { --px: calc(var(--r2) * -0.996 * var(--sx) + var(--ox, 0px)) !important; --py: calc(var(--r2) * -0.087 + var(--oy, 0px)) !important; --b: calc(42px * var(--ku)); }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="3"] { --px: calc(var(--r2) * -0.676 * var(--sx) + var(--ox, 0px)) !important; --py: calc(var(--r2) * -0.737 + var(--oy, 0px)) !important; --b: calc(42px * var(--ku)); }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="4"] { --px: calc(var(--r2) * -0.000 * var(--sx) + var(--ox, 0px)) !important; --py: calc(var(--r2) * -1.000 + var(--oy, 0px)) !important; --b: calc(42px * var(--ku)); }
   /* 第 3 圈 */
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="5"] { --px: calc(var(--r3) * -1.000 * var(--sx)) !important; --py: calc(var(--r3) * -0.000) !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="6"] { --px: calc(var(--r3) * -0.927 * var(--sx)) !important; --py: calc(var(--r3) * -0.375) !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="7"] { --px: calc(var(--r3) * -0.719 * var(--sx)) !important; --py: calc(var(--r3) * -0.695) !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="8"] { --px: calc(var(--r3) * -0.407 * var(--sx)) !important; --py: calc(var(--r3) * -0.914) !important; }
-  html.mfs-lolm .mfc-actions .mfc-btn.id-jump { --px: calc(var(--r3) * -0.035 * var(--sx)) !important; --py: calc(var(--r3) * -0.999) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="5"] { --px: calc(var(--r3) * -1.000 * var(--sx) + var(--ox, 0px)) !important; --py: calc(var(--r3) * -0.000 + var(--oy, 0px)) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="6"] { --px: calc(var(--r3) * -0.927 * var(--sx) + var(--ox, 0px)) !important; --py: calc(var(--r3) * -0.375 + var(--oy, 0px)) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="7"] { --px: calc(var(--r3) * -0.719 * var(--sx) + var(--ox, 0px)) !important; --py: calc(var(--r3) * -0.695 + var(--oy, 0px)) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn[data-mfs-slot="8"] { --px: calc(var(--r3) * -0.407 * var(--sx) + var(--ox, 0px)) !important; --py: calc(var(--r3) * -0.914 + var(--oy, 0px)) !important; }
+  html.mfs-lolm .mfc-actions .mfc-btn.id-jump { --px: calc(var(--r3) * -0.035 * var(--sx) + var(--ox, 0px)) !important; --py: calc(var(--r3) * -0.999 + var(--oy, 0px)) !important; }
   /* 抓取／進入、技能書：大鈕旁的小鈕 */
-  html.mfs-lolm .mfc-actions .mfc-btn.id-action { --px: calc(-42px * var(--fu) * var(--sx)) !important; --py: calc(18px * var(--fu)) !important; --b: calc(28px * var(--fu)); }
+  html.mfs-lolm .mfc-actions .mfc-btn.id-action { --px: calc(-42px * var(--ku) * var(--sx) + var(--ox, 0px)) !important; --py: calc(18px * var(--ku) + var(--oy, 0px)) !important; --b: calc(28px * var(--ku)); }
   html.mfs-lolm .mfc-actions .mfc-btn.id-action::before { inset: -8px; }
-  html.mfs-lolm .mfc-actions .mfc-btn.id-action .mfc-btn-ic::before { font-size: calc(13px * var(--fu)); }
-  html.mfs-lolm .mfc-actions .mfc-book { --bx: calc(40px * var(--fu) * var(--sx)) !important; --by: calc(-42px * var(--fu)) !important; width: calc(28px * var(--fu)) !important; height: calc(28px * var(--fu)) !important; border-color: rgba(214,190,120,.7); background: rgba(14,22,38,.9); font-size: calc(8px * var(--fu)); gap: 0; }
+  html.mfs-lolm .mfc-actions .mfc-btn.id-action .mfc-btn-ic::before { font-size: calc(13px * var(--ku)); }
+  html.mfs-lolm .mfc-actions .mfc-book { --bx: calc(40px * var(--ku) * var(--sx)) !important; --by: calc(-42px * var(--ku)) !important; width: calc(28px * var(--ku)) !important; height: calc(28px * var(--ku)) !important; border-color: rgba(214,190,120,.7); background: rgba(14,22,38,.9); font-size: calc(8px * var(--ku)); gap: 0; }
   html.mfs-lolm .mfc-actions .mfc-book::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
-  html.mfs-lolm .mfc-actions .mfc-book i { font-size: calc(11px * var(--fu)); }
+  html.mfs-lolm .mfc-actions .mfc-book i { font-size: calc(11px * var(--ku)); }
   html.mfs-lolm .mfc-actions .mfc-happy { display: none !important; }
   /* 搖桿：展示頁的半透明樣式 */
   html.mfs-lolm .mfc-joy { --mfc-joy: calc(116px * var(--fu)); }
   html.mfs-lolm .mfc-joy-base { background: radial-gradient(circle, rgba(10,18,32,.22), rgba(10,18,32,.12) 65%, transparent 70%) !important; border: 2px solid rgba(255,255,255,.5) !important;   /* 練習場地面較亮：比展示頁深一點才看得到 */
-    box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; opacity: .85 !important; }
+    box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; opacity: calc(.85 * var(--mfc-op, 1)) !important; }
   html.mfs-lolm .mfc-joy-knob { width: 42% !important; height: 42% !important; background: rgba(255,255,255,.5) !important; border: 2px solid rgba(255,255,255,.75); box-shadow: 0 1px 4px rgba(0,0,0,.25) !important; }
   html.mfs-lolm .mfc-joy-arrow { display: none; }
   /* 練習場：原本左上的生命值改由 LoL 介面的頭像旁顯示 */

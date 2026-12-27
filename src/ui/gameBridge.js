@@ -161,14 +161,15 @@
     }
     // 手機：把技能欄編號標在原本的按鈕上，CSS 依編號排位置（換技能書、換導師時跟著更新）
     function tagButtons() {
-      var B = input.actions && input.actions.buttons; if (!B) return;
+      var B = input.actions && input.actions.buttons, ch = false; if (!B) return;
       Object.keys(B).forEach(function (k) {
         var b = B[k], v = b.num != null ? String(b.num) : "";
-        if ((b.el.dataset.mfsSlot || "") !== v) { if (v) b.el.dataset.mfsSlot = v; else delete b.el.dataset.mfsSlot; }
+        if ((b.el.dataset.mfsSlot || "") !== v) { ch = true; if (v) b.el.dataset.mfsSlot = v; else delete b.el.dataset.mfsSlot; }
         var ic = b.el.querySelector(".mfc-btn-ic"), lb = b.el.querySelector(".mfc-btn-lb");   // 圖示（取代編號＋文字）
         var icon = k === "jump" ? "⤒" : iconOf(lb ? lb.textContent : "");
         if (ic && ic.dataset.mfsIcon !== icon) ic.dataset.mfsIcon = icon;
       });
+      if (ch && input.settings) input.settings.apply();        // 編號變了：玩家自訂的位置跟著技能欄走
     }
     w.setInterval(syncSlots, 100);
     w.addEventListener("mfc-teleport", function () { store.set({ moveTo: null }); });      // 天穹聖眼：傳送前取消滑鼠點地移動
