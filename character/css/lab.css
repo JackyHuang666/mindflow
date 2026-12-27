@@ -106,3 +106,26 @@ html.embed .hud-list .embed-only { display: flex; }
 .pop .ssrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .pop .ssrow span { min-width: 22px; font-weight: 700; color: #24343a; text-align: center; }
 .pop .ssrow select { flex: 1; font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid #c9d6d2; background: #fff; color: #1d2a33; }
+
+/* ---------- 除錯資訊：手機、平板一頁看完（2026-12-27）。橫式兩欄（左資料、右設定），左邊留給搖桿；直式滿版一欄 ---------- */
+html.mfc-touch #debug { box-sizing: border-box; max-width: none; top: 8px; right: max(8px, calc(var(--sa-r) - 33px)); bottom: auto; max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 10px 12px; background: rgba(255,255,255,.93); }
+html.mfc-touch #debug[hidden] { display: none; }
+html.mfc-touch #debug #dbg-txt { font-size: 11px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+html.mfc-touch #debug .row { margin-top: 5px; flex-wrap: nowrap; font-size: 13px; }
+html.mfc-touch #debug .row button { min-height: 34px; padding: 6px 10px; white-space: nowrap; }
+html.mfc-touch #debug .row span { flex: none; } html.mfc-touch #debug .row input { flex: 1; min-width: 0; }
+html.mfc-touch #debug .pop-bar { margin: 0 0 2px; }
+html.mfc-touch body:has(#debug:not([hidden])) .mfs-root, html.mfc-touch body:has(#debug:not([hidden])) .mfp-strip, html.mfc-touch body:has(#debug:not([hidden])) .mfs-hpbar, html.mfc-touch body:has(#debug:not([hidden])) .mfs-portlock, html.mfc-touch body:has(#debug:not([hidden])) .ptn, html.mfc-touch body:has(#debug:not([hidden])) .mfm-php { visibility: hidden !important; }   /* 這些疊在面板上面，看除錯資訊時先收起 */
+@media (orientation: landscape) {
+  html.mfc-touch #debug:not([hidden]) { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; column-gap: 16px; align-items: start; width: min(760px, calc(100vw - 168px - max(8px, calc(var(--sa-r) - 33px)))); }
+  html.mfc-touch #debug .pop-bar { grid-column: 2; grid-row: 1; } html.mfc-touch #debug #dbg-txt { grid-column: 1; grid-row: 1 / 3; } html.mfc-touch #debug .dbg-ctl { grid-column: 2; grid-row: 2; width: 258px; }
+  html.mfc-touch.mfc-lefty #debug { right: auto; left: max(8px, calc(var(--sa-l) - 33px)); }
+}
+@media (orientation: portrait) {
+  html.mfc-touch #debug { left: 8px; right: 8px; top: calc(8px + var(--sa-t)); max-height: calc(100vh - 16px - var(--sa-t) - var(--sa-b)); }
+  html.mfc-touch #debug #dbg-txt { font-size: 12px; }
+}
+@media (orientation: landscape) and (max-width: 700px) {   /* 小手機：用滿寬度，文字才不會斷成很多行 */
+  html.mfc-touch #debug:not([hidden]) { width: calc(100vw - 16px); column-gap: 10px; } html.mfc-touch #debug #dbg-txt { font-size: 10px; } html.mfc-touch #debug .dbg-ctl { width: 236px; }
+}
+@media (orientation: portrait) and (max-height: 640px) { html.mfc-touch #debug #dbg-txt { font-size: 10.5px; line-height: 1.4; } html.mfc-touch #debug .row { margin-top: 4px; } html.mfc-touch #debug .row button { min-height: 31px; } }

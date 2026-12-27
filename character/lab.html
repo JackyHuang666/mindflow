@@ -8,11 +8,11 @@
 <meta name="theme-color" content="#cfe6d6">
 <title>角色控制測試場｜SWT MindFlow</title>
 <link rel="stylesheet" href="css/controls.css?v=ctl6">
-<link rel="stylesheet" href="css/lab.css?v=8">
+<link rel="stylesheet" href="css/lab.css?v=9">
 <!-- LoL 風格操作介面（電腦版）：src/ui/，由 gameBridge.js 接到練習場 -->
 <link rel="stylesheet" href="../src/ui/GameHUD.css?v=8">
 <link rel="stylesheet" href="../src/ui/uiAdaptation.css?v=7">
-<link rel="stylesheet" href="../src/ui/gameBridge.css?v=14">
+<link rel="stylesheet" href="../src/ui/gameBridge.css?v=15">
 <link rel="stylesheet" href="../src/ui/partyHUD.css?v=3">
 <link rel="stylesheet" href="../src/ui/gameBag.css?v=3">
 <link rel="stylesheet" href="../src/ui/fieldHUD.css?v=3">
@@ -76,8 +76,9 @@
     <div class="row" id="face-row"></div>
   </div>
 
-  <div id="debug" class="pop debug" data-mfc-pass hidden>
+  <div id="debug" class="pop debug" data-mfc-pass data-mfc-scroll hidden>
     <div id="dbg-txt"></div>
+    <div class="dbg-ctl">
     <div class="row">
       <span>幀率</span>
       <button data-fps="0" class="on">自動</button><button data-fps="60">60</button><button data-fps="30">30</button>
@@ -87,6 +88,7 @@
     <div class="row"><span>跳高</span><input id="tune-jump" type="range" min="0.4" max="1.2" step="0.05"><em id="tune-jump-v"></em></div>
     <div class="row"><span>壓力</span><button data-stress>10 人暴擊測試</button><small>約 18 秒</small></div>
     <div class="row gm-only" hidden><span>傷害</span><button data-onehit="0" class="on">一般</button><button data-onehit="1">一擊斃殺</button><small>GM 測試</small></div>
+    </div>
   </div>
 
   <div id="stress-box" data-mfc-pass hidden style="position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:60;max-width:92vw;box-sizing:border-box;padding:10px 14px;border-radius:12px;background:rgba(20,28,34,.88);color:#fff;font:13px/1.6 system-ui,sans-serif"><div id="stress-out" style="white-space:pre-line" aria-live="polite"></div><button style="margin-top:6px;min-height:36px;padding:4px 14px;border:0;border-radius:8px;background:#fff;color:#1c2a30;font:inherit">關閉</button></div>
@@ -105,7 +107,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="js/core.js"></script>
 <script src="js/MultiTouchManager.js?v=2"></script>
-<script src="js/VirtualJoystick.js?v=ctl6"></script>
+<script src="js/VirtualJoystick.js?v=ctl7"></script>
 <script src="js/MobileActionController.js?v=ctl11"></script>
 <script src="js/InputManager.js?v=ctl5"></script>
 <script src="js/ControlSettings.js?v=2"></script>

@@ -51,8 +51,8 @@ html.mfs-zen .hud-top, html.mfs-zen .whud, html.mfs-zen .wmap, html.mfs-zen .mfc
   html.mfs-lolm .mfc-actions { right: calc(var(--mfs-sr) + 21px * var(--ku)) !important; bottom: var(--mfs-sb) !important; width: calc(58px * var(--ku)) !important; height: calc(58px * var(--ku)) !important;
     --r2: calc(72px * var(--ku)); --r3: calc(122px * var(--ku)); --b: calc(40px * var(--ku)); }   /* 21 px＝大鈕右上的技能書小鈕貼齊邊線 */
   html.mfs-lolm.mfc-lefty .mfc-actions { right: auto !important; left: calc(var(--mfs-sl) + 21px * var(--ku)) !important; }
-  html.mfs-lolm .mfc-joy { left: var(--mfs-sl); bottom: var(--mfs-sb); }
-  html.mfs-lolm.mfc-lefty .mfc-joy { left: auto; right: var(--mfs-sr); }
+  html.mfs-lolm .mfc-joy { left: calc(var(--mfs-sl) + 14px * var(--fu)); bottom: var(--mfs-sb); }
+  html.mfs-lolm.mfc-lefty .mfc-joy { left: auto; right: calc(var(--mfs-sr) + 14px * var(--fu)); }   /* 往外側推時拇指要有空間，不能完全貼邊（2026-12-27 使用者實機回報） */
   html.mfs-lolm .mfc-actions .mfc-btn { width: var(--b) !important; height: var(--b) !important; border: 2px solid rgba(214,190,120,.75) !important;
     background: radial-gradient(circle at 50% 35%, rgba(60,80,110,.96), rgba(14,22,38,.96)) !important; box-shadow: 0 2px 8px rgba(0,0,0,.45), inset 0 0 10px rgba(0,0,0,.5) !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

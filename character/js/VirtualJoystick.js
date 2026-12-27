@@ -4,6 +4,7 @@
  *   觸發區：橫式＝左邊 42% 寬 × 下方 65% 高；直式＝左邊 50% 寬 × 下方 55% 高（上方的玩家卡、地圖不會誤觸）。
  * - 手指拖出搖桿外圈時，底座會跟著手指走（大拇指慢慢偏移也不會「推不動」）。
  * - fixed＝true（LoL 手機介面）：底座固定在左下原位，移動範圍就是這一圈；按在觸發區其他地方也以原位為中心。
+ *   固定時，靠螢幕邊的方向會提早變成跑步（_reach()），拇指不用推到螢幕外。
  * - 360 度自由方向、類比力道、中央死區 14%；推到 90% 以上自動變成跑步（value.run），不用另外按衝刺。
  * - 放開後數值立刻歸零（角色停止），搖桿頭以彈簧動畫回彈到中心。
  * 輸出 value = { x: -1..1（右為正）, y: -1..1（上＝向前為正）, mag: 0..1, run: bool, active: bool }
@@ -95,13 +96,22 @@
     if (d > R) { dx *= R / d; dy *= R / d; d = R; }
     this.knob.x = dx; this.knob.y = dy; this.knob.vx = this.knob.vy = 0;
     var n = d / R, mag = n < this.deadZone ? 0 : (n - this.deadZone) / (1 - this.deadZone);
-    this.value.run = n >= (this.value.run ? this.runOff : this.runAt);
+    var on = this.fixed ? Math.min(this.runAt, this._reach(dx, dy, R)) : this.runAt;
+    this.value.run = n >= (this.value.run ? Math.min(this.runOff, on - 0.15) : on);
     if (this.value.run) mag = 1;                  // 跑步時固定全速
     this.value.mag = mag;
     this.value.x = d ? dx / d * mag : 0;
     this.value.y = d ? -dy / d * mag : 0;        // 螢幕往上 = 向前
     this._render();
     this.emit("move", this.value);
+  };
+
+  /** 固定搖桿：這個方向到螢幕邊還推得到多遠（外圈的比例）。拇指按不到最邊緣 EDGE px，靠邊的方向提早變成跑步，最少仍要推 60% */
+  var EDGE = 30;
+  VirtualJoystick.prototype._reach = function (dx, dy, R) {
+    var d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, c = this.center, W = w.innerWidth, H = w.innerHeight;
+    var x = ux < 0 ? (c.x - EDGE) / -ux : ux > 0 ? (W - EDGE - c.x) / ux : 1e9, y = uy < 0 ? (c.y - EDGE) / -uy : uy > 0 ? (H - EDGE - c.y) / uy : 1e9;
+    return Math.max(0.6, Math.min(x, y) / R);
   };
 
   VirtualJoystick.prototype._end = function (cancelled) {
