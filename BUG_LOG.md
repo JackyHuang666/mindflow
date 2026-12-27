@@ -5,7 +5,7 @@
 
 ---
 
-## B-64 溫室：裝飾植物和玩家種的植物同種時，畫面報錯停住 — 已修復（2026-12-27，開發中發現，未上線過）
+## B-65 溫室：裝飾植物和玩家種的植物同種時，畫面報錯停住 — 已修復（2026-12-27，開發中發現，未上線過）
 - **現象**：`Cannot read properties of null (reading 'isInterleavedBufferAttribute')`，每幀重複。
 - **原因**：✅ 兩邊共用同一個材質，一個 InstancedMesh 有 `instanceColor`、另一個沒有；three r128 不會因此重編著色器，讀到空的屬性。
 - **修正**：裝飾植物也設白色 `instanceColor`（`world-greenhouse.js`）。
