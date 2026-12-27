@@ -66,6 +66,7 @@
     var g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(this.p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(this.n, 3));
     g.setAttribute("color", new T.Float32BufferAttribute(this.c, 3)); g.setAttribute("aWind", new T.Float32BufferAttribute(this.w, 2));
+    if (this.b) { var bl = new Float32Array(this.p.length / 3 * 4), k; for (k in this.b) bl.set(this.b[k], k * 4); g.setAttribute("aBall", new T.BufferAttribute(bl, 4)); }
     g.setIndex(this.i); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   };
   function pal(T, hex) { return hex.map(function (h) { var c = new T.Color(h).convertSRGBToLinear(); return [c.r, c.g, c.b]; }); }
@@ -252,11 +253,16 @@
 
   /* ───────── 四、材質：全部生成素材共用一個（只多一組著色器） ───────── */
   var AMB = { value: 1 };                                             // 環境光倍率：場景其他材質還有環境貼圖的光，這裡用倍率補上（createField 的 ambient）
+  /* 圓滑果實：每顆只用 2 面，頂點著色器讓它永遠面向鏡頭，輪廓由貼圖決定，不會有稜角。
+     aBall＝(果心 xyz, ±2 左右；橫躺的瓜用 ±(3＋長軸方位角)；一般頂點是 0，沒有這組資料的模型顯示卡會補 1，兩者都略過)；上下看時依橢圓球的投影改變高度。畫影子時往後退，免得果實被自己的影子蓋住。 */
+  var BALL = "attribute vec4 aBall;\nvoid ecoBall(inout vec3 P, inout vec3 N, float push) {\n#ifdef USE_INSTANCING\n if (abs(aBall.w) < 1.5) return; float side = sign(aBall.w); float g = abs(aBall.w) - 3.0; vec3 A = g < -0.01 ? vec3(0.0, 1.0, 0.0) : vec3(cos(g), 0.0, sin(g)); vec3 o = P - aBall.xyz; float e = dot(o, A), a = length(o - A * e), b = abs(e); mat4 MV = modelViewMatrix * instanceMatrix; vec3 c = (MV * vec4(aBall.xyz, 1.0)).xyz;\n vec3 D = normalize((projectionMatrix[3][3] > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(-c)) * mat3(MV)), X = normalize(cross(A, D) + vec3(1e-5, 0.0, 0.0)), Y = cross(D, X); float t = dot(D, A), h = sqrt(b * b * (1.0 - t * t) + a * a * t * t), v = sign(e);\n P = aBall.xyz + X * a * side + Y * h * v + D * a * push; N = normalize(D * 0.8 + X * side * 0.35 + Y * v * 0.35 + vec3(0.0, 0.3, 0.0));\n#endif\n}\n";
+  function patchDepth(s) { s.vertexShader = BALL + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vec3 bN = vec3(0.0); ecoBall(transformed, bN, -0.95);"); }
   function patch(U) {
     return function (s) {
       s.uniforms.uEcoT = U; s.uniforms.uEcoA = AMB;
-      s.vertexShader = "attribute vec2 aWind; uniform float uEcoT; uniform float uEcoA;\n#ifdef ECO_VC\nvarying float vTint; varying vec4 vLeaf;\n#endif\n" + s.vertexShader
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\n vec3 iP = instanceMatrix[3].xyz;\n float ph = dot(iP.xz, vec2(0.37, 0.53)) + position.x * 0.8 + position.z * 0.6;\n transformed.xz += aWind.x * vec2(sin(uEcoT * 1.6 + ph), cos(uEcoT * 1.25 + ph * 1.3) * 0.7);\n#ifdef ECO_VC\n vLeaf = vec4(position, aWind.y); vTint = fract(sin(dot(floor(iP.xz * 10.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;\n#endif\n#endif")
+      s.vertexShader = BALL + "attribute vec2 aWind; uniform float uEcoT; uniform float uEcoA;\n#ifdef ECO_VC\nvarying float vTint; varying vec4 vLeaf;\n#endif\n" + s.vertexShader
+        .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\n vec3 bP = position; ecoBall(bP, objectNormal, 0.5);")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\n transformed = bP;\n#ifdef USE_INSTANCING\n vec3 iP = instanceMatrix[3].xyz;\n float ph = dot(iP.xz, vec2(0.37, 0.53)) + position.x * 0.8 + position.z * 0.6;\n transformed.xz += aWind.x * vec2(sin(uEcoT * 1.6 + ph), cos(uEcoT * 1.25 + ph * 1.3) * 0.7);\n#ifdef ECO_VC\n vLeaf = vec4(position, aWind.y); vTint = fract(sin(dot(floor(iP.xz * 10.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;\n#endif\n#endif")
         .replace("#include <lights_lambert_vertex>", "#include <lights_lambert_vertex>\n vIndirectFront *= uEcoA;\n#ifdef DOUBLE_SIDED\n vLightBack = vLightFront; vIndirectBack = vIndirectFront;\n#endif");   // 葉片背面跟正面一樣亮，不會出現黑片
       s.fragmentShader = "#ifdef ECO_VC\nvarying float vTint; varying vec4 vLeaf;\n#endif\n" + s.fragmentShader
         .replace("#include <map_fragment>", "#ifdef ECO_IMP\n vec4 tx = texture2D(map, vUv); tx.rgb /= max(tx.a, 0.01); diffuseColor *= mapTexelToLinear(tx);\n#else\n#include <map_fragment>\n#endif")   // 替身邊緣還原底色，不出現黑邊
@@ -277,7 +283,7 @@
   /** 葉片圖集材質：登記資料有 tex（圖集網址）的素材用這個；同一張圖集共用一個材質，透明處用裁切 */
   function texMat(T, sh, url) {
     var X = sh.tex || (sh.tex = {}); if (X[url]) return X[url].p;
-    var x = X[url] = {}, mp = null, m = x.mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, alphaTest: 0.45 }); m.defines = { ECO_VC: 1 }; m.name = "eco-leaves"; m.onBeforeCompile = patch(sh.U); m.customDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, alphaTest: 0.45 });
+    var x = X[url] = {}, mp = null, m = x.mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, alphaTest: 0.45 }); m.defines = { ECO_VC: 1 }; m.name = "eco-leaves"; m.onBeforeCompile = patch(sh.U); m.customDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, alphaTest: 0.45 }); m.customDepth.onBeforeCompile = patchDepth;
     return (x.p = new Promise(function (ok, no) { mp = new T.TextureLoader().load(E.texBase + url, function () { ok(m); }, null, function () { delete X[url]; no(new Error("載入失敗 " + url)); }); mp.encoding = T.sRGBEncoding; mp.anisotropy = 4; m.map = m.customDepth.map = mp; }));
   }
   E.texBase = "";
