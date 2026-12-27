@@ -1225,7 +1225,7 @@
     var lr = W(0, 0); this.runeRing(lr[0], y + 2.62 * S, lr[1], 5.38 * S, 0.12 * S, "#c9ffb0", 0.06, false, 12 * WK);
     // 碰撞：照實際外形（牆在 4.4，列柱、門柱各自一根），柱廊走道、涼亭、長廊都走得進去
     var ph = this.phys, post = function (lx, lz, r2, h) { var p = W(lx * S, lz * S); ph.addCircleObstacle(p[0], p[1], r2 * S, y - 1, y + h * S); };
-    if (GH) GH.build(this, { x: x, y: y, z: z, rot: rot });
+    if (GH) GH.mount(this, { x: x, y: y, z: z, rot: rot });
     // 地圖建造期間先用整塊範圍佔位（石頭、花草、樹不會長到走道上），全部蓋好後才換成逐柱碰撞
     var hold = [], nC = ph.circles.length, nB = ph.boxes.length, tc = W(tx * S, tz * S), pc = W(0, 5.3 * S), gm2 = W(gx * S, gz * S);
     ph.addCircleObstacle(x, z, 5.6 * S, y - 1, y + 9 * S); ph.addCircleObstacle(tc[0], tc[1], 1.75 * S, y - 1, y + 4 * S);

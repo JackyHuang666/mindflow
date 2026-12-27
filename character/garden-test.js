@@ -26,10 +26,12 @@ Object.keys(BEST).forEach(function (id) { assert(G.can(id, BEST[id])); var s = G
 assert(!G.can("mango", "rain") && G.can("mango", "nursery") && !G.can("phalaenopsis", "nursery") && !G.can("snake", "wall") && !G.can("snake", "dome") && G.can("snake", "pot"));
 var bz = G.plant("burro", "sprout", "rain"); assert(G.needs(bz).some(function (n) { return n.name === "這裡太潮濕"; }) && G.fit(bz) === 1);
 var dr = G.plant("snake", "sprout", "dry"), rn = G.plant("snake", "sprout", "rain"); dr.w = rn.w = 95; G.step(dr, 12, false); G.step(rn, 12, false); assert(dr.w < rn.w - 10);
-var tr = G.plant("mango", "sprout", "dome"); for (var hv = 0; hv < 8; hv++) { tr.g = 1e3; var h1 = G.harvest(tr); assert(h1.keep && h1.coin === (hv ? 75 : 150)); }
+var tr = G.plant("mango", "sprout", "dome"); for (var hv = 0; hv < 8; hv++) { tr.g = 1e3; var h1 = G.harvest(tr); assert(h1.keep && h1.coin === (hv ? 31 : 95) && h1.cost === 0); }
 var st4 = G.plant("strawberry", "sprout"), ct = 0; for (;;) { st4.g = 1e3; ct++; if (!G.harvest(st4).keep) break; } assert(ct === 4);
-Object.keys(G.plants).forEach(function (id) { assert(G.plants[id].diff >= 1 && G.reward(id, 3).coin > G.price(id, "seed"), id + " 收成比種籽便宜"); });
+Object.keys(G.plants).forEach(function (id) { assert(G.plants[id].diff >= 1 && ["seed", "sprout"].every(function (k) { var c = G.price(id, k), a = G.reward({ id: id, kind: k, cost: c }, 3, 9), z = G.reward({ id: id, kind: k, cost: c }, 1, 1); return z.coin > c && a.profit >= c * 0.25; }), id + " 投資報酬太低"); });
 Object.keys(G.plants).forEach(function (id) { ["env", "do", "more"].forEach(function (k) { assert(G.plants[id].care[k].length === 6); }); }); // 天數：照顧得好時種籽、幼苗都在 3～10 天；每天只照顧一次也不超過 10 天半；重複收成 3 天；舊存檔換算後階段與比例不變
 Object.keys(G.plants).forEach(function (id) { var c = G.pace(id); assert(c.seed <= 10 && c.sprout >= 3, id); var a = G.can(id, "terrace") ? BEST[id] || ({ monstera: "rain", orbifolia: "rain" })[id] || "terrace" : BEST[id];
   ["seed", "sprout"].forEach(function (k) { var s = G.plant(id, k, a), n = 0, look = function () { G.needs(s).forEach(function (x) { if (x.act) G.care(s, x.act); }); }; look(); while (!G.done(s) && n < 30) { G.step(s, 24, true); n++; look(); } assert(n >= 3 && n <= 11, id + k + n); console.log("每天看一次", id, k, n + " 天", "品質", Math.round(s.q), "・全速 " + c[k] + " 天"); }); });
-var ov = G.plant("strawberry", "seed"); ov.g = 36; delete ov.v; G.upgrade(ov); assert(G.stage(ov) === 2 && Math.abs(G.progress(ov).part - 0.5) < 0.01); console.log("OK");
+var ov = G.plant("strawberry", "seed"); ov.g = 36; delete ov.v; G.upgrade(ov); assert(G.stage(ov) === 2 && Math.abs(G.progress(ov).part - 0.5) < 0.01); // 收益平衡：15 格種滿、三星、從種籽開始，平均每天的利潤要接近釣魚（一天全賣約 130）
+[0, 5].forEach(function (m) { var ids = Object.keys(G.plants), a = ids.reduce(function (n, id) { return n + G.reward({ id: id, kind: "seed" }, 3, m).profit / G.pace(id).seed; }, 0) / ids.length * 15; console.log("15 格每天利潤 熟練 " + m + "：" + Math.round(a)); assert(a > 100 && a < 175); });
+console.log("OK");

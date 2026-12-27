@@ -98,7 +98,7 @@
   var GRACE = 24, LOSE = 0.6, BACK = 0.3, QMIN = 20;      // 有需求沒處理超過 24 小時，品質每小時 −0.6（不會枯死，最低 20）；照顧好會慢慢恢復
   function total(P) { return P.stages.reduce(function (a, b) { return a + b; }, 0); }
   function at(P, i) { var s = 0; for (var k = 0; k < i; k++) s += P.stages[k]; return s; }
-  function plant(id, kind, where) { var P = plants[id]; return { v: 2, id: id, kind: kind, at: where || "terrace", g: kind === "sprout" ? at(P, 2) : 0, w: P.wet[1] - 6, n: { N: 60, P: 60, K: 60, M: 60 }, q: 80, bad: 0, bug: 0, age: 0, shade: 0, lamp: 0, mist: 0, crops: 0 }; }
+  function plant(id, kind, where) { var P = plants[id]; return { v: 2, id: id, kind: kind, at: where || "terrace", g: kind === "sprout" ? at(P, 2) : 0, cost: 0, w: P.wet[1] - 6, n: { N: 60, P: 60, K: 60, M: 60 }, q: 80, bad: 0, bug: 0, age: 0, shade: 0, lamp: 0, mist: 0, crops: 0 }; }
   function stage(s) { var P = plants[s.id], i = 0; while (i < 4 && s.g >= at(P, i + 1) - 1e-6) i++; return i; }
   function env(s) { return envs[s.at || "terrace"]; }
   /** 這個地方能不能種：附生植物只能上蘭花牆；果樹只能種樹穴（可以先在育苗台育苗） */
@@ -168,11 +168,19 @@
     if (over) { s.q = Math.max(QMIN, s.q - 8); return { ok: true, msg: "肥料太多，葉尖有點焦，品質下降。" }; }
     return { ok: true, msg: "施了" + g.name + "，接下來" + (g.add.N && !g.add.P ? "葉子會變綠。" : g.add.P && !g.add.N ? "會更容易開花。" : "會長得更穩。") };
   }
-  /* 收成獎勵（使用者 2026-12-27：經驗值、依養護難度的智慧幣、點亮植物圖鑑）：diff 1～5 對應下表；品質 1／2／3 顆星＝50%／75%／100%；同一株第 2 次以後的收成減半 */
-  var REWARD = [null, { xp: 20, coin: 50 }, { xp: 30, coin: 75 }, { xp: 45, coin: 110 }, { xp: 60, coin: 150 }, { xp: 80, coin: 200 }];
-  function reward(id, star, again) { var R = REWARD[plants[id].diff], k = [0, 0.5, 0.75, 1][star || 3] * (again ? 0.5 : 1); return { xp: Math.round(R.xp * k), coin: Math.round(R.coin * k) }; }
-  /** 收成：草莓可以收 4 次，果樹一直留著，其他收完空出位置 */
-  function harvest(s) { var P = plants[s.id], n = stars(s), rw = reward(s.id, n, s.crops > 0), keep = !!P.again && (P.kind === "tree" || s.crops < 3); s.crops++; if (keep) s.g = Math.max(at(P, P.again), total(P) - AGAIN); return { n: n, keep: keep, crop: P.crop, xp: rw.xp, coin: rw.coin }; }
+  /* 收成獎勵（使用者 2026-12-27：要像投資，花的錢和時間都要有回報）
+   *   收成智慧幣＝本金全數退回（種籽或幼苗＋肥料、皂液，記在 s.cost）＋利潤。照顧得再差也不會賠錢，只是賺得少。
+   *   利潤＝PROFIT[難度] × 從幼苗開始 0.7（時間較短）× 品質（1／2／3 顆星 0.4／0.75／1）× 熟練度（同一種每種成一次 +5%，最多 +25%）；同一株第 2 次以後的收成 ×0.5
+   *   第一次種成功：利潤再加 50%，並點亮植物圖鑑。補光燈、噴霧器、遮陽網買一次永久擁有，不算在本金裡。
+   *   基準（使用者 2026-12-27：不要跟釣魚差太多）：釣魚一天全賣約 130；15 格種滿、三星，平均每天利潤約 130～170。調數字時用 garden-test.js 最後一段核對。 */
+  var PROFIT = [null, 25, 40, 60, 90, 125], XP = [null, 20, 30, 45, 60, 80], STAR = [0, 0.4, 0.75, 1], SKILL = 5;
+  /** 估算：q＝{ id, kind, cost, crops }，star 品質，m 這一種已經種成幾次 → { cost, profit, first, coin, xp } */
+  function reward(q, star, m) {
+    m = m || 0; var D = plants[q.id].diff, k = STAR[star || 3] * (1 + 0.05 * Math.min(SKILL, m)) * (q.crops > 0 ? 0.5 : 1), p = Math.round(PROFIT[D] * k * (q.kind === "sprout" ? 0.7 : 1)), c = Math.round(q.cost || 0), f = m || q.crops > 0 ? 0 : Math.round(p * 0.5);
+    return { cost: c, profit: p, first: f, coin: c + p + f, xp: Math.round(XP[D] * k) };
+  }
+  /** 收成：草莓可以收 4 次，果樹一直留著，其他收完空出位置。m＝這一種已經種成幾次 */
+  function harvest(s, m) { var P = plants[s.id], n = stars(s), rw = reward(s, n, m), keep = !!P.again && (P.kind === "tree" || s.crops < 3); s.crops++; s.cost = 0; if (keep) s.g = Math.max(at(P, P.again), total(P) - AGAIN); rw.n = n; rw.keep = keep; rw.crop = P.crop; return rw; }
 
-  w.MFGarden = { upgrade: upgrade, can: can, reward: reward, envs: envs, ready: ready, move: move, pace: pace, sites: sites, SITE: SITE, plants: plants, goods: goods, NUT: NUT, price: price, plant: plant, stage: stage, needs: needs, rate: rate, step: step, stars: stars, done: done, progress: progress, care: care, harvest: harvest, fit: fit, total: total };
+  w.MFGarden = { SKILL: SKILL, upgrade: upgrade, can: can, reward: reward, envs: envs, ready: ready, move: move, pace: pace, sites: sites, SITE: SITE, plants: plants, goods: goods, NUT: NUT, price: price, plant: plant, stage: stage, needs: needs, rate: rate, step: step, stars: stars, done: done, progress: progress, care: care, harvest: harvest, fit: fit, total: total };
 })(typeof window !== "undefined" ? window : global);

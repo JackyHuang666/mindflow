@@ -1,7 +1,8 @@
 /*!
  * world-garden — 生活技能 2「種植」小示意：後山梯田第 1 層 3 格＋溫室 12 格（1、2 育苗台、3、4 雨林濕地床、5、6 多肉砂床、7、8 蘭花牆、9、10 大花盆、11、12 圓頂樹穴）（2026-12-27）
  *   只有 GM（網址 gm=1）看得到；規則與資料在 character/garden-data.js（MFGarden）。
- *   個人花園：每位玩家只有自己的一份，不同步給其他玩家（多人連線時也不送出）。示意版存在這台裝置 mf-garden-demo-v1，不寫入玩家存檔。
+ *   個人花園：每位玩家只有自己的一份，不同步給其他玩家（多人連線時也不送出）。紀錄存在玩家帳號 p.garden（主畫面 __mfBag.garden，同步雲端）；直接開 3D 學院頁時改存這台裝置，不扣智慧幣。
+ *   沒靠近就不佔記憶體：梯田 150 公尺內才建，溫室跟著室內一起建立與釋放（life）。
  *   MFWorld.garden.use()：技能「種植」按下時由 world-skills.js 呼叫；植物模型沿用圖鑑植物（E.young：1 還沒開花、2 還沒結果）。
  */
 (function (w) {
@@ -9,10 +10,23 @@
   var MW = w.MFWorld, G = w.MFGarden, d = w.document; if (!MW || !G || new URLSearchParams(location.search).get("gm") !== "1") return;
   var A = MW.garden = {}, KEY = "mf-garden-demo-v1", BK = w.MFCHAR_BOOKS, C = Math.cos, S = Math.sin;
   if (BK && BK.life && !BK.books[1][2]) { BK.books[1][2] = "gardening"; BK.life.gardening = { act: "garden", name: "種植", brief: "到養生村的園圃播種、澆水、施肥。先看看植物缺什麼，再照顧它。", icon: ((d.currentScript && d.currentScript.src) || "").replace(/world\/js\/.*$/, "") + "character/skills/life/gardening.svg?v=1" }; }
-  var SPOT = ["terrace", "terrace", "terrace", "nursery", "nursery", "rain", "rain", "dry", "dry", "wall", "wall", "pot", "pot", "dome", "dome"], N = SPOT.length, st = load(), beds = [], T, W, root, open = -1, tab = "now", sub = "env", pend = null, was = true, geoCache = {}, fly = [], page = 0;
-  function load() { var v; try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (!v || !v.beds) v = { t: Date.now(), beds: [] }; for (var i = 0; i < N; i++) { v.beds[i] = v.beds[i] || null; if (v.beds[i]) { v.beds[i].at = SPOT[i]; G.upgrade(v.beds[i]); } } return v; }
-  function save() { st.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
-  function tick(h) { st.beds.forEach(function (s) { if (s) G.step(s, h, true); }); save(); }
+  var SPOT = ["terrace", "terrace", "terrace", "nursery", "nursery", "rain", "rain", "dry", "dry", "wall", "wall", "pot", "pot", "dome", "dome"], N = SPOT.length, st = load(), beds = new Array(N), T, W, open = -1, tab = "now", sub = "env", pend = null, was = true, geoCache = {}, fly = [], page = 0;
+  function host() { try { var B = w.parent !== w && w.parent.__mfBag; return B && B.garden && B.garden.get && B.garden.get() ? B.garden : null; } catch (e) { return null; } }
+  /** 紀錄：{ t 上次時間, beds[15], own 永久用品數量, m 每種種成幾次 }；帳號裡還沒有時，接手這台裝置的試玩紀錄 */
+  function load() {
+    var H = host(), v = null, o = H && H.get(); try { v = JSON.parse(o && o.data || localStorage.getItem(KEY)); } catch (e) {} if (!v || !v.beds) v = { t: Date.now(), beds: [] };
+    v.own = v.own || {}; v.m = v.m || {}; for (var i = 0; i < N; i++) { v.beds[i] = v.beds[i] || null; if (v.beds[i]) { v.beds[i].at = SPOT[i]; v.beds[i].cost = +v.beds[i].cost || 0; G.upgrade(v.beds[i]); } } v.beds.length = N; return v;
+  }
+  function tick(h) { st.beds.forEach(function (s) { if (s) G.step(s, h, true); }); }
+  /** 把時間推進到現在；沒有操作時不用存檔，下次載入會從 st.t 重算出一樣的結果 */
+  function advance() { var n = Date.now(); if (n > st.t) tick((n - st.t) / 36e5); st.t = n; }
+  function save() { advance(); var j = JSON.stringify(st), H = host(); if (H) H.set(j); else try { localStorage.setItem(KEY, j); } catch (e) {} }
+  function coins() { var H = host(); return H ? H.get().coins : null; }
+  /** 付錢：成功 true；不夠會說還差多少。直接開 3D 學院頁（沒有主畫面）時不扣錢 */
+  function pay(cost, text) { var H = host(), c; if (!H || !cost) return true; c = H.get().coins; if (c < cost) { say("智慧幣不夠，還差 " + (cost - c) + "。"); return false; } return H.pay(cost, text) != null; }
+  /** 永久用品（補光燈、噴霧器、遮陽網）：還有沒在用的就不用再買 */
+  function spare(id) { return (st.own[id] || 0) - st.beds.filter(function (s) { return s && s[id]; }).length; }
+  var KEEP = { shade: 1, lamp: 1, mist: 1 };
   /** 快轉：一小時一小時算，回報這段時間長了多少、哪些需求拖慢了它、接下來要做什麼 */
   function skip(h) {
     var s = st.beds[open], a = s ? G.progress(s).all : 0, slow = {}, i, t = h === 24 ? "過了 1 天" : "過了 6 小時"; for (i = 0; i < h; i++) { if (s) todo(s).filter(function (n) { return n.key !== "soon"; }).forEach(function (n) { slow[n.name] = (slow[n.name] || 0) + 1; }); tick(1); } if (!s) return t + "。";
@@ -29,7 +43,7 @@
   function box(p, m, x, y, z, a, b, c, ry) { var q = new T.Mesh(new T.BoxGeometry(a, b, c), m); q.position.set(x, y, z); if (ry) q.rotation.y = ry; q.castShadow = q.receiveShadow = true; p.add(q); return q; }
   function wood(seed) { return mat(["#8f7a62", "#9c876e", "#85705a", "#a6927a"][seed % 4]); }
   function build(q) {
-    root = new T.Group(); root.name = "Garden"; root.position.set(q.x + C(q.a) * q.r, q.y, q.z + S(q.a) * q.r); root.rotation.y = Math.PI / 2 - q.a; W.scene.add(root);
+    var circ = [], root = new T.Group(); root.name = "Garden"; root.position.set(q.x + C(q.a) * q.r, q.y, q.z + S(q.a) * q.r); root.rotation.y = Math.PI / 2 - q.a; W.scene.add(root);
     var i, j, m; for (i = 0; i < 26; i++) box(root, wood(i * 7 + (i % 3)), -5.4 + i * 0.432, 0.07, 0, 0.41, 0.1, 4.1);         // 木棧板地面
     box(root, wood(2), 0, -0.42, 0, 11.1, 0.88, 3.95);
     for (i = 0; i < 3; i++) {
@@ -40,11 +54,10 @@
       var hit = new T.Mesh(new T.BoxGeometry(LX, 1.6, LZ), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 0.8; g.add(hit);
       var net = new T.Group(); net.visible = false; g.add(net); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (u) { box(net, wood(3), u[0] * 1.3, 1.05, u[1] * 0.95, 0.07, 2.1, 0.07); });
       var cl = new T.Mesh(new T.PlaneGeometry(2.9, 2.2, 8, 6), new T.MeshLambertMaterial({ color: 0x2f4a3a, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false })), cp = cl.geometry.attributes.position; cl.geometry.rotateX(-Math.PI / 2); for (j = 0; j < cp.count; j++) cp.setY(j, -0.12 * C(cp.getX(j) / 1.45 * 1.57) * C(cp.getZ(j) / 1.1 * 1.57)); cl.geometry.computeVertexNormals(); cl.position.y = 2.12; cl.castShadow = true; net.add(cl);
-      var wp = new T.Vector3(0, 0, 0); beds.push({ root: root, g: g, soil: soil, net: net, sy: 0.32, k0: 1, lz: 1, im: null, sig: "", wp: wp, tag: null });
-      var ph = W.phys, yaw = root.rotation.y; [-0.85, 0, 0.85].forEach(function (x) { var X = g.position.x + x, Z = g.position.z; ph.circles.push({ x: root.position.x + X * C(yaw) + Z * S(yaw), z: root.position.z - X * S(yaw) + Z * C(yaw), r: 0.88, base: q.y - 1, top: q.y + 1.1 }); });
+      var wp = new T.Vector3(0, 0, 0); beds[i] = { root: root, g: g, soil: soil, net: net, sy: 0.32, k0: 1, lz: 1, im: null, sig: "", wp: wp, tag: null };
+      var yaw = root.rotation.y; [-0.85, 0, 0.85].forEach(function (x) { var X = g.position.x + x, Z = g.position.z; circ.push({ x: root.position.x + X * C(yaw) + Z * S(yaw), z: root.position.z - X * S(yaw) + Z * C(yaw), r: 0.88, base: q.y - 1, top: q.y + 1.1 }); });
     }
-    sign(); var cn = can(root, [-5.0, 0.12, 1.3]); beds.forEach(function (b) { b.can = cn; dev(b, 0.4, 1.3); }); if (MW.greenhouse && MW.greenhouse.plots) MW.greenhouse.plots.forEach(indoor);
-    beds.forEach(function (b, i) { b.root.updateMatrixWorld(true); b.g.getWorldPosition(b.wp); mkTag(b, i); });
+    circ.forEach(function (o) { W.phys.circles.push(o); }); sign(root); var cn = can(root, [-5.0, 0.12, 1.3]); for (i = 0; i < 3; i++) { beds[i].can = cn; beds[i].circ = i ? null : circ; dev(beds[i], 0.4, 1.3); } placed(0, 3);
   }
   /** 溫室的種植格：每一格自己一個 root（位置、朝向由 world-greenhouse.js 決定，正面朝走道）
    *  LX／LZ／H 外框；k 植株放大；n 最多幾株；sd 站的距離、cd 鏡頭距離；tone 土的顏色（乾、濕）；lh 補光燈高度；cn 澆水壺位置；hide 平常不顯示澆水壺 */
@@ -65,7 +78,23 @@
     var cv = d.createElement("canvas"); cv.width = cv.height = 128; var x = cv.getContext("2d"); x.fillStyle = "#fff6df"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#5a8f4e"; x.lineWidth = 10; x.strokeRect(5, 5, 118, 118); x.fillStyle = "#4a3a28"; x.font = "bold " + (n > 8 ? 74 : 88) + "px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n + 1, 64, 70); var tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
     var pl = new T.Mesh(new T.PlaneGeometry(0.26, 0.26), new T.MeshLambertMaterial({ map: tx, side: T.DoubleSide })); if (D.round) { pl.position.set(-D.round * 0.62, H + 0.16, D.round * 0.62); box(g, wood(1), pl.position.x, H - 0.06, pl.position.z - 0.02, 0.04, 0.4, 0.03); } else { pl.position.set(-LX / 2 + 0.24, D.hide ? H / 2 - 0.02 : Math.min(0.3, H * 0.55), LZ / 2 + 0.056); if (D.hide) pl.scale.setScalar(0.72); } g.add(pl);
     var b = { root: rt, g: g, soil: soil, net: new T.Group(), sy: H - 0.05, k0: D.k, nmax: D.n, lz: D.lz, D: D, tone: D.tone, inside: true, im: null, sig: "", wp: new T.Vector3(), tag: null };
-    b.can = can(rt, D.cn || [LX / 2 - 0.2, H, 0.02]); if (D.hide) { b.can.scale.setScalar(0.6); b.can.visible = false; } dev(b, H, D.lh); beds.push(b);
+    b.can = can(rt, D.cn || [LX / 2 - 0.2, H, 0.02]); if (D.hide) { b.can.scale.setScalar(0.6); b.can.visible = false; } dev(b, H, D.lh); beds[n + 3] = b;
+  }
+  /** 建好之後：算世界座標、掛標籤、把植物畫上去 */
+  function placed(a, z) { W.phys._cc = W.phys._pn = null; for (var i = a; i < z; i++) { var b = beds[i]; b.root.updateMatrixWorld(true); b.g.getWorldPosition(b.wp); mkTag(b, i); } draw(); }
+  /** 離開後釋放 a～z 格：模型、貼圖、標籤、碰撞；沒有別格在用的植物造型也放掉 */
+  function release(a, z) {
+    if (open >= a && open < z) hide(); var roots = [], i, k, used;
+    for (i = a; i < z; i++) { var b = beds[i]; if (!b) continue; if (b.im) { b.g.remove(b.im); b.im.dispose(); } b.tag.remove(); if (b.circ) W.phys.circles = W.phys.circles.filter(function (o) { return b.circ.indexOf(o) < 0; }); if (roots.indexOf(b.root) < 0) roots.push(b.root); delete beds[i]; }
+    fly = fly.filter(function (f) { return roots.indexOf(f.m.parent) < 0; }); cans = cans.filter(function (q) { return roots.indexOf(q.parent) < 0; });
+    roots.forEach(function (R) { R.parent.remove(R); R.traverse(function (m) { if (m.geometry && m.geometry !== dropG) m.geometry.dispose(); if (m.material && !(dropM && (m.material === dropM.water || m.material === dropM.feed || m.material === dropM.soap))) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); });
+    used = beds.map(function (b) { return b.im && b.im.geometry; }); for (k in geoCache) if (used.indexOf(geoCache[k]) < 0) { geoCache[k].dispose(); delete geoCache[k]; } W.phys._cc = W.phys._pn = null;
+  }
+  /** 人在哪裡就建哪裡：梯田 150 公尺內、溫室跟著室內 */
+  function life(p) {
+    var q = W.ctx.garden15, e = Math.hypot(q.x + C(q.a) * q.r - p.x, q.z + S(q.a) * q.r - p.z), H = MW.greenhouse, on = H && H.alive() && H.plots;
+    if (!beds[0] && e < 150) build(q); else if (beds[0] && e > 180) release(0, 3);
+    if (!beds[3] && on) { H.plots.forEach(indoor); placed(3, N); } else if (beds[3] && !on) release(3, N);
   }
   /** 補光燈（桿＋粉白燈條）與噴霧器（小水霧機）：打開時才出現 */
   function dev(b, H, h) {
@@ -74,7 +103,7 @@
     var body = new T.Mesh(new T.CylinderGeometry(0.11, 0.14, 0.3, 16), mat("#8fc6cf", 0.35)); var MX = b.mx = b.D && b.D.round ? b.D.round - 0.16 : b.D ? b.D.LX / 2 - 0.2 : 1.0; body.position.set(MX, b.sy + 0.15, b.lz * 0.5); M.add(body); var cv = d.createElement("canvas"); cv.width = cv.height = 64; var q = cv.getContext("2d"), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.fillRect(0, 0, 64, 64); var tx = new T.CanvasTexture(cv);
     b.puffs = []; for (var i = 0; i < 6; i++) { var sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })); sp.userData.o = i / 6; M.add(sp); b.puffs.push(sp); }
   }
-  function sign() {
+  function sign(root) {
     var cv = d.createElement("canvas"); cv.width = 512; cv.height = 160; var x = cv.getContext("2d"); x.fillStyle = "#8a6f52"; x.fillRect(0, 0, 512, 160); x.strokeStyle = "rgba(90,56,28,.35)"; x.lineWidth = 3; [38, 80, 122].forEach(function (y) { x.beginPath(); x.moveTo(0, y); x.lineTo(512, y + 3); x.stroke(); });
     x.fillStyle = "#fff7e2"; x.font = "bold 74px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("我的開心花園", 256, 84); var tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
     var SX = -5.3; [-0.95, 0.95].forEach(function (u) { box(root, wood(2), SX + u, 0.9, -1.85, 0.1, 2.4, 0.1); }); box(root, wood(0), SX, 1.9, -1.86, 2.3, 0.74, 0.07); var p = new T.Mesh(new T.PlaneGeometry(2.2, 0.66), new T.MeshLambertMaterial({ map: tx })); p.position.set(SX, 1.9, -1.81); root.add(p);
@@ -99,7 +128,7 @@
   function plantMesh(b, s) {
     var P = G.plants[s.id], i = G.stage(s), sig = s.id + i + (s.shade ? "n" : ""); b.net.visible = !!s.shade; b.lampG.visible = !!s.lamp; b.mistG.visible = !!s.mist; if (b.sig === sig) return; b.sig = sig; if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; }
     if (i === 0) { b.im = new T.InstancedMesh(new T.SphereGeometry(0.13, 12, 7, 0, 6.3, 0, 1.4), b.soil.material, many(b, s)); b.k = [1, 0.55]; b.col = 0; return add(); }
-    var id = "eco_pl_" + s.id; F.preload(id).then(function () { if (b.sig !== sig) return; var L = F.geometryOf(id, 0);
+    var id = "eco_pl_" + s.id; F.preload(id).then(function () { if (b.sig !== sig || !b.root.parent) return; var L = F.geometryOf(id, 0);
       var k = (P.kind === "tree" ? [0, 1.8, 0.3, 0.72, 1] : [0, 1.5, 0.52, 0.92, 1])[i] * P.scale / (i === 1 ? P.scale : 1), y = i === 2 ? 1 : i === 3 ? (P.cat === "fruit" ? 2 : 1) : 0;
       b.im = new T.InstancedMesh(i === 1 ? sprout() : geo(s.id, y), L.mat, many(b, s)); if (L.mat.customDepth) b.im.customDepthMaterial = L.mat.customDepth; b.k = [k, 1]; b.col = 1; add(); });
     function add() { b.im.frustumCulled = false; b.im.castShadow = b.im.receiveShadow = true; b.g.add(b.im); b.look = ""; pose(b, s); }
@@ -128,21 +157,22 @@
   function render() {
     if (open < 0) return; var s = st.beds[open], h, E = G.envs[SPOT[open]];
     if (!s) { var ids = Object.keys(G.plants).filter(function (id) { return G.can(id, SPOT[open]); }).sort(function (a, b) { return G.fit({ id: b, at: SPOT[open] }) - G.fit({ id: a, at: SPOT[open] }) || G.plants[a].diff - G.plants[b].diff; }), pages = Math.ceil(ids.length / 6); page = Math.max(0, Math.min(pages - 1, page));
-      h = '<header><b>🌱 ' + bedName(open) + '・選擇植物</b>' + (pages > 1 ? '<div class="gd-pg"><button data-pg="-1"' + (page ? "" : " disabled") + ' aria-label="上一頁">‹</button><span>' + (page + 1) + " / " + pages + '</span><button data-pg="1"' + (page < pages - 1 ? "" : " disabled") + ' aria-label="下一頁">›</button></div>' : "") + '<button data-x aria-label="關閉">✕</button></header><p class="gd-tip">' + E.ico + " " + E.name + "：" + E.tip + '愛心越多越適合。</p><div class="gd-pick">' + ids.slice(page * 6, page * 6 + 6).map(function (id) { var P = G.plants[id], H1 = G.sites[G.SITE[id]]; return '<div class="gd-card"><img src="../plants/' + id + '.webp" alt=""><b>' + P.name + "</b><small>" + hearts(G.fit({ id: id, at: SPOT[open] })) + ' <span>' + H1.ico + H1.name.replace("溫室陽光圓頂", "圓頂") + "</span><br>難度 " + P.diff + "・" + G.pace(id).seed + " 天・🪙" + G.reward(id, 3).coin + '</small><button data-sow="' + id + '|seed">種籽 🪙' + G.price(id, "seed") + '</button><button data-sow="' + id + '|sprout">幼苗 🪙' + G.price(id, "sprout") + "</button></div>"; }).join("") + "</div>" + '<p class="gd-tip gd-last">種成功會得到經驗值、智慧幣，並點亮植物圖鑑。試玩不扣種籽錢。</p>';
+      h = '<header><b>🌱 ' + bedName(open) + '・選擇植物</b>' + (pages > 1 ? '<div class="gd-pg"><button data-pg="-1"' + (page ? "" : " disabled") + ' aria-label="上一頁">‹</button><span>' + (page + 1) + " / " + pages + '</span><button data-pg="1"' + (page < pages - 1 ? "" : " disabled") + ' aria-label="下一頁">›</button></div>' : "") + '<button data-x aria-label="關閉">✕</button></header><p class="gd-tip">' + E.ico + " " + E.name + "：" + E.tip + '愛心越多越適合。' + (coins() == null ? '' : ' <b>🪙 ' + coins().toLocaleString() + '</b>') + '</p><div class="gd-pick">' + ids.slice(page * 6, page * 6 + 6).map(function (id) { var P = G.plants[id], H1 = G.sites[G.SITE[id]]; return '<div class="gd-card"><img src="../plants/' + id + '.webp" alt=""><b>' + P.name + "</b><small>" + hearts(G.fit({ id: id, at: SPOT[open] })) + ' <span>' + H1.ico + H1.name.replace("溫室陽光圓頂", "圓頂") + "</span><br>難度 " + P.diff + "・" + G.pace(id).seed + " 天<br class=gd-br> 賺 🪙" + G.reward({ id: id }, 3, st.m[id]).profit + '</small><button data-sow="' + id + '|seed">種籽 🪙' + G.price(id, "seed") + '</button><button data-sow="' + id + '|sprout">幼苗 🪙' + G.price(id, "sprout") + "</button></div>"; }).join("") + "</div>" + '<p class="gd-tip gd-last">收成會退回全部本金，再加上利潤。幼苗比較快，利潤是種籽的 7 成。第一次種成功，利潤多 50%，還會點亮圖鑑。</p>';
       pan.innerHTML = h; return;
     }
-    var P = G.plants[s.id], p = G.progress(s), L = todo(s), cold = G.needs(s).filter(function (x) { return x.key === "cold"; })[0], q = G.stars(s), ok = G.done(s), rdy = G.ready(s), nd = P.need[p.st], rwd = G.reward(s.id, q, s.crops > 0);
+    var P = G.plants[s.id], p = G.progress(s), L = todo(s), cold = G.needs(s).filter(function (x) { return x.key === "cold"; })[0], q = G.stars(s), ok = G.done(s), rdy = G.ready(s), nd = P.need[p.st], rwd = G.reward(s, q, st.m[s.id]);
     h = '<header><img src="../plants/' + s.id + '.webp" alt=""><div><b>' + P.name + '</b><small>品質 <em>' + "★★★".slice(0, q) + "</em>" + "☆☆☆".slice(q) + "　適合度 " + hearts(G.fit(s)) + '</small></div><button data-x aria-label="關閉">✕</button></header>' +
       '<ol class="gd-steps">' + P.stage.map(function (n, i) { return '<li class="' + (i < p.st ? "on" : i === p.st ? "now" : "") + '"><i></i>' + n + "</li>"; }).join("") + "</ol>" +
       '<div class="gd-prog"><i class="gd-bar"><u style="width:' + Math.round(p.all * 100) + '%"></u></i><span>' + (ok ? "長成了，可以收成！" : rdy ? "幼苗長好了，移植到別的格子繼續長" : "完成 " + Math.round(p.all * 100) + "%・到「" + p.next + "」" + (p.toNext === Infinity ? "：停止生長中" : "還要 " + hrs(p.toNext))) + "</span></div>" +
       '<nav><button data-tab="now" class="' + (tab === "now" ? "on" : "") + '">現在狀態</button><button data-tab="care" class="' + (tab === "care" ? "on" : "") + '">養護方法</button><button data-tab="shop" class="' + (tab === "shop" ? "on" : "") + '">園藝用品</button></nav><div class="gd-body">';
     if (tab === "now") {
-      h += '<div class="gd-need">' + (L.length ? L.slice(0, 2).map(function (n) { var g = G.goods[n.act]; return '<div class="gd-n"><b>' + n.ico + " " + n.name + "</b><p>" + n.sign + "。<span>" + n.why + "</span></p>" + (n.act ? '<button data-do="' + n.act + '">' + (n.act === "water" ? "澆水" : n.act === "shade" ? "架遮陽網" : n.act === "lamp" ? "開補光燈" : n.act === "mist" ? "開噴霧器" : n.act === "soap" ? "噴皂液" : "施" + g.name) + "</button>" : "") + "</div>"; }).join("") + (L.length > 2 ? '<p class="gd-more">另外還有：' + L.slice(2).map(function (n) { return n.ico + n.name; }).join("、") + "</p>" : "") : '<div class="gd-n good"><b>🌿 ' + (ok ? "照顧得很好" : "現在什麼都不缺") + "</b><p>" + (ok ? "收成可得經驗值 " + rwd.xp + "、智慧幣 " + rwd.coin + "，並點亮圖鑑。品質越高越多。" : "讓它安靜長大，晚點再來看看。") + "</p></div>") + (cold ? '<p class="gd-more cool">🌡️ ' + cold.name + "：" + cold.why + "</p>" : "") + "</div>" +
+      h += '<div class="gd-need">' + (L.length ? L.slice(0, 2).map(function (n) { var g = G.goods[n.act]; return '<div class="gd-n"><b>' + n.ico + " " + n.name + "</b><p>" + n.sign + "。<span>" + n.why + "</span></p>" + (n.act ? '<button data-do="' + n.act + '">' + (n.act === "water" ? "澆水" : n.act === "shade" ? "架遮陽網" : n.act === "lamp" ? "開補光燈" : n.act === "mist" ? "開噴霧器" : n.act === "soap" ? "噴皂液" : "施" + g.name) + "</button>" : "") + "</div>"; }).join("") + (L.length > 2 ? '<p class="gd-more">另外還有：' + L.slice(2).map(function (n) { return n.ico + n.name; }).join("、") + "</p>" : "") : '<div class="gd-n good"><b>🌿 ' + (ok ? "照顧得很好" : "現在什麼都不缺") + "</b><p>" + (ok ? "收成可拿 🪙" + rwd.coin + " 和經驗值 " + rwd.xp + (rwd.first ? "，還會點亮圖鑑。" : "。") : "讓它安靜長大，晚點再來看看。") + "</p></div>") + (cold ? '<p class="gd-more cool">🌡️ ' + cold.name + "：" + cold.why + "</p>" : "") + "</div>" +
         '<div class="gd-ms">' + meter("💧 水分", s.w, P.wet[0], P.wet[1]) + ["N", "P", "K", "M"].map(function (k) { return meter({ N: "🍃 氮", P: "🌸 磷", K: "🍎 鉀", M: "🦴 鈣鎂鐵" }[k], s.n[k], nd[k] || 0, k === "N" && P.maxN && p.st >= 2 && p.st < 4 ? P.maxN : 100); }).join("") + "</div>" +
+        '<p class="gd-inv"><span>💰 已投入 <b>' + rwd.cost + "</b></span><span>收成可拿 <b>" + rwd.coin + "</b></span><span>淨賺 <b>" + (rwd.coin - rwd.cost) + "</b></span><span>熟練 " + Math.min(G.SKILL, st.m[s.id] || 0) + " / " + G.SKILL + "</span></p>" +
         '<div class="gd-act">' + (ok ? '<button class="gold" data-crop>✂️ 收成</button>' : rdy ? '<button class="gold" data-tab="move">🌱 移植</button><button class="blue" data-do="water">💧 澆水</button>' : '<button class="blue" data-do="water">💧 澆水</button><button data-tab="shop">🧪 施肥</button>') + '<button data-dig>🧹 清空</button></div>';
     } else if (tab === "move") { h += '<p class="gd-tip">要移到哪一格？愛心越多越適合' + P.name + '。</p><div class="gd-move">' + SPOT.map(function (a, i) { if (G.envs[a].nursery || !G.can(s.id, a)) return ""; var u = st.beds[i]; return '<button data-to="' + i + '"' + (u ? " disabled" : "") + "><b>" + G.envs[a].ico + " " + bedName(i) + "</b><small>" + (u ? "已經種了" + G.plants[u.id].name : hearts(G.fit({ id: s.id, at: a }))) + "</small></button>"; }).join("") + "</div>";
     } else if (tab === "care") { var pc = G.pace(s.id); h += '<div class="gd-sub">' + [["env", "環境"], ["do", "照顧"], ["more", "知識"]].map(function (x) { return '<button data-sub="' + x[0] + '" class="' + (sub === x[0] ? "on" : "") + '">' + x[1] + "</button>"; }).join("") + '<span>🎮 遊戲：' + pc.seed + " 天長成・約 " + (pc.water > 36 ? Math.round(pc.water / 24) + " 天" : pc.water + " 小時") + '澆一次</span></div><dl class="gd-care">' + P.care[sub].map(function (c) { return "<div><dt>" + c[0] + "</dt><dd>" + c[1] + "</dd></div>"; }).join("") + "</dl>"; }
-    else h += '<div class="gd-shop">' + Object.keys(G.goods).map(function (id) { var g = G.goods[id], hot = L.some(function (n) { return n.act === id; }); var no = g.ready === false || g.at && g.at.split(" ").indexOf(SPOT[open]) < 0, on = s[id] === 1; return '<button data-do="' + id + '"' + (no ? " disabled" : "") + ' class="' + (hot ? "hot" : "") + '"><b>' + g.ico + " " + g.name + (hot ? "<i>需要</i>" : g.ready === false ? "<i>規劃中</i>" : no ? "<i>" + (g.at === "terrace" ? "戶外用" : "溫室用") + "</i>" : on ? "<i class=\"use\">使用中</i>" : "") + "</b><small>" + "<span>" + g.desc + "　</span>🪙" + g.price + "</small></button>"; }).join("") + "</div>";
+    else h += '<div class="gd-shop">' + Object.keys(G.goods).map(function (id) { var g = G.goods[id], hot = L.some(function (n) { return n.act === id; }); var no = g.ready === false || g.at && g.at.split(" ").indexOf(SPOT[open]) < 0, on = s[id] === 1; return '<button data-do="' + id + '"' + (no ? " disabled" : "") + ' class="' + (hot ? "hot" : "") + '"><b>' + g.ico + " " + g.name + (hot ? "<i>需要</i>" : g.ready === false ? "<i>規劃中</i>" : no ? "<i>" + (g.at === "terrace" ? "戶外用" : "溫室用") + "</i>" : on ? "<i class=\"use\">使用中</i>" : "") + "</b><small>" + "<span>" + g.desc + "　</span>" + (KEEP[id] ? (on || spare(id) > 0 ? "已擁有，免費用" : "🪙" + g.price + "・永久") : "🪙" + g.price) + "</small></button>"; }).join("") + "</div>";
     h += '</div><p class="gd-say" role="status">' + esc(A.msg || "") + '</p><footer><span>試玩</span><button data-h="6">快轉 6 小時</button><button data-h="24">快轉 1 天</button></footer>'; pan.innerHTML = h;
   }
   function show(i) { if (open !== i) page = 0; open = i; tab = "now"; pend = null; A.msg = ""; if (pan.hidden && W.input) { was = W.input.enabled !== false; W.input.enabled = false; } pan.hidden = false; d.body.classList.add("gd-open"); render(); look(beds[i]); }
@@ -150,45 +180,46 @@
   /** 站到這一格前面、面向植物，鏡頭轉到斜前方，植物落在面板右側 */
   function look(b) { var root = b.root, yaw = root.rotation.y, X = b.g.position.x - (b.inside ? 1.0 : 1.5), Z = b.D ? b.D.sd : 1.75, x = root.position.x + X * C(yaw) + Z * S(yaw), z = root.position.z - X * S(yaw) + Z * C(yaw), c = W.cam; W.warp(x, z, yaw + Math.PI - 0.6, root.position.y); c.yaw = yaw + 0.1; c.pitch = 0.4; c.dist = b.D ? b.D.cd : 6; }
   function act(what) {
-    var s = st.beds[open], force = pend === what, r = G.care(s, what, force); pend = r.ask ? what : null; if (r.ask) { say(r.msg + "（再按一次仍然執行）"); return; }
-    if (r.ok) { var sw = what === "shade" || what === "lamp" || what === "mist"; if (!sw) drops(beds[open], what === "water" ? "water" : what === "soap" ? "soap" : "feed"); save(); if (!sw && tab === "shop") tab = "now"; } A.msg = r.msg; draw(); render();
+    var s = st.beds[open], force = pend === what, g = G.goods[what], buy = g && (KEEP[what] ? !s[what] && spare(what) < 1 : true), c = JSON.parse(JSON.stringify(s)), r = G.care(c, what, force); pend = r.ask ? what : null; if (r.ask) { say(r.msg + "（再按一次仍然執行）"); return; }
+    if (r.ok) { if (buy) { if (!pay(g.price, "園藝用品「" + g.name + "」")) return; if (KEEP[what]) st.own[what] = (st.own[what] || 0) + 1; else c.cost = (c.cost || 0) + (host() ? g.price : 0); }
+      st.beds[open] = s = c; if (!KEEP[what]) drops(beds[open], what === "water" ? "water" : what === "soap" ? "soap" : "feed"); save(); if (!KEEP[what] && tab === "shop") tab = "now"; } A.msg = r.msg + (r.ok && buy && host() ? "（🪙−" + g.price + "）" : ""); draw(); render();
   }
-  /** 收成獎勵交給主畫面入帳（同網域 iframe；index.html 的 __mfBag.garden，GM 測試期只有 GM 會入帳） */
-  function bank(id, r) { try { var B = w.parent !== w && w.parent.__mfBag; return B && B.garden ? B.garden(id, r.xp, r.coin, r.crop.name) : null; } catch (e) { return null; } }
+  /** 收成入帳（主畫面 __mfBag.garden.harvest：經驗值、智慧幣、點亮圖鑑；測試期只有 GM） */
+  function bank(id, r) { var H = host(); return H ? H.harvest(id, r.xp, r.coin, r.crop.name) : null; }
   pan.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t || t.disabled) return; var D = t.dataset, s = st.beds[open];
     if ("x" in D) return hide();
-    if (D.sow) { var a = D.sow.split("|"); st.beds[open] = G.plant(a[0], a[1], SPOT[open]); save(); A.msg = "種下" + G.plants[a[0]].name + "了，先看看它現在需要什麼。"; tab = "now"; draw(); return render(); }
+    if (D.sow) { var a = D.sow.split("|"), pr = G.price(a[0], a[1]), nm = G.plants[a[0]].name + (a[1] === "seed" ? "種籽" : "幼苗"); if (!pay(pr, "「" + nm + "」")) return toast("智慧幣不夠，買不起" + nm + "。"); st.beds[open] = G.plant(a[0], a[1], SPOT[open]); st.beds[open].cost = host() ? pr : 0; save(); A.msg = "種下" + G.plants[a[0]].name + "了，先看看它現在需要什麼。"; tab = "now"; draw(); return render(); }
     if (D.pg) { page += +D.pg; return render(); }
     if (D.tab) { tab = D.tab; pend = null; return render(); }
     if (D.to) { var to = +D.to, mv = G.move(s, SPOT[to]); st.beds[to] = s; st.beds[open] = null; save(); hide(); draw(); return toast("🌱 " + G.plants[s.id].name + "移到" + bedName(to) + "。" + mv.replace(/^移植好了[。，]/, "")); }
     if (D.sub) { sub = D.sub; return render(); }
     if (D.do) return act(D.do);
     if (D.h) { A.msg = skip(+D.h); pend = null; tab = "now"; draw(); return render(); }
-    if ("crop" in D) { var id0 = s.id, r = G.harvest(s), bk = bank(id0, r); if (!r.keep) st.beds[open] = null; save(); draw();
-      A.msg = "收成" + r.crop.ico + r.crop.name + "！" + (bk ? "獲得" : "獎勵（從學院主畫面進來才會入帳）：") + "經驗值 " + r.xp + "、智慧幣 " + r.coin + (bk && bk.first ? "。📖 植物圖鑑點亮「" + G.plants[id0].name + "」！" : r.keep ? "。它會再開花結果。" : "。");
+    if ("crop" in D) { var id0 = s.id, r = G.harvest(s, st.m[id0]), bk = bank(id0, r); st.m[id0] = (st.m[id0] || 0) + 1; if (!r.keep) st.beds[open] = null; save(); draw();
+      A.msg = "收成" + r.crop.ico + r.crop.name + "！" + (bk ? "" : "（從學院主畫面進來才會入帳）") + (r.cost ? "本金 " + r.cost + "＋" : "") + "利潤 " + r.profit + (r.first ? "＋首次獎勵 " + r.first : "") + "＝🪙" + r.coin + "，經驗值 " + r.xp + "。" + (bk && bk.first ? "📖 圖鑑點亮「" + G.plants[id0].name + "」！" : r.keep ? "它會再開花結果。" : "");
       render(); toast(A.msg); return; }
-    if ("dig" in D) { if (pend !== "dig") { pend = "dig"; return say("要把這株植物移走嗎？再按一次「清空」確認。"); } st.beds[open] = null; pend = null; save(); draw(); render(); }
+    if ("dig" in D) { if (pend !== "dig") { pend = "dig"; return say("要把這株植物移走嗎？投入的智慧幣不會退回。再按一次「清空」確認。"); } st.beds[open] = null; pend = null; save(); draw(); render(); }
   });
   w.addEventListener("keydown", function (e) { if (e.code === "Escape" && !pan.hidden) { e.preventDefault(); e.stopImmediatePropagation(); hide(); } }, true);
   var tEl = d.createElement("div"), tT; tEl.className = "gd-toast"; d.body.appendChild(tEl); function toast(t) { tEl.textContent = t; tEl.classList.add("on"); clearTimeout(tT); tT = setTimeout(function () { tEl.classList.remove("on"); }, 2600); }
 
   function near() { var p = W.player.controller.pos, k = -1, D = 3.4; beds.forEach(function (b, i) { var e = Math.hypot(b.wp.x - p.x, b.wp.z - p.z); if (e < D && Math.abs(b.wp.y - p.y) < 2.5) { D = e; k = i; } }); return k; }
-  A.use = function () { if (!root) toast("花園還在準備"); else { var k = near(); if (k < 0) toast("走到養生村的後山梯田「我的開心花園」或溫室種植格旁邊，再種植"); else show(k); } return Promise.resolve(0.1); };
+  A.use = function () { if (!W || !A.ready) toast("花園還在準備"); else { var k = near(); if (k < 0) toast("走到養生村的後山梯田「我的開心花園」或溫室種植格旁邊，再種植"); else show(k); } return Promise.resolve(0.1); };
   function draw() { beds.forEach(function (b, i) { var s = st.beds[i]; if (s) { plantMesh(b, s); pose(b, s); } else { if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; } b.sig = ""; b.net.visible = b.lampG.visible = b.mistG.visible = false; pose(b, null); } b.tag.innerHTML = tagHTML(s); }); }
 
-  var last = 0, v3, sec = 0;
+  var last = 0, v3, sec = 0, lifeT = -1e9;
   function frame(now) {
-    w.requestAnimationFrame(frame); var dt = Math.min(0.05, (now - last) / 1000); last = now; var p = W.player.controller.pos, dd = 1e9; beds.forEach(function (b) { b.dd = Math.hypot(b.wp.x - p.x, b.wp.z - p.z) + (Math.abs(b.wp.y - p.y) > 6 ? 40 : 0); b.root.visible = b.dd < (b.inside ? 70 : 130); dd = Math.min(dd, b.dd); });
+    w.requestAnimationFrame(frame); var dt = Math.min(0.05, (now - last) / 1000); last = now; var p = W.player.controller.pos; if (now - lifeT > 400) { lifeT = now; life(p); } var dd = 1e9; beds.forEach(function (b) { b.dd = Math.hypot(b.wp.x - p.x, b.wp.z - p.z) + (Math.abs(b.wp.y - p.y) > 6 ? 40 : 0); b.root.visible = b.dd < (b.inside ? 70 : 130); dd = Math.min(dd, b.dd); });
     if (dd > 60) { beds.forEach(function (b) { b.tag.style.display = "none"; }); return; }
-    if ((sec += dt) > 20) { sec = 0; tick((Date.now() - st.t) / 36e5); draw(); if (!pan.hidden && !pend) render(); }
+    if ((sec += dt) > 20) { sec = 0; advance(); draw(); if (!pan.hidden && !pend) render(); }
     F.tick(W.camera, now / 1000);
     var iw = w.innerWidth, ih = w.innerHeight; beds.forEach(function (b, i) { v3.copy(b.wp); v3.y += b.inside ? b.sy + (st.beds[i] ? b.D.tag : 0.45) : st.beds[i] ? 1.95 : 1.1; if (st.beds[i] && st.beds[i].lamp) v3.y += 0.35; if (st.beds[i] && st.beds[i].shade) v3.y += 0.75; v3.project(W.camera); var on = v3.z < 1 && Math.abs(v3.x) < 1 && Math.abs(v3.y) < 1 && b.dd < (b.inside ? 13 : 24) && (open < 0 || open === i); b.tag.style.display = on ? "" : "none"; if (on) b.tag.style.transform = "translate(-50%,-100%) translate(" + ((v3.x + 1) / 2 * iw).toFixed(1) + "px," + ((1 - v3.y) / 2 * ih).toFixed(1) + "px)"; });
     cans.forEach(function (canG) { var U = canG.userData, H = U.home; if (U.t != null) { U.t += dt; var k = Math.min(1, U.t / 0.35), o = U.t > 1.9 ? Math.max(0, 1 - (U.t - 1.9) / 0.4) : k, q = U.b.g.position; canG.position.set(H[0] + (q.x - 0.62 - H[0]) * o, H[1] + (1.3 + U.b.sy - H[1]) * o, H[2] + (q.z - H[2]) * o); canG.rotation.z = -0.75 * o; if (U.t > 2.3) { U.t = null; if (U.b.D && U.b.D.hide) canG.visible = false; } } });
     beds.forEach(function (b) { if (b.mistG.visible && b.root.visible) b.puffs.forEach(function (q) { var k = (now / 2600 + q.userData.o) % 1; q.position.set(b.mx - k * 1.5, b.sy + 0.35 + S(k * 3.1) * 0.35, b.lz * 0.5 - k * 0.3); q.scale.setScalar(0.25 + k * 0.9); q.material.opacity = 0.75 * (1 - k); }); });
     for (var i = fly.length - 1; i >= 0; i--) { var f = fly[i]; f.t += dt; if (f.t < 0) continue; f.m.visible = true; f.v += 6 * dt; f.m.position.y -= f.v * dt; if (f.m.position.y < f.y) { f.m.parent.remove(f.m); fly.splice(i, 1); } }
   }
-  (function wait(n) { W = w.__world; if (W && W.ready && W.ctx.garden15 && (!MW.greenhouse || MW.greenhouse.ready || n > 160)) { T = W.THREE; F = MW.eco.createField({ THREE: T, scene: W.scene, renderer: W.renderer, quality: W.quality, maxItems: 1 }); m4 = new T.Matrix4(); qt = new T.Quaternion(); ev = new T.Euler(); col = new T.Color(); v3 = new T.Vector3(); build(W.ctx.garden15); tick((Date.now() - st.t) / 36e5); draw(); A.ready = true; A.state = st; A.show = show; A.hide = hide; A.draw = function () { draw(); render(); }; A.go = function (i) { look(beds[i == null ? 1 : i]); }; frame(0); return; } if (n < 900) setTimeout(function () { wait(n + 1); }, 250); })(0);
+  (function wait(n) { W = w.__world; if (W && W.ready && W.ctx.garden15) { T = W.THREE; F = MW.eco.createField({ THREE: T, scene: W.scene, renderer: W.renderer, quality: W.quality, maxItems: 1 }); m4 = new T.Matrix4(); qt = new T.Quaternion(); ev = new T.Euler(); col = new T.Color(); v3 = new T.Vector3(); advance(); A.ready = true; A.state = st; A.show = show; A.hide = hide; A.beds = beds; A.draw = function () { draw(); render(); }; A.go = function (i) { i = i == null ? 1 : i; if (beds[i]) { look(beds[i]); return true; } var H = MW.greenhouse, q = W.ctx.garden15, v = i < 3 ? [q.x + C(q.a) * (q.r + 2), q.z + S(q.a) * (q.r + 2), q.y] : H.W(0, 16).concat(H.at.y); W.warp(v[0], v[1], 0, v[2]); return false; }; frame(0); return; } if (n < 900) setTimeout(function () { wait(n + 1); }, 250); })(0);
 
   var css = d.createElement("style"); css.textContent = [
     ".gd-tag{position:fixed;left:0;top:0;z-index:20;border:0;border-radius:12px;padding:5px 9px 6px;background:rgba(255,250,238,.92);color:#4a3a28;font:600 12px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 3px 10px rgba(60,40,20,.25);cursor:pointer;white-space:nowrap}.gd-tag b{display:block}.gd-tag em{font-style:normal;font-size:11px}.gd-tag em.bad{color:#b8481f}.gd-tag em.soon{color:#8a6a1e}.gd-tag em.ok{color:#2f7a45}",
@@ -203,9 +234,10 @@
     ".gd-sub{display:flex;gap:4px;align-items:center}.gd-sub button{padding:5px 10px;font-size:12px}.gd-sub .on{background:#8a6f52;color:#fff}.gd-sub span{font-size:11px;color:#7a674a;margin-left:auto;text-align:right}.gd-care{margin:0;display:flex;flex-direction:column;justify-content:space-between;flex:1}.gd-care dt{font-weight:700;font-size:13px}.gd-care dd{margin:0;font-size:12.5px}.gd-shop{display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:1;min-height:0}.gd-shop button{text-align:left;padding:5px 8px;overflow:hidden}.gd-shop small{display:block;font-weight:400;font-size:11px;line-height:1.35}.gd-shop i{float:right;font-style:normal;font-size:10px;background:#d9763a;color:#fff;border-radius:6px;padding:1px 5px}.gd-shop button:disabled{opacity:.62}.gd-shop button:disabled i{background:#8d7d63}.gd-shop .hot{box-shadow:inset 0 0 0 2px #d9763a}",
     ".gd-say{margin:0;min-height:18px;font-size:12.5px;color:#2f7a45;font-weight:600}.gd-pan footer{display:flex;gap:6px;align-items:center;border-top:1px dashed #d8c7a4;padding-top:6px}.gd-pan footer button{flex:1;padding:6px;font-size:12px}.gd-pan footer span{font-size:11px;color:#8d7d63}",
     ".gd-tip{margin:0;font-size:12.5px}.gd-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gd-card{background:#f5ead2;border-radius:12px;padding:7px 5px;text-align:center;display:flex;flex-direction:column;gap:5px}.gd-card img{width:100%;height:62px;object-fit:contain}.gd-card small{font-size:11px;color:#a8431c}.gd-card button{background:#5a8f4e;color:#fff;padding:7px 2px;font-size:12px}",
+    ".gd-inv{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0;padding:5px 9px;border-radius:10px;background:#fbeec2;font-size:12px}.gd-inv b{color:#8a5a00}",
     ".gd-pan header .gd-pg{display:flex;flex:none;align-items:center;gap:6px}.gd-pg button{padding:5px 13px;font-size:17px}.gd-pg button:disabled{opacity:.4}.gd-pg span{font-weight:600}.gd-card small span{white-space:nowrap}",
     ".gd-move{display:grid;grid-template-columns:1fr 1fr;gap:6px}.gd-move button{text-align:left;padding:9px 10px}.gd-move small{display:block;color:#a8431c;font-weight:400}.gd-move button:disabled{opacity:.55}.gd-shop i.use{background:#4c9a4f}",
     ".gd-toast{position:fixed;z-index:70;left:50%;top:18%;transform:translateX(-50%);background:rgba(255,249,236,.96);color:#4a3a28;border-radius:14px;padding:9px 16px;font:600 14px system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .25s}.gd-toast.on{opacity:1}",
-    "@media(min-height:461px){.gd-pan{bottom:auto;max-height:100%}.gd-act{margin-top:4px}.gd-care{gap:7px}}@media(max-height:460px){.gd-sub button{padding:3px 9px}.gd-pan{gap:4px;padding-top:6px;padding-bottom:6px;width:min(430px,56vw);font-size:13px}.gd-pan header img{width:32px;height:32px}.gd-pan header b{font-size:14px}.gd-pan [data-x]{padding:6px 10px}.gd-prog{display:flex;gap:8px;align-items:center}.gd-prog .gd-bar{flex:1}.gd-prog span{font-size:11.5px}.gd-steps li{font-size:10px}.gd-pan nav button{padding:5px 4px}.gd-body{gap:3px}.gd-n{padding:3px 8px;margin-bottom:3px}.gd-n p{font-size:11px;line-height:1.3}.gd-ms{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.gd-ms .gd-m:first-child{grid-column:1/3}.gd-m{margin:2px 0;grid-template-columns:66px 1fr 26px;font-size:11px}.gd-act button{padding:4px 6px}.gd-n{margin-bottom:2px}.gd-care{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;align-content:space-between}.gd-care dt{font-size:11.5px}.gd-care dd{font-size:11px;line-height:1.35}.gd-n p span,.gd-shop small span{display:none}.gd-shop{grid-template-columns:repeat(3,1fr);gap:4px}.gd-shop button{padding:4px 7px;font-size:12px}.gd-say{font-size:11.5px;min-height:15px}.gd-pan footer{padding-top:3px}.gd-pan footer button{padding:4px}.gd-pick{grid-template-columns:1fr 1fr;gap:5px}.gd-card{display:grid;grid-template-columns:46px 1fr 1fr;gap:2px 5px;align-items:center;padding:5px 6px;text-align:left}.gd-card img{height:42px;grid-row:1/3}.gd-card b{grid-column:2/4;font-size:13px}.gd-card small{grid-column:2/4;font-size:10.5px;line-height:1.25}.gd-card button{padding:6px 1px;font-size:11px}.gd-card button:first-of-type{grid-column:1/3}.gd-card button:last-of-type{grid-column:3/4}.gd-last{display:none}.gd-pan header b{white-space:nowrap}.gd-pg button{padding:3px 11px}.gd-move{grid-template-columns:1fr 1fr 1fr;gap:4px}.gd-move button{padding:5px 8px;font-size:12px}.gd-move small{font-size:10.5px}}"
+    "@media(min-height:461px){.gd-pan{bottom:auto;max-height:100%}.gd-act{margin-top:4px}.gd-care{gap:7px}}@media(max-height:460px){.gd-sub button{padding:3px 9px}.gd-pan{gap:4px;padding-top:6px;padding-bottom:6px;width:min(430px,56vw);font-size:13px}.gd-pan header img{width:32px;height:32px}.gd-pan header b{font-size:14px}.gd-pan [data-x]{padding:6px 10px}.gd-prog{display:flex;gap:8px;align-items:center}.gd-prog .gd-bar{flex:1}.gd-prog span{font-size:11.5px}.gd-steps li{font-size:10px}.gd-pan nav button{padding:5px 4px}.gd-body{gap:3px}.gd-n{padding:3px 8px;margin-bottom:3px}.gd-n p{font-size:11px;line-height:1.3}.gd-ms{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.gd-ms .gd-m:first-child{grid-column:1/3}.gd-m{margin:2px 0;grid-template-columns:66px 1fr 26px;font-size:11px}.gd-act button{padding:4px 6px}.gd-n{margin-bottom:2px}.gd-care{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;align-content:space-between}.gd-care dt{font-size:11.5px}.gd-care dd{font-size:11px;line-height:1.35}.gd-n p span,.gd-shop small span{display:none}.gd-shop{grid-template-columns:repeat(3,1fr);gap:4px}.gd-shop button{padding:4px 7px;font-size:12px}.gd-say{font-size:11.5px;min-height:15px}.gd-pan footer{padding-top:3px}.gd-pan footer button{padding:4px}.gd-pick{grid-template-columns:1fr 1fr;gap:5px}.gd-card{display:grid;grid-template-columns:46px 1fr 1fr;gap:2px 5px;align-items:center;padding:5px 6px;text-align:left}.gd-card img{height:42px;grid-row:1/3}.gd-card b{grid-column:2/4;font-size:13px}.gd-card small{grid-column:2/4;font-size:10.5px;line-height:1.25}.gd-card button{padding:6px 1px;font-size:11px}.gd-card button:first-of-type{grid-column:1/3}.gd-card button:last-of-type{grid-column:3/4}.gd-last,.gd-br{display:none}.gd-inv{padding:3px 8px;font-size:11px;gap:0 10px}.gd-pan header b{white-space:nowrap}.gd-pg button{padding:3px 11px}.gd-move{grid-template-columns:1fr 1fr 1fr;gap:4px}.gd-move button{padding:5px 8px;font-size:12px}.gd-move small{font-size:10.5px}}"
   ].join(""); d.head.appendChild(css);
 })(window);

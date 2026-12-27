@@ -11,7 +11,7 @@
   function rnd(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 
   function build(c, o) {
-    var T = c.THREE, g = new T.Group(), L = {}, r = rnd(77), A0 = PI / 2, low = c.low || c.phone, ay; g.name = "Greenhouse"; g.position.set(o.x, o.y + 0.18, o.z); g.rotation.y = o.rot; c.live.add(g);
+    var T = c.THREE, g = new T.Group(), L = {}, r = rnd(77), A0 = PI / 2, low = c.low || c.phone, ay; A.plants = 0; A.ready = false; g.name = "Greenhouse"; g.position.set(o.x, o.y + 0.18, o.z); g.rotation.y = o.rot; c.live.add(g);
     var W = function (x, z) { return [o.x + x * C(o.rot) + z * S(o.rot), o.z - x * S(o.rot) + z * C(o.rot)]; };
     var lin = function (h) { return new T.Color(h).convertSRGBToLinear(); };
     // ── 材質：頂點色一支、玻璃、發光、鋪面、水、霧 ──
@@ -201,11 +201,12 @@
       for (k = 0; k < 12 && far() > WALL - 0.2; k++) q[3] *= 0.92;
     };
     var addPlants = function () {
-      var E = NS.eco, WH = new T.Color(1, 1, 1), W0 = w.__world,      // WH：材質和玩家種的植物共用，兩邊都要有 instanceColor，否則 r128 會讀到空的屬性
-         F = E.createField({ THREE: T, scene: W0.scene, renderer: W0.renderer, quality: W0.quality, maxItems: 1 }), m4 = new T.Matrix4(), qt = new T.Quaternion(), ev = new T.Euler(), ids = Object.keys(PL), first = "eco_pl_" + ids[0];
-      return ids.reduce(function (pr, id) { return pr.then(function () { return F.preload("eco_pl_" + id); }).then(function () {
+      if (!g.parent) return; var E = NS.eco, WH = new T.Color(1, 1, 1), W0 = w.__world,      // WH：材質和玩家種的植物共用，兩邊都要有 instanceColor，否則 r128 會讀到空的屬性
+         F = A.F || (A.F = E.createField({ THREE: T, scene: W0.scene, renderer: W0.renderer, quality: W0.quality, maxItems: 1 })), m4 = new T.Matrix4(), qt = new T.Quaternion(), ev = new T.Euler(), ids = Object.keys(PL), first = "eco_pl_" + ids[0];
+      return ids.reduce(function (pr, id) { return pr.then(function () { return g.parent && F.preload("eco_pl_" + id); }).then(function () { if (!g.parent) return;      // 還沒種完人就離開了
+       
         var mt = F.geometryOf("eco_pl_" + id, 0).mat, im = new T.InstancedMesh(E.generators["pl_" + id](T, 0, E.defs["eco_pl_" + id].seed), mt, PL[id].length); if (mt.customDepth) im.customDepthMaterial = mt.customDepth;
-        PL[id].forEach(function (q, j) { fit(q, im.geometry.attributes.position.array); ev.set(q[5], q[4], 0); m4.compose(new T.Vector3(q[0], q[1], q[2]), qt.setFromEuler(ev), new T.Vector3(q[3], q[3], q[3])); im.setMatrixAt(j, m4); im.setColorAt(j, WH); }); im.frustumCulled = false; im.castShadow = PL[id][0][3] > 1; im.receiveShadow = true; g.add(im); A.plants += PL[id].length; }); }, Promise.resolve(first)).then(function () { A.ready = true; });
+        PL[id].forEach(function (q, j) { fit(q, im.geometry.attributes.position.array); ev.set(q[5], q[4], 0); m4.compose(new T.Vector3(q[0], q[1], q[2]), qt.setFromEuler(ev), new T.Vector3(q[3], q[3], q[3])); im.setMatrixAt(j, m4); im.setColorAt(j, WH); }); im.frustumCulled = false; im.castShadow = PL[id][0][3] > 1; im.receiveShadow = true; g.add(im); A.plants += PL[id].length; }); }, Promise.resolve(first)).then(function () { if (!g.parent) return; A.ready = true; });
     };
     (function () {      // 育苗盤的小苗：兩片子葉
       var v = [], n = [], k; [0, PI].forEach(function (t) { var x1 = C(t), z1 = S(t); v.push(0, 0.05, 0, x1 * 0.03 - z1 * 0.016, 0.07, z1 * 0.03 + x1 * 0.016, x1 * 0.062, 0.078, z1 * 0.062, 0, 0.05, 0, x1 * 0.062, 0.078, z1 * 0.062, x1 * 0.03 + z1 * 0.016, 0.07, z1 * 0.03 - x1 * 0.016); }); v.push(-0.004, 0, 0, 0.004, 0, 0, 0, 0.055, 0); for (k = 0; k < v.length / 3; k++) n.push(0, 1, 0);
@@ -216,12 +217,21 @@
     // 夜晚：吊燈的暖光（不加真的燈，用自發光）
     var warm = lin("#ffb566"), nt = -1; (c.todHooks || (c.todHooks = [])).push(function (T1) { var h = (T1 && T1.night) || 0; if (h === nt) return; nt = h; [["floor", 0.2], ["wood", 0.16], ["soil", 0.12], ["rock", 0.07], ["paint", 0.1]].forEach(function (k) { M[k[0]].emissive.copy(warm); if (M[k[0]].map && !M[k[0]].emissiveMap) { M[k[0]].emissiveMap = M[k[0]].map; M[k[0]].needsUpdate = true; } M[k[0]].emissiveIntensity = k[1] * h; }); });
     // ── 碰撞：牆（留門洞）、家具、花床；地面高度 ──
-    var ph = c.phys, y = o.y, n2 = 48; for (i = 0; i < n2; i++) { a = A0 + (i + 0.5) / n2 * 2 * PI; if (i === 0 || i === n2 - 1) continue; var p3 = W(C(a) * 21.55, S(a) * 21.55); ph.addBoxObstacle(p3[0], p3[1], 2.95, 1.4, o.rot - a + PI / 2, y - 1, y + 45); }      // 牆厚 1.4 公尺（20.85～22.25）：外面的柱廊走道留給玩家
+    var ph = c.phys, y = o.y;      // 外牆的碰撞在 mount（常駐）
     solid.forEach(function (s) { var q = W(s[0], s[1]); if (s.length === 3) ph.addCircleObstacle(q[0], q[1], s[2], y - 1, y + 1.1); else ph.addBoxObstacle(q[0], q[1], s[2], s[3], o.rot + s[4], y - 1, y + s[5]); });
     (c.indoors || (c.indoors = [])).push({ x: o.x, z: o.z, r: 21.5, y0: y - 1, y1: y + 42 });
     (function wait(n3) { if (w.__world && w.__world.ready) addPlants(); else if (n3 < 1200) setTimeout(wait, 250, n3 + 1); })(0);
     A.group = g; A.W = W; A.at = o; var ORD = ["nursery", "rain", "dry", "wall", "pot", "dome"]; plots = plots.map(function (p, i) { p.i = i; return p; }).sort(function (a, b) { return ORD.indexOf(a.at) - ORD.indexOf(b.at) || a.i - b.i; });      // 編號順序＝world-garden.js 的 SPOT
     A.plots = plots.map(function (p) { var q = W(p.x, p.z); return { at: p.at, x: q[0], z: q[1], y: g.position.y + p.y, yaw: o.rot + p.yaw }; });
   }
-  var A = NS.greenhouse = { build: build, gap: GAP, plants: 0, ready: false };
+  /** 外牆碰撞常駐；室內（約 360 株植物與佈置）走近 55 公尺才建、離開 75 公尺就釋放（使用者原則：沒靠近的地點不佔記憶體） */
+  function mount(c, o) {
+    var A0 = PI / 2, a, i, W = function (x, z) { return [o.x + x * C(o.rot) + z * S(o.rot), o.z - x * S(o.rot) + z * C(o.rot)]; };
+    var ph = c.phys, y = o.y, n2 = 48; for (i = 0; i < n2; i++) { a = A0 + (i + 0.5) / n2 * 2 * PI; if (i === 0 || i === n2 - 1) continue; var p3 = W(C(a) * 21.55, S(a) * 21.55); ph.addBoxObstacle(p3[0], p3[1], 2.95, 1.4, o.rot - a + PI / 2, y - 1, y + 45); }      // 牆厚 1.4 公尺（20.85～22.25）：外面的柱廊走道留給玩家
+    A.at = o; A.W = W; if (!c.zone) return build(c, o);
+    var z = c.zone({ id: "greenhouse", name: "養生溫室", build: function () { build(c, o); }, want: function (P) { var e = Math.hypot(P.x - o.x, P.z - o.z); return Math.abs(P.y - o.y) > 60 ? 0 : e < 22 ? 2 : e < (z && z.rec ? 75 : 55) ? 1 : 0; } });
+  }
+  /** 室內是不是還在（離開後 world-zones.js 會把整組移走） */
+  function alive() { if (A.group && !A.group.parent) { A.group = null; A.plots = null; A.ready = false; A.plants = 0; } return !!A.group; }
+  var A = NS.greenhouse = { mount: mount, alive: alive, build: build, gap: GAP, plants: 0, ready: false };
 })(window);
