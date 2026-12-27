@@ -1722,25 +1722,36 @@
     var THREE = this.THREE, self = this, L = this.lin.bind(this), r = rng(o.seed || 77), S = this.S;
     // 天空、雲海、雲片、地平線放在同一個群組，整組依地圖比例放大
     var envG = new THREE.Group(); envG.name = "Sky"; envG.scale.setScalar(S); this.live.add(envG);
-    var U = { top: { value: L("#1f6fe0") }, mid: { value: L("#6fb6ff") }, hor: { value: L("#e6f4ff") }, sunCol: { value: L("#fff2d0") }, sunDir: { value: new THREE.Vector3(-0.35, 0.55, -0.75).normalize() }, stars: { value: 0 }, sunSize: { value: 1 }, haze: { value: 0.55 }, dk: { value: 0 }, anti: { value: L("#a9789c") } };   // dk：黃昏程度；anti：黃昏時背對太陽那一側的地平線顏色
+    var U = { top: { value: L("#1f6fe0") }, mid: { value: L("#6fb6ff") }, hor: { value: L("#e6f4ff") }, sunCol: { value: L("#fff2d0") }, sunDir: { value: new THREE.Vector3(-0.35, 0.55, -0.75).normalize() }, stars: { value: 0 }, sunSize: { value: 1 }, haze: { value: 0.55 }, dk: { value: 0 }, anti: { value: L("#a9789c") }, nt: { value: 0 }, mPh: { value: 3.14159 }, uT: { value: 0 } };   // dk：黃昏程度；anti：黃昏時背對太陽那一側的地平線顏色
     var sky = new THREE.Mesh(new THREE.SphereGeometry(720, 48, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U,
       vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
       fragmentShader: [
-        "uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 sunCol; uniform vec3 sunDir; uniform float stars; uniform float sunSize; uniform float haze; uniform float dk; uniform vec3 anti; varying vec3 vP;",
-        "float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+        "uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 sunCol; uniform vec3 sunDir; uniform float stars; uniform float sunSize; uniform float haze; uniform float dk; uniform vec3 anti; uniform float nt; uniform float mPh; uniform float uT; varying vec3 vP;",
+        "float h31(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }",
+        "float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h31(i + vec3(0.0, 1.0, 0.0)), h31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(h31(i + vec3(0.0, 0.0, 1.0)), h31(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h31(i + vec3(0.0, 1.0, 1.0)), h31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }",
+        "vec3 star(vec3 d, float N, float th, float rad, float sd){ vec3 p = d * N + 200.0, id = floor(p); float a = h31(id + sd * 17.0); if (a < th) return vec3(0.0); vec3 o = vec3(h31(id + 3.1), h31(id + 5.7), h31(id + 9.2)) * 0.6 + 0.2; float k = length(p - id - o) / rad, b = h31(id + 1.7); return mix(mix(vec3(0.72, 0.84, 1.0), vec3(1.0), b), vec3(1.0, 0.86, 0.66), step(0.84, b)) * smoothstep(1.0, 0.15, k) * (0.45 + 0.55 * b) * (0.80 + 0.20 * sin(uT * (0.8 + 2.2 * b) + a * 900.0)); }",
         "void main(){",
         "  vec3 d = normalize(vP); float h = d.y;",
         "  float e = mix(0.12, 0.26, dk), sw = 0.5 + 0.5 * dot(normalize(d.xz + 1e-4), normalize(sunDir.xz + 1e-4)); vec3 hr = mix(hor, mix(anti, hor, smoothstep(0.15, 0.95, sw)), dk);",   // 黃昏：太陽那側金橘，另一側紫粉
         "  vec3 c = h > e ? mix(mid, top, smoothstep(e, mix(0.8, 0.72, dk), h)) : mix(hr, mid, smoothstep(-0.08, e, h));",
         "  c = mix(c, hr * 1.04, exp(-abs(h) * 14.0) * haze);",                 // 地平線的空氣霧化
-        "  float s = max(dot(d, normalize(sunDir)), 0.0);",
-        "  c += sunCol * (smoothstep(0.9993 - 0.0006 * sunSize, 0.9997, s) * 2.2 + pow(s, 80.0) * 0.6 + pow(s, 7.0) * 0.22 + pow(s, 2.0) * 0.06 * (1.0 - h));",
-        "  if (stars > 0.0 && h > 0.0) { vec2 g = vec2(atan(d.z, d.x) * 180.0, h * 260.0); vec2 id = floor(g); float st = step(0.985, h21(id)) * h21(id + 7.0); vec2 f = fract(g) - 0.5; c += vec3(0.9, 0.95, 1.0) * st * smoothstep(0.35, 0.0, length(f)) * stars * 1.6 * smoothstep(0.0, 0.25, h); }",
+        "  vec3 M = normalize(sunDir); float s = max(dot(d, M), 0.0);",
+        "  c += sunCol * (1.0 - nt) * (smoothstep(0.9993 - 0.0006 * sunSize, 0.9997, s) * 2.2 + pow(s, 80.0) * 0.6 + pow(s, 7.0) * 0.22 + pow(s, 2.0) * 0.06 * (1.0 - h));",
+        // 星星：三種亮度，隨機分布、各自閃爍，帶一點冷暖色；銀河斜跨天空
+        "  if (stars > 0.0 && h > 0.0) { float fd = smoothstep(0.02, 0.30, h) * stars, mw = dot(d, normalize(vec3(0.55, 0.42, 0.72))); mw = exp(-mw * mw * 16.0); vec3 sc = vec3(0.0);",
+        "    sc += star(d, 38.0, 0.88 - 0.03 * mw, 0.115, 1.0) * 5.0 + star(d, 90.0, 0.90 - 0.08 * mw, 0.19, 2.0) * 2.4;",
+        this.low ? "" : "    sc += star(d, 170.0, 0.94 - 0.24 * mw, 0.30, 3.0) * 1.1; float ng = vn(d * 5.0) * 0.6 + vn(d * 13.0) * 0.4; sc += mix(vec3(0.10, 0.13, 0.26), vec3(0.20, 0.16, 0.28), vn(d * 3.0 + 7.0)) * mw * smoothstep(0.28, 0.80, ng) * 1.5 * nt;",
+        "    c += sc * fd; }",
+        // 月亮：球面打光，受光方向由月相決定（mPh：0 新月、PI 滿月）；暗面留一點地照
+        "  if (nt > 0.0) { float il = 0.5 - 0.5 * cos(mPh); c += sunCol * nt * (0.25 + 0.75 * il) * (pow(s, 420.0) * 0.30 + pow(s, 60.0) * 0.16 + pow(s, 9.0) * 0.07);",
+        "    vec3 R = normalize(cross(M, vec3(0.0, 1.0, 0.0))), Up = cross(R, M); vec2 q = vec2(dot(d, R), dot(d, Up)) / 0.046; float r2 = dot(q, q);",
+        "    if (s > 0.5 && r2 < 1.1) { q = vec2(q.x * 0.94 - q.y * 0.34, q.x * 0.34 + q.y * 0.94); vec3 n = vec3(q, sqrt(max(0.0, 1.0 - r2))), l = vec3(sin(mPh), 0.0, -cos(mPh)); float lt = smoothstep(-0.05, 0.22, dot(n, l)), mr = vn(n * 2.1 + 3.0) * 0.65 + vn(n * 5.3 + 9.0) * 0.35, cr = vn(n * 14.0); vec3 al = mix(vec3(0.95, 0.93, 0.86), vec3(0.52, 0.55, 0.62), smoothstep(0.42, 0.66, mr)) * (0.90 + 0.18 * cr) * (0.80 + 0.20 * n.z);",
+        "      c = mix(c, al * lt * 1.0 + mix(c, vec3(0.055, 0.075, 0.125), 0.7) * (1.0 - lt), nt * (1.0 - smoothstep(0.94, 1.03, r2))); } }",
         "  gl_FragColor = vec4(c, 1.0);",
         "}"].join("\n")
     }));
-    sky.renderOrder = -10; sky.frustumCulled = false; envG.add(sky); this.sky = sky; this.skyU = U;
+    sky.renderOrder = -10; sky.frustumCulled = false; envG.add(sky); this.sky = sky; this.skyU = U; this.anims.push(function (t) { U.uT.value = t; });
     // 雲海：大平面（底色）＋流動貼圖
     var seaT = this.art.cloud ? this.artTex("cloud", 9, 9) : this.tex.cloudSea(); if (!this.art.cloud) seaT.repeat.set(7, 7);
     var seaMat = new THREE.MeshBasicMaterial({ map: seaT, color: L("#ffffff"), fog: true });
@@ -1877,7 +1888,7 @@
   /** 時段（白天／黃昏／夜晚）：由 world.js 傳入混合好的設定，這裡負責場景內的天空、雲、發光強度 */
   P.applyTime = function (T) {
     var U = this.skyU, self = this;
-    if (U) { U.top.value.copy(T.top); U.mid.value.copy(T.mid); U.hor.value.copy(T.hor); U.sunCol.value.copy(T.sunCol); U.sunDir.value.copy(T.skySun); U.stars.value = T.stars; U.sunSize.value = T.sunSize; if (T.haze != null) U.haze.value = T.haze; if (T.anti) { U.dk.value = T.dusk || 0; U.anti.value.copy(T.anti); } }
+    if (U) { U.top.value.copy(T.top); U.mid.value.copy(T.mid); U.hor.value.copy(T.hor); U.sunCol.value.copy(T.sunCol); U.sunDir.value.copy(T.skySun); U.stars.value = T.stars; U.sunSize.value = T.sunSize; if (T.haze != null) U.haze.value = T.haze; U.nt.value = T.night || 0; if (T.moon != null) U.mPh.value = T.moon * 6.28319; if (T.anti) { U.dk.value = T.dusk || 0; U.anti.value.copy(T.anti); } }
     if (this.seaMat) this.seaMat.color.copy(T.sea);
     if (this.mats.cloud) { this.mats.cloud.color.copy(T.cloud); this.mats.cloud.emissive.copy(T.cloud); this.mats.cloud.emissiveIntensity = T.cloudGlow; }
     Object.keys(this.mats).forEach(function (k) { if (k.indexOf("sprcloud") === 0) self.mats[k].color.copy(T.cloud); });

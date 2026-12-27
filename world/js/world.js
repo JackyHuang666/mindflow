@@ -95,7 +95,7 @@
   var TOD = {
     day: { top: "#1f6fe0", mid: "#6fb6ff", hor: "#c4e2ff", sunCol: "#fff2d0", sunDir: [-0.7, 0.6, 0.4], skySun: [-0.35, 0.55, -0.75], sunSize: 1, sun: "#ffe4b8", sunI: 2.05, hemiS: "#bcd8ff", hemiG: "#d9b27a", hemiI: 0.32, fog: "#b9dbff", near: 110, far: 520, dens: 0.0008, haze: 0.08, exp: 0.64, glow: 1, stars: 0, sea: "#ffffff", cloud: "#ffffff", cloudGlow: 0.32, mtn: "#c3d8f2", fall: "#f4fcff", bloom: 0.38, thr: 0.98, sat: 1.28, tint: "#fff6ea", lift: "#000000", anti: "#c4e2ff", hzLit: "#ffffff", hzShd: "#ffffff", hzLand: "#ffffff", dusk: 0, night: 0 },
     dusk: { top: "#3d5ba8", mid: "#b096b8", hor: "#ffd092", sunCol: "#ffb060", sunDir: [-0.3, 0.3, -0.9], skySun: [-0.3, 0.06, -0.95], sunSize: 2.4, sun: "#ffb27a", sunI: 1.35, hemiS: "#ffc8a6", hemiG: "#6a4a52", hemiI: 0.36, fog: "#dcb0a4", near: 90, far: 460, dens: 0.0044, haze: 0.5, exp: 0.8, glow: 1.6, stars: 0.12, sea: "#e8b6a6", cloud: "#ffd0b2", cloudGlow: 0.42, mtn: "#c9a3b8", fall: "#ffe9d6", bloom: 0.42, thr: 0.97, sat: 1.22, tint: "#fff0e0", lift: "#140600", anti: "#dca3b0", hzLit: "#ffd2ad", hzShd: "#a583a8", hzLand: "#8f7488", dusk: 1, night: 0 },
-    night: { top: "#172a5c", mid: "#2c4889", hor: "#5b7bb8", sunCol: "#cfe0ff", sunDir: [0.45, 0.7, -0.45], skySun: [0.4, 0.45, -0.8], sunSize: 1.5, sun: "#9db6ff", sunI: 0.5, hemiS: "#5f78c0", hemiG: "#1a1d33", hemiI: 0.38, fog: "#253a6c", near: 70, far: 380, dens: 0.0058, haze: 0.45, exp: 0.95, glow: 2.4, stars: 1, sea: "#55689a", cloud: "#6a7eb0", cloudGlow: 0.22, mtn: "#3b5285", fall: "#bcd6ff", bloom: 0.75, thr: 0.84, sat: 1.15, tint: "#e6eeff", lift: "#00040e", anti: "#5b7bb8", hzLit: "#5f76ab", hzShd: "#2b3f74", hzLand: "#334a80", dusk: 0, night: 1 }
+    night: { top: "#172a5c", mid: "#2c4889", hor: "#5b7bb8", sunCol: "#cfe0ff", sunDir: [0.45, 0.7, -0.45], skySun: [0.4, 0.45, -0.8], sunSize: 1.5, sun: "#9db6ff", sunI: 0.5, hemiS: "#7088cc", hemiG: "#3a4066", hemiI: 0.9, fog: "#253a6c", near: 70, far: 380, dens: 0.0058, haze: 0.45, exp: 0.95, glow: 2.4, stars: 1, sea: "#55689a", cloud: "#6a7eb0", cloudGlow: 0.22, mtn: "#3b5285", fall: "#bcd6ff", bloom: 0.75, thr: 0.84, sat: 1.15, tint: "#e6eeff", lift: "#00040e", anti: "#5b7bb8", hzLit: "#5f76ab", hzShd: "#2b3f74", hzLand: "#334a80", dusk: 0, night: 1 }
   };
   function prep(p) { var o = {}; Object.keys(p).forEach(function (k) { var v = p[k]; o[k] = typeof v === "string" ? lin(v) : Array.isArray(v) ? new THREE.Vector3().fromArray(v).normalize() : v; }); return o; }
   Object.keys(TOD).forEach(function (k) { TOD[k].dens /= FS; TOD[k] = prep(TOD[k]); });
@@ -105,9 +105,18 @@
   try { if (EMBED && window.parent.__mfFx) timeMode = window.parent.__mfFx.get().time || timeMode; } catch (e) { /* ignore */ }
   function wantedTime() {
     if (timeMode !== "auto") return timeMode;
-    var dd = new Date(), h = dd.getHours() + dd.getMinutes() / 60;
+    var dd = new Date(), h = MW.dayHour ? MW.dayHour(dd) : dd.getHours() + dd.getMinutes() / 60;
     return h >= 6.5 && h < 16.5 ? "day" : (h >= 16.5 && h < 18.5) || (h >= 5.5 && h < 6.5) ? "dusk" : "night";
   }
+  // 太陽、月亮依時間移動（world-celestial.js）：直接更新各時段的方向與亮度；早晚的陽光較暖較柔，月亮越圓月光越亮
+  var CELB = {}; Object.keys(TOD).forEach(function (k) { TOD[k].moon = 0.5; CELB[k] = { sun: TOD[k].sun.clone(), sunI: TOD[k].sunI, col: TOD[k].sunCol.clone() }; }); var WARM = lin("#ffae66"), celT = 0, celEnv = new THREE.Vector3();
+  function celUpdate() {
+    if (!MW.celestial) return; var now = new Date(), sm = function (a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    Object.keys(TOD).forEach(function (k) { var q = MW.celestial(k, now), T = TOD[k], B = CELB[k]; T.skySun.copy(q.sky); T.sunDir.copy(q.light); T.moon = q.phase;
+      if (k === "day") { var lo = 1 - sm(16, 42, q.elev); T.sun.copy(B.sun).lerp(WARM, lo * 0.6); T.sunCol.copy(B.col).lerp(WARM, lo * 0.4); T.sunI = B.sunI * (1 - 0.16 * lo); }
+      if (k === "night") T.sunI = B.sunI * (0.7 + 0.5 * q.ill); });
+  }
+  celUpdate();
   var todCur = TOD[wantedTime()], todFrom = todCur, todTo = todCur, todK = 1, todName = wantedTime(), envDirty = true, POST = null;
   function applyTod(T) {
     c.applyTime(T);
@@ -140,7 +149,7 @@
   envCv.width = 256; envCv.height = 128;
   function hex(cl) { return "#" + cl.clone().convertLinearToSRGB().getHexString(); }
   function updateEnv() {
-    envDirty = false; if (!pmrem) return;
+    envDirty = false; celEnv.copy(todCur.skySun); if (!pmrem) return;
     var T = todCur, g = envCv.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 128);
     gr.addColorStop(0, hex(T.top)); gr.addColorStop(0.32, hex(T.mid)); gr.addColorStop(0.5, hex(T.hor)); gr.addColorStop(0.56, hex(T.cloud)); gr.addColorStop(1, hex(T.hemiG));
     g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
@@ -569,7 +578,8 @@
     if (C.pos.y < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點
     setActBtn();
     checkPortal();
-    if (todK < 1) { todK = Math.min(1, todK + dt / 1.6); var e = todK * todK * (3 - 2 * todK); todCur = mixT(todFrom, todTo, e); applyTod(todCur); if (todK >= 1) envDirty = true; }
+    if (todK < 1) { todK = Math.min(1, todK + dt / 1.6); var e = todK * todK * (3 - 2 * todK); todCur = mixT(todFrom, todTo, e); applyTod(todCur); if (todK >= 1) { todCur = todTo; envDirty = true; } }
+    else if (performance.now() - celT > 10000) { celT = performance.now(); celUpdate(); applyTod(todCur); if (celEnv.distanceTo(todCur.skySun) > 0.14) envDirty = true; }   // 每 10 秒移動一次（約 0.04 度，看不出跳動）；移動約 8 度才重算環境反射
     if (envDirty) updateEnv();
     c.update(clockT, dt, camera.position);
     if (POST) {                                                               // 室內（世界樹裡）：泛光加強、門檻放低，燈帶與金飾才有光暈
