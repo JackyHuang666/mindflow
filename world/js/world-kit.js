@@ -130,7 +130,7 @@
   /** 地圖與植栽都放好以後才加的地面、障礙（台基、門階、欄杆、岸石）：太早加會改變植栽避讓的結果，樹的位置會整批跑掉 */
   Physics.prototype.later = function (f) { if (this._late === null) f(this); else (this._late || (this._late = [])).push(f); };
   /** 岸邊、草地上的石頭：露出地面超過 0.4 公尺才擋（矮的直接跨過去）；y＝地面高度、top＝石頭頂 */
-  Physics.prototype.addStone = function (x, z, r, y, top) { if (top - y > 0.4) this.later(function (ph) { for (var a = 0; a < 8; a++) if (ph.groundAt(x + Math.cos(a * 0.785) * 2.4, z + Math.sin(a * 0.785) * 2.4, y + 0.6) == null) return; ph.addCircleObstacle(x, z, r, y - 0.5, top); });   // 緊鄰島緣的石頭不擋，免得把窄路堵死
+  Physics.prototype.addStone = function (x, z, r, y, top, cb) { if (top - y > 0.4) this.later(function (ph) { for (var a = 0; a < 8; a++) if (ph.groundAt(x + Math.cos(a * 0.785) * 2.4, z + Math.sin(a * 0.785) * 2.4, y + 0.6) == null) return; ph.addCircleObstacle(x, z, r, y - 0.5, top); if (cb) cb(ph.circles[ph.circles.length - 1]); });   // 緊鄰島緣的石頭不擋，免得把窄路堵死
   };
   /** 站在島緣、往外一步會掉到 2 公尺以下：不能走（不會從島緣掉到下方的村莊或池塘裡） */
   Physics.prototype.overEdge = function (x, z, y) {
@@ -880,7 +880,7 @@
    *  opt.weights：讀頂點色 r 當苔蘚權重；opt.moss：整體苔蘚量（土層＝1）。手機／低畫質不算法線貼圖。 */
   P.triRock = function (opt) {
     opt = opt || {}; if (!this.realTex) return null;
-    var key = "triRock" + (opt.weights ? "W" : "") + (opt.moss || 0); if (this.mats[key]) return this.mats[key];
+    var key = "triRock" + (opt.weights ? "W" : "") + (opt.moss || 0) + (opt.home ? "H" : ""); if (this.mats[key]) return this.mats[key];
     var THREE = this.THREE, lowq = this.low || this.phone, self = this;
     var T = function (n) { return self.realTex(n, false, 1, 1); };
     var U = { tA: { value: T("rock030_diff_1k.jpg") }, tB: { value: T("rock063_diff_1k.jpg") }, tC: { value: T("rock064_diff_1k.jpg") },
@@ -888,8 +888,9 @@
     var m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0, emissive: this.lin("#1c2026"), emissiveIntensity: 0.6, side: THREE.DoubleSide, vertexColors: !!opt.weights, flatShading: !!opt.flat });
     m.onBeforeCompile = function (sh) {
       Object.keys(U).forEach(function (k) { sh.uniforms[k] = U[k]; });
-      sh.vertexShader = "varying vec3 vWP;\nvarying vec3 vWN;\n" + sh.vertexShader.replace("#include <project_vertex>",
-        "#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);");
+      sh.vertexShader = "varying vec3 vWP;\nvarying vec3 vWN;\n" + (opt.home ? "attribute vec3 aHP, aHN;\n" : "") + sh.vertexShader.replace("#include <project_vertex>",
+        opt.home ? "#include <project_vertex>\nvWP = aHP; vWN = normalize(aHN);" :                                    // 可以搬的石頭（world-boulders.js）：紋路用原本位置的座標
+        "#include <project_vertex>\n#ifdef USE_INSTANCING\nmat3 imR = mat3(instanceMatrix); vWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * (imR * (objectNormal / vec3(dot(imR[0], imR[0]), dot(imR[1], imR[1]), dot(imR[2], imR[2])))));\n#else\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);\n#endif");
       sh.fragmentShader = [(lowq ? "#define MF_LOWQ" : ""), "uniform sampler2D tA, tB, tC, nA, nB;", "uniform float uS, uMoss, uSc;", "varying vec3 vWP;", "varying vec3 vWN;",
         "vec3 triC(sampler2D t, vec3 p, vec3 w) { return texture2D(t, p.zy).rgb * w.x + texture2D(t, p.xz).rgb * w.y + texture2D(t, p.xy).rgb * w.z; }",
         "float lum3(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }"].join("\n") + "\n" + sh.fragmentShader
@@ -918,7 +919,7 @@
           "#endif"].join("\n"));
     };
     m.customProgramCacheKey = function () { return key + (lowq ? "L" : ""); };
-    return (this.mats[key] = m);
+    m.userData.tri = opt; return (this.mats[key] = m);
   };
   /** 主要浮島的島緣（配合浮島近景模型）：
    *  土層＝低多邊形、平面著色，下緣高低起伏、一條條往下伸進岩石凹處（越往下越往內縮，自然沒入岩石）；
@@ -1511,7 +1512,7 @@
           if (pd.shape) { for (var i = 0, j = pd.shape.length - 1, c = false; i < pd.shape.length; j = i++) { var a = pd.shape[i], b = pd.shape[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
           return pd.real && Math.hypot(x - (cx + pd[0] * S), z - (cz + pd[1] * S)) < pd[2] * S * 1.1; }) ? "pond" : "river"; };
       (this.waters = this.waters || []).push(wf); }   // 同一高度的河與池塘＝一整片水面；waters：釣魚用
-    var bankStones = function (x0, z0) { if (self.low) return; for (var q9 = 0; q9 < 2; q9++) { if (rr() < 0.42) continue; var ps = (0.22 + Math.pow(rr(), 2) * 0.95) * G, ox = (rr() - 0.5) * 2, oz = (rr() - 0.5) * 2, D = dfn(x0 + ox, z0 + oz); if (o.noStone && o.noStone(x0, z0)) continue; if (!(o.pass && o.pass(x0, z0))) self.phys.addStone(x0 + ox, z0 + oz, ps * 0.8, h + D.y, h + D.y + ps * 0.62); self.put(self.boulders ? self.boulders()[Math.floor(rr() * 3)] : stones, rockM, x0 + ox, h + D.y + ps * 0.1, z0 + oz, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3); } };
+    var bankStones = function (x0, z0) { if (self.low) return; for (var q9 = 0; q9 < 2; q9++) { if (rr() < 0.42) continue; var ps = (0.22 + Math.pow(rr(), 2) * 0.95) * G, ox = (rr() - 0.5) * 2, oz = (rr() - 0.5) * 2, D = dfn(x0 + ox, z0 + oz); if (o.noStone && o.noStone(x0, z0)) continue; var bs = null; if (!(o.pass && o.pass(x0, z0))) (function (q) { self.phys.addStone(x0 + ox, z0 + oz, ps * 0.8, h + D.y, h + D.y + ps * 0.62, function (cc) { self.stoneCol(q.s, cc); }); bs = q; })({}); var ls = self.looseStone(self.boulders ? self.boulders()[Math.floor(rr() * 3)] : stones, rockM, x0 + ox, h + D.y + ps * 0.1, z0 + oz, rr() * 6, ps, ps * 0.55, ps, { cast: false }, rr() * 3, rr() * 3, { g: h + D.y, h: ps * 0.62, r: ps * 0.9 }); if (bs) bs.s = ls; } };
     var WS = -0.45;                                                                // 寫實水面：比草地低 0.45 公尺
     (o.ponds || []).forEach(function (pd) { if (pd.poly) {   // 不規則的池塘（poly＝湖岸控制點）
         if (!realOK) return; self.lakeBlock(pd.shape, h - 0.5, h + 1.2);

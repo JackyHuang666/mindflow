@@ -49,9 +49,11 @@
   P.groundAt = function (x, z) { var g = this.o.groundAt ? this.o.groundAt(x, z) : 0; return g == null ? 0 : g; };
   /** 物體停在地上：同步位置、碰撞 */
   P.settle = function (ob) {
+    if (ob.asleep) return;                                         // 3D 學院的石頭：還在原位，沒有自己的網格（world-boulders.js）
     ob.y = this.groundAt(ob.x, ob.z);
     ob.mesh.position.set(ob.x, ob.y, ob.z);
     if (ob.obstacle) { ob.obstacle.x = ob.x; ob.obstacle.z = ob.z; ob.obstacle.r = ob.r; ob.obstacle.h = ob.h; ob.obstacle.y = ob.y; }
+    if (ob.onState) ob.onState("down");
     this.checkPlates();
   };
   /** 找目標：point（游標）＝離游標最近（1.5 m 內）；否則＝面前 70° 扇形內最近，再不然最近的 */
@@ -59,7 +61,7 @@
     var best = null, bs = 1e9, near = null, nd = 1e9;
     for (var i = 0; i < this.objects.length; i++) {
       var ob = this.objects[i]; if (ob === this.holding || ob.flying) continue;
-      var dx = ob.x - from.x, dz = ob.z - from.z, d = Math.hypot(dx, dz); if (d > range + ob.r) continue;
+      var dx = ob.x - from.x, dz = ob.z - from.z, d = Math.hypot(dx, dz); if (d > range + ob.r || Math.abs((ob.y || 0) - (from.y || 0)) > 5) continue;
       if (point) { var pd = Math.hypot(ob.x - point.x, ob.z - point.z) - ob.r; if (pd < 1.5 && pd < bs) { bs = pd; best = ob; } continue; }
       var ang = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw)));
       if (ang < 0.62 && d < bs) { bs = d; best = ob; }
@@ -69,7 +71,7 @@
   };
   /** 範圍內可以選的物體：from 周圍 range 公尺內（扣掉舉著、飛行中的） */
   P.inRange = function (from, range) {
-    var self = this; return this.objects.filter(function (ob) { return ob !== self.holding && !ob.flying && Math.hypot(ob.x - from.x, ob.z - from.z) <= range + ob.r; });
+    var self = this; return this.objects.filter(function (ob) { return ob !== self.holding && !ob.flying && Math.hypot(ob.x - from.x, ob.z - from.z) <= range + ob.r && !(Math.abs((ob.y || 0) - (from.y || 0)) > 5); });      // 高低差超過 5 公尺（橋下、上層島）不算
   };
   /** 選擇時：範圍內每個物體腳下都有淡淡的圈（可以選的），選中的那個是亮圈 */
   P.showCandidates = function (list) {
@@ -86,6 +88,7 @@
     this.mark.visible = true; var s = ob.r + 0.32; this.mark.scale.set(s, 1, s); this.mark.position.set(ob.x, ob.y + 0.03, ob.z);
   };
   P.lift = function (ob) {
+    if (ob.wake) ob.wake(); if (ob.onState) ob.onState("up");
     this.holding = ob; ob.held = true; ob.vy = 0; ob.liftT = 0; ob.spin = 0;
     if (ob.obstacle) ob.obstacle.r = 0;                              // 舉起來時不擋路
     this.aura.visible = this.threads.visible = this.orbM.visible = true; this.liftY = ob.y;

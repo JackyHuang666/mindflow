@@ -1353,7 +1353,13 @@
     if (d > R) { pt = { x: C.pos.x + dx / d * R, z: C.pos.z + dz / d * R }; }
     var best = null, bd = this.sk.lift.snap || 1.3;
     (this.lift.plates || []).forEach(function (p) { var e = Math.hypot(p.x - pt.x, p.z - pt.z); if (e < bd && Math.hypot(p.x - C.pos.x, p.z - C.pos.z) <= R + 0.5) { bd = e; best = p; } });
-    return best ? { x: best.x, z: best.z, plate: best } : pt;
+    if (best) return { x: best.x, z: best.z, plate: best };
+    if (this.o.liftOk && !this.o.liftOk(pt.x, pt.z)) {           // 3D 學院：落點在水裡、建築裡、島外 → 往自己這邊退到放得下的地方
+      dx = pt.x - C.pos.x; dz = pt.z - C.pos.z; d = Math.hypot(dx, dz) || 1;
+      for (var q = d - 0.4; q > 1.4; q -= 0.4) { var x = C.pos.x + dx / d * q, z = C.pos.z + dz / d * q; if (this.o.liftOk(x, z)) return { x: x, z: z }; }
+      return { x: C.pos.x + dx / d * 1.4, z: C.pos.z + dz / d * 1.4 };
+    }
+    return pt;
   };
   P.lDragPt = function (aim) {                                // 手機拖曳：方向（依鏡頭）＋距離（拖越遠落點越遠）
     var C = this.player.controller, rad = 30, k = Math.max(0, Math.min(1, (aim.dist - rad) / (rad * 4))), yaw = this.aimYaw(aim), d = 1.5 + k * (this.sk.lift.range - 1.5);
@@ -1974,7 +1980,7 @@
   };
   /* ---------- 氣流鎖鏈（風元素特殊技能 2）---------- */
   /** 可以連線的對象：隊友（o.linkables()，多人連線後由頁面提供真正的隊友）＋沒有被舉起的可移動機關 */
-  P.linkList = function () { return (this.o.linkables ? this.o.linkables() : []).concat((this.o.liftObjects || []).filter(function (b) { return !b.held && !b.flying; })); };
+  P.linkList = function () { return (this.o.linkables ? this.o.linkables() : []).concat((this.o.liftObjects || []).filter(function (b) { return !b.held && !b.flying && !b.onState; })); };
   P.castChain = function () {
     var self = this, sk = this.sk, B = sk.chain, C = this.player.controller, L = this.linkList(), t = this.lock || this.findTarget(), spd = sk.anim.speed || 1, bd = 1e9;
     if (!t) L.forEach(function (q) { var d = Math.hypot(q.x - C.pos.x, q.z - C.pos.z); if (d < sk.aimAssist.range && d < bd) { bd = d; t = q; } });      // 正前方沒有：選範圍內最近的

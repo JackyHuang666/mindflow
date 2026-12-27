@@ -245,6 +245,8 @@
     truths: function () { return TRIAL ? TRIAL.truths() : []; },
     washables: function () { return TRIAL ? TRIAL.list() : []; },               // 柔水化勁的水掌：可以推動、澆熄的機關
     bridgeCollide: function (P, v, r) { phys.collide(P, v, r, true); },
+    liftStones: c.liftStones, liftGround: function (x, z) { var g = C.groundAt(x, z, C.pos.y + 1); return g == null ? C.pos.y : g; },            // 巨岩搬運：落點高度；不能丟到水裡、建築裡、島外
+    liftOk: function (x, z) { var g = C.groundAt(x, z, C.pos.y + 1); return g != null && Math.abs(g - C.pos.y) < 6 && !phys.blocked(x, z, g + 0.3, 0.5); },
     totems: function () { return TOTEMS ? TOTEMS.list : []; }, faceCam: function (y) { cam.yaw = y; cam.manualT = 0; }, skyBlock: function () { return inHall() ? "室內不能施放，請到戶外" : (c.lifts || []).some(function (l) { return l.rider; }) ? "搭乘光梯時不能施放" : null; },      // 天穹聖眼
     solidAt: function (x, y, z) { return phys.solidAt(x, y, z); },               // 風脈傳送：風洞不能穿過建築
     blinkBlock: function () { return SIT ? "先站起來再瞬移" : null; }, blinkLand: function (x, y, z, r) { return phys.walkable(x, z, y, r) && !phys.blocked(x, z, y, 0); },
@@ -638,6 +640,7 @@
     if (c.updateZones) c.updateZones(C.pos); if (c.updateFar) { c.updateFar(C.pos); c.updateFarTex(C.pos); }   // 沒有靠近的室內不佔記憶體：走進去才建、離開就釋放（world-zones.js）
     if (TRIAL) TRIAL.update(dt); windStones(dt);
     if (TOTEMS) TOTEMS.update(dt, C.pos);
+    if (c.stoneTick) c.stoneTick(dt, C.pos);
     if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效
     if (CLIMB) CLIMB.update(dt);                                              // 攀爬提示（按跳躍攀附）
     if (C.pos.y < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點

@@ -34,6 +34,7 @@
       truths: o.truths || null,                                              // 真理光束可以照的機關
       totems: o.totems || null, skyBlock: o.skyBlock || null, faceCam: o.faceCam || null,      // 天穹聖眼：可以傳送的圖騰、不能施放的地方
       bridgeCollide: o.bridgeCollide || null,                                // 創世光橋：走在光磚上時只被建築擋住
+      liftObjects: o.liftStones || null, liftGround: o.liftGround || null, liftOk: o.liftOk || null,      // 巨岩搬運：岸邊、草地上的石頭（world-boulders.js）
       washables: o.washables || null,                                        // 柔水化勁的水掌可以影響的機關（world-water-trial.js）
       targets: function () { return []; }, obstacles: [], bounds: 1e6
     }) : null;
