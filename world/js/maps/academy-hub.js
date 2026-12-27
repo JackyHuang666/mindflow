@@ -29,10 +29,10 @@
       /* ---------- 中央浮島（只是外觀，可走的範圍由廣場、階梯、平台決定） ---------- */
       var PFX = !!(c.realPlaza && c.plazaGround); if (PFX) c._fxPlaza = [0, 0, 57.05];   // 主廣場草坡與新鋪面（world-ground-fx.js）
       c.island({ x: 0, z: -12, r: 18.4, h: -0.25, sz: 1.35, walk: false, rail: false, grass: true, noTop: PFX, noBlades: PFX, depth: 30, seed: 3, rockIn: 0.955,
-        falls: (c.realSheet && c.realMode && c.art.pcgValley ? [] : [{ a: PI * 0.92, w: 5, len: 26 }, { a: PI * 0.08, w: 5, len: 26 }]).concat([{ a: PI * 0.62, w: 3, len: 22 }, { a: PI * 0.38, w: 3, len: 22 }]) });   // 東西兩側的瀑布由寫實河谷取代
+        falls: c.realSheet && c.realMode && c.art.pcgValley ? [] : [{ a: PI * 0.92, w: 5, len: 26 }, { a: PI * 0.08, w: 5, len: 26 }, { a: PI * 0.62, w: 3, len: 22 }, { a: PI * 0.38, w: 3, len: 22 }] });   // 寫實版：東西兩側由河谷取代；南側兩道沒有水源、懸在島緣外，不放
 
       /* ---------- 觀景台 → 雲端步道 → 能量核心廣場 ---------- */
-      var bal = c.island({ x: 0, z: 34, r: 5.6, h: 0, rim: 0.7, pave: 0, rail: false, grass: false, depth: 10, seed: 8, lamps: 0, falls: [{ a: PI / 2, w: 2.2, len: 16 }] });
+      var bal = c.island({ x: 0, z: 34, r: 5.6, h: 0, rim: 0.7, pave: 0, rail: false, grass: false, depth: 10, seed: 8, lamps: 0, falls: PFX ? [] : [{ a: PI / 2, w: 2.2, len: 16 }] });
       var GLW = c.realMats && c.fxGlowU ? w.MFWorld.GLOW : null;   // 石縫光帶（夜間照明）：道路、橋、廣場暖金，村莊圓環用各自的元素色
       var road = c.bridge({ pts: [[0, 29.4, 0], [0, PFX ? 11.1 : 11.6, 0]], w: 4.4, lampEvery: 6, tag: "road", real: !!c.realMats, glow: GLW && GLW.road });
       var S = c.S, T = c.TS;
@@ -248,7 +248,7 @@
         falls: EV ? [{ a: YFa, w: 1.35, len: 7, vert: true, real: true }] : [{ a: PI * 0.5, w: 4, len: 18 }, { a: PI * 0.15, w: 3, len: 16 }, { a: PI * 0.3, w: 3.5, len: 20 }, { a: -PI * 0.1, w: 3, len: 18 }, { a: PI * 0.72, w: 2.6, len: 16 }] });
       var YFS = EV ? c.pondStream({ x: 23.5, z: 26, h: 0, ponds: [Object.assign([].concat(VU(23.5, 26)([113, 76.5]), [1.0, 2.8]), { real: true, d: 1.2 })],
         rivers: [{ pts: [[111, 77.5], [103, 82], [93, 89], [82, 97], [72, 103.5]].map(VU(23.5, 26)).concat([rimP(YFa, 12.1)]), w0: 1.0, w1: 1.1, real: true, lip: YFa }] }) : null;
-      c.bridge({ pts: [[1.2, 22.4, 0], [7, 24, 0], [14.6, 25.6, 0]], w: 3.4, lampEvery: 6, real: REAL, glow: GLW && GLW.road });
+      c.bridge({ pts: [[1.2, 22.4, 0], [7, 24, 0], [14.6, 25.6, 0]], w: 3.4, lampEvery: 6, real: REAL, glow: GLW && GLW.road, clip: PFX ? [2.2 * S - 2000, 114, 2000, 0] : null });   // clip：很大的圓＝沿主步道邊緣切齊，兩層石板不重疊
       var lifeV = c.lifeHall({ x: 25.2, y: 0, z: 26.4, rot: -PI / 2 });
       c.label(25.2, 11.5, 26.4, "圓滿村・光學院", "生命價值", "#ffd0e4");
       c.portal({ id: "life", name: "圓滿村", sub: "生命價值・光學院", x: lifeV.door[0], z: lifeV.door[1], r: 3.4 });
@@ -279,6 +279,8 @@
         ["map_29", "圓滿橋", 7, 24, 23.5, 26, 0],
         ["map_30", "圓滿村・白金神殿", 14.6, 25.6, lifeV.door[0] / S, lifeV.door[1] / S, 0]
       ];
+      // 圖騰（天穹聖眼的傳送點）放在旁邊空曠的草地，不擋步道、廣場與橋（公尺）
+      if (PFX && EV) c.totemSpots = { map_01: [14, 176], map_03: [17, 62], map_06: [31, -57], map_10: [-147, -20], map_14: [-128, -109], map_18: [112.5, 32.5], map_22: [138, -89], map_30: [74, 145], map_26: [156, -213, 60] };   // 第三個數字：從這個高度往下找地面
       // 不能叫 c.warps：那是傳送門（warpGate）的清單，會被蓋掉（B-29）
       c.gmWarps = WARP.filter(Boolean).map(function (q) { return { id: q[0], name: q[1], x: q[2] * S, z: q[3] * S, yaw: Math.atan2((q[4] - q[2]) * S, (q[5] - q[3]) * S), y: q[6] * S }; });
       c.gmWarps.push({ id: "waterTrial", name: "智慧村・水掌機關", x: -149.5, z: 14, yaw: Math.PI / 2, y: -6 });
@@ -287,6 +289,22 @@
       if (PCGV && c.riverValley) {   // 等所有村莊都建好（要量兩側地面高度）   // 東、西兩條河谷：夾在中央本島和兩側村莊之間；河面一律低於兩側平地（auto），一層層往下
         c.riverValley({ pts: VWp, sheet: 1, hw: 10, ww: 5, auto: { start: 16, margin: 3 }, end: { land: WFLOW ? -1.2 * S - 0.45 : null }, seed: 31 });   // 西：落進智慧村的大池塘
         c.riverValley({ pts: VEp, sheet: EV ? 2 : 1, hw: 10, ww: 5, auto: { start: 16, margin: 3, hold: EV ? { to: [100.5, -129], h: 2.4 * S } : null, step: PFX ? 0 : null, lawn: PFX ? function (x, z) { var ex = x / (20 * S), ez = (z + 12 * S) / (27 * S); return ex * ex + ez * ez < 1 ? -0.25 * S - 0.04 : null; } : null }, cut: MFS && MFS.field, end: {}, seed: 47 });   // 東：分流點前和導師村同高 → 沿本島東側到東南，落進雲海
+      }
+      if (EV && PFX && c.fxFill) {   // 2026-12-27 補破洞：河谷和村莊、殿堂之間看得到天空的縫（位置用正上方的高度圖量的）
+        var hW = function (x, z) { return z > -112 ? 8.75 : z > -118 ? 9.5 - (z + 118) * 0.125 : 9.0 + Math.min(0.62, Math.max(0, (z + 147) * 0.06)); }, hE = function (x, z) { return -4.38 + 0.6 * Math.min(1, Math.max(0, (z + 120) / 15)); };
+        c.fxFill({ poly: [[-120, -166], [-107, -166], [-107, -155], [-104.5, -152], [-104.5, -147.7], [-118, -147.7]], h: 15.94, depth: 9, taper: 0.03, seed: 901 });   // 西河谷上層，靠養生村
+        c.fxFill({ poly: [[-94, -152.5], [-85, -152.5], [-85, -147.7], [-94, -147.7]], h: 15.88, depth: 9, taper: 0.03, seed: 902 });                             // 西河谷上層，靠殿堂
+        c.fxFill({ poly: [[-120, -148.4], [-106, -148.4], [-106, -139], [-106.5, -130], [-108, -118], [-110.8, -112], [-111.5, -104], [-118, -104], [-120, -112], [-120, -130]], h: hW, depth: 18, taper: 0.12, seed: 903 });
+        c.fxFill({ poly: [[-88.6, -148.4], [-84.4, -148.4], [-84.4, -116], [-88.6, -116]], h: hW, depth: 12, taper: 0.1, seed: 904 });
+        c.fxFill({ poly: [[84.4, -171], [88.6, -171], [89.4, -150], [89.4, -128.6], [84.4, -128.6]], h: 12.04, depth: 17, taper: 0.03, seed: 905 });               // 東河谷上層，靠殿堂
+        c.fxFill({ poly: [[103.4, -131], [109.3, -131], [109.3, -127.6], [103.4, -128.4]], h: 11.4, depth: 17, taper: 0.02, seed: 906 });                             // 東河谷瀑布旁，靠導師村
+        c.fxFill({ poly: [[82, -129.4], [91.5, -129.4], [92, -113], [83, -113]], h: -4.1, depth: 10, taper: 0.15, seed: 907 });
+        c.fxFill({ poly: [[106.8, -129.4], [121, -129.4], [119, -100], [125, -75], [138, -58], [150, -48], [150, -36], [135, -31], [120, -22], [108, -22], [109.8, -31], [111.6, -42], [111.6, -64], [110.6, -90], [109.6, -112]], h: hE, depth: 16, taper: 0.2, seed: 908 });   // 導師村、共創村、東河谷之間的三角地
+        c.fxFill({ poly: [[84, 25], [97, 25], [99, 46], [103, 55], [107, 63], [95, 58.5], [85, 59.5], [73, 63.5], [77, 56], [77.6, 50], [80.6, 43], [83.4, 37]], h: -4.1, depth: 15, taper: 0.3, seed: 909 });                  // 東河谷尾端和共創村之間
+        c.fxFill({ poly: [[-141, -77], [-135, -76.5], [-127.5, -83], [-129, -88], [-141, -85]], h: -6.2, depth: 9, taper: 0.1, seed: 910 });
+        // 智慧村南緣（兩道瀑布之間與後方）：從草皮邊緣往下長出崖壁，接住底下的岩體
+        if (WS15) { var dW = c.carveDepthFn(WS15.field), RC = (WR + WRim) * S - 0.35, wp = []; for (var ai = 34; ai <= 86; ai += 2) wp.push([WX * S + Math.cos(ai * PI / 180) * RC, WZ * S + Math.sin(ai * PI / 180) * RC]);
+          c.fxCliff({ pts: wp, y: function (x, z) { return WH * S + dW(x, z).y - 0.12; }, depth: 44, dir: function (x, z, k) { var an = Math.atan2(z / S - WZ, x / S - WX) * 180 / PI, mid = Math.max(0, Math.min(1, (an - 50) / 4, (73 - an) / 3)), f = mid * 4.2 * Math.min(1, k / 0.16) * (1 - k * 0.6) - 4 * k * k; return [(x / S - WX) * S / RC * f, (z / S - WZ) * S / RC * f]; }, seed: 911 }); }
       }
       /* ---------- 花草樹木（村莊內的樹有碰撞；中央浮島外圍只是景觀） ---------- */
       var vil = [

@@ -595,7 +595,7 @@
       for (var i = 0; i < seg; i++) {
         var za = o.z0 - 4 - i * span - 4, zb = za - span + 8, pts = [];
         // 有別的通道接進來的地方留空（花台切成幾段，樹與燈也避開）
-        var px = function (zp) { return X + sd * (PX + 0.5 * Math.sin(zp * 0.15 + side)); }, run = [];
+        var px = function (zp) { return X + sd * PX; }, run = [];
         var flush = function () { if (run.length > 1 && run[0][1] - run[run.length - 1][1] > 6) { var pp = [], n6 = 6; for (var t = 0; t <= n6; t++) { var zp = run[0][1] + (run[run.length - 1][1] - run[0][1]) * t / n6; pp.push([px(zp), zp]); } self.realPlanter(pp, h, 200 + side * 10 + i + pp[0][1], 0.6); } run = []; };
         for (var zp = za; zp >= zb; zp -= 1) { if (free(px(zp), zp, 3)) run.push([px(zp), zp]); else flush(); } flush();
         if (i < seg - 1) { var tz = zb - 4, kind = (i + side) % 2 ? "zelkova" : "cherry", tx = X + sd * (PX + (kind === "zelkova" ? -0.8 : 0));
@@ -742,9 +742,9 @@
     });
     // 廣場周圍的水晶燈（避開步道口）
     for (i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2 + Math.PI / 10, lx = X + Math.cos(a) * (PR + 0.6), lz = Z + Math.sin(a) * (PR + 0.6); if (lz < Z && Math.abs(lx - X) < AW + 1.2) continue; this.realLamp(lx, h, lz); }
-    // 沿步道兩側、緩緩彎曲的花台（花台兩端放水晶燈）
+    // 沿步道兩側、和步道平行的花台（花台兩端放水晶燈）
     [-1, 1].forEach(function (sd, k) {
-      var pts = []; for (var t = 0; t <= 8; t++) { var zp = z0 - 2 - (z0 - 2 - (z1 + 6)) * t / 8; pts.push([X + sd * (AW + 2.1 + 0.6 * Math.sin(zp * 0.12 + k)), zp]); }
+      var pts = []; for (var t = 0; t <= 8; t++) { var zp = z0 - 2 - (z0 - 2 - (z1 + 6)) * t / 8; pts.push([X + sd * (AW + 2.1), zp]); }
       self.realPlanter(pts, h, 60 + k);
       self.realLamp(pts[0][0], h, pts[0][1] + 1.2); self.realLamp(pts[8][0], h, pts[8][1] - 1.2);
     });

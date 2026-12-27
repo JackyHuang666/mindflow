@@ -134,6 +134,33 @@
     return this.mats.fxStep || (this.mats.fxStep = this.fxStone().mat("fxStep", ["", ""], "", "\nvec3 fN = normalize(cross(dFdx(vFx), dFdy(vFx))); bool tp = abs(fN.y) > 0.5; vec2 p = tp ? vFx.xz : vec2(vFx.x + vFx.z, vFx.y); gX = dFdx(p); gY = dFdy(p); gT = vec3(1.0, 0.0, 0.0); gB = vec3(0.0, 0.0, 1.0); vec2 k = vec2(1.0 / 2.6); gC = fxL(FXG(uTv, p * k, k).rgb) * vec3(1.40, 1.52, 1.74) * (tp ? 1.0 : 1.25); gN = vec3(0.0, 0.0, 1.0); gR = 0.5;"));
   };
 
+  /** 補土地：河谷和村莊、殿堂之間看得到天空的縫。o = { poly: [[x, z]…]（公尺）, h: 高度或 function(x, z), depth: 岩壁深度, taper: 底部內縮比例 }
+   *  邊緣塞到兩側原有地面底下（比它低幾公分），所以不會重疊閃爍；可以走。 */
+  P.fxFill = function (o) {
+    var THREE = this.THREE, self = this, r = NS.util.rng(o.seed || 881), Q = o.poly, h = typeof o.h === "function" ? o.h : function () { return o.h; }, ring = [], cx = 0, cz = 0, i, j, ps = [], cl = [], uv = [], dep = o.depth || 14, tp = o.taper == null ? 0.3 : o.taper;
+    for (i = 0; i < Q.length; i++) { var a = Q[i], b = Q[(i + 1) % Q.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (j = 0; j < n; j++) ring.push(new THREE.Vector2(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n)); }
+    ring.forEach(function (v) { cx += v.x / ring.length; cz += v.y / ring.length; ps.push(v.x, h(v.x, v.y), v.y); cl.push(0.95, 1, 1); uv.push(v.x / 5.04, v.y / 5.04); });
+    var ix = []; THREE.ShapeUtils.triangulateShape(ring, []).forEach(function (t) { var A = ring[t[0]], B = ring[t[1]], C = ring[t[2]]; if ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) > 0) ix.push(t[0], t[2], t[1]); else ix.push(t[0], t[1], t[2]); });
+    this._fxMesh(ps, cl, uv, ix, this.fxLawn({ vc: true, edge: [0, 0, -99] }));
+    this.fxCliff({ pts: ring.map(function (v) { return [v.x, v.y]; }), closed: true, y: function (x, z) { return h(x, z) - 0.03; }, depth: dep, dir: function (x, z, k) { return [(cx - x) * tp * k, (cz - z) * tp * k]; }, cap: [cx, cz], rng: r });
+    this.phys.later(function (p) {
+      var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; Q.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); });
+      var half = Math.ceil(Math.max(x1 - x0, z1 - z0) / 2) + 1, N = half * 2, X = (x0 + x1) / 2, Z = (z0 + z1) / 2, hts = new Float32Array(N * N), lo = 1e9;
+      for (var k = 0; k < N * N; k++) { var x = X - half + (k % N) + 0.5, z = Z - half + Math.floor(k / N) + 0.5, c = false; for (var u = 0, v = Q.length - 1; u < Q.length; v = u++) if ((Q[u][1] > z) !== (Q[v][1] > z) && x < (Q[v][0] - Q[u][0]) * (z - Q[u][1]) / (Q[v][1] - Q[u][1]) + Q[u][0]) c = !c; hts[k] = c ? h(x, z) : NaN; if (c) lo = Math.min(lo, hts[k]); }
+      p.addGridObstacle({ x: X, z: Z, rot: 0, n: N, cell: 1, half: half, bits: new Uint8Array(Math.ceil(N * N / 8)), hts: hts, floor: lo, base: lo - 1, top: lo - 0.9, tag: "fill" });
+    });
+  };
+  P._fxMesh = function (ps, cl, uv, ix, mat) { var THREE = this.THREE, g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(cl, 3)); if (uv) g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); var m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = "fxFill"; this.live.add(m); return m; };
+  /** 岩壁：沿著 pts 往下長的不規則崖壁。o = { pts, closed, y(x, z) 頂端高度, depth, dir(x, z, 0～1) 往下時的水平位移, cap 底部收口, rng } */
+  P.fxCliff = function (o) {
+    var THREE = this.THREE, r = o.rng || NS.util.rng(o.seed || 77), L = [0, 0.05, 0.16, 0.38, 0.68, 1], K = L.length, sp = [], sc = [], si = [], n = o.pts.length, i, l, rk = this.triRock ? this.triRock({ weights: true }) : this.mat("rockDark");
+    var mt = this.mats.fxCliffRock || (this.mats.fxCliffRock = (function () { var m = rk.clone(); m.onBeforeCompile = rk.onBeforeCompile; m.customProgramCacheKey = rk.customProgramCacheKey; m.side = THREE.DoubleSide; return m; })());
+    o.pts.forEach(function (v) { var t = o.y(v[0], v[1]); L.forEach(function (k, q) { var d = o.dir(v[0], v[1], k), w = q > 1 ? 0.9 : q * 0.25; sp.push(v[0] + d[0] + (r() - 0.5) * w, t - o.depth * k * (q > 1 ? 0.9 + r() * 0.2 : 1), v[1] + d[1] + (r() - 0.5) * w); sc.push(t + 2.5, 0, 0); }); });
+    for (i = 0; i < (o.closed ? n : n - 1); i++) for (l = 0; l < K - 1; l++) { var A = i * K + l, B = ((i + 1) % n) * K + l; si.push(A, A + 1, B, B, A + 1, B + 1); }
+    if (o.cap) { var bc = sp.length / 3, yb = o.y(o.cap[0], o.cap[1]); sp.push(o.cap[0], yb - o.depth * 1.15, o.cap[1]); sc.push(yb + 2.5, 0, 0); for (i = 0; i < n; i++) si.push(i * K + K - 1, bc, ((i + 1) % n) * K + K - 1); }
+    this._fxMesh(sp, sc, null, si, mt);
+  };
+
   P.plazaGround = function (o) {
     (this._fxEdge || (this._fxEdge = new this.THREE.Vector3())).set(o.x, o.z, o.R);
     var c = this, THREE = this.THREE, S = this.S, ph = this.phys, low = this.low || this.phone, I = o.isle, r = NS.util.rng(717), i, j;

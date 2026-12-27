@@ -245,10 +245,12 @@
     blinkBlock: function () { return SIT ? "先站起來再瞬移" : null; }, blinkLand: function (x, y, z, r) { return phys.walkable(x, z, y, r) && !phys.blocked(x, z, y, 0); },
     scene: scene, camera: camera, dom: renderer.domElement, groundAt: function (x, z) { return phys.groundAt(x, z, C.pos.y + 0.5); }, low: QS.get("fx") === "low" || /iPhone|Android.+Mobile/i.test(navigator.userAgent) }) : null;
   TG = WSK && WSK.terrain || null;
-  // 圖騰（天穹聖眼的傳送點）：九個主要地標，沿用地圖傳送清單的位置，旁邊自動找空位
+  // 圖騰（天穹聖眼的傳送點）：九個主要地標，傳送落點沿用地圖傳送清單，圖騰放在旁邊草地（c.totemSpots）
   var TOTEMS = WSK && NS.Totems ? new NS.Totems({ THREE: THREE, parent: scene, id: MAP.id || "academy", vfx: WSK.vfx, toast: function (t) { toast(t); }, block: function (x, y, z, r, h) { phys.addCircleObstacle(x, z, r, y - 0.5, y + h); } }) : null;
   if (TOTEMS) [["map_01", "出生觀景台"], ["map_03", "能量核心廣場"], ["map_06", "智慧殿堂"], ["map_10", "智慧村"], ["map_14", "養生村"], ["map_18", "共創村"], ["map_22", "導師村"], ["map_30", "圓滿村"], ["map_26", "世界樹浮島"]].forEach(function (n) {
     var q = (c.gmWarps || []).filter(function (g) { return g.id === n[0]; })[0], y; if (!q) return; y = phys.groundAt(q.x, q.z, q.y + 3); if (y == null) y = phys.groundAt(q.x, q.z); if (y == null) return;
+    var sp = (c.totemSpots || {})[n[0]], sy = sp ? phys.groundAt(sp[0], sp[1], sp[2] || 20) : null;   // 地圖指定的草地位置；沒有指定才在傳送點旁邊找空位
+    if (sy != null) { TOTEMS.add({ id: n[0], name: n[1], x: sp[0], y: sy, z: sp[1], ax: q.x, ay: y, az: q.z, yaw: q.yaw }); return; }
     var p = NS.Totems.spot(q.x, q.z, q.yaw, function (x, z) { var g = phys.groundAt(x, z, y + 0.3); return g != null && Math.abs(g - y) < 0.25 && phys.walkable(x, z, g, 0.7) && !phys.blocked(x, z, g + 0.2, 0.75) ? g : null; }); if (p) TOTEMS.add({ id: n[0], name: n[1], x: p.x, y: p.y, z: p.z, ax: q.x, ay: y, az: q.z, yaw: q.yaw });
   });
   // 智慧村的水掌機關：水車閘門、炭火石燈陣（走近才建立）
