@@ -122,7 +122,8 @@
      不換算會整片過亮。LIN.value＝1 時在 shader 最後換成線性（pre＝預乘 alpha 的材質，遮擋程度也一起換算） */
   var LIN = { value: 0 };
   function out(mat, pre) {
-    var f = mat.fragmentShader, i = f.lastIndexOf("}");
+    // pow 的底數不能是負的（結果是無效值，畫面出現黑點、黑線）：反鋸齒時邊緣像素的座標會略微超出 0～1，1.0 - x 就變成負數（B-75）
+    var f = mat.fragmentShader.replace(/\bpow\(/g, "mfPow("), i; f = "float mfPow(float a, float b){ return pow(abs(a), b); }\nvec3 mfPow(vec3 a, vec3 b){ return pow(abs(a), b); }\n" + f; i = f.lastIndexOf("}");
     mat.uniforms.uMfLin = LIN;
     // 預乘材質：先還原成原色再換算，半透明的光才不會變灰；偏暗的部分（壓暗地面）連遮擋一起換算，才壓得下去
     mat.fragmentShader = "uniform float uMfLin;\n" + f.slice(0, i) + " if (uMfLin > 0.5) { vec4 mfC = max(gl_FragColor, 0.0); " + (pre ?
