@@ -38,8 +38,8 @@
     m.onBeforeCompile = function (sh) {
       t.onBeforeCompile(sh); sh.uniforms.uGd = gd; sh.uniforms.uTN = NS.treeNight;
       sh.fragmentShader = "uniform sampler2D uGd; float lipG = 0.0;\n" + sh.fragmentShader.replace("#include <common>", "#include <common>\n" + TB.fn)
-        .replace("diffuseColor.rgb *= pow(rc, vec3(2.2)) * 1.25;", "vec3 rk = pow(rc, vec3(2.2)) * 1.25 * mix(vec3(1.12, 0.96, 0.74), vec3(0.62, 0.90, 0.36), wM); vec2 q = vWP.xz - WN.xz * vWP.y; float ga = tbN(vec3(vWP.xz * 0.045, 3.0)), gb = tbN(vec3(vWP.xz * 0.21, 9.0));" +
-          " vec3 g1 = mix(pow(texture2D(uGd, q / 2.7).rgb, vec3(2.2)), pow(texture2D(uGd, q.yx / 7.3 + 0.37).rgb, vec3(2.2)), 0.35 + 0.3 * gb), gt = mix(vec3(0.085, 0.150, 0.030), vec3(0.170, 0.205, 0.050), ga); gt = mix(gt, vec3(0.110, 0.185, 0.045), gb * 0.6);" +
+        .replace("diffuseColor.rgb *= pow(rc, vec3(2.2)) * 1.25;", "vec3 rk = pow(rc, vec3(2.2)) * 1.25 * mix(vec3(1.12, 0.96, 0.74), vec3(0.62, 0.90, 0.36), wM); float ga = tbN(vec3(vWP.xz * 0.045, 3.0)), gb = tbN(vec3(vWP.xz * 0.21, 9.0));" +
+          " vec3 g1 = mix(pow(triC(uGd, vWP / 2.7, bw), vec3(2.2)), pow(texture2D(uGd, vWP.zx / 7.3 + 0.37).rgb * bw.y + texture2D(uGd, vWP.yz / 7.3 + 0.37).rgb * bw.x + texture2D(uGd, vWP.yx / 7.3 + 0.37).rgb * bw.z, vec3(2.2)), 0.35 + 0.3 * gb), gt = mix(vec3(0.085, 0.150, 0.030), vec3(0.170, 0.205, 0.050), ga); gt = mix(gt, vec3(0.110, 0.185, 0.045), gb * 0.6);" +
           " g1 = gt * (0.42 + 4.3 * dot(g1, vec3(0.3, 0.6, 0.1))) * vec3(0.92, 0.96, 1.0); lipG = smoothstep(0.36, 0.64, vColor.g + 0.62 * (tbN(vWP * 0.55) - 0.5) + 0.42 * (tbN(vWP * 2.1 + 7.0) - 0.5)); lipG = max(lipG, smoothstep(0.93, 0.99, vColor.g)); diffuseColor.rgb *= mix(rk, g1, lipG);")
         .replace("normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);", "normal = normalize(mix((viewMatrix * vec4(nW, 0.0)).xyz, normal, lipG * 0.9));")
         .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.2;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb * uTN * vec3(0.10, 0.15, 0.26), lipG);");
@@ -50,11 +50,14 @@
   P.cliffLip = function (o) {
     var S = this.S, lowq = this.low || this.phone, F = this.lipShape(o.x, o.z, o.R, o.sx, o.sz), n = Math.round(F.per / (lowq ? 2.4 : 1.15)), r = NS.util.rng(((o.x * 5 + o.z * 3) | 0) + 9), pos = [], col = [], ix = [], K = 10, i, k, yL = (o.edge < 1 ? -0.04 : -0.02), DM = [0, 0, 0, 0, 1, 3, 6, 11, 15, 18], GW = [1, 1, 1, 0.97, 0.84, 0.62, 0.42, 0.22, 0.05, 0];
     for (i = 0; i < n; i++) {
-      var t = i / n * Math.PI * 2, q = F.at(t), nt = o.notch(t), dn = o.low(t) * S, ov = q.ov, D = q.D, c = Math.cos(t), s = Math.sin(t), ex = c * o.R * o.sx * o.edge, ez = s * o.R * o.sz * o.edge, L = Math.hypot(ex, ez), ux = ex / L, uz = ez / L;
+      var t = i / n * Math.PI * 2, q = F.at(t), nw = 0, nt = 0, dn = o.low(t) * S, ov = q.ov, D = q.D, c = Math.cos(t), s = Math.sin(t), ex = c * o.R * o.sx * o.edge, ez = s * o.R * o.sz * o.edge, L = Math.hypot(ex, ez), ux = ex / L, uz = ez / L;
+      (o.vf || []).forEach(function (f) { var d = Math.abs(Math.atan2(Math.sin(t - f.a), Math.cos(t - f.a))) * o.R - f.w / 2 + 0.6, v = d < 0 ? 1 : Math.pow(Math.max(0, 1 - d / 2.4), 1.6); if (v > nt) { nt = v; nw = f.w > 9 ? 1.45 : 0.82; } });   // 瀑布口：跟河岸同一種坡度往下，和挖出河道的草皮接得上
       var prof = [[-1.1, yL - 0.16], [-0.12, yL - 0.022], [ov * 0.5, yL - 0.12], [ov * 0.86, yL - 0.42], [ov * 1.0, yL - 0.95], [ov * 0.98, -0.9 - D * 0.24], [ov * 0.8, -0.9 - D * 0.5], [ov * 0.45, -0.9 - D * 0.76], [-0.1, -0.9 - D], [-2.4, -1.1 - D]];
-      for (k = 0; k < K; k++) { var p = prof[k], j = k > 3 && k < 9 ? 0.32 : 0, off = p[0] + (r() - 0.5) * j, y = p[1] + (r() - 0.5) * j * 1.4; if (nt > 0) { off = off * (1 - nt) - (0.4 + k * 0.05) * nt; y = y * (1 - nt) - (1.75 + 0.06 * k) * nt; } y += o.h - dn; pos.push(o.x + ex + ux * off, y, o.z + ez + uz * off); col.push(y + DM[k], GW[k] * (1 - nt * 0.8), 0); }
+      for (k = 0; k < K; k++) { var p = prof[k], j = k > 3 && k < 9 ? 0.32 : 0, off = p[0] + (r() - 0.5) * j, y = p[1] + (r() - 0.5) * j * 1.4; if (nt > 0) { off = off * (1 - nt) - (0.12 + k * 0.03) * nt; y = y * (1 - nt) - (nw + 0.06 * k + (nt >= 1 ? 0.6 : 0)) * nt; } y += o.h - dn; pos.push(o.x + ex + ux * off, y, o.z + ez + uz * off); col.push(y + DM[k], GW[k] * (1 - nt * 0.8), 0); }
     }
     for (i = 0; i < n; i++) for (k = 0; k < K - 1; k++) { var A = i * K + k, B = ((i + 1) % n) * K + k; ix.push(A, B, A + 1, B, B + 1, A + 1); }
+    // 碰撞：照草唇的實際外形，從下方草地走過來會被擋在外面（不是一圈正圓）
+    (this.phys.rims || (this.phys.rims = [])).push({ x: o.x, z: o.z, h: o.h, rx: o.R * o.sx * o.edge, rz: o.R * o.sz * o.edge, at: F.at, open: function (t) { return o.low(t) > 0 || (o.vf || []).some(function (f) { return Math.abs(Math.atan2(Math.sin(t - f.a), Math.cos(t - f.a))) * o.R < f.w / 2; }); } });
     var m = mesh(this, pos, col, ix, this.lipMat(), "cliff-lip"), nn = m.geometry.attributes.normal; for (i = 0; i < n; i++) for (k = 0; k < 2; k++) nn.setXYZ(i * K + k, 0, 1, 0);   // 內側兩圈法線朝上：和草皮受光一致
   };
 
@@ -81,7 +84,7 @@
     };
     var wet = function (a, pad) { return NS.inArc(a, o.gap) || o.falls.some(function (f) { return dA(a, f.a) < f.w / 2 / o.R + pad; }); };
     // ── 1. 岩塊：四排交錯，越下面越小越疏 ──
-    var pos = [], col = [], ix = [], e = new THREE.Euler(), q4 = new THREE.Quaternion(), mt = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3(), ct = new THREE.Vector3();
+    var stones = [], pos = [], col = [], ix = [], e = new THREE.Euler(), q4 = new THREE.Quaternion(), mt = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3(), ct = new THREE.Vector3();
     [[3.0, 7.0, 4.4, 0.46, 0], [7.0, 11.5, 8.6, 0.98, 0], [13.0, 11.0, 8.2, 0.95, 0], [19.0, 10.0, 7.6, 0.78, 0], [24.6, 8.6, 6.8, 0.5, 1], [29.6, 7.4, 6.0, 0.26, 1]].forEach(function (R0, row) {
       var n = Math.round(per / R0[1]), t = r() * 0.1;
       for (var i = 0; i < n; i++) {
@@ -89,11 +92,17 @@
         if (k0 > R0[3] || wet(A.a, 0.035 + wd * 0.3 / o.R)) continue;
         var sf = A.add ? A.L + A.add - 0.6 : o.surf(A.a, h - dy); if (row > 0 && row < 4 && (sf == null || A.L - sf > 9)) sf = A.L - 3.5;   /* 岩體有凹洞：照樣補上岩塊 */ if (sf == null) continue; if (top) { dy = Math.max(dy, ht * 0.5 + 0.95); sf = 1e9; }
         var d = Math.min(sf + th * 0.18, top ? A.L * eg + A.ov * 0.9 + A.add - th * 0.5 + k1 * 0.7 : A.L * 1.005 + A.add - th * 0.5 - (row - 1) * 0.5 - k1 * 1.2); if (A.L - d > 16) continue;   // 岩體在這裡縮進去很多：不放，免得懸空
+        if (d + th * 0.5 > A.L * eg - 1.5) stones.push([x0 + A.c * d, z0 + A.s * d, A.c, A.s, th, wd, h - dy - ht * 0.42, h - dy + ht * 0.42]);
         q4.setFromEuler(e.set((k1 - 0.5) * 0.42, -A.a + tw, (r() - 0.5) * 0.36, "YXZ")); mt.compose(ct.set(x0 + A.c * d, h - dy, z0 + A.s * d), q4, sc.set(th / 2, ht / 2, wd / 2));
         var b0 = pos.length / 3; for (var j = 0; j < G.v.length; j += 3) { v.set(G.v[j], G.v[j + 1], G.v[j + 2]); var edge = Math.min(1, 0.42 + 0.75 * Math.max(0, v.x)); v.applyMatrix4(mt); pos.push(v.x, v.y, v.z); col.push(edge * sh, 0, 0); }   // 靠岩壁那側壓暗＝石縫的陰影
         for (j = 0; j < G.ix.length; j++) ix.push(b0 + G.ix[j]);
       }
     });
     if (ix.length) mesh(this, pos, col, ix, M.rock, "cliff-rock").castShadow = true;
+    // 岩塊碰撞：只替「外側真的有地面、人走得到」的岩塊加，沿寬度排 3 個圓柱
+    ph.later(function (p) { stones.forEach(function (q) {
+      var k = q[4] * 0.52, near = [1.2, 2.6].some(function (u) { var g = p.groundAt(q[0] + q[2] * (q[4] / 2 + u), q[1] + q[3] * (q[4] / 2 + u), q[7]); return g != null && g < q[7] && g + 2 > q[6]; }); if (!near) return;
+      [-1, 0, 1].forEach(function (s) { var o2 = s * Math.max(0, q[5] / 2 - k); p.addCircleObstacle(q[0] - q[3] * o2 + q[2] * (0.35 - Math.abs(s) * 0.5), q[1] + q[2] * o2 + q[3] * (0.35 - Math.abs(s) * 0.5), k, q[6] - 0.8, q[7]); });   // 底部多算 0.8 公尺：岩塊懸在頭部高度時也不能走進去（鏡頭才不會跑進岩石）
+    }); });
   };
 })(window);

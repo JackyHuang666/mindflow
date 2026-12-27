@@ -139,15 +139,23 @@
   P.fxFill = function (o) {
     var THREE = this.THREE, self = this, r = NS.util.rng(o.seed || 881), Q = o.poly, h = typeof o.h === "function" ? o.h : function () { return o.h; }, ring = [], cx = 0, cz = 0, i, j, ps = [], cl = [], uv = [], dep = o.depth || 14, tp = o.taper == null ? 0.3 : o.taper;
     for (i = 0; i < Q.length; i++) { var a = Q[i], b = Q[(i + 1) % Q.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (j = 0; j < n; j++) ring.push(new THREE.Vector2(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n)); }
-    ring.forEach(function (v) { cx += v.x / ring.length; cz += v.y / ring.length; ps.push(v.x, h(v.x, v.y), v.y); cl.push(0.95, 1, 1); uv.push(v.x / 5.04, v.y / 5.04); });
-    var ix = []; THREE.ShapeUtils.triangulateShape(ring, []).forEach(function (t) { var A = ring[t[0]], B = ring[t[1]], C = ring[t[2]]; if ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) > 0) ix.push(t[0], t[2], t[1]); else ix.push(t[0], t[1], t[2]); });
+    ring.forEach(function (v) { cx += v.x / ring.length; cz += v.y / ring.length; });
+    // 高度有轉折時（o.zs：轉折處的 z），切成一條一條再鋪，每條都是平的斜面，看到的和走到的高度才會一樣
+    var ix = [], zs = [-1e9].concat(o.zs || [], [1e9]), clip = function (P, z, up) { var R = []; P.forEach(function (a, k) { var b = P[(k + 1) % P.length], ia = up ? a.y >= z : a.y <= z, ib = up ? b.y >= z : b.y <= z; if (ia) R.push(a); if (ia !== ib) { var t = (z - a.y) / (b.y - a.y); R.push(new THREE.Vector2(a.x + (b.x - a.x) * t, z)); } }); return R; };
+    for (var zi = 0; zi < zs.length - 1; zi++) { var PL = o.zs ? clip(clip(ring, zs[zi], true), zs[zi + 1], false) : ring; if (PL.length < 3) continue; var b0 = ps.length / 3;
+      PL.forEach(function (v) { ps.push(v.x, h(v.x, v.y), v.y); cl.push(0.95, 1, 1); uv.push(v.x / 5.04, v.y / 5.04); });
+      THREE.ShapeUtils.triangulateShape(PL, []).forEach(function (t) { var A = PL[t[0]], B = PL[t[1]], C = PL[t[2]]; if ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x) > 0) ix.push(b0 + t[0], b0 + t[2], b0 + t[1]); else ix.push(b0 + t[0], b0 + t[1], b0 + t[2]); }); }
+    // 草皮收邊：四周往外垂 1.1 公尺、往下 0.65 公尺，和旁邊高一點低一點的地面交疊，不露出黑色的切口
+    var R0 = ring.length, area = 0, sk = ps.length / 3; ring.forEach(function (v, k) { var b = ring[(k + 1) % R0]; area += v.x * b.y - b.x * v.y; }); var sg = area > 0 ? 1 : -1;
+    ring.forEach(function (v, k) { var a = ring[(k + R0 - 1) % R0], b = ring[(k + 1) % R0], tx = b.x - a.x, tz = b.y - a.y, l = Math.hypot(tx, tz) || 1, nx = tz / l * sg, nz = -tx / l * sg, y = h(v.x, v.y); [[0, 0], [0.55, 0.16], [1.1, 0.65]].forEach(function (q) { var x = v.x + nx * q[0], z = v.y + nz * q[0]; ps.push(x, y - q[1], z); cl.push(0.95, 1, 1); uv.push(x / 5.04, z / 5.04); }); });
+    for (i = 0; i < R0; i++) for (j = 0; j < 2; j++) { var A0 = sk + i * 3 + j, B0 = sk + (i + 1) % R0 * 3 + j; if (sg > 0) ix.push(A0, B0, A0 + 1, B0, B0 + 1, A0 + 1); else ix.push(A0, A0 + 1, B0, B0, A0 + 1, B0 + 1); }
     this._fxMesh(ps, cl, uv, ix, this.fxLawn({ vc: true, edge: [0, 0, -99] }));
     this.fxCliff({ pts: ring.map(function (v) { return [v.x, v.y]; }), closed: true, y: function (x, z) { return h(x, z) - 0.03; }, depth: dep, dir: function (x, z, k) { return [(cx - x) * tp * k, (cz - z) * tp * k]; }, cap: [cx, cz], rng: r });
     this.phys.later(function (p) {
       var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; Q.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); });
       var half = Math.ceil(Math.max(x1 - x0, z1 - z0) / 2) + 1, N = half * 2, X = (x0 + x1) / 2, Z = (z0 + z1) / 2, hts = new Float32Array(N * N), lo = 1e9;
       for (var k = 0; k < N * N; k++) { var x = X - half + (k % N) + 0.5, z = Z - half + Math.floor(k / N) + 0.5, c = false; for (var u = 0, v = Q.length - 1; u < Q.length; v = u++) if ((Q[u][1] > z) !== (Q[v][1] > z) && x < (Q[v][0] - Q[u][0]) * (z - Q[u][1]) / (Q[v][1] - Q[u][1]) + Q[u][0]) c = !c; hts[k] = c ? h(x, z) : NaN; if (c) lo = Math.min(lo, hts[k]); }
-      p.addGridObstacle({ x: X, z: Z, rot: 0, n: N, cell: 1, half: half, bits: new Uint8Array(Math.ceil(N * N / 8)), hts: hts, floor: lo, base: lo - 1, top: lo - 0.9, tag: "fill" });
+      p.addGridObstacle({ x: X, z: Z, rot: 0, n: N, cell: 1, half: half, bits: new Uint8Array(Math.ceil(N * N / 8)), hts: hts, floor: lo, base: lo - 1, top: lo - 0.9, solidEdge: true, tag: "fill" });
     });
   };
   P._fxMesh = function (ps, cl, uv, ix, mat) { var THREE = this.THREE, g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(cl, 3)); if (uv) g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); var m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = "fxFill"; this.live.add(m); return m; };

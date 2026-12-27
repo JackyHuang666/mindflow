@@ -448,7 +448,9 @@
     this.valleyY = this.valleyY || []; var yAtV = function (x, z) { var Lc = locate(x, z); return Lc ? prof(Lc.c, Lc.u) : null; }; this.valleyY.push(yAtV);
     for (j = 0; j < n; j++) for (var i = 0; i < n; i++) { var cxp = x0 + (i + 0.5) * cell, czp = z0 + (j + 0.5) * cell, Lc = locate(cxp, czp); if (!Lc) continue; var qq = j * n + i; hts[qq] = Lc.c.h; if (Math.abs(Lc.u) < WW / 2 + 0.6 || (cutF && o.cut(cxp, czp).e < 0.6)) { setBit(qq); wet[qq] = 1; } }
     for (j = 1; j < n - 1; j++) for (i = 1; i < n - 1; i++) { var q2 = j * n + i; if (hts[q2] !== hts[q2]) continue; [1, -1, n, -n].forEach(function (dq) { var v2 = hts[q2 + dq]; if (v2 === v2 && Math.abs(v2 - hts[q2]) > 1.2) setBit(q2); }); }
-    ph.addGridObstacle({ x: gx, z: gz, rot: 0, n: n, cell: cell, half: half, bits: bits, hts: hts, floor: lv[lv.length - 1][1], base: Math.min.apply(null, lv.map(function (q) { return q[1]; })) - 1, top: lv[0][1] + 40, clear: 2.2, tag: "valley" });   // clear：從河谷上方跨過的橋不能被擋住（B-31）
+    ph.addGridObstacle({ x: gx, z: gz, rot: 0, n: n, cell: cell, half: half, bits: bits, hts: hts, floor: lv[lv.length - 1][1], base: Math.min.apply(null, lv.map(function (q) { return q[1]; })) - 1, top: lv[0][1] + 40, clear: 2.2, solidEdge: true, tag: "valley" });   // clear：從河谷上方跨過的橋不能被擋住（B-31）
+    // 行走高度改成和看得到的河岸一樣（兩側隆起、靠水往下）；最後才改，植栽與橋的位置不受影響
+    ph.later(function () { for (var q3 = 0; q3 < n * n; q3++) { if (hts[q3] !== hts[q3]) continue; var L3 = locate(x0 + (q3 % n + 0.5) * cell, z0 + (Math.floor(q3 / n) + 0.5) * cell); if (L3) hts[q3] = topAt(L3.c, L3.u); } });
     // ── 水：每一層一段寫實河面；層與層之間一道小瀑布；終點一道大瀑布 ──
     var segs = []; for (var li = 0; li < lv.length; li++) { var t0 = lv[li][0], t1 = li + 1 < lv.length ? lv[li + 1][0] : 1; segs.push([t0, t1, lv[li][1]]); }
     segs.forEach(function (sg, si2) {

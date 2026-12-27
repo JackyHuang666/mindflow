@@ -52,7 +52,7 @@
       var G = g.g, gq = this.gridCell(G, x, z), gh = gq >= 0 ? G.hts[gq] : NaN; if (gh !== gh) return null;
       var ddx = x - G.x, ddz = z - G.z, fx = (ddx * G.c - ddz * G.s + G.half) / G.cell - 0.5, fz = (ddx * G.s + ddz * G.c + G.half) / G.cell - 0.5;
       var i0 = Math.floor(fx), j0 = Math.floor(fz), tx = fx - i0, tz = fz - j0;
-      var V = function (i, j) { if (i < 0 || j < 0 || i >= G.n || j >= G.n) return G.floor; var q = j * G.n + i, v = G.hts[q]; return v === v ? v : G.floor; };
+      var V = function (i, j) { if (i < 0 || j < 0 || i >= G.n || j >= G.n) return G.floor; var q = j * G.n + i, v = G.hts[q]; return v === v ? v : G.solidEdge ? gh : G.floor; };   // solidEdge：格子邊緣維持自己的高度，不往最低處掉
       return (V(i0, j0) * (1 - tx) + V(i0 + 1, j0) * tx) * (1 - tz) + (V(i0, j0 + 1) * (1 - tx) + V(i0 + 1, j0 + 1) * tx) * tz;
     }
     if (g.type === "circle") { var dx = x - g.x, dz = z - g.z; return dx * dx + dz * dz <= (g.r - m) * (g.r - m) ? g.h : null; }
@@ -101,25 +101,30 @@
     var m = r * 0.85;
     if (this.grids && this.gridHit(x, z, y, m)) return false;
     if (this.edges && this.overEdge(x, z, y)) return false;
+    if (this.rims && this.rimPush(x, z, y, m * 0.9, 1.5) > 0.02) return false;
     var g0 = this.groundAt(x, z, y, m);
     if (g0 != null && this.drops && y - g0 > 1.6 && this.inDrop(x, z, g0)) { var p0 = this.groundAt(this.prev.x, this.prev.z, y); if (p0 != null && p0 - g0 > 1.6) return false; }   // 高台、階梯旁邊的草地在下方：有護欄的高處不能直接走下去
-    if (g0 != null) return true;
+    if (g0 != null) {   // 頭頂淨空：腳上方 0.45～2.25 公尺有樓梯、橋面或較高的地面（含板厚）＝身體會穿進去；已經在裡面的人可以走出來
+      var hu = this.groundAt(x, z, y + 1.8); if (hu != null && hu > y + this.stepUp + 0.02 && hu > g0 + this.stepUp + 0.02) { var hp = this.groundAt(this.prev.x, this.prev.z, y + 1.8); if (hp == null || hp <= y + this.stepUp + 0.02) return false; }
+      return true;
+    }
     // 兩塊相鄰的區域（例如聖殿平台和兩側中段平台）接縫處：腳底四周都有地面就能走（原本只看單一區域，接縫會變成看不見的牆）
     if (this.groundAt(x, z, y) == null) return false;
     return this.groundAt(x + m, z, y) != null && this.groundAt(x - m, z, y) != null && this.groundAt(x, z + m, y) != null && this.groundAt(x, z - m, y) != null;
   };
   /** drops：位在高台下方的草地（廣場四周）；這個高度是不是踩在這種草地上 */
   Physics.prototype.inDrop = function (x, z, h) { for (var i = 0; i < this.drops.length; i++) { var v = this.heightIn(this.drops[i], x, z, 0); if (v != null && Math.abs(v - h) < 0.05) return true; } return false; };
-  /** 橋面離下方地面不到 2.4 公尺的橋段：從旁邊走不進橋身裡（橋面上照常走） */
+  /** 橋身厚：橋面板 1.5 公尺、中央樑到 3.4 公尺。離地不到 3.1 公尺的橋段整個擋住，4.9 公尺以內只擋中央樑（橋面上照常走） */
   Physics.prototype.fillBridges = function () {
-    var self = this; this.regions.slice().forEach(function (q) { if (q.type !== "path" || q.tag) return;
+    var self = this; this.regions.slice().forEach(function (q) { var st = q.tag === "palaceStairUp"; if (q.type !== "path" || (q.tag && !st)) return;   // 殿堂外側弧形階梯是實心厚階：底下 5.2 公尺以內也擋住
+     
       for (var s = 0; s < q.pts.length - 1; s++) { var a = q.pts[s], b = q.pts[s + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 3)), ry = Math.atan2(b[0] - a[0], b[1] - a[1]);
-        for (var m = 0; m < n; m++) { var t = (m + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, hy = a[2] + (b[2] - a[2]) * t, g = null; for (var k = -1; k <= 1; k++) { var h = self.groundAt(x + Math.cos(ry) * q.hw * 0.9 * k, z - Math.sin(ry) * q.hw * 0.9 * k, hy - 0.5 - self.stepUp); if (h != null && (g == null || h > g)) g = h; } if (g != null && hy - g < 2.4) self.addBoxObstacle(x, z, q.hw * 2 + 0.2, L / n + 0.1, ry, g - 1, hy - 0.5); } } });
+        for (var m = 0; m < n; m++) { var t = (m + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, hy = a[2] + (b[2] - a[2]) * t, g = null; for (var k = -1; k <= 1; k++) { var h = self.groundAt(x + Math.cos(ry) * q.hw * 0.9 * k, z - Math.sin(ry) * q.hw * 0.9 * k, hy - 0.5 - self.stepUp); if (h != null && (g == null || h > g)) g = h; } if (g != null && st) { if (hy - g < 5.2) self.addBoxObstacle(x, z, q.hw * 2 + 0.2, L / n + 0.1, ry, g - 1, hy - 0.95); } else if (g != null && hy - g < 3.1) self.addBoxObstacle(x, z, q.hw * 2 + 0.2, L / n + 0.1, ry, g - 1, hy - 0.5); else if (g != null && hy - g < 4.9) self.addBoxObstacle(x, z, q.hw * 1.1 + 0.2, L / n + 0.1, ry, g - 1, hy - 1.6); } } });
   };
   /** 島緣沒有柵欄：可走範圍延伸到島緣；浮島的岩體擋住從下方村莊走進來的人。要等地圖全部蓋好才做（河谷高度、植栽位置都是用原本的範圍算的） */
   Physics.prototype.openEdges = function () {
     var self = this; this.edges = this.regions.filter(function (g) { return g.edgeR; });
-    this.edges.forEach(function (g) { g.r = Math.max(g.r, g.edgeR); self.addCircleObstacle(g.x, g.z, g.rockR, g.h - 150, g.h - 2.5); self.addCircleObstacle(g.x, g.z, g.lipR || g.rockR, g.h - 4, g.h - 0.6); });   // 頂到離島面 0.6 公尺：只差 2 公尺的兩座島，也不會從低的走進高的崖壁裡
+    this.edges.forEach(function (g) { g.r = Math.max(g.r, g.edgeR); self.addCircleObstacle(g.x, g.z, g.rockR, g.h - 150, g.h - 2.5); self.addCircleObstacle(g.x, g.z, g.lipR || g.rockR, g.h - 6, g.h - 0.6); });   // 頂到離島面 0.6 公尺：只差 2 公尺的兩座島，也不會從低的走進高的崖壁裡
     (this._late || []).forEach(function (f) { f(self); }); this._late = null; this.fillBridges();
   };
   /** 地圖與植栽都放好以後才加的地面、障礙（台基、門階、欄杆、岸石）：太早加會改變植栽避讓的結果，樹的位置會整批跑掉 */
@@ -173,6 +178,7 @@
       var wx = ex * cs + ez * sn, wz = -ex * sn + ez * cs, vn2 = v.x * wx + v.z * wz;
       if (vn2 < 0) { v.x -= vn2 * wx; v.z -= vn2 * wz; }
     }
+    if (this.rims) { var rp = this._rp || (this._rp = {}), ds = this.rimPush(P.x, P.z, P.y, r, 1.5, rp); if (ds > 0) { P.x += rp.x * ds; P.z += rp.z * ds; var v3 = v.x * rp.x + v.z * rp.z; if (v3 < 0) { v.x -= v3 * rp.x; v.z -= v3 * rp.z; } } }
     if (free) { if (this.solidAt(P.x, P.y + 0.4, P.z)) { P.x = this.prev.x; P.z = this.prev.z; v.x = v.z = 0; } return; }
     if (!this.walkable(P.x, P.z, P.y, r)) { var self = this, y = P.y; this.slide(P, v, function (x, z) { return self.walkable(x, z, y, r); }); }
   };
@@ -187,9 +193,18 @@
     }
     P.x = px; P.z = pz; v.x = v.z = 0;
   };
+  /** 草唇（world-cliff.js 的 rims）：回傳要往外推多少公尺才離開；0＝沒碰到。tall＝身高（鏡頭傳 0） */
+  Physics.prototype.rimPush = function (x, z, y, r, tall, out) {
+    for (var i = 0; i < this.rims.length; i++) {
+      var g = this.rims[i]; if (y > g.h - 0.6 || y < g.h - 12) continue; var dx = x - g.x, dz = z - g.z, m = Math.max(g.rx, g.rz) + 4; if (dx > m || dx < -m || dz > m || dz < -m) continue;
+      var t = Math.atan2(dz / g.rz, dx / g.rx), ex = Math.cos(t) * g.rx, ez = Math.sin(t) * g.rz, L = Math.hypot(ex, ez), e = Math.hypot(dx, dz) - L; if (e > 3 || e < -5) continue;
+      var q = g.at(t), need = q.ov + r; if (e >= need || y + tall < g.h - 0.7 - q.D || g.open(t)) continue; if (out) { out.x = ex / L; out.z = ez / L; } return need - e;
+    }
+    return 0;
+  };
   /** 鏡頭用：這個點是否在建築或浮島裡面 */
   Physics.prototype.solidAt = function (x, y, z) {
-    if (this.blocked(x, z, y, 0.25)) return true;
+    if (this.blocked(x, z, y, 0.25) || (this.rims && this.rimPush(x, z, y, 0.2, 0) > 0)) return true;
     for (var i = 0; i < this.solids.length; i++) {
       var s = this.solids[i]; if (y > s.top + 0.15 || y < s.bottom) continue;
       var dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz, k = (s.top - y) / (s.top - s.bottom), cr = cliffR(k) * 0.95;   // 懸崖截面
@@ -927,7 +942,7 @@
     });
     var mE = this.triRock({ moss: 1 }) || this.mats.nrEarth || (this.mats.nrEarth = new THREE.MeshStandardMaterial({ color: this.lin("#8a6a45"), roughness: 1, flatShading: true, side: THREE.DoubleSide }));   // 土層＝苔蘚岩
     var bIn = this.cliffLip && S > 1 && this.realTex ? 0.968 * (lawnR || 1) : 1; this.put(band, mE, x, h - (bIn < 1 ? 0.5 : 0), z, 0, R * sx * bIn, S, R * sz * bIn, { cast: false });   // 有一體草唇時，土層縮到裡面當襯底
-    if (this.cliffLip && S > 1 && this.realTex) { this.cliffLip({ x: x, z: z, h: h, R: R, sx: sx, sz: sz, edge: lawnR || 1, notch: notch, low: low }); return; }   // 草皮捲下去的一體草唇（world-cliff.js）
+    if (this.cliffLip && S > 1 && this.realTex) { this.cliffLip({ x: x, z: z, h: h, R: R, sx: sx, sz: sz, edge: lawnR || 1, vf: vf, low: low }); return; }   // 草皮捲下去的一體草唇（world-cliff.js）
     var lip = this.geo("nrLip" + seed + (gap ? "g" : "") + "_" + vf.map(function (f) { return f.a.toFixed(2); }).join(","), function () {
       var r = rng(seed * 7 + 5), AA = angs(72), NS2 = AA.length - 1, pos = [], idx = [], prof = [[0.975, -0.03], [1.018, -0.12], [1.022, -0.34], [1.012, -0.62]];
       for (var i = 0; i <= NS2; i++) {
