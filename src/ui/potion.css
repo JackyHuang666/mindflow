@@ -1,4 +1,4 @@
-/* potion.css — 回復藥水鈕（potion.js，2026-12-27）。手機、平板：搖桿的右上方；電腦：下方技能列最右邊。尺寸乘 --fu */
+/* potion.css — 回復藥水鈕（potion.js，2026-12-27）。手機、平板：技能欄 5 的左邊；電腦：下方技能列最右邊。尺寸乘 --fu */
 .ptn { position: fixed; z-index: 42; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .ptn[hidden], html.mfs-port .ptn, html.mfs-zen .ptn, html.mfc-editing .ptn { display: none !important; }
 .ptn button { position: relative; width: calc(40px * var(--fu)); height: calc(40px * var(--fu)); padding: 0; margin: 0; border-radius: 50%; border: 2px solid #ffc9cd; background: rgba(60,12,28,.62); color: #fff; cursor: pointer; touch-action: none; -webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; }

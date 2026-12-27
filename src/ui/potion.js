@@ -1,10 +1,10 @@
 /* ============================================================================
  * potion.js — 回復藥水鈕（2026-12-27）
  *   · 小瓶 100、中瓶 200、大瓶 300 點生命。按一下＝自動選「剛好補得滿」的瓶子；按住不放＝自己選哪一瓶。電腦按 V 或點按鈕（按住也能選）。
- *   · 手機、平板：受傷而且還有藥水時才出現，在搖桿的右上方（聊天圖示的上面）；電腦：下方技能列右邊，一直看得到，滿血時變淡。
+ *   · 手機、平板：受傷而且還有藥水時才出現，在技能欄 5 的左邊（使用者指定，跟著它的位置走）；電腦：下方技能列右邊，一直看得到，滿血時變淡。
  *   · 喝一次冷卻 15 秒（三種瓶子共用）；倒地、滿血不能喝。
  *   · 練習場：每次進場、換場景免費補成 小 3・中 2・大 1，不讀寫背包。單一技能練習場（SkillRooms，含回復生命、危急重生的任務）不顯示。
- *   3D 學院之後有會受傷的地方時：載入這個檔案，把 src 換成背包（window.parent.__mfBag 的 hp_s／hp／hp_l）。
+ *   3D 學院之後有會受傷的地方時：載入這個檔案，把 src 換成背包，worldChat.js 的 place() 也要讓出這顆鈕的寬度（window.parent.__mfBag 的 hp_s／hp／hp_l）。
  * 載入順序：gameBridge.js 之後。
  * ========================================================================== */
 (function (w) {
@@ -44,8 +44,10 @@
     var fu = parseFloat(w.getComputedStyle(html).getPropertyValue("--fu")) || 1, st = el.style, r, rt = false;
     if (pc) { r = d.querySelector(".mfs-bar"); r = r && r.getBoundingClientRect(); if (!r || !r.width) return false; st.left = Math.round(r.right + 8 * fu) + "px"; st.top = Math.round(r.top + (r.height - 30 * fu) / 2) + "px"; }
     else {
-      r = d.querySelector(".mfc-joy"); r = r && r.getBoundingClientRect(); if (!r || !r.width) return false; rt = html.classList.contains("mfc-lefty");
-      st.left = Math.round(rt ? r.left - 38 * fu : r.right - 2 * fu) + "px"; st.top = Math.round(Math.max(4, r.top - 10 * fu)) + "px";
+      rt = !html.classList.contains("mfc-lefty");               // 選單往畫面中間展開，不蓋到技能鈕
+      r = d.querySelector('.mfc-actions .mfc-btn[data-mfs-slot="5"]'); r = r && r.getBoundingClientRect();
+      if (!r || !r.width) { r = null; d.querySelectorAll(".mfc-actions .mfc-btn").forEach(function (b) { var q = b.getBoundingClientRect(); if (q.width && q.bottom > w.innerHeight - 84 * fu && (!r || (rt ? q.left < r.left : q.right > r.right))) r = q; }); if (!r) return false; }   // 沒有技能欄 5：貼在最外側的按鈕旁
+      st.left = Math.round(rt ? r.left - 48 * fu : r.right + 8 * fu) + "px"; st.top = Math.round(Math.min(w.innerHeight - 50 * fu, r.top + r.height / 2 - 20 * fu)) + "px";
     }
     el.classList.toggle("rt", rt); el.classList.toggle("pc", pc); return true;
   }
