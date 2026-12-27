@@ -1,8 +1,8 @@
 /*!
- * world-garden — 生活技能 2「種植」小示意：後山梯田第 1 層 3 格＋溫室 12 格（1、2 育苗台、3、4 雨林濕地床、5、6 多肉砂床、7、8 蘭花牆、9、10 大花盆、11、12 圓頂樹穴）（2026-12-27）
+ * world-garden — 生活技能 2「種植」小示意：後山梯田第 1 層 3 格＋溫室 12 格（1、2 育苗台、3、4 雨林濕地床、5、6 多肉砂床、7、8 蘭花牆、9、10 大花盆、11、12 圓頂樹穴）＋森林高台 8 格（world-forest.js：1～3 果園、4、5 葡萄棚架、6～8 樹蔭花圃）（2026-12-27）
  *   只有 GM（網址 gm=1）看得到；規則與資料在 character/garden-data.js（MFGarden）。
  *   個人花園：每位玩家只有自己的一份，不同步給其他玩家（多人連線時也不送出）。紀錄存在玩家帳號 p.garden（主畫面 __mfBag.garden，同步雲端）；直接開 3D 學院頁時改存這台裝置，不扣智慧幣。
- *   沒靠近就不佔記憶體：梯田 150 公尺內才建，溫室跟著室內一起建立與釋放（life）。
+ *   沒靠近就不佔記憶體：梯田 150 公尺內才建，森林高台 150 公尺內才建，溫室跟著室內一起建立與釋放（life）。
  *   MFWorld.garden.use()：技能「種植」按下時由 world-skills.js 呼叫；植物模型沿用圖鑑植物（E.young：1 還沒開花、2 還沒結果）。
  */
 (function (w) {
@@ -10,9 +10,9 @@
   var MW = w.MFWorld, G = w.MFGarden, d = w.document; if (!MW || !G || new URLSearchParams(location.search).get("gm") !== "1") return;
   var A = MW.garden = {}, KEY = "mf-garden-demo-v1", BK = w.MFCHAR_BOOKS, C = Math.cos, S = Math.sin;
   if (BK && BK.life && !BK.books[1][2]) { BK.books[1][2] = "gardening"; BK.life.gardening = { act: "garden", name: "種植", brief: "到養生村的園圃播種、澆水、施肥。先看看植物缺什麼，再照顧它。", icon: ((d.currentScript && d.currentScript.src) || "").replace(/world\/js\/.*$/, "") + "character/skills/life/gardening.svg?v=1" }; }
-  var SPOT = ["terrace", "terrace", "terrace", "nursery", "nursery", "rain", "rain", "dry", "dry", "wall", "wall", "pot", "pot", "dome", "dome"], N = SPOT.length, st = load(), beds = new Array(N), T, W, open = -1, tab = "now", sub = "env", pend = null, was = true, geoCache = {}, fly = [], page = 0;
+  var SPOT = ["terrace", "terrace", "terrace", "nursery", "nursery", "rain", "rain", "dry", "dry", "wall", "wall", "pot", "pot", "dome", "dome", "grove", "grove", "grove", "vine", "vine", "glade", "glade", "glade"], GH = 3, FO = 15, N = SPOT.length, st = load(), beds = new Array(N), T, W, open = -1, tab = "now", sub = "env", pend = null, was = true, geoCache = {}, fly = [], page = 0;
   function host() { try { var B = w.parent !== w && w.parent.__mfBag; return B && B.garden && B.garden.get && B.garden.get() ? B.garden : null; } catch (e) { return null; } }
-  /** 紀錄：{ t 上次時間, beds[15], own 永久用品數量, m 每種種成幾次 }；帳號裡還沒有時，接手這台裝置的試玩紀錄 */
+  /** 紀錄：{ t 上次時間, beds[23], own 永久用品數量, m 每種種成幾次 }；帳號裡還沒有時，接手這台裝置的試玩紀錄 */
   function load() {
     var H = host(), v = null, o = H && H.get(); try { v = JSON.parse(o && o.data || localStorage.getItem(KEY)); } catch (e) {} if (!v || !v.beds) v = { t: Date.now(), beds: [] };
     v.own = v.own || {}; v.m = v.m || {}; for (var i = 0; i < N; i++) { v.beds[i] = v.beds[i] || null; if (v.beds[i]) { v.beds[i].at = SPOT[i]; v.beds[i].cost = +v.beds[i].cost || 0; G.upgrade(v.beds[i]); } } v.beds.length = N; return v;
@@ -35,7 +35,7 @@
     return t + "，長了 " + up + "%。" + (w1.length ? "其中" + w1.join("、") + "，所以變慢。先照顧再快轉。" : "照顧得很好！");
   }
   /** 格子的名字：梯田第 1 格、溫室 1 號格 */
-  function bedName(i) { return i < 3 ? "梯田第 " + (i + 1) + " 格" : "溫室 " + (i - 2) + " 號格"; }
+  function bedName(i) { return i < GH ? "梯田第 " + (i + 1) + " 格" : i >= FO ? "高台 " + (i - FO + 1) + " 號格" : "溫室 " + (i - 2) + " 號格"; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* ───────── 3D：木框園圃、土、植物 ───────── */
@@ -67,10 +67,13 @@
     dry: { LX: 2.1, LZ: 1.35, H: 0.36, k: 1, n: 9, lz: 0.7, sd: 1.75, cd: 4.8, lh: 1.3, tag: 1.5, cn: [1.3, 0, 0.85], post: "#cfae7c", frame: "#e2c79a", tone: [[0.62, 0.45, 0.24], [0.30, 0.20, 0.10]] },
     wall: { LX: 1.8, LZ: 0.46, H: 0.24, k: 0.9, n: 2, lz: 0.2, sd: 1.9, cd: 4.6, lh: 1.25, tag: 1.35, hide: 1, frame: "#b98f5c", tone: [[0.24, 0.13, 0.07], [0.09, 0.05, 0.03]] },
     pot: { round: 0.62, LX: 1.2, LZ: 1.2, H: 0.72, k: 1.25, n: 1, lz: 0.4, sd: 1.75, cd: 5, lh: 2.3, tag: 2.1, cn: [1.05, 0, 0.7], frame: "#6f9c94" },
-    dome: { round: 1.12, low: 1, LX: 2.2, LZ: 2.2, H: 0.16, k: 1, n: 1, lz: 0.5, sd: 2.75, cd: 7, lh: 3, tag: 2.5, cn: [1.35, 0.05, 0.6], frame: "#e4dccb" }
+    dome: { round: 1.12, low: 1, LX: 2.2, LZ: 2.2, H: 0.16, k: 1, n: 1, lz: 0.5, sd: 2.75, cd: 7, lh: 3, tag: 2.5, cn: [1.35, 0.05, 0.6], frame: "#e4dccb" },
+    grove: { round: 1.12, low: 1, out: 1, LX: 2.2, LZ: 2.2, H: 0.2, k: 1.05, n: 1, lz: 0.5, sd: 2.9, cd: 7.4, lh: 3, tag: 2.6, cn: [1.5, 0, 0.8], frame: "#b3a893" },
+    vine: { trellis: 1, out: 1, LX: 2.7, LZ: 0.95, H: 0.3, k: 1.12, n: 1, lz: 0.4, sd: 2.3, cd: 6.2, lh: 2, tag: 2.15, cn: [1.7, 0, 0.55], post: "#8a6d4c", frame: "#a98a62" },
+    glade: { out: 1, LX: 2.5, LZ: 1.6, H: 0.34, k: 1, n: 9, lz: 0.8, sd: 1.9, cd: 5, lh: 1.3, tag: 1.55, cn: [1.6, 0, 0.8], post: "#7d6247", frame: "#a08361" }
   };
-  function indoor(p, n) {
-    var D = KIND[p.at], rt = new T.Group(), g = new T.Group(), LX = D.LX, LZ = D.LZ, H = D.H, m = mat(D.frame, D.round ? 0.5 : 0.85), j, sg, q; rt.name = "GardenIn"; rt.position.set(p.x, p.y, p.z); rt.rotation.y = p.yaw; W.scene.add(rt); rt.add(g);
+  function indoor(p, n, base) {
+    if (typeof base !== "number" || base < FO) base = GH; var D = KIND[p.at], rt = new T.Group(), g = new T.Group(), LX = D.LX, LZ = D.LZ, H = D.H, m = mat(D.frame, D.round ? 0.5 : 0.85), j, sg, q; rt.name = "GardenIn"; rt.position.set(p.x, p.y, p.z); rt.rotation.y = p.yaw; W.scene.add(rt); rt.add(g);
     if (D.round) { q = D.low ? [[D.round + 0.14, -0.05], [D.round + 0.16, H], [D.round, H + 0.03], [D.round - 0.03, H - 0.08]] : [[0.36, 0], [0.42, 0.03], [D.round, H - 0.12], [D.round + 0.05, H - 0.08], [D.round + 0.05, H], [D.round - 0.04, H], [D.round - 0.06, H - 0.1]]; j = new T.Mesh(new T.LatheGeometry(q.map(function (v) { return new T.Vector2(v[0], v[1]); }), 40), m); m.side = T.DoubleSide; j.castShadow = j.receiveShadow = true; g.add(j); sg = new T.CircleGeometry(D.round - 0.03, 40); }
     else { [-1, 1].forEach(function (s) { box(g, m, 0, H / 2, s * LZ / 2, LX + 0.1, H, 0.09); box(g, m, s * LX / 2, H / 2, 0, 0.09, H, LZ - 0.08); if (D.post) [-1, 1].forEach(function (u) { box(g, mat(D.post), s * LX / 2, H / 2 + 0.05, u * LZ / 2, 0.16, H + 0.1, 0.16); }); }); if (p.at === "wall") box(g, m, 0, 0.02, 0, LX, 0.05, LZ); sg = new T.PlaneGeometry(LX - 0.08, LZ - 0.08, 22, 12); }
     sg.rotateX(-Math.PI / 2); var P = sg.attributes.position; for (j = 0; j < P.count; j++) P.setY(j, H - 0.05 + S(P.getX(j) * 23 + j) * 0.012 + S(P.getZ(j) * 31 + P.getX(j) * 17) * 0.01); sg.computeVertexNormals();
@@ -78,7 +81,9 @@
     var cv = d.createElement("canvas"); cv.width = cv.height = 128; var x = cv.getContext("2d"); x.fillStyle = "#fff6df"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#5a8f4e"; x.lineWidth = 10; x.strokeRect(5, 5, 118, 118); x.fillStyle = "#4a3a28"; x.font = "bold " + (n > 8 ? 74 : 88) + "px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n + 1, 64, 70); var tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
     var pl = new T.Mesh(new T.PlaneGeometry(0.26, 0.26), new T.MeshLambertMaterial({ map: tx, side: T.DoubleSide })); if (D.round) { pl.position.set(-D.round * 0.62, H + 0.16, D.round * 0.62); box(g, wood(1), pl.position.x, H - 0.06, pl.position.z - 0.02, 0.04, 0.4, 0.03); } else { pl.position.set(-LX / 2 + 0.24, D.hide ? H / 2 - 0.02 : Math.min(0.3, H * 0.55), LZ / 2 + 0.056); if (D.hide) pl.scale.setScalar(0.72); } g.add(pl);
     var b = { root: rt, g: g, soil: soil, net: new T.Group(), sy: H - 0.05, k0: D.k, nmax: D.n, lz: D.lz, D: D, tone: D.tone, inside: true, im: null, sig: "", wp: new T.Vector3(), tag: null };
-    b.can = can(rt, D.cn || [LX / 2 - 0.2, H, 0.02]); if (D.hide) { b.can.scale.setScalar(0.6); b.can.visible = false; } dev(b, H, D.lh); beds[n + 3] = b;
+    b.can = can(rt, D.cn || [LX / 2 - 0.2, H, 0.02]); if (D.hide) { b.can.scale.setScalar(0.6); b.can.visible = false; } dev(b, H, D.lh); beds[n + base] = b;
+    if (D.out) box(g, mat("#8f8674"), 0, -0.25, 0, D.round ? 1.5 : LX - 0.1, 0.5, D.round ? 1.5 : LZ - 0.1);      // 地面不平時不會懸空
+    if (D.trellis) { b.fr = new T.Group(); b.fr.position.y = b.sy; b.fr.scale.setScalar(D.k); g.add(b.fr); [-1.15, 1.15].forEach(function (x) { box(b.fr, mat("#9a8060"), x, 0.82, 0, 0.1, 1.86, 0.1); }); box(b.fr, mat("#9a8060"), 0, 1.62, 0, 2.4, 0.055, 0.055); box(b.fr, mat("#9a8060"), 0, 1.08, 0, 2.3, 0.03, 0.03); }
   }
   /** 建好之後：算世界座標、掛標籤、把植物畫上去 */
   function placed(a, z) { W.phys._cc = W.phys._pn = null; for (var i = a; i < z; i++) { var b = beds[i]; b.root.updateMatrixWorld(true); b.g.getWorldPosition(b.wp); mkTag(b, i); } draw(); }
@@ -90,11 +95,13 @@
     roots.forEach(function (R) { R.parent.remove(R); R.traverse(function (m) { if (m.geometry && m.geometry !== dropG) m.geometry.dispose(); if (m.material && !(dropM && (m.material === dropM.water || m.material === dropM.feed || m.material === dropM.soap))) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); });
     used = beds.map(function (b) { return b.im && b.im.geometry; }); for (k in geoCache) if (used.indexOf(geoCache[k]) < 0) { geoCache[k].dispose(); delete geoCache[k]; } W.phys._cc = W.phys._pn = null;
   }
-  /** 人在哪裡就建哪裡：梯田 150 公尺內、溫室跟著室內 */
+  /** 人在哪裡就建哪裡：梯田 150 公尺內、森林高台 150 公尺內、溫室跟著室內 */
   function life(p) {
     var q = W.ctx.garden15, e = Math.hypot(q.x + C(q.a) * q.r - p.x, q.z + S(q.a) * q.r - p.z), H = MW.greenhouse, on = H && H.alive() && H.plots;
     if (!beds[0] && e < 150) build(q); else if (beds[0] && e > 180) release(0, 3);
-    if (!beds[3] && on) { H.plots.forEach(indoor); placed(3, N); } else if (beds[3] && !on) release(3, N);
+    if (!beds[3] && on) { H.plots.forEach(function (q, n) { indoor(q, n, GH); }); placed(GH, FO); } else if (beds[3] && !on) release(GH, FO);
+    var O = MW.forest; if (!O || !W.ctx.pcgLandY) return; e = Math.hypot(O.x - p.x, O.z - p.z);
+    if (!beds[FO] && e < 150) { O.build(W); O.plots.forEach(function (q, n) { indoor(q, n, FO); }); placed(FO, N); } else if (beds[FO] && e > 180) { release(FO, N); O.free(W); }
   }
   /** 補光燈（桿＋粉白燈條）與噴霧器（小水霧機）：打開時才出現 */
   function dev(b, H, h) {
@@ -126,10 +133,10 @@
   var F, m4, qt, ev, col;
   function many(b, s) { return Math.min(G.plants[s.id].n, b.nmax || 9); }
   function plantMesh(b, s) {
-    var P = G.plants[s.id], i = G.stage(s), sig = s.id + i + (s.shade ? "n" : ""); b.net.visible = !!s.shade; b.lampG.visible = !!s.lamp; b.mistG.visible = !!s.mist; if (b.sig === sig) return; b.sig = sig; if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; }
+    var P = G.plants[s.id], i = G.stage(s), sig = s.id + i + (s.shade ? "n" : ""); b.net.visible = !!s.shade; b.lampG.visible = !!s.lamp; b.mistG.visible = !!s.mist; if (b.sig === sig) return; b.sig = sig; if (b.fr) b.fr.visible = i < 2; if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; }
     if (i === 0) { b.im = new T.InstancedMesh(new T.SphereGeometry(0.13, 12, 7, 0, 6.3, 0, 1.4), b.soil.material, many(b, s)); b.k = [1, 0.55]; b.col = 0; return add(); }
     var id = "eco_pl_" + s.id; F.preload(id).then(function () { if (b.sig !== sig || !b.root.parent) return; var L = F.geometryOf(id, 0);
-      var k = (P.kind === "tree" ? [0, 1.8, 0.3, 0.72, 1] : [0, 1.5, 0.52, 0.92, 1])[i] * P.scale / (i === 1 ? P.scale : 1), y = i === 2 ? 1 : i === 3 ? (P.cat === "fruit" ? 2 : 1) : 0;
+      var k = (P.kind === "vine" ? [0, 1.5, 1, 1, 1] : P.kind === "tree" ? [0, 1.8, 0.3, 0.72, 1] : [0, 1.5, 0.52, 0.92, 1])[i] * P.scale / (i === 1 ? P.scale : 1), y = i === 2 ? (P.kind === "vine" ? 3 : 1) : i === 3 ? (P.cat === "fruit" ? 2 : 1) : 0;
       b.im = new T.InstancedMesh(i === 1 ? sprout() : geo(s.id, y), L.mat, many(b, s)); if (L.mat.customDepth) b.im.customDepthMaterial = L.mat.customDepth; b.k = [k, 1]; b.col = 1; add(); });
     function add() { b.im.frustumCulled = false; b.im.castShadow = b.im.receiveShadow = true; b.g.add(b.im); b.look = ""; pose(b, s); }
   }
@@ -137,8 +144,8 @@
   function pose(b, s) {
     var wet = s ? s.w / 100 : 0.25; var tn = b.tone || [[0.15, 0.085, 0.045], [0.042, 0.024, 0.014]]; b.soil.material.color.setRGB(tn[0][0], tn[0][1], tn[0][2]).lerp(col.setRGB(tn[1][0], tn[1][1], tn[1][2]), wet); if (!s || !b.im) return;
     var L = G.needs(s).map(function (x) { return x.key; }), dry = L.indexOf("water") >= 0 ? (s.w <= 5 ? 1 : 0.6) : 0, yel = Math.min(1, (L.filter(function (k) { return /^(N|P|K|M|wet)$/.test(k); }).length * 0.45) + (100 - s.q) / 160), key = [dry, yel.toFixed(2), b.sig, Math.round(G.progress(s).part * 10)].join(); if (b.look === key) return; b.look = key;
-    var P = G.plants[s.id], n = many(b, s), grow = b.k0 * b.k[0] * (0.86 + 0.14 * G.progress(s).part), j;
-    for (j = 0; j < n; j++) { var x = (j - (n - 1) / 2) * P.spread * (n > 3 ? 0.95 : 1.2), z = n < 2 ? 0 : (j % 2 ? 0.28 : -0.24) * (n > 3 ? 1.2 : 1) * b.lz, v = 0.92 + ((j * 37) % 17) / 100; ev.set(dry * 0.3 * (j % 2 ? 1 : -1), j * 2.1 + 0.4, dry * 0.26); qt.setFromEuler(ev); m4.compose(new T.Vector3(x, b.sy, z), qt, new T.Vector3(grow * v, grow * v * b.k[1] * (1 - dry * 0.22), grow * v)); b.im.setMatrixAt(j, m4); if (b.col) b.im.setColorAt(j, col.setRGB(1 + yel * 0.12, 1 - yel * 0.12 - dry * 0.12, 1 - yel * 0.6 - dry * 0.2)); }
+    var P = G.plants[s.id], n = many(b, s), grow = b.k0 * b.k[0] * (P.kind === "vine" && G.stage(s) > 1 ? 1 : 0.86 + 0.14 * G.progress(s).part), j;
+    for (j = 0; j < n; j++) { var x = (j - (n - 1) / 2) * P.spread * (n > 3 ? 0.95 : 1.2), z = n < 2 ? 0 : (j % 2 ? 0.28 : -0.24) * (n > 3 ? 1.2 : 1) * b.lz, v = P.kind === "vine" ? 1 : 0.92 + ((j * 37) % 17) / 100; ev.set(dry * 0.3 * (j % 2 ? 1 : -1), j * 2.1 + 0.4, dry * 0.26); if (P.kind === "vine" && G.stage(s) > 1) ev.set(0, 0, 0); qt.setFromEuler(ev); m4.compose(new T.Vector3(x, b.sy, z), qt, new T.Vector3(grow * v, grow * v * b.k[1] * (1 - (P.kind === "vine" ? 0 : dry * 0.22)), grow * v)); b.im.setMatrixAt(j, m4); if (b.col) b.im.setColorAt(j, col.setRGB(1 + yel * 0.12, 1 - yel * 0.12 - dry * 0.12, 1 - yel * 0.6 - dry * 0.2)); }
     b.im.instanceMatrix.needsUpdate = true; if (b.im.instanceColor) b.im.instanceColor.needsUpdate = true;
   }
 
@@ -152,12 +159,13 @@
   function say(t) { var e = pan.querySelector(".gd-say"); A.msg = t; if (e) e.textContent = t; }
   /** 可以處理的需求（地點的溫度改不了，另外用一行說明） */
   function todo(s) { return G.needs(s).filter(function (x) { return x.key !== "cold"; }); }
+  function used() { return st.beds.filter(Boolean).length; }
   function hearts(n) { return "♥♥♥".slice(0, n) + "♡♡♡".slice(n); }
   function meter(n, v, lo, hi) { return '<div class="gd-m"><span>' + n + '</span><i><s style="left:' + lo + "%;width:" + (hi - lo) + '%"></s><u class="' + (v < lo || v > hi ? "bad" : "") + '" style="width:' + Math.round(v) + '%"></u></i><small>' + (v < lo ? "不足" : v > hi ? "過多" : "剛好") + "</small></div>"; }
   function render() {
     if (open < 0) return; var s = st.beds[open], h, E = G.envs[SPOT[open]];
     if (!s) { var ids = Object.keys(G.plants).filter(function (id) { return G.can(id, SPOT[open]); }).sort(function (a, b) { return G.fit({ id: b, at: SPOT[open] }) - G.fit({ id: a, at: SPOT[open] }) || G.plants[a].diff - G.plants[b].diff; }), pages = Math.ceil(ids.length / 6); page = Math.max(0, Math.min(pages - 1, page));
-      h = '<header><b>🌱 ' + bedName(open) + '・選擇植物</b>' + (pages > 1 ? '<div class="gd-pg"><button data-pg="-1"' + (page ? "" : " disabled") + ' aria-label="上一頁">‹</button><span>' + (page + 1) + " / " + pages + '</span><button data-pg="1"' + (page < pages - 1 ? "" : " disabled") + ' aria-label="下一頁">›</button></div>' : "") + '<button data-x aria-label="關閉">✕</button></header><p class="gd-tip">' + E.ico + " " + E.name + "：" + E.tip + '愛心越多越適合。' + (coins() == null ? '' : ' <b>🪙 ' + coins().toLocaleString() + '</b>') + '</p><div class="gd-pick">' + ids.slice(page * 6, page * 6 + 6).map(function (id) { var P = G.plants[id], H1 = G.sites[G.SITE[id]]; return '<div class="gd-card"><img src="../plants/' + id + '.webp" alt=""><b>' + P.name + "</b><small>" + hearts(G.fit({ id: id, at: SPOT[open] })) + ' <span>' + H1.ico + H1.name.replace("溫室陽光圓頂", "圓頂") + "</span><br>難度 " + P.diff + "・" + G.pace(id).seed + " 天<br class=gd-br> 賺 🪙" + G.reward({ id: id }, 3, st.m[id]).profit + '</small><button data-sow="' + id + '|seed">種籽 🪙' + G.price(id, "seed") + '</button><button data-sow="' + id + '|sprout">幼苗 🪙' + G.price(id, "sprout") + "</button></div>"; }).join("") + "</div>" + '<p class="gd-tip gd-last">收成會退回全部本金，再加上利潤。幼苗比較快，利潤是種籽的 7 成。第一次種成功，利潤多 50%，還會點亮圖鑑。</p>';
+      h = '<header><b>🌱 ' + bedName(open) + '・選擇植物</b>' + (pages > 1 ? '<div class="gd-pg"><button data-pg="-1"' + (page ? "" : " disabled") + ' aria-label="上一頁">‹</button><span>' + (page + 1) + " / " + pages + '</span><button data-pg="1"' + (page < pages - 1 ? "" : " disabled") + ' aria-label="下一頁">›</button></div>' : "") + '<button data-x aria-label="關閉">✕</button></header><p class="gd-tip">' + E.ico + " " + E.name + "：" + E.tip + '愛心越多越適合。' + (coins() == null ? '' : ' <b>🪙 ' + coins().toLocaleString() + '</b>') + ' <b>🌱 ' + used() + ' / ' + G.MAX + ' 株</b></p><div class="gd-pick">' + ids.slice(page * 6, page * 6 + 6).map(function (id) { var P = G.plants[id], H1 = G.sites[G.SITE[id]]; return '<div class="gd-card"><img src="../plants/' + id + '.webp" alt=""><b>' + P.name + "</b><small>" + hearts(G.fit({ id: id, at: SPOT[open] })) + ' <span>' + H1.ico + H1.name.replace("溫室陽光圓頂", "圓頂") + "</span><br>難度 " + P.diff + "・" + G.pace(id).seed + " 天<br class=gd-br> 賺 🪙" + G.reward({ id: id }, 3, st.m[id]).profit + '</small><button data-sow="' + id + '|seed">種籽 🪙' + G.price(id, "seed") + '</button><button data-sow="' + id + '|sprout">幼苗 🪙' + G.price(id, "sprout") + "</button></div>"; }).join("") + "</div>" + '<p class="gd-tip gd-last">收成會退回全部本金，再加上利潤。幼苗比較快，利潤是種籽的 7 成。第一次種成功，利潤多 50%，還會點亮圖鑑。</p>';
       pan.innerHTML = h; return;
     }
     var P = G.plants[s.id], p = G.progress(s), L = todo(s), cold = G.needs(s).filter(function (x) { return x.key === "cold"; })[0], q = G.stars(s), ok = G.done(s), rdy = G.ready(s), nd = P.need[p.st], rwd = G.reward(s, q, st.m[s.id]);
@@ -170,7 +178,7 @@
         '<div class="gd-ms">' + meter("💧 水分", s.w, P.wet[0], P.wet[1]) + ["N", "P", "K", "M"].map(function (k) { return meter({ N: "🍃 氮", P: "🌸 磷", K: "🍎 鉀", M: "🦴 鈣鎂鐵" }[k], s.n[k], nd[k] || 0, k === "N" && P.maxN && p.st >= 2 && p.st < 4 ? P.maxN : 100); }).join("") + "</div>" +
         '<p class="gd-inv"><span>💰 已投入 <b>' + rwd.cost + "</b></span><span>收成可拿 <b>" + rwd.coin + "</b></span><span>淨賺 <b>" + (rwd.coin - rwd.cost) + "</b></span><span>熟練 " + Math.min(G.SKILL, st.m[s.id] || 0) + " / " + G.SKILL + "</span></p>" +
         '<div class="gd-act">' + (ok ? '<button class="gold" data-crop>✂️ 收成</button>' : rdy ? '<button class="gold" data-tab="move">🌱 移植</button><button class="blue" data-do="water">💧 澆水</button>' : '<button class="blue" data-do="water">💧 澆水</button><button data-tab="shop">🧪 施肥</button>') + '<button data-dig>🧹 清空</button></div>';
-    } else if (tab === "move") { h += '<p class="gd-tip">要移到哪一格？愛心越多越適合' + P.name + '。</p><div class="gd-move">' + SPOT.map(function (a, i) { if (G.envs[a].nursery || !G.can(s.id, a)) return ""; var u = st.beds[i]; return '<button data-to="' + i + '"' + (u ? " disabled" : "") + "><b>" + G.envs[a].ico + " " + bedName(i) + "</b><small>" + (u ? "已經種了" + G.plants[u.id].name : hearts(G.fit({ id: s.id, at: a }))) + "</small></button>"; }).join("") + "</div>";
+    } else if (tab === "move") { h += '<p class="gd-tip">要移到哪一格？愛心越多越適合' + P.name + '。</p><div class="gd-move">' + SPOT.map(function (a, i) { return i; }).filter(function (i) { return !G.envs[SPOT[i]].nursery && G.can(s.id, SPOT[i]); }).sort(function (x, y) { return !!st.beds[x] - !!st.beds[y] || G.fit({ id: s.id, at: SPOT[y] }) - G.fit({ id: s.id, at: SPOT[x] }) || x - y; }).slice(0, 9).map(function (i) { var a = SPOT[i], u = st.beds[i]; return '<button data-to="' + i + '"' + (u ? " disabled" : "") + "><b>" + G.envs[a].ico + " " + bedName(i) + "</b><small>" + (u ? "已經種了" + G.plants[u.id].name : hearts(G.fit({ id: s.id, at: a }))) + "</small></button>"; }).join("") + "</div>";
     } else if (tab === "care") { var pc = G.pace(s.id); h += '<div class="gd-sub">' + [["env", "環境"], ["do", "照顧"], ["more", "知識"]].map(function (x) { return '<button data-sub="' + x[0] + '" class="' + (sub === x[0] ? "on" : "") + '">' + x[1] + "</button>"; }).join("") + '<span>🎮 遊戲：' + pc.seed + " 天長成・約 " + (pc.water > 36 ? Math.round(pc.water / 24) + " 天" : pc.water + " 小時") + '澆一次</span></div><dl class="gd-care">' + P.care[sub].map(function (c) { return "<div><dt>" + c[0] + "</dt><dd>" + c[1] + "</dd></div>"; }).join("") + "</dl>"; }
     else h += '<div class="gd-shop">' + Object.keys(G.goods).map(function (id) { var g = G.goods[id], hot = L.some(function (n) { return n.act === id; }); var no = g.ready === false || g.at && g.at.split(" ").indexOf(SPOT[open]) < 0, on = s[id] === 1; return '<button data-do="' + id + '"' + (no ? " disabled" : "") + ' class="' + (hot ? "hot" : "") + '"><b>' + g.ico + " " + g.name + (hot ? "<i>需要</i>" : g.ready === false ? "<i>規劃中</i>" : no ? "<i>" + (g.at === "terrace" ? "戶外用" : "溫室用") + "</i>" : on ? "<i class=\"use\">使用中</i>" : "") + "</b><small>" + "<span>" + g.desc + "　</span>" + (KEEP[id] ? (on || spare(id) > 0 ? "已擁有，免費用" : "🪙" + g.price + "・永久") : "🪙" + g.price) + "</small></button>"; }).join("") + "</div>";
     h += '</div><p class="gd-say" role="status">' + esc(A.msg || "") + '</p><footer><span>試玩</span><button data-h="6">快轉 6 小時</button><button data-h="24">快轉 1 天</button></footer>'; pan.innerHTML = h;
@@ -189,7 +197,7 @@
   pan.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t || t.disabled) return; var D = t.dataset, s = st.beds[open];
     if ("x" in D) return hide();
-    if (D.sow) { var a = D.sow.split("|"), pr = G.price(a[0], a[1]), nm = G.plants[a[0]].name + (a[1] === "seed" ? "種籽" : "幼苗"); if (!pay(pr, "「" + nm + "」")) return toast("智慧幣不夠，買不起" + nm + "。"); st.beds[open] = G.plant(a[0], a[1], SPOT[open]); st.beds[open].cost = host() ? pr : 0; save(); A.msg = "種下" + G.plants[a[0]].name + "了，先看看它現在需要什麼。"; tab = "now"; draw(); return render(); }
+    if (D.sow) { var a = D.sow.split("|"), pr = G.price(a[0], a[1]), nm = G.plants[a[0]].name + (a[1] === "seed" ? "種籽" : "幼苗"); if (used() >= G.MAX) return toast("花園同時最多照顧 " + G.MAX + " 株。先收成或清空一格，再種新的。"); if (!pay(pr, "「" + nm + "」")) return toast("智慧幣不夠，買不起" + nm + "。"); st.beds[open] = G.plant(a[0], a[1], SPOT[open]); st.beds[open].cost = host() ? pr : 0; save(); A.msg = "種下" + G.plants[a[0]].name + "了，先看看它現在需要什麼。"; tab = "now"; draw(); return render(); }
     if (D.pg) { page += +D.pg; return render(); }
     if (D.tab) { tab = D.tab; pend = null; return render(); }
     if (D.to) { var to = +D.to, mv = G.move(s, SPOT[to]); st.beds[to] = s; st.beds[open] = null; save(); hide(); draw(); return toast("🌱 " + G.plants[s.id].name + "移到" + bedName(to) + "。" + mv.replace(/^移植好了[。，]/, "")); }
@@ -205,21 +213,21 @@
   var tEl = d.createElement("div"), tT; tEl.className = "gd-toast"; d.body.appendChild(tEl); function toast(t) { tEl.textContent = t; tEl.classList.add("on"); clearTimeout(tT); tT = setTimeout(function () { tEl.classList.remove("on"); }, 2600); }
 
   function near() { var p = W.player.controller.pos, k = -1, D = 3.4; beds.forEach(function (b, i) { var e = Math.hypot(b.wp.x - p.x, b.wp.z - p.z); if (e < D && Math.abs(b.wp.y - p.y) < 2.5) { D = e; k = i; } }); return k; }
-  A.use = function () { if (!W || !A.ready) toast("花園還在準備"); else { var k = near(); if (k < 0) toast("走到養生村的後山梯田「我的開心花園」或溫室種植格旁邊，再種植"); else show(k); } return Promise.resolve(0.1); };
-  function draw() { beds.forEach(function (b, i) { var s = st.beds[i]; if (s) { plantMesh(b, s); pose(b, s); } else { if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; } b.sig = ""; b.net.visible = b.lampG.visible = b.mistG.visible = false; pose(b, null); } b.tag.innerHTML = tagHTML(s); }); }
+  A.use = function () { if (!W || !A.ready) toast("花園還在準備"); else { var k = near(); if (k < 0) toast("走到養生村的後山梯田、森林高台或溫室的種植格旁邊，再種植"); else show(k); } return Promise.resolve(0.1); };
+  function draw() { beds.forEach(function (b, i) { var s = st.beds[i]; if (s) { plantMesh(b, s); pose(b, s); } else { if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; } b.sig = ""; if (b.fr) b.fr.visible = true; b.net.visible = b.lampG.visible = b.mistG.visible = false; pose(b, null); } b.tag.innerHTML = tagHTML(s); }); }
 
   var last = 0, v3, sec = 0, lifeT = -1e9;
   function frame(now) {
-    w.requestAnimationFrame(frame); var dt = Math.min(0.05, (now - last) / 1000); last = now; var p = W.player.controller.pos; if (now - lifeT > 400) { lifeT = now; life(p); } var dd = 1e9; beds.forEach(function (b) { b.dd = Math.hypot(b.wp.x - p.x, b.wp.z - p.z) + (Math.abs(b.wp.y - p.y) > 6 ? 40 : 0); b.root.visible = b.dd < (b.inside ? 70 : 130); dd = Math.min(dd, b.dd); });
+    w.requestAnimationFrame(frame); var dt = Math.min(0.05, (now - last) / 1000); last = now; var p = W.player.controller.pos; if (now - lifeT > 400) { lifeT = now; life(p); } var dd = 1e9; beds.forEach(function (b) { b.dd = Math.hypot(b.wp.x - p.x, b.wp.z - p.z) + (Math.abs(b.wp.y - p.y) > 6 ? 40 : 0); b.root.visible = b.dd < (b.inside && !b.D.out ? 70 : 130); dd = Math.min(dd, b.dd); });
     if (dd > 60) { beds.forEach(function (b) { b.tag.style.display = "none"; }); return; }
     if ((sec += dt) > 20) { sec = 0; advance(); draw(); if (!pan.hidden && !pend) render(); }
     F.tick(W.camera, now / 1000);
-    var iw = w.innerWidth, ih = w.innerHeight; beds.forEach(function (b, i) { v3.copy(b.wp); v3.y += b.inside ? b.sy + (st.beds[i] ? b.D.tag : 0.45) : st.beds[i] ? 1.95 : 1.1; if (st.beds[i] && st.beds[i].lamp) v3.y += 0.35; if (st.beds[i] && st.beds[i].shade) v3.y += 0.75; v3.project(W.camera); var on = v3.z < 1 && Math.abs(v3.x) < 1 && Math.abs(v3.y) < 1 && b.dd < (b.inside ? 13 : 24) && (open < 0 || open === i); b.tag.style.display = on ? "" : "none"; if (on) b.tag.style.transform = "translate(-50%,-100%) translate(" + ((v3.x + 1) / 2 * iw).toFixed(1) + "px," + ((1 - v3.y) / 2 * ih).toFixed(1) + "px)"; });
+    var iw = w.innerWidth, ih = w.innerHeight; beds.forEach(function (b, i) { v3.copy(b.wp); v3.y += b.inside ? b.sy + (st.beds[i] ? b.D.tag : 0.45) : st.beds[i] ? 1.95 : 1.1; if (st.beds[i] && st.beds[i].lamp) v3.y += 0.35; if (st.beds[i] && st.beds[i].shade) v3.y += 0.75; v3.project(W.camera); var on = v3.z < 1 && Math.abs(v3.x) < 1 && Math.abs(v3.y) < 1 && b.dd < (b.inside && !b.D.out ? 13 : 24) && (open < 0 || open === i); b.tag.style.display = on ? "" : "none"; if (on) b.tag.style.transform = "translate(-50%,-100%) translate(" + ((v3.x + 1) / 2 * iw).toFixed(1) + "px," + ((1 - v3.y) / 2 * ih).toFixed(1) + "px)"; });
     cans.forEach(function (canG) { var U = canG.userData, H = U.home; if (U.t != null) { U.t += dt; var k = Math.min(1, U.t / 0.35), o = U.t > 1.9 ? Math.max(0, 1 - (U.t - 1.9) / 0.4) : k, q = U.b.g.position; canG.position.set(H[0] + (q.x - 0.62 - H[0]) * o, H[1] + (1.3 + U.b.sy - H[1]) * o, H[2] + (q.z - H[2]) * o); canG.rotation.z = -0.75 * o; if (U.t > 2.3) { U.t = null; if (U.b.D && U.b.D.hide) canG.visible = false; } } });
     beds.forEach(function (b) { if (b.mistG.visible && b.root.visible) b.puffs.forEach(function (q) { var k = (now / 2600 + q.userData.o) % 1; q.position.set(b.mx - k * 1.5, b.sy + 0.35 + S(k * 3.1) * 0.35, b.lz * 0.5 - k * 0.3); q.scale.setScalar(0.25 + k * 0.9); q.material.opacity = 0.75 * (1 - k); }); });
     for (var i = fly.length - 1; i >= 0; i--) { var f = fly[i]; f.t += dt; if (f.t < 0) continue; f.m.visible = true; f.v += 6 * dt; f.m.position.y -= f.v * dt; if (f.m.position.y < f.y) { f.m.parent.remove(f.m); fly.splice(i, 1); } }
   }
-  (function wait(n) { W = w.__world; if (W && W.ready && W.ctx.garden15) { T = W.THREE; F = MW.eco.createField({ THREE: T, scene: W.scene, renderer: W.renderer, quality: W.quality, maxItems: 1 }); m4 = new T.Matrix4(); qt = new T.Quaternion(); ev = new T.Euler(); col = new T.Color(); v3 = new T.Vector3(); advance(); A.ready = true; A.state = st; A.show = show; A.hide = hide; A.beds = beds; A.draw = function () { draw(); render(); }; A.go = function (i) { i = i == null ? 1 : i; if (beds[i]) { look(beds[i]); return true; } var H = MW.greenhouse, q = W.ctx.garden15, v = i < 3 ? [q.x + C(q.a) * (q.r + 2), q.z + S(q.a) * (q.r + 2), q.y] : H.W(0, 16).concat(H.at.y); W.warp(v[0], v[1], 0, v[2]); return false; }; frame(0); return; } if (n < 900) setTimeout(function () { wait(n + 1); }, 250); })(0);
+  (function wait(n) { W = w.__world; if (W && W.ready && W.ctx.garden15) { T = W.THREE; F = MW.eco.createField({ THREE: T, scene: W.scene, renderer: W.renderer, quality: W.quality, maxItems: 1 }); m4 = new T.Matrix4(); qt = new T.Quaternion(); ev = new T.Euler(); col = new T.Color(); v3 = new T.Vector3(); advance(); A.ready = true; A.state = st; A.show = show; A.hide = hide; A.beds = beds; A.draw = function () { draw(); render(); }; A.go = function (i) { i = i == null ? 1 : i; if (beds[i]) { look(beds[i]); return true; } var H = MW.greenhouse, q = W.ctx.garden15, v = i >= FO ? [MW.forest.x - 8, MW.forest.z, W.ctx.pcgLandY(MW.forest.x - 8, MW.forest.z)] : i < 3 ? [q.x + C(q.a) * (q.r + 2), q.z + S(q.a) * (q.r + 2), q.y] : H.W(0, 16).concat(H.at.y); W.warp(v[0], v[1], 0, v[2]); return false; }; frame(0); return; } if (n < 900) setTimeout(function () { wait(n + 1); }, 250); })(0);
 
   var css = d.createElement("style"); css.textContent = [
     ".gd-tag{position:fixed;left:0;top:0;z-index:20;border:0;border-radius:12px;padding:5px 9px 6px;background:rgba(255,250,238,.92);color:#4a3a28;font:600 12px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 3px 10px rgba(60,40,20,.25);cursor:pointer;white-space:nowrap}.gd-tag b{display:block}.gd-tag em{font-style:normal;font-size:11px}.gd-tag em.bad{color:#b8481f}.gd-tag em.soon{color:#8a6a1e}.gd-tag em.ok{color:#2f7a45}",
