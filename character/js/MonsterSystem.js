@@ -287,8 +287,8 @@
     else { m.state = "CHASE"; }
   };
   /** 被水浪推開（柔水化勁）：0.4 秒內往 (ux, uz) 滑開 dist 公尺，不受傷、不中斷招式；熔岩、屏障、場地邊界會擋住。噴火龍推不動 */
-  P.shove = function (m, ux, uz, dist) {
-    var ok = !m.ctl && !m.down && m.ready; if (this.o.popNum) this.o.popNum(new this.THREE.Vector3(m.x, (m.y || 0) + (m.h || 1.4) + 0.3, m.z), ok ? "推開" : "推不動", false, "heal"); if (!ok) return false;
+  P.shove = function (m, ux, uz, dist, quiet) {                // quiet：不跳「推開」（同時有傷害數字）
+    var ok = !m.ctl && !m.down && m.ready; if (!quiet && this.o.popNum) this.o.popNum(new this.THREE.Vector3(m.x, (m.y || 0) + (m.h || 1.4) + 0.3, m.z), ok ? "推開" : "推不動", false, "heal"); if (!ok) return false;
     if (m.r > 0.7) dist *= 0.6; m.shv = { x: ux, z: uz, d: dist, t: 0, k: 0 }; return true;      // 體型大的怪獸推得比較近
   };
   P.shoveStep = function (m, dt) {

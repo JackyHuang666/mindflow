@@ -18,6 +18,7 @@
     points: { perLevel: 1, cost: { 2: 1, 3: 1, 4: 1, 5: 1 } },
     skills: { orb: "fire_charge_ball", aoe: "aoe_area_magic" },     // 招式 ↔ 技能設定檔的 id
     crit: { mult: 1.5 },
+    special: { 1: 1, 2: 1.15, 3: 1.35, 4: 1.65, 5: 2 },             // 元素導師特殊技能的傷害倍率：取該元素能量球、範圍魔法兩招等級的平均
 
     /* 各元素自己的等級名稱與說明（沒列的用下面 orb／aoe 的通用名稱＝地元素） */
     names: {

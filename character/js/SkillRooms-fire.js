@@ -42,7 +42,7 @@
   /* ---- 3 烈焰反制 ---- */
   add({ id: "fire3", el: "fire", n: 3, stn: [], c: [0, 0], r: 9.5, spawn: [0, 0, 0], goal: "抓準時機反擊",
     make: function (T, g, o) {
-      var A = [0.5, 2.6, 4.7], L = A.map(function (a, i) { return o.dummy([Math.sin(a) * 2.8, Math.cos(a) * 2.8], "room" + i, g, 38); }), obs = L.map(function (t) { return { x: t.x, z: t.z, r: 0.3 }; }), eye = std(T, 0x5a3a30, 0.4, 0xff6a20, 0.1), stone = std(T, 0x8a7a72, 0.85), M, H = [], shots = [], ORB = new T.SphereGeometry(0.2, 16, 12), om = new T.MeshBasicMaterial({ color: lin(T, 0xffb050) });
+      var A = [0.5, 2.6, 4.7], L = A.map(function (a, i) { return o.dummy([Math.sin(a) * 2.8, Math.cos(a) * 2.8], "room" + i, g, 22); }), obs = L.map(function (t) { return { x: t.x, z: t.z, r: 0.3 }; }), eye = std(T, 0x5a3a30, 0.4, 0xff6a20, 0.1), stone = std(T, 0x8a7a72, 0.85), M, H = [], shots = [], ORB = new T.SphereGeometry(0.2, 16, 12), om = new T.MeshBasicMaterial({ color: lin(T, 0xffb050) });
       [0, 1.571, PI, 4.712].forEach(function (a) { var x = Math.sin(a) * 7.4, z = Math.cos(a) * 7.4, h = new T.Group(); h.position.set(x, 0, z); h.rotation.y = a + PI; g.add(h); mesh(T, h, new T.CylinderGeometry(0.5, 0.62, 0.3, 8), stone, 0, 0.15, 0); mesh(T, h, new T.CylinderGeometry(0.3, 0.42, 1.0, 8), stone, 0, 0.8, 0); mesh(T, h, new T.DodecahedronGeometry(0.42, 0), stone, 0, 1.6, 0); [-0.15, 0.15].forEach(function (k) { mesh(T, h, new T.SphereGeometry(0.085, 10, 8), eye, k, 1.66, 0.36); }); obs.push({ x: x, z: z, r: 0.55, h: 1.9 }); H.push({ x: x, z: z }); });
       function clear() { shots.forEach(function (s) { g.remove(s.m); }); shots.length = 0; }
       return (M = { obs: obs, dummies: L, ok: false, n: 0, ph: "rest", t: 0, k: 0, reset: function () { clear(); M.ok = false; M.n = 0; M.ph = "rest"; M.t = 1.5; var m = o.lab().mons; if (m) { m.hp = m.hpMax; m.hits = []; m.drawHp(); } L.forEach(function (t) { t.down = false; t.hp = t.hpMax; }); }, update: function (dt, S, P) {
@@ -60,7 +60,7 @@
   /* ---- 4 浴火涅槃 ---- */
   add({ id: "fire4", el: "fire", n: 4, stn: [], c: [0, 0], r: 10.5, spawn: [0, 7.6, PI], goal: "從火場重生",
     make: function (T, g, o) {
-      var Z = -4.6, H = new NS.EnvHazards({ THREE: T, parent: g, player: o.lab().player, vfx: o.vfx }), gem, L, M; H.fire({ x: 0, z: -2.6, w: 13, d: 9, dps: 15 }); gem = crystal(T, g, 0, Z); L = [[-1.9, Z - 0.4], [1.9, Z - 0.4]].map(function (p, i) { return o.dummy(p, "room" + i, g, 45); });
+      var Z = -4.6, H = new NS.EnvHazards({ THREE: T, parent: g, player: o.lab().player, vfx: o.vfx }), gem, L, M; H.fire({ x: 0, z: -2.6, w: 13, d: 9, dps: 15 }); gem = crystal(T, g, 0, Z); L = [[-1.9, Z - 0.4], [1.9, Z - 0.4]].map(function (p, i) { return o.dummy(p, "room" + i, g, 28); });
       return (M = { obs: L.map(function (t) { return { x: t.x, z: t.z, r: 0.3 }; }), dummies: L, dps: 0, gem: false, boom: false, ok: false, unsafe: function (p) { return Math.abs(p.x) < 6.8 && p.z > -7.4 && p.z < 2.2; },
         reset: function () { M.gem = M.boom = M.ok = false; gem.visible = true; L.forEach(function (t) { t.down = false; t.hp = t.hpMax; }); var m = o.lab().mons; if (m) { m.hp = m.hpMax; m.drawHp(); } },
         update: function (dt, S, P) { var K = o.lab().sks; M.dps = H.update(dt); gem.rotation.y += dt * 1.5; if (!M.gem && Math.hypot(P.x, P.z - Z) < 1.1) { M.gem = true; gem.visible = false; o.toast("拿到水晶！現在施放浴火涅槃"); } L.forEach(function (t) { if (t.down && !M.ok) t.downT = Math.max(t.downT, 1); });

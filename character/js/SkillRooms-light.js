@@ -12,7 +12,7 @@
   /* ---- 2 星盤投影 ---- */
   add({ id: "light2", el: "light", n: 2, stn: [], c: [0, 0], r: 10, spawn: [0, 7, PI], goal: "三顆星標擊破標靶",
     make: function (T, g, o) {
-      var at = [[-5, -0.5], [5, -0.5], [0, -4]], L = at.map(function (p, i) { return o.dummy(p, "room" + i, g, 30); }), R = at.map(function (p) { return ring(T, g, p[0], p[1], 3); }), M;
+      var at = [[-5, -0.5], [5, -0.5], [0, -4]], L = at.map(function (p, i) { return o.dummy(p, "room" + i, g, 25); }), R = at.map(function (p) { return ring(T, g, p[0], p[1], 3); }), M;
       return (M = { obs: at.map(function (p) { return { x: p[0], z: p[1], r: 0.3 }; }), dummies: L, hit: [], reset: function () { M.hit = []; L.forEach(function (t) { t.down = false; t.hp = t.hpMax; t.downT = 0; }); },
         update: function (dt) { L.forEach(function (t, i) { if (t.down) M.hit[i] = 1; R[i].material.opacity += ((M.hit[i] ? 1 : 0.35) - R[i].material.opacity) * Math.min(1, dt * 6); }); } });
     },

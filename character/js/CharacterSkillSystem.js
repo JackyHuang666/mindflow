@@ -460,6 +460,22 @@
     return { type: type, el: el, lv: lv, L: NS.SkillLevels.info(type, lv) };
   };
   P.aoeR = function (sk) { var q = this.lvOf(sk); return sk.area.radius * (q && q.L ? q.L.radius : 1); };   // 範圍魔法半徑（Lv.2 起 +15%）
+  /** 元素導師特殊技能的傷害＝基礎 × 元素倍率 × 等級倍率（能量球、範圍魔法兩招等級的平均，skillLevels.js 的 special） */
+  P.spDmg = function (sk, base) {
+    var C = w.MFCHAR_SKILL_LEVELS, el = sk.element, K = 1; if (!C) return Math.round(base);
+    if (this.lvfx && C.special) K = (C.special[NS.SkillLevels.get("orb", el)] + C.special[NS.SkillLevels.get("aoe", el)]) / 2;
+    return Math.max(1, Math.round(base * ((C.elements[el] || {}).dmg || 1) * K));
+  };
+  /** 特殊技能的範圍傷害：圓心 c（y＝地面高度）半徑 R 內的目標都受傷；push＝推開幾公尺。回傳打中幾個 */
+  P.spHit = function (sk, c, R, base, name, push) {
+    var self = this, dmg = this.spDmg(sk, base), n = 0;
+    (this.o.targets ? this.o.targets() : []).forEach(function (t) {
+      var dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz) || 1; if (t.down || Math.hypot(dx, dz) > R + (t.r || 0.3) || Math.abs(self.targetY(t) - c.y) > 2.5) return;
+      n++; t.hit(dmg, c, new self.THREE.Vector3(dx / d, 0, dz / d), { damage: dmg, crit: false, level: 1, element: sk.element, skill: name, mult: 1, base: base });
+      if (push && !t.down && self.o.shove) self.o.shove(t, dx / d, dz / d, push, true);
+    });
+    if (this.o.onArea) this.o.onArea(c, R); return n;
+  };
   /** 依等級計算傷害並打到目標（沒有等級資料＝原本的傷害） */
   P.dealHit = function (t, sk, base, pos, dir, q) {
     var r = q ? NS.SkillLevels.calc(q.type, q.el, q.lv, base) : null, dmg = r ? r.damage : base;
@@ -1201,9 +1217,9 @@
     } }], onEnd: function () { self.meteor.fall(false); self.meteor.fists(0); if (self.mt === M) { self.mt = null; self.status.immune = false; } } });
   };
   P.meteorHit = function (sk, c, chg) {
-    var self = this, B = sk.meteor, L = w.MFCHAR_SKILL_LEVELS, el = (L && L.elements[sk.element]) || { dmg: 1 }, dmg = Math.round((B.power[0] + (B.power[1] - B.power[0]) * chg) * el.dmg), n = 0, br = [];
+    var B = sk.meteor, base = B.power[0] + (B.power[1] - B.power[0]) * chg, dmg = this.spDmg(sk, base), n, br = [];
     this.meteor.impact(c, B.radius, chg); this.act.vibrate([30, 30, 60]);
-    (this.o.targets ? this.o.targets() : []).forEach(function (t) { var dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz); if (t.down || d > B.radius + (t.r || 0.3) || Math.abs(self.targetY(t) - c.y) > 2.5) return; n++; t.hit(dmg, c, new self.THREE.Vector3(dx / (d || 1), 0, dz / (d || 1)), { damage: dmg, crit: false, level: 1, element: sk.element, skill: "meteor", mult: 1, base: B.power[0] }); });
+    n = this.spHit(sk, c, B.radius, base, "meteor");
     (this.o.breakables || []).forEach(function (t) { if (!t.down && Math.hypot(t.x - c.x, t.z - c.z) <= B.radius + (t.r || 0.3) && Math.abs((t.y || 0) - c.y) < 2.5) { t.smash(); br.push(t.name); } });
     if (br.length) this.say(sk, "擊碎 " + br.length + " 個障礙", "ok"); this.note("METEOR HIT dmg=" + dmg + " hits=" + n + " broke=" + br.length);
   };
@@ -1239,8 +1255,7 @@
     this.note("PHOENIX pay=" + paid + " back=" + Math.hypot(to.x - from.x, to.z - from.z).toFixed(1) + "m"); return true;
   };
   P.phoenixHit = function (sk, c) {
-    var self = this, B = sk.phoenix, L = w.MFCHAR_SKILL_LEVELS, el = (L && L.elements[sk.element]) || { dmg: 1 }, dmg = Math.round(B.power * el.dmg), n = 0;
-    (this.o.targets ? this.o.targets() : []).forEach(function (t) { var dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz); if (t.down || d > B.radius + (t.r || 0.3) || Math.abs(self.targetY(t) - c.y) > 2.5) return; n++; t.hit(dmg, c, new self.THREE.Vector3(dx / (d || 1), 0, dz / (d || 1)), { damage: dmg, crit: false, level: 1, element: sk.element, skill: "phoenix", mult: 1, base: B.power }); });
+    var n = this.spHit(sk, c, sk.phoenix.radius, sk.phoenix.power, "phoenix");
     this.note("PHOENIX BOOM hits=" + n);
   };
   /** 現身完成或被中斷：無敵再留一下，讓玩家站穩 */
@@ -1259,7 +1274,7 @@
     if (this.status.guard && G.t >= G.dur) this.endGuard();
   };
   P.waveHit = function (t, c) {
-    var sk = this.guardCfg, L = w.MFCHAR_SKILL_LEVELS, el = (L && L.elements[sk.element]) || { dmg: 1 }, dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz) || 1, dmg = Math.round(sk.parry.power * el.dmg);
+    var sk = this.guardCfg, dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz) || 1, dmg = this.spDmg(sk, sk.parry.power);
     if (t.hit) t.hit(dmg, c, new this.THREE.Vector3(dx / d, 0, dz / d), { damage: dmg, crit: false, level: 1, element: sk.element, skill: "parry", mult: 1, base: sk.parry.power });
   };
   P.endGuard = function () { this.status.guard = false; this.guard.stop(this.player.controller.pos); this.note("GUARD off n=" + this.guardN); };
@@ -1287,7 +1302,7 @@
   };
   /** 倒數結束：必定暴擊 */
   P.brandBoom = function (sk, t, pos) {
-    var B = sk.brand, L = w.MFCHAR_SKILL_LEVELS, el = (L && L.elements[sk.element]) || { dmg: 1 }, dmg = Math.round(B.power * el.dmg * B.crit), C = this.player.controller, dx = t.x - C.pos.x, dz = t.z - C.pos.z, d = Math.hypot(dx, dz) || 1;
+    var B = sk.brand, dmg = this.spDmg(sk, B.power * B.crit), C = this.player.controller, dx = t.x - C.pos.x, dz = t.z - C.pos.z, d = Math.hypot(dx, dz) || 1;
     this.note("BRAND BOOM " + dmg); if (t.ghost) return; if (t.blast) { t.blast(); return; }      // 機關核心：直接擊破
     var r = { damage: dmg, crit: true, level: 1, element: sk.element, skill: "brand", mult: B.crit, base: B.power }; if (t.hit) t.hit(dmg, pos, new this.THREE.Vector3(dx / d, 0, dz / d), r); if (this.o.onSkillHit) this.o.onSkillHit(r, t);
   };
@@ -1297,9 +1312,9 @@
     this.t += dt;
     if (this.state === S.CASTING && !this.deployed && this.t >= this.impactAt) {   // 擊掌的瞬間：震地波
       this.deployed = true;
-      var r = this.pulse.fire({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, sk.pulse.radius);
-      if (!r.nodes && !r.drops) this.say(sk, "附近沒有礦石或資源", "no");
-      this.state = S.RECOVERY; this.note("PULSE nodes=" + r.nodes + " drops=" + r.drops);
+      var r = this.pulse.fire({ x: C.pos.x, y: C.pos.y, z: C.pos.z }, sk.pulse.radius), hn = this.spHit(sk, { x: C.pos.x, y: C.pos.y, z: C.pos.z }, sk.pulse.radius, sk.pulse.power, "pulse");
+      if (!r.nodes && !r.drops && !hn) this.say(sk, "附近沒有礦石或資源", "no");
+      this.state = S.RECOVERY; this.note("PULSE nodes=" + r.nodes + " drops=" + r.drops + " hits=" + hn);
     } else if (this.state === S.RECOVERY && (this.t >= this.recoverEnd() || (this.clipName && !this.playing()))) this.finish();
   };
   /* ---------- 防禦法陣（地元素特殊技能 3「不動明王陣」）---------- */
@@ -1594,6 +1609,7 @@
   P.throwStill = function () {
     var sk = this.sk, self = this, F = sk.still, R = sk.area.radius;
     this.still.throw(this.tipPos(new this.THREE.Vector3()), this.stillC, R, F.duration, F.speed, function (z) {
+      self.spHit(sk, { x: z.x, y: z.y, z: z.z }, R, F.power, "still");      // 水球炸開的瞬間
       var n = (self.o.monsters ? self.o.monsters() : []).filter(function (m) { return m.ready !== false && !m.dead && !m.down && Math.hypot(m.x - z.x, m.z - z.z) < R; }).length + (self.o.slowables ? self.o.slowables(z) : 0);
       self.say(sk, sk.label + (n ? "：" + n + " 個目標變慢 " + Math.round((1 - F.speed) * 100) + "%" : ""), "ok");
     });
@@ -1723,8 +1739,7 @@
   P.endStars = function (stop) { var F = this.sf, ob = this.player.object; if (!F) return; this.sf = null; F.done = true; if (ob) ob.visible = F.vis; if (this.status) this.status.immune = false; if (this.ss && this.ss.i >= this.ss.list.length) this.dropStars(); this.note(stop ? "STAR stop" : "STAR land"); };
   /** 光爆：以星標正下方為圓心 */
   P.starHit = function (sk, c, i) {
-    var self = this, B = sk.astral, R = sk.area.radius, V = w.MFCHAR_SKILL_LEVELS, el = (V && V.elements[sk.element]) || { dmg: 1 }, dmg = Math.round(B.power * el.dmg), n = 0, q = { x: c.x, y: c.g, z: c.z };
-    (this.o.targets ? this.o.targets() : []).forEach(function (t) { var dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz); if (t.down || d > R + (t.r || 0.3) || Math.abs(self.targetY(t) - c.g) > 2.5) return; n++; t.hit(dmg, q, new self.THREE.Vector3(dx / (d || 1), 0, dz / (d || 1)), { damage: dmg, crit: false, level: 1, element: sk.element, skill: "astral", mult: 1, base: B.power }); });
+    var q = { x: c.x, y: c.g, z: c.z }, n = this.spHit(sk, q, sk.area.radius, sk.astral.power, "astral");
     this.note("STAR BOOM " + (i + 1) + " hits=" + n);
   };
   /* ---------- 萬象歸光（光元素特殊技能 3）---------- */
@@ -2121,7 +2136,7 @@
     this.anim(sk.anim.cast, true, spd).then(function (q) { if (self.sk === sk && q && self.state !== S.IDLE) self.clipName = q.name; });
     this.loadGlide(); this.cdEnd[sk.id] = now() + sk.cooldown; this.say(sk, sk.label, "ok"); this.note("CASTING updraft"); if (this.wdfx) this.wdfx.cast(this.impactAt);
   };
-  P.raiseUpdraft = function () { this.col.raise(this.upAt); if (this.wdfx) this.wdfx.gust(this.upAt, 3, 1.1); if (this.o.onUpdraft) this.o.onUpdraft(this.upAt); this.note("UPDRAFT h=" + this.upAt.h.toFixed(0)); };
+  P.raiseUpdraft = function () { var us = this.upSk(), ub = us.updraft; this.col.raise(this.upAt); this.spHit(us, { x: this.upAt.x, y: this.upAt.y, z: this.upAt.z }, ub.hitR, ub.power, "updraft", ub.push); if (this.wdfx) this.wdfx.gust(this.upAt, 3, 1.1); if (this.o.onUpdraft) this.o.onUpdraft(this.upAt); this.note("UPDRAFT h=" + this.upAt.h.toFixed(0)); };
   /** 滑翔姿勢：動作庫「爬繩」幾乎停住＝雙手抓著頭上的蒲公英 */
   P.loadGlide = function () { var self = this, rig = this.player.rig; if (this.glRig === rig) return; this.glRig = rig; this.glClip = null; this.o.loadClip("climbRope").then(function (c) { if (self.player.rig === rig) self.glClip = c.name; }, function () {}); };
   /** 腳下是不是沒有可以落地的地方（浮島之間、雲海） */

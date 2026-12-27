@@ -939,7 +939,7 @@
     levels: true, drape: true,                                               // 技能等級 Lv.1～5（和 3D 學院同步）
     onArea: function (c, R) { if (mons) mons.missHidden(c, R); },      // 打到隱形怪獸：MISS
     ground: ground, onAvail: function () { placeSpecial(); },
-    shove: function (m, ux, uz, d) { return mons ? mons.shove(m, ux, uz, d) : false; },      // 柔水化勁：推開怪獸
+    shove: function (m, ux, uz, d, q) { return mons ? mons.shove(m, ux, uz, d, q) : false; },      // 柔水化勁：推開怪獸
     washables: function () { var a = WALK && at("walk") ? [WALK.h] : []; if (mons) mons.sensed().forEach(function (m) { if (m.ctl && m.ctl.douse) a.push({ dirty: function () { return []; }, wash: function (c, inFan, sec, cb) { if (m.ctl.douse(inFan)) cb("fire", c.x, c.z); } }); }); return a; },      // 澆熄火徑、龍火，沖散泥沼
     truths: function () { return CIRCUIT && at("circuit") ? [CIRCUIT.truth()] : []; },      // 真理光束可以照的機關
     slowables: slowables, cores: CORES, breakables: BREAKS,
