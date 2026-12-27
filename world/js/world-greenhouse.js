@@ -1,5 +1,5 @@
 /*!
- * world-greenhouse — 養生村溫室殿的室內養護環境（2026-12-27，小示意：大門入口＋育苗工作區＋雨林潮濕區；其餘區只有鋪面與預留花床）
+ * world-greenhouse — 養生村溫室殿的室內養護環境（2026-12-27：大門入口、育苗工作區、雨林潮濕區、乾燥多肉區、蘭花與空氣鳳梨牆、明亮散射光區、中央陽光圓頂；12 個種植格的位置在 plots）
  *   只有 GM（網址 gm=1）會打開：world-props.js 的 wellnessHall 看到 NS.greenhouse 就在正面留門洞、樓板改成環形，並呼叫 NS.greenhouse.build(ctx, o)。
  *   座標：殿中心為原點、單位公尺、大門在 +z、y＝0 是室內地面；整組放進 ctx.live（不併入靜態批次，之後要能換佈置）。
  *   靜態造型依材質合併；植物沿用圖鑑植物（E.generators.pl_*），同種一個 InstancedMesh。
@@ -18,7 +18,9 @@
     var tex = function (n, s) { return c.realTex(n, s, 1, 1); };
     // 淺橡木色板材（共用的 wood052 偏紅，溫室要淺色）
     var woodTex = function () { var cv = document.createElement("canvas"); cv.width = cv.height = 256; var q = cv.getContext("2d"), k, x1; q.fillStyle = "#b8966a"; q.fillRect(0, 0, 256, 256); for (k = 0; k < 150; k++) { x1 = r() * 256; q.strokeStyle = r() > 0.5 ? "rgba(92,64,34," + (0.06 + r() * 0.16) + ")" : "rgba(226,196,150," + (0.06 + r() * 0.16) + ")"; q.lineWidth = 0.6 + r() * 2.4; q.beginPath(); q.moveTo(0, x1); q.bezierCurveTo(80, x1 + r() * 8 - 4, 170, x1 + r() * 8 - 4, 256, x1); q.stroke(); } var t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
+    var sandTex = function () { var cv = document.createElement("canvas"); cv.width = cv.height = 256; var q = cv.getContext("2d"), k; q.fillStyle = "#e6c48a"; q.fillRect(0, 0, 256, 256); for (k = 0; k < 5200; k++) { q.fillStyle = ["rgba(255,236,190,.55)", "rgba(176,124,66,.4)", "rgba(214,164,98,.5)", "rgba(120,84,48,.28)"][k % 4]; q.fillRect(r() * 256, r() * 256, 1 + r() * 2.2, 1 + r() * 1.6); } for (k = 0; k < 9; k++) { q.strokeStyle = k % 2 ? "rgba(255,240,205,.25)" : "rgba(160,112,60,.16)"; q.lineWidth = 7; q.beginPath(); q.moveTo(0, k * 30); q.bezierCurveTo(80, k * 30 + 14, 170, k * 30 - 14, 256, k * 30); q.stroke(); } var t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
     var M = {
+      sand: new T.MeshStandardMaterial({ vertexColors: true, map: sandTex(), roughness: 1, envMapIntensity: 0.25, emissive: lin("#8a5a24"), emissiveIntensity: 0.12 }),
       paint: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, envMapIntensity: 0.5 }),
       metal: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.5, envMapIntensity: 0.8 }),
       wood: new T.MeshStandardMaterial({ vertexColors: true, map: woodTex(), normalMap: tex("wood052_nor_1k.jpg"), roughness: 0.75, envMapIntensity: 0.4 }),
@@ -27,7 +29,7 @@
       floor: new T.MeshStandardMaterial({ vertexColors: true, map: tex("travertine001_diff_1k.jpg", 1), roughness: 0.62, envMapIntensity: 0.6, emissive: 0xffffff, emissiveIntensity: 0 }),
       glass: new T.MeshStandardMaterial({ color: lin("#dff4ea"), transparent: true, opacity: 0.16, roughness: 0.08, metalness: 0.2, side: T.DoubleSide, depthWrite: false }),
       glow: new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
-    };
+    }, sailM = new T.MeshStandardMaterial({ color: lin("#fff8e8"), transparent: true, opacity: 0.72, roughness: 0.9, side: T.DoubleSide, emissive: lin("#fff3d6"), emissiveIntensity: 0.12, depthWrite: false });
     var put = function (k, q, col, x, y, z, ry, rx, rz) {
       if (rz) q.rotateZ(rz); if (rx) q.rotateX(rx); if (ry) q.rotateY(ry); q.translate(x || 0, y || 0, z || 0); q.userData.c = lin(col); (L[k] || (L[k] = [])).push(q); return q;
     };
@@ -147,23 +149,56 @@
 
     // ── 6. 中央陽光圓頂（先放樹形感受比例）與後方預留區 ──
     put("paint", new T.CylinderGeometry(6.6, 6.7, 0.55, 64, 1, true), "#e4dccb", 0, 0.27, 0); put("paint", new T.RingGeometry(6.2, 6.75, 64, 1), "#f7f4ec", 0, 0.56, 0, 0, -PI / 2); put("soil", new T.CircleGeometry(6.3, 48), "#8a8a52", 0, 0.46, 0, 0, -PI / 2); put("metal", new T.TorusGeometry(6.72, 0.04, 6, 80), "#d4a848", 0, 0.5, 0, 0, PI / 2); solid.push([0, 0, 6.8]);
-    [["coconut", 0.3, 0.2, 2.1], ["mango", 3.6, -1.8, 1.25], ["date", -3.5, -2.0, 1.5], ["papaya", 2.6, 3.0, 1.35], ["starfruit", -3.0, 2.9, 1.1]].forEach(function (k) { P(k[0], k[1], 0.44, k[2], k[3]); });
-    for (i = 0; i < 40; i++) { a = i / 40 * 2 * PI; P(["whitestar", "maranta", "fittonia", "strelitzia", "perle"][i % 5], C(a) * (5.6 - (i % 3) * 0.35), 0.45, S(a) * (5.6 - (i % 3) * 0.35), 1.15); }
-    [[205, "乾燥多肉區"], [270, "蘭花與空氣鳳梨牆"], [335, "明亮散射光區"]].forEach(function (k) { var q = pol(k[0], 15.6), d0 = k[0] === 270 ? 34 : 30, s3 = new T.RingGeometry(12.2, 20.4, 40, 1, -(k[0] + d0 / 2) * PI / 180, d0 * PI / 180); s3.rotateX(-PI / 2); put("soil", s3, "#b9b58a", 0, 0.05, 0); var q3 = pol(k[0], 12.4); board(q3[0], 1.15, q3[1], Math.atan2(-q3[0], -q3[1]), 1.7, k[1], "下一階段佈置"); cyl("wood", "#ead8b6", q3[0] * 1.012, 0.45, q3[1] * 1.012, 0.045, 0.055, 0.9, 8); });
+    var DOME = [[-2.6, 4.3], [2.6, 4.3]], farD = function (x2, z2, m) { return DOME.every(function (q) { return Math.hypot(x2 - q[0], z2 - q[1]) > m; }); };      // 11、12 號格：正對大門的兩個樹穴
+    [["coconut", 0.3, -1.2, 2.1], ["mango", 3.4, -3.0, 1.15], ["date", -3.4, -3.0, 1.45], ["papaya", 5.0, 0.6, 1.1], ["starfruit", -4.8, 0.6, 0.85]].forEach(function (k) { P(k[0], k[1], 0.44, k[2], k[3]); });
+    for (i = 0; i < 40; i++) { a = i / 40 * 2 * PI; if (farD(C(a) * 5.4, S(a) * 5.4, 1.55)) P(["whitestar", "maranta", "fittonia", "strelitzia", "perle"][i % 5], C(a) * (5.6 - (i % 3) * 0.35), 0.45, S(a) * (5.6 - (i % 3) * 0.35), 1.15); }
+    DOME.forEach(function (q) { plots.push({ at: "dome", x: q[0], z: q[1], y: 0.44, yaw: Math.atan2(q[0], q[1]) }); });
+    /** 扇形地面：a0～a1 度、r0～r1 公尺，h(角度比例, 半徑比例, x, z)＝高度 */
+    var bed = function (k, col, a0, a1, r0, r1, h) { var na = 40, nr = 14, v = [], uv = [], ix = [], x2, y2; for (x2 = 0; x2 <= na; x2++) for (y2 = 0; y2 <= nr; y2++) { var q = pol(a0 + (a1 - a0) * x2 / na, r0 + (r1 - r0) * y2 / nr), e = Math.min(1, x2 / 3, (na - x2) / 3, y2 / 2, (nr - y2) / 2); v.push(q[0], e <= 0 ? 0 : 0.03 + e * h(x2 / na, y2 / nr, q[0], q[1]), q[1]); uv.push(0, 0); } for (x2 = 0; x2 < na; x2++) for (y2 = 0; y2 < nr; y2++) { var i0 = x2 * (nr + 1) + y2; ix.push(i0, i0 + 1, i0 + nr + 1, i0 + 1, i0 + nr + 2, i0 + nr + 1); } var q2 = new T.BufferGeometry(); q2.setAttribute("position", new T.Float32BufferAttribute(v, 3)); q2.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); q2.setIndex(ix); q2.computeVertexNormals(); if (q2.attributes.normal.getY(na * 7) < 0) { for (x2 = 0; x2 < ix.length; x2 += 3) { y2 = ix[x2]; ix[x2] = ix[x2 + 1]; ix[x2 + 1] = y2; } q2.setIndex(ix); q2.computeVertexNormals(); } put(k, q2, col); };
+    var zone = function (deg, name, sub2) { var q = pol(deg, 11.75); cyl("wood", "#ead8b6", q[0], 0.75, q[1], 0.045, 0.055, 1.5, 8); board(q[0] - q[0] * 0.005, 1.6, q[1] - q[1] * 0.005, Math.atan2(-q[0], -q[1]), 1.35, name, sub2); };
+
+    // ── 7. 乾燥多肉區（左後方，角度 184°～228°）：砂丘、岩塊、柱狀與球形仙人掌、多肉群 ──
+    var dry = function (u, v2, x2, z2) { return 0.16 + v2 * v2 * 0.75 + 0.07 * S(x2 * 1.3) * C(z2 * 1.1); }, dryH = function (deg, rr) { var q = pol(deg, rr); return 0.03 + dry(0, (rr - 12.4) / 8, q[0], q[1]); };
+    bed("sand", "#ffffff", 184, 228, 12.4, 20.4, dry); zone(181.5, "乾燥多肉區", "乾爽・明亮・排水快");
+    var cactus = function (x2, y2, z2, h, rad, col) { var pts = [], k, q, p; for (k = 0; k <= 5; k++) pts.push(new T.Vector2(rad * (0.86 + 0.14 * S(k / 5 * PI)), (h - rad) * k / 5)); for (k = 1; k <= 5; k++) pts.push(new T.Vector2(rad * 0.86 * C(k / 5 * PI / 2) + 0.001, h - rad + rad * S(k / 5 * PI / 2))); q = new T.LatheGeometry(pts, 40); p = q.attributes.position; for (k = 0; k < p.count; k++) { var an = Math.atan2(p.getZ(k), p.getX(k)), f = 1 + 0.13 * C(an * 10); p.setX(k, p.getX(k) * f); p.setZ(k, p.getZ(k) * f); } q.computeVertexNormals(); return put("paint", q, col || "#5d9159", x2, y2, z2, r() * 6); };
+    var bloom = function (x2, y2, z2, col) { for (var k = 0; k < 7; k++) { var q = new T.CircleGeometry(0.05, 6); q.scale(0.6, 1.3, 1); q.translate(0, 0.055, 0); q.rotateX(-0.9); put("paint", q, col, x2, y2, z2, k * 0.898); } };
+    [[190, 18.6, 3.1, 0.26], [193.5, 17.6, 1.9, 0.2], [204, 19.2, 3.9, 0.3], [208, 18.2, 2.3, 0.22], [218, 18.8, 3.3, 0.27], [222, 17.6, 1.6, 0.19], [199, 17.4, 1.3, 0.17]].forEach(function (k, j) { var q = pol(k[0], k[1]), y0 = dryH(k[0], k[1]) - 0.08; cactus(q[0], y0, q[1], k[2], k[3], j % 2 ? "#6da065" : "#548a54"); bloom(q[0], y0 + k[2] - 0.02, q[1], j % 2 ? "#ffd25a" : "#ff8fb0");
+      if (k[2] > 2.9) [-1, 1].forEach(function (sd) { var t = k[2] * (sd > 0 ? 0.42 : 0.54), ax = C(j * 1.3) * sd, az = S(j * 1.3) * sd, el = new T.TorusGeometry(0.34, k[3] * 0.62, 8, 10, PI / 2); el.rotateZ(PI); el.translate(0.34 + k[3] * 0.7, 0.34, 0); put("paint", el, "#5d9159", q[0], y0 + t, q[1], Math.atan2(-az, ax) + PI * 0 ); cactus(q[0] + ax * k[3] * 0.7, y0 + t + 0.3, q[1] + az * k[3] * 0.7, k[2] * 0.36, k[3] * 0.62, "#5d9159"); }); });
+    for (i = 0; i < 15; i++) { var dg3 = 188 + r() * 36, rr3 = 15.6 + r() * 3.6, q5 = pol(dg3, rr3), rb = 0.17 + r() * 0.17; cactus(q5[0], dryH(dg3, rr3) - 0.05, q5[1], rb * 1.75, rb, ["#7aa764", "#8fae5a", "#649a6a"][i % 3]); if (i % 2) bloom(q5[0], dryH(dg3, rr3) + rb * 1.68 - 0.05, q5[1], ["#ffb347", "#ff7fa8", "#ffe27a"][i % 3]); }
+    for (i = 0; i < 22; i++) { dg3 = 186 + r() * 40; rr3 = 15.2 + r() * 4.8; q5 = pol(dg3, rr3); stone(q5[0], dryH(dg3, rr3), q5[1], 0.22 + r() * 0.5, 0.16 + r() * 0.34, 0.2 + r() * 0.4, ["#d9b98c", "#c9a477", "#e3cba0"][i % 3]); }
+    var DP = ["snake", "cylindrica", "lithops", "zz", "burro", "pearls", "xmascactus", "kerrii"]; for (i = 0; i < (low ? 26 : 46); i++) { dg3 = 186.5 + r() * 39; rr3 = 15.1 + r() * 4.6; q5 = pol(dg3, rr3); P(DP[i % 8], q5[0], dryH(dg3, rr3) - 0.02, q5[1], [1.6, 1.4, 1.5, 1.2, 1.2, 1.1, 1.2, 1.3][i % 8] * (0.85 + r() * 0.3)); }
+    [197, 214].forEach(function (deg) { var q = pol(deg, 13.9); plots.push({ at: "dry", x: q[0], z: q[1], y: 0.02, yaw: q[2] + PI }); solid.push([q[0], q[1], 1.15]); }); for (i = 0; i < 8; i++) { qs = pol(188 + i * 5.2, 16.9); solid.push([qs[0], qs[1], 1.9]); }
+
+    // ── 8. 蘭花與空氣鳳梨牆（最裡面，角度 250°～290°）：木格柵、樹皮板、附生植物；牆後是大葉植物 ──
+    bed("soil", "#8d9a62", 248, 292, 17.4, 20.8, function () { return 0.3; }); zone(247, "蘭花與空氣鳳梨牆", "不用泥土的附生植物");
+    var WR = 16.7; for (i = 0; i <= 10; i++) { var qw = pol(250 + i * 4, WR); box("wood", "#d9c49c", qw[0], 1.9, qw[1], 0.13, 3.8, 0.13, qw[2]); if (i < 10) { var qm = pol(252 + i * 4, WR - 0.02), w4 = 2 * WR * S(2 * PI / 180) + 0.04; for (var kk = 0; kk < 11; kk++) box("wood", wd(), qm[0], 0.5 + kk * 0.31, qm[1], w4, 0.09, 0.05, qm[2]); box("wood", "#d9c49c", qm[0], 3.84, qm[1], w4 + 0.1, 0.1, 0.24, qm[2]); if (i % 2 === 0) { var bk = pol(252 + i * 4 + (r() - 0.5) * 1.6, WR - 0.09); box("rock", "#8a6a4a", bk[0], 1.9 + r() * 0.8, bk[1], 0.62, 1.1, 0.09, bk[2] + 0.02, 0, (r() - 0.5) * 0.2); } } }
+    var WP = ["phalaenopsis", "tillandsia", "phalaenopsis", "xmascactus", "phalaenopsis", "tillandsia", "hoyacompacta", "phalaenopsis", "pearls"]; for (i = 0; i < (low ? 26 : 44); i++) { var dw = 251.5 + ((i * 0.618) % 1) * 37, hw = 0.85 + ((i * 7) % 11) / 11 * 2.75; if (Math.min(Math.abs(dw - 260.5), Math.abs(dw - 279.5)) < 4.6 && hw < 2.25) hw += 1.5; qw = pol(dw, WR - 0.2); P(WP[i % 9], qw[0], hw, qw[1], [1.15, 1.35, 1.1, 1.15, 1.25, 1.3, 1.2, 1.1, 1.3][i % 9], (r() - 0.5) * 1.6, 0.62); var ms = new T.IcosahedronGeometry(0.13 + r() * 0.05, 1); ms.scale(1.2, 0.8, 0.8); put("soil", ms, "#a8c070", qw[0], hw - 0.02, qw[1], r() * 6); }
+    for (i = 0; i < 16; i++) { qw = pol(250.5 + i * 2.6, 18.4 + r() * 1.7); P(["strelitzia", "monstera", "schefflera", "parlour"][i % 4], qw[0], 0.28, qw[1], [2.4, 2.5, 2.2, 2.6][i % 4]); }
+    [260.5, 279.5].forEach(function (deg) { var q = pol(deg, WR - 0.42); plots.push({ at: "wall", x: q[0], z: q[1], y: 0.92, yaw: q[2] + PI }); [-0.7, 0.7].forEach(function (u) { box("wood", "#d9c49c", q[0] + C(q[2]) * u, 0.86, q[1] - S(q[2]) * u, 0.08, 0.1, 0.62, q[2]); }); });
+    for (i = 0; i < 14; i++) { qs = pol(250 + i * 3.1, 17.2); solid.push([qs[0], qs[1], 0.85]); } lantern(-3.4, 3.9, -14.2, 11.4); lantern(3.4, 3.9, -14.2, 11.4);
+
+    // ── 9. 明亮散射光區（右後方，角度 312°～356°）：木平台、遮光布帆、大盆觀葉、長椅 ──
+    for (i = 0; i < 44; i++) { var q6 = pol(312.5 + i, 16.3); box("wood", wd(), q6[0], 0.05, q6[1], 0.278, 0.07, 8.0, q6[2]); } zone(358.5, "明亮散射光區", "很亮，但不直曬");
+    [[318, 330], [331, 343], [344, 355]].forEach(function (k, j) { var A3 = pol(k[0], 12.9), B3 = pol(k[1], 12.9), C3 = pol(k[1], 20), D3 = pol(k[0], 20), hs = [5.0 + j % 2 * 0.5, 5.6 - j % 2 * 0.5, 6.6, 6.2], q = new T.PlaneGeometry(1, 1, 10, 10), p = q.attributes.position, m; for (m = 0; m < p.count; m++) { var u = p.getX(m) + 0.5, v3 = p.getY(m) + 0.5, sag = -0.55 * S(u * PI) * S(v3 * PI), f = function (n2) { return (1 - v3) * ((1 - u) * A3[n2] + u * B3[n2]) + v3 * ((1 - u) * D3[n2] + u * C3[n2]); }; p.setXYZ(m, f(0), (1 - v3) * ((1 - u) * hs[0] + u * hs[1]) + v3 * ((1 - u) * hs[3] + u * hs[2]) + sag, f(1)); } q.computeVertexNormals(); var sm = new T.Mesh(q, sailM); sm.castShadow = false; sm.renderOrder = 3; g.add(sm); [[A3, hs[0]], [B3, hs[1]], [C3, hs[2]], [D3, hs[3]]].forEach(function (e) { cyl("metal", "#c9a24e", e[0][0], (e[1] + 11.4) / 2, e[0][1], 0.012, 0.012, 11.4 - e[1], 4); }); });
+    var BP = [["fiddle", 1.9, 3.2], ["schefflera", 1.9, 3], ["strelitzia", 1.9, 3.1], ["monstera", 1.9, 3], ["fiddle", 2.2, 3.4], ["parlour", 1.9, 2.6], ["marble", 1.6, 2.4], ["cebu", 1.8, 2.7], ["schefflera", 2.1, 3.2], ["bambino", 1.8, 2.6]]; for (i = 0; i < 19; i++) { var e6 = BP[i % 10], back = i < 11, q7 = pol(back ? 314.5 + i * 4 : 316 + (i - 11) * 5.3, back ? 19.3 : 17.5 + (i % 2) * 0.35); potted(e6[0], q7[0], 0.08, q7[1], e6[1] * (back ? 1 : 0.72), e6[2] * (back ? 1 : 0.72)); solid.push([q7[0], q7[1], back ? 0.6 : 0.45]); }
+    (function () { var q = pol(331, 16.0), k; for (k = 0; k < 4; k++) { var o4 = (k - 1.5) * 0.12; box("wood", "#fff0d2", q[0] + S(q[2]) * o4, 0.52, q[1] + C(q[2]) * o4, 2.1, 0.05, 0.105, q[2]); } [-0.8, 0.8].forEach(function (u) { box("metal", "#5d6b62", q[0] + C(q[2]) * u, 0.28, q[1] - S(q[2]) * u, 0.07, 0.44, 0.42, q[2]); }); solid.push([q[0], q[1], 2.1, 0.5, q[2], 0.6]); })();
+    [321, 342].forEach(function (deg) { var q = pol(deg, 14.0); plots.push({ at: "pot", x: q[0], z: q[1], y: 0.09, yaw: q[2] + PI }); solid.push([q[0], q[1], 0.82]); });
+    lantern(12.4, 3.9, -7.6, 11.4); hang(11.2, 4.4, -9.6, "asparagus", 1.6); hang(14.6, 4.7, -4.4, "burro", 1.6);
 
     // ── 合併、植物、光暈 ──
     Object.keys(L).forEach(function (k) {
       var n = 0, o2 = 0, G; L[k] = L[k].map(function (q) { var c9 = q.userData.c; q = q.index ? q.toNonIndexed() : q; q.userData.c = c9; n += q.attributes.position.count; return q; });
-      var p = new Float32Array(n * 3), nn = new Float32Array(n * 3), uv = new Float32Array(n * 2), cc = new Float32Array(n * 3), world = k === "floor" || k === "soil", src = L[k];
+      var p = new Float32Array(n * 3), nn = new Float32Array(n * 3), uv = new Float32Array(n * 2), cc = new Float32Array(n * 3), world = k === "floor" || k === "soil" || k === "sand", src = L[k];
       src.forEach(function (q) { var ct = q.attributes.position.count, P0 = q.attributes.position.array, N0 = q.attributes.normal.array, U0 = q.attributes.uv.array, cl = q.userData.c, j; p.set(P0, o2 * 3); nn.set(N0, o2 * 3); for (j = 0; j < ct; j++) { cc[(o2 + j) * 3] = cl.r; cc[(o2 + j) * 3 + 1] = cl.g; cc[(o2 + j) * 3 + 2] = cl.b; uv[(o2 + j) * 2] = world ? P0[j * 3] * 0.24 : U0[j * 2] * (k === "wood" ? 0.5 : 1.5); uv[(o2 + j) * 2 + 1] = world ? P0[j * 3 + 2] * 0.24 : U0[j * 2 + 1] * (k === "wood" ? 0.5 : 1.5); } o2 += ct; });
       G = new T.BufferGeometry(); G.setAttribute("position", new T.BufferAttribute(p, 3)); G.setAttribute("normal", new T.BufferAttribute(nn, 3)); G.setAttribute("uv", new T.BufferAttribute(uv, 2)); G.setAttribute("color", new T.BufferAttribute(cc, 3));
-      var m = new T.Mesh(G, M[k]); m.receiveShadow = k !== "glow"; m.castShadow = k !== "glow" && k !== "floor" && k !== "soil"; g.add(m);
+      var m = new T.Mesh(G, M[k]); m.receiveShadow = k !== "glow"; m.castShadow = k !== "glow" && k !== "floor" && k !== "soil" && k !== "sand"; g.add(m);
     });
     var addPlants = function () {
-      var E = NS.eco, W0 = w.__world, F = E.createField({ THREE: T, scene: W0.scene, renderer: W0.renderer, quality: W0.quality, maxItems: 1 }), m4 = new T.Matrix4(), qt = new T.Quaternion(), ev = new T.Euler(), ids = Object.keys(PL), first = "eco_pl_" + ids[0];
+      var E = NS.eco, WH = new T.Color(1, 1, 1), W0 = w.__world,      // WH：材質和玩家種的植物共用，兩邊都要有 instanceColor，否則 r128 會讀到空的屬性
+         F = E.createField({ THREE: T, scene: W0.scene, renderer: W0.renderer, quality: W0.quality, maxItems: 1 }), m4 = new T.Matrix4(), qt = new T.Quaternion(), ev = new T.Euler(), ids = Object.keys(PL), first = "eco_pl_" + ids[0];
       return ids.reduce(function (pr, id) { return pr.then(function () { return F.preload("eco_pl_" + id); }).then(function () {
         var mt = F.geometryOf("eco_pl_" + id, 0).mat, im = new T.InstancedMesh(E.generators["pl_" + id](T, 0, E.defs["eco_pl_" + id].seed), mt, PL[id].length); if (mt.customDepth) im.customDepthMaterial = mt.customDepth;
-        PL[id].forEach(function (q, j) { ev.set(q[5], q[4], 0); m4.compose(new T.Vector3(q[0], q[1], q[2]), qt.setFromEuler(ev), new T.Vector3(q[3], q[3], q[3])); im.setMatrixAt(j, m4); }); im.frustumCulled = false; im.castShadow = PL[id][0][3] > 1; im.receiveShadow = true; g.add(im); A.plants += PL[id].length; }); }, Promise.resolve(first)).then(function () { A.ready = true; });
+        PL[id].forEach(function (q, j) { ev.set(q[5], q[4], 0); m4.compose(new T.Vector3(q[0], q[1], q[2]), qt.setFromEuler(ev), new T.Vector3(q[3], q[3], q[3])); im.setMatrixAt(j, m4); im.setColorAt(j, WH); }); im.frustumCulled = false; im.castShadow = PL[id][0][3] > 1; im.receiveShadow = true; g.add(im); A.plants += PL[id].length; }); }, Promise.resolve(first)).then(function () { A.ready = true; });
     };
     (function () {      // 育苗盤的小苗：兩片子葉
       var v = [], n = [], k; [0, PI].forEach(function (t) { var x1 = C(t), z1 = S(t); v.push(0, 0.05, 0, x1 * 0.03 - z1 * 0.016, 0.07, z1 * 0.03 + x1 * 0.016, x1 * 0.062, 0.078, z1 * 0.062, 0, 0.05, 0, x1 * 0.062, 0.078, z1 * 0.062, x1 * 0.03 + z1 * 0.016, 0.07, z1 * 0.03 - x1 * 0.016); }); v.push(-0.004, 0, 0, 0.004, 0, 0, 0, 0.055, 0); for (k = 0; k < v.length / 3; k++) n.push(0, 1, 0);
@@ -179,7 +214,8 @@
     solid.forEach(function (s) { var q = W(s[0], s[1]); if (s.length === 3) ph.addCircleObstacle(q[0], q[1], s[2], y - 1, y + 1.1); else ph.addBoxObstacle(q[0], q[1], s[2], s[3], o.rot + s[4], y - 1, y + s[5]); });
     (c.indoors || (c.indoors = [])).push({ x: o.x, z: o.z, r: 21.5, y0: y - 1, y1: y + 42 });
     (function wait(n3) { if (w.__world && w.__world.ready) addPlants(); else if (n3 < 1200) setTimeout(wait, 250, n3 + 1); })(0);
-    A.group = g; A.W = W; A.at = o; A.plots = plots.map(function (p) { var q = W(p.x, p.z); return { at: p.at, x: q[0], z: q[1], y: g.position.y + p.y, yaw: o.rot + p.yaw }; });
+    A.group = g; A.W = W; A.at = o; var ORD = ["nursery", "rain", "dry", "wall", "pot", "dome"]; plots = plots.map(function (p, i) { p.i = i; return p; }).sort(function (a, b) { return ORD.indexOf(a.at) - ORD.indexOf(b.at) || a.i - b.i; });      // 編號順序＝world-garden.js 的 SPOT
+    A.plots = plots.map(function (p) { var q = W(p.x, p.z); return { at: p.at, x: q[0], z: q[1], y: g.position.y + p.y, yaw: o.rot + p.yaw }; });
   }
   var A = NS.greenhouse = { build: build, gap: GAP, plants: 0, ready: false };
 })(window);

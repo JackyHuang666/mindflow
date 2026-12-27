@@ -4276,6 +4276,10 @@
       pickup: function (src) { var id = MFBag.drop(curP(), 1, src || "在 3D 學院撿到", "world"); return id ? { id: id, label: MFBag.label(id), item: MFBag.ITEMS[id] } : null; },
       fish: function (id, cm) { return MFBag.catchFish(curP(), id, cm); },   // 釣魚
       find: function (key) { return MFBag.catchFind(curP(), key); }, findLeft: function (key) { return MFBag.findLeft(curP(), key); },   // 漂流瓶、星光碎片
+      garden: function (id, xp, coin, name) {      // 生活技能「種植」收成：經驗值、智慧幣，第一次種成功點亮植物圖鑑（p.plants）；玩法還在 GM 測試期，只有 GM 會入帳
+        var P = PLANTS.plants[id], p = curP(); if (!testMode() || !P) return null;
+        var first = !plOwned(p)[id]; if (first) { plOwned(p)[id] = 1; plCheck(p, id); }
+        grant(p, Math.max(0, Math.min(80, xp | 0)), Math.max(0, Math.min(200, coin | 0)), "種植收成「" + (name || P.name) + "」" + (first ? "，點亮植物圖鑑" : ""), { noPet: true, kind: "bag" }); renderPlayerHud(false); return { first: first }; },
       daily: function (key, id, src) { return MFBag.daily(curP(), key, id, src); },                          // 每天限領一次的寶物（解謎機關）
       totems: function (map) { return MFBag.totems(curP(), map); }, totem: function (map, id, name, ids) { return MFBag.totem(curP(), map, id, name, ids); },   // 圖騰：解鎖紀錄與獎勵（存在玩家存檔，同步雲端）
       chair: function () { return gearCur(curP(), "chair"); },                                               // 釣魚坐的椅子

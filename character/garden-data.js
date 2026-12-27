@@ -7,31 +7,63 @@
 (function (w) {
   "use strict";
   var NUT = { N: { name: "氮", role: "長葉子、長莖" }, P: { name: "磷", role: "長根、開花" }, K: { name: "鉀", role: "結果、強壯耐旱" }, M: { name: "鈣鎂鐵", role: "細胞壁與葉綠素" } };
-  /* stages：每一階段需要幾小時（種籽從 0 開始，幼苗從第 2 階段開始）；need：各階段養分的最低需求；eat：每小時消耗
+  /* stages：每一階段需要幾小時（種籽從 0 開始，幼苗從第 2 階段開始；由 DAYS 依 diff 計算）；need：各階段養分的最低需求；eat：每小時消耗
    * wet：[缺水線, 太濕線]；dry：每小時少多少水分；site：在這塊地的適合度（光照、水分、溫度，1＝適合） */
   var plants = {
-    snake: { name: "虎尾蘭", cat: "leaf", price: 80, scale: 1.15, n: 3, spread: 0.62, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], stages: [10, 14, 24, 24], wet: [12, 62], dry: 0.55,
+    snake: { name: "虎尾蘭", cat: "leaf", diff: 1, price: 80, scale: 1.15, n: 3, spread: 0.62, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], wet: [12, 62], dry: 0.55,
       need: [{ N: 10 }, { N: 15 }, { N: 20, K: 10 }, { N: 20, K: 15 }, { N: 15 }], eat: { N: 0.35, P: 0.15, K: 0.25, M: 0.12 }, sun: "shade", goal: "長成", crop: { name: "虎尾蘭盆栽", ico: "🪴" },
       care: {"env": [["⛰️ 海拔", "熱帶低海拔植物，高山太冷。遊戲裡最適合溫室。"], ["🏠 室內外", "適合室內盆栽。戶外要遮陰、避開寒流。"], ["☀️ 光照", "明亮散射光最好，也耐陰。避免中午直曬。"], ["🕒 日照長短", "觀葉植物，對日照長短沒有特別要求。"], ["🌡️ 溫度", "18～27°C 最舒服，不要低於 13°C。"], ["🪨 土壤與濕度", "多肉用土，排水要好。一般室內濕度就夠。"]], "do": [["💧 澆水頻率", "土乾透再澆。生長季約 3～4 週一次，冬天更少。"], ["🧪 肥料", "通用肥，濃度減半。需要的肥很少。"], ["📅 施肥頻率", "春夏每月一次，冬天停肥。"], ["✂️ 修剪換盆", "爛掉的葉子從土面剪掉。幾年換一次盆就好。"], ["⏳ 成長時間", "葉插約 3 個月長根發新芽，長得慢。"], ["🪴 收成", "沒有果實可採；長滿後分株，變成新的一盆。"]], "more": [["🌱 繁殖", "分株最容易，也能葉插。"], ["🩺 看懂訊號", "葉子變軟、倒下，多半是水太多、根爛了。"], ["🐛 病蟲害", "很少。偶爾有介殼蟲、葉蟎，用園藝皂液處理。"], ["⚠️ 安全", "全株含皂素，貓狗和幼兒誤食會不舒服，放高處。"], ["🔎 小發現", "葉子厚，能存水，所以耐旱。"], ["🎮 遊戲差異", "真實世界很少從種籽種起，遊戲把時間縮短了。"]]} },
-    sunflower: { name: "向日葵", cat: "flower", price: 300, scale: 1.55, n: 3, spread: 0.62, stage: ["種籽", "發芽", "幼苗", "花苞", "開花"], stages: [8, 16, 24, 24], wet: [38, 88], dry: 1.9,
+    sunflower: { name: "向日葵", cat: "flower", diff: 3, price: 300, scale: 1.55, n: 3, spread: 0.62, stage: ["種籽", "發芽", "幼苗", "花苞", "開花"], wet: [38, 88], dry: 1.6,
       need: [{ N: 15 }, { N: 25 }, { N: 40, P: 20 }, { P: 45, K: 35 }, { K: 20 }], eat: { N: 0.8, P: 0.7, K: 0.6, M: 0.2 }, sun: "full", maxN: 88, goal: "開花", crop: { name: "向日葵花束", ico: "🌻" },
       care: {"env": [["⛰️ 海拔", "平地到涼爽高地的夏天都能種。梯田下層較暖，最適合。"], ["🏠 室內外", "戶外最好。矮生種可以用大盆放陽台。"], ["☀️ 光照", "全日照，每天至少 6 小時直射。"], ["🕒 日照長短", "看品種：多數在短日照下較早開花，也有不受影響的。"], ["🌡️ 溫度", "土溫 16°C 以上再播種，喜歡溫暖。"], ["🪨 土壤與濕度", "不積水就好，pH 6.0～6.8。要通風，才不易長霉。"]], "do": [["💧 澆水頻率", "約每週一次澆透；開花前後 20 天不能忘。"], ["🧪 肥料", "先用均衡肥。氮太多會晚開花，開花前改重磷鉀。"], ["📅 施肥頻率", "種下時一半，生長中期再給另一半。"], ["✂️ 支撐", "高的品種要立支柱，花頭很重。"], ["⏳ 成長時間", "7～10 天發芽，70～120 天開花。"], ["🌻 收成", "花瓣剛展開的清晨剪花；要種籽就等花盤乾。"]], "more": [["🐝 授粉", "花盤吸引蜜蜂，由牠們幫忙結籽。"], ["🩺 看懂訊號", "老葉先黃＝缺氮；葉子發紫、長得慢＝缺磷。"], ["🐛 病蟲害", "留意蚜蟲與霜霉病，保持通風。"], ["🌱 繁殖", "直接播種，深約 2.5 公分。不喜歡移植。"], ["🔎 小發現", "一朵向日葵，其實是幾百朵小花組成的。"], ["🎮 遊戲差異", "真實要兩三個月，遊戲縮成幾天。開完花就結束。"]]} },
-    strawberry: { name: "草莓", cat: "fruit", price: 300, scale: 1.25, n: 4, spread: 0.6, stage: ["種籽", "發芽", "幼苗", "開花", "結果"], stages: [10, 14, 24, 24], wet: [42, 86], dry: 1.7, again: 3,
+    strawberry: { name: "草莓", cat: "fruit", diff: 4, price: 300, scale: 1.25, n: 4, spread: 0.6, stage: ["種籽", "發芽", "幼苗", "開花", "結果"], wet: [42, 86], dry: 1.35, again: 3,
       need: [{ N: 15 }, { N: 20 }, { N: 35, P: 20 }, { P: 40, K: 35, M: 25 }, { K: 45, M: 25 }], eat: { N: 0.6, P: 0.55, K: 0.85, M: 0.45 }, sun: "full", goal: "結果", crop: { name: "草莓", ico: "🍓" },
       care: {"env": [["⛰️ 海拔", "喜歡冷涼。台灣平地種秋末到春天，夏天育苗多選 400 公尺以上。"], ["🏠 室內外", "戶外或通風溫室，也適合盆栽、高架。"], ["☀️ 光照", "全日照，每天 6～8 小時。"], ["🕒 日照長短", "圖鑑的「Albion」是日中性；一般品種要短日照才開花。"], ["🌡️ 溫度", "18～25°C 最好，超過 30°C 長不好。"], ["🪨 土壤與濕度", "微酸 pH 5.5～6.5、排水好。葉子保持乾爽。"]], "do": [["💧 澆水頻率", "每週約 2.5 公分水量，根淺，乾了就補。澆根部。"], ["🧪 肥料", "均衡肥打底；開花結果重磷、鉀，也要鈣。"], ["📅 施肥頻率", "日中性品種在結果期每週少量給一次。"], ["✂️ 修剪", "種下 4～6 週內先摘花；平時剪掉走莖，果實較多。"], ["⏳ 成長時間", "定植後約 10～14 週開始結果；開花到採收約 30 天。"], ["🍓 收成", "全紅才採，早上涼的時候採，1～3 天採一次。"]], "more": [["🐝 授粉", "蜜蜂幫忙授粉，果形才會飽滿。"], ["🩺 看懂訊號", "新葉捲曲＝缺鈣；老葉邊緣焦＝缺鉀。"], ["🐛 病蟲害", "葉蟎、灰黴病、炭疽病。通風、不淋葉子最重要。"], ["🌱 繁殖", "用走莖長出的小苗，種時芽心和土面齊平。"], ["🔎 小發現", "表面的「籽」才是果實，紅色是膨大的花托。"], ["🎮 遊戲差異", "真實多用幼苗種，遊戲也能從種籽開始。"]]} },
-    monstera: { name: "龜背芋", cat: "leaf", price: 100, scale: 1.25, n: 2, spread: 0.95, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], stages: [10, 14, 24, 24], wet: [26, 74], dry: 1.0, hum: 1,
+    monstera: { name: "龜背芋", cat: "leaf", diff: 2, price: 100, scale: 1.25, n: 2, spread: 0.95, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], wet: [26, 74], dry: 1.0, hum: 1,
       need: [{ N: 10 }, { N: 18 }, { N: 32, K: 12 }, { N: 32, K: 18, M: 12 }, { N: 18 }], eat: { N: 0.6, P: 0.2, K: 0.4, M: 0.2 }, sun: "shade", goal: "長成", crop: { name: "龜背芋盆栽", ico: "🪴" },
       care: {"env": [["⛰️ 海拔", "中美洲熱帶雨林植物，怕冷。適合溫暖平地或溫室。"], ["🏠 室內外", "室內、溫室最好。戶外要有樹蔭或遮陰。"], ["☀️ 光照", "明亮散射光，不要直曬。太暗會徒長。"], ["🕒 日照長短", "觀葉植物，對日照長短沒有特別要求。"], ["🌡️ 溫度", "16～29°C，避開冷風。"], ["🪨 土壤與濕度", "排水好、有機質多，pH 6～8。濕度最好 50% 以上。"]], "do": [["💧 澆水頻率", "表土乾了 2～5 公分再澆透。太濕會爛根。"], ["🧪 肥料", "均衡的觀葉植物肥。"], ["📅 施肥頻率", "生長季每兩週一次，冬天每月一次。"], ["✂️ 支撐", "會攀爬，立一根水苔柱讓氣根抓住。"], ["⏳ 成長時間", "長得快，但葉子要長大、成熟才會開裂。"], ["🪴 收成", "觀葉用；剪下帶節的莖，就能種成新的一盆。"]], "more": [["🌱 繁殖", "用帶節的莖扦插，或高壓繁殖。"], ["🩺 看懂訊號", "莖拉長、葉子稀疏＝光線不夠。"], ["🐛 病蟲害", "介殼蟲、粉介殼蟲、葉蟎、薊馬。太濕會有蕈蚋。"], ["⚠️ 安全", "全株含草酸鈣，人和寵物都不能吃；修剪要戴手套。"], ["🔎 小發現", "葉子的洞，科學家推測能讓風穿過去。"], ["🎮 遊戲差異", "真實多用扦插，遊戲也能從種籽開始。"]]} },
-    orbifolia: { name: "圓葉竹芋", cat: "leaf", price: 110, scale: 1.45, n: 3, spread: 0.7, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], stages: [10, 14, 24, 24], wet: [42, 84], dry: 1.15, hum: 2,
+    orbifolia: { name: "圓葉竹芋", cat: "leaf", diff: 4, price: 110, scale: 1.45, n: 3, spread: 0.7, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], wet: [42, 84], dry: 1.15, hum: 2,
       need: [{ N: 10 }, { N: 18 }, { N: 28, K: 10 }, { N: 28, K: 14, M: 14 }, { N: 16 }], eat: { N: 0.5, P: 0.18, K: 0.32, M: 0.25 }, sun: "shade", goal: "長成", crop: { name: "圓葉竹芋盆栽", ico: "🪴" },
-      care: {"env": [["⛰️ 海拔", "熱帶植物，怕冷。適合溫暖平地或溫室。"], ["🏠 室內外", "室內、溫室。浴室這種潮濕的地方也適合。"], ["☀️ 光照", "明亮但不直曬。溫室栽培常遮掉八成以上的光。"], ["🕒 日照長短", "觀葉植物，對日照長短沒有特別要求。"], ["🌡️ 溫度", "室內 16～21°C 就能養，低於 13°C 會凍傷。"], ["🪨 土壤與濕度", "保濕又排水，pH 約 6。喜歡潮濕的空氣。"]], "do": [["💧 澆水頻率", "春夏保持微濕；秋冬等表土乾再澆，但不能全乾。"], ["🧪 肥料", "均衡的觀葉植物液肥。"], ["📅 施肥頻率", "4～9 月每月一次，秋冬不施肥。"], ["✂️ 換盆", "長滿盆再換，約幾年一次，春夏進行。"], ["⏳ 成長時間", "葉叢慢慢變大，要好幾年才需要換盆。"], ["🪴 收成", "觀葉用；長滿後分株，變成新的一盆。"]], "more": [["🌱 繁殖", "春天分株，每一份要留幾片葉子。"], ["🩺 看懂訊號", "葉尖、葉緣焦褐，多半是空氣太乾。"], ["🐛 病蟲害", "葉蟎、粉介殼蟲、介殼蟲、蕈蚋。"], ["💧 水質", "雨水最好。自來水含氟，葉緣可能出現枯斑。"], ["🔎 小發現", "很多竹芋晚上會把葉子合起來，像在祈禱。"], ["🎮 遊戲差異", "真實多用分株或組織培養苗，遊戲可以從種籽開始。"]]} }
+      care: {"env": [["⛰️ 海拔", "熱帶植物，怕冷。適合溫暖平地或溫室。"], ["🏠 室內外", "室內、溫室。浴室這種潮濕的地方也適合。"], ["☀️ 光照", "明亮但不直曬。溫室栽培常遮掉八成以上的光。"], ["🕒 日照長短", "觀葉植物，對日照長短沒有特別要求。"], ["🌡️ 溫度", "室內 16～21°C 就能養，低於 13°C 會凍傷。"], ["🪨 土壤與濕度", "保濕又排水，pH 約 6。喜歡潮濕的空氣。"]], "do": [["💧 澆水頻率", "春夏保持微濕；秋冬等表土乾再澆，但不能全乾。"], ["🧪 肥料", "均衡的觀葉植物液肥。"], ["📅 施肥頻率", "4～9 月每月一次，秋冬不施肥。"], ["✂️ 換盆", "長滿盆再換，約幾年一次，春夏進行。"], ["⏳ 成長時間", "葉叢慢慢變大，要好幾年才需要換盆。"], ["🪴 收成", "觀葉用；長滿後分株，變成新的一盆。"]], "more": [["🌱 繁殖", "春天分株，每一份要留幾片葉子。"], ["🩺 看懂訊號", "葉尖、葉緣焦褐，多半是空氣太乾。"], ["🐛 病蟲害", "葉蟎、粉介殼蟲、介殼蟲、蕈蚋。"], ["💧 水質", "雨水最好。自來水含氟，葉緣可能出現枯斑。"], ["🔎 小發現", "很多竹芋晚上會把葉子合起來，像在祈禱。"], ["🎮 遊戲差異", "真實多用分株或組織培養苗，遊戲可以從種籽開始。"]]} },
+    burro: { name: "玉綴", cat: "leaf", diff: 2, price: 100, scale: 1.3, n: 3, spread: 0.62, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], wet: [10, 56], dry: 0.5, hum: -1,
+      need: [{ N: 8 }, { N: 12 }, { N: 18, K: 10 }, { N: 18, K: 14 }, { N: 12 }], eat: { N: 0.25, P: 0.12, K: 0.22, M: 0.1 }, sun: "bright", goal: "長成", crop: { name: "玉綴盆栽", ico: "🪴" },
+      care: {"env": [["⛰️ 海拔", "原產墨西哥南部與宏都拉斯，怕霜凍。適合溫暖的地方。"], ["🏠 室內外", "室內亮處，或淋不到雨的陽台。吊盆最好看。"], ["☀️ 光照", "明亮到全日照都可以。太暗時莖會拉長、葉子變疏。"], ["🕒 日照長短", "重點是光線夠亮，日照長短沒有特別要求。"], ["🌡️ 溫度", "夜間低於 4°C 就要搬進室內。"], ["🪨 土壤與濕度", "多肉用土加珍珠石，排水要快。不喜歡悶濕。"]], "do": [["💧 澆水頻率", "土快乾了再澆。在室內有時一個月一次就夠。"], ["🧪 肥料", "稀釋的液肥，需要很少。"], ["📅 施肥頻率", "生長季施一兩次就好。"], ["✂️ 換盆", "喜歡擠一點。長滿盆才在春天換，換完一週再澆水。"], ["⏳ 成長時間", "扦插要幾個月才長好根。莖最長約 120 公分。"], ["🪴 收成", "觀葉用；剪一段莖就能種成新的一盆。"]], "more": [["🌱 繁殖", "莖插最快，掉下來的葉子也能長出小苗。"], ["🩺 看懂訊號", "葉子變軟、枯萎，多半是水太多。"], ["🐛 病蟲害", "很少，偶爾有粉介殼蟲。"], ["✋ 小心搬動", "葉子一碰就掉，放在不會撞到的地方。"], ["🔎 小發現", "室內很少開花。開花時是粉紅到紅色的小星星。"], ["🎮 遊戲差異", "真實多用扦插，遊戲也能從種籽開始。"]]} },
+    phalaenopsis: { name: "蝴蝶蘭", cat: "flower", kind: "epi", diff: 4, price: 400, scale: 1.15, n: 2, spread: 0.72, stage: ["種籽", "發芽", "幼苗", "花梗", "開花"], wet: [36, 80], dry: 1.0, hum: 1,
+      need: [{ N: 10 }, { N: 18 }, { N: 32, K: 14 }, { N: 22, P: 36, K: 22 }, { K: 20 }], eat: { N: 0.5, P: 0.45, K: 0.4, M: 0.15 }, sun: "shade", goal: "開花", crop: { name: "蝴蝶蘭", ico: "🌸" },
+      care: {"env": [["⛰️ 海拔", "熱帶附生蘭，怕冷。適合平地遮陰處或溫室。"], ["🏠 室內外", "室內東向窗邊很好，不要直曬。"], ["☀️ 光照", "明亮散射光。葉子變得很深綠，表示光線太少。"], ["🕒 日照長短", "開花的關鍵是秋天較涼的夜晚，不是日照長短。"], ["🌡️ 溫度", "夜間 18°C 以上，白天再高 5～8°C。"], ["🪨 介質與濕度", "不用泥土，用樹皮或水苔。濕度 40～60%。"]], "do": [["💧 澆水頻率", "約每週一次，介質快乾時澆透。葉心不要積水。"], ["🧪 肥料", "蘭花專用的水溶性肥。"], ["📅 施肥頻率", "生長期每月一次，或每週給很稀的肥。"], ["✂️ 換盆", "樹皮大約兩年就會腐爛，要換新的。"], ["⏳ 成長時間", "從小苗到開花，可能要五年。"], ["🌸 收成", "花能維持數個月。花謝後少澆一點水。"]], "more": [["🌙 催花", "秋天連續幾週夜溫約 13°C，會長出花梗。"], ["🩺 看懂訊號", "一直不開花，常是光或肥料不夠。"], ["🐛 病蟲害", "粉介殼蟲、葉蟎、介殼蟲、薊馬。"], ["🌳 原生環境", "野外長在樹幹上，用氣根抓住樹皮。"], ["🔎 小發現", "它沒有儲水的假球莖，所以不能完全乾掉。"], ["🎮 遊戲差異", "真實多買開花株，遊戲可以從種籽開始。"]]} },
+    tillandsia: { name: "空氣鳳梨", cat: "leaf", kind: "epi", diff: 3, price: 280, scale: 1.2, n: 3, spread: 0.55, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], wet: [30, 74], dry: 1.3, hum: 1,
+      need: [{ N: 6 }, { N: 10 }, { N: 18, K: 10 }, { N: 20, K: 16 }, { N: 10 }], eat: { N: 0.28, P: 0.12, K: 0.24, M: 0.1 }, sun: "shade", goal: "長成", crop: { name: "空氣鳳梨", ico: "🌿" },
+      care: {"env": [["⛰️ 海拔", "原產美洲，約 660 種，從雨林到乾燥岩壁都有。"], ["🏠 室內外", "室內亮處，或戶外的樹蔭下。"], ["☀️ 光照", "明亮散射光，直曬會灼傷。"], ["🕒 日照長短", "沒有特別要求。想看它開花，光線要足夠。"], ["🌡️ 溫度", "夜間 13°C 以上，白天 18～32°C。"], ["🪨 介質與濕度", "不用土。要通風，避開冷氣與暖氣出風口。"]], "do": [["💧 澆水頻率", "每週泡水 20 分鐘到 1 小時，再倒過來瀝乾。"], ["🧪 肥料", "鳳梨科或蘭花用肥，稀釋到四分之一。"], ["📅 施肥頻率", "每月一次，加在泡的水裡。"], ["🪵 固定", "吊掛或放在木頭上，葉心朝下才不積水。"], ["⏳ 成長時間", "長得慢，可能好幾年才開花。"], ["🌿 收成", "小株長到母株三分之一大，就能分開種。"]], "more": [["🌱 繁殖", "開花後，基部會長出小株。"], ["🩺 看懂訊號", "葉緣往內捲，表示太乾了。"], ["🐛 病蟲害", "偶爾有介殼蟲。積水太久會腐爛。"], ["🌺 開花", "每一株一生只開一次花。"], ["🔎 小發現", "它靠葉子上的鱗片吸收水分和養分。"], ["🎮 遊戲差異", "真實多用小株分株，遊戲可以從種籽開始。"]]} },
+    fiddle: { name: "琴葉榕", cat: "leaf", diff: 4, price: 120, scale: 1.5, n: 1, spread: 0.9, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], wet: [34, 72], dry: 1.0, hum: 1,
+      need: [{ N: 10 }, { N: 20 }, { N: 34, K: 16 }, { N: 36, K: 20, M: 18 }, { N: 20 }], eat: { N: 0.62, P: 0.2, K: 0.4, M: 0.3 }, sun: "shade", goal: "長成", crop: { name: "琴葉榕盆栽", ico: "🪴" },
+      care: {"env": [["⛰️ 海拔", "原產西非熱帶，怕冷。適合溫暖平地或溫室。"], ["🏠 室內外", "放在室內最亮的房間。"], ["☀️ 光照", "很亮但不直曬，窗邊加一層薄紗簾最好。"], ["🕒 日照長短", "觀葉植物，對日照長短沒有特別要求。"], ["🌡️ 溫度", "18～24°C，溫度要穩定，避開冷風。"], ["🪨 土壤與濕度", "一般盆土加珍珠石。濕度 40% 以上。"]], "do": [["💧 澆水頻率", "表土乾 5 公分再澆透，水盤的水要倒掉。冬天少澆。"], ["🧪 肥料", "均衡肥，濃度減半。"], ["📅 施肥頻率", "春夏每兩週一次，秋冬停肥。"], ["✂️ 修剪換盆", "春天修剪。根長滿盆，才換大一號的盆。"], ["⏳ 成長時間", "可以在同一個盆裡住好幾年。"], ["🪴 收成", "觀葉用；長高後就是客廳的大型盆栽。"]], "more": [["🔄 小技巧", "每次澆水轉四分之一圈，才不會長歪。"], ["🩺 看懂訊號", "突然掉葉＝換位置、吹冷風或澆水不規律。"], ["🐛 病蟲害", "常擦掉葉面灰塵，可以減少葉蟎。"], ["⚠️ 安全", "對人和寵物有毒，放在碰不到的地方。"], ["🔎 小發現", "葉子的形狀像小提琴，名字就是這樣來的。"], ["🎮 遊戲差異", "真實要養好幾年，遊戲縮成幾天。"]]} },
+    schefflera: { name: "斑葉鵝掌藤", cat: "leaf", diff: 1, price: 90, scale: 1.45, n: 1, spread: 0.9, stage: ["種籽", "發芽", "幼苗", "成株", "茂盛"], wet: [26, 76], dry: 0.9, hum: 1,
+      need: [{ N: 10 }, { N: 16 }, { N: 26, K: 12 }, { N: 26, K: 14 }, { N: 15 }], eat: { N: 0.45, P: 0.18, K: 0.3, M: 0.12 }, sun: "shade", goal: "長成", crop: { name: "鵝掌藤盆栽", ico: "🪴" },
+      care: {"env": [["⛰️ 海拔", "原產台灣與海南島。低於 10°C 葉子會受傷。"], ["🏠 室內外", "室內盆栽；溫暖的地方也能種成綠籬。"], ["☀️ 光照", "中等到明亮。太暗會發黃、莖變細弱。"], ["🕒 日照長短", "觀葉植物，對日照長短沒有特別要求。"], ["🌡️ 溫度", "白天 18～24°C，夜間 16°C 以上。"], ["🪨 土壤與濕度", "一般盆土就好，排水要快。空氣太乾會掉葉。"]], "do": [["💧 澆水頻率", "土面乾約 1 公分再澆透，水盤不要積水。"], ["🧪 肥料", "均衡的觀葉植物肥。"], ["📅 施肥頻率", "生長季每月一次，光線暗就少給一點。"], ["✂️ 修剪", "在葉子上方剪斷，可以維持矮壯。"], ["⏳ 成長時間", "室內能長到超過 2 公尺。"], ["🪴 收成", "觀葉用；剪下的枝條可以扦插。"]], "more": [["🌱 繁殖", "播種、扦插、高壓都可以。"], ["🩺 看懂訊號", "掉葉＝水太多、空氣太乾或受寒。"], ["🐛 病蟲害", "粉介殼蟲、介殼蟲、葉蟎。"], ["⚠️ 安全", "對貓和狗有毒，不要讓牠們啃。"], ["🔎 小發現", "小葉排成一圈，像撐開的小雨傘。"], ["🎮 遊戲差異", "真實多用扦插，遊戲也能從種籽開始。"]]} },
+    mango: { name: "芒果", cat: "fruit", kind: "tree", diff: 4, price: 320, scale: 0.72, n: 1, spread: 1, stage: ["種籽", "發芽", "幼苗", "開花", "結果"], wet: [26, 76], dry: 1.1, again: 3,
+      need: [{ N: 14 }, { N: 22 }, { N: 38, P: 18 }, { P: 36, K: 36 }, { K: 46, M: 26 }], eat: { N: 0.6, P: 0.4, K: 0.75, M: 0.35 }, sun: "full", goal: "結果", crop: { name: "芒果", ico: "🥭" },
+      care: {"env": [["⛰️ 海拔", "熱帶與亞熱帶的低地果樹，高山太冷。"], ["🏠 室內外", "戶外為主。溫室要有很高的圓頂。"], ["☀️ 光照", "全日照，結果才會好。"], ["🕒 季節", "開花前後天氣乾燥最好，下雨容易生病。"], ["🌡️ 溫度", "花遇到 4°C 以下會受傷，幼樹零下就可能凍死。"], ["🪨 土壤與濕度", "排水要好。砂質、石灰質土都能長。"]], "do": [["💧 澆水頻率", "新種的樹前兩個月每週 1～2 次；大樹久旱才澆。"], ["🧪 肥料", "小樹均衡肥；大樹減少氮、增加鉀。"], ["📅 施肥頻率", "第一年每 2～3 個月，之後一年 2～3 次。"], ["✂️ 修剪", "採收後修剪，讓樹保持矮一點。"], ["⏳ 成長時間", "嫁接苗 3～5 年結果。開花到成熟 100～150 天。"], ["🥭 收成", "果肩飽滿、顏色微變就能採，室溫放 3～8 天熟成。"]], "more": [["🪰 授粉", "主要靠薊馬和蠅類幫忙。"], ["🩺 看懂訊號", "種子旁的果肉由白轉黃，就是成熟了。"], ["🐛 病蟲害", "炭疽病和白粉病最常見。"], ["⚠️ 安全", "有人對樹液、花粉或果實過敏。"], ["🔎 小發現", "一串花可以有 550～4000 朵，大多是雄花。"], ["🎮 遊戲差異", "真實要等好幾年，遊戲幾天就結果，而且能一直收成。"]]} },
+    coconut: { name: "椰子", cat: "fruit", kind: "tree", diff: 3, price: 200, scale: 0.66, n: 1, spread: 1, stage: ["種籽", "發芽", "幼苗", "開花", "結果"], wet: [32, 86], dry: 1.2, again: 3,
+      need: [{ N: 10 }, { N: 18 }, { N: 30, K: 24 }, { P: 20, K: 40, M: 22 }, { K: 48, M: 24 }], eat: { N: 0.5, P: 0.2, K: 0.85, M: 0.4 }, sun: "full", goal: "結果", crop: { name: "椰子", ico: "🥥" },
+      care: {"env": [["⛰️ 海拔", "熱帶海邊的低地植物，高山太冷。"], ["🏠 室內外", "戶外為主。溫室要有很高的圓頂。"], ["☀️ 光照", "全日照。"], ["🕒 季節", "長成後全年都能結果，沒有固定季節。"], ["🌡️ 溫度", "平均 22°C 以上。低於 0°C 可能凍死。"], ["🪨 土壤與濕度", "pH 5～8，排水要好。也耐鹽。"]], "do": [["💧 澆水頻率", "每週約 2.5 公分水量，種下第一年最重要。"], ["🧪 肥料", "棕櫚專用肥：鉀最多，還要有鎂。"], ["📅 施肥頻率", "每 2～3 個月一次。"], ["✂️ 修剪", "老葉變黃先別急著剪，樹會回收裡面的鉀。"], ["⏳ 成長時間", "發芽後 6～10 年開始結果。"], ["🥥 收成", "喝椰子水約 7 個月採；完全成熟約 12 個月。"]], "more": [["🌱 繁殖", "把帶外殼的椰子側放、埋一半，要好幾個月發芽。"], ["🩺 看懂訊號", "老葉出現黃橙色斑點＝缺鉀，最常見。"], ["🐛 病蟲害", "介殼蟲、椰子蟎；致死性黃化病最嚴重。"], ["🌴 保護樹幹", "樹幹受傷會感染，不要穿釘鞋爬樹。"], ["🔎 小發現", "鹽霧、含鹽的土都受得了，所以能長在海邊。"], ["🎮 遊戲差異", "真實要等 6～10 年，遊戲幾天就結果。"]]} }
   };
-  /* 種植的地方：air 空氣濕度（0 乾、1 普通、2 潮濕）、light（full 全日照、dim 室內光、shade 散射光）、temp（cool 涼、warm 暖）、dry 水分蒸發倍率
+  /* 長成要幾天（使用者 2026-12-27：實際體驗約 3～10 天，依養護難度）：從種籽開始 4／5／6.5／8.5／10 天，從幼苗開始是它的 75%（3～7.5 天）；每天看一次就夠。
+   * 四個階段（種籽→發芽→幼苗→成株或開花→長成）各佔 10%、15%、35%、40%；可以重複收成的（草莓、果樹）之後每 3 天收一次 */
+  var DAYS = [null, 4, 5, 6.5, 8.5, 10], PART = [0.1, 0.15, 0.35, 0.4], AGAIN = 72;
+  Object.keys(plants).forEach(function (id) { var P = plants[id]; P.stages = PART.map(function (k) { return DAYS[P.diff] * 24 * k; }); });
+  /** 舊存檔（天數調整前種下的）換算成同樣的階段與完成比例 */
+  var OLD = { snake: [10, 14, 24, 24], sunflower: [8, 16, 24, 24], strawberry: [10, 14, 24, 24], monstera: [10, 14, 24, 24], orbifolia: [10, 14, 24, 24] };
+  function upgrade(s) { if (!s || s.v === 2) return s; var o = OLD[s.id], P = plants[s.id], g = s.g, i = 0, a = 0; s.v = 2; if (!o) return s; while (i < 4 && g >= a + o[i] - 1e-6) { a += o[i]; i++; } s.g = i > 3 ? total(P) : at(P, i) + (g - a) / o[i] * P.stages[i]; return s; }
+  /* 種植的地方：air 空氣濕度（0 乾、1 普通、2 潮濕）、light（full 全日照、bright 明亮、dim 室內光、shade 散射光）、only 只能種這一類（epi 附生、tree 果樹）、drain 排水快、temp（cool 涼、warm 暖）、dry 水分蒸發倍率
    * nursery 育苗台：發芽比較快，但只養到幼苗，之後要移植 */
   var envs = {
     terrace: { name: "後山梯田", ico: "⛰️", tip: "海拔較高、涼爽、日照強。", air: 0, light: "full", temp: "cool", dry: 1 },
     nursery: { name: "溫室・育苗台", ico: "🌱", tip: "溫暖，發芽快 1.5 倍。養到幼苗就要移植到別的格子。", air: 1, light: "dim", temp: "warm", dry: 1, fast: 1.5, nursery: true },
-    rain: { name: "溫室・雨林濕地床", ico: "🌴", tip: "溫暖、潮濕、散射光。觀葉植物最喜歡這裡。", air: 2, light: "shade", temp: "warm", dry: 0.7 }
+    rain: { name: "溫室・雨林濕地床", ico: "🌴", tip: "溫暖、潮濕、散射光。觀葉植物最喜歡這裡。", air: 2, light: "shade", temp: "warm", dry: 0.7 },
+    dry: { name: "溫室・多肉砂床", ico: "🏜️", tip: "乾爽、明亮、排水快。多肉最喜歡這裡。", air: 0, light: "bright", temp: "warm", dry: 1, drain: true },
+    wall: { name: "溫室・蘭花牆", ico: "🌺", tip: "用樹皮和水苔，不用泥土，只能種附生植物。", air: 2, light: "shade", temp: "warm", dry: 1, only: "epi" },
+    pot: { name: "溫室・大花盆", ico: "🪴", tip: "明亮散射光、通風。適合大型觀葉植物。", air: 1, light: "bright", temp: "warm", dry: 1 },
+    dome: { name: "溫室・圓頂樹穴", ico: "🌳", tip: "全日照、終年溫暖。只種熱帶果樹，長成後能一直收成。", air: 1, light: "full", temp: "warm", dry: 1, only: "tree" }
   };
   /* 種植地點（2026-12-27 使用者：後山梯田海拔較高，植物適合種在哪裡要規劃）：188 種各有一個最適合的地點；terrace 下層較暖種夏季花、上層較涼種高冷果樹；green、warm 都在溫室殿，還沒建 */
   var sites = {
@@ -49,7 +81,7 @@
     k:     { name: "鉀肥", ico: "🍎", kind: "肥料", price: 12, add: { K: 45 }, desc: "結果更好。老葉邊緣焦褐時補。" },
     m:     { name: "鈣鎂鐵肥", ico: "🦴", kind: "肥料", price: 15, add: { M: 45 }, desc: "新葉捲曲、葉脈間變黃時補。" },
     shade: { name: "遮陽網", ico: "⛱️", kind: "環境", price: 60, at: "terrace", desc: "梯田、高台用。幫怕曬的植物擋掉強光。" },
-    lamp:  { name: "植物補光燈", ico: "💡", kind: "環境", price: 120, at: "nursery rain", desc: "溫室用。喜歡全日照的植物需要。" },
+    lamp:  { name: "植物補光燈", ico: "💡", kind: "環境", price: 120, at: "nursery rain dry wall pot", desc: "溫室用。喜歡全日照的植物需要。" },
     mist:  { name: "加濕噴霧器", ico: "🌫️", kind: "環境", price: 100, desc: "空氣太乾時用。竹芋、龜背芋需要。" },
     soap:  { name: "園藝皂液", ico: "🫧", kind: "照顧", price: 8, desc: "噴在蚜蟲、葉蟎上，不用農藥。" },
     soil:  { name: "排水介質土", ico: "🪨", kind: "照顧", price: 20, desc: "種多肉、虎尾蘭用，比較不會積水。", ready: false },
@@ -58,51 +90,58 @@
   };
   var SEED = 0.3, SPROUT = 0.6;      // 種籽＝現價 3 成、幼苗＝6 成（使用者決定）
   /** 遊戲內的節奏：長成要幾天（種籽／幼苗，照顧得好時）、大約幾小時澆一次水 */
-  function pace(id) { var P = plants[id], T = P.stages.reduce(function (a, b) { return a + b; }, 0); return { seed: +(T / 24).toFixed(1), sprout: +((T - P.stages[0] - P.stages[1]) / 24).toFixed(1), water: Math.round(45 / P.dry) }; }
+  function pace(id) { var P = plants[id], T = P.stages.reduce(function (a, b) { return a + b; }, 0); return { seed: +(T / 24).toFixed(1), sprout: +((T - P.stages[0] - P.stages[1]) / 24).toFixed(1), water: Math.round((P.wet[1] - 3 - P.wet[0]) / P.dry / THIRST) }; }
   function price(id, kind) { return Math.round(plants[id].price * (kind === "sprout" ? SPROUT : SEED)); }
 
   /* ───── 生長規則 ───── */
+  var THIRST = 0.68;      // 水分消耗倍率：約 2～3 天澆一次
   var GRACE = 24, LOSE = 0.6, BACK = 0.3, QMIN = 20;      // 有需求沒處理超過 24 小時，品質每小時 −0.6（不會枯死，最低 20）；照顧好會慢慢恢復
   function total(P) { return P.stages.reduce(function (a, b) { return a + b; }, 0); }
   function at(P, i) { var s = 0; for (var k = 0; k < i; k++) s += P.stages[k]; return s; }
-  function plant(id, kind, where) { var P = plants[id]; return { id: id, kind: kind, at: where || "terrace", g: kind === "sprout" ? at(P, 2) : 0, w: 55, n: { N: 45, P: 45, K: 45, M: 45 }, q: 80, bad: 0, bug: 0, age: 0, shade: 0, lamp: 0, mist: 0, crops: 0 }; }
+  function plant(id, kind, where) { var P = plants[id]; return { v: 2, id: id, kind: kind, at: where || "terrace", g: kind === "sprout" ? at(P, 2) : 0, w: P.wet[1] - 6, n: { N: 60, P: 60, K: 60, M: 60 }, q: 80, bad: 0, bug: 0, age: 0, shade: 0, lamp: 0, mist: 0, crops: 0 }; }
   function stage(s) { var P = plants[s.id], i = 0; while (i < 4 && s.g >= at(P, i + 1) - 1e-6) i++; return i; }
   function env(s) { return envs[s.at || "terrace"]; }
+  /** 這個地方能不能種：附生植物只能上蘭花牆；果樹只能種樹穴（可以先在育苗台育苗） */
+  function can(id, a) { var k = plants[id].kind, E = envs[a]; return E.only ? k === E.only : k === "epi" ? false : k === "tree" ? !!E.nursery : true; }
   /** 溫度合不合：0 適合、1 稍涼、2 太冷；溫室是暖的 */
   function cold(id, a) { var k = SITE[id]; return envs[a || "terrace"].temp !== "cool" ? 0 : k === "green" ? 2 : k === "warm" ? 1 : 0; }
   /** 光線：sun 太曬、dark 太暗、"" 剛好；dryAir 空氣太乾；heat 偏熱（草莓喜歡冷涼，超過 30°C 長不好） */
-  function light(s) { var P = plants[s.id], L = env(s).light; return P.sun === "shade" ? (L === "full" && !s.shade ? "sun" : "") : L !== "full" && !s.lamp ? "dark" : ""; }
+  function light(s) { var P = plants[s.id], L = env(s).light; return P.sun === "shade" ? (L === "full" && !s.shade ? "sun" : "") : s.lamp || L === "full" || P.sun === "bright" && L === "bright" ? "" : "dark"; }
   function dryAir(s) { return (plants[s.id].hum || 0) > env(s).air && !s.mist; }
+  function damp(s) { return plants[s.id].hum < 0 && env(s).air > 1; }      // 不喜歡悶濕（多肉）
   function heat(s) { return env(s).temp === "warm" && s.id === "strawberry"; }
   /** 適合度：三顆愛心（最少 1 顆）；溫度、光線、空氣不合各少 1 顆，用用品改善後會加回來 */
-  function fit(s) { return Math.max(1, 3 - (cold(s.id, s.at) || heat(s) ? 1 : 0) - (light(s) ? 1 : 0) - (dryAir(s) ? 1 : 0)); }
+  function fit(s) { return Math.max(1, 3 - (cold(s.id, s.at) || heat(s) || damp(s) ? 1 : 0) - (light(s) ? 1 : 0) - (dryAir(s) ? 1 : 0)); }
   /** 目前缺什麼（依急迫程度排序）；每一項：key、名稱、看到的症狀、原因、該做什麼 */
   function needs(s) {
     var P = plants[s.id], st = stage(s), nd = P.need[st], out = [];
     if (s.w < P.wet[0]) out.push({ key: "water", ico: "💧", name: s.w <= 5 ? "嚴重缺水" : "缺水", sign: "土乾了、葉子垂下來", why: "根吸不到水，養分也送不上去。", act: "water" });
+    else if (s.w < P.wet[0] + P.dry * env(s).dry * THIRST * 22 && s.w < P.wet[1] - 12) out.push({ key: "soon", ico: "💧", name: "快乾了", sign: "土的表面開始變乾", why: "一天內會缺水，現在澆最剛好。", act: "water", soft: true });      // 提前一天提醒，還不會變慢
     if (s.w > P.wet[1]) out.push({ key: "wet", ico: "🌊", name: "水太多", sign: "土一直濕、葉色變黃", why: "根缺氧容易爛掉。先不要澆水，讓土乾一點。", act: "" });
-    ["N", "P", "K", "M"].forEach(function (k) { if (nd[k] && s.n[k] < nd[k]) out.push({ key: k, ico: { N: "🍃", P: "🌸", K: "🍎", M: "🦴" }[k], name: "缺" + NUT[k].name, sign: { N: "下面的老葉先變黃", P: "葉子發紫、長得慢", K: "老葉邊緣焦褐", M: "新葉捲曲、葉脈間變黃" }[k], why: NUT[k].name + "負責" + NUT[k].role + "，「" + P.stage[st] + "」時特別需要。", act: { N: "n", P: "p", K: "k", M: "m" }[k] }); });
+    ["N", "P", "K", "M"].forEach(function (k) { var lo = nd[k] && s.n[k] < nd[k], near = nd[k] && !lo && st > 0 && st < 4 && s.n[k] < nd[k] + (P.eat[k] || 0) * 10; if (near) out.push({ key: "soon", ico: { N: "🍃", P: "🌸", K: "🍎", M: "🦴" }[k], name: NUT[k].name + "快不夠", sign: "葉色還正常", why: "一天內會缺" + NUT[k].name + "，可以先補一點。", act: { N: "n", P: "p", K: "k", M: "m" }[k], soft: true }); if (lo) out.push({ key: k, ico: { N: "🍃", P: "🌸", K: "🍎", M: "🦴" }[k], name: "缺" + NUT[k].name, sign: { N: "下面的老葉先變黃", P: "葉子發紫、長得慢", K: "老葉邊緣焦褐", M: "新葉捲曲、葉脈間變黃" }[k], why: NUT[k].name + "負責" + NUT[k].role + "，「" + P.stage[st] + "」時特別需要。", act: { N: "n", P: "p", K: "k", M: "m" }[k] }); });
     if (P.maxN && st >= 2 && st < 4 && s.n.N > P.maxN) out.push({ key: "maxN", ico: "🍃", name: "氮太多", sign: "只長葉子、不開花", why: "先別再給氮肥，植物會慢慢用掉。", act: "" });
     if (s.bug) out.push({ key: "bug", ico: "🐛", name: "有蚜蟲", sign: "嫩葉上有小蟲、葉子捲起", why: "蚜蟲會吸走汁液。", act: "soap" });
     if (light(s) === "sun") out.push({ key: "sun", ico: "☀️", name: "太曬了", sign: "葉色變淡", why: "梯田是全日照，它喜歡散射光。", act: "shade", soft: true });
     if (light(s) === "dark") out.push({ key: "dark", ico: "💡", name: "光線不夠", sign: "莖拉得細長、葉色淡", why: "它喜歡全日照，溫室裡要補光。", act: "lamp", soft: true });
     if (dryAir(s)) out.push({ key: "air", ico: "🌫️", name: "空氣太乾", sign: "葉尖、葉緣焦褐", why: "它來自潮濕的雨林，濕度要高一點。", act: "mist", soft: true });
+    if (damp(s)) out.push({ key: "cold", ico: "🌫️", name: "這裡太潮濕", sign: "容易悶爛", why: "它喜歡乾爽通風，最適合溫室的多肉砂床。", act: "", soft: true, lv: 1 });
     if (heat(s)) out.push({ key: "cold", ico: "🌡️", name: "這裡偏熱", sign: "長得比較慢", why: "它喜歡冷涼，最適合種在" + sites[SITE[s.id]].name + "。", act: "", soft: true, lv: 1 });
     if (cold(s.id, s.at)) out.push({ key: "cold", ico: "🌡️", name: cold(s.id, s.at) > 1 ? "這裡太涼" : "夜裡偏涼", sign: "長得比較慢", why: "梯田海拔較高，它最適合種在" + sites[SITE[s.id]].name + "。", act: "", soft: true, lv: cold(s.id, s.at) });
     return out;
   }
   /** 生長速度：0～1 */
-  function rate(s) { var L = needs(s), r = 1; if (s.w <= 5) return 0; L.forEach(function (x) { r *= x.key === "water" ? 0.4 : x.key === "wet" ? 0.5 : x.key === "sun" || x.key === "air" ? 0.85 : x.key === "dark" ? 0.7 : x.key === "cold" ? (x.lv > 1 ? 0.7 : 0.9) : x.key === "bug" ? 0.6 : 0.65; }); return Math.max(0.2, r) * (stage(s) < 2 && env(s).fast || 1); }
+  function rate(s) { var L = needs(s), r = 1; if (s.w <= 5) return 0; var rs = L.filter(function (x) { return x.key !== "soon"; }).map(function (x) { return x.key === "water" ? 0.4 : x.key === "wet" ? 0.5 : x.key === "sun" || x.key === "air" ? 0.85 : x.key === "dark" ? 0.7 : x.key === "cold" ? (x.lv > 1 ? 0.7 : 0.9) : x.key === "bug" ? 0.6 : 0.65; }).sort(function (a, b) { return a - b; }); rs.forEach(function (v, i) { r *= i ? 0.94 : v; });      // 以最嚴重的一項為準，其他每項再慢一點（2026-12-27 放寬：原本全部相乘，太難）
+    return Math.max(0.2, r) * (stage(s) < 2 && env(s).fast || 1); }
   function clamp(v) { return Math.max(0, Math.min(100, v)); }
   /** 前進 h 小時（一次最多算 60 天）；bugs＝是否會長蟲 */
   function step(s, h, bugs) {
-    h = Math.min(h, 1440); var P = plants[s.id], E = env(s), T = E.nursery ? at(P, 3) - 0.01 : total(P);
+    h = Math.min(h, 1440); upgrade(s); var P = plants[s.id], E = env(s), T = E.nursery ? at(P, 3) - 0.01 : total(P);
     while (h > 1e-6) {
       var d = Math.min(1, h); h -= d; var hard = needs(s).filter(function (x) { return !x.soft; }).length, r = rate(s), st = stage(s), k;
-      s.g = Math.min(T, s.g + r * d); s.age += d; s.w = clamp(s.w - P.dry * E.dry * d * (s.shade ? 0.8 : 1) * (st < 2 ? 0.7 : 1));
-      if (st > 0) for (k in P.eat) s.n[k] = clamp(s.n[k] - P.eat[k] * d * (st < 2 ? 0.4 : 1));
+      s.g = Math.min(T, s.g + r * d); s.age += d; s.w = clamp(s.w - P.dry * E.dry * THIRST * d * (s.shade ? 0.8 : 1) * (st < 2 ? 0.7 : 1) - (E.drain && s.w > 50 ? 1.6 * d : 0));
+      if (st > 0) for (k in P.eat) s.n[k] = clamp(s.n[k] - P.eat[k] * d * (st < 2 ? 0.2 : 0.42));
       s.bad = hard ? s.bad + d : 0; s.q = hard ? (s.bad > GRACE ? Math.max(QMIN, s.q - LOSE * d) : s.q) : Math.min(100, s.q + BACK * d);
-      if (bugs && !s.bug && st >= 2 && Math.floor(s.age / 60) > Math.floor((s.age - d) / 60)) s.bug = 1;      // 每 60 小時來一次蚜蟲
+      if (bugs && !s.bug && st >= 2 && Math.floor(s.age / 96) > Math.floor((s.age - d) / 96)) s.bug = 1;      // 每 4 天來一次蚜蟲
     }
     return s;
   }
@@ -117,7 +156,7 @@
   /** 照顧：回傳 { ok, msg }；force＝土還濕、養分還夠時，提醒過仍要做 */
   function care(s, what, force) {
     var P = plants[s.id];
-    if (what === "water") { if (s.w > P.wet[1] - 12 && !force) return { ask: true, msg: "土還是濕的，現在不用澆。" + (P.sun === "shade" ? "它最怕水太多。" : "") }; s.w = clamp(s.w + 45); return { ok: true, msg: s.w > P.wet[1] ? "水有點多了，下次等土乾一點再澆。" : "澆好了，土變濕潤。" }; }
+    if (what === "water") { if (s.w > P.wet[1] - 12 && !force) return { ask: true, msg: "土還是濕的，現在不用澆。" + (P.sun === "shade" ? "它最怕水太多。" : "") }; s.w = force ? clamp(s.w + 45) : Math.max(s.w, P.wet[1] - 3); return { ok: true, msg: s.w > P.wet[1] ? "水有點多了，下次等土乾一點再澆。" : "澆好了，土變濕潤。" }; }
     if (what === "soap") { if (!s.bug) return { ok: false, msg: "沒有看到蟲，先不用噴。" }; s.bug = 0; return { ok: true, msg: "蚜蟲清掉了，嫩葉可以好好長。" }; }
     if (what === "shade") { s.shade = s.shade ? 0 : 1; return { ok: true, msg: s.shade ? "架好遮陽網，光線變柔和了。" : "收起遮陽網。" }; }
     if (what === "lamp") { s.lamp = s.lamp ? 0 : 1; return { ok: true, msg: s.lamp ? "補光燈打開了，光線夠了。" : "關掉補光燈。" }; }
@@ -129,8 +168,11 @@
     if (over) { s.q = Math.max(QMIN, s.q - 8); return { ok: true, msg: "肥料太多，葉尖有點焦，品質下降。" }; }
     return { ok: true, msg: "施了" + g.name + "，接下來" + (g.add.N && !g.add.P ? "葉子會變綠。" : g.add.P && !g.add.N ? "會更容易開花。" : "會長得更穩。") };
   }
-  /** 收成：依品質給 1～3 份；草莓可以再結果，其他收完空出位置 */
-  function harvest(s) { var P = plants[s.id], n = stars(s); s.crops++; if (P.again && s.crops < 4) { s.g = at(P, P.again); return { n: n, keep: true, crop: P.crop }; } return { n: n, keep: false, crop: P.crop }; }
+  /* 收成獎勵（使用者 2026-12-27：經驗值、依養護難度的智慧幣、點亮植物圖鑑）：diff 1～5 對應下表；品質 1／2／3 顆星＝50%／75%／100%；同一株第 2 次以後的收成減半 */
+  var REWARD = [null, { xp: 20, coin: 50 }, { xp: 30, coin: 75 }, { xp: 45, coin: 110 }, { xp: 60, coin: 150 }, { xp: 80, coin: 200 }];
+  function reward(id, star, again) { var R = REWARD[plants[id].diff], k = [0, 0.5, 0.75, 1][star || 3] * (again ? 0.5 : 1); return { xp: Math.round(R.xp * k), coin: Math.round(R.coin * k) }; }
+  /** 收成：草莓可以收 4 次，果樹一直留著，其他收完空出位置 */
+  function harvest(s) { var P = plants[s.id], n = stars(s), rw = reward(s.id, n, s.crops > 0), keep = !!P.again && (P.kind === "tree" || s.crops < 3); s.crops++; if (keep) s.g = Math.max(at(P, P.again), total(P) - AGAIN); return { n: n, keep: keep, crop: P.crop, xp: rw.xp, coin: rw.coin }; }
 
-  w.MFGarden = { envs: envs, ready: ready, move: move, pace: pace, sites: sites, SITE: SITE, plants: plants, goods: goods, NUT: NUT, price: price, plant: plant, stage: stage, needs: needs, rate: rate, step: step, stars: stars, done: done, progress: progress, care: care, harvest: harvest, fit: fit, total: total };
+  w.MFGarden = { upgrade: upgrade, can: can, reward: reward, envs: envs, ready: ready, move: move, pace: pace, sites: sites, SITE: SITE, plants: plants, goods: goods, NUT: NUT, price: price, plant: plant, stage: stage, needs: needs, rate: rate, step: step, stars: stars, done: done, progress: progress, care: care, harvest: harvest, fit: fit, total: total };
 })(typeof window !== "undefined" ? window : global);
