@@ -103,7 +103,7 @@
     var r;
     if (t.dataset.ba === "use") {
       var m = mons(), ctx = {};
-      if (m) ctx.heal = function (k) { if (m.hp >= m.hpMax || m.dead) return false; m.hp = Math.min(m.hpMax, m.hp + m.hpMax * k); if (m.drawHp) m.drawHp(); return true; };
+      if (m) ctx.heal = function (k) { if (m.hp >= m.hpMax || m.dead) return false; m.hp = Math.min(m.hpMax, m.hp + k); if (m.drawHp) m.drawHp(); return true; };
       r = b.use(sel, ctx);
     } else if (t.dataset.ba === "sell") r = b.sell(sel, 1);
     if (r && r.msg) toast(r.msg); render();

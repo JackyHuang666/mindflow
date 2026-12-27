@@ -10,10 +10,14 @@
   "use strict";
   var d = w.document, H = {}, tab = "use", pop = null;
   var XP_MULT = 1.5, XP_MIN = 30;
+  function healText(n) { return "恢復 " + n + " 點生命值。3D 學院目前還沒有會受傷的地方，先收好，之後有怪獸時就能喝。練習場另外提供練習用藥水，不會用掉背包裡的。"; }
   // kind：use＝可使用的道具、loot＝戰利品；rar：稀有度 1～4；sell：賣出單價（0＝不能賣）
   var ITEMS = {
     xp2:     { ico: "🎫", name: "經驗加倍卷", kind: "use", rar: 3, sell: 15, desc: "使用後 " + XP_MIN + " 分鐘內，獲得的經驗值 ×" + XP_MULT + "。效果中再用一張，延長 " + XP_MIN + " 分鐘。" },
-    hp:      { ico: "🧪", name: "回復藥水", kind: "use", rar: 1, sell: 5, desc: "在練習場（有生命值的地方）使用，回復一半的生命值。" },
+    // 回復藥水三種瓶子（heal：恢復的生命點數；玩家生命 300）。hp 是原本的「回復藥水」，存檔沿用同一個 id，不可改名
+    hp_s:    { ico: "🧪", img: "bag/potion-s.svg?v=1", name: "回復藥水・小瓶", kind: "use", rar: 1, sell: 3, heal: 100, desc: healText(100) },
+    hp:      { ico: "🧪", img: "bag/potion-m.svg?v=1", name: "回復藥水・中瓶", kind: "use", rar: 1, sell: 5, heal: 200, desc: healText(200) },
+    hp_l:    { ico: "🧪", img: "bag/potion-l.svg?v=1", name: "回復藥水・大瓶", kind: "use", rar: 2, sell: 8, heal: 300, desc: healText(300) },
     coinbag: { ico: "💰", name: "智慧幣寶袋", kind: "use", rar: 2, sell: 0, desc: "打開後隨機獲得 20～80 智慧幣。" },
     shard:   { ico: "✨", name: "星光碎片", kind: "loot", rar: 1, sell: 5, desc: "閃閃發亮的小碎片，常在冒險途中撿到。" },
     page:    { ico: "📜", name: "古老書頁", kind: "loot", rar: 2, sell: 12, desc: "智慧殿堂遺失的書頁，寫著看不懂的符號。" },
@@ -47,8 +51,8 @@
   // 漂流瓶的正念小語：不進背包，只記進圖鑑（seen["w_編號"]）；內容在 character/fishes.js
   var WORDS = w.MFFishes && w.MFFishes.words || [], WORD_IDS = WORDS.map(function (t, i) { var id = "w_" + (i + 1); ITEMS[id] = { ico: "💌", name: "小語 " + (i + 1), kind: "word", rar: 1, sell: 0, desc: t }; return id; });
   var ELS = ["earth", "water", "fire", "wind", "light"], ELZH = { earth: "地", water: "水", fire: "火", wind: "風", light: "光" };
-  var ORDER = ["xp2", "hp", "coinbag"].concat(BAITS, ["shard", "page", "crystal", "feather"], ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["g_water", "g_wind", "g_light", "g_totem", "crown"], FISH.filter(function (id) { return !ITEMS[id].free; }));
-  var DROP = [["shard", 30], ["page", 18], ["hp", 18], ["coinbag", 14], ["crystal", 10], ["xp2", 7], ["feather", 3]];   // 通用掉落權重
+  var ORDER = ["xp2", "hp_s", "hp", "hp_l", "coinbag"].concat(BAITS, ["shard", "page", "crystal", "feather"], ELS.map(function (e) { return "e_" + e; }), ELS.map(function (e) { return "r_" + e; }), ["g_water", "g_wind", "g_light", "g_totem", "crown"], FISH.filter(function (id) { return !ITEMS[id].free; }));
+  var DROP = [["shard", 30], ["page", 18], ["hp_s", 10], ["hp", 6], ["hp_l", 2], ["coinbag", 14], ["crystal", 10], ["xp2", 7], ["feather", 3]];   // 通用掉落權重
   var EL_COMMON = 0.45, EL_RARE = 0.08;   // 掉落時：45% 該元素普通、8% 該元素稀有、其餘照通用權重
   // 合成配方：need 材料 → out 成品
   var RECIPES = [
@@ -145,15 +149,15 @@
     changed(); return out;
   }
 
-  /** 使用道具。ctx.heal(比例)：遊戲裡提供回復生命值（練習場） */
+  /** 使用道具。ctx.heal(點數)：有生命值的遊戲提供，回傳 false＝生命已滿 */
   function use(p, id, ctx) {
     var it = ITEMS[id]; ctx = ctx || {};
     if (!it || it.kind !== "use") return { ok: false, msg: "這個東西不能使用。" };
     if (!count(p, id)) return { ok: false, msg: "背包裡沒有「" + it.name + "」。" };
-    if (id === "hp") {
-      if (!ctx.heal) return { ok: false, msg: "回復藥水要在練習場（有生命值的地方）使用。" };
-      var r = ctx.heal(0.5); if (r === false) return { ok: false, msg: "生命值是滿的，不用喝。" };
-      take(p, id); changed(); return { ok: true, msg: "🧪 喝下回復藥水，生命值回復了！" };
+    if (it.heal) {
+      if (!ctx.heal) return { ok: false, msg: "這裡不會受傷，藥水先收好，之後有怪獸時就能喝。" };
+      var r = ctx.heal(it.heal); if (r === false) return { ok: false, msg: "生命值是滿的，不用喝。" };
+      take(p, id); changed(); return { ok: true, msg: "🧪 喝下「" + it.name + "」，恢復生命值！" };
     }
     if (it.bait) {
       var off = p.bait === id; p.bait = off ? "" : id; changed(); return { ok: true, msg: off ? "收起「" + it.name + "」。" : "🎣 掛上「" + it.name + "」，下次甩竿開始使用。" };

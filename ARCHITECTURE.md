@@ -99,6 +99,7 @@
 - **遊戲內排版（2026-12-27）**：左上＝自己與隊友、右上＝地圖＋功能圖示、左下＝搖桿、右下＝戰鬥；手機、平板、電腦位置相同，尺寸一律乘 `--fu`（`src/ui/fieldHUD.css`）。**操作與顯示一律盡量貼近畫面角落、邊線，中間的視野留給場景（使用者多次要求，新增或調整任何遊戲內介面前先檢查）**；**練習場與 3D 學院的技能鈕、跳躍、抓取、搖桿、技能書、選單位置必須完全相同**（技能書、抓取、跳躍都在右下角技能圈，使用者指定；共用 `gameBridge.css`、`fieldHUD.css`，不要在 `lab.css` 或 `world.css` 另外寫位置），玩家不用重新習慣；不常用的功能放進選單，不再往畫面上加按鈕。左右手對調用 `--sx` 鏡像。
 - **地圖探索（2026-12-27）**：`p.wmap = { v, m: 80×80 位元圖（base64，每格 12 公尺）, t: 到過的區域（位元）, pin }`；每 20 秒或收起地圖時寫入。改 `AREAS` 的順序會影響 `t`、`pin`，新區域加在最後面。
 - **背包（2026-12-24）**：資料與主畫面面板在 `bag/bag.js`（`window.MFBag`，存在玩家存檔 `p.bag = { n: {道具: 數量}, xpUntil }`）。`index.html` 用 `MFBag.init` 接上 `grant`、`saveP`、寵物食物、商店；經驗加倍卷在 `grant()` 套用（`noPet` 的固定獎勵不加成）；掉落來源：`rewardResult`（依星數機率）、`dqClaim`（每個任務 1 個）、禮物／活動 `x.item`（GM 授權中心可填數量）。遊戲頁（同網域 iframe）用 `window.parent.__mfBag`（list／use／sell／pickup），由 `src/ui/gameBag.js` 顯示；回復藥水只在有 `__lab.mons` 生命值的練習場有效。
+- **回復藥水（2026-12-27）**：`bag/bag.js` 的 `hp_s`／`hp`／`hp_l`（恢復點數在 `heal`；`hp` 是舊存檔的 id，不可改名）。`use()` 呼叫 `ctx.heal(點數)`。藥水鈕 `src/ui/potion.js` 的來源 `src`（count／take／refill）目前是練習用庫存，3D 學院有會受傷的地方時換成背包。
 - **戰利品合成與圖鑑（2026-12-25）**：都在 `bag/bag.js`：`RECIPES`（配方）、`BOOK`（圖鑑分頁與獎勵）、`roll(tag)`（tag＝遊戲元素，或 hall／world 隨機元素）；存檔 `p.bag.seen`（拿到過）、`p.bag.book`（已領獎）。新增戰利品時：`ITEMS`、`ORDER` 加一筆，並放進 `BOOK` 的一頁。
 - **化解負面效果（2026-12-25）**：擊退、暈眩、拉扯、緩速、灼燒、墜落等效果發生前先問 `player.absorb && player.absorb(種類, {x, z})`，true 就不作用（水元素「柔水化勁」）。環境改變移動速度用 `controller.envScale`，技能加成用 `controller.buffScale`。
 - **減速區（2026-12-25）**：新的機關、平台、敵人更新時一律 `dt *= MFChar.SlowZones.at(x, y, z)`，水元素「止水領域」才會讓它變慢；玩家不套用。
