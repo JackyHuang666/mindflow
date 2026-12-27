@@ -127,7 +127,7 @@
 | `chat/look.sql` | 夥伴造型同步：`chat_users.look` 與 `friend_sync(p_look)`（已套用，不要重跑） |
 | `intro/` | 15 秒開場序章（`intro.js/.css`）；`src/` 為製作原始檔（不上線） | 由 `index.html` 載入 |
 | `scenes/` | 主畫面與村莊底圖（白天／黃昏／夜晚）；`skilltree.jpg` 技能樹頁首圖、`books/*.webp` 七本技能書封面（日月地水火風光）| — |
-| `audio/` | 背景音樂（心晨曦／心孕育／心劃空） | — |
+| `audio/` | 背景音樂：主畫面（心晨曦／心孕育／心劃空）、3D 學院 `bgm_3d_*`（白天心內蘊；黃昏、夜晚心契機）；播放邏輯在 `index.html` 的 `BGM_SRC` | — |
 | `plants/`、`figs/` | 植物圖鑑、套裝公仔圖 | — |
 | `src/ui/` | **UI 殼層（LoL 風格 HUD，開發中）**：`uiStateConfig.js` 介面狀態＋Mock、`useLoLInput.js` 指令層、`GameHUD.js/.css` HUD、`uiAdaptation.js/.css` 觸控／桌機版面切換與安全邊距、`multiplayerHUD.js/.css` 隊友／信號／聊天、`PartyBar.js` 同行夥伴頭像列、`ChatBox.js` 聊天框、`sessionTypes.js` 多人資料格式（`mockMultiplayer.js` 假隊友）；`gameBridge.js/.css` 接到練習場與 3D 學院（電腦版，`character/lab.html`、`world/index.html` 載入）| `src/ui/hud-demo.html`（單機測試頁） |
 | `src/ui/worldChat.js/.css` | 3D 學院的聊天列（接 `chat/` 的主畫面聊天，自己不連雲端） | `world/index.html` |

@@ -4308,7 +4308,7 @@
     document.body.appendChild(box); document.body.classList.add("mfc-lab-open");
     if (window.MFDiag) MFDiag.crumb("開啟遊戲 " + String(url || "character/lab.html").split("?")[0]);
     if (window.__mfSceneRelease) window.__mfSceneRelease();   // 遊戲開著時放掉主畫面的場景貼圖（v112 防閃退）
-    var f = box.firstChild; f.addEventListener("load", function () { try { f.contentWindow.focus(); } catch (e) {} });
+    var f = box.firstChild; f.addEventListener("load", function () { try { f.contentWindow.focus(); } catch (e) {} if (window.__mfBgmHook) window.__mfBgmHook(f.contentWindow); });
   }
   // ---- 3D 學院全景（自由探索）：入口在主畫面右上角「學院」選單（2026-12-12 從練習場移過來）----
   function openWorld3d() {
@@ -6513,14 +6513,15 @@
   // ---------------------------------------------------------------- 背景音樂（v138）：依遊戲時段播放，白天〈心晨曦〉、黃昏〈心孕育〉、夜晚〈心劃空〉
   //   設定記在這台裝置（mf-bgm：on、vol）；用 Web Audio 的增益控制音量（iPhone／iPad 不能直接調 audio.volume）；
   //   瀏覽器規定要玩家第一次點擊或按鍵後才能播放；序章動畫播放中、頁面在背景時暫停；換時段時漸入漸出
-  var BGM_SRC = { day: "audio/bgm_day.mp3?v=1", dusk: "audio/bgm_dusk.mp3?v=1", night: "audio/bgm_night.mp3?v=1" };
-  var BGM_NAME = { day: "心晨曦", dusk: "心孕育", night: "心劃空" }, BGM_TIME = { day: "白天", dusk: "黃昏", night: "夜晚" };
+  var BGM_SRC = { day: "audio/bgm_day.mp3?v=1", dusk: "audio/bgm_dusk.mp3?v=1", night: "audio/bgm_night.mp3?v=1", w_day: "audio/bgm_3d_day.mp3?v=1", w_eve: "audio/bgm_3d_eve.mp3?v=1" };   // w_＝3D 學院開著時：白天〈心內蘊〉，黃昏與夜晚同一首〈心契機〉（換時段不重頭播）
+  var BGM_NAME = { day: "心晨曦", dusk: "心孕育", night: "心劃空", w_day: "心內蘊", w_eve: "心契機" }, BGM_TIME = { day: "白天", dusk: "黃昏", night: "夜晚", w_day: "3D 學院・白天", w_eve: "3D 學院・黃昏／夜晚" };
   var bgm = { on: 1, vol: 60 };
   try { var bs = JSON.parse(localStorage.getItem("mf-bgm") || "null"); if (bs) { bgm.on = bs.on ? 1 : 0; bgm.vol = Math.max(0, Math.min(100, +bs.vol >= 0 ? +bs.vol : 60)); } } catch (e) {}
   function saveBgm() { try { localStorage.setItem("mf-bgm", JSON.stringify(bgm)); } catch (e) {} }
   var bgmAc = null, bgmUnlocked = false, bgmTr = {}, bgmSlotNow = "day";
   function bgmGain() { var v = bgm.vol / 100; return v * v; }   // 音量用平方曲線，小聲區比較好調
-  function bgmSlot() { var t = targetTime(); return t[1] ? "night" : t[0] ? "dusk" : "day"; }
+  function bgmIn3d() { var f = document.querySelector("#mfc-lab iframe"); return !!f && /^world\/index\.html/.test(f.getAttribute("src") || ""); }
+  function bgmSlot() { var t = targetTime(); if (bgmIn3d()) return t[0] || t[1] ? "w_eve" : "w_day"; return t[1] ? "night" : t[0] ? "dusk" : "day"; }
   function bgmIntroOpen() { try { return !!(window.MFIntro && window.MFIntro.isOpen()); } catch (e) { return false; } }
   function bgmApply(t) {
     var lv = t.lvl * bgmGain();
@@ -6541,7 +6542,7 @@
   function bgmStep() {
     var slot = bgmSlot(), want = bgmWant();
     if (slot !== bgmSlotNow) { bgmSlotNow = slot; bgmSubs(); }
-    ["day", "dusk", "night"].forEach(function (k) {
+    Object.keys(BGM_SRC).forEach(function (k) {
       var t = bgmTr[k], goal = want && k === slot ? 1 : 0;
       if (!t) { if (!goal) return; t = bgmGet(k); }
       if (goal && t.el.paused) { var pr = t.el.play(); if (pr && pr.catch) pr.catch(function () {}); }
@@ -6567,6 +6568,7 @@
     bgmUnlocked = true; bgmStep();
   }
   GEST.forEach(function (ev) { window.addEventListener(ev, bgmUnlock, true); });
+  window.__mfBgmHook = function (w) { try { GEST.forEach(function (ev) { w.addEventListener(ev, bgmUnlock, true); }); } catch (e) {} };   // 遊戲頁（iframe）裡的操作也能解鎖：手機切到背景再回來，不用退出 3D 學院音樂就會恢復
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { Object.keys(bgmTr).forEach(function (k) { var t = bgmTr[k]; t.lvl = 0; bgmApply(t); t.el.pause(); }); }
     else { try { if (bgmAc && bgmAc.state !== "running") { var rp = bgmAc.resume(); if (rp && rp.catch) rp.catch(function () {}); } } catch (e) {} bgmStep(); }
