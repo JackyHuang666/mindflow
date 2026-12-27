@@ -40,7 +40,7 @@
       if (c.realEntrance) c.realEntrance({ x: 0, z: 34 * S, h: 0, r: 5.6 * S, R: 6.3 * S, reg: bal, plazaR: 1.2 * S, aveW: 1.2 * S, aveTo: 34 * S - 5.6 * S,
         trees: [{ x: -0.85 * S, z: 31.8 * S, kind: "cherry" }, { x: 0.95 * S, z: 30.2 * S, kind: "cherry" }, { x: 1.35 * S, z: 33 * S, kind: "zelkova" }, { x: -1.2 * S, z: 30.6 * S, kind: "zelkova" }] });
       // 雲端步道（寫實版）：大理石橋面、鏤空護欄與水晶燈、兩側花台與林蔭（中央的蓮花地紋已依使用者要求刪除，2026-12-27）
-      if (c.realBoulevard) c.railJobs.unshift(function () { c.realBoulevard({ x: 0, z0: 29.4 * S, z1: 11.6 * S, w: 4.4 * S, h: 0, reg: road, glow: !!GLW, skip: [[20 * S, 22]] }); });   // 等所有通道建好後再放（才知道哪裡要留空）
+      if (c.realBoulevard) c.railJobs.unshift(function () { c.realBoulevard({ x: 0, z0: 29.4 * S, z1: 11.6 * S, w: 4.4 * S, h: 0, reg: road, glow: !!GLW }); });   // 等所有通道建好後再放（才知道哪裡要留空）
       var plaza = c.phys.addCircle(0, 0, 11 * S, 0, "plaza");
       c.cyl("stoneDark", 0, -0.35 * S, 0, 11.4 * S, 11.6 * S, 0.7 * S, 96, { cast: false });
       var REAL = !!c.realPlaza, beds = [];

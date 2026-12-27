@@ -575,8 +575,8 @@
 
 
   /**
-   * 寫實林蔭大道（直線橋面上的裝飾）：o = { x, z0, z1（z0 > z1）, w（橋寬，公尺）, h, skip: [[z, 半徑], ...]（不放鑲嵌圓紋的位置） }
-   * 中央 12 公尺車道的金線與紫色導引光、每 32 公尺一個金色鑲嵌圓紋；兩側是一段段花台，花台之間交錯種櫻花樹與櫸木。
+   * 寫實林蔭大道（直線橋面上的裝飾）：o = { x, z0, z1（z0 > z1）, w（橋寬，公尺）, h }
+   * 中央 12 公尺車道的金線與紫色導引光；兩側是一段段花台，花台之間交錯種櫻花樹與櫸木。
    */
   P.realBoulevard = function (o) {
     var THREE = this.THREE, M = this.realMats(), G = this.realGeo(), self = this, h = o.h || 0, X = o.x, L = o.z0 - o.z1, zc = (o.z0 + o.z1) / 2, AW = Math.min(6, o.w * 0.136), TSC = Math.min(1, o.w / 30);   // 窄橋：車道與樹跟著縮
@@ -586,8 +586,6 @@
       self.put(G.box, M.guide, X + sd * (AW + 0.12), h + 0.014, zc, 0, 0.05, 0.02, L, { cast: false });
       if (!self.low) self.put(pl, M.stripGlow, X + sd * (AW + 0.12), h + 0.016, zc, 0, 0.9, 1, L, { cast: false, receive: false });
     });
-    var inl = this.geo("realInlay", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
-    for (var z = o.z0 - 16; z > o.z1 + 8; z -= 32) { if ((o.skip || []).some(function (s) { return Math.abs(z - s[0]) < s[1]; })) continue; this.put(inl, M.inlay, X, h + 0.015, z, 0, AW * 1.4, 1, AW * 1.4, { cast: false }); }
     // 花台＋樹（樹放在花台之間的空檔，兩側交錯）
     var PX = o.w / 2 - Math.max(2.6, o.w * 0.11), seg = o.segs || 4, span = (L - 8) / seg, k = 0;
     var ph = this.phys, free = function (x, z, pad) { for (var i = 0; i < ph.regions.length; i++) { var g = ph.regions[i]; if (g === o.reg || g.tag === "plaza" || g.tag === "realAve") continue; if (ph.heightIn(g, x, z, -pad) != null) return false; } return true; };
@@ -734,10 +732,9 @@
     this.put(pl, ave, X, h + 0.011, (z0 + z1) / 2, 0, AW * 2, 1, aL, { cast: false });
     this.phys.addCircle(X, Z, PR, h, "plaza");
     this.phys.addRect(X, (z0 + z1) / 2, AW * 2, aL, 0, h, h, "realAve");
-    // 中央金色鑲嵌圓紋＋步道上的兩個小圓紋
+    // 廣場中央的金色鑲嵌圓紋（步道上的小圓紋已依使用者要求刪除，2026-12-27）
     var inl = this.geo("realInlay", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
     this.put(inl, M.inlay, X, h + 0.02, Z, 0, PR * 1.3, 1, PR * 1.3, { cast: false });
-    for (var zz = z0 - 12; zz > z1 + 6; zz -= 16) this.put(inl, M.inlay, X, h + 0.02, zz, 0, AW * 1.4, 1, AW * 1.4, { cast: false });
     // 步道路緣、金線、紫色導引光
     [-1, 1].forEach(function (sd) {
       self.put(G.box, M.white, X + sd * (AW + 0.2), h + 0.08, (z0 + z1) / 2, 0, 0.4, 0.2, aL);
