@@ -327,7 +327,7 @@
   }
 
   /** 中央聖殿（智慧殿堂）：玻璃大教堂。正面中心在 (x, y, z)，朝 +Z（rot 可轉向）。
-   *  花瓣肋包覆的藍色彩繪玻璃穹頂＋水晶尖塔與光柱；尖拱正立面裡是發光的世界樹圓窗；兩側白色弧形飛扶壁；
+   *  花瓣肋包覆的藍色彩繪玻璃穹頂＋水晶尖塔；尖拱正立面裡是發光的世界樹圓窗；兩側白色弧形飛扶壁；
    *  後方兩座水晶尖塔；兩翼玻璃圓頂廳；地面一道真人尺寸的發光大門與學院旗。 */
   P.palace = function (o) {
     var S = this.S, THREE = this.THREE, self = this, x = o.x * S, y = o.y * S, zf = o.z * S, rot = o.rot || 0;
@@ -423,7 +423,7 @@
     this.glowSprite(W(0, 1.2)[0], y + 3, W(0, 1.2)[1], 9, "#ffe2a0", 0.55);
     [-1, 1].forEach(function (sd) { [6, 10, 14].forEach(function (lz) { var p = W(sd * 5.5, lz); self.lamp(p[0], y, p[1]); self.glowSprite(p[0], y + 2.15, p[1], 1.8, "#bff3ff", 0.55); }); });
 
-    // 發光符文環、圓窗光暈、穹頂水晶尖塔、光柱與天空光環（動畫）
+    // 發光符文環、圓窗光暈、穹頂水晶尖塔（動畫）；屋頂上空的光柱與三圈光環已依使用者要求刪除（2026-12-27）
     var DZ = v2 ? pv.DZ : -8; var L = function (lx, ly, lz) { var p = W(lx * S, lz * S); return [p[0], y + ly * S, p[1]]; };
     var rr = L(0, 15.9, DZ); this.runeRing(rr[0], rr[1], rr[2], 6.95 * S, 0.7 * S, "#9fefff", 0.08, false, 8 * WK);
     var rr2 = L(0, 24.8, DZ); this.runeRing(rr2[0], rr2[1], rr2[2], 1.9 * S, 0.5 * S, "#ffe39a", -0.12, false, 3 * WK);
@@ -435,19 +435,9 @@
       var m = new THREE.Mesh(oct, self.mat("glowCyan")), q = L(p[0], p[1], p[2]); m.scale.set(p[3] * S, p[3] * (i === 0 ? 2.6 : 1.8) * S, p[3] * S); m.position.set(q[0], q[1], q[2]); self.live.add(m); crystals.push(m);
       self.glowSprite(q[0], q[1], q[2], p[3] * 6 * S, "#9fe9ff", 0.6);
     });
-    var bq = L(0, 27 + 35, DZ);
-    var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * S, 0.6 * S, 70 * S, 12, 1, true), new THREE.MeshBasicMaterial({ color: this.lin("#bdf3ff"), transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    beam.position.set(bq[0], bq[1], bq[2]); this.live.add(beam);
-    var rings = [[10, "#9fe9ff", 0.12], [15, "#d9b8ff", -0.08], [21, "#ffffff", 0.05]].map(function (r, i) {
-      var m = new THREE.Mesh(new THREE.TorusGeometry(r[0] * S, 0.22 * S, 6, 96), new THREE.MeshBasicMaterial({ color: self.lin(r[1]), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
-      var q = L(0, 67 + i * 1.5, DZ); m.position.set(q[0], q[1], q[2]); m.rotation.x = Math.PI / 2 + r[2]; m.userData.sp = (i % 2 ? -1 : 1) * (0.06 + i * 0.03); self.live.add(m); return m;
-    });
-    var hq = L(0, 67, DZ); this.glowSprite(hq[0], hq[1], hq[2], 26 * S, "#cfefff", 0.45);
     var lq = L(0, 5, 3); this.light(lq[0], lq[1], lq[2], v2 ? "#ffe8c4" : "#9fe9ff", v2 ? 1.1 : 2.2, 22 * S);
     this.anims.push(function (t) {
       crystals.forEach(function (m, i) { m.rotation.y = t * 0.8 + i; m.position.y += Math.sin(t * 1.5 + i) * 0.004 * S; });
-      rings.forEach(function (m) { m.rotation.z = t * m.userData.sp; });
-      beam.material.opacity = 0.26 + Math.sin(t * 2) * 0.06;
       ringMat.opacity = 0.9 + Math.sin(t * 1.3) * 0.1; ring.rotation.z = Math.sin(t * 0.2) * 0.02;
     });
     if (v2) {
