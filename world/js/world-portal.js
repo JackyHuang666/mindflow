@@ -24,6 +24,7 @@
     wind: function (x) { x.lineWidth = 17; x.lineCap = "round"; x.beginPath(); x.moveTo(46, 104); x.lineTo(150, 104); x.arc(150, 76, 28, Math.PI / 2, -Math.PI, true); x.stroke(); x.beginPath(); x.moveTo(46, 138); x.lineTo(186, 138); x.arc(186, 164, 26, -Math.PI / 2, Math.PI * .9); x.stroke(); x.beginPath(); x.moveTo(70, 172); x.lineTo(130, 172); x.stroke(); },
     light: function (x) { x.beginPath(); x.arc(128, 128, 36, 0, 7); x.fill(); for (var i = 0; i < 8; i++) { x.save(); x.translate(128, 128); x.rotate(i * Math.PI / 4); x.beginPath(); x.moveTo(-10, -50); x.lineTo(0, -88); x.lineTo(10, -50); x.fill(); x.restore(); } },
     game: function (x) { x.beginPath(); x.moveTo(128, 44); [[150, 104], [212, 108], [164, 146], [180, 206], [128, 172], [76, 206], [92, 146], [44, 108], [106, 104]].forEach(function (p) { x.lineTo(p[0], p[1]); }); x.fill(); },
+    hall: function (x) { x.beginPath(); x.moveTo(128, 48); x.lineTo(212, 100); x.lineTo(44, 100); x.fill(); x.fillRect(52, 108, 152, 14); [64, 104, 138, 178].forEach(function (a) { x.fillRect(a, 128, 15, 56); }); x.fillRect(46, 190, 164, 16); },
     lock: function (x) { x.lineWidth = 16; x.beginPath(); x.arc(128, 108, 34, Math.PI, 0); x.lineTo(162, 128); x.moveTo(94, 108); x.lineTo(94, 128); x.stroke(); x.fillRect(76, 122, 104, 76); }
   };
   function badge(T, o) { var c = document.createElement("canvas"); c.width = c.height = 256; var x = c.getContext("2d"), g = x.createRadialGradient(128, 100, 10, 128, 128, 128), k = new T.Color(o.color), k3 = o.edge ? new T.Color(o.edge) : k; g.addColorStop(0, "#" + k.clone().lerp(new T.Color(0xffffff), .25).getHexString()); g.addColorStop(1, "#" + k3.clone().multiplyScalar(.5).getHexString()); x.fillStyle = g; x.fillRect(0, 0, 256, 256); x.fillStyle = x.strokeStyle = "#fff8e2"; ICON[o.icon](x); return new T.CanvasTexture(c); }
@@ -125,6 +126,7 @@
     wind:  { color: 0x7fd6ea, color2: 0xf2feff, icon: "wind", dress: "wind" },
     fire:  { color: 0xf0502a, color2: 0xffd070, icon: "fire", dress: "fire" },
     light: { color: 0xf2c84e, color2: 0xfffbe8, deep: .5, icon: "light", dress: "light" },
+    hall:  { color: 0x7650e0, color2: 0xffe39a, gem: 0xe8b23c, icon: "hall", dress: "none" },      // 智慧殿堂：紫＋金
     game:  { color: 0x9a62f0, color2: 0xffb8f0, icon: "game", dress: "none" },
     off:   { color: 0x888888, icon: "lock", dress: "none", off: true }
   };
