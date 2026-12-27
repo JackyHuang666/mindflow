@@ -2,12 +2,13 @@
  * MFDock — 主畫面左下角「訊息列」（2026-12-25）
  * 收合：上方增益小圖示（點了看說明）＋一行最新訊息與未讀數；點開：「學院」「夥伴」「系統」三個分頁。
  * 系統：玩家紀錄 p.log（由新到舊，plog 寫入），已讀位置 p.dockSeen（時間）。學院：chat/academyChat.js（MFAcad），已讀位置 p.chatSeen（訊息編號）。夥伴：同一個檔案的 mates()，已讀位置 p.mateSeen。
+ * 3D 學院（2026-12-27）：src/ui/worldChat.js 透過 MFDock.link() 接上同一份訊息、已讀與安全規則，這裡仍負責更新與存檔；遊戲頁關閉時 unlink()。
  * index.html：init({ getP, save, icon(l), openPet, toast, acadName(id), openMates, stats(p), log(p, 文字) })、buffs([{ico, short, text, pet}])、refresh()、place({left, bottom, width, portrait})
  */
 (function (w) {
   "use strict";
   var d = w.document, H = {}, el = null, buffs = [], tip = -1, isOpen = false, lastK = null, lastP = null, MAX = 60;
-  var tab = null, cat = "use", sel = null, cool = 0, drawn = "", adm = null, ask = "", spot = null, TXT = 60;
+  var tab = null, cat = "use", sel = null, cool = 0, drawn = "", adm = null, ask = "", spot = null, TXT = 60, game = null;   // game：開著的 3D 學院 { isOpen(t), change() }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function q(s) { return el.querySelector(s); }
   function A() { return w.MFAcad || null; }
@@ -39,8 +40,8 @@
         e.preventDefault(); var c = e.target.classList; if (c.contains("cf")) doConfirm(); else if (c.contains("ty")) doSay(); else if (c.contains("aw")) doAdm("word", q(".aw").value, true); else if (c.contains("ah")) doAdm("care", q(".ah").value, true); else if (c.contains("at")) doAdm("type", q(".at").value, true); else doMod("rename"); } });
     if (w.visualViewport) { w.visualViewport.addEventListener("resize", lift); w.visualViewport.addEventListener("scroll", lift); }
     el.addEventListener("focusin", lift); el.addEventListener("focusout", function () { setTimeout(lift, 120); });
-    if (A()) A().init({ getP: H.getP, save: H.save, stats: H.stats, log: H.log, onChange: function () { refresh(); if (H.onSocial) H.onSocial(); }, isOpen: function (t) { return (isOpen && tab === t) || (t === "fr" && H.matesOpen && H.matesOpen()); },
-      active: function () { return !d.body.classList.contains("mfc-lab-open") && w.getComputedStyle(el).visibility !== "hidden"; } });
+    if (A()) A().init({ getP: H.getP, save: H.save, stats: H.stats, log: H.log, onChange: function () { refresh(); if (H.onSocial) H.onSocial(); if (game) game.change(); }, fast: function () { return !!game; }, isOpen: function (t) { return (game && game.isOpen(t)) || (isOpen && tab === t) || (t === "fr" && H.matesOpen && H.matesOpen()); },
+      active: function () { return !!game || !d.body.classList.contains("mfc-lab-open") && w.getComputedStyle(el).visibility !== "hidden"; } });
     refresh();
   }
   function onClick(e) {
@@ -103,13 +104,13 @@
     var i = q(".mdk-rn.ty"), v = i.value.trim(), b = q(".mdk-ts"); if (!v || b.disabled) return; b.disabled = true;
     A().say(tab, v).then(function (care) { i.value = ""; if (care) return careCard(); var x = q(".mdk-list"); x.scrollTop = x.scrollHeight; }).catch(fail).then(function () { b.disabled = false; });
   }
-  function careCard() {   // 辨識到求助訊號：只給本人看的關懷卡片
-    var o = d.querySelector(".mdk-care"); if (o) o.remove(); if (d.activeElement) d.activeElement.blur();
+  function careCard(D, done) {   // 辨識到求助訊號：只給本人看的關懷卡片（D：顯示在哪一頁，3D 學院傳自己的 document）
+    var d = D || w.document, o = d.querySelector(".mdk-care"); if (o) o.remove(); if (d.activeElement) d.activeElement.blur();
     o = d.createElement("div"); o.className = "mdk-care"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-labelledby", "mdk-ct");
     o.innerHTML = '<div class="mdk-cc"><div class="mdk-cb"><h2 id="mdk-ct" tabindex="-1">謝謝你願意說出來</h2><p>你現在可能很難受，這些感覺很重要，你不需要一個人撐著。</p><p>可以的話，現在就找一位你信任的大人，例如家人、老師或輔導老師，告訴他你的感受。</p>' +
       '<div class="mdk-ct"><a href="tel:1925"><b>1925</b>安心專線<small>24 小時、免費</small></a><a href="tel:1995"><b>1995</b>生命線<small>24 小時</small></a><a href="tel:113"><b>113</b>保護專線<small>有人傷害你時，24 小時</small></a></div>' +
       '<p class="mdk-cd">如果你現在有危險，請馬上打 <a href="tel:119">119</a> 或 <a href="tel:110">110</a>。</p><p class="mdk-cs">這句話沒有發到頻道。學院的管理者會收到通知，但不一定能馬上看到，所以請先打電話或找身邊的人。</p></div><div class="mdk-cf2"><a class="call" href="tel:1925">打 1925</a><button type="button">我知道了</button></div></div>';
-    var end = function () { o.remove(); if (isOpen) q(".mdk-x").focus({ preventScroll: true }); };
+    var end = function () { o.remove(); if (done) done(); else if (isOpen) q(".mdk-x").focus({ preventScroll: true }); };
     ["pointerdown", "mousedown", "touchstart", "wheel", "keyup"].forEach(function (n) { o.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });
     o.addEventListener("keydown", function (e) {
       e.stopPropagation(); if (e.key === "Escape") return end(); if (e.key !== "Tab") return;
@@ -223,5 +224,20 @@
   }
   function close(focus) { if (!isOpen) return; isOpen = false; sel = null; adm = null; lift(); el.classList.remove("open"); q(".mdk-panel").hidden = true; q(".mdk-line").setAttribute("aria-expanded", "false"); if (H.save) H.save(); refresh(); if (focus) q(".mdk-line").focus({ preventScroll: true }); }
   function place(o) { if (!el) return; spot = o; el.style.left = o.left + "px"; if (!el.classList.contains("kb")) el.style.bottom = o.bottom + "px"; el.style.setProperty("--mdk-w", o.width + "px"); el.classList.toggle("off", !!o.portrait); }
-  w.MFDock = { init: init, buffs: setBuffs, refresh: refresh, open: open, close: close, place: place, isOpen: function () { return isOpen; } };
+  // ---- 3D 學院的聊天列（src/ui/worldChat.js）共用的資料與動作 ----
+  function snap() {
+    var p = H.getP(), C = A(), on = !!(C && C.signedIn()); if (!p) return null;
+    ["ac", "fr"].forEach(function (t) { if (p[SEEN[t]] == null && st(t).on) p[SEEN[t]] = lastId(t); });
+    return { on: on, ac: st("ac"), fr: st("fr"), un: { ac: on ? unCh(p, "ac") : 0, fr: on ? unCh(p, "fr") : 0 }, seen: { ac: p.chatSeen || 0, fr: p.mateSeen || 0 }, name: p.name || "", acad: on && st("ac").on ? H.acadName(st("ac").acad) : "學院", rule: !!p.chatRule };
+  }
+  function link(o) { game = o; if (A()) { A().sync(); A().feed(); } }
+  function unlink(o) { if (game === o) { game = null; refresh(); } }
+  function mark(t) { var p = H.getP(), id = lastId(t); if (id > (p[SEEN[t]] || 0)) { p[SEEN[t]] = id; if (H.save) H.save(); refresh(); } }
+  function keep() { if (H.save) H.save(); }
+  w.MFDock = { link: link, unlink: unlink, snap: snap, mark: mark, when: when, text: T, care: careCard,
+    ids: function (c) { var x = A().CATS.filter(function (y) { return y[0] === c; })[0]; return x && x[3] || A().common(H.getP()); },
+    phrase: function (t, n) { return (t === "fr" ? A().fsend(n) : A().send(n)).then(keep); },
+    agree: function () { H.getP().chatRule = 1; keep(); },
+    confirm: function (v) { return A().confirmName(v).then(function (n) { if (H.setName) H.setName(n); return n; }); },
+    init: init, buffs: setBuffs, refresh: refresh, open: open, close: close, place: place, isOpen: function () { return isOpen; } };
 })(window);

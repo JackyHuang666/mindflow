@@ -7,7 +7,7 @@
  * 自由打字與檢舉（第 4 步，SQL 見 chat/typing.sql）：預設只能用快捷語，GM 逐一開放；過濾、詞庫、總開關都在雲端檢查。檢舉由各學院管理者（ACADEMY_ADMIN）處理自己學院頻道的，夥伴頻道的只有 GM。
  *   RPC：chat_say、chat_report、chat_report_list、chat_judge、chat_admin。
  * 求助關懷（第 5 步，SQL 見 chat/care.sql）：chat_say 回傳 -1＝辨識到求助訊號，不發到頻道，say() 會得到 true，由 msgDock 顯示關懷卡片；管理者用 chat_care_list、chat_care_act 處理。
- * 更新頻率：展開學院頻道時 10 秒、其他時候 60 秒；切到背景、開著遊戲、訊息列隱藏時停止。
+ * 更新頻率：展開頻道時 10 秒、其他時候 60 秒（在 3D 學院裡，夥伴頻道 20 秒）；切到背景、開著遊戲、訊息列隱藏時停止。
  */
 (function (w) {
   "use strict";
@@ -88,7 +88,7 @@
   function mod(id, act, days, name) { return cloud().rpc("chat_mod", { p_id: id, p_act: act, p_days: days || null, p_name: name || null }).then(function () { gen++; busy = false; return feed(); }); }
   function init(o) {
     H = o;
-    setInterval(function () { if (document.hidden || !H.active()) return; if (Date.now() - lastTry >= (H.isOpen("ac") && !S.err ? 10000 : 60000)) feed(); if (Date.now() - lastF >= (H.isOpen("fr") && !F.err ? 10000 : 60000)) sync(); }, 2000);
+    setInterval(function () { if (document.hidden || !H.active()) return; if (Date.now() - lastTry >= (H.isOpen("ac") && !S.err ? 10000 : 60000)) feed(); if (Date.now() - lastF >= (H.isOpen("fr") && !F.err ? 10000 : H.fast && H.fast() && !F.err ? 20000 : 60000)) sync(); }, 2000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && H.active() && Date.now() - lastTry > 10000) { feed(); sync(); } });
     setTimeout(function () { feed(); sync(); }, 3000);
   }

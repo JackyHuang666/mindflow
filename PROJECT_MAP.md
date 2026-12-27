@@ -124,6 +124,7 @@
 | `audio/` | 背景音樂（心晨曦／心孕育／心劃空） | — |
 | `plants/`、`figs/` | 植物圖鑑、套裝公仔圖 | — |
 | `src/ui/` | **UI 殼層（LoL 風格 HUD，開發中）**：`uiStateConfig.js` 介面狀態＋Mock、`useLoLInput.js` 指令層、`GameHUD.js/.css` HUD、`uiAdaptation.js/.css` 觸控／桌機版面切換與安全邊距、`multiplayerHUD.js/.css` 隊友／信號／聊天、`PartyBar.js` 同行夥伴頭像列、`ChatBox.js` 聊天框、`sessionTypes.js` 多人資料格式（`mockMultiplayer.js` 假隊友）；`gameBridge.js/.css` 接到練習場與 3D 學院（電腦版，`character/lab.html`、`world/index.html` 載入）| `src/ui/hud-demo.html`（單機測試頁） |
+| `src/ui/worldChat.js/.css` | 3D 學院的聊天列（接 `chat/` 的主畫面聊天，自己不連雲端） | `world/index.html` |
 | `src/ui/partyHUD.js/.css` | 3D 學院左上「自己＋隊友血條」、頭頂名牌（練習場只用左上的自己）（多人連線的前置）；`window.__mfParty.setRemotes(list)`；網址加 `?mptest=1` 出現試看用假玩家 | `gameBridge.js` 之前載入，只有 `world/index.html` 使用 |
 | `src/ui/fieldHUD.css/.js` | 3D 學院、練習場的畫面排版（右上地圖與圖示列、裝置倍率 `--fu`、提示位置）；`.js` 只在 3D 學院（小地圖地名、選單的慶祝） | 樣式最後載入；右下技能鈕位置在 `gameBridge.css` |
 | `src/ui/worldMap.js/.css` | 3D 學院的小地圖、大地圖、探索進度；10 個區域定義在 `AREAS` | `world/map/academy-map.js` 之後載入；探索紀錄 `p.wmap`（主畫面 `window.__mfMap`） |

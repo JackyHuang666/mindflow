@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="../src/ui/gameBag.css?v=3">
 <link rel="stylesheet" href="../src/ui/fieldHUD.css?v=3">
 <link rel="stylesheet" href="../src/ui/worldMap.css?v=1">
+<link rel="stylesheet" href="../chat/msgDock.css?v=6">
+<link rel="stylesheet" href="../src/ui/worldChat.css?v=1">
 </head>
 <body>
 <div id="stage" class="mfc-ui">
@@ -55,7 +57,7 @@
     <div class="card">
       <h3>操作說明</h3>
       <p><b>手機／平板</b>：左手推搖桿移動（推到底會跑步），右手按「跳躍」和技能（從技能鈕往外拖可以瞄準方向）；右半邊畫面拖曳轉動鏡頭，兩指捏合縮放。右下角大鈕旁的 📖 切換技能書，右上是背包和選單，「選單」可以換角色、調整操作、時段、鏡頭，也從這裡返回學院。</p>
-      <p><b>電腦</b>：WASD／方向鍵移動、Shift 跑步、Space 跳躍、1～6 技能、X 慶祝；滑鼠拖曳轉動鏡頭、滾輪縮放。</p>
+      <p><b>電腦</b>：WASD／方向鍵移動、Shift 跑步、Space 跳躍、1～6 技能、X 慶祝、Enter 聊天；滑鼠拖曳轉動鏡頭、滾輪縮放。</p>
       <p>走到各學院大門前，按「🚪 進入」（電腦按 E）就會回到學院主畫面並進入該村莊。</p>
       <p class="small">點一下關閉</p>
     </div>
@@ -213,6 +215,7 @@
 <script src="../src/ui/fieldHUD.js?v=2"></script>
 <script src="map/academy-map.js?v=1"></script>
 <script src="../src/ui/worldMap.js?v=1"></script>
+<script src="../src/ui/worldChat.js?v=1"></script>
 <script>if (/[?&]perf=1(&|$)/.test(location.search)) { var __pf = document.createElement("script"); __pf.src = "js/world-perf.js?v=15"; document.body.appendChild(__pf); }</script>
 </body>
 </html>
