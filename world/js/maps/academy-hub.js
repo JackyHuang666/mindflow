@@ -184,8 +184,9 @@
         var R15 = 42 * Math.sqrt(5), K15 = R15 / 42, Lx = -35.5 * S, Lz = -26 * S, LR = 13.1 * S;            // 養生村中心與島緣半徑（公尺）
         var d15 = Math.hypot(-275 - Lx, -200 - Lz), u15 = [(-275 - Lx) / d15, (-200 - Lz) / d15], D15 = LR + R15 + 12.5 + (PCGV ? 65 : 0);   // 養生村新土地往西北延伸：藥圃跟著外移 65 公尺
         var H15 = { x: Lx + u15[0] * D15, z: Lz + u15[1] * D15, y: 22, r: R15 };          // 公尺（引擎座標）
-        var bh = c.terraceHill({ x: H15.x, z: H15.z, y: H15.y, r: H15.r, rot: 0, depth: 75 * K15, terr: { a0: 0.95, a1: 2.25, rIn: 13 * K15, rOut: 31 * K15, tiers: 8, stairA: PI * 0.5 } });
+        var bh = c.terraceHill({ x: H15.x, z: H15.z, y: H15.y, r: H15.r, rot: 0, depth: 75 * K15, terr: { a0: 0.95, a1: 2.25, rIn: 13 * K15, rOut: 31 * K15, tiers: 8, stairA: PI * 0.5, clear: window.MFWorld.garden ? [PI * 0.5 - 0.235, PI * 0.5 - 0.04] : null } });
         if (bh) {
+          c.garden15 = { x: H15.x, z: H15.z, r: 28.9 * K15, y: bh.tiers[0], a: PI * 0.5 - 0.137 };      // 種植園圃（world-garden.js）：第 1 層、石階東側
           var aB = PCGV ? Math.atan2(LFW[1] - H15.z, LFW[0] - H15.x) : Math.atan2(Lz - H15.z, Lx - H15.x), L15 = [H15.x + Math.cos(aB) * (R15 - 9), H15.z + Math.sin(aB) * (R15 - 9)], S15 = PCGV ? [LFW[0] + Math.cos(aB) * 3, LFW[1] + Math.sin(aB) * 3] : [Lx - Math.cos(aB) * 53, Lz - Math.sin(aB) * 53];
           var yL = bh.ground(L15[0], L15[1]); if (yL == null) yL = H15.y; for (var w15 = -6; w15 <= 6; w15 += 2) { var g15 = bh.ground(L15[0] - Math.sin(aB) * w15, L15[1] + Math.cos(aB) * w15); if (g15 != null) yL = Math.max(yL, g15 + 0.02); }   // 橋寬範圍內最高的地面：橋面不會被草皮蓋住
           c.bridge({ pts: [[S15[0] / S, S15[1] / S, 3.2], [(S15[0] - Math.cos(aB) * 11) / S, (S15[1] - Math.sin(aB) * 11) / S, 3.23], [(S15[0] + L15[0]) / 2 / S, (S15[1] + L15[1]) / 2 / S, (3.2 * S + yL) / 2 / S + 0.25], [L15[0] / S, L15[1] / S, yL / S]], w: 2.6, lampEvery: 5, real: REAL, glow: GLW && GLW.road });

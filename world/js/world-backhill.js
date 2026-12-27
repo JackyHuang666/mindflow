@@ -122,7 +122,7 @@
     var herbMat = function (c) { var key = "herb" + c; if (self.mats[key]) return self.mats[key]; var m = self.mat("leafCard").clone(); m.color = self.lin(c); m.side = THREE.DoubleSide; return (self.mats[key] = m); };
     for (kt = 0; kt < T.tiers; kt++) {
       var hb = HERB[kt % HERB.length], hm = herbMat(hb[0]), rows = [bnd[kt] - wB * 0.33, bnd[kt] - wB * 0.7];
-      rows.forEach(function (rw) { var nh = Math.floor(span * rw / 0.9); for (var q6 = 0; q6 <= nh; q6++) { var a6 = T.a0 + span * q6 / nh + (r() - 0.5) * 0.01; if (dA(a6) < stairHalfA(rw) + 0.02 || q6 === 0 || q6 === nh) continue; var hs = hb[1] * (0.8 + r() * 0.4);
+      rows.forEach(function (rw) { var nh = Math.floor(span * rw / 0.9); for (var q6 = 0; q6 <= nh; q6++) { var a6 = T.a0 + span * q6 / nh + (r() - 0.5) * 0.01; if (dA(a6) < stairHalfA(rw) + 0.02 || q6 === 0 || q6 === nh || (T.clear && kt === 0 && a6 > T.clear[0] && a6 < T.clear[1])) continue; var hs = hb[1] * (0.8 + r() * 0.4);
         self.put(herbG, hm, o.x + Math.cos(a6) * rw, base + tierH[kt] + 0.02, o.z + Math.sin(a6) * rw, r() * 6, hs * 1.1, hs, hs * 1.1, { cast: false }); } });
     }
     var ground = function (x, z) { var lx5 = x - o.x, lz5 = z - o.z, v5 = at(lx5, lz5); return v5 === v5 ? v5 + base : null; };

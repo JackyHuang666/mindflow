@@ -79,6 +79,7 @@
     function play(e) {
       var rig = player.rig; if (!rig) return Promise.reject(null);
       if (e.act === "fishing") { var why = o.blinkBlock && o.blinkBlock(); if (why) { toast("先站起來再釣魚"); return Promise.resolve(0.2); } return fishing ? fishing.use() : Promise.reject(null); }
+      if (e.act === "garden") { var GD = w.MFWorld && w.MFWorld.garden; return GD ? GD.use() : Promise.reject(null); }      // 生活技能「種植」
       if (!src[e.id]) src[e.id] = NS.MixamoClip.load(THREE, BASE + e.file);
       return src[e.id].then(function (s) {
         rig.__mfAnims = rig.__mfAnims || {};
