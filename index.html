@@ -7597,6 +7597,8 @@
     function exit() { try { if (document.exitFullscreen) document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) {} }
     if (isPhone() || !canFs()) document.body.classList.add("fs-none");
     btn.addEventListener("click", function (e) { e.stopPropagation(); if (fsEl()) exit(); else if (canFs()) enter(); });
+    // 3D 學院右上角的「全螢幕」（src/ui/fieldHUD.js）用同一套：整個網頁一起放大，離開 3D 學院後仍維持全螢幕
+    window.__mfFs = { ok: function () { return !isPhone() && canFs() && (!!fsEl() || !standalone()); }, on: function () { return !!fsEl(); }, toggle: function () { if (fsEl()) exit(); else if (canFs()) enter(); } };
     document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync);
     if (window.matchMedia) try { matchMedia("(display-mode: standalone)").addEventListener("change", sync); } catch (e) {}
     sync();

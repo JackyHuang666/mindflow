@@ -1,11 +1,20 @@
 /* ============================================================================
- * fieldHUD.js — 3D 學院：小地圖下方的地名、選單裡的「背包」（排版在 fieldHUD.css）
+ * fieldHUD.js — 3D 學院：小地圖下方的地名、選單裡的「背包」、右上角的「全螢幕」（排版在 fieldHUD.css）
  *   地名：在光梯樓層上＝樓層名；中央廣場範圍內＝中央廣場；其他＝最近的村莊
  * ========================================================================== */
 (function (w) {
   "use strict";
   var d = w.document, el = d.getElementById("wPlace"), bg = d.getElementById("wBag"), PLAZA = 60, NEAR = 75;
   if (bg) bg.addEventListener("click", function () { var b = d.querySelector(".mfb-btn"); if (b) b.click(); });   // 和右上角的背包鈕開同一個面板（gameBag.js）
+  /* 全螢幕：由主畫面執行（index.html 的 __mfFs），整個網頁一起放大；單獨開啟 3D 學院時沒有這顆 */
+  (function () {
+    var b = d.getElementById("wFs"), F = null, pd; try { F = w.parent !== w && w.parent.__mfFs; pd = w.parent.document; } catch (e) { F = null; }
+    if (!b || !F) return;
+    function sync() { var on = F.on(), t = on ? "離開全螢幕" : "全螢幕"; b.hidden = !F.ok(); b.setAttribute("aria-pressed", on ? "true" : "false"); b.setAttribute("aria-label", t); b.title = t; }
+    var EV = ["fullscreenchange", "webkitfullscreenchange"]; EV.forEach(function (k) { pd.addEventListener(k, sync); });
+    w.addEventListener("pagehide", function () { EV.forEach(function (k) { pd.removeEventListener(k, sync); }); });
+    b.addEventListener("click", function () { F.toggle(); b.blur(); }); sync();      // blur：之後按空白鍵跳躍才不會又觸發按鈕
+  })();
   if (!el) return;
   function place() {
     var W = w.__world, P = W.player.controller.pos, best = null, bd = NEAR;
