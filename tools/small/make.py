@@ -50,6 +50,7 @@ open("world/js/world-small.js", "w", encoding="utf-8").write("""/* 由 tools/sma
   var L = {}; "%s".split(" ").forEach(function (k) { L[k] = 1; });
   /** 有小圖就換成小圖的網址（…/tex/cc0/a.jpg → …/tex/s/cc0/a.jpg），沒有就原樣傳回 */
   (w.MFWorld = w.MFWorld || {}).smallUrl = function (u) {
+    if (typeof u !== "string" || u.length > 400 || /^(data|blob):/.test(u.slice(0, 5))) return u;                  // 模型內嵌資料是幾百萬字的字串：Safari 逐字比對要幾十秒（B-64）
     var q = String(u), p; do { p = q; q = q.replace(/[^\\/.]+\\/\\.\\.\\//, ""); } while (q !== p);
     var m = /^(.*?)((tex|models)\\/([^?#]+))(.*)$/.exec(q); return m && L[m[2]] ? m[1] + m[3] + "/s/" + m[4] + m[5] : u;
   };
