@@ -231,6 +231,7 @@
    * 現在保留來源幾何的索引，合併時只做索引位移；位置、法線、uv、顏色與三角形順序完全不變，畫面相同，
    * 但頂點資料與頂點著色工作大幅減少。網址 ?idx=0 可關閉（回到舊的非索引），方便比對。 */
   function idxOn() { try { if (new URLSearchParams(location.search).get("idx") === "0") return false; } catch (e) { } return true; }
+  NS.dropArray = function () { this.array = null; w.__mfArraysFreed = true; };
   function Batcher(THREE) { this.THREE = THREE; this.groups = new Map(); this.stat = /[?&](bstat|perf)=1(&|$)/.test(location.search) ? [] : null; }   // stat：只在 ?perf=1／?bstat=1 時記錄每個零件（名稱、面數、位置、材質），給「靜態面數排行」用
   Batcher.prototype.add = function (geom, mat, matrix, opt) {
     opt = opt || {};
@@ -281,7 +282,7 @@
       if (idx) geo.setIndex(new THREE.BufferAttribute(idx, 1));
       geo.computeBoundingSphere(); geo.computeBoundingBox();
       // 手機／低畫質：上傳到顯示卡後就丟掉 JS 這邊的副本（靜態場景不會再改，省下一半記憶體；3D 被系統回收恢復時改成重新載入頁面）
-      if (freeCpu) { Object.keys(geo.attributes).forEach(function (k) { geo.attributes[k].onUpload(function () { this.array = null; w.__mfArraysFreed = true; }); }); if (geo.index) geo.index.onUpload(function () { this.array = null; }); }
+      if (freeCpu) { Object.keys(geo.attributes).forEach(function (k) { geo.attributes[k].onUpload(NS.dropArray); }); if (geo.index) geo.index.onUpload(NS.dropArray); }   // 一定要用共用函式：就地寫的函式會連同這裡的 pos、nor、uv 一起抓住，副本永遠放不掉（B-64）
       var mesh = new THREE.Mesh(geo, g.mat); mesh.castShadow = g.cast; mesh.receiveShadow = g.receive; mesh.matrixAutoUpdate = false;
       parent.add(mesh); out.push(mesh);
     }
@@ -637,6 +638,7 @@
       }
     };
     T.art = {};
+    T.drop = function (t) { Object.keys(cache).forEach(function (k) { if (cache[k] === t) delete cache[k]; }); };   // 區域釋放時（world-zones.js）：忘掉這張，下次用到重畫
     T.dispose = function () { Object.keys(cache).forEach(function (k) { cache[k].dispose(); }); };
     return T;
   }

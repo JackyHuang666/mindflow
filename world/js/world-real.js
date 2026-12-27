@@ -416,7 +416,7 @@
           big.castShadow = !self2.low; big.receiveShadow = true;
           big.customDepthMaterial = new THREE.MeshDepthMaterial(k === "c" ? { depthPacking: THREE.RGBADepthPacking, map: M.blossomTex, alphaTest: 0.22 } : { depthPacking: THREE.RGBADepthPacking, alphaMap: M.leafA, alphaTest: 0.42 });
           self2.realAdd(big);
-          if (self2.phone || self2.low) [big.instanceMatrix, big.instanceColor, cd.attributes.uvOff, big.geometry.attributes.uvOff].forEach(function (at) { if (at && at.onUpload) at.onUpload(function () { this.array = null; w.__mfArraysFreed = true; }); });   // 上傳後丟掉 JS 副本
+          if (self2.phone || self2.low) [big.instanceMatrix, big.instanceColor, cd.attributes.uvOff, big.geometry.attributes.uvOff].forEach(function (at) { if (at && at.onUpload) at.onUpload(NS.dropArray); });   // 上傳後丟掉 JS 副本
         });
         self2._leafPool = {};
       });
