@@ -198,9 +198,9 @@
     if (this.treeDeck) deckG = this.treeDeck({ x: o.x, z: o.z, y: oy + DECK, rot: rot, cut: cut });   // 頂層觀景台（world-tree-deck.js）
     // ── 6. 傳送門：島面 ↔ 1F ──
     var gA = W(GATE.out[0], GATE.out[1]), gB = W(GATE.in[0], GATE.in[1]), tA = W(GATE.outTo[0], GATE.outTo[1]), tB = W(GATE.inTo[0], GATE.inTo[1]), gy = function (q3) { return G[cellOf(q3[0], q3[1])] + oy; }, y1 = oy + FL[0][1];
-    this.warpGate({ x: gA[0], z: gA[1], y: gy(GATE.out), to: [tB[0], y1, tB[1]], yaw: rot + Math.PI, face: rot, msg: "傳送門：進入世界樹 1F 晁海品質認證委員會" });
-    this.warpGate({ x: gB[0], z: gB[1], y: y1, to: [tA[0], gy(GATE.outTo), tA[1]], yaw: rot, face: rot + Math.PI, msg: "傳送門：回到世界樹浮島" });
-    var gl = W(GATE.out[0], GATE.out[1]); if (this.label) this.label(gl[0] / this.S, (gy(GATE.out) + 4.2) / this.S, gl[1] / this.S, "世界樹 1F", "傳送門", "#9ff3ff");
+    this.warpGate({ x: gA[0], z: gA[1], y: gy(GATE.out), to: [tB[0], y1, tB[1]], yaw: rot + Math.PI, face: rot, theme: "tree", name: "世界樹 1F", sub: "晁海總院", msg: "傳送門：進入世界樹 1F 晁海品質認證委員會" });
+    this.warpGate({ x: gB[0], z: gB[1], y: y1, to: [tA[0], gy(GATE.outTo), tA[1]], yaw: rot, face: rot + Math.PI, theme: "tree", name: "世界樹浮島", sub: "回到地面", msg: "傳送門：回到世界樹浮島" });
+    this.isleGate = [tA[0], tA[1], rot, gy(GATE.outTo)];      // 村莊傳送門前往「世界樹」時的落點：島面傳送門前
     // ── 7. 夜間點光（world-tree-night.js）：路線＝GS.routes（world-tree-ground.js 的小路）；樹根位置＝走得到、又緊鄰擋住的格子 ──
     if (this.treeNight) (function () {
       var okc = function (k) { return seen[k] && rr[k] >= 15; }, cl = new Uint8Array(N * N), f0 = [], k, d, q4, e, u; for (k = N; k < N * N - N; k++) { if (!okc(k)) f0.push(k); else cl[k] = 255; } for (u = 1; u < 14 && f0.length; u++) { e = []; f0.forEach(function (k) { NB.forEach(function (d) { if (cl[k + d] === 255) { cl[k + d] = u; e.push(k + d); } }); }); f0 = e; }

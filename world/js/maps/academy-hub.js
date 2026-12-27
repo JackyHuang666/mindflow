@@ -286,6 +286,18 @@
       c.gmWarps = WARP.filter(Boolean).map(function (q) { return { id: q[0], name: q[1], x: q[2] * S, z: q[3] * S, yaw: Math.atan2((q[4] - q[2]) * S, (q[5] - q[3]) * S), y: q[6] * S }; });
       c.gmWarps.push({ id: "waterTrial", name: "智慧村・水掌機關", x: -149.5, z: 14, yaw: Math.PI / 2, y: -6 });
       c.gmWarps.push({ id: "windStones", name: "共創村・風語石陣", x: 157, z: -7, yaw: 2.6, y: 2 });
+      // 五個村莊各一座通用傳送門（world-portal.js）：位置在橋頭旁（公尺），離橋面與通往大門的路至少 3 公尺，不擋路，斜 45 度面向橋；走進去選目的地
+      if (c.villageGates && S === 5) {
+        var hallW = c.gmWarps.filter(function (q) { return q.id === "map_06"; })[0], PG = [];
+        if (hallW) PG.push({ name: "智慧殿堂", sub: "中央聖殿", theme: "game", at: [hallW.x, hallW.z, hallW.yaw, hallW.y] });
+        if (c.isleGate) PG.push({ name: "世界樹", sub: "世界樹浮島", theme: "tree", at: c.isleGate });
+        c.villageGates([
+          { name: "智慧村", sub: "水學院", theme: "water", x: -153, z: -15, y: -1.2 * S, face: PI / 4 },
+          { name: "養生村", sub: "地學院", theme: "earth", x: -120, z: -138, y: 3.2 * S, face: PI / 4 },
+          { name: "共創村", sub: "風學院", theme: "wind", x: 115, z: 5, y: 0.4 * S, face: -PI / 4 },
+          { name: "導師村", sub: "火學院", theme: "fire", x: 146, z: -117, y: 2.4 * S, face: -PI / 4 },
+          { name: "圓滿村", sub: "光學院", theme: "light", x: 76, z: 115, y: 0, face: -PI / 4 }], PG);
+      }
 
       if (PCGV && c.riverValley) {   // 等所有村莊都建好（要量兩側地面高度）   // 東、西兩條河谷：夾在中央本島和兩側村莊之間；河面一律低於兩側平地（auto），一層層往下
         c.riverValley({ pts: VWp, sheet: 1, hw: 10, ww: 5, auto: { start: 16, margin: 3 }, end: { land: WFLOW ? -1.2 * S - 0.45 : null }, seed: 31 });   // 西：落進智慧村的大池塘

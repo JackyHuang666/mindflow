@@ -583,35 +583,7 @@
     return { door: dp, lift: lift };
   };
 
-  /** 光門（科技感傳送門）：地面光圈＋全息拱門＋光幕；走進光圈就傳送到 o.to（world.js 處理）。o = { x, z, y, to:[x,y,z], yaw, face, msg } */
-  P.warpGate = function (o) {
-    var THREE = this.THREE, self = this, g = new THREE.Group(); g.position.set(o.x, o.y, o.z); g.rotation.y = o.face || 0; this.live.add(g);
-    var add = function (m) { m.castShadow = m.receiveShadow = false; g.add(m); return m; };
-    var cyan = new THREE.MeshBasicMaterial({ color: 0x6fe9ff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-    var pad = add(new THREE.Mesh(new THREE.RingGeometry(0.75, 1.0, 40), cyan)); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.04;
-    var arch = add(new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.06, 6, 40, Math.PI), cyan)); arch.position.set(0, 1.25, 0);
-    [-1, 1].forEach(function (sd) { var post = add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.25, 0.08), cyan)); post.position.set(sd * 1.15, 0.62, 0); });
-    var veilM = new THREE.MeshBasicMaterial({ color: 0x9ff3ff, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
-    var vs = new THREE.Shape(); vs.moveTo(-1.12, 0); vs.lineTo(-1.12, 1.25); vs.absarc(0, 1.25, 1.12, Math.PI, 0, true); vs.lineTo(1.12, 0); vs.lineTo(-1.12, 0);
-    add(new THREE.Mesh(new THREE.ShapeGeometry(vs, 20), veilM));
-    var t0 = -9, tn = 0;
-    this.anims.push(function (t) { tn = t; var f = Math.max(0, 1 - (t - t0) * 1.5); veilM.opacity = 0.18 + Math.sin(t * 3) * 0.06 + f * 0.6; pad.rotation.z = t * 0.6; });
-    var W2 = { x: o.x, z: o.z, y: o.y, r: 0.85, to: o.to, yaw: o.yaw, msg: o.msg, flash: function () { t0 = tn; } };
-    (this.warps || (this.warps = [])).push(W2);
-    return W2;
-  };
-
-  /** 每幀檢查光門：站進光圈就把 pos 移到出口，回傳該光門（world.js 再處理朝向、提示）；傳送後 1.2 秒內不再觸發 */
-  P.updateWarps = function (dt, pos) {
-    if ((this.warpT = Math.max(0, (this.warpT || 0) - Math.max(0, dt))) > 0) return null;   // 載入後第一幀 dt 可能是負的，不能讓冷卻變長
-    for (var i = 0; i < this.warps.length; i++) {
-      var q = this.warps[i];
-      if (Math.hypot(pos.x - q.x, pos.z - q.z) < q.r && Math.abs(pos.y - q.y) < 1.2) {
-        pos.x = q.to[0]; pos.y = q.to[1]; pos.z = q.to[2]; this.warpT = 1.2; q.flash(); return q;
-      }
-    }
-    return null;
-  };
+  // 傳送門 c.warpGate、c.updateWarps 在 world-portal.js（通用傳送門）
 
   /** 螺旋光梯（科技感）：升降平台（c.lift）＋玻璃光管、三道往上流動的螺旋光帶、各樓層的全息光環、往上飄的光粒子。
    *  o = { x, z, y0, y1, r, stops: [各樓層高度] }；搭乘時鏡頭留在通道裡（camMax）。 */
