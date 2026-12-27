@@ -14,7 +14,7 @@
     var THREE = this.THREE, self = this, low = H.low, o = H.o, W = H.W, at = H.at, toW = H.toW, gw = H.gw, put = gw.put, T = gw.T, mul = gw.mul, seatM = H.seatM, box = H.box, r = NS.util.rng(77), V3 = THREE.Vector3, phys = this.phys, inter = this.interacts, i, k;
     var cyl = function (a, b, h, n) { return new THREE.CylinderGeometry(a, b, h, low ? Math.min(8, n || 10) : n || 12); }, wpos = function (m) { var e = m.elements, c = Math.cos(o.rot), s = Math.sin(o.rot); return [o.x + e[12] * c + e[14] * s, o.z - e[12] * s + e[14] * c]; };
     var ringBox = function (d0, d1, rr, dp, h) { for (var d = d0; d < d1; d += 5.5) { var e = Math.min(5.5, d1 - d), p = toW(d + e / 2, rr); phys.addBoxObstacle(p[0], p[1], 2 * rr * Math.sin(e / 2 * D) + 0.05, dp, (d + e / 2) * D + o.rot, o.y - 0.2, o.y + h); } };
-    var pot = function (x, y, z, s, col, fern) { put("solid", cyl(0.075 * s, 0.055 * s, 0.13 * s, 12), T(x, y + 0.065 * s, z), col || "#efe9dc"); H.gv[fern ? "fern" : "broad"](x, y + 0.11 * s, z, 0.26 * s); };
+    var pot = function (x, y, z, s, col, fern) { H.gv.pot(x, y, z, s, col || "#efe9dc", fern, 0.08 * s, 0.13 * s); };
 
     // ── 螢幕圖集：0 影片剪輯、1 平面設計、2 調色、3 音訊；印刷圖集：ON AIR、桌牌 ──
     var ac = H.cv(low ? 512 : 1024, low ? 320 : 640), g = ac.getContext("2d"), S = ac.width / 1024; g.scale(S, S); var land = H.cv(360, 200); K.landscape(land.getContext("2d"), 360, 200, 9);

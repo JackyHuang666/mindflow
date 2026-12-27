@@ -39,7 +39,7 @@
   NS.hallGrove = function (c, H) {
     var THREE = c.THREE, G = H.G, low = H.low, r = NS.util.rng(H.seed || 7), V3 = THREE.Vector3, M4 = THREE.Matrix4, dm = new THREE.Object3D(), nc = new THREE.Color();
     var tubes = [], ivy = [], ferns = [], broads = [], rocks = [], mushs = [], corals = [], fairy = [], halo = [], B = {};
-    var A = { r: r };
+    var A = { r: r }, NP = NS.hallPlants, plants = [];
     var tex = function (k) { if (!TX[k]) { TX[k] = new THREE.CanvasTexture(leafCv(k)); TX[k].encoding = THREE.sRGBEncoding; } return TX[k]; };
     var leafM = function (k, e) { return new THREE.MeshStandardMaterial({ map: tex(k), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8, envMapIntensity: 0.35, emissiveMap: tex(k), emissive: 0xffffff, emissiveIntensity: e }); };
     var inst = function (geo, mat, list, put, tint) { if (!list.length) return null; var im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(function (q, n) { dm.position.set(0, 0, 0); dm.rotation.set(0, 0, 0, "YXZ"); dm.scale.set(1, 1, 1); put(q, n); dm.updateMatrix(); im.setMatrixAt(n, dm.matrix); if (tint) { var s = tint[0] + r() * tint[1]; nc.setRGB(s * (0.9 + r() * 0.25), s, s * (0.8 + r() * 0.25)); im.setColorAt(n, nc); } }); im.receiveShadow = true; im.frustumCulled = false; G.add(im); return im; };
@@ -65,8 +65,12 @@
       var nr = o.roots == null ? (low ? 7 : 11) : o.roots; for (j = 0; j < nr; j++) { var a = j / nr * 6.2832 + r() * 0.35, Ln = S * (0.6 + r() * 0.5) * (o.rootLen || 1), rp = [], bend = (r() - 0.5) * 1.0, h0 = S * (0.7 + r() * 0.5); for (k = 0; k <= 6; k++) { var t = k / 6, ds = wa(h0) * 0.75 + Ln * Math.pow(t, 0.88), aa = a + bend * t * t + Math.sin(t * 7 + j) * 0.06; rp.push(inR(new V3(x + Math.cos(aa) * ds, h0 * Math.pow(1 - t, 1.9) + 0.06 * S - t * t * 0.28, z + Math.sin(aa) * ds), 14.1)); }
         tubes.push([new THREE.CatmullRomCurve3(rp), (0.15 + r() * 0.06) * S, { ax: ax, ridge: 0.9, root: 1, prof: [[0, 0.9], [0.35, 1.05], [0.75, 0.75], [1, 0.5]], light: 3, rs: low ? 6 : 10 }]); }   // 柱腳盤根：末端沒入地面
     };
-    A.fern = function (x, y, z, s) { var n = low ? 6 : 9, a = r() * 6.28; for (var j = 0; j < n; j++) ferns.push([x, y, z, a + j / n * 6.283 + r() * 0.4, s * (0.75 + r() * 0.45), (r() - 0.5) * 0.35]); };
-    A.broad = function (x, y, z, s) { var n = low ? 6 : 11, a = r() * 6.28; for (var j = 0; j < n; j++) broads.push([x, y, z, a + j * 2.4, s * (0.7 + r() * 0.5), -0.25 + r() * 0.6]); };
+    A.fern = function (x, y, z, s) { var n = low ? 6 : 9, a = r() * 6.28; for (var j = 0; j < n; j++) ferns.push([x, y, z, a + j / n * 6.283 + r() * 0.4, s * (0.75 + r() * 0.45), (r() - 0.5) * 0.35]); if (NP) { ferns.length = 0; plants.push(["fern", x, y, z, s]); } };
+    A.broad = function (x, y, z, s) { var n = low ? 6 : 11, a = r() * 6.28; for (var j = 0; j < n; j++) broads.push([x, y, z, a + j * 2.4, s * (0.7 + r() * 0.5), -0.25 + r() * 0.6]); if (NP) { broads.length = 0; plants.push(["broad", x, y, z, s]); } };
+    /** 室內植栽（圖鑑植物，world-hall-plants.js）。plant 不動用亂數，新增的位置不會影響樹與藤的長相；上面 fern、broad 仍照舊取亂數，也是同樣原因 */
+    A.plant = function (kind, x, y, z, s) { if (NP) plants.push([kind, x, y, z, s]); };
+    /** 盆栽：盆口半徑 rt、盆高 hh（公尺） */
+    A.pot = function (x, y, z, s, col, fern, rt, hh) { A[fern ? "fern" : "broad"](x, y + hh * 0.85, z, 0.27 * s); if (NP) plants[plants.length - 1] = ["pot", x, y, z, s, col, rt, hh]; else A.put("solid", new THREE.CylinderGeometry(rt, rt * 0.68, hh, 12), A.T(x, y + hh / 2, z), col); };
     A.rock = function (x, y, z, s) { rocks.push([x, y, z, s, r() * 6]); };
     A.mush = function (x, y, z, s) { for (var j = 0; j < (low ? 2 : 4); j++) { var a = r() * 6.28, d = j ? s * (0.3 + r() * 0.4) : 0; mushs.push([x + Math.cos(a) * d, y, z + Math.sin(a) * d, s * (j ? 0.4 + r() * 0.35 : 1), r()]); } halo.push(x, y + s * 0.8, z); };
     A.coral = function (x, y, z, s) { corals.push([x, y, z, s, r() * 6]); halo.push(x, y + s * 0.4, z); };
@@ -102,6 +106,7 @@
         spot(Math.round((o.light || 0) * (low ? 0.6 : 1)), 0, function (p, n, d) { fairy.push(p.x + n.x * d, p.y + n.y * d, p.z + n.z * d); }); });
       if (P.length) { var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setIndex(X); g.computeVertexNormals(); var na = g.attributes.normal.array; for (var si = 0; si < seams.length; si += 2) for (var ax3 = 0; ax3 < 3; ax3++) { var i0 = seams[si] * 3 + ax3, i1 = seams[si + 1] * 3 + ax3; na[i0] = na[i1] = (na[i0] + na[i1]) / 2; } var tm = new THREE.Mesh(g, H.bark || NS.hallBark(c, low)); tm.receiveShadow = true; tm.name = "grove-bark"; G.add(tm); A.tris = X.length / 3; }
       var lg = new THREE.PlaneGeometry(0.25, 0.25); lg.translate(0, -0.05, 0.03); inst(lg, leafM("ivy", 0.14), ivy, function (q) { dm.position.set(q[0], q[1], q[2]); dm.rotation.set((r() - 0.5) * 1.1, q[3] + (r() - 0.5) * 1.2, (r() - 0.5) * 1.6, "YXZ"); dm.scale.setScalar(q[4]); }, [0.6, 0.5]);
+      if (NP) NP(c, { G: G, low: low, theme: H.plants, list: plants });
       var fg = new THREE.PlaneGeometry(0.36, 1, 1, 5), fp = fg.attributes.position, i, t; for (i = 0; i < fp.count; i++) { t = fp.getY(i) + 0.5; fp.setXYZ(i, fp.getX(i), Math.sin(t * 1.75) * 0.62, t * 0.35 + t * t * 0.42); } fg.computeVertexNormals();
       inst(fg, leafM("fern", 0.16), ferns, function (q) { dm.position.set(q[0], q[1], q[2]); dm.rotation.set(q[5], q[3], 0, "YXZ"); dm.scale.setScalar(q[4]); }, [0.6, 0.45]);
       var bg = new THREE.PlaneGeometry(0.34, 1, 1, 4), bp = bg.attributes.position; for (i = 0; i < bp.count; i++) { t = bp.getY(i) + 0.5; bp.setXYZ(i, bp.getX(i), t * 0.85 - t * t * 0.12, t * 0.12 + t * t * 0.42); } bg.computeVertexNormals();

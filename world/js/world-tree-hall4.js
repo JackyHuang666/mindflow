@@ -28,7 +28,7 @@
     var flat = function (geo, mat, y) { var m = add(new THREE.Mesh(geo, mat)); m.rotation.x = -Math.PI / 2; m.position.y = y; return m; };
     var glow = function (map, col, op, side) { return bas({ color: col, map: map, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: side == null ? THREE.DoubleSide : side }); };
     var bk0 = NS.hallBark(this, low), bark = bk0.clone(); bark.color.setRGB(1.95, 1.62, 1.28); bark.emissiveIntensity = 0.7; bark.onBeforeCompile = bk0.onBeforeCompile;   // 效果圖的樹柱是淺色原木雕刻：比 1～3F 亮
-    var gw = NS.hallGrove(this, { G: G, low: low, seed: 47, ceil: L.ceil, bark: bark }), put = gw.put, T = gw.T, mul = gw.mul;
+    var gw = NS.hallGrove(this, { G: G, low: low, seed: 47, ceil: L.ceil, bark: bark, plants: "h4" }), put = gw.put, T = gw.T, mul = gw.mul;
     var tube = function (kind, pts, R, closed) { var cu = new THREE.CatmullRomCurve3(pts, !!closed); put(kind, new THREE.TubeGeometry(cu, Math.ceil(cu.getLength() / (low ? 0.5 : 0.25)), R, low ? 4 : 6, !!closed)); };
 
     // ── 材質：蜂蜜色原木、暖白燈帶、奶油白背板、金 ──

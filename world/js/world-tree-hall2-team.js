@@ -47,7 +47,7 @@
 
     // ── 2. 白板上方的書架：層板、隔板、書、盆栽、收納盒 ──
     var SH = [4.45, 5.22, 5.99], S0 = 118.6, S1 = 147.4, BK = ["#8c3b2e", "#c98d3a", "#3f6a58", "#2f4a6b", "#d9cdb4", "#6b4a34", "#a5b58a"]; SH.concat([6.76]).forEach(function (y) { put("wood", K.sector(THREE, 14.0, 14.42, S0, S1, 0.05), T(0, y, 0)); });
-    var pot = function (x, y, z, s, col) { put("solid", cyl(0.1 * s, 0.075 * s, 0.17 * s, 14), T(x, y + 0.085 * s, z), col || "#f1ede4"); H.bed(x, z, y + 0.15 * s, 0.3 * s); };
+    var pot = function (x, y, z, s, col) { H.bed(x, z, y + 0.15 * s, 0.3 * s, true); H.gv.pot(x, y, z, s * 1.1, col || "#f1ede4", 1, 0.1 * s, 0.16 * s); };
     for (i = 0; i <= 7; i++) { var dv = at(S0 + (S1 - S0) * i / 7, 14.21, 0); put("wood", box(0.04, 2.33, 0.4), T(dv.x, 5.62, dv.z, (S0 + (S1 - S0) * i / 7) * D)); }
     for (i = 0; i < 21; i++) { var sy = SH[i % 3] + 0.05, sd0 = S0 + (S1 - S0) * (Math.floor(i / 3) + 0.5) / 7, kd = (i * 5 + 2) % 4, sp = at(sd0, 14.18, 0);
       if (kd < 2) { for (var b = 0; b < (low ? 4 : 7); b++) { var bh = 0.3 + r() * 0.16, bp = at(sd0 - 1.1 + b * (low ? 0.5 : 0.28), 14.18, 0); put("solid", box(low ? 0.1 : 0.055, bh, 0.24), T(bp.x, sy + bh / 2, bp.z, sd0 * D, 0, b === 6 ? 0.16 : 0), BK[Math.floor(r() * 7)]); } if (kd) { var p1 = at(sd0 + 1.35, 14.18, 0); pot(p1.x, sy, p1.z, 0.9); } }

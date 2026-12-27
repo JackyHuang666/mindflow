@@ -26,7 +26,7 @@
     var flat = function (geo, mat, y) { var m = add(new THREE.Mesh(geo, mat)); m.rotation.x = -Math.PI / 2; m.position.y = y; return m; };
     var RT = this.realTex ? function (n) { return self.realTex(n, 1, 1, 1); } : null, off = function (q, n) { q.polygonOffset = true; q.polygonOffsetFactor = q.polygonOffsetUnits = -n; return q; };
     var glow = function (map, col, op, side) { return bas({ color: col, map: map, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: side == null ? THREE.DoubleSide : side }); };
-    var gw = NS.hallGrove(this, { G: G, low: low, seed: 93, ceil: 7.15 }), gv = NS.hallGrove(this, { G: G, low: low, seed: 312, ceil: 8.84 }), put = gw.put, T = gw.T, mul = gw.mul;   // gw＝牆邊的樹與合併家具、gv＝中央巨樹
+    var gw = NS.hallGrove(this, { G: G, low: low, seed: 93, ceil: 7.15, plants: "h3" }), gv = NS.hallGrove(this, { G: G, low: low, seed: 312, ceil: 8.84, plants: "h3" }), put = gw.put, T = gw.T, mul = gw.mul;   // gw＝牆邊的樹與合併家具、gv＝中央巨樹
 
     // ── 材質：橡木（天花）、胡桃木（牆、桌）、暖金與青藍燈帶、流光 ──
     var grain = function (base, h0, l0, l1, seed) { var t = K.canvasTex(THREE, low ? 256 : 512, function (g, n) { var q = rng(seed); g.fillStyle = base; g.fillRect(0, 0, n, n); for (var a = 0; a < 230; a++) { var y = q() * n, wv = 1 + Math.floor(q() * 3); g.strokeStyle = "hsla(" + (h0 + q() * 9) + ",50%," + (l0 + q() * l1) + "%," + (0.12 + q() * 0.3) + ")"; g.lineWidth = 0.6 + q() * 2.6; g.beginPath(); for (var x = 0; x <= n; x += n / 16) g.lineTo(x, y + Math.sin(x / n * 6.2832 * wv + a) * (2 + n / 160)); g.stroke(); } }, true); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };

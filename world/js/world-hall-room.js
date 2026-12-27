@@ -23,7 +23,7 @@
     var noSpec = function (m) { m.onBeforeCompile = function (sh) { sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n reflectedLight.directSpecular *= 0.0;"); }; return m; };   // 室內沒有直射陽光：不反白
 
     var bk0 = NS.hallBark(c, low), bark = bk0.clone(); bark.color.setRGB(1.95, 1.62, 1.28); bark.emissiveIntensity = 0.7; bark.onBeforeCompile = bk0.onBeforeCompile;
-    var gw = NS.hallGrove(c, { G: G, low: low, seed: q0.seed + 6, ceil: CY, bark: bark }), put = gw.put, T = gw.T, mul = gw.mul, box = function (a, b, e) { return new THREE.BoxGeometry(a, b, e); }, cyl = function (a, b, h, n) { return new THREE.CylinderGeometry(a, b, h, low ? Math.min(8, n || 10) : n || 12); };
+    var gw = NS.hallGrove(c, { G: G, low: low, seed: q0.seed + 6, ceil: CY, bark: bark, plants: q0.tag }), put = gw.put, T = gw.T, mul = gw.mul, box = function (a, b, e) { return new THREE.BoxGeometry(a, b, e); }, cyl = function (a, b, h, n) { return new THREE.CylinderGeometry(a, b, h, low ? Math.min(8, n || 10) : n || 12); };
     var tube = function (kind, pts, rad, closed) { var cu = new THREE.CatmullRomCurve3(pts, !!closed); put(kind, new THREE.TubeGeometry(cu, Math.ceil(cu.getLength() / (low ? 0.5 : 0.25)), rad, low ? 4 : 6, !!closed)); };
 
     // ── 材質 ──（木紋所有樓層共用一份）
@@ -77,7 +77,7 @@
     var sit = function (m, name, ch, back, rad) { var q = wpos(m), it = { x: q[0], z: q[1], y: o.y, r: rad || 0.75, name: name, sub: q0.sub || "", btn: "🪑 坐下" }; it.act = function () { c.requestSit && c.requestSit({ x: q[0], z: q[1], y: o.y, yaw: yawOf(m) + o.rot, chair: ch, back: back, it: it }); }; inter.push(it); };
 
     // ── 盆栽、書本（實例化）、弧形書架 ──
-    var pot = function (x, y, z, s, col, fern) { put("solid", cyl(0.085 * s, 0.055 * s, 0.13 * s, 14), T(x, y + 0.065 * s, z), col || "#e4d3b4"); gw[fern ? "fern" : "broad"](x, y + 0.11 * s, z, 0.27 * s); }, potM = function (m, x, y, z, s, col, fern) { var p = new V3(x, y, z).applyMatrix4(m); pot(p.x, p.y, p.z, s, col, fern); };
+    var pot = function (x, y, z, s, col, fern) { gw.pot(x, y, z, s, col || "#e4d3b4", fern, 0.085 * s, 0.13 * s); }, potM = function (m, x, y, z, s, col, fern) { var p = new V3(x, y, z).applyMatrix4(m); pot(p.x, p.y, p.z, s, col, fern); };
     var books = [], BC = ["#f3e4c6", "#e2c48e", "#3a6b4c", "#3f6f9f", "#4a5258", "#efdcb8", "#6f8f62", "#c08a4c", "#a9c4c0", "#d9a441"], step = low ? 1.9 : 1, bookRow = function (m, len, hh, dp) { var x = 0.02; while (x < len - 0.05) { var bw = (0.034 + r() * 0.034) * step, h = hh * (0.72 + r() * 0.26); if (r() < 0.05) { x += 0.1 + r() * 0.12; continue; } books.push([mul(m, new M4().makeScale(bw - 0.004, h, dp).setPosition(x + bw / 2, h / 2, 0)), BC[Math.floor(r() * 10)]]); x += bw; } };
     /** shelf(d0, d1, y0, y1, 層數, 前緣半徑, 每格內容 f(m, 寬, 層高, 列, 欄) → true＝已放好) */
     var shelf = function (d0, d1, y0, y1, rows, rr0, fill) { var R1 = 14.38, nb = Math.max(1, Math.round((d1 - d0) / 5.2)), dh = (y1 - y0) / rows, a, b; put("cream", K.sector(THREE, R1, R1 + 0.02, d0, d1, y1 - y0, 24), T(0, y0, 0)); for (a = 0; a <= rows; a++) { put("oak", K.sector(THREE, rr0, R1, d0, d1, 0.045, 24), T(0, y0 + a * dh - 0.022, 0)); if (a) { var la = []; for (b = 0; b <= 6; b++) la.push(at(d0 + (d1 - d0) * b / 6, rr0 + 0.05, y0 + a * dh - 0.035)); tube("led", la, 0.01); } }
