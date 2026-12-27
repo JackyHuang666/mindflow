@@ -26,7 +26,7 @@
     }).catch(function () { return null; });
   }
   Store.prototype.put = function (k, v) { var S = this, n = v.byteLength || v.size || 0; S.bytes += n;
-    return S.db.then(function (db) { if (!db) throw 0; return new Promise(function (ok, no) { var t = db.transaction("d", "readwrite"); t.objectStore("d").put(v, sid + "|" + k); t.oncomplete = ok; t.onerror = t.onabort = no; }); })
+    return S.db.then(function (db) { if (!db) throw 0; return buf(v); }).then(function (v) { return S.db.then(function (db) { return new Promise(function (ok, no) { var t = db.transaction("d", "readwrite"); t.objectStore("d").put(v, sid + "|" + k); t.oncomplete = ok; t.onerror = t.onabort = no; }); }); })                          // 先轉成 ArrayBuffer：Safari 有些模式不能存 Blob
       .catch(function () { S.mem[k] = v instanceof Blob ? v : new Blob([v]); }); };
   Store.prototype.get = function (k) { var S = this, m = S.mem[k]; if (m) return Promise.resolve(m);
     return S.db.then(function (db) { return db ? wrap(db.transaction("d").objectStore("d").get(sid + "|" + k)) : null; }).then(function (v) { if (!v) throw new Error("lod " + k); return v; }); };

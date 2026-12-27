@@ -6,9 +6,9 @@
 ---
 
 ## 2026-12-27 3D 學院：修正 iPhone 載入要等一兩分鐘（B-64）
-- **修改內容**：換小圖的程式不再檢查模型內嵌的超長資料字串。
+- **修改內容**：換小圖的程式不再檢查模型內嵌的超長資料字串。遠景資料存檔前先轉成 ArrayBuffer（Safari 有些模式不能存 Blob，會退回佔用記憶體）。
 - **影響功能**：iPhone、iPad 進入 3D 學院的載入時間；畫面不變。
-- **修改檔案**：`world/js/world-small.js`、`tools/small/make.py`、`world/index.html`。
+- **修改檔案**：`world/js/world-small.js`、`world-far.js`、`tools/small/make.py`、`world/index.html`。
 - **測試結果**：Safari 同核心的瀏覽器：101 → 14 秒（軟體繪圖，僅供前後比較）。未實機測試。
 ## 2026-12-27 雲嶺梯田：開放第 5～6 層莓果區（GM）
 - **修改內容**：
