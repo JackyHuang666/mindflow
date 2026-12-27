@@ -44,6 +44,7 @@
 | `character/models/ball_*`、`bald_ball_*` | 時裝「籃球健將」：做法同校園制服的短袖；籃球 `style.shape: "ball"`、插腰 `style.hip`（`Props.js`） |
 | `character/models/yoga_*`、`bald_yoga_*` | 時裝「瑜伽運動」：做法同冬日說書人；水壺 `style.shape: "bottle"`（右手）、單手握背帶 `style.strap1`（`Props.js`） |
 | `character/models/swim_*`、`bald_swim_*` | 時裝「夏日泳裝」：做法同籃球健將；椰子 `style.shape: "coconut"`（左手掌心朝上托）、前臂提籃 `style.basket`（`Props.js` 的 `makeBasket`） |
+| `character/models/bp_*`、`bald_bp_*` | 背包客（`boy-ai`／`girl-ai`，`kind: "bp-boy"`）：羅盤 `style.shape: "compass"`、單手握背帶 `style.strap1`；`basic: true`＝沒有元素技能。舊模型 `boy.*`、`girl.*` 已不使用 |
 | `character/js/Hats.js` | 元素導師頭飾（男生六款帽子、女生六款髮箍，程式產生模型，網址 `hat=<款式>.<顏色>`，頭髮掛好後才呼叫）；選購介面在 `wardrobe/wardrobe.js` 的 `HATM`／`HATF`（`p.wd.ht`）。改款式、顏色、髮型或法杖要重拍 `wardrobe/img/r/h/`（身體、頭部分層）、`img/r/g/*_hat.webp` 與 `img/hat.webp`。展示窗頭飾圖有兩組：`wardrobe/img/r/h/head_*`（元素導師站姿）、`head_s_*`（抬頭挺胸站姿，`wardrobe.js` 的 `STAND`） |
 | `character/mindflow-character.js` | 上述模組的**合併版**（遊戲頁實際載入的檔案） | — |
 | `character/models/` | Tripo 生成角色（`boy`／`girl`／`earth_boy`／`earth_girl` 的 `.gltf.json`＋臉部／斗篷資料）；`models.js` 為造型清單 | — |

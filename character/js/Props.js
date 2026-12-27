@@ -46,6 +46,22 @@
       g.userData.own = g.userData.short = true; g.userData.tiltQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.10); g.userData.grip = "grip_bottle.json?v=1"; g.userData.right = true; g.userData.reach = 0.060;
       return g;
     }
+    if (S.shape === "compass") {                                       // 背包客：黃銅羅盤（左手掌心朝上托著），蓋子往前掀開；原點＝盤身中心
+      var gd = std(THREE, S.metal || 0xd9ab4c, { roughness: 0.36, metalness: 0.22 }), gi = std(THREE, 0xe0bd68, { roughness: 0.35, metalness: 0.35 }), cR = S.size || 0.033, cadd = function (e, m, o) { var x = new THREE.Mesh(e, m); x.castShadow = true; (o || g).add(x); return x; }, v2 = function (q) { return new THREE.Vector2(q[0] * cR, q[1]); };
+      cadd(new THREE.LatheGeometry([[0, -0.0060], [0.86, -0.0060], [0.97, -0.0045], [1, -0.0010], [1, 0.0035], [0.96, 0.0055], [0.88, 0.0055], [0.86, 0.0036], [0.86, 0.0030]].map(v2), 40), gd);
+      var dial = cadd(new THREE.CircleGeometry(cR * 0.87, 36), std(THREE, 0xf6efdc, { roughness: 0.6 })); dial.rotation.x = -Math.PI / 2; dial.position.y = 0.0032;
+      for (var ck = 0; ck < 12; ck++) { var tk = cadd(new THREE.BoxGeometry(ck % 3 ? 0.0010 : 0.0018, 0.0006, ck % 3 ? 0.0035 : 0.0060), std(THREE, 0x5a4636)), ca = ck / 12 * Math.PI * 2; tk.position.set(Math.sin(ca) * cR * 0.72, 0.0036, Math.cos(ca) * cR * 0.72); tk.rotation.y = ca; }
+      var ndl = new THREE.Group(); ndl.position.y = 0.0050; ndl.rotation.y = 0.5; g.add(ndl);
+      [[1, 0xc8402f], [-1, 0x3f4e63]].forEach(function (q) { var e = new THREE.ConeGeometry(0.0040, cR * 0.60, 4), m = cadd(e, std(THREE, q[1], { roughness: 0.5 }), ndl); m.scale.set(1, 1, 0.3); m.rotation.x = q[0] * Math.PI / 2; m.position.z = q[0] * cR * 0.30; });
+      cadd(new THREE.SphereGeometry(0.0026, 10, 8), gd, ndl);
+      var lid = new THREE.Group(); lid.position.set(0, 0.0045, cR * 0.98); lid.rotation.x = 0.28; g.add(lid);              // 掀開的蓋子：鉸鏈在前緣，微微往前倒
+      var ld = cadd(new THREE.LatheGeometry([[0, 0.0036], [0.80, 0.0032], [0.95, 0.0016], [1, -0.0010], [0.98, -0.0030], [0.90, -0.0030], [0.88, -0.0012], [0, -0.0012]].map(v2), 40), gd, lid); ld.rotation.x = Math.PI / 2; ld.position.y = cR * 1.02;
+      var rg = cadd(new THREE.TorusGeometry(cR * 0.62, 0.0009, 6, 36), gi, lid); rg.position.set(0, cR * 1.02, 0.0034);
+      var hg = cadd(new THREE.CylinderGeometry(0.0030, 0.0030, cR * 0.55, 10), gd, lid); hg.rotation.z = Math.PI / 2;
+      var lp = cadd(new THREE.TorusGeometry(0.0044, 0.0014, 8, 16), gd, lid); lp.position.y = cR * 2.02 + 0.0040;
+      g.userData.own = g.userData.short = true; g.userData.round = 0.0110; g.userData.upright = 0;
+      return g;
+    }
     if (S.shape === "coconut") {                                       // 夏日泳裝：椰子飲料（右手掌心朝上托住），吸管、小紙傘；原點＝椰子中心
       var cr = S.size || 0.052, cg = function (ny, f) {                  // 以高度比例 0～1 繞一圈的曲面：f(t, 角度) → [半徑, 高]
         var p = [], ix = [], N = 48; for (var i = 0; i <= ny; i++) for (var j = 0; j <= N; j++) { var a = j / N * Math.PI * 2, q = f(i / ny, a); p.push(Math.sin(a) * q[0], q[1], Math.cos(a) * q[0]); }
@@ -332,6 +348,33 @@
   function hook(bone, fn) {
     var orig = bone.updateMatrixWorld;
     bone.updateMatrixWorld = function (force) { fn(); return orig.call(bone, force); };
+  }
+
+  /**
+   * 手臂避開掛在身側的東西（瑜伽墊）：手快碰到時，整隻手臂往外讓開剛好的角度，離開後平滑收回。所有動作都有效。
+   * o＝模型原始座標的圓筒（軸向前後）：c 中心、r 半徑、l 半長；手與袖子的粗細見 pad
+   */
+  function armClear(THREE, rig, side, o) {
+    var B = rig.bones, A = B[side + "Arm"], E = B[side + "ForeArm"], H = B[side + "Hand"], F = H && fingerBones(rig.root, side), M = F && F.Middle && F.Middle[0], sk = null, hi; if (!A || !E || !M) return;
+    rig.root.traverse(function (m) { if (m.isSkinnedMesh && !sk) sk = m; }); hi = sk ? sk.skeleton.bones.indexOf(B.Hips) : -1; if (hi < 0) return;
+    var raw = new THREE.Matrix4().copy(sk.skeleton.boneInverses[hi]).multiply(sk.bindMatrix), W = new THREE.Matrix4(), I = new THREE.Matrix4(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), S = new THREE.Vector3(), P = [], pad = [0.045, 0.045, 0.040, 0.030, 0.028, 0.026];
+    var q0 = new THREE.Quaternion(), pq = new THREE.Quaternion(), dq = new THREE.Quaternion(), ax = new THREE.Vector3(), th = 0, tT = 0, i; for (i = 0; i < 6; i++) P.push(new THREE.Vector3());
+    var out = side === "Left" ? 1 : -1;                                // 往外抬的轉向（繞角色前後軸）
+    var hit = function (a) {                                           // 手臂往外 a 弧度時，有沒有碰到
+      var c = Math.cos(a), s = Math.sin(a) * out; for (var i = 0; i < 6; i++) {
+        var p = P[i], y = p.y - S.y, z = p.z - S.z, x = Math.max(0, Math.abs(p.x - o.c[0]) - o.l), Y = S.y + y * c - z * s, Z = S.z + z * c + y * s, g = o.r + pad[i], k = x / pad[i]; if (k >= 1) continue;
+        if (Math.hypot(Y - o.c[1], Z - o.c[2]) < g * Math.sqrt(1 - k * k)) return true; } return false; };
+    var orig = A.updateMatrixWorld;
+    A.updateMatrixWorld = function (force) {
+      q0.copy(A.quaternion); A.updateMatrix(); W.multiplyMatrices(B.Hips.matrixWorld, raw); I.copy(W).invert();
+      m1.multiplyMatrices(I, A.parent.matrixWorld).multiply(A.matrix); S.setFromMatrixPosition(m1);
+      E.updateMatrix(); m1.multiply(E.matrix); P[0].setFromMatrixPosition(m1); H.updateMatrix(); m2.copy(m1).multiply(H.matrix); P[2].setFromMatrixPosition(m2); P[1].copy(P[0]).lerp(P[2], 0.5); M.updateMatrix(); m2.multiply(M.matrix); P[4].setFromMatrixPosition(m2); P[3].copy(P[2]).lerp(P[4], 0.5); P[5].copy(P[4]).multiplyScalar(1.75).addScaledVector(P[2], -0.75);
+      var a = 0; if (hit(0)) { while (a < 1.1 && hit(a)) a += 0.035; }
+      var t = w.performance.now() / 1000, d = Math.min(0.05, t - tT); tT = t; th += (a - th) * Math.min(1, d * (a > th ? 22 : 7)); if (Math.abs(a - th) < 0.004) th = a;
+      if (th > 0.002) { ax.set(1, 0, 0).transformDirection(W); A.parent.getWorldQuaternion(pq); dq.setFromAxisAngle(ax, th * out); A.quaternion.premultiply(pq).premultiply(dq).premultiply(pq.invert()); }
+      var r = orig.call(A, force); A.quaternion.copy(q0); return r;
+    };
+    rig.__armClear = { get: function () { return th; }, hit: function () { return hit(0) ? 1 : 0; } };
   }
 
   function fingerBones(root, side) {
@@ -704,7 +747,7 @@
       var gb = blendHooks(THREE, bs4, grab); bs4.forEach(function (b, i) { hook(b, function () { if (grab() > 0) b.quaternion.copy(loc[i]); }); }); gb();
       var anc = new THREE.Group(); anc.name = "Prop_strap"; anc.visible = false; mount(THREE, ch, anc, root.localToWorld(a0.clone().add(gq)), root.getWorldQuaternion(Q()), root.getWorldScale(V(0, 0, 0)).x);
       loadGrip(opts.base, "strap_school.json?v=1").then(function (J) {
-        var mt = new THREE.MeshPhysicalMaterial({ color: lin(THREE, opts.style.skin || opts.skin || 0xf4c18d), vertexColors: true, roughness: 0.74, clearcoat: 0.1, clearcoatRoughness: 0.45 }), ge = gripGeometry(THREE, J[opts.style.strapHand + free.charAt(0)], J.unit), me; var gpA = ge.attributes.position, gi = ge.index.array, keep = [], nr = function (i) { return Math.hypot(gpA.getX(i), gpA.getY(i), gpA.getZ(i)) < 0.070; };
+        var mt = new THREE.MeshPhysicalMaterial({ color: lin(THREE, opts.style.skin || opts.skin || 0xf4c18d), vertexColors: true, roughness: 0.74, clearcoat: 0.1, clearcoatRoughness: 0.45 }), ge = gripGeometry(THREE, J[opts.style.strapHand + free.charAt(0)], J.unit), me; var gpA = ge.attributes.position, gi = ge.index.array, keep = [], nr = function (i) { return Math.hypot(gpA.getX(i), gpA.getY(i), gpA.getZ(i)) < (opts.style.gripCut || 0.070); };
         for (var ti = 0; ti < gi.length; ti += 3) if (nr(gi[ti]) && nr(gi[ti + 1]) && nr(gi[ti + 2])) keep.push(gi[ti], gi[ti + 1], gi[ti + 2]);      // 長袖：前臂藏在袖子裡，只留手和手腕
         ge.setIndex(new THREE.BufferAttribute(new Uint16Array(keep), 1)); me = new THREE.Mesh(ge, mt); me.name = "Prop_grip"; me.castShadow = true; anc.add(me);
         hideHand(THREE, rig, free, "hand");
@@ -767,15 +810,16 @@
     root.updateMatrixWorld(true);
     var rs = root.getWorldScale(new THREE.Vector3()), rq = root.getWorldQuaternion(new THREE.Quaternion());
     var wp = function (o) { return o.getWorldPosition(new THREE.Vector3()); };
+    if (opts.style && opts.style.mat) armClear(THREE, rig, "Left", opts.style.mat);          // 最先裝，才會在所有手勢算完後最後執行
     // 拿道具的手臂姿勢（角色座標：+Z 前、+X 角色左手、+Y 上），只在待機／走跑跳時套用
     props.hold = true;
     // 參考圖：左手直握法杖（手在胸口高度），右手前臂橫在身前、把書抱在右側腰胸前。opts.staffHand 可改成 "Right"
     var SS = (opts.staffHand || opts.style && opts.style.staffHand) === "Right" ? "Right" : "Left", BS = SS === "Left" ? "Right" : "Left";
     var ss = SS === "Left" ? 1 : -1, bs = -ss;                       // +1＝角色左側（+X）
     var hasS = list.indexOf("staff") >= 0 && B[SS + "Hand"], hasB = list.indexOf("book") >= 0 && B[BS + "Hand"];
-    var RD = !!opts.style && /^(ball|coconut)$/.test(opts.style.shape), CO = RD && opts.style.shape === "coconut", BK = !hasB && opts.style && opts.style.basket && B[BS + "ForeArm"];      // 圓的東西用自己的手貼住；CO：椰子掌心朝上托；BK：另一隻前臂掛提籃
+    var RD = !!opts.style && /^(ball|coconut|compass)$/.test(opts.style.shape), CO = RD && opts.style.shape !== "ball", CM = CO && opts.style.shape === "compass", BK = !hasB && opts.style && opts.style.basket && B[BS + "ForeArm"];      // 圓的東西用自己的手貼住；CO：椰子掌心朝上托；BK：另一隻前臂掛提籃
     var fK = BK ? makeFist(THREE, rig, BS, 0.32, false) : null;
-    var fS = hasS ? makeFist(THREE, rig, SS, RD ? 0.30 : 0.85, !RD) : null;          // 握拳要在站姿下算彎曲軸；握杖的手拇指扣住
+    var fS = hasS ? makeFist(THREE, rig, SS, CM ? 0.10 : RD ? 0.30 : 0.85, !RD) : null;          // 握拳要在站姿下算彎曲軸；握杖的手拇指扣住
     var fB = hasB ? makeFist(THREE, rig, BS, 0.75) : null;             // 抱書的手：手指彎起來包住書的下緣
     var fH = !hasB && opts.style && opts.style.hip ? makeFist(THREE, rig, BS, 0, true) : null;      // 插腰的手：站著時手指彎起來貼著腰
     var hw = 0, hwT = 0, EASE = 0.24;                                 // 固定姿勢的比例 0～1，0.24 秒過渡
@@ -795,14 +839,14 @@
     if (hasS && B[SS + "Arm"]) {
       // 握杖（參考圖）：上臂微往外前、手肘微彎；前臂斜向前上；前臂扭轉讓掌心朝身體中線；
       // 手腕再往下折一點讓手指朝前 → 拳頭的「指圈」變成直立，直立的杖身剛好從掌心與五指之間穿過
-      if (fS) palmHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], fS.palm, CO ? V(-ss * 0.10, 1, -0.10) : BL ? V(-ss * 0.80, 0.60, 0.10) : V(-ss, 0, -0.15), holding);
+      if (fS) palmHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], fS.palm, CM ? V(-ss * 0.04, 1, 0) : CO ? V(-ss * 0.10, 1, -0.10) : BL ? V(-ss * 0.80, 0.60, 0.10) : V(-ss, 0, -0.15), holding);
       var PT = opts.style && /^(pointer|flask|lantern|bottle)$/.test(opts.style.shape);          // 指讀棒、燒瓶
       var FK = PT && opts.style.shape !== "pointer";                      // 燒瓶比較寬，手收近身體一點：手肘微張、拳頭舉到肩膀高度
       var LN = PT && opts.style.shape === "lantern";                   // 提燈：手肘往外張、前臂放平，燈身才不會碰到袖子
-      aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], CO ? V(ss * 0.42, -0.90, 0.06) : BL ? V(ss * (opts.style.out || 0.83), -0.60, -0.10) : LN ? V(ss * 0.57, -0.81, 0.10) : FK ? V(ss * 0.36, -0.92, 0.14) : PT ? V(ss * 0.38, -0.86, 0.34) : V(ss * 0.2, -0.95, 0.22), holding, swS);
-      aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], CO ? V(ss * 0.34, 0.46, 0.82) : BL ? V(ss * 0.28, -0.88, 0.38) : LN ? V(ss * 0.10, 0.66, 0.74) : FK ? V(ss * 0.12, 0.76, 0.64) : PT ? V(ss * 0.15, 0.69, 0.71) : V(ss * 0.05, 0.55, 0.83), holding, swS);
+      aimHook(THREE, rig, B[SS + "Arm"], B[SS + "ForeArm"], CM ? V(ss * 0.34, -0.94, 0.06) : CO ? V(ss * 0.42, -0.90, 0.06) : BL ? V(ss * (opts.style.out || 0.83), -0.60, -0.10) : LN ? V(ss * 0.57, -0.81, 0.10) : FK ? V(ss * 0.36, -0.92, 0.14) : PT ? V(ss * 0.38, -0.86, 0.34) : V(ss * 0.2, -0.95, 0.22), holding, swS);
+      aimHook(THREE, rig, B[SS + "ForeArm"], B[SS + "Hand"], CM ? V(ss * 0.14, 0.24, 0.96) : CO ? V(ss * 0.34, 0.46, 0.82) : BL ? V(ss * 0.28, -0.88, 0.38) : LN ? V(ss * 0.10, 0.66, 0.74) : FK ? V(ss * 0.12, 0.76, 0.64) : PT ? V(ss * 0.15, 0.69, 0.71) : V(ss * 0.05, 0.55, 0.83), holding, swS);
       var FSm = fingerBones(root, SS).Middle;
-      if (FSm && FSm[0]) aimHook(THREE, rig, B[SS + "Hand"], FSm[0], CO ? V(-ss * 0.10, 0.06, 1) : BL ? V(-ss * 0.35, -0.55, 0.75) : V(-ss * 0.15, 0.05, 1), holding, swS);
+      if (FSm && FSm[0]) aimHook(THREE, rig, B[SS + "Hand"], FSm[0], CM ? V(-ss * 0.10, 0.02, 1) : CO ? V(-ss * 0.10, 0.06, 1) : BL ? V(-ss * 0.35, -0.55, 0.75) : V(-ss * 0.15, 0.05, 1), holding, swS);
     }
     if (hasB && B[BS + "Arm"]) {
       // 抱書（參考圖）：上臂貼著身體側邊下垂、手肘彎；前臂往前稍往內、略往下，手在右腰前；

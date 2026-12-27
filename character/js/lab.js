@@ -285,7 +285,7 @@
     }, function (err) { console.error(err); if (!quiet) toast("「" + e.label + "」載入失敗：" + (err && err.message || err)); throw err; });
   }
   // 技能姿態只給有法杖／書的導師造型（背包客沒有）
-  function catOk(id) { var c = CHARS[charIdx]; return id !== "skill" || !!(c && c.glb && c.glb.props); }
+  function catOk(id) { var c = CHARS[charIdx]; return id !== "skill" || !!(c && c.glb && c.glb.props && !c.glb.basic); }
   function renderAnims() {
     if (!catOk(LIB.cat)) LIB.cat = "basic";
     var vis = LIB.list.filter(function (e) { return catOk(e.cat); });
@@ -412,7 +412,7 @@
 
   // 工具列
   var openPop = null;
-  function hasSkills() { var c = CHARS[charIdx]; return !!(c && c.glb && c.glb.props); }
+  function hasSkills() { var c = CHARS[charIdx]; return !!(c && c.glb && c.glb.props && !c.glb.basic); }
   function canSlots() { var c = CHARS[charIdx]; return hasSkills() || NS.SkillBook.get() <= 2 && !!(c && c.glb && c.glb.face); }   // 日・生活、月・情緒：有表情貼片的造型都能用（含背包客）
   var skillPlaying = {};
   // 技能施放手感（點一下／拖曳瞄準／輸入緩衝／冷卻／名稱提示）：共用 SkillCaster

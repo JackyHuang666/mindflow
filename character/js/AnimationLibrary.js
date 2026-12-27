@@ -169,12 +169,12 @@
   DEFS.celebrate = Object.assign({ dur: 1.7, loop: false }, poseKeys([
     [0, {}, 0],
     [0.14, merge(both({ LeftUpLeg: [-25, 0, 0], LeftLeg: [50, 0, 0], LeftFoot: [-20, 0, 0], LeftArm: [20, 0, 6] }), { Spine: [10, 0, 0] }), -0.035],
-    [0.3, merge(both({ LeftUpLeg: [-6, 0, 0], LeftLeg: [12, 0, 0], LeftFoot: [26, 0, 0], LeftArm: [-10, 0, 150], LeftForeArm: [-16, 0, 0] }), { Spine: [-8, 0, 0], Head: [-15, 0, 0] }), 0.09],   // 雙手舉起跳起
-    [0.45, merge(both({ LeftUpLeg: [-26, 0, 0], LeftLeg: [46, 0, 0], LeftFoot: [10, 0, 0], LeftArm: [-8, 0, 158], LeftForeArm: [-12, 0, 0] }), { Spine: [-6, 0, 0], Head: [-14, 0, 0] }), 0.11],
-    [0.6, merge(both({ LeftUpLeg: [-22, 0, 0], LeftLeg: [42, 0, 0], LeftFoot: [-18, 0, 0], LeftArm: [-6, 0, 150], LeftForeArm: [-20, 0, 0] }), { Spine: [6, 0, 0], Head: [-6, 0, 0] }), -0.03],
-    [0.78, merge(both({ LeftUpLeg: [-8, 0, 0], LeftLeg: [15, 0, 0], LeftFoot: [12, 0, 0] }), { LeftArm: [-4, 0, 166], RightArm: [-4, 0, -146], LeftForeArm: [-10, 0, 0], RightForeArm: [-26, 0, 0], Head: [-10, 0, 8], Spine: [-5, 0, 3] }), 0.05],
-    [0.96, merge({ LeftArm: [-4, 0, 146], RightArm: [-4, 0, -166], LeftForeArm: [-26, 0, 0], RightForeArm: [-10, 0, 0], Head: [-8, 0, -8], Spine: [-3, 0, -3] }), 0],
-    [1.16, merge(both({ LeftArm: [-6, 0, 154], LeftForeArm: [-16, 0, 0] }), { Head: [-6, 0, 0], Spine: [-3, 0, 0] }), 0],
+    [0.3, merge(both({ LeftUpLeg: [-6, 0, 0], LeftLeg: [12, 0, 0], LeftFoot: [26, 0, 0], LeftArm: [-10, 0, 106], LeftForeArm: [-10, 0, 38] }), { Spine: [-8, 0, 0], Head: [-15, 0, 0] }), 0.09],   // 雙手舉起跳起；手往兩側張開成 V 字，Q 版大頭才不會被手穿過
+    [0.45, merge(both({ LeftUpLeg: [-26, 0, 0], LeftLeg: [46, 0, 0], LeftFoot: [10, 0, 0], LeftArm: [-8, 0, 112], LeftForeArm: [-8, 0, 34] }), { Spine: [-6, 0, 0], Head: [-14, 0, 0] }), 0.11],
+    [0.6, merge(both({ LeftUpLeg: [-22, 0, 0], LeftLeg: [42, 0, 0], LeftFoot: [-18, 0, 0], LeftArm: [-6, 0, 102], LeftForeArm: [-12, 0, 44] }), { Spine: [6, 0, 0], Head: [-6, 0, 0] }), -0.03],
+    [0.78, merge(both({ LeftUpLeg: [-8, 0, 0], LeftLeg: [15, 0, 0], LeftFoot: [12, 0, 0] }), { LeftArm: [-4, 0, 116], RightArm: [-4, 0, -98], LeftForeArm: [-6, 0, 30], RightForeArm: [-14, 0, -48], Head: [-10, 0, 8], Spine: [-5, 0, 3] }), 0.05],
+    [0.96, merge({ LeftArm: [-4, 0, 98], RightArm: [-4, 0, -116], LeftForeArm: [-14, 0, 48], RightForeArm: [-6, 0, -30], Head: [-8, 0, -8], Spine: [-3, 0, -3] }), 0],
+    [1.16, merge(both({ LeftArm: [-6, 0, 106], LeftForeArm: [-10, 0, 40] }), { Head: [-6, 0, 0], Spine: [-3, 0, 0] }), 0],
     [1.45, merge(both({ LeftArm: [0, 0, 22], LeftForeArm: [-8, 0, 0] })), 0],
     [1.7, {}, 0]
   ]));

@@ -115,7 +115,7 @@
 - **3D 學院聊天列（2026-12-27）**：`src/ui/worldChat.js/.css`，只有外觀。經 `window.parent.MFDock.link({ isOpen(t), change() })` 接上主畫面的訊息、已讀、打字權限、檢舉與關懷卡片，不另外連雲端；連著時主畫面會繼續更新（打開的頻道 10 秒、夥伴 20 秒、學院 60 秒），關閉遊戲頁時 `unlink()`。頻道管理只在主畫面。練習場不載入。位置每次依搖桿與技能鈕的實際位置計算。
 - **自由打字與檢舉（2026-12-25）**：玩家有未成年人，預設只能用快捷語，GM 逐一開放（`chat_users.can_type`）。不做世界頻道。過濾（聯絡方式、詞庫、重複、60 字）全部在雲端 `chat_say`。3 位不同玩家檢舉先隱藏；學院頻道由該學院的 `ACADEMY_ADMIN` 處理（刪除、恢復、禁言最多 7 天），夥伴頻道只有 GM 看得到；不顯示檢舉人。訊息欄位：`p` 快捷語編號、`x` 打字內容，二擇一。
 - **求助關懷（2026-12-25）**：`chat_say` 在所有限制之前先用 `chat_care_hit` 辨識求助訊號（先整理空格、標點、全形，排除「笑死」等口語）；符合就**不發到頻道**、寫入 `chat_care`、回傳 -1，前端顯示關懷卡片，不禁言不扣分。GM 看全部，`ACADEMY_ADMIN` 看自己學院的（含夥伴頻道）。內建說法在 `chat_care_hit`，GM 可另加自訂用語（`chat_words.kind = care`）。已處理的紀錄保留 180 天。規則辨識一定有漏抓與誤判，不能取代真人關心。
-- **造型**：`character/models/models.js` 一行一造型。背包客 `boy`/`girl`；元素導師（地／水／火／風／光）共用 `earth_boy`/`earth_girl` 模型，以參考圖投影貼圖區分；道具與技能只給導師造型。
+- **造型**：`character/models/models.js` 一行一造型。背包客 `bp_boy`/`bp_girl`（id 仍是 `boy-ai`/`girl-ai`）；元素導師（地／水／火／風／光）共用 `earth_boy`/`earth_girl` 模型，以參考圖投影貼圖區分；道具與技能只給導師造型。
 - **模型修補**：權重與貼圖問題在模型源頭用 `character/tools/neckfix.py` 修（先 `pack_weights` 再補色），不以限制動作角度代替。
 - **3D 防護**：`character/gl-guard.js` — `MFGLGuard.watch(renderer)`：WebGL 被回收時提示、`pagehide` 立即 dispose＋forceContextLoss，錯誤轉傳主程式 diag。
 

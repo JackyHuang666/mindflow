@@ -28,7 +28,7 @@
           var nm = "mx_" + e.id; player.lib.clips[nm] = rig.__mfAnims[e.id].clip; return { name: nm, duration: rig.__mfAnims[e.id].clip.duration };
         });
       },
-      enabled: function () { return !!(cur && cur.props) && NS.SkillBook.isMain(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
+      enabled: function () { return !!(cur && cur.props && !cur.basic) && NS.SkillBook.isMain(); }, camYaw: o.camYaw, slot: 9, camera: o.camera, dom: o.dom,
       blinkNoGap: true, blinkBlock: o.blinkBlock, blinkLand: o.blinkLand, solidAt: o.solidAt,               // 瞬移：不能穿過欄杆、越過浮島邊緣；坐著時不能用
       drape: true, levels: true,                                             // 能量球、範圍魔法 Lv.1～5：等級和練習場共用同一份（character/skills/skillLevels.js 的 storageKey）
       truths: o.truths || null,                                              // 真理光束可以照的機關
@@ -59,7 +59,7 @@
     w.document.addEventListener("pointerdown", function (e) { if (!pop.hidden && !e.target.closest(".wskpop") && e.target !== btn) pop.hidden = true; }, true);   // 點其他地方收起
     function render() { pop.innerHTML = "<b>技能設定</b>" + SS.panelHTML(!!sks); }
     SS.bindPanel(pop);
-    function on() { return !!(cur && (cur.props || NS.SkillBook.get() <= 2 && cur.face)); }   // 日・生活、月・情緒：有表情貼片的造型都能用（含背包客）
+    function on() { return !!(cur && (cur.props && !cur.basic || NS.SkillBook.get() <= 2 && cur.face)); }   // 日・生活、月・情緒：有表情貼片的造型都能用（含背包客）
     function refresh(m) {
       cur = m || null; if (cur) NS.SkillBook.setChar(cur);        // 地水火風光技能書跟著造型的元素
       var v = on();
@@ -158,7 +158,7 @@
     /** 後製（線性緩衝）開啟時，等級特效的顏色要換算，畫面才會和練習場一致 */
     function setLinear(on) { var E = NS.EarthCataclysm; if (E && E.LIN) E.LIN.value = on ? 1 : 0; }
     function preRender(camera) { if (sks) sks.preRender(camera); }   // 範圍魔法的鏡頭震動：鏡頭位置算好之後、繪製之前
-    return { attach: attach, refresh: refresh, update: update, preRender: preRender, timeScale: timeScale, setLinear: setLinear, vfx: vfx, sks: sks, element: function () { return sks && cur && cur.props ? sks.elementNow() : ""; }, terrain: sks && sks.terrain };
+    return { attach: attach, refresh: refresh, update: update, preRender: preRender, timeScale: timeScale, setLinear: setLinear, vfx: vfx, sks: sks, element: function () { return sks && cur && cur.props && !cur.basic ? sks.elementNow() : ""; }, terrain: sks && sks.terrain };
   }
   w.MFWorldSkills = { init: init };
 })(window);

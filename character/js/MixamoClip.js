@@ -106,6 +106,44 @@
     rig.__mfHead = { c: c, a: a, fwd: new THREE.Vector3(0, 0, 1).applyQuaternion(hqi), up: new THREE.Vector3(0, 1, 0).applyQuaternion(hqi), side: new THREE.Vector3(1, 0, 0).applyQuaternion(hqi) };
     return rig.__mfHead;
   }
+  /**
+   * 手臂讓開頭部：逐幀檢查前臂、手掌、手指有沒有進到頭（橢球＋手的粗細）裡，有的話上臂與前臂各轉一點，
+   * 沿著頭的表面往外推到剛好離開。沒碰到頭的動作完全不變。
+   */
+  function clearHead(THREE, c) {
+    var T = c.tByName, sh = c.shape, tb = c.tb, vals = c.vals, used = {}; if (!sh) return;
+    var hs = new THREE.Vector3(), ts = new THREE.Vector3(), I = new THREE.Matrix4(), p = new THREE.Vector3(), n = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), ax = new THREE.Vector3(), dq = new THREE.Quaternion(), pq = new THREE.Quaternion(), A3 = sh.a.clone();
+    var sides = ["left", "right"].map(function (sd) {
+      var A = T[sd + "arm"], E = T[sd + "forearm"], H = T[sd + "hand"]; if (!A || !E || !H || !vals[tb.indexOf(A)] || !vals[tb.indexOf(E)]) return null;
+      return { s: sd === "left" ? 1 : -1, A: A, E: E, H: H, F: ["handmiddle1", "handmiddle3", "handindex3", "handpinky3", "handthumb3"].map(function (k) { return T[sd + k]; }).filter(Boolean) }; }).filter(Boolean);
+    // 世界座標的點離頭多近（<1＝在裡面），n＝往外的方向（世界座標）
+    function near(w, pad) {
+      p.copy(w).applyMatrix4(I).sub(sh.c); var k = pad / hs.x, x = p.x / (A3.x + k), y = p.y / (A3.y + k), z = p.z / (A3.z + k), r = Math.sqrt(x * x + y * y + z * z);
+      if (r < 1) n.set(x / (A3.x + k), y / (A3.y + k), z / (A3.z + k)).transformDirection(T.head.matrixWorld); return r; }
+    function turn(bone, ang) { bone.parent.getWorldQuaternion(pq); dq.setFromAxisAngle(ax, ang); bone.quaternion.premultiply(pq).premultiply(dq).premultiply(pq.invert()); }
+    for (var f = 0; f < c.frames; f++) {
+      for (var i = 0; i < tb.length; i++) if (vals[i]) tb[i].quaternion.fromArray(vals[i], f * 4);
+      c.troot.updateMatrixWorld(true); I.copy(T.head.matrixWorld).invert(); T.head.getWorldScale(hs); c.troot.getWorldScale(ts);
+      sides.forEach(function (S) {
+        // 手舉到頭旁邊（手腕高過下巴）：往左右兩側打開成 V 字，並多留一點空間給手上的東西；其他（例如手在臉前）順著頭的表面往外
+        var hw = new THREE.Vector3().setFromMatrixPosition(S.H.matrixWorld).applyMatrix4(I).sub(sh.c), up = smooth01((hw.dot(sh.up) / Math.abs(sh.a.dot(sh.up)) + (c.wide ? 1.25 : 0.98)) / 0.5) * (c.touch ? 0 : 1), more = (c.wide ? 0.058 : 0.036) * up, lat = sh.side.clone().multiplyScalar(S.s).transformDirection(T.head.matrixWorld);
+        // 舉高時連臉的正前方也算在內（頭前後拉長），手不會擋在臉前面
+        A3.copy(sh.a); if (up > 0) A3.set(sh.a.x * (1 + 1.3 * up * Math.abs(sh.fwd.x)), sh.a.y * (1 + 1.3 * up * Math.abs(sh.fwd.y)), sh.a.z * (1 + 1.3 * up * Math.abs(sh.fwd.z)));
+        var hit = false, best = new THREE.Vector3(), dir = new THREE.Vector3(), at = new THREE.Vector3();
+        for (var it = 0; it < 70; it++) {
+          a.setFromMatrixPosition(S.E.matrixWorld); b.setFromMatrixPosition(S.H.matrixWorld); var lo = 1;
+          var chk = function (w, pad) { var r = near(w, (pad + more) * ts.x); if (r < lo) { lo = r; best.copy(w); dir.copy(n); } };
+          chk(at.copy(a).lerp(b, 0.45), 0.046 - 0.026 * up); chk(b, 0.042); S.F.forEach(function (o, k) { chk(at.setFromMatrixPosition(o.matrixWorld), k ? 0.026 : 0.036); });
+          if (lo >= 1) break; hit = true;
+          at.setFromMatrixPosition(S.A.matrixWorld); dir.multiplyScalar(1 - 0.75 * up).addScaledVector(lat, 1.2 * up); ax.copy(best).sub(at).cross(dir); if (ax.lengthSq() < 1e-10) break; ax.normalize();      // 繞肩膀，讓最深的那一點往頭外移
+          turn(S.A, 0.024); S.A.updateMatrixWorld(true); turn(S.E, 0.024 - 0.034 * up);      // 舉高時前臂反過來轉一點，保持朝上，不會變成平舉
+          S.E.updateMatrixWorld(true);
+        }
+        if (hit) [S.A, S.E].forEach(function (o) { var k = tb.indexOf(o); used[k] = 1; o.quaternion.toArray(vals[k], f * 4); });
+      });
+    }
+    var L = Object.keys(used).map(Number); if (L.length) smoothTracks(vals, L, c.frames, 3);
+  }
   function smooth01(x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }
 
   /**
@@ -512,6 +550,8 @@
       }
     }
     mixer.stopAllAction(); mixer.uncacheRoot(model);
+    // 手不穿頭：歡呼、揮手、興奮…原動作照一般人比例做，Q 版大頭會被手插進去 → 統一把手臂往外讓開（攀爬類要抓牢，不動；有 headFix、cast 的另有處理）
+    if (!headFix && !cast && opts.clear !== false && tByName.head && !/(^|_)(climb|ladder)/i.test(name)) clearHead(THREE, { troot: troot, tb: tb, vals: vals, tByName: tByName, frames: frames, shape: headShapeOf(THREE, rig, troot, tByName.head), wide: /cheer|excited|wave/.test(name), touch: /wipeSweat|thinking|scared|surprised|sad|defeated|neckStretch|stretch|lie/.test(name) });
     if (cast) smoothTracks(vals, tb.map(function (b, i) { return vals[i] && /^(spine|neck|head|(left|right)(shoulder|arm|forearm|hand)$)/.test(norm(b.name)) ? i : -1; }).filter(function (i) { return i >= 0; }), frames, cast.smooth || 3);
 
     // 整體位移（沒勾 In Place 的動作會往前跑、往上爬…）：預設把水平位移拉回原地，角色的實際移動交給程式

@@ -224,10 +224,10 @@
     return { r: r, q: q, px: Math.hypot(r[0], r[1], r[2]), at: function (x, y) { return [0, 1, 2].map(function (k) { return C[k] + r[k] * (x - mu) + q[k] * (y - mv); }); } };
   }
   /** 這個角色原本的眉毛顏色：從皮膚貼圖取樣（五種元素導師共用臉型，但眉毛顏色不同） */
-  function browColor(skinned, meta) {
+  function browColor(skinned, meta, fixed) {
     try {
       var im = skinned.material.map.image, uv = skinned.geometry.attributes.uv, cv = w.document.createElement("canvas"), S = 512, L = []; cv.width = cv.height = S; var g = cv.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, S, S); var D = g.getImageData(0, 0, S, S).data;
-      meta.verts.forEach(function (k, i) { var x = meta.uv[i * 2] * meta.res, y = (1 - meta.uv[i * 2 + 1]) * meta.res; if (!meta.brows.some(function (b) { return x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1; })) return; var a = Math.min(S - 1, Math.max(0, Math.floor(uv.getX(k) * S))), b = Math.min(S - 1, Math.max(0, Math.floor(uv.getY(k) * S))), o = (b * S + a) * 4; L.push([D[o], D[o + 1], D[o + 2]]); });
+      meta.verts.forEach(function (k, i) { var x = meta.uv[i * 2] * meta.res, y = (1 - meta.uv[i * 2 + 1]) * meta.res; if (!meta.brows.some(function (b) { return x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1; })) return; var a = Math.min(S - 1, Math.max(0, Math.floor((fixed ? meta.muv[i * 2] : uv.getX(k)) * S))), b = Math.min(S - 1, Math.max(0, Math.floor((fixed ? meta.muv[i * 2 + 1] : uv.getY(k)) * S))), o = (b * S + a) * 4; L.push([D[o], D[o + 1], D[o + 2]]); });
       if (L.length < 4) return null; L.sort(function (p, q) { return p[0] + p[1] + p[2] - q[0] - q[1] - q[2]; }); L = L.slice(0, Math.max(2, L.length >> 2)); var c = [0, 0, 0]; L.forEach(function (p) { for (var i = 0; i < 3; i++) c[i] += p[i] / L.length; });
       return c[0] + c[1] + c[2] < 420 ? c : null;
     } catch (e) { return null; }
@@ -242,9 +242,13 @@
     var P = sk.geometry.attributes.position, Nn = sk.geometry.attributes.normal, n = meta.verts.length;
     var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), v = new THREE.Vector3(), nv = new THREE.Vector3();
     var lift = meta.lift || 0.0015;                                    // 浮起一點，避免和臉打架
+    // 有自己身體模型的套裝，頭是同一顆但頂點重新編號：編號對不上時，改用貼片檔裡記的位置（pos／nor）
+    var R = meta.pos, off = 0; if (R) for (var c = 0; c < n; c += 7) { var q = meta.verts[c]; off = Math.max(off, q < P.count ? Math.abs(P.getX(q) - R[c * 3]) + Math.abs(P.getY(q) - R[c * 3 + 1]) + Math.abs(P.getZ(q) - R[c * 3 + 2]) : 9); }
+    var fixed = off > 0.06;
     for (var i = 0; i < n; i++) {
       var k = meta.verts[i];
-      v.fromBufferAttribute(P, k).applyMatrix4(M); nv.fromBufferAttribute(Nn, k).applyMatrix3(N3).normalize();
+      if (fixed) { v.fromArray(R, i * 3); nv.fromArray(meta.nor, i * 3); } else { v.fromBufferAttribute(P, k); nv.fromBufferAttribute(Nn, k); }
+      v.applyMatrix4(M); nv.applyMatrix3(N3).normalize();
       v.addScaledVector(nv, lift);
       pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z; nor[i * 3] = nv.x; nor[i * 3 + 1] = nv.y; nor[i * 3 + 2] = nv.z;
     }
@@ -255,7 +259,7 @@
     geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
     geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(uvs), 2));
     geo.setIndex(tris);
-    return { geo: geo, head: head, skinned: sk };
+    return { geo: geo, head: head, skinned: sk, fixed: fixed };
   }
 
   function load(THREE, rig, base) {
@@ -273,7 +277,7 @@
         phys ? { clearcoat: sm.clearcoat, clearcoatRoughness: sm.clearcoatRoughness } : {}));
       var mesh = new THREE.Mesh(b.geo, mat); mesh.name = "FaceDecal"; mesh.renderOrder = 2; mesh.visible = false; mesh.frustumCulled = false;
       b.head.add(mesh);
-      var look = { girl: /girl/.test(path), brow: browColor(b.skinned, meta) }, fr = frameOf(b.geo.attributes.position.array, b.geo.attributes.uv.array, meta.res), syms = {};
+      var look = { girl: /girl/.test(path), brow: browColor(b.skinned, meta, b.fixed) }, fr = frameOf(b.geo.attributes.position.array, b.geo.attributes.uv.array, meta.res), syms = {};
       function symbols(list) {                                                      // 頭旁邊的符號（輕輕上下浮動）
         Object.keys(syms).forEach(function (k) { syms[k].visible = false; });
         (list || []).forEach(function (k) {
