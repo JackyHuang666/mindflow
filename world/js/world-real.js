@@ -581,7 +581,7 @@
   P.realBoulevard = function (o) {
     var THREE = this.THREE, M = this.realMats(), G = this.realGeo(), self = this, h = o.h || 0, X = o.x, L = o.z0 - o.z1, zc = (o.z0 + o.z1) / 2, AW = Math.min(6, o.w * 0.136), TSC = Math.min(1, o.w / 30);   // 窄橋：車道與樹跟著縮
     var pl = this.geo("plane", function () { var g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; });
-    [-1, 1].forEach(function (sd) {
+    if (!o.glow) [-1, 1].forEach(function (sd) {   // 有石縫光帶時，中間這組白紫色導引線不用
       self.put(G.box, M.gold, X + sd * AW, h + 0.012, zc, 0, 0.06, 0.02, L, { cast: false });
       self.put(G.box, M.guide, X + sd * (AW + 0.12), h + 0.014, zc, 0, 0.05, 0.02, L, { cast: false });
       if (!self.low) self.put(pl, M.stripGlow, X + sd * (AW + 0.12), h + 0.016, zc, 0, 0.9, 1, L, { cast: false, receive: false });

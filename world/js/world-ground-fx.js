@@ -14,7 +14,7 @@
   /* ---------------- 石縫光帶（夜間照明） ----------------
    *  嵌在淺色石條中央的細光帶：白天是淡金色鑲嵌線、不發光；黃昏半亮，夜晚全亮並照亮兩側石板與草地。全部在材質裡算，不加燈、不加貼圖。
    *  鋪面程式把 gDL 設成「離光帶中心幾公尺」、gAl 設成「沿光帶幾公尺」（光往 gAl 變大的方向流動）。顏色：NS.GLOW */
-  NS.GLOW = { road: [1.0, 0.66, 0.30], light: [1.0, 0.84, 0.56] };
+  NS.GLOW = { road: [1.0, 0.66, 0.30], water: [0.08, 0.46, 1.0], earth: [0.12, 0.92, 0.26], wind: [0.50, 0.20, 1.0], fire: [1.0, 0.30, 0.07], light: [1.0, 0.84, 0.56] };   // 道路暖金；圓環：水藍、地綠、風紫、火橘、光金白
   var GLF = "\nuniform float uGl, uGt; uniform vec3 uGc; float gDL = 99.0, gAl = 0.0;\nfloat glFlow(float s) { float w = 0.5 + 0.5 * sin((s - uGt * 2.6) * 0.349); return 0.78 + 0.42 * w * w * w; }\nfloat glHalo(float d) { return 0.95 * exp(-d * d / 1.3) + 0.30 * exp(-d / 3.2); }";
   P.fxGlowU = function (col) {
     var c = this, G = this._fxGlow; if (!G) { G = this._fxGlow = { l: { value: 0 }, t: { value: 0 } }; (this.todHooks || (this.todHooks = [])).push(function (T) { G.l.value = T ? Math.min(1, Math.max(T.night || 0, (T.dusk || 0) * 0.55)) : 0; }); this.anims.push(function (t) { G.t.value = t; }); }
@@ -56,7 +56,7 @@
         fl = "\nuniform sampler2D uLo" + (hq ? ", uLoN" : "") + "; uniform vec2 uLp; uniform vec3 uLt; uniform float uLs;\nvoid fxLoc(vec2 p) { gC = fxL(FXG(uLo, p * uLp, uLp).rgb); gC = mix(vec3(dot(gC, vec3(0.35, 0.45, 0.20))), gC, uLs) * uLt;" + (hq ? " vec3 n = FXG(uLoN, p * uLp, uLp).rgb; gN = vec3((n.xy * 2.0 - 1.0) * 1.1, 1.0); gR = 0.25 + 0.72 * n.z;" : " gN = vec3(0.0, 0.0, 1.0); gR = 0.82;") + " gC *= 0.88 + 0.26 * tbN(vec3(p * 0.16, 4.0)); }"; }
       var gc = "", ge = ""; if (glow) { Object.assign(UL, self.fxGlowU(glow)); fl += GLF;
         gc = "\nfloat gpx = length(vec2(length(gX), length(gY))), gco = (1.0 - smoothstep(0.050, 0.062 + gpx, gDL)) * min(1.0, 0.11 / max(gpx, 0.11) * 1.6); gC = mix(gC, vec3(0.62, 0.45, 0.20), gco * 0.85); gR = mix(gR, 0.32, gco); gN = mix(gN, vec3(0.0, 0.0, 1.0), gco);";
-        ge = "\nif (gDL < 16.0) totalEmissiveRadiance += uGc * uGl * glFlow(gAl) * (gco * 1.9 + diffuseColor.rgb * glHalo(gDL) * 1.5);"; }
+        ge = "\nif (gDL < 16.0) totalEmissiveRadiance += uGc * uGl * glFlow(gAl) * (gco * 1.35 + diffuseColor.rgb * glHalo(gDL) * 1.5);"; }
       var m = new self.THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.42 });
       m.onBeforeCompile = function (sh) { Object.assign(sh.uniforms, U, UL); sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;" + vary[0]).replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvFx = (modelMatrix * vec4(transformed, 1.0)).xyz;" + varyV);
         sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;" + vary[1] + NS.treeBark(!hq).fn + LIN + fn + fl).replace("#include <color_fragment>", "#include <color_fragment>\nvec3 gT, gB;" + body + gc + "\nfloat wr = tbN(vec3(vFx.xz * 0.09, 2.0)) * 0.6 + tbN(vec3(vFx.xz * 0.55, 7.0)) * 0.4; diffuseColor.rgb = gC * (0.90 + 0.18 * wr);")
@@ -142,7 +142,7 @@
     var na = low ? 72 : 120, rs = [0, 1.5, 3.2, 5.2, 7.4, 9.8, 12.5, 17, 23, 30, 38, 47, 57, 68, 80, 95, 112, 132, 155, 182], ps = [], uv = [], ix = [], id = [];
     for (j = 0; j < rs.length; j++) for (i = 0; i <= na; i++) { var a = i / na * 6.28318, d = o.R + rs[j], x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d, e = E(x, z); if (e > 1) { var lo = 0, hi = 1; for (var t = 0; t < 14; t++) { var md = (lo + hi) / 2, xx = o.x + Math.cos(a) * (o.R + (d - o.R) * md), zz = o.z + Math.sin(a) * (o.R + (d - o.R) * md); if (E(xx, zz) > 1) hi = md; else lo = md; } x = o.x + Math.cos(a) * (o.R + (d - o.R) * lo); z = o.z + Math.sin(a) * (o.R + (d - o.R) * lo); } ps.push(x, Y(x, z), z); uv.push(x / 2.7, z / 2.7); id.push(e > 1 && j && E(o.x + Math.cos(a) * (o.R + rs[j - 1]), o.z + Math.sin(a) * (o.R + rs[j - 1])) > 1 ? 1 : 0); }
     for (j = 0; j < rs.length - 1; j++) for (i = 0; i < na; i++) { var A = j * (na + 1) + i, B = A + na + 1; if (id[B] && id[B + 1] && id[A] && id[A + 1]) continue; ix.push(A, A + 1, B, A + 1, B + 1, B); }
-    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); var lawn = new THREE.Mesh(g, this.fxLawn()); lawn.receiveShadow = true; lawn.name = "plaza-lawn"; this.live.add(lawn);
+    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); var lawn = new THREE.Mesh(g, this.fxLawn(o.glow ? { edge: [o.x, o.z, o.R], glow: o.glow } : undefined)); lawn.receiveShadow = true; lawn.name = "plaza-lawn"; this.live.add(lawn);
     // ── 2. 可走範圍與碰撞（最後才加，不影響植栽避讓） ──
     ph.later(function (p) {
       var cell = 1, half = Math.ceil(Math.max(I.rx, I.rz)) + 2, N = half * 2, bits = new Uint8Array(Math.ceil(N * N / 8)), hts = new Float32Array(N * N);
