@@ -1061,8 +1061,19 @@
     var tube = function (pts, r, mk) { g.addM(taperTube(THREE, pts, r, r, Math.max(16, pts.length * 4)), mk || "stone", 0, 0, 0); };
     // 台基＋主殿（橢圓兩層，暖光窗）
     g.addM(new THREE.CylinderGeometry(1, 1, 1, 64), "stoneDark", 0, -0.2, -2.3, 7.4, 0.45, 4.6);
-    g.addM(new THREE.CylinderGeometry(1, 1, 1, 64, 1, true), winW, 0, 1.15, -2.6, 5.6, 2.3, 3.4);
-    g.addM(new THREE.CylinderGeometry(1, 1, 1, 64), "stone", 0, 1.17, -2.6, 5.75, 0.16, 3.55);
+    var IN = S > 1 && w.MFWorld && w.MFWorld.mindInside, shut = null;                  // 室內（world-mind-inside.js）開放時：外牆留門洞與窗洞、一樓樓板改成環形；shut＝還沒走近時補上的原本外觀
+    if (!IN) {
+      g.addM(new THREE.CylinderGeometry(1, 1, 1, 64, 1, true), winW, 0, 1.15, -2.6, 5.6, 2.3, 3.4);
+      g.addM(new THREE.CylinderGeometry(1, 1, 1, 64), "stone", 0, 1.17, -2.6, 5.75, 0.16, 3.55);
+    } else {
+      shut = grp(this, x, y, z, rot); shut.scale.setScalar(S); var CT = IN.cuts, TU = Math.PI * 2;
+      var seg = function (G, a0, a1, y0, y1) { var q = new THREE.CylinderGeometry(1, 1, 1, Math.max(4, Math.round((a1 - a0) * 10)), 1, true, a0, a1 - a0), u = q.attributes.uv, i; for (i = 0; i < u.count; i++) u.setXY(i, (a0 + u.getX(i) * (a1 - a0)) / TU, (y0 + u.getY(i) * (y1 - y0)) / 2.3); G.addM(q, winW, 0, (y0 + y1) / 2, -2.6, 5.6, y1 - y0, 3.4); };
+      seg(g, CT.win[0] , CT.win[1], 1.17, 2.3); seg(g, CT.win[1], CT.door[0], 0, 2.3); seg(g, CT.door[1], CT.win[0] + TU, 0, 2.3);
+      seg(shut, CT.win[0], CT.win[1], 0, 1.17); seg(shut, CT.door[0], CT.door[1], 0, 2.3); g.addM(IN.gable(THREE, winW), winW, 0, 0, 0);
+      var rim = function (G, a0, a1) { var n = Math.max(6, Math.round((a1 - a0) * 10)); G.addM(new THREE.CylinderGeometry(1, 1, 1, n, 1, true, a0, a1 - a0), "stone", 0, 1.17, -2.6, 5.75, 0.16, 3.55); [1, -1].forEach(function (u) { var q = new THREE.RingGeometry(0.965, 1, n, 1, u > 0 ? a0 - Math.PI / 2 : Math.PI / 2 - a1, a1 - a0); q.rotateX(-u * Math.PI / 2); G.addM(q, "stone", 0, 1.17 + u * 0.08, -2.6, 5.75, 1, 3.55); }); };
+      rim(g, CT.door[1], CT.door[0] + TU); rim(shut, CT.door[0], CT.door[1]);
+      CT.win.forEach(function (a) { g.addM(new THREE.BoxGeometry(0.09, 1.1, 0.09), "stone", Math.sin(a) * 5.62, 0.6, -2.6 + Math.cos(a) * 3.42, 1, 1, 1, a); });
+    }
     g.addM(new THREE.CylinderGeometry(1, 1, 1, 64), "stone", 0, 2.32, -2.6, 5.9, 0.2, 3.7);
     // 扁長玻璃殼＋白色肋骨（橫向拱肋、縱向肋、底緣）
     var A = 7, B = 2.7, C = 4.3, Y0 = 2.35, Z0 = -2.4, ell = function (xk, th) { var f = Math.sqrt(Math.max(0, 1 - xk * xk / (A * A))); return [xk, Y0 + B * f * Math.sin(th), Z0 + C * f * Math.cos(th)]; };
@@ -1074,9 +1085,9 @@
     // 前方玻璃圓頂＋白色肋＋冥想光門（白色厚圓框、金色內環）
     var FX = 1.6, FZ = 1.3, FR = 2.6;
     g.addM(new THREE.CylinderGeometry(FR + 0.15, FR + 0.25, 0.3, 48), "stone", FX, 0.0, FZ);
-    var fd = g.addM(new THREE.SphereGeometry(FR, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), "glass", FX, 0.15, FZ, 1, 1.05, 1); fd.userData.batch = { cast: false };
-    for (var k = 0; k < 8; k++) if (k !== 4) g.addM(new THREE.TorusGeometry(FR + 0.01, 0.06, 4, 24, Math.PI), "stone", FX, 0.15, FZ, 1, 1.05, 1, k / 8 * Math.PI);   // 正面那一道肋會擋住光門，不畫
-    g.addM(new THREE.TorusGeometry(FR * 0.72, 0.05, 4, 40), "stone", FX, 0.15 + FR * 0.73, FZ, 1, 1, 1, 0, Math.PI / 2);
+    var fd = g.addM(new THREE.SphereGeometry(FR, IN ? 72 : 48, IN ? 28 : 16, 0, Math.PI * 2, 0, Math.PI / 2), "glass", FX, 0.15, FZ, 1, 1.05, 1); fd.userData.batch = { cast: false }; if (IN) IN.trim(fd);
+    for (var k = 0; k < 8; k++) if (k !== 4) { var rb = g.addM(new THREE.TorusGeometry(FR + 0.01, 0.06, 4, IN ? 60 : 24, Math.PI), "stone", FX, 0.15, FZ, 1, 1.05, 1, k / 8 * Math.PI); if (IN) IN.trim(rb); }   // 正面那一道肋會擋住光門，不畫
+    var rh = g.addM(new THREE.TorusGeometry(FR * 0.72, 0.05, 4, IN ? 96 : 40), "stone", FX, 0.15 + FR * 0.73, FZ, 1, 1, 1, 0, Math.PI / 2); if (IN) IN.trim(rh);
     var PY = 1.68, PR = 1.6, PZ = FZ + 2.12;
     g.addM(new THREE.TorusGeometry(PR + 0.2, 0.24, 10, 64), "stone", FX, PY, PZ);
     g.addM(new THREE.TorusGeometry(PR + 0.02, 0.06, 6, 64), "gold", FX, PY, PZ + 0.12);
@@ -1099,6 +1110,7 @@
     g.addM(new THREE.TorusGeometry(0.95, 0.06, 6, 32), "stone", KX, 1.42, KZ, 1, 1, 1, 0, Math.PI / 2);
     var kd = g.addM(new THREE.SphereGeometry(1.0, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), "glass", KX, 1.42, KZ, 1, 0.75, 1); kd.userData.batch = { cast: false };
     for (var kk = 0; kk < 6; kk++) g.addM(new THREE.TorusGeometry(1.0, 0.03, 4, 16, Math.PI), "stone", KX, 1.42, KZ, 1, 0.75, 1, kk / 6 * Math.PI);
+    if (IN) { [[0.6, 0.12], [1.2, 0.06]].forEach(function (q) { g.addM(new THREE.BoxGeometry(1.5, q[1] * 1.6, 0.14), "stone", FX, q[1] * 0.8 - 0.01, FZ + 2.72 + q[0] * 0.12 + 0.02); }); shut.updateMatrixWorld(true); this.live.add(shut); }
     this.batch.addObject(g);
     g.remove(portal); portal.applyMatrix4(g.matrixWorld); this.live.add(portal);
 
@@ -1111,17 +1123,18 @@
     var rr = W(FX * S, FZ * S); this.runeRing(rr[0], y + 0.04, rr[1], (FR + 0.9) * S, 0.3 * S, "#9fefff", 0.05, true, 10 * WK);
     [[-1.5, 1], [4.7, 1]].forEach(function (q2) { [0.9, 2.1].forEach(function (d) { var p = W((FX + (q2[0] > 0 ? 2.9 : -2.9)) * S, (PZ + d) * S); self.lamp(p[0], y, p[1]); self.glowSprite(p[0], y + 2.15, p[1], 1.8, "#bff3ff", 0.55); }); });
     [[-7.4, 1.4, 1.3], [-6.2, 3.8, 1.0], [7.2, -0.8, 1.2], [6.9, -3.6, 1.0], [3.9, 4.9, 0.9]].forEach(function (q3) { var p = W(q3[0] * S, q3[1] * S); self.tree(p[0], y, p[1], q3[2] * self.TS, "cypress", true); });
-    var sIn = W(0, -2.6 * S); this.glowSprite(sIn[0], y + 2.6 * S, sIn[1], 9 * S, "#bfeaff", 0.22);
-    this.anims.push(function (t) { medM.opacity = 0.92 + Math.sin(t * 1.4) * 0.08; });
+    var sIn = W(0, -2.6 * S), sG = this.glowSprite(sIn[0], y + 2.6 * S, sIn[1], 9 * S, "#bfeaff", 0.22);
+    var fade = 1; this.anims.push(function (t) { medM.opacity = (0.92 + Math.sin(t * 1.4) * 0.08) * fade; });
     // 碰撞
     // 主殿碰撞：照實際的橢圓台基（長半徑 7.4、短半徑 4.6），用一串圓形貼合，四個角可以走過去
-    for (var ex = -6.6; ex <= 6.61; ex += 1.1) { var er = 4.6 * Math.sqrt(Math.max(0.05, 1 - ex * ex / (7.4 * 7.4))), ec = W(ex * S, -2.3 * S); this.phys.addCircleObstacle(ec[0], ec[1], Math.max(0.9, er * 0.92) * S, y - 1, y + 6 * S); }
-    var d0 = W(FX * S, FZ * S); this.phys.addCircleObstacle(d0[0], d0[1], (FR + 0.25) * S, y - 1, y + 3 * S);
+    if (IN) IN.mount(this, { x: x, y: y, z: z, rot: rot, onLoad: function (on, d) { shut.visible = !on; if (sG) sG.visible = !on; fade = on ? Math.max(0.3, Math.min(1, (d - 3) / 9)) : 1; } });
+    else for (var ex = -6.6; ex <= 6.61; ex += 1.1) { var er = 4.6 * Math.sqrt(Math.max(0.05, 1 - ex * ex / (7.4 * 7.4))), ec = W(ex * S, -2.3 * S); this.phys.addCircleObstacle(ec[0], ec[1], Math.max(0.9, er * 0.92) * S, y - 1, y + 6 * S); }
+    var d0 = W(FX * S, FZ * S); if (!IN) this.phys.addCircleObstacle(d0[0], d0[1], (FR + 0.25) * S, y - 1, y + 3 * S);
     var p1 = W(-3.6 * S, 2.4 * S); this.phys.addBoxObstacle(p1[0], p1[1], 5.0 * S, 3.4 * S, rot, y - 1, y + 0.6 * S + 1);
     var p2 = W(-1.7 * S, 4.75 * S); this.phys.addBoxObstacle(p2[0], p2[1], 5.1 * S, 2.4 * S, rot, y - 1, y + 1.2);
     var k0 = W(KX * S, KZ * S); this.phys.addCircleObstacle(k0[0], k0[1], 1.15 * S, y - 1, y + 2.2 * S);
     var dd = W(FX * S, (PZ + 0.5) * S + 2.6);
-    return { door: dd };
+    return { door: dd, inside: !!IN };
   };
 
   /** 養生村・地學院：玻璃溫室圓頂殿（兩層白色拱廊、環繞陽台、正面門廊與蓮花旗）＋金頂小涼亭＋玻璃長廊溫室。

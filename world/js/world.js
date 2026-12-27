@@ -341,7 +341,7 @@
     var zr = zone ? Math.max(zone.r - 0.8, Math.hypot(cam.target.x - zone.x, cam.target.z - zone.z) + 0.3) : 0;
     function camHit(t) {
       _p.copy(cam.target).addScaledVector(_dir, t);
-      if (zone && (Math.hypot(_p.x - zone.x, _p.z - zone.z) > zr || _p.y > cam.target.y + 5.7)) return true;   // 圓形室內：鏡頭不穿出牆與天花板
+      if (zone && (Math.hypot(_p.x - zone.x, _p.z - zone.z) > zr || _p.y > (zone.top != null ? zone.top : cam.target.y + 5.7))) return true;   // 圓形室內：鏡頭不穿出牆與天花板
       if (phys.camSolid(_p.x, _p.y, _p.z)) return true;
       var g = phys.groundAt(_p.x, _p.z, _p.y + 0.6); return cam.pitch > 0.05 && g != null && _p.y < g + 0.35;   // 仰角時碰到地面不拉近（下面改成貼著地面）
     }

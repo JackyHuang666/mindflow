@@ -133,7 +133,7 @@
       c.bridge({ pts: [[-10, 1.6, 0], [-11.9, 1.4, 0], [-16, 0.9, 0.55], [WB, WZ - WE, WH + 0.8], [WX + WRd - 0.3, WZ - WE - 0.05, WH + 0.55], [WP + (PFX ? 0.3 : 0), WZ - WE - 0.1, WH]].concat(PFX ? [[WX + 5.4, WZ - WE - 0.1, WH]] : []), w: 3.6, lampEvery: 6, real: REAL, glow: GLW && GLW.road, clip: PFX ? [WX * S, WZ * S, 29.8, WH * S] : null });   // 拱橋：中段拱起，往下跨過島緣與河道，接到主殿前的磁磚地面
       var mind = c.mindHall({ x: WX - 1.5, y: WH, z: WZ + 0.5, rot: PI / 2 });
       c.label(WX - 1.5, WH + 9.5, WZ + 0.5, "智慧村・水學院", "認知覺醒", "#9fe9ff");
-      c.portal({ id: "mind", name: "智慧村", sub: "認知覺醒・水學院", x: mind.door[0], z: mind.door[1], r: 3.4 });
+      if (!mind.inside) c.portal({ id: "mind", name: "智慧村", sub: "認知覺醒・水學院", x: mind.door[0], z: mind.door[1], r: 3.4 });
       // 智慧村周圍環境（寫實版）：大理石鋪面、寫實草皮與草葉、鏤空護欄與水晶燈、櫸木／柏樹、花叢
       if (REAL) c.realVillage({ glow: GLW ? { road: GLW.road, ring: GLW.water } : null, x: WX * S, z: WZ * S, r: WR * S, R: (WR + WRim) * S, h: WH * S, pave: 6 * S, reg: wm, carve: WS15, railGap: WFLOW, kinds: ["zelkova", "cypress", "zelkova", "cypress"], trees: 7, seed: 111,
         keep: [[WP * S, (WZ - WE - 0.1) * S, mind.door[0], mind.door[1]]] });
