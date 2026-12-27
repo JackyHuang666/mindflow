@@ -112,7 +112,7 @@
   }
   function sign(root) {
     var cv = d.createElement("canvas"); cv.width = 512; cv.height = 160; var x = cv.getContext("2d"); x.fillStyle = "#8a6f52"; x.fillRect(0, 0, 512, 160); x.strokeStyle = "rgba(90,56,28,.35)"; x.lineWidth = 3; [38, 80, 122].forEach(function (y) { x.beginPath(); x.moveTo(0, y); x.lineTo(512, y + 3); x.stroke(); });
-    x.fillStyle = "#fff7e2"; x.font = "bold 74px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("我的開心花園", 256, 84); var tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
+    x.fillStyle = "#fff7e2"; x.font = "bold 96px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("雲嶺梯田", 256, 84); var tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
     var SX = -5.3; [-0.95, 0.95].forEach(function (u) { box(root, wood(2), SX + u, 0.9, -1.85, 0.1, 2.4, 0.1); }); box(root, wood(0), SX, 1.9, -1.86, 2.3, 0.74, 0.07); var p = new T.Mesh(new T.PlaneGeometry(2.2, 0.66), new T.MeshLambertMaterial({ map: tx })); p.position.set(SX, 1.9, -1.81); root.add(p);
   }
   function can(root, home) { var canG;      // 澆水壺：平常放在地上，澆水時飛到植物上方
