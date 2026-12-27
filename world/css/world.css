@@ -59,24 +59,29 @@ html.mfc-touch .desk-only { display: none !important; }
 @media (max-height: 460px) { .wmap { width: 76px; height: 76px; top: calc(50px + var(--sa-t)); } .wmap.big { width: min(300px, 74vmin); height: min(300px, 74vmin); } }
 html.mfc-touch .wprompt { top: calc(52px + var(--sa-t)); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 2 * (110px + var(--sa-l))); }
 
-/* 右上「⚙️ 設定」下拉選單：角色、操作、技能、時段、鏡頭、說明 */
+/* 右上「選單」：玩家 6 格、設定一頁、GM 分頁（2026-12-27）。尺寸乘 --fu（fieldHUD.css），位置在 fieldHUD.css */
 .wmenu-wrap { position: relative; }
-.wmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; display: flex; flex-direction: column; gap: 4px; width: max-content; max-width: calc(100vw - 24px); max-height: calc(100vh - 70px); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
-  padding: 6px; border-radius: 16px; background: rgba(14,30,52,.92); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 12px 30px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.wmenu[hidden] { display: none; }
-.wmenu .wbtn { justify-content: flex-end; text-align: right; width: 100%; background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; min-height: 0; border-radius: 10px; padding: 11px 12px; font-size: 15px; white-space: nowrap; }
-.wmenu .wbtn:active, .wmenu .wbtn:hover { background: rgba(255,255,255,.1); }
-.wmenu .wbtn[hidden], .wmenu-list[hidden], .wmenu-sub[hidden] { display: none; }
-.wmenu-list, .wmenu-sub { display: flex; flex-direction: column; gap: 2px; }
-.wmenu-sub .wsub-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 6px 2px; border-bottom: 1px solid rgba(255,255,255,.15); margin-bottom: 4px; }
-.wmenu-sub .wsub-hd b { font-size: 15px; color: #fff2cf; padding-right: 8px; }
-.wmenu-sub .wsub-hd .wbtn { width: auto; justify-content: flex-start; padding: 8px 10px; font-size: 14px; color: #cfe2f6; }
-.wmenu-sub .wbtn.on { color: #7ee0c3; }
-.wmenu-sub .wbtn.on::after { content: "✓"; margin-left: 8px; font-weight: 800; }
-.wsub-vol { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 15px; color: #fff; white-space: nowrap; }
-.wsub-vol input { flex: 1; width: 150px; min-width: 0; height: 28px; margin: 0; accent-color: #7ee0c3; touch-action: none; }
-.wsub-vol output { min-width: 2em; text-align: right; font-variant-numeric: tabular-nums; }
-.wsub-nt { padding: 0 12px 8px; font-size: 13px; color: #cfe2f6; text-align: right; }
+.wmenu { position: fixed; z-index: 50; box-sizing: border-box; width: calc(318px * var(--fu, 1)); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: calc(7px * var(--fu, 1)) calc(10px * var(--fu, 1)) calc(10px * var(--fu, 1));
+  border-radius: calc(14px * var(--fu, 1)); background: rgba(14,24,48,.82); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 12px 30px rgba(0,0,0,.35); color: #fff; font: 500 calc(13px * var(--fu, 1))/1.3 "Noto Sans TC", system-ui, sans-serif; }
+.wmenu[hidden], .wmenu [hidden] { display: none !important; }
+.wmenu .wbtn { box-sizing: border-box; margin: 0; padding: 0 calc(6px * var(--fu, 1)); min-width: 0; min-height: 0; justify-content: center; text-align: center; font: inherit; color: inherit; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16); border-radius: calc(10px * var(--fu, 1)); box-shadow: none; text-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.wmenu .wbtn:hover, .wmenu .wbtn:active { background: rgba(255,255,255,.24); }
+.wmenu .wbtn[aria-pressed="true"] { background: rgba(255,224,138,.28); color: #ffe7a6; border-color: rgba(255,224,138,.5); }
+.wmenu-hd { position: sticky; top: calc(-7px * var(--fu, 1)); z-index: 1; display: flex; align-items: center; gap: calc(6px * var(--fu, 1)); height: calc(34px * var(--fu, 1)); margin-bottom: calc(6px * var(--fu, 1)); }
+.wmenu.long .wmenu-hd { background: rgb(18,28,54); margin-left: calc(-10px * var(--fu, 1)); margin-right: calc(-10px * var(--fu, 1)); padding: 0 calc(10px * var(--fu, 1)); }   /* 角色清單可捲動，標題固定 */
+.wmenu-hd i { flex: 1; } .wmenu-hd b { font-size: calc(14px * var(--fu, 1)); padding: 0 calc(4px * var(--fu, 1)); }
+.wmenu .wmenu-hd .wbtn { height: 100%; min-width: calc(38px * var(--fu, 1)); padding: 0 calc(13px * var(--fu, 1)); border-color: transparent; border-radius: 99px; } .wmenu .wmenu-hd .wbtn:not([aria-pressed="true"]):not(:hover) { background: none; }
+.wmenu .wmenu-hd [data-back] { font-size: calc(20px * var(--fu, 1)); }
+.wmenu-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(7px * var(--fu, 1)); }
+.wmenu-list .wbtn { display: flex; flex-direction: column; align-items: center; gap: calc(4px * var(--fu, 1)); height: calc(62px * var(--fu, 1)); white-space: nowrap; }
+.wmenu-list svg { width: calc(23px * var(--fu, 1)); height: calc(23px * var(--fu, 1)); fill: none; stroke: #ffe7a6; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.wmenu .wmenu-exit { background: rgba(200,80,60,.3); grid-column-end: -1; }   /* 固定在最右邊，和其他項目分開 */
+.wrow { display: flex; align-items: center; gap: calc(7px * var(--fu, 1)); height: calc(41px * var(--fu, 1)); }
+.wrow > span { flex: none; width: calc(32px * var(--fu, 1)); color: #d5dff8; } .wrow output { min-width: 2em; text-align: right; font-variant-numeric: tabular-nums; }
+.wrow input { flex: 1; min-width: 0; height: calc(34px * var(--fu, 1)); margin: 0; accent-color: #ffe08a; touch-action: none; } .wrow input:disabled { opacity: .4; }
+.wseg { flex: 1; min-width: 0; display: flex; gap: calc(4px * var(--fu, 1)); } .wmenu .wseg .wbtn { flex: 1; height: calc(35px * var(--fu, 1)); white-space: nowrap; } .wmenu .wsw { flex: none; width: calc(46px * var(--fu, 1)); height: calc(35px * var(--fu, 1)); }
+.wgrid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(6px * var(--fu, 1)); }
+.wmenu .wgrid .wbtn { min-height: calc(37px * var(--fu, 1)); white-space: normal; line-height: 1.2; font-size: calc(12.5px * var(--fu, 1)); } .wgrid small { flex: none; margin-right: .5em; color: #ffe7a6; font-size: .85em; } .wmenu .wgrid .near { border-color: #ffe08a; }
 #wMenuBtn[aria-expanded="true"] { background: rgba(126,224,195,.3); border-color: #c9fff0; }
 /* 左右手對調：技能鈕在左下，地圖改到右上（設定鈕下方） */
 html.mfc-touch.mfc-lefty .wmap:not(.big) { left: auto; right: calc(12px + var(--sa-r)); }

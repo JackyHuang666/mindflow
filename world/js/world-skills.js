@@ -44,7 +44,7 @@
 
     // HUD：✨ 技能 按鈕＋選單
     var hud = w.document.querySelector(".whud"), btn = w.document.createElement("button");
-    btn.className = "wbtn"; btn.id = "wSkill"; btn.setAttribute("data-mfc-pass", ""); btn.setAttribute("data-close", ""); btn.textContent = "技能設定"; btn.hidden = true;
+    btn.className = "wbtn"; btn.id = "wSkill"; btn.setAttribute("data-mfc-pass", ""); btn.setAttribute("data-close", ""); btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.8 6.2.7-4.6 4.2 1.3 6.2-5.500-3.200-5.500 3.200 1.300-6.200L3.200 9.500l6.200-.7z"/></svg><span>技能設定</span>'; btn.hidden = true;
     var ref = w.document.getElementById("wSkillSlot") || w.document.getElementById("wTime"); if (ref && ref.parentNode) ref.parentNode.insertBefore(btn, ref); else if (hud) hud.appendChild(btn);   // 放進右上「⚙️ 設定」選單
     var pop = w.document.createElement("div"); pop.className = "wskpop"; pop.setAttribute("data-mfc-pass", ""); pop.setAttribute("data-mfc-scroll", ""); pop.hidden = true;
     w.document.body.appendChild(pop);

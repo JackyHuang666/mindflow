@@ -480,42 +480,54 @@
     else location.href = "../index.html";
   };
   $("wHelp").onclick = function () { $("wHelpBox").hidden = !$("wHelpBox").hidden; };
-  // 右上「⚙️ 設定」下拉選單：第一層只有項目名稱（靠右），點進去才是細部選項
+  // 右上「選單」（2026-12-27 重排）：玩家 6 格；「設定」一頁調完音樂、音效、時段、鏡頭、按鈕；GM 專用的在另一個分頁
   (function () {
-    var mb = $("wMenuBtn"), mn = $("wMenu"), list = $("wMenuList"), sub = $("wMenuSub"), cur = null;
+    var mb = $("wMenuBtn"), mn = $("wMenu"), hd = $("wMenuHd"), list = $("wMenuList"), gm = $("wMenuGm"), sub = $("wMenuSub"), cur = null, tab = "list";
+    var GM = new URLSearchParams(location.search).get("gm") === "1", SFX = window.MFChar && window.MFChar.SoundSwitch;
     // 背景音樂由主畫面播放（index.html 的 __mfBgm）：開關與音量和主畫面「效果設定」是同一組；單獨開啟 3D 學院時沒有這一項
     var BGM = null; try { if (EMBED && window.parent.__mfBgm) BGM = window.parent.__mfBgm; } catch (e) { BGM = null; }
-    function bgmLabel() { if (!BGM) return; var b = $("wBgm"), g = BGM.get(); b.hidden = false; b.textContent = "音樂：" + (g.on ? "音量 " + g.vol : "關"); }
-    function show(on) { mn.hidden = !on; mb.setAttribute("aria-expanded", on ? "true" : "false"); if (on) back(); }
-    function back() { bgmLabel(); cur = null; sub.hidden = true; list.hidden = false; }
-    var SUB = {
-      char: { title: "角色選擇", items: function () { return AI.map(function (m, i) { return [i, m.label, i === charIdx]; }); },
-        pick: function (i) { if (i === charIdx) return; charIdx = i; applyChar(); var q = new URLSearchParams(location.search); q.set("char", AI[charIdx].id); history.replaceState(null, "", "?" + q); } },
-      time: { title: "時段選擇", items: function () { return TIME_ORDER.map(function (k) { return [k, TIME_LABEL[k], k === timeMode]; }); },
-        pick: function (k) { setTime(k); } },
-      cam: { title: "鏡頭遠近", items: function () { return PRESETS.map(function (p, i) { return [i, p[2], i === preset]; }); },
-        pick: function (i) { preset = +i; cam.dist = PRESETS[preset][0]; cam.pitch = cam.pitch0 = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; } },
-      bgm: { title: "背景音樂", items: function () { return [["toggle", BGM.get().on ? "已開啟" : "已關閉", BGM.get().on]]; }, pick: function () { BGM.setOn(!BGM.get().on); },
-        extra: function () { var g = BGM.get(); return '<label class="wsub-vol"><span>音量</span><input type="range" min="0" max="100" step="1" value="' + g.vol + '" aria-label="背景音樂音量" data-mfc-pass><output>' + g.vol + "</output></label><small class=\"wsub-nt\">" + bgmNote() + "</small>"; } }
-    };
-    function bgmNote() { var g = BGM.get(); return !g.on ? "音樂已關閉" : g.vol ? "播放中：" + g.name : "音量是 0，聽不到音樂"; }
-    sub.addEventListener("input", function (e) { if (cur !== "bgm" || e.target.type !== "range") return; BGM.setVol(e.target.value); e.target.nextElementSibling.textContent = e.target.value; sub.querySelector(".wsub-nt").textContent = bgmNote(); });
-    function open(k) {
-      cur = k; var S = SUB[k];
-      sub.innerHTML = '<div class="wsub-hd"><button class="wbtn" data-back>‹ 返回</button><b>' + S.title + "</b></div>" +
-        S.items().map(function (it) { return '<button class="wbtn' + (it[2] ? " on" : "") + '" data-v="' + it[0] + '">' + it[1] + "</button>"; }).join("") + (S.extra ? S.extra() : "");
-      list.hidden = true; sub.hidden = false;
+    function show(on) { mn.hidden = !on; mb.setAttribute("aria-expanded", on ? "true" : "false"); if (on) { tab = "list"; back(); } }
+    function head(title) {
+      hd.innerHTML = (title ? '<button class="wbtn" data-back aria-label="返回">‹</button><b>' + title + "</b>" : GM ? '<button class="wbtn" data-tab="list" aria-pressed="' + (tab === "list") + '">選單</button><button class="wbtn" data-tab="gm" aria-pressed="' + (tab === "gm") + '">GM</button>' : "<b>選單</b>") + '<i></i><button class="wbtn" data-x aria-label="關閉選單">✕</button>';
     }
+    function back() { cur = null; mn.classList.remove("long"); sub.hidden = true; list.hidden = tab !== "list"; gm.hidden = tab !== "gm"; head(""); if (GM && window.MFWorld && MFWorld.Board) gm.querySelector('[data-sub="board"]').hidden = false; }
+    function seg(k, items, on) { return '<div class="wseg" role="group">' + items.map(function (it) { return '<button class="wbtn" data-set="' + k + '" data-v="' + it[0] + '" aria-pressed="' + (it[0] === on) + '">' + it[1] + "</button>"; }).join("") + "</div>"; }
+    function line(name, h) { return '<div class="wrow"><span>' + name + "</span>" + h + "</div>"; }
+    function floor() { var f = 0; (c.lifts || []).forEach(function (L) { if (!L.names || Math.hypot(C.pos.x - L.x, C.pos.z - L.z) > 40 || C.pos.y < L.stops[0] - 3) return; var k = 0; L.stops.forEach(function (y, i) { if (Math.abs(y - C.pos.y) < Math.abs(L.stops[k] - C.pos.y)) k = i; }); var m = /(\d+)F/.exec(L.names[k]); f = m ? +m[1] : 0; }); return f; }
+    var SUB = {
+      char: { title: "角色", draw: function () { return '<div class="wgrid">' + AI.map(function (m, i) { return '<button class="wbtn" data-set="char" data-v="' + i + '" aria-pressed="' + (i === charIdx) + '">' + m.label + "</button>"; }).join("") + "</div>"; } },
+      set: { title: "設定", draw: function () {
+        var g = BGM && BGM.get(), off = SFX && SFX.off();
+        return (g ? line("音樂", '<button class="wbtn wsw" data-set="bgm" aria-pressed="' + g.on + '">' + (g.on ? "開" : "關") + '</button><input type="range" min="0" max="100" step="1" value="' + g.vol + '" aria-label="背景音樂音量" data-mfc-pass' + (g.on ? "" : " disabled") + "><output>" + g.vol + "</output>") : "") +
+          (SFX ? line("音效", seg("sfx", [["on", "開"], ["off", "關"]], off ? "off" : "on")) : "") +
+          line("時段", seg("time", TIME_ORDER.map(function (k) { return [k, k === "auto" ? "自動" : TIME_LABEL[k].split(" ")[1]]; }), timeMode)) +
+          line("鏡頭", seg("cam", PRESETS.map(function (p, i) { return [i, p[2]]; }), preset)) +
+          (!d.documentElement.classList.contains("mfc-touch") ? "" : line("操作", '<div class="wseg"><button class="wbtn" data-mfc-settings data-close data-mfc-pass>按鈕大小與位置 ›</button></div>'));
+      } },
+      board: { title: "看板編輯", draw: function () {   // 玩家所在樓層的看板排前面
+        var f = floor(), a = MFWorld.Board.list(); a.sort(function (x, y) { return (y.f === f) - (x.f === f) || x.f - y.f; });
+        return '<div class="wgrid">' + a.map(function (b) { return '<button class="wbtn' + (f && b.f === f ? " near" : "") + '" data-set="board" data-v="' + b.id + '"><small>' + (b.f ? b.f + "F" : "") + "</small>" + b.name + "</button>"; }).join("") + "</div>";
+      } }
+    };
+    var SET = {
+      char: function (i) { i = +i; if (i === charIdx) return; charIdx = i; applyChar(); var q = new URLSearchParams(location.search); q.set("char", AI[charIdx].id); history.replaceState(null, "", "?" + q); },
+      time: function (k) { setTime(k); },
+      cam: function (i) { preset = +i; cam.dist = PRESETS[preset][0]; cam.pitch = cam.pitch0 = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; },
+      bgm: function () { BGM.setOn(!BGM.get().on); },
+      sfx: function (v) { SFX.set(v === "on"); },
+      board: function (id) { show(false); MFWorld.Board.edit(id); }
+    };
+    function open(k) { cur = k; head(SUB[k].title); sub.innerHTML = SUB[k].draw(); list.hidden = gm.hidden = true; sub.hidden = false; mn.classList.toggle("long", k === "char"); if (k === "char") { var o = sub.querySelector('[aria-pressed="true"]'); if (o) mn.scrollTop = o.offsetTop - mn.clientHeight / 2; } }
+    sub.addEventListener("input", function (e) { if (cur !== "set" || e.target.type !== "range") return; BGM.setVol(e.target.value); e.target.nextElementSibling.textContent = e.target.value; });
     mb.onclick = function () { show(mn.hidden); };
-    list.addEventListener("click", function (e) {
-      var b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.sub) open(b.dataset.sub);
+    mn.addEventListener("click", function (e) {
+      var b = e.target.closest("button"), x = b && b.dataset; if (!b) return;
+      if (x.x != null) show(false);
+      else if (x.back != null) back();
+      else if (x.tab) { tab = x.tab; back(); }
+      else if (x.sub) open(x.sub);
+      else if (x.set) { var k = cur; SET[x.set](x.v); if (!mn.hidden) open(k); }                    // 選了之後標亮，選單保持開著
       else if (b.hasAttribute("data-close")) setTimeout(function () { show(false); }, 0);
-    });
-    sub.addEventListener("click", function (e) {
-      var b = e.target.closest("button"); if (!b) return;
-      if (b.hasAttribute("data-back")) return back();
-      var k = cur; SUB[k].pick(isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v); open(k);   // 選了之後打勾，選單保持開著
     });
     d.addEventListener("pointerdown", function (e) { if (!mn.hidden && !e.target.closest(".wmenu-wrap") && !e.target.closest(".wskpop")) show(false); }, true);
   })();

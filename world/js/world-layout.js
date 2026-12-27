@@ -798,12 +798,12 @@
       if ((e.code === "Delete" || e.code === "Backspace") && sel && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || "")) { var gone = sel; remove(gone); rec("刪除 " + BY_ID[gone.d.a].name, function () { restore(gone); }); dirty = true; ui(); e.stopPropagation(); }
     }, true);
     if (GM) {   // 設定選單裡加按鈕
-      var list = document.getElementById("wMenuList");
-      if (list) { var mb = document.createElement("button"); mb.className = "wbtn"; mb.setAttribute("data-mfc-pass", ""); mb.setAttribute("data-close", ""); mb.textContent = "🛠 佈置模式（GM）"; mb.onclick = function () { toggle(true); var m = document.getElementById("wMenu"); if (m) m.hidden = true; }; list.appendChild(mb); }
+      var list = document.getElementById("wMenuGm");
+      if (list) { var mb = document.createElement("button"); mb.className = "wbtn"; mb.setAttribute("data-mfc-pass", ""); mb.setAttribute("data-close", ""); mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20v-9l6-5 6 5v9M10 20v-5h4v5"/></svg><span>佈置模式</span>'; mb.onclick = function () { toggle(true); var m = document.getElementById("wMenu"); if (m) m.hidden = true; }; list.insertBefore(mb, list.firstChild); }
     }
     /* ---------- GM 地圖傳送：設定選單「🧭 地圖傳送（GM）」→ 地圖清單，點一下就傳送過去（加速場景確認） ---------- */
     if (GM) {
-      var wl = document.getElementById("wMenuList"), wp = null;
+      var wl = document.getElementById("wMenuGm"), wp = null;
       var openWarp = function () {
         var m = document.getElementById("wMenu"); if (m) m.hidden = true;
         if (wp) { wp.hidden = !wp.hidden; return; }
@@ -819,7 +819,7 @@
         });
         document.body.appendChild(wp);
       };
-      if (wl) { var wb = document.createElement("button"); wb.className = "wbtn"; wb.setAttribute("data-mfc-pass", ""); wb.setAttribute("data-close", ""); wb.textContent = "🧭 地圖傳送（GM）"; wb.onclick = openWarp; wl.appendChild(wb); }
+      if (wl) { var wb = document.createElement("button"); wb.className = "wbtn"; wb.setAttribute("data-mfc-pass", ""); wb.setAttribute("data-close", ""); wb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"/></svg><span>地圖傳送</span>'; wb.onclick = openWarp; wl.insertBefore(wb, wl.firstChild); }
       w.__gmWarp = { open: openWarp, list: function () { return c.gmWarps || []; } };
     }
 

@@ -31,10 +31,11 @@ html.mfs-lol { --fu: 1.25; }
 .mfb-btn .mfb-k { position: absolute; right: 0; top: calc(-2px * var(--fu)); margin: 0; background: rgba(12,20,48,.9); border: 1px solid rgba(255,255,255,.35); }
 
 /* ---------- 選單、提示：讓開新的上方兩角 ---------- */
+.wmenu { right: var(--fh-r); top: calc(var(--fh-t) + 57px * var(--fu)); }                                                  /* 貼右邊，圖示列下面 */
 .wmenu, .hud-dd { box-sizing: border-box; max-height: calc(100vh - var(--fh-t) - 58px * var(--fu) - max(8px, env(safe-area-inset-bottom, 0px))); }
 .whud:has([aria-expanded="true"]), .hud-top:has([aria-expanded="true"]) { z-index: 45; }                                          /* 選單打開時蓋在提示文字上面 */
 html:has(#wMenuBtn[aria-expanded="true"]) .mfp-tags, html:has(#hud-menu-btn[aria-expanded="true"]) .mfs-hpbar { visibility: hidden; }   /* 頭頂名牌不要疊在選單上 */
-.wmenu-exit, .hud-list .hud-exit { border-top: 1px solid rgba(255,255,255,.18) !important; border-radius: 0 0 10px 10px !important; }
+.hud-list .hud-exit { border-top: 1px solid rgba(255,255,255,.18) !important; border-radius: 0 0 10px 10px !important; }
 .mfc-bkmenu { max-height: calc(100vh - var(--fh-t) - 60px * var(--fu) - max(8px, env(safe-area-inset-bottom, 0px))); overflow-y: auto; box-sizing: border-box; }
 html.mfs-lolm .mfc-bkmenu { max-height: calc(100vh - 12px); }
 html.mfc-touch .wprompt { top: calc(var(--fh-t) + 58px * var(--fu)); max-width: calc(100vw - 2 * (var(--fh-l) + 112px * var(--fu))); }
@@ -45,9 +46,9 @@ html.mfc-touch .wlift button { width: calc(73px * var(--fu)); font-size: calc(12
 html.mfc-touch .wtoast { top: calc(var(--fh-t) + 130px * var(--fu)); }
 .pop { top: calc(var(--fh-t) + 60px * var(--fu)); right: calc(var(--fh-r) + var(--fh-mw) + 10px); }
 @media (max-height: 460px) {                                   /* 手機：選單第一層排兩欄，不用捲動就看得到全部 */
-  .wmenu-list:not([hidden]), #hud-list:not([hidden]) { display: grid; grid-template-columns: auto auto; }
-  .wmenu-exit, .hud-list .hud-exit { grid-column: 1 / -1; }
-  .wmenu .wbtn, .hud-list button { padding: 8px 12px; font-size: 14px; }
+  #hud-list:not([hidden]) { display: grid; grid-template-columns: auto auto; }
+  .hud-list .hud-exit { grid-column: 1 / -1; }
+  .hud-list button { padding: 8px 12px; font-size: 14px; }
   .mfc-bkmenu button { padding-top: 3px !important; padding-bottom: 3px !important; } .mfc-bkmenu img { width: 18px; height: 25px; }
 }
 

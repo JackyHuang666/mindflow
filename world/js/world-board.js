@@ -422,8 +422,9 @@
     bX.onclick = cancel; bDef.onclick = function () { d = copy(B.def); ch(); form(); }; bOk.onclick = function () { save(id, norm(id, d)); close(); };
     open[B.form[0].k] = 1; form(); document.body.appendChild(box); paint();
   }
-  if (GM) w.addEventListener("load", function () { var L = document.getElementById("wMenuList"); if (!L) return; Object.keys(BOARDS).forEach(function (id) { var b = el("button", L, { className: "wbtn", textContent: "📊 " + BOARDS[id].name + "（GM）" }); b.setAttribute("data-mfc-pass", ""); b.setAttribute("data-close", ""); b.onclick = function () { var m = document.getElementById("wMenu"); if (m) m.hidden = true; edit(id); }; }); });
-  NS.Board = { isGM: GM, get: get, edit: edit, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land, cells: CELLS, pics: pics, scene: scene, values: drawValues, creed: drawCreed, hqArcs: hqArcs,
+  // GM 的「看板編輯」入口在 3D 學院選單的 GM 分頁（world.js），這裡只提供清單；f＝世界樹樓層
+  var FLOOR = { market: 2, world: 2, brand: 2, goals: 2, calendar: 3, path: 4, kmap: 4, rnd: 5, bstrat: 6, hq: 7 };
+  NS.Board = { isGM: GM, get: get, edit: edit, list: function () { return Object.keys(BOARDS).map(function (id) { return { id: id, name: BOARDS[id].name, f: FLOOR[id] || 0 }; }); }, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land, cells: CELLS, pics: pics, scene: scene, values: drawValues, creed: drawCreed, hqArcs: hqArcs,
     hubs: function (d) { return d.hubs.on ? d.hubs.rows.map(function (o) { return hubXY(o[1]); }).filter(Boolean).map(function (p) { return [p[0] / WW, p[1] / WH]; }) : []; },   // 連線地點在畫面上的比例座標
     view: function (id, c) { var B = BOARDS[id], d = get(id); c.viewer && c.viewer({ n: (B.only ? 0 : 1) + (B.pages ? B.pages(d) : 0), i: 0, draw: function (cv, i) { cv.width = 1800; cv.height = Math.round(1800 * B.h / B.w); if (B.only || i) return B.page(cv, d, B.only ? i : i - 1); B.draw(cv, d); return d.head.title; } }); }, subs: subs, onChange: function (id, f) { (subs[id] || (subs[id] = [])).push(f); } };
 })(window);
