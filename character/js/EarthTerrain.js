@@ -1,5 +1,5 @@
 /*!
- * EarthTerrain — 地元素特殊技能的「可改變地形」：0.25 公尺細格的高度圖，一次改變 1m×1m 的土塊（練習場用；3D 學院之後再接）
+ * EarthTerrain — 地元素特殊技能的「可改變地形」：0.25 公尺細格的高度圖，一次改變一個土塊（邊長 o.size 公尺，大地藍圖＝2；場景固定地形維持 1 公尺一塊）
  *   土塊放置位置對齊 0.25 m 網格：土塊和土塊只要有 0.25×0.25 的面重疊就能往上疊或往下挖（可以錯開 0.25 m 做樓梯）
  *
  *   每一格有高度 h（0＝原本地面）：
@@ -27,8 +27,8 @@
 
   /* 瞄準框的面板：深色襯底＋細格＋四角亮框＋掃描線（淺色草地上也看得清楚） */
   var GRID_VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }";
-  var GRID_FS = "uniform vec3 uColor; uniform float uGlow, uTime; varying vec2 vUv; float line(float v, float w){ float d = min(v, 1.0 - v); return 1.0 - smoothstep(w * 0.5, w, d); }" +
-    "void main(){ vec2 e = min(vUv, 1.0 - vUv); float ed = min(e.x, e.y); float edge = 1.0 - smoothstep(0.012, 0.022, ed); float cor = (1.0 - smoothstep(0.036, 0.048, ed)) * step(max(e.x, e.y), 0.24); vec2 g = fract(vUv * 4.0); float inner = max(line(g.x, 0.09), line(g.y, 0.09));" +
+  var GRID_FS = "uniform vec3 uColor; uniform float uGlow, uTime, uN; uniform sampler2D uCut; varying vec2 vUv; float line(float v, float w){ float d = min(v, 1.0 - v); return 1.0 - smoothstep(w * 0.5, w, d); }" +
+    "void main(){ if (texture2D(uCut, vUv).r > 0.5) discard; vec2 e = min(vUv, 1.0 - vUv); float ed = min(e.x, e.y); float edge = 1.0 - smoothstep(0.012, 0.022, ed); float cor = (1.0 - smoothstep(0.036, 0.048, ed)) * step(max(e.x, e.y), 0.24); vec2 g = fract(vUv * uN); float inner = max(line(g.x, 0.09), line(g.y, 0.09));" +
     " float scan = exp(-abs(fract(uTime * 0.7) * 1.4 - 0.2 - vUv.y) * 16.0); float pulse = 0.75 + 0.25 * uGlow; float L = max(max(edge, cor), inner * (0.60 + 0.4 * scan)) * pulse; vec3 c = mix(uColor * 0.42, mix(uColor, vec3(0.88, 1.0, 0.95), 0.45 * cor + 0.35 * scan), clamp(L, 0.0, 1.0)); float a = max(0.44, L); gl_FragColor = vec4(c * a + uColor * scan * 0.28, a); }";
   /* 框的側面：從目標高度往下漸淡的光幕＋每 0.25 m 一條刻度 */
   var SIDE_FS = "uniform vec3 uColor; uniform float uGlow, uTime, uH; varying vec2 vUv; void main(){ float y = vUv.y * uH; float e = min(vUv.x, 1.0 - vUv.x); float ed = 1.0 - smoothstep(0.010, 0.022, e); float tk = abs(fract(y * 4.0 + 0.5) - 0.5) / 4.0; float t = (1.0 - smoothstep(0.004, 0.010, tk)) * step(e, 0.16); float fl = exp(-abs(fract(vUv.y - uTime * 0.8) - 0.5) * 9.0); float a = max(ed * 0.95, max(t * 0.8, 0.10 + 0.16 * vUv.y + fl * 0.14)); vec3 c = mix(uColor * 0.55, mix(uColor, vec3(0.88, 1.0, 0.95), 0.35), max(ed, t)); gl_FragColor = vec4(c * a, a); }";
@@ -62,11 +62,12 @@
     return c;
   }
   var JADE = null, BAD = null;
-  var S = 0.25, N = 4;            // 細格大小；一個土塊＝N×N 細格（1m×1m）
+  var S = 0.25, N = 4;            // 細格大小；場景固定地形一塊＝N×N 細格（1m×1m）。玩家施放的土塊用 this.n（邊長 this.sz 公尺）
 
   function EarthTerrain(o) {
     var THREE = this.THREE = o.THREE;
     this.o = o; this.scene = o.scene; this.vfx = o.vfx;
+    this.sz = o.size || 1; this.n = Math.round(this.sz / S);
     this.cells = {}; this.ops = []; this.t = 0; this.dirty = false;
     if (!JADE) { JADE = new THREE.Color(0.10, 0.84, 0.52); BAD = new THREE.Color(1.0, 0.35, 0.22); }   // glowMaterial 用的顏色（畫面色）
     this.baseFn = o.base || null; this.baseCache = {};
@@ -94,9 +95,10 @@
       gm.stencilZPass = THREE.KeepStencilOp; gm.stencilFail = THREE.KeepStencilOp; gm.stencilZFail = THREE.KeepStencilOp; gm.needsUpdate = true;
     }
     this.fx = o.fx || null;                                         // 裂地、碎岩、流光（EarthFX，和其他地元素技能共用）
-    // 瞄準預覽：網格＋高度框（1m×1m）
+    // 瞄準預覽：網格＋高度框（邊長 this.sz）
     var box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
-    this.gPlane = new THREE.PlaneGeometry(1, 1); this.gPlane.rotateX(-Math.PI / 2);
+    this.gPlane = new THREE.PlaneGeometry(this.sz, this.sz); this.gPlane.rotateX(-Math.PI / 2);
+    this.cut = new THREE.DataTexture(new Uint8Array(this.n * this.n * 4), this.n, this.n, THREE.RGBAFormat); this.cut.needsUpdate = true;      // 預覽時挖掉不能改變的細格
     this.pv = new THREE.Group(); this.pv.visible = false; this.scene.add(this.pv);
     this.pvGrid = new THREE.Mesh(this.gPlane, this.gridMat(1)); this.pvGrid.renderOrder = 18; this.pv.add(this.pvGrid);
     this.pvBox = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: lin(EMERALD), transparent: true, opacity: 0.9, toneMapped: false, depthTest: false }));
@@ -111,7 +113,7 @@
   var P = EarthTerrain.prototype;
 
   P.gridMat = function (glow) {
-    var m = NS.EarthCataclysm.glowMaterial(this.THREE, GRID_VS, GRID_FS, { uColor: { value: JADE.clone() }, uGlow: { value: glow }, uTime: { value: 0 } });
+    var m = NS.EarthCataclysm.glowMaterial(this.THREE, GRID_VS, GRID_FS, { uColor: { value: JADE.clone() }, uGlow: { value: glow }, uTime: { value: 0 }, uN: { value: this.n }, uCut: { value: this.cut } });
     m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; return m;
   };
   P.key = function (i, j) { return i + "," + j; };
@@ -123,23 +125,25 @@
   };
   P.hAt = function (i, j) { var c = this.cells[this.key(i, j)]; return c ? c.h : this.baseIJ(i, j); };   // 細格高度
   P.cellH = function (x, z) { var c = this.cells[this.key(Math.floor(x / S), Math.floor(z / S))]; return c ? c.h : null; };   // 有被改過的細格才回傳（3D 學院和原本地面合併用）
-  P.groundBase = function (i, j) { var m = -Infinity; for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) m = Math.max(m, this.baseIJ(i + a, j + b)); return m; };
-  /** 指向 (x, z) 的土塊：以指向點為中心、對齊 0.25 m 網格的 1m×1m；i, j＝左下角細格 */
-  P.cellAt = function (x, z) { var i = Math.round((x - 0.5) / S), j = Math.round((z - 0.5) / S); return { i: i, j: j, x: i * S + 0.5, z: j * S + 0.5 }; };
+  P.groundBase = function (i, j) { var m = -Infinity, N = this.n; for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) m = Math.max(m, this.baseIJ(i + a, j + b)); return m; };
+  /** 指向 (x, z) 的土塊：以指向點為中心、對齊 0.25 m 網格；i, j＝左下角細格 */
+  P.cellAt = function (x, z) { var h = this.sz / 2, i = Math.round((x - h) / S), j = Math.round((z - h) / S); return { i: i, j: j, x: i * S + h, z: j * S + h }; };
   /** 土塊範圍內最高的高度（往上疊的基準；有 0.25×0.25 重疊就算疊在上面） */
-  P.heightIJ = function (i, j) { var m = -Infinity; for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) m = Math.max(m, this.hAt(i + a, j + b)); return m; };
+  P.heightIJ = function (i, j, skip) { var m = -Infinity, N = this.n; for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) if (!skip || !skip[a * N + b]) m = Math.max(m, this.hAt(i + a, j + b)); return m; };
   P.heightAt = function (x, z) { return this.hAt(Math.floor(x / S), Math.floor(z / S)); };
   P.groundAt = function (x, z) { return this.heightAt(x, z); };
   P.limits = function (i, j) { return { min: this.o.noDig ? this.groundBase(i, j) : -Infinity, max: Infinity }; };   // noDig：原本的地面不能往下挖（3D 學院）
-  /** 土塊範圍有沒有被站著的角色／怪獸佔用：actors＝[{ x, z, r }] */
-  P.occupied = function (i, j, actors) {
-    var x0 = i * S, z0 = j * S;
-    for (var k = 0; k < actors.length; k++) {
-      var a = actors[k]; if (!a) continue;
-      var qx = Math.max(x0, Math.min(x0 + 1, a.x)), qz = Math.max(z0, Math.min(z0 + 1, a.z));
-      if (Math.hypot(a.x - qx, a.z - qz) < (a.r || 0.3)) return a;
+  /** 土塊裡不能改變的細格：站著的角色／怪獸腳下（actors＝[{ x, z, r }]）、練習場的固定高台（keepFixed）。
+   *  回傳 null＝全部可以改；否則 Uint8Array（a * n + b，1＝跳過），.left＝還能改變的格數，.fixed＝有碰到高台 */
+  P.skipOf = function (i, j, actors) {
+    var N = this.n, m = null, a, b, k, q, c, x0, z0, hit;
+    for (a = 0; a < N; a++) for (b = 0; b < N; b++) {
+      x0 = (i + a) * S; z0 = (j + b) * S; c = this.keepFixed && this.cells[this.key(i + a, j + b)]; hit = !!(c && c.fixed);
+      if (hit) { m = m || new Uint8Array(N * N); m.fixed = true; }
+      for (k = 0; !hit && k < actors.length; k++) { q = actors[k]; if (q) hit = Math.hypot(q.x - Math.max(x0, Math.min(x0 + S, q.x)), q.z - Math.max(z0, Math.min(z0 + S, q.z))) < (q.r || 0.3) + 0.04; }
+      if (hit) { m = m || new Uint8Array(N * N); m[a * N + b] = 1; }
     }
-    return null;
+    if (m) { m.left = N * N; for (k = 0; k < m.length; k++) m.left -= m[k]; } return m;
   };
   /** 角色碰撞：身體範圍內的細格，比腳下高出一個台階以上就推開；站在地上時，比腳下低超過 1.5 m 的也擋住（不會摔落） */
   P.collide = function (P2, v, r, ctrl) {
@@ -162,12 +166,12 @@
   };
   P.solidAt = function (x, y, z) { var i = Math.floor(x / S), j = Math.floor(z / S), c = this.cells[this.key(i, j)]; return !!c && c.h > this.baseIJ(i, j) + 0.2 && y < c.h; };
 
-  /** 改變一個土塊（i, j＝左下角細格）：h＝施放後的高度；plate＝整平平台；fixed＝場景固定地形（直接成形） */
-  /** keepFixed 開啟時（練習場的高台）：這塊土碰到固定地形就不能施放 */
-  P.touchFixed = function (i, j) { if (!this.keepFixed) return false; for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) { var c = this.cells[this.key(i + a, j + b)]; if (c && c.fixed) return true; } return false; };
-  P.shape = function (i, j, h, plate, quiet, fixed) {
+  /** 改變一個土塊（i, j＝左下角細格）：h＝施放後的高度；plate＝整平平台；fixed＝場景固定地形（直接成形）；skip＝不改變的細格（skipOf） */
+  P.shape = function (i, j, h, plate, quiet, fixed, skip) {
+    var N = fixed ? 4 : this.n, sz = this.sz;                      // 場景固定地形：一塊 1m×1m
     if (plate && Math.abs((h || 0) - this.groundBase(i, j)) < 0.01) h = this.groundBase(i, j) + PLATE;   // 整平原本的地面＝8 cm 石板平台
     for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) {
+      if (skip && skip[a * N + b]) continue;
       var k = this.key(i + a, j + b), b0 = this.baseIJ(i + a, j + b), c = this.cells[k] || (this.cells[k] = { i: i + a, j: j + b, h: b0, from: b0, to: b0, t: 1, plate: false, glow: 0 });
       c.plate = !!plate;
       if (fixed) { c.h = c.from = c.to = h; c.t = 1; c.glow = 0; c.fixed = true; }
@@ -175,13 +179,13 @@
     }
     this.has = true; this.dirty = true;
     if (fixed) return;
-    var x = i * S + 0.5, z = j * S + 0.5, rising = h >= this.heightIJ(i, j) - 0.01;
+    var x = i * S + sz / 2, z = j * S + sz / 2, rising = h >= this.heightIJ(i, j, skip) - 0.01;
     this.ops.push({ i: i, j: j, t: -DELAY, rising: rising, quiet: !!quiet });
     if (!quiet && this.vfx) {
       var gb = this.groundBase(i, j), fx = this.fx, V = this.THREE.Vector3;
       if (fx) {                                                      // 地面裂開、碎岩噴出、鏡頭一震
-        fx.mark({ x: x, y: gb, z: z }, plate ? 1.05 : 1.7, { dur: plate ? 1.4 : 2.8, hot: plate ? 0.7 : 1.1, shock: plate ? 0.7 : 1, hole: rising ? 0 : 0.5 });
-        if (!plate) { fx.chunks({ x: x, y: gb, z: z }, rising ? 16 : 9, { r0: 0.5, r1: 0.72, speed: [0.6, 1.9], up: rising ? [1.8, 3.8] : [0.9, 1.9], size: [0.04, 0.11] }); fx.shake(0.05, 0.25); }
+        fx.mark({ x: x, y: gb, z: z }, (plate ? 1.05 : 1.7) * (0.35 + 0.65 * sz), { dur: plate ? 1.4 : 2.8, hot: plate ? 0.7 : 1.1, shock: plate ? 0.7 : 1, hole: rising ? 0 : 0.5 });
+        if (!plate) { fx.chunks({ x: x, y: gb, z: z }, (rising ? 16 : 9) + (sz > 1 ? 6 : 0), { r0: 0.5 * sz, r1: 0.5 * sz + 0.22, speed: [0.6, 1.9], up: rising ? [1.8, 3.8] : [0.9, 1.9], size: [0.04, 0.11] }); fx.shake(0.05, 0.25); }
       }
       if (!plate) this.vfx.burst({ pos: new V(x, gb + 0.08, z), count: this.o.low ? 8 : 16, speed: [0.9, 2.0], life: [0.4, 0.8], size: [0.17, 0.30], color: [0xb49a78, 0x7a6248], up: 0.5, drag: 3 });
     }
@@ -244,7 +248,7 @@
   };
 
   /** 瞄準預覽：target＝施放後的高度（Z），base＝目前高度；ok＝false 顯示紅色（太遠、有角色） */
-  P.preview = function (cell, target, base, ok) {
+  P.preview = function (cell, target, base, ok, skip) {
     if (!cell) { this.pv.visible = false; return; }
     if (base == null) base = this.heightIJ(cell.i, cell.j);
     this.pv.visible = true; this.pv.position.set(cell.x, 0, cell.z);
@@ -252,15 +256,17 @@
     var sc = ok === false ? BAD : JADE; this.pvGrid.material.uniforms.uColor.value.copy(sc); this.pvSide.material.uniforms.uColor.value.copy(sc); this.pvBox.material.color.copy(col); this.pvArrow.material.color.copy(col);
     this.pvGrid.position.y = target + 0.02;                        // 網格＝施放後的表面（XY 平面）
     var top = Math.max(target, base), bot = Math.min(target, base);
-    this.pvBox.position.y = bot; this.pvBox.scale.set(1.02, Math.max(0.02, top - bot), 1.02);   // 框＝增加／減少的空間（Z）
-    var d = target - base;
-    this.pvSide.visible = Math.abs(d) > 0.01; this.pvSide.position.y = bot; this.pvSide.scale.set(1.02, Math.max(0.02, top - bot), 1.02); this.pvSide.material.uniforms.uH.value = top - bot;
+    this.pvBox.position.y = bot; this.pvBox.scale.set(this.sz + 0.02, Math.max(0.02, top - bot), this.sz + 0.02);   // 框＝增加／減少的空間（Z）
+    var d = target - base, N = this.n, px = this.cut.image.data, dif = false;
+    for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) { var v = skip && skip[a * N + b] ? 255 : 0, o = ((N - 1 - b) * N + a) * 4; if (px[o] !== v) { px[o] = v; dif = true; } }
+    if (dif) this.cut.needsUpdate = true;
+    this.pvSide.visible = Math.abs(d) > 0.01; this.pvSide.position.y = bot; this.pvSide.scale.set(this.sz + 0.02, Math.max(0.02, top - bot), this.sz + 0.02); this.pvSide.material.uniforms.uH.value = top - bot;
     this.pvArrow.visible = Math.abs(d) > 0.01;
     this.pvArrow.position.y = top + 0.35; this.pvArrow.rotation.z = d < 0 ? Math.PI : 0;
   };
   P.beam = function (from, to) {
     var V = this.THREE.Vector3; if (!this.fx) return;
-    if (!this.bm) { this.bm = this.fx.ribbon(5, { w: 0.11, wig: 0.012 }); var of = this.bm.u.uOff.value; [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].forEach(function (c, i) { of[i + 1].set(c[0], 0, c[1]); }); }
+    if (!this.bm) { this.bm = this.fx.ribbon(5, { w: 0.11, wig: 0.012 }); var of = this.bm.u.uOff.value, k = this.sz; [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].forEach(function (c, i) { of[i + 1].set(c[0] * k, 0, c[1] * k); }); }
     var u = this.bm.u; u.uA.value.copy(from); u.uB.value.copy(to); u.uLen.value = Math.max(1.5, from.distanceTo(to)); this.bm.visible = true; this.beamT = 0.5;
     if (this.vfx) this.vfx.burst({ pos: new V(to.x, to.y + 0.03, to.z), count: 12, speed: [0.4, 1.4], life: [0.3, 0.6], size: [0.07, 0.02], color: [0x9fffd0, EMERALD_D], up: 0.8, drag: 2 });
   };
@@ -269,7 +275,7 @@
     this.t += dt; this.mGrid.uniforms.uTime.value = this.t;
     if (this.pv.visible) { this.pvGrid.material.uniforms.uTime.value = this.t; this.pvSide.material.uniforms.uTime.value = this.t; this.pvGrid.material.uniforms.uGlow.value = 0.6 + Math.sin(this.t * 6) * 0.4; }
     if (this.beamT > 0) { this.beamT -= dt; var bk = Math.max(0, this.beamT / 0.5); this.bm.u.uAl.value = Math.min(1, bk * 1.8); this.bm.u.uW.value = 0.04 + 0.09 * bk; if (this.beamT <= 0) this.bm.visible = false; }
-    var cells = this.cells, busy = false, gone = null;
+    var cells = this.cells, busy = false, move = false, gone = null;
     for (var k in cells) {
       var c = cells[k];
       if (c.expire && !c.reverting && this.t >= c.expire) {          // 時間到：平滑回到原本的地面
@@ -279,7 +285,7 @@
       if (c.t < 1) {
         c.t = Math.min(1, c.t + dt / MORPH);
         var q0 = Math.max(0, c.t), e = c.to > c.from && !c.reverting ? 1 - Math.pow(1 - q0, 3) : q0 < 0.5 ? 2 * q0 * q0 : 1 - Math.pow(-2 * q0 + 2, 2) / 2;   // 隆起：衝出來再穩住；下降、恢復：平滑
-        c.h = c.from + (c.to - c.from) * e; busy = true;
+        c.h = c.from + (c.to - c.from) * e; busy = move = true;
       }
       if (c.glow > 0) { c.glow = Math.max(0, c.glow - dt * 0.7); busy = true; }
     }
@@ -288,15 +294,17 @@
       var op = this.ops[n]; op.t += dt / MORPH;
       if (op.t >= 1) { this.ops.splice(n, 1); continue; }
       if (this.vfx && !op.quiet && Math.random() < dt * 60) {
-        var s = Math.random() * 4, u = s % 1, side = Math.floor(s), x0 = op.i * S, z0 = op.j * S;
-        var x = x0 + (side === 0 ? u : side === 1 ? 1 : side === 2 ? 1 - u : 0), z = z0 + (side === 0 ? 0 : side === 1 ? u : side === 2 ? 1 : 1 - u);
-        var y = Math.max(this.baseIJ(Math.floor(Math.min(x, x0 + 0.99) / S), Math.floor(Math.min(z, z0 + 0.99) / S)), this.heightAt(Math.min(x, x0 + 0.99), Math.min(z, z0 + 0.99)));
-        this.vfx._spawn(x, y + 0.02, z, (x - x0 - 0.5) * 0.4, op.rising ? 1.2 + Math.random() : 0.25, (z - z0 - 0.5) * 0.4, 0.5 + Math.random() * 0.4, 0.11, 0.02,
+        var s = Math.random() * 4, u = s % 1, side = Math.floor(s), x0 = op.i * S, z0 = op.j * S, z1 = this.sz, e1 = z1 - 0.01; u *= z1;
+        var x = x0 + (side === 0 ? u : side === 1 ? z1 : side === 2 ? z1 - u : 0), z = z0 + (side === 0 ? 0 : side === 1 ? u : side === 2 ? z1 : z1 - u);
+        var y = Math.max(this.baseIJ(Math.floor(Math.min(x, x0 + e1) / S), Math.floor(Math.min(z, z0 + e1) / S)), this.heightAt(Math.min(x, x0 + e1), Math.min(z, z0 + e1)));
+        this.vfx._spawn(x, y + 0.02, z, (x - x0 - z1 / 2) * 0.4, op.rising ? 1.2 + Math.random() : 0.25, (z - z0 - z1 / 2) * 0.4, 0.5 + Math.random() * 0.4, 0.11, 0.02,
           this.cEm, this.cDk || (this.cDk = new this.THREE.Color(0x0e5a34)), 1.5, op.rising ? -0.6 : 1.2, 1);
       }
     }
     if (gone) { for (var g2 = 0; g2 < gone.length; g2++) delete cells[gone[g2]]; this.dirty = true; this.has = Object.keys(cells).length > 0; }
-    if (busy || this.dirty) this.rebuild();
+    // 重建次數：升降中每格畫面（土塊很多時每 0.03 秒）；只剩發光淡出時每 0.1 秒；停下來再補最後一次
+    this.rbT = (this.rbT || 0) + dt; if (busy) this.late = true; else if (this.late) { this.late = false; this.dirty = true; }
+    if (this.dirty || (busy && this.rbT >= (move ? (Object.keys(cells).length > 600 ? 0.03 : 0) : 0.1))) { this.rebuild(); this.rbT = 0; }
   };
   P.clear = function () { this.cells = {}; this.ops = []; this.has = false; this.rebuild(); };
   P.stats = function () { return { cells: Object.keys(this.cells).length }; };

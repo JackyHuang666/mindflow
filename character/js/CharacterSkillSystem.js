@@ -69,7 +69,7 @@
     // 地元素特殊技能共用的特效零件（裂地、碎岩、流光、準星）
     this.efx = NS.EarthFX && this.list.some(function (s) { return /^(terrain|lift|pulse|bulwark)$/.test(s.type); }) ? new NS.EarthFX({ THREE: THREE, scene: o.scene, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); },
       groundAt: o.drape ? function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : null; } : null }) : null;
-    this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
+    this.terrain = o.terrain || (NS.EarthTerrain && this.list.some(function (s) { return s.type === "terrain"; }) ? new NS.EarthTerrain({ size: this.list.filter(function (s) { return s.type === "terrain"; })[0].terrain.size, THREE: THREE, scene: o.scene, vfx: o.vfx, fx: this.efx, ground: o.ground, base: o.terrainBase, noDig: o.terrainNoDig, lifetime: o.terrainLifetime }) : null);
     // 瞬移（type: "blink"，基礎技能 2）：規則在這裡，特效在 BlinkFX
     this.blinkFx = NS.BlinkFX && this.list.some(function (s) { return s.type === "blink"; }) ? new NS.BlinkFX({ THREE: THREE, scene: o.scene, vfx: o.vfx, low: o.vfx && o.vfx.low, shake: function (a, d) { if (self0.aoe) self0.aoe.shake(a, d); }, groundAt: function (x, z, y) { var C = self0.player.controller; return C.groundAt ? C.groundAt(x, z, y) : 0; } }) : null;
     // 瞬燃衝刺（type: "dash"，火元素特殊技能 1）：規則在這裡，特效在 FireDash
@@ -599,7 +599,8 @@
     var rd = this.ray.ray, k = this.rayGround(rd);                 // 打向游標下的地面（順著地形起伏）
     if (k > 0) {
       var p = rd.origin.clone().addScaledVector(rd.direction, k);
-      if (Math.hypot(p.x - C.pos.x, p.z - C.pos.z) > 0.6) { this.aimPt = p; this.aimTo = Math.atan2(p.x - C.pos.x, p.z - C.pos.z); }
+      var far = Math.hypot(p.x - C.pos.x, p.z - C.pos.z) > 0.6; if (far || this.sk.type === "terrain") this.aimPt = p;      // 大地藍圖可以指到自己腳邊（站立處會自動扣除）
+      if (far) this.aimTo = Math.atan2(p.x - C.pos.x, p.z - C.pos.z);
     }
   };
   /** 滑鼠射線打到地面的距離：沿射線前進，第一次低於地面時二分逼近；打不到就用和角色同高的平面 */
@@ -1517,6 +1518,10 @@
     }
     return this.terrain.cellAt(x, z);
   };
+  /** 會踩在地上的角色：自己、怪獸與標靶、其他玩家（大地藍圖避開他們站的地方） */
+  P.terrainActors = function () {
+    var C = this.player.controller; return [{ x: C.pos.x, z: C.pos.z, r: C.p.radius }].concat((this.o.targets ? this.o.targets() : []).filter(function (t) { return !t.down; }), this.o.occupants ? this.o.occupants() : []);
+  };
   P.updateTerrain = function (dt) {
     var pl = this.player, sk = this.sk, T = sk.terrain, C = pl.controller;
     if (this.state === S.CHARGING) {
@@ -1524,17 +1529,15 @@
       if (pl.interaction && (pl.interaction.held || pl.interaction.pending)) { this.cancel("拿取物品中斷了施法"); return; }
       if ((pl.sm.state === "JUMP" || pl.sm.state === "CLIMB")) { this.cancel("跳躍中斷了施法"); return; }
       if (!this.tLock || this.mouseMode()) this.tCell = this.terrainCell();
-      var c = this.tCell, base = this.terrain.heightIJ(c.i, c.j), L = this.terrain.limits(c.i, c.j);
+      var c = this.tCell, skip = this.terrain.skipOf(c.i, c.j, this.terrainActors()), full = !!skip && !skip.left, base = this.terrain.heightIJ(c.i, c.j, full ? null : skip), L = this.terrain.limits(c.i, c.j);
       this.tz = Math.max(L.min - base, Math.min(L.max - base, Math.round(this.tz * 4) / 4));
       var target = base + this.tz, dist = Math.hypot(c.x - C.pos.x, c.z - C.pos.z);
-      // 只能改變環境：角色、怪獸（目標）腳踩著的方格不能施放
-      var actors = [{ x: C.pos.x, z: C.pos.z, r: C.p.radius }].concat((this.o.targets ? this.o.targets() : []).filter(function (t) { return !t.down; }), this.o.occupants ? this.o.occupants() : []);
-      var occ = this.terrain.occupied(c.i, c.j, actors);
-      this.tWhy = dist > T.range + 0.3 ? "太遠了，靠近一點再施放" : this.terrain.touchFixed && this.terrain.touchFixed(c.i, c.j) ? "高台不能改變，往旁邊移一格" : occ ? (occ === actors[0] ? "腳下的地面不能施放" : "有角色站在這裡，不能施放") : "";
+      // 站著角色、怪獸的地方自動扣除，其餘照常改變；整塊都不能改才擋下
+      this.tWhy = dist > T.range + 0.3 ? "太遠了，靠近一點再施放" : full ? (skip.fixed ? "高台不能改變，往旁邊移一格" : "這裡都站了角色，換個位置") : "";
       this.tOk = !this.tWhy;
       this.tH = target; this.tBase = base;
       var gb = this.terrain.groundBase(c.i, c.j);
-      this.terrain.preview(c, Math.abs(this.tz) < 0.01 && Math.abs(base - gb) < 0.01 ? gb + 0.08 : target, base, this.tOk);
+      this.terrain.preview(c, Math.abs(this.tz) < 0.01 && Math.abs(base - gb) < 0.01 ? gb + 0.08 : target, base, this.tOk, skip);
       if (dist > 0.6) this.aimTo = Math.atan2(c.x - C.pos.x, c.z - C.pos.z);
       var zt = Math.abs(this.tz) < 0.01 ? "整平" : (this.tz > 0 ? "Z +" : "Z −") + Math.abs(this.tz).toFixed(2) + " m";
       var hint = this.mouseMode() ? "｜左鍵上下拖＝Z・放開施放・右鍵取消" : this.tZtouch ? "｜放開＝施放" : this.tLock ? "｜再按住 4 往上／下拖＝高低，放開施放（點一下＝整平）" : "｜拖曳 4 號鈕指向位置，放開鎖定";
@@ -1546,9 +1549,9 @@
       if (this.t >= this.impactAt) {                           // 出手瞬間：測量光束射到方格，地形改變
         var tc = this.tCast, from = this.tipPos(this.tip).clone(), to = new this.THREE.Vector3(tc.x, Math.max(this.terrain.groundBase(tc.i, tc.j), this.terrain.heightIJ(tc.i, tc.j)) + 0.02, tc.z);
         this.terrain.beam(from, to);
-        var C2 = this.player.controller, act2 = [{ x: C2.pos.x, z: C2.pos.z, r: C2.p.radius }].concat((this.o.targets ? this.o.targets() : []).filter(function (t) { return !t.down; }), this.o.occupants ? this.o.occupants() : []);
-        if (this.terrain.occupied(tc.i, tc.j, act2)) this.say(this.sk, "有角色走進這一格，地形沒有改變", "no");   // 出手前有人走進來：不改變地形
-        else this.terrain.shape(tc.i, tc.j, tc.h, tc.plate);
+        var sk2 = this.terrain.skipOf(tc.i, tc.j, this.terrainActors());        // 出手瞬間再算一次：有人走進來就避開他站的地方
+        if (sk2 && !sk2.left) this.say(this.sk, "這裡都站了角色，地形沒有改變", "no");
+        else this.terrain.shape(tc.i, tc.j, tc.h, tc.plate, false, false, sk2);
         this.state = S.RECOVERY; this.note("RECOVERY terrain " + (tc.plate ? "plate" : tc.h > tc.base ? "raise" : "lower") + " " + tc.h.toFixed(2));
       }
     } else if (this.state === S.RECOVERY) {

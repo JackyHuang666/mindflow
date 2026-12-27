@@ -15,7 +15,7 @@
   /* ---- 1 大地藍圖 ---- */
   add({ id: "earth1", el: "earth", n: 1, stn: [], c: [0, 0], r: 9.5, spawn: [0, 3, PI], goal: "堆台階登上高台",
     make: function (T, g, o) {
-      var t = o.terrain, H = 2.4, gem = crystal(T, g, 0, H, -5.6), M, fr = new T.Mesh(new T.RingGeometry(0.62, 0.7, 4, 1, PI / 4).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: lin(T, 0x2fa86a), transparent: true, opacity: 0.8, depthWrite: false })); fr.position.set(0, 0.03, -2.5); g.add(fr);      // 地上的方框：建議的台階位置
+      var t = o.terrain, H = 2.4, gem = crystal(T, g, 0, H, -5.6), M, fr = new T.Mesh(new T.RingGeometry(1.3, 1.4, 4, 1, PI / 4).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: lin(T, 0x2fa86a), transparent: true, opacity: 0.8, depthWrite: false })); fr.position.set(0, 0.03, -1.97); g.add(fr);      // 地上的方框：建議的台階位置
       function build() { var i, j; t.cells = {}; t.ops = []; t.has = false; t.baseCache = {}; for (i = -2; i < 2; i++) for (j = -7; j < -3; j++) t.shape(i * 4, j * 4, H, false, true, true); t.keepFixed = true; t.rebuild(); }
       return (M = { ok: false, step: false, reset: function () { build(); M.ok = M.step = false; gem.visible = true; }, made: function () { return Object.keys(t.cells).some(function (k) { var c = t.cells[k]; return !c.fixed && c.h > 0.4; }); },
         update: function (dt, S, P) { var C = o.lab().player.controller; gem.rotation.y += dt * 1.5; if (C.grounded && P.y > 0.4 && P.y < H - 0.2 && M.made()) M.step = true; if (!M.ok && M.step && P.y > H - 0.2 && Math.hypot(P.x, P.z + 5.6) < 1.1) { M.ok = true; gem.visible = false; } } });
