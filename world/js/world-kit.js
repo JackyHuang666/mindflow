@@ -1024,7 +1024,7 @@
     });
     return reg;
   };
-  /** 橋／步道：控制點 [x,z,h]，自動平滑；寬度 w；clip：[x, z, r, h]（公尺）橋尾照村莊圓形鋪面切齊 */
+  /** 橋／步道：控制點 [x,z,h]，自動平滑；寬度 w；clip：[x, z, r, h]（公尺）橋尾照村莊圓形鋪面切齊；glow：石縫光帶顏色（NS.GLOW） */
   P.bridge = function (o) {
     var S = this.S, K = S > 1 ? S * 0.5 : 1;                                     // K：橋身結構（厚度、拱）的放大倍數
     o = Object.assign({}, o, { w: o.w * S, lampEvery: (o.lampEvery || 7) * (S > 1 ? 3 : 1) });
@@ -1047,7 +1047,7 @@
     }
     if (FX) {   // 橋面、步道：沿曲線連續鋪設（world-ground-fx.js），轉彎不斷開；和主廣場相接處照圓弧切齊
       var fine = curve.getSpacedPoints(Math.max(n, Math.ceil(L / 1.25))).map(V), near = PZ && fine.some(function (p) { return Math.hypot(p[0] - PZ[0], p[1] - PZ[1]) < PZ[2] + 1; });
-      this.batch.add(this.fxRibbon(fine, wd), this.fxDeckMat([near ? PZ : null, o.clip].filter(Boolean)), new THREE.Matrix4(), { cast: false });
+      this.batch.add(this.fxRibbon(fine, wd), this.fxDeckMat([near ? PZ : null, o.clip].filter(Boolean), o.glow), new THREE.Matrix4(), { cast: false });
     }
     // 橋下的拱（每隔幾段一個）
     var aStep = Math.max(2, Math.round(6.4 * K / SEG));

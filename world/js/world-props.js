@@ -868,10 +868,12 @@
     [[0, 0, 1.6, 0.55], [0.55, 0.2, 1.0, 0.35], [-0.5, -0.25, 1.1, 0.35], [0.1, 0.55, 0.9, 0.3]].forEach(function (q3, i) { var m = new THREE.Mesh(self.geo("crystalOct", function () { return new THREE.OctahedronGeometry(1, 0); }), self.mat("glowCyan")); m.position.set(q3[0], q3[2] * 0.6, q3[1]); m.scale.set(q3[3], q3[2], q3[3]); m.rotation.set((i ? 0.3 : 0) * (i % 2 ? 1 : -1), i, (i ? 0.35 : 0)); oc.add(m); });
     this.glowSprite(ob[0], y + 11, ob[1], 7, "#9fefff", 0.55);
     this.anims.push(function (t) { oc.rotation.y = t * 0.25; });
-    // 地面青色光紋（從大門往前延伸）
-    var cM = new THREE.MeshBasicMaterial({ map: this.tex.circuit(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: this.lin("#9ff6ff") }); this.glowables.push({ m: cM, base: 1, kind: "basic" });
-    var cpl = new THREE.Mesh(new THREE.PlaneGeometry(26, 44), cM), cc = W(0, fz + 2.6 + 22); cpl.rotation.set(-Math.PI / 2, 0, 0); cpl.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), rot); cpl.position.set(cc[0], y + 0.12, cc[1]); cpl.renderOrder = 2; cM.polygonOffset = true; cM.polygonOffsetFactor = -2; cM.polygonOffsetUnits = -8; this.live.add(cpl);   // 光紋蓋在地磚上：遠處不被地磚吃掉
-    this.anims.push(function (t) { cM.opacity = 0.75 + Math.sin(t * 1.6) * 0.2; });
+    // 地面青色光紋（從大門往前延伸；有石縫光帶的寫實鋪面不用，2026-12-27）
+    if (!(this.realMats && this.fxGlowU)) {
+      var cM = new THREE.MeshBasicMaterial({ map: this.tex.circuit(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: this.lin("#9ff6ff") }); this.glowables.push({ m: cM, base: 1, kind: "basic" });
+      var cpl = new THREE.Mesh(new THREE.PlaneGeometry(26, 44), cM), cc = W(0, fz + 2.6 + 22); cpl.rotation.set(-Math.PI / 2, 0, 0); cpl.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), rot); cpl.position.set(cc[0], y + 0.12, cc[1]); cpl.renderOrder = 2; cM.polygonOffset = true; cM.polygonOffsetFactor = -2; cM.polygonOffsetUnits = -8; this.live.add(cpl);   // 光紋蓋在地磚上：遠處不被地磚吃掉
+      this.anims.push(function (t) { cM.opacity = 0.75 + Math.sin(t * 1.6) * 0.2; });
+    }
     // 光暈、燈柱、櫻花、穹頂內的柔光
     var fw = W(0, (az + 0.3) * S); this.glowSprite(fw[0], y + (2.2 + 1.9) * S, fw[1], 4.2 * S, "#ffd98a", 0.4);
     var dp = W(0, fz + 0.6); this.glowSprite(dp[0], y + 3.5, dp[1], 6, "#ffe2a0", 0.4);

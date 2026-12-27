@@ -101,8 +101,9 @@
         wind: { d: "pave_fieldstone_diff_1k.jpg", n: "pave_fieldstone_nr_1k.jpg", per: [4.8, 2.4], tint: [1.05, 1.00, 1.50], sat: 0.5 },  // 共創村：深色石
         fire: { d: "pave_sandstone_diff_1k.jpg", n: "pave_sandstone_nr_1k.jpg", per: [3.6, 3.6], tint: [1.10, 1.12, 1.50], sat: 0.85 },   // 導師村：暖色砂岩
         light: { d: "pave_cobble_diff_1k.jpg", n: "pave_cobble_nr_1k.jpg", per: [3.6, 3.6], tint: [1.22, 1.25, 1.75], sat: 0.75 } };      // 圓滿村：米黃圓石
+      var GLW = PFX && c.fxGlowU ? w.MFWorld.GLOW : null;   // 石縫光帶（夜間照明）：先做圓滿村與通往它的橋，確認後再推到全區
       // 村莊圓形鋪面：vx, vz 中心、vr 半徑（地圖單位）
-      var vPave = function (vx, vz, vr, loc, spokes) { return PFX ? c.fxPave({ x: vx * S, z: vz * S, spokes: spokes, loc: loc, bands: vBandsR(vr * S) }) : REAL ? c.realPaveMat(vr * S) : undefined; };
+      var vPave = function (vx, vz, vr, loc, spokes, glow) { return PFX ? c.fxPave({ x: vx * S, z: vz * S, spokes: spokes, loc: loc, bands: vBandsR(vr * S), glow: glow ? { col: glow, r: [vr * S - 2.075, 13.875] } : undefined }) : REAL ? c.realPaveMat(vr * S) : undefined; };
       var vBandsR = function (R) { return [["slab", 0, 12], ["strip", 12, 12.25], ["set", 12.25, 13.75], ["strip", 13.75, 14], ["loc", 14, R - 2.2], ["strip", R - 2.2, R - 1.95], ["set", R - 1.95, R + 0.1]]; };
       var WX = -36, WZ = 0.5, WH = -1.2, WR = 14, WRim = 2.6, WE = 0.8, WB = WX + Math.sqrt(WR * WR - WE * WE) - 0.1, WP = WX + 5.9;   // WB：橋跨過島緣的位置；WP：橋接到磁磚地面的位置
       c.layoutMoves = (c.layoutMoves || []).concat([{ x0: -29.5 * S, z0: 6 * S, r: 13.1 * S, dx: -5.5 * S, dy: -1.6 * S, dz: 0 }, { x0: -35 * S, z0: 6 * S, r: 13.1 * S, dx: (WX + 35) * S, dy: 0, dz: (WZ - 6) * S }]);   // 佈置模式擺在舊島上的物件跟著島移動（兩次調整依序套用）
@@ -243,11 +244,11 @@
       /* ---------- 東南：圓滿村（光學院，櫻花金殿） ---------- */
       // 白金色圓頂神殿（正面火焰拱窗、兩側小圓頂）＋青色水晶花台、水晶方尖碑、花瓣倒影池、地面光紋、白色圓頂涼亭；島緣多道瀑布
       // 2026-12-25 水流：共創村的河落進北緣水潭 → 沿西北側 → 西緣瀑布落進雲海
-      var yv = c.island({ x: 23.5, z: 26, r: 10.5, h: 0, pave: 5.5, depth: 15, seed: 29, rail: !REAL, grass: !REAL, noTop: !!EV, paveMat: vPave(23.5, 26, 5.5, LOC.light, 16),
+      var yv = c.island({ x: 23.5, z: 26, r: 10.5, h: 0, pave: 5.5, depth: 15, seed: 29, rail: !REAL, grass: !REAL, noTop: !!EV, paveMat: vPave(23.5, 26, 5.5, LOC.light, 16, GLW && GLW.light),
         falls: EV ? [{ a: YFa, w: 1.35, len: 7, vert: true, real: true }] : [{ a: PI * 0.5, w: 4, len: 18 }, { a: PI * 0.15, w: 3, len: 16 }, { a: PI * 0.3, w: 3.5, len: 20 }, { a: -PI * 0.1, w: 3, len: 18 }, { a: PI * 0.72, w: 2.6, len: 16 }] });
       var YFS = EV ? c.pondStream({ x: 23.5, z: 26, h: 0, ponds: [Object.assign([].concat(VU(23.5, 26)([113, 76.5]), [1.0, 2.8]), { real: true, d: 1.2 })],
         rivers: [{ pts: [[111, 77.5], [103, 82], [93, 89], [82, 97], [72, 103.5]].map(VU(23.5, 26)).concat([rimP(YFa, 12.1)]), w0: 1.0, w1: 1.1, real: true, lip: YFa }] }) : null;
-      c.bridge({ pts: [[1.2, 22.4, 0], [7, 24, 0], [14.6, 25.6, 0]], w: 3.4, lampEvery: 6, real: REAL });
+      c.bridge({ pts: [[1.2, 22.4, 0], [7, 24, 0], [14.6, 25.6, 0]], w: 3.4, lampEvery: 6, real: REAL, glow: GLW && GLW.road });
       var lifeV = c.lifeHall({ x: 25.2, y: 0, z: 26.4, rot: -PI / 2 });
       c.label(25.2, 11.5, 26.4, "圓滿村・光學院", "生命價值", "#ffd0e4");
       c.portal({ id: "life", name: "圓滿村", sub: "生命價值・光學院", x: lifeV.door[0], z: lifeV.door[1], r: 3.4 });
@@ -302,6 +303,7 @@
           var RV = { lf: [["cherry", "zelkova"], 6, 6.5], co: [["zelkova", "cypress"], 6, 6], mt: [["zelkova", "cherry"], 6, 6], wt: [[], 0, 13], yv: [["cherry", "cherry", "zelkova"], 6, 5.5] }[["lf", "co", "mt", "wt", "yv"][[lf, co, mt, wt, yv].indexOf(v[0])]];
           c.realVillage({ x: v[1] * S, z: v[2] * S, r: v[3] * S, R: (v[3] + 1.6) * S, h: v[4] * S, pave: RV[2] * S, reg: v[0], kinds: RV[0], trees: RV[1], seed: 120 + i * 11, flowers: RV[1] > 0,
             keep: v[6].map(function (k) { return [k[0] * S, k[1] * S, k[2] * S, k[3] * S]; }),
+            glow: v[0] === yv && GLW ? { road: GLW.road, ring: GLW.light } : null,
             apron: v[0] === lf ? [[-25.6 * S, -25 * S, 3.6 * S]] : v[0] === mt ? [[(EV ? 28.4 : 24) * S, (EV ? -20.8 : -21) * S, 3.6 * S], [26.5 * S, -26.2 * S, 1.8 * S]] : v[0] === yv ? [[14.6 * S, 25.6 * S, 3.4 * S]] : null,   // 橋尾 [x, z, 寬]：同寬的石板弧形順接到圓形鋪面
             carve: v[0] === lf && LFS ? LFS : v[0] === co ? CFS : v[0] === mt ? MFS : v[0] === yv ? YFS : undefined, railGap: v[0] !== lf,
             pcg: v[0] === lf && LFS ? { noLandmarks: true, data: PCGV, rot: PI / 3, zoom: 0.65, amp: 0.9, maxH: 4.5, river: LFR.map(function (q) { return [(-35.5 + q[0]) * S, (-26 + q[1]) * S]; }), riverW: [1.0 * S, 2.2 * S], trees: 14, rocks: 40, bushes: 46, seed: 1521 } : undefined });

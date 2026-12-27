@@ -11,14 +11,27 @@
   var ss = function (a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   var LIN = "\nvec3 fxT(sampler2D t, vec2 u) { return pow(texture2D(t, u).rgb, vec3(2.2)); }\nvec2 fxH(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }";
 
-  /** o.vc：吃頂點色（河岸濕土）；o.edge：[x, z, r] 圓形鋪面，交界鋪苔土（省略＝主廣場） */
+  /* ---------------- 石縫光帶（夜間照明） ----------------
+   *  嵌在淺色石條中央的細光帶：白天是淡金色鑲嵌線、不發光；黃昏半亮，夜晚全亮並照亮兩側石板與草地。全部在材質裡算，不加燈、不加貼圖。
+   *  鋪面程式把 gDL 設成「離光帶中心幾公尺」、gAl 設成「沿光帶幾公尺」（光往 gAl 變大的方向流動）。顏色：NS.GLOW */
+  NS.GLOW = { road: [1.0, 0.66, 0.30], light: [1.0, 0.84, 0.56] };
+  var GLF = "\nuniform float uGl, uGt; uniform vec3 uGc; float gDL = 99.0, gAl = 0.0;\nfloat glFlow(float s) { float w = 0.5 + 0.5 * sin((s - uGt * 2.6) * 0.349); return 0.78 + 0.42 * w * w * w; }\nfloat glHalo(float d) { return 0.95 * exp(-d * d / 1.3) + 0.30 * exp(-d / 3.2); }";
+  P.fxGlowU = function (col) {
+    var c = this, G = this._fxGlow; if (!G) { G = this._fxGlow = { l: { value: 0 }, t: { value: 0 } }; (this.todHooks || (this.todHooks = [])).push(function (T) { G.l.value = T ? Math.min(1, Math.max(T.night || 0, (T.dusk || 0) * 0.55)) : 0; }); this.anims.push(function (t) { G.t.value = t; }); }
+    return { uGl: G.l, uGt: G.t, uGc: { value: new c.THREE.Vector3().fromArray(col) } };
+  };
+
+  /** o.glow：{ col, r 圓環光帶半徑, seg:[[x0, z0, x1, z1, 半寬]…最多 2 段引道] } 光帶照到草地上的光｜o.vc：吃頂點色（河岸濕土）；o.edge：[x, z, r] 圓形鋪面，交界鋪苔土（省略＝主廣場） */
   P.fxLawn = function (o) {
-    o = o || {}; var KEY = "fxLawn" + (o.vc ? "V" : "") + (o.edge ? o.edge.map(Math.round).join("_") : ""); if (this.mats[KEY]) return this.mats[KEY]; var c = this, THREE = this.THREE, TB = NS.treeBark(this.low || this.phone);
+    o = o || {}; var KEY = "fxLawn" + (o.vc ? "V" : "") + (o.edge ? o.edge.map(Math.round).join("_") : "") + (o.glow ? "G" : ""); if (this.mats[KEY]) return this.mats[KEY]; var c = this, THREE = this.THREE, TB = NS.treeBark(this.low || this.phone);
     var m = new THREE.MeshStandardMaterial({ normalMap: this.realTex("grass_nor_1k.jpg", 0, 1, 1), normalScale: new THREE.Vector2(0.5, 0.5), roughness: 1, envMapIntensity: 0.35 }), gd = { value: this.realTex("grass_diff_1k.jpg", 1, 1, 1) }, mg = { value: this.realTex("moss_ground_diff_512.jpg", 1, 1, 1) }, eg = { value: o.edge ? new THREE.Vector3(o.edge[0], o.edge[1], o.edge[2]) : this._fxEdge || (this._fxEdge = new THREE.Vector3(0, 0, -99)) };   // _fxEdge：廣場圓心與半徑，交界鋪苔土
-    m.onBeforeCompile = function (sh) { sh.uniforms.uGd = gd; sh.uniforms.uMg = mg; sh.uniforms.uEg = eg; sh.uniforms.uTN = NS.treeNight; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;").replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvFx = (modelMatrix * vec4(transformed, 1.0)).xyz; vUv = vFx.xz / 2.7;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx; uniform sampler2D uGd, uMg; uniform vec3 uEg;" + TB.fn + LIN).replace("#include <color_fragment>", "#include <color_fragment>\nvec2 q = vFx.xz; float a = tbN(vec3(q * 0.045, 3.0)), b = tbN(vec3(q * 0.21, 9.0)); vec3 g = mix(fxT(uGd, q / 2.7), fxT(uGd, q.yx / 7.3 + 0.37), 0.35 + 0.3 * b); float l = dot(g, vec3(0.3, 0.6, 0.1)); vec3 t = mix(vec3(0.085, 0.150, 0.030), vec3(0.170, 0.205, 0.050), a); t = mix(t, vec3(0.110, 0.185, 0.045), b * 0.6); diffuseColor.rgb = t * (0.42 + 4.3 * l) * vec3(0.92, 0.96, 1.0); float ed = distance(q, uEg.xy) - uEg.z; if (uEg.z > 0.0 && ed < 3.2) { float w = 1.0 - smoothstep(0.25, 1.9, ed + 1.5 * (b - 0.5) + 0.7 * (tbN(vec3(q * 1.7, 5.0)) - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, fxT(uMg, q / 2.4) * vec3(0.62, 0.98, 0.80), w * 0.85); }" + (o.vc ? "\ndiffuseColor.rgb *= vColor;" : ""))
-        .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.15;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uTN * vec3(0.10, 0.15, 0.26);"); };
-    m.customProgramCacheKey = function () { return "fxLawn" + (o.vc ? "V" : ""); }; m.vertexColors = !!o.vc; m.userData.noEnhance = true; return (this.mats[KEY] = m);
+    var gu = null, gf = "", ge = ""; if (o.glow) { gu = this.fxGlowU(o.glow.col); var sg = (o.glow.seg || []).slice(0, 2); while (sg.length < 2) sg.push([0, 0, 0.01, 0, -1]); gu.uSg = { value: sg.map(function (q) { return new THREE.Vector4(q[0], q[1], q[2], q[3]); }) }; gu.uSh = { value: new THREE.Vector2(sg[0][4], sg[1][4]) }; gu.uSr = { value: new THREE.Vector3(o.edge[0], o.edge[1], o.glow.r) };
+      gf = GLF + " uniform vec4 uSg[2]; uniform vec2 uSh; uniform vec3 uSr;\nfloat glSeg(vec4 g, float h, vec2 p) { if (h < 0.0) return 99.0; vec2 a = p - g.xy, b = g.zw - g.xy; return abs(length(a - b * clamp(dot(a, b) / dot(b, b), 0.0, 1.0)) - h); }";
+      ge = "\n{ float d = min(abs(distance(vFx.xz, uSr.xy) - uSr.z), min(glSeg(uSg[0], uSh.x, vFx.xz), glSeg(uSg[1], uSh.y, vFx.xz))); if (d < 16.0) totalEmissiveRadiance += diffuseColor.rgb * uGc * glHalo(d) * uGl * 1.5; }"; }
+    m.onBeforeCompile = function (sh) { if (gu) Object.assign(sh.uniforms, gu); sh.uniforms.uGd = gd; sh.uniforms.uMg = mg; sh.uniforms.uEg = eg; sh.uniforms.uTN = NS.treeNight; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;").replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvFx = (modelMatrix * vec4(transformed, 1.0)).xyz; vUv = vFx.xz / 2.7;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx; uniform sampler2D uGd, uMg; uniform vec3 uEg;" + TB.fn + LIN + gf).replace("#include <color_fragment>", "#include <color_fragment>\nvec2 q = vFx.xz; float a = tbN(vec3(q * 0.045, 3.0)), b = tbN(vec3(q * 0.21, 9.0)); vec3 g = mix(fxT(uGd, q / 2.7), fxT(uGd, q.yx / 7.3 + 0.37), 0.35 + 0.3 * b); float l = dot(g, vec3(0.3, 0.6, 0.1)); vec3 t = mix(vec3(0.085, 0.150, 0.030), vec3(0.170, 0.205, 0.050), a); t = mix(t, vec3(0.110, 0.185, 0.045), b * 0.6); diffuseColor.rgb = t * (0.42 + 4.3 * l) * vec3(0.92, 0.96, 1.0); float ed = distance(q, uEg.xy) - uEg.z; if (uEg.z > 0.0 && ed < 3.2) { float w = 1.0 - smoothstep(0.25, 1.9, ed + 1.5 * (b - 0.5) + 0.7 * (tbN(vec3(q * 1.7, 5.0)) - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, fxT(uMg, q / 2.4) * vec3(0.62, 0.98, 0.80), w * 0.85); }" + (o.vc ? "\ndiffuseColor.rgb *= vColor;" : ""))
+        .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.15;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uTN * vec3(0.10, 0.15, 0.26);" + ge); };
+    m.customProgramCacheKey = function () { return "fxLawn" + (o.vc ? "V" : "") + (o.glow ? "G" : ""); }; m.vertexColors = !!o.vc; m.userData.noEnhance = true; return (this.mats[KEY] = m);
   };
 
   /* ---------------- 石材（使用者提供的 ambientCG 材質球） ----------------
@@ -38,15 +51,19 @@
       "\nvoid fxStrip(vec2 p, float along, float d, float hw) { float c = floor(along / 1.2), f = along - c * 1.2, px = length(gX) + length(gY); gC = fxL(FXG(uTv, vec2(along, d) * 0.3 + fxH(vec2(c, 2.0)), vec2(0.3)).rgb) * vec3(1.75, 1.72, 1.66); gC = mix(gC, vec3(0.60, 0.60, 0.58), 0.45); gN = vec3(0.0, 0.0, 1.0); gR = 0.5; float g = (1.0 - smoothstep(0.006, 0.016 + px * 0.7, min(min(f, 1.2 - f), hw - abs(d)))) * (1.0 - smoothstep(0.08, 0.4, px)); gC = mix(gC, vec3(0.10, 0.085, 0.066), g * 0.75); }";
     // 把 gC、gN、gR 接進標準材質；body＝決定每個位置鋪哪一種石材的程式，要設好 gT、gB
     //  loc：各村專屬石材 { d, n 貼圖, per:[寬, 高] 公尺, tint, sat 飽和度 }，鋪面裡用 "loc" 圈
-    var mat = function (key, vary, varyV, body, loc) {
+    var mat = function (key, vary, varyV, body, loc, glow) {
       var UL = {}, fl = ""; if (loc) { UL.uLo = T(loc.d, 1); if (hq) UL.uLoN = T(loc.n, 0); UL.uLp = { value: new self.THREE.Vector2(1 / loc.per[0], 1 / loc.per[1]) }; UL.uLt = { value: new self.THREE.Vector3().fromArray(loc.tint) }; UL.uLs = { value: loc.sat == null ? 1 : loc.sat };
         fl = "\nuniform sampler2D uLo" + (hq ? ", uLoN" : "") + "; uniform vec2 uLp; uniform vec3 uLt; uniform float uLs;\nvoid fxLoc(vec2 p) { gC = fxL(FXG(uLo, p * uLp, uLp).rgb); gC = mix(vec3(dot(gC, vec3(0.35, 0.45, 0.20))), gC, uLs) * uLt;" + (hq ? " vec3 n = FXG(uLoN, p * uLp, uLp).rgb; gN = vec3((n.xy * 2.0 - 1.0) * 1.1, 1.0); gR = 0.25 + 0.72 * n.z;" : " gN = vec3(0.0, 0.0, 1.0); gR = 0.82;") + " gC *= 0.88 + 0.26 * tbN(vec3(p * 0.16, 4.0)); }"; }
+      var gc = "", ge = ""; if (glow) { Object.assign(UL, self.fxGlowU(glow)); fl += GLF;
+        gc = "\nfloat gpx = length(vec2(length(gX), length(gY))), gco = (1.0 - smoothstep(0.050, 0.062 + gpx, gDL)) * min(1.0, 0.11 / max(gpx, 0.11) * 1.6); gC = mix(gC, vec3(0.62, 0.45, 0.20), gco * 0.85); gR = mix(gR, 0.32, gco); gN = mix(gN, vec3(0.0, 0.0, 1.0), gco);";
+        ge = "\nif (gDL < 16.0) totalEmissiveRadiance += uGc * uGl * glFlow(gAl) * (gco * 1.9 + diffuseColor.rgb * glHalo(gDL) * 1.5);"; }
       var m = new self.THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.42 });
       m.onBeforeCompile = function (sh) { Object.assign(sh.uniforms, U, UL); sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;" + vary[0]).replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvFx = (modelMatrix * vec4(transformed, 1.0)).xyz;" + varyV);
-        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;" + vary[1] + NS.treeBark(!hq).fn + LIN + fn + fl).replace("#include <color_fragment>", "#include <color_fragment>\nvec3 gT, gB;" + body + "\nfloat wr = tbN(vec3(vFx.xz * 0.09, 2.0)) * 0.6 + tbN(vec3(vFx.xz * 0.55, 7.0)) * 0.4; diffuseColor.rgb = gC * (0.90 + 0.18 * wr);")
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFx;" + vary[1] + NS.treeBark(!hq).fn + LIN + fn + fl).replace("#include <color_fragment>", "#include <color_fragment>\nvec3 gT, gB;" + body + gc + "\nfloat wr = tbN(vec3(vFx.xz * 0.09, 2.0)) * 0.6 + tbN(vec3(vFx.xz * 0.55, 7.0)) * 0.4; diffuseColor.rgb = gC * (0.90 + 0.18 * wr);")
+          .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>" + ge)
           .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(gR + 0.10 * (wr - 0.5), 0.05, 1.0);")
           .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{ float nf = 1.0 - smoothstep(14.0, 60.0, length(vViewPosition)); vec3 tv = normalize((viewMatrix * vec4(gT, 0.0)).xyz), bv = normalize((viewMatrix * vec4(gB, 0.0)).xyz); normal = normalize(normal + (tv * gN.x + bv * gN.y) * nf); }"); if (/^fx(Wall|Step)/.test(key)) sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= vec3(2.7, 2.45, 2.1);"); };   // 牆面、台階立面常在背光處：補環境光，和殿堂的暖色一致
-      m.customProgramCacheKey = function () { return "fxStone" + key + hq + !!loc; }; m.userData.noEnhance = true; if (/^fx(Wall|Step)/.test(key)) m.envMapIntensity = 1; return m;
+      m.customProgramCacheKey = function () { return "fxStone" + key + hq + !!loc + !!glow; }; m.userData.noEnhance = true; if (/^fx(Wall|Step)/.test(key)) m.envMapIntensity = 1; return m;
     };
     return (this._fxStone = { mat: mat });
   };
@@ -61,19 +78,20 @@
       if (b[0] === "set") { n = Math.round(C / 3.6); body += "fxSet(vec2(a * " + n + ".0 * 3.6, r - " + f(b[1]) + "));"; }
       if (b[0] === "strip") { body += "fxStrip(vec2(0.0), a * " + f(Math.round(C / 1.2) * 1.2) + ", r - " + f(rc) + ", " + f((b[2] - b[1]) / 2) + ");"; }
       body += " }"; });
-    return this.fxStone().mat("P" + JSON.stringify(o).replace(/[^0-9a-z]/g, "_"), ["", ""], "", body, o.loc);
+    if (o.glow) body += "\ngDL = " + o.glow.r.reduce(function (e, v) { return "min(" + e + ", abs(r - " + f(v) + "))"; }, "99.0") + "; gAl = a * " + f(Math.round(6.28318 * o.glow.r[0] / 18) * 18) + ";";
+    return this.fxStone().mat("P" + JSON.stringify(o).replace(/[^0-9a-z]/g, "_"), ["", ""], "", body, o.loc, o.glow && o.glow.col);
   };
 
   /** 步道、橋面：整條沿曲線連續的帶狀網格（uv＝離中線公尺、沿路公尺；color＝前進方向角、離端點公尺、半寬），轉彎時磚跟著彎。
    *  寬的路：中央石灰華大板＋兩側小方石線＋灰米方石＋淺色石條＋小方石收邊；窄的路省掉中央大板。clip：[[x, z, r]…] 和圓形廣場相接的地方照圓弧切齊 */
-  P.fxDeckMat = function (clip) {
-    var k = "fxDeck" + (clip ? clip.join("_") : ""); if (this.mats[k]) return this.mats[k];
+  P.fxDeckMat = function (clip, glow) {   // glow：光帶顏色（路兩側的淺色石條）
+    var k = "fxDeck" + (clip ? clip.join("_") : "") + (glow ? "G" + glow.join("_") : ""); if (this.mats[k]) return this.mats[k];
     var body = "\nvec2 p = vD.xy; float t = abs(p.x), hw = vE.z, e = vE.y; " + (clip || []).map(function (c) { return "if (distance(vFx.xz, vec2(" + c[0].toFixed(2) + ", " + c[1].toFixed(2) + ")) < " + c[2].toFixed(2) + ") discard; "; }).join("") + "gX = dFdx(p); gY = dFdy(p); vec2 dr = vec2(cos(vE.x), sin(vE.x)); gB = vec3(dr.x, 0.0, dr.y); gT = vec3(-dr.y, 0.0, dr.x);" +
       " float bw = hw > 6.0 ? 1.35 : 0.72, rn = hw > 6.0 ? 2.85 : 0.0, sd = p.x < 0.0 ? 0.0 : 31.0;" +
       "\nif (t > hw - bw) fxSet(vec2(p.y + sd, hw - t)); else if (t > hw - bw - 0.24) fxStrip(p, p.y + sd, t - (hw - bw - 0.12), 0.12);" +
       " else if (e < 1.35) fxSet(vec2(p.x + 40.0, e)); else if (e < 1.59) fxStrip(p, p.x + 60.0, e - 1.47, 0.12);" +
-      " else if (rn > 0.0 && t < rn) fxSlab(vec2(p.x + rn, p.y), vec2(1.9, 0.95), 0.0); else if (rn > 0.0 && t < rn + 0.20) fxStrip(p, p.y + sd, t - rn - 0.10, 0.10); else if (rn > 0.0 && t < rn + 0.74) fxSet(vec2(p.y + sd * 1.7, t - rn + 0.9)); else fxAsh(vec2(p.x, p.y));";
-    var m = this.fxStone().mat(k, ["\nattribute vec3 color; varying vec2 vD; varying vec3 vE;", "\nvarying vec2 vD; varying vec3 vE;"], " vD = uv; vE = color;", body); return (this.mats[k] = m);
+      " else if (rn > 0.0 && t < rn) fxSlab(vec2(p.x + rn, p.y), vec2(1.9, 0.95), 0.0); else if (rn > 0.0 && t < rn + 0.20) fxStrip(p, p.y + sd, t - rn - 0.10, 0.10); else if (rn > 0.0 && t < rn + 0.74) fxSet(vec2(p.y + sd * 1.7, t - rn + 0.9)); else fxAsh(vec2(p.x, p.y));" + (glow ? "\ngDL = abs(t - (hw - bw - 0.12)); gAl = p.y;" : "");
+    var m = this.fxStone().mat(k, ["\nattribute vec3 color; varying vec2 vD; varying vec3 vE;", "\nvarying vec2 vD; varying vec3 vE;"], " vD = uv; vE = color;", body, null, glow); return (this.mats[k] = m);
   };
   /** pts：[[x, z, y]…]（中心線，間距約 1.5 公尺以內）；回傳帶狀幾何 */
   P.fxRibbon = function (pts, wd) {
