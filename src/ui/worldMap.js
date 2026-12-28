@@ -20,6 +20,8 @@
     ["導師村", "心智突破・火學院", 175, -100, 72, "#ff9a5c"], ["圓滿村", "生命價值・光學院", 120, 130, 64, "#ffb7d6"],
     ["後山梯田", "養生村後山的藥草梯田，從養生村西北邊的橋過去", -370, -268, 125, "#c9e08a"], ["世界樹", "晁海十階成長路徑；從導師村搭光梯上來，樹裡共有八層", 202, -300, 135, "#7ee0a0"]
   ].map(function (a) { return { name: a[0], sub: a[1], x: a[2], z: a[3], r: a[4], c: a[5], total: 0, seen: 0 }; });
+  var LOGO = { "智慧村": "../src/ui/mind-logo.svg" };                          // 村莊標誌（白色去背）：大地圖名牌上方的小圓章；到過該區才出現
+  Object.keys(LOGO).forEach(function (k) { var i = new Image(); i.src = LOGO[k]; LOGO[k] = i; });
   function el(tag, cls, h) { var e = d.createElement(tag); if (cls) e.className = cls; if (h) e.innerHTML = h; return e; }
   function W() { return w.__world; }
   function P() { return W().player.controller; }
@@ -155,6 +157,7 @@
       var x = X(a.x), y = Y(a.z), k = areaMet(a), hot = i === sel || i === pin, f = (hot ? 13.5 : 12) * U; font(g, f); var tw = g.measureText(a.name).width + 14 * U, th = f + 9 * U, r = th / 2;
       g.beginPath(); g.moveTo(x - tw / 2 + r, y - r); g.arcTo(x + tw / 2, y - r, x + tw / 2, y + r, r); g.arcTo(x + tw / 2, y + r, x - tw / 2, y + r, r); g.arcTo(x - tw / 2, y + r, x - tw / 2, y - r, r); g.arcTo(x - tw / 2, y - r, x + tw / 2, y - r, r); g.closePath();
       g.fillStyle = k ? "rgba(12,20,48,.88)" : "rgba(40,58,92,.82)"; g.fill(); g.lineWidth = hot ? 2.5 : 1.5; g.strokeStyle = hot ? "#ffd97a" : k ? a.c : "rgba(255,255,255,.45)"; if (!k) g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]); g.fillStyle = k ? "#fff" : "#d3dcec"; g.fillText(a.name, x, y + 0.5);
+      var lg = LOGO[a.name]; if (lg && lg.naturalWidth && k) { var q = 13 * U, ly = y - r - q - 3 * U; dot(g, x, ly, q, "#1a7fb5", "#fff"); g.drawImage(lg, x - q * 0.92, ly - q * 0.92, q * 1.84, q * 1.84); }
     });
     beacons().forEach(function (b) { dot(g, X(b.x), Y(b.z), 6 * U, "#19c79c", "#fff"); });
     mates().forEach(function (m) { var x = X(m.position.x), y = Y(m.position.z); dot(g, x, y, 9 * U, m.elementColor || "#62b6ff", "#fff"); font(g, 10 * U); g.fillStyle = "#10203c"; g.fillText(Array.from(m.name || "?")[0], x, y + 0.5); });
