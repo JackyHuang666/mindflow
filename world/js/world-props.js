@@ -1068,11 +1068,11 @@
     } else {
       shut = grp(this, x, y, z, rot); shut.scale.setScalar(S); var CT = IN.cuts, TU = Math.PI * 2;
       var seg = function (G, a0, a1, y0, y1) { var q = new THREE.CylinderGeometry(1, 1, 1, Math.max(4, Math.round((a1 - a0) * 10)), 1, true, a0, a1 - a0), u = q.attributes.uv, i; for (i = 0; i < u.count; i++) u.setXY(i, (a0 + u.getX(i) * (a1 - a0)) / TU, (y0 + u.getY(i) * (y1 - y0)) / 2.3); G.addM(q, winW, 0, (y0 + y1) / 2, -2.6, 5.6, y1 - y0, 3.4); };
-      seg(g, CT.win[0] , CT.win[1], 1.17, 2.3); seg(g, CT.win[1], CT.door[0], 0, 2.3); seg(g, CT.door[1], CT.win[0] + TU, 0, 2.3);
+      seg(g, CT.win[0] , CT.win[1], 1.17, 2.3); seg(g, CT.win[1], CT.door[0], 0, 2.3); [CT.door[1]].concat(CT.arch[0], CT.arch[1], CT.win[0] + TU).forEach(function (a, i, L) { if (i % 2 === 0) seg(g, a, L[i + 1], 0, 2.3); }); CT.arch.forEach(function (a) { seg(g, a[0], a[1], 1.17, 2.3); seg(shut, a[0], a[1], 0, 1.17); });
       seg(shut, CT.win[0], CT.win[1], 0, 1.17); seg(shut, CT.door[0], CT.door[1], 0, 2.3); g.addM(IN.gable(THREE, winW), winW, 0, 0, 0);
       var rim = function (G, a0, a1) { var n = Math.max(6, Math.round((a1 - a0) * 10)); G.addM(new THREE.CylinderGeometry(1, 1, 1, n, 1, true, a0, a1 - a0), "stone", 0, 1.17, -2.6, 5.75, 0.16, 3.55); [1, -1].forEach(function (u) { var q = new THREE.RingGeometry(0.965, 1, n, 1, u > 0 ? a0 - Math.PI / 2 : Math.PI / 2 - a1, a1 - a0); q.rotateX(-u * Math.PI / 2); G.addM(q, "stone", 0, 1.17 + u * 0.08, -2.6, 5.75, 1, 3.55); }); };
       rim(g, CT.door[1], CT.door[0] + TU); rim(shut, CT.door[0], CT.door[1]);
-      CT.win.forEach(function (a) { g.addM(new THREE.BoxGeometry(0.09, 1.1, 0.09), "stone", Math.sin(a) * 5.62, 0.6, -2.6 + Math.cos(a) * 3.42, 1, 1, 1, a); });
+      CT.win.concat(CT.arch[0], CT.arch[1]).forEach(function (a) { g.addM(new THREE.BoxGeometry(0.09, 1.1, 0.09), "stone", Math.sin(a) * 5.62, 0.6, -2.6 + Math.cos(a) * 3.42, 1, 1, 1, a); });
     }
     g.addM(new THREE.CylinderGeometry(1, 1, 1, 64), "stone", 0, 2.32, -2.6, 5.9, 0.2, 3.7);
     // 扁長玻璃殼＋白色肋骨（橫向拱肋、縱向肋、底緣）
