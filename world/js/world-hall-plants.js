@@ -3,6 +3,7 @@
  *   位置由各樓層的裝潢程式決定（hallGrove 的 fern／broad／pot），這裡只決定種什麼、多大：
  *     fern、broad＝花槽裡的矮叢與闊葉；pot＝盆栽，放在地上且大小 2.5 以上是落地盆，其餘是桌上、層架小盆。
  *   每層樓一個主題（THEME，改品種只改這裡，名稱＝圖鑑 id）；相鄰的位置種同一種，看起來是一叢一叢。
+ *   主題加 round: true＝全部種在白色圓盆（花槽的 fern／broad 也會配盆，不會懸空）。
  *   同一張葉片圖集合併成一次繪製，每個 hallGrove 最多三次；低畫質用中景模型。
  */
 (function (w) {
@@ -36,7 +37,7 @@
       var kind = p[0], own = false, L, id, R0 = Math.hypot(p[1], p[3]), a = Math.atan2(p[3], p[1]) + Math.PI;
       if (kind === "pot") {
         if (p[4] >= 2.5 && p[2] < 0.3) id = Q.big[seq.big++ % Q.big.length];
-        else { own = seq.desk % 3 === 2 && p[4] >= 1.2; L = own ? Q.own : Q.desk; id = L[(own ? (seq.desk / 3 | 0) : seq.desk) % L.length]; if (id === last && L.length > 1) id = L[(L.indexOf(id) + 1) % L.length]; last = id; seq.desk++; }
+        else { own = Q.own.length && seq.desk % 3 === 2 && p[4] >= 1.2; L = own ? Q.own : Q.desk; id = L[(own ? (seq.desk / 3 | 0) : seq.desk) % L.length]; if (id === last && L.length > 1) id = L[(L.indexOf(id) + 1) % L.length]; last = id; seq.desk++; }
       } else { L = Q[kind]; var w2 = R0 < 6 ? 0.62 : 0.115, s = Math.floor(a / w2), h = Math.abs(Math.sin(s * 12.99 + (kind === "fern" ? 3.1 : 7.7)) * 43758.5); id = L[Math.floor((h - Math.floor(h)) * L.length)]; }   // 依方位分段：同一段種同一種
       return { p: p, own: own, id: "eco_pl_" + id, ry: r() * 6.283, k: 0.88 + r() * 0.26, t: 0.88 + r() * 0.22 };
     });
@@ -51,12 +52,12 @@
       };
       var tris = 0; plan.forEach(function (q) {
         var L = f.geometryOf(q.id, lod); if (!L) return; var p = q.p, s = p[4], bb = L.geo.boundingBox, h = bb.max.y, rad = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z), y = p[2], k;
-        if (p[0] === "pot") {
-          var ph = p[7], pr = p[6];
+        if (p[0] === "pot" || Q.round) {
+          var ph = p[7], pr = p[6], desk = p[0] !== "pot"; if (Q.round) { pr = desk ? Math.min(0.24, 0.07 + 0.13 * s) : Math.max(0.1, pr * (s >= 2.5 ? 1.08 : 1.15)); ph = pr * 1.42; }
           if (q.own) k = Math.min(0.35 * s / h, 0.21 * s / rad);
           else {
-            k = s >= 2.5 && y < 0.3 ? Math.min((1.12 + (q.k - 0.88) * 1.3) / h, 0.62 / rad) : Math.min(0.24 * s / h, 0.3 * s / rad);
-            var pg = pot(THREE, o.low), b1 = bin(null), bc = b1.c.length; pg.scale(pr, ph, pr); put(b1, pg, p[1], y, p[3], 1, 0, 1); n3.set(p[5] || "#e4d3b4").convertSRGBToLinear();
+            k = desk ? Math.min(s * 0.95 / h, s * 0.62 / rad) * q.k : s >= 2.5 && y < 0.3 ? Math.min((1.12 + (q.k - 0.88) * 1.3) / h, 0.62 / rad) : Math.min(0.24 * s / h, 0.3 * s / rad);
+            var pg = pot(THREE, o.low, Q.round), b1 = bin(null), bc = b1.c.length; pg.scale(pr, ph, pr); put(b1, pg, p[1], y, p[3], 1, 0, 1); n3.set(Q.round ? "#fbf9f4" : p[5] || "#e4d3b4").convertSRGBToLinear();
             for (var j = 0; j < pg.attributes.position.count; j++) { var soil = pg.userData.soil[j], sh = 0.86 + 0.14 * pg.userData.v[j]; b1.c[bc + j * 3] = soil ? 0.035 : n3.r * sh; b1.c[bc + j * 3 + 1] = soil ? 0.022 : n3.g * sh; b1.c[bc + j * 3 + 2] = soil ? 0.012 : n3.b * sh; }
             tris += pg.index.count / 3; pg.dispose(); y += ph * 0.87;
           }
@@ -71,8 +72,8 @@
     });
   };
   /** 陶盆：收底、盆口有一圈厚邊、盆土；單位尺寸（盆口半徑 1、高 1） */
-  function pot(THREE, low) {
-    var pf = [[0, 0], [0.62, 0], [0.67, 0.03], [0.93, 0.8], [1.05, 0.82], [1.05, 1], [0.9, 1], [0.88, 0.88], [0, 0.88]], n = low ? 8 : 14, g = new THREE.LatheGeometry(pf.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), n), m = g.attributes.position.count, s = [], v = [], K = pf.length;
-    for (var i = 0; i < m; i++) { var k = i % K; s.push(k >= 7); v.push(pf[k][1]); } g.userData = { soil: s, v: v }; return g;
+  function pot(THREE, low, round) {
+    var pf = round ? [[0, 0], [0.5, 0], [0.8, 0.13], [0.98, 0.34], [1.02, 0.52], [0.95, 0.76], [0.8, 0.95], [0.78, 1], [0.7, 1], [0.7, 0.88], [0, 0.88]] : [[0, 0], [0.62, 0], [0.67, 0.03], [0.93, 0.8], [1.05, 0.82], [1.05, 1], [0.9, 1], [0.88, 0.88], [0, 0.88]], n = round ? (low ? 14 : 22) : low ? 8 : 14, g = new THREE.LatheGeometry(pf.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), n), m = g.attributes.position.count, s = [], v = [], K = pf.length;
+    for (var i = 0; i < m; i++) { var k = i % K; s.push(k >= K - 2); v.push(pf[k][1]); } g.userData = { soil: s, v: v }; return g;
   }
 })(window);

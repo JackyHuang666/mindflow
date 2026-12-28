@@ -1090,7 +1090,7 @@
     var rh = g.addM(new THREE.TorusGeometry(FR * 0.72, 0.05, 4, IN ? 96 : 40), "stone", FX, 0.15 + FR * 0.73, FZ, 1, 1, 1, 0, Math.PI / 2); if (IN) w.MFWorld.mindDomeFit(rh);
     var PY = 1.68, PR = 1.6, PZ = FZ + 2.12;
     g.addM(new THREE.TorusGeometry(PR + 0.2, 0.24, 10, 64), "stone", FX, PY, PZ);
-    g.addM(new THREE.BoxGeometry(4.4, 0.03, 0.9), "stone", FX, 0.015, PZ + 0.35);   // 門前石階（約 30 公分）
+    g.addM(new THREE.BoxGeometry(1.8, 0.03, 0.9), "stone", FX, 0.015, PZ + 0.35); var sl = [x + (FX * Math.cos(rot) + (PZ + 0.35) * Math.sin(rot)) * S, z + (-FX * Math.sin(rot) + (PZ + 0.35) * Math.cos(rot)) * S]; this.phys.later(function (ph) { ph.addRect(sl[0], sl[1], 1.8 * S, 0.9 * S, rot, y + 0.03 * S, y + 0.03 * S, "step", 0); });   // 門前石階（約 30 公分）
     // 智慧水幕（world-mind-gate.js）：半透明水幕與水滴形神經網路；內緣一圈燈條
     var gate = w.MFWorld.mindGate(THREE, { inside: S > 1 && !!w.MFWorld.mindInside }); this.glowables.push({ m: gate.mat, base: 1, kind: "basic" }, { m: gate.rim, base: 1, kind: "basic" });
     var portal = new THREE.Mesh(new THREE.CircleGeometry(PR + 0.02, 64), gate.mat); portal.position.set(FX, PY, PZ + 0.02); portal.renderOrder = 6; g.add(portal);
@@ -1111,7 +1111,7 @@
     g.addM(new THREE.TorusGeometry(0.95, 0.06, 6, 32), "stone", KX, 1.42, KZ, 1, 1, 1, 0, Math.PI / 2);
     var kd = g.addM(new THREE.SphereGeometry(1.0, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), "glass", KX, 1.42, KZ, 1, 0.75, 1); kd.userData.batch = { cast: false };
     for (var kk = 0; kk < 6; kk++) g.addM(new THREE.TorusGeometry(1.0, 0.03, 4, 16, Math.PI), "stone", KX, 1.42, KZ, 1, 0.75, 1, kk / 6 * Math.PI);
-    if (IN) { [[0.6, 0.12], [1.2, 0.06]].forEach(function (q) { g.addM(new THREE.BoxGeometry(1.5, q[1] * 1.6, 0.14), "stone", FX, q[1] * 0.8 - 0.01, FZ + 2.72 + q[0] * 0.12 + 0.02); }); shut.updateMatrixWorld(true); this.live.add(shut); }
+    if (IN) { IN.steps.forEach(function (q) { g.addM(new THREE.BoxGeometry(q[3] / 5, q[0] / 5, q[1] / 5), "stone", FX, q[0] / 10, q[2] / 5); }); shut.updateMatrixWorld(true); this.live.add(shut); }
     this.batch.addObject(g);
     g.remove(portal, gRim); [portal, gRim].forEach(function (m) { m.applyMatrix4(g.matrixWorld); self.live.add(m); });
 
