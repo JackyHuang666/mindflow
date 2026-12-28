@@ -83,7 +83,12 @@
         if (ed < cell * 0.7) setBit(i);
       if (r4 < T.rIn + cell * 0.7) setBit(i);      // 最上層後面的矮牆
       } else if (sh != null && r4 <= T.rOut + SX) hts[i] = sh;
-      else if (r4 <= T.rIn && inSector(a4)) setBit(i);      // 矮牆後面是山體，不能走進去（以前石階的通道一直通到山中心）
+      else if (r4 <= T.rIn && inSector(a4)) { setBit(i); if (r4 > T.rIn - cell * 2.5) hts[i] = tierH[T.tiers - 1]; }      // 緊鄰矮牆的岩體也算成平地高度：高度會和鄰格內插，不改的話牆邊是一段斜坡，連跳就能爬上岩壁
+      // 矮牆後面是山體，不能走進去（以前石階的通道一直通到山中心）
+      else if (r4 > T.rIn - cell * 2 && r4 <= T.rOut) {      // 兩側外面比梯田高的岩坡同理：貼牆一格算成那一層的高度，再外一格只擋住（山坡上的人不會陷進去）
+        var ev = Math.min.apply(null, [T.a0, T.a1].map(function (e) { return Math.abs(Math.atan2(Math.sin(a4 - e), Math.cos(a4 - e))); })) * r4, tl = tierH[Math.min(T.tiers - 1, Math.floor((T.rOut - r4) / wB))];
+        if (ev < cell * 2.2 && hts[i] > tl + 0.4) { setBit(i); if (ev < cell * 1.1) hts[i] = tl; }
+      }
     }
     // 太陡的地方（岩峰）、島緣擋住
     var hsl = new Float32Array(hts);
