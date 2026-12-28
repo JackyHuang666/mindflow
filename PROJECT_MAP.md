@@ -110,6 +110,7 @@
 | `world/js/world-mind-gate.js` | 智慧村大門的智慧水幕（所有玩家）：一個材質畫完水紋、神經網路、光環 |
 | `world/js/world-mind-inside.js` | 智慧村主殿室內（GM；第 1 段：入口大廳、前廳、身體覺察會館）；外牆門洞與窗洞由 `world-props.js` 的 `mindHall` 讀 `NS.mindInside` 留出。牆面字圖集 `world/tex/mind/signs.webp`，用 `tools/mind/signs.js` 重新產生 |
 | `world/js/world-greenhouse.js`、`world-forest.js`、`world-garden.js` | 溫室殿室內佈置與種植格位置、森林高台步道與種植格位置（GM）；種植玩法的 3D 與面板。規則與養護卡在 `character/garden-data.js`，種植地點條件＝`envs`，獎勵＝`reward`；紀錄 `p.garden`，經主畫面 `__mfBag.garden` 讀寫 |
+| `world/js/world-trail.js`、`world/scenes/backhill_trail.json` | 後山登山步道、山頂觀景台與涼亭（GM）；路線與支撐是離線量山的模型算好的資料。 |
 | `world/tex/hall/` | 世界樹 1F 室內貼圖（主背牆板岩、窗景、洞穴、樹皮），由使用者參考效果圖延伸，說明見 `README.md` |
 | `world/models/` | 3D 學院用的外部模型（使用者提供）：`far_island.glb` 遠景浮島（`world-kit.js` 的 `farIslands()`）、`backhill_terrace.glb` map_15 後山梯田藥圃的島頂（`world-backhill.js`）、`near_island.glb` 主要浮島的岩石底座（`island()` 透過 `nearRock()`）、`world_tree_isle.glb` 世界樹＋浮島（`world-tree-isle.js`，碰撞載入時由模型計算）、`world_tree.glb` 舊世界樹（只有 `?wt=old` 使用）＋`world_tree_grid.js` 一樓與頂層觀景台碰撞格、電梯通道、光門位置（`world-props.js` 的 `worldTreeGLB()`） | — |
 | `world/scenes/pcg/` | 使用者提供的 Vision PCG「森林河谷」匯出資料精簡版 `forest_valley_lite.json`（地形高度、樹木灌木岩石位置、地標；由 world.js 載入、`world-pcg.js` 使用）與授權 `LICENSE-VisionPCG.txt`；不含 Vision PCG 程式 |
