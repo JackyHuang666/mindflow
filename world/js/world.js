@@ -319,7 +319,8 @@
   function updateCamera(dt, snap, moving, s) {
     var P = C.pos;
     cam.yaw -= (s ? s.cameraDelta : 0) * 0.0065;
-    cam.pitch = THREE.MathUtils.clamp(cam.pitch + cam.pitchD * 0.0045, -0.55, 1.35); cam.pitchD = 0;   // 負＝從低處往上看（仰角）、大＝往下俯視
+    var under = !!c.mirrors && c.mirrors.some(function (q) { return Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && Math.abs(P.y - q.pos.y) < 6; });      // 頭上是鏡面天花：可以再往上抬頭，看見鏡中的自己
+    cam.pitch = THREE.MathUtils.clamp(cam.pitch + cam.pitchD * 0.0045, under ? -1.1 : Math.min(-0.55, cam.pitch + 1.6 * dt), 1.35); cam.pitchD = 0; var pt = Math.max(cam.pitch, -0.55);   // 負＝從低處往上看（仰角）、大＝往下俯視
     cam.manualT += dt;
     // 移動時鏡頭慢慢回到角色斜後方（玩家手動轉鏡頭後 3 秒內不干擾；斜走、橫移、滑鼠點地移動時不跟，鏡頭不會自己轉）
     var fwT = moving && cam.manualT > 3 && s && !s.clickMove ? (1 - THREE.MathUtils.smoothstep(Math.abs(s.moveX), 0.3, 0.6)) * THREE.MathUtils.smoothstep(s.moveY, -0.35, 0) : 0;
@@ -331,8 +332,8 @@
     var mx = P.x - cam.px.x, mz = P.z - cam.px.z; if (mx * mx + mz * mz > 9) lg = 1; cam.px.x = P.x; cam.px.z = P.z;
     cam.target.x = P.x + (cam.target.x - (P.x - mx)) * ek - mx * lg; cam.target.z = P.z + (cam.target.z - (P.z - mz)) * ek - mz * lg;
     cam.target.y += (P.y + 1.05 - cam.target.y) * ky;
-    var cp = Math.cos(cam.pitch);
-    _dir.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
+    var cp = Math.cos(pt);
+    _dir.set(Math.sin(cam.yaw) * cp, Math.sin(pt), Math.cos(cam.yaw) * cp);
     // 鏡頭碰撞：從角色往鏡頭方向逐段檢查，碰到建築、浮島或地面就拉近
     var allow = cam.dist, steps = cam.dist > 20 ? 44 : 22, t0 = 0.5;
     // 地面只看「這一段視線附近」的那一層：世界樹、橋、浮島上方還有別的樓層，不能拿最高的那層來比（B-50）
@@ -359,9 +360,41 @@
     camera.position.copy(cam.target).addScaledVector(_dir, cam.cur);
     var cg = phys.groundAt(camera.position.x, camera.position.z, camera.position.y + 0.9), up = cg == null ? 0 : Math.max(0, cg + 0.35 - camera.position.y);
     cam.up = snap ? up : (cam.up || 0) + (up - (cam.up || 0)) * (1 - Math.exp(-(up > (cam.up || 0) ? 14 : 5) * dt)); camera.position.y += cam.up;   // 不鑽到地面下（平順抬高，不瞬移）
-    camera.lookAt(cam.target.x, cam.target.y + 0.12 + (cam.pitch < 0 ? -cam.pitch * cam.cur * 0.4 : 0), cam.target.z);   // 仰角：鏡頭貼近地面、視線往上抬
+    camera.lookAt(cam.target.x, cam.target.y + 0.12 + (pt < 0 ? -pt * cam.cur * 0.4 : 0), cam.target.z);   // 仰角：鏡頭貼近地面、視線往上抬
+    if (cam.pitch < pt) camera.rotateX((pt - cam.pitch) * 1.45);              // 鏡面天花下再抬頭：鏡頭位置不動，只有視線往上
     player.object.visible = cam.cur > 0.9;                                   // 鏡頭被擠到角色身上時暫時隱藏角色
     sun.position.set(P.x + SUN.x * SUND, P.y + SUN.y * SUND, P.z + SUN.z * SUND); sun.target.position.set(P.x, P.y, P.z);
+  }
+  // 鏡面天花的倒影（c.mirrors，由室內區登記）：每格只拍六面中的一面，拍完就停；時段明暗改變時重拍
+  var MCC = null, MCN = 0;
+  function shootMirror() {
+    var e = c.mirrors.find(function (q) { return q.face < 6; }); if (!e || ++MCN % 2 || (c.zoneLoading && c.zoneLoading(e))) return;
+    if (!MCC) MCC = new THREE.CubeCamera(0.2, 120, e.rt);
+    MCC.position.copy(e.pos); MCC.updateMatrixWorld(true);
+    var pv = player.object.visible, vis = c.mirrors.map(function (q) { return q.mesh.visible; }), oc = renderer.getClearColor(new THREE.Color()), oa = renderer.getClearAlpha(), sh = renderer.shadowMap.autoUpdate;
+    player.object.visible = false; c.mirrors.forEach(function (q) { q.mesh.visible = false; }); renderer.shadowMap.autoUpdate = false; renderer.setClearColor(todCur.night > 0.5 ? 0x1b2744 : 0xb9cdd2, 1);
+    e.rt.texture.generateMipmaps = e.face === 5; renderer.setRenderTarget(e.rt, e.face); renderer.clear(); renderer.render(scene, MCC.children[e.face]); renderer.setRenderTarget(null);
+    renderer.setClearColor(oc, oa); renderer.shadowMap.autoUpdate = sh; c.mirrors.forEach(function (q, i) { q.mesh.visible = vis[i]; }); player.object.visible = pv;
+    if (++e.face === 6) e.uK.value = 1;
+  }
+  // 鏡面裡的玩家：把角色上下翻轉後單獨畫進一張小圖，鏡面著色器再疊上去；人在這個空間、鏡面在畫面裡才畫。之後的隊友角色放進 c.mirrorCast（Object3D 陣列）就會一起映出
+  var MP = null;
+  function castMirror() {
+    var P = player.object.position, on = null;
+    c.mirrors.forEach(function (q) { q.uP.value = 0; if (q.face > 5 && Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && Math.abs(P.y - q.pos.y) < 6) on = q; }); if (!on) return;
+    if (!MP) { MP = { sc: new THREE.Scene(), up: new THREE.Object3D(), fr: new THREE.Frustum(), m: new THREE.Matrix4(), sp: new THREE.Sphere(), s: new THREE.Vector2(), L: [], rt: new THREE.WebGLRenderTarget(4, 4) }; MP.sc.autoUpdate = false; MP.rt.texture.encoding = POST ? THREE.LinearEncoding : THREE.sRGBEncoding; scene.traverse(function (o) { if (o.isLight) MP.L.push(o); }); }
+    camera.updateMatrixWorld(); MP.fr.setFromProjectionMatrix(MP.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); MP.sp.center.setFromMatrixPosition(on.mesh.matrixWorld); MP.sp.radius = 5.2; if (!MP.fr.intersectsSphere(MP.sp)) return;
+    renderer.getDrawingBufferSize(MP.s).multiplyScalar(0.6).floor(); if (MP.rt.width !== MP.s.x || MP.rt.height !== MP.s.y) MP.rt.setSize(MP.s.x, MP.s.y);
+    var Y = MP.sp.center.y, who = [player.object].concat(c.mirrorCast || []), par = who.map(function (o) { return o.parent; }), vis = who.map(function (o) { return o.visible; }), rec = [], skn = [], lm = MP.L.map(function (l) { return l.matrixWorld.elements[13]; });
+    var K = 1.8;                                                              // 鏡中的人放大一點（像微凹的鏡面），以腳底為中心，抬頭才認得出來
+    who.forEach(function (o, i) { MP.up.scale.set(K, -K, K); MP.up.position.set((1 - K) * o.position.x, 2 * Y + (K - 1) * o.position.y, (1 - K) * o.position.z); MP.up.updateMatrixWorld(true); o.parent = MP.up; if (!i) o.visible = true; o.updateMatrixWorld(true); o.traverse(function (m) { if (m.receiveShadow) { m.receiveShadow = false; rec.push(m); } if (m.isSkinnedMesh) { m.skeleton.update(); m.skeleton.frame = renderer.info.render.frame + (renderer.info.autoReset ? 1 : 0); skn.push([m, m.frustumCulled]); m.frustumCulled = false; } }); });
+    MP.L.forEach(function (l) { var e = l.matrixWorld.elements; e[13] = l.isHemisphereLight ? -e[13] : 2 * Y - e[13]; if (l.target) l.target.matrixWorld.elements[13] = 2 * Y - l.target.matrixWorld.elements[13]; });
+    MP.sc.fog = scene.fog; MP.sc.environment = scene.environment; MP.sc.children = MP.L.concat(who);
+    var oc = renderer.getClearColor(new THREE.Color()), oa = renderer.getClearAlpha(), sh = renderer.shadowMap.autoUpdate, sn = renderer.shadowMap.needsUpdate; renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
+    renderer.setClearColor(0, 0); renderer.setRenderTarget(MP.rt); renderer.clear(); renderer.render(MP.sc, camera); renderer.setRenderTarget(null); renderer.setClearColor(oc, oa); renderer.shadowMap.autoUpdate = sh; renderer.shadowMap.needsUpdate = sn;
+    MP.L.forEach(function (l, i) { l.matrixWorld.elements[13] = lm[i]; if (l.target) l.target.matrixWorld.elements[13] = 2 * Y - l.target.matrixWorld.elements[13]; });
+    MP.sc.children = []; rec.forEach(function (m) { m.receiveShadow = true; }); who.forEach(function (o, i) { o.parent = par[i]; o.visible = vis[i]; o.updateMatrixWorld(true); }); skn.forEach(function (q) { q[0].frustumCulled = q[1]; q[0].skeleton.update(); q[0].skeleton.frame = -1; });
+    on.tP.value = MP.rt.texture; on.uP.value = 1;
   }
   function resize() { var cv = renderer.domElement, W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight; renderer.setSize(W, H, false); if (typeof POST !== "undefined" && POST) { POST.comp.setPixelRatio(renderer.getPixelRatio()); POST.comp.setSize(W, H); if (POST.paint) POST.paint.uniforms.res.value.set(W * renderer.getPixelRatio(), H * renderer.getPixelRatio()); } camera.aspect = W / H; camera.fov = W < H ? 62 : 50; camera.updateProjectionMatrix(); }
   addEventListener("resize", resize); resize();
@@ -628,6 +661,7 @@
       e.rt = pmrem.fromCubemap(rt.texture); var env = e.rt.texture; rt.dispose();
       e.mats.forEach(function (m) { m.envMap = env; m.envMapIntensity = m.envMapIntensity == null ? 1 : Math.max(m.envMapIntensity, 0.9); m.needsUpdate = true; });
     });
+    if (c.mirrors && c.mirrors.length) shootMirror();
     if (c.grassAround) c.grassAround(C.pos.x, C.pos.z);                       // 大地圖：小草跟著玩家周圍重排
     FX.update(clockT, dt, { fx: FXSET, dusk: todCur.dusk, night: todCur.night, sunDir: SUN });
     effects(clockT);
@@ -638,6 +672,7 @@
     if (SHE > 1 && renderer.shadowMap.enabled) { if (shN++ % SHE === 0) renderer.shadowMap.needsUpdate = true; }   // 隔幀更新陰影圖
     if (WSK && WSK.setLinear) WSK.setLinear(!!POST);
     if (WSK && WSK.preRender) WSK.preRender(camera);                          // 範圍魔法的鏡頭震動
+    if (c.mirrors && c.mirrors.length) castMirror();
     if (POST) POST.comp.render(dt); else renderer.render(scene, camera);
     FX.renderOverlay();
   }
@@ -685,7 +720,7 @@
   if (c.farReady) c.farReady(4000).then(function () { requestAnimationFrame(frame); }); else requestAnimationFrame(frame);   // 手機：先把遠處的模型與原圖存好、放掉，才開始畫（建圖暫存和顯示記憶體的高峰錯開）
 
   // 給自動化測試使用
-  window.__world = { texFree: texFree, stones: function () { return STONES; }, totems: TOTEMS, trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
+  window.__world = { mirror: [function () { shootMirror(); }, function () { castMirror(); }], texFree: texFree, stones: function () { return STONES; }, totems: TOTEMS, trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
     get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
     get shadowEvery() { return SHE; }, set shadowEvery(n) { setSHE(n); },
     toSpawn: toSpawn, warp: warp, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };

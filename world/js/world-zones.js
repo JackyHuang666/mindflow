@@ -45,7 +45,7 @@
   }
   function free(c, z) {
     var rec = z.rec; if (!rec) return; z.rec = null;
-    rec.items.forEach(function (q) { var L = q[0][q[1]]; if (L) q[2].forEach(function (x) { var i = L.lastIndexOf(x); if (i >= 0) L.splice(i, 1); if (q[1] === "indoorEnvs" && x.rt) x.rt.dispose(); }); });
+    rec.items.forEach(function (q) { var L = q[0][q[1]]; if (L) q[2].forEach(function (x) { var i = L.lastIndexOf(x); if (i >= 0) L.splice(i, 1); if ((q[1] === "indoorEnvs" || q[1] === "mirrors") && x.rt) x.rt.dispose(); }); });
     rec.props.forEach(function (k) { delete c[k]; });
     c.phys._cc = null; c.phys._pn = null;
     rec.objs.forEach(function (o) { if (o.parent) o.parent.remove(o); });
