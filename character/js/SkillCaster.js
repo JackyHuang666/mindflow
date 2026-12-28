@@ -37,7 +37,7 @@
       o.frequency.exponentialRampToValueAtTime(kind === "no" ? 160 : 1320, t + 0.09);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(kind === "no" ? 0.05 : 0.04, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
-      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.16);
+      o.connect(g); g.connect(NS.SoundSwitch ? NS.SoundSwitch.out(AC) : AC.destination); o.start(t); o.stop(t + 0.16);
     } catch (e) {}
   }
 

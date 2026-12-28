@@ -383,7 +383,7 @@
     };
     var start = function () {
       if (ac) return; try { ac = new Ctx(); } catch (e) { return; }
-      var mk = function (buf, type, f, q) { var s = ac.createBufferSource(); s.buffer = buf; s.loop = true; var fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; var g = ac.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(ac.destination); s.start(0); return g; };
+      var mk = function (buf, type, f, q) { var s = ac.createBufferSource(); s.buffer = buf; s.loop = true; var fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; var g = ac.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(w.MFChar && w.MFChar.SoundSwitch ? w.MFChar.SoundSwitch.out(ac) : ac.destination); s.start(0); return g; };
       gHi = mk(loopBuf(6.7, 11), "bandpass", 1400, 0.5); gLo = mk(loopBuf(9.1, 23), "lowpass", 520, 0.7);   // 高頻＝水花沙沙聲、低頻＝瀑布轟隆聲；兩段長度不同，聽不出重複節奏
       removeEventListener("pointerdown", start, true); removeEventListener("keydown", start, true);
     };

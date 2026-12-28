@@ -534,9 +534,8 @@
     var SUB = {
       char: { title: "角色", draw: function () { return '<div class="wgrid">' + AI.map(function (m, i) { return '<button class="wbtn" data-set="char" data-v="' + i + '" aria-pressed="' + (i === charIdx) + '">' + m.label + "</button>"; }).join("") + "</div>"; } },
       set: { title: "設定", draw: function () {
-        var g = BGM && BGM.get(), off = SFX && SFX.off();
-        return (g ? line("音樂", '<button class="wbtn wsw" data-set="bgm" aria-pressed="' + g.on + '">' + (g.on ? "開" : "關") + '</button><input type="range" min="0" max="100" step="1" value="' + g.vol + '" aria-label="背景音樂音量" data-mfc-pass' + (g.on ? "" : " disabled") + "><output>" + g.vol + "</output>") : "") +
-          (SFX ? line("音效", seg("sfx", [["on", "開"], ["off", "關"]], off ? "off" : "on")) : "") +
+        var vol = function (name, k, g, label) { return line(name, '<button class="wbtn wsw" data-set="' + k + '" aria-pressed="' + g.on + '">' + (g.on ? "開" : "關") + '</button><input type="range" min="0" max="100" step="1" value="' + g.vol + '" data-vol="' + k + '" aria-label="' + label + '" data-mfc-pass' + (g.on ? "" : " disabled") + "><output>" + g.vol + "</output>"); };
+        return (BGM ? vol("音樂", "bgm", BGM.get(), "背景音樂音量") : "") + (SFX ? vol("音效", "sfx", SFX.get(), "音效音量") : "") +
           line("時段", seg("time", TIME_ORDER.map(function (k) { return [k, k === "auto" ? "自動" : TIME_LABEL[k].split(" ")[1]]; }), timeMode)) +
           line("鏡頭", seg("cam", PRESETS.map(function (p, i) { return [i, p[2]]; }), preset)) +
           (!d.documentElement.classList.contains("mfc-touch") ? "" : line("操作", '<div class="wseg"><button class="wbtn" data-mfc-settings data-close data-mfc-pass>按鈕大小與位置 ›</button></div>'));
@@ -551,11 +550,12 @@
       time: function (k) { setTime(k); },
       cam: function (i) { preset = +i; cam.dist = PRESETS[preset][0]; cam.pitch = cam.pitch0 = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; },
       bgm: function () { BGM.setOn(!BGM.get().on); },
-      sfx: function (v) { SFX.set(v === "on"); },
+      sfx: function () { SFX.set(!SFX.get().on); if (SFX.get().on) SFX.test(); },
       board: function (id) { show(false); MFWorld.Board.edit(id); }
     };
     function open(k) { cur = k; head(SUB[k].title); sub.innerHTML = SUB[k].draw(); list.hidden = gm.hidden = true; sub.hidden = false; mn.classList.toggle("long", k === "char"); if (k === "char") { var o = sub.querySelector('[aria-pressed="true"]'); if (o) mn.scrollTop = o.offsetTop - mn.clientHeight / 2; } }
-    sub.addEventListener("input", function (e) { if (cur !== "set" || e.target.type !== "range") return; BGM.setVol(e.target.value); e.target.nextElementSibling.textContent = e.target.value; });
+    sub.addEventListener("input", function (e) { if (cur !== "set" || e.target.type !== "range") return; (e.target.dataset.vol === "sfx" ? SFX : BGM).setVol(e.target.value); e.target.nextElementSibling.textContent = e.target.value; });
+    sub.addEventListener("change", function (e) { if (e.target.dataset.vol === "sfx") SFX.test(); });
     mb.onclick = function () { show(mn.hidden); };
     mn.addEventListener("click", function (e) {
       var b = e.target.closest("button"), x = b && b.dataset; if (!b) return;
