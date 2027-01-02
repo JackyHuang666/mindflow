@@ -404,7 +404,7 @@
       return true;
     }
     if (sk.type === "lift") {                                  // 巨岩搬運：指向目標，瞬間舉起（帶著移動），再按一次投擲
-      var C0 = this.player.controller, cy = this.o.camYaw ? this.o.camYaw() : C0.yaw + Math.PI, fwd = Math.atan2(-Math.sin(cy), -Math.cos(cy));
+      var C0 = this.player.controller, cy = this.o.camYaw ? this.fwdYaw() : C0.yaw + Math.PI, fwd = Math.atan2(-Math.sin(cy), -Math.cos(cy));
       var pt = this.mouseMode() ? this.mousePt() : null, ob = this.lift && (this.lift.find(C0.pos, fwd, sk.lift.range, pt) || this.lift.find(C0.pos, fwd, sk.lift.range, null));   // 游標附近沒有物體：先選面前最近的，按住時再用滑鼠換
       if (!ob) { this.say(sk, sk.lift.range + " 公尺內沒有可以搬運的物體", "no"); this.state = S.IDLE; this.sk = null; return false; }
       this.lThrow = null; this.bar.style.display = "block"; this.bar.classList.add("terra"); this.bar.querySelector("i").style.width = "0%";
@@ -563,6 +563,8 @@
     this.state = S.IDLE; this.sk = null; this.clipName = null;
   };
 
+  /** 「正前方」用的方向：一般＝鏡頭前方；2.5D 鏡頭方向固定，改用角色面向（回傳值和 camYaw 同一種算法） */
+  P.fwdYaw = function () { return this.o.topView && this.o.topView() ? this.player.controller.yaw + Math.PI : this.o.camYaw(); };
   /** 輔助瞄準：沒拖曳時以「鏡頭正前方」為準（畫面上看得到的前方），拖曳時以拖曳方向為準，選角度最接近、距離最近的目標 */
   /** 可以瞄準的目標；炎陽鎖定另外包含機關核心 */
   P.aimList = function () { if (this.sk && this.sk.type === "chain") return this.linkList(); var a = this.o.targets ? this.o.targets() : [], b = this.sk && this.sk.type === "brand" && this.o.cores; return b ? a.concat(b) : a; };
@@ -570,7 +572,7 @@
     var aa = (this.sk && this.sk.aimAssist) || {}, C = this.player.controller, tg = this.aimList();
     var ref, cone;
     if (this.dragYaw != null) { ref = this.dragYaw; cone = (aa.dragCone || 45) * Math.PI / 180; }
-    else { var cy = this.o.camYaw ? this.o.camYaw() : C.yaw + Math.PI; ref = Math.atan2(-Math.sin(cy), -Math.cos(cy)); cone = (aa.cone || 70) * Math.PI / 180; }
+    else { var cy = this.o.camYaw ? this.fwdYaw() : C.yaw + Math.PI; ref = Math.atan2(-Math.sin(cy), -Math.cos(cy)); cone = this.o.topView && this.o.topView() ? Math.PI : (aa.cone || 70) * Math.PI / 180; }   // 2.5D：四周都算，面向的優先
     var best = null, bs = 1e9, range = aa.range || (this.sk && this.sk.projectile.range) || 12;
     tg.forEach(function (t) {
       if (t.down) return;
@@ -855,7 +857,7 @@
       return out.set(C.pos.x + dx * m, C.pos.y, C.pos.z + dz * m);
     }
     // 沒拖曳、沒滑鼠：放在「鏡頭看出去的正前方」（一定在畫面上），角色會轉過去
-    var fy = this.o.camYaw ? Math.atan2(-Math.sin(this.o.camYaw()), -Math.cos(this.o.camYaw())) : C.yaw;
+    var fy = this.o.camYaw ? Math.atan2(-Math.sin(this.fwdYaw()), -Math.cos(this.fwdYaw())) : C.yaw;
     return out.set(C.pos.x + Math.sin(fy) * A.dist, C.pos.y, C.pos.z + Math.cos(fy) * A.dist);
   };
   P.updateAoe = function (dt) {
@@ -1366,7 +1368,7 @@
     return this.lClamp({ x: C.pos.x + Math.sin(yaw) * d, z: C.pos.z + Math.cos(yaw) * d });
   };
   P.lDefaultPt = function () {                                // 點一下：面前最近的壓板，沒有就前方 4 m
-    var C = this.player.controller, cy = this.o.camYaw ? this.o.camYaw() : C.yaw + Math.PI, fwd = Math.atan2(-Math.sin(cy), -Math.cos(cy)), R = this.sk.lift.range, best = null, bs = 1e9;
+    var C = this.player.controller, cy = this.o.camYaw ? this.fwdYaw() : C.yaw + Math.PI, fwd = Math.atan2(-Math.sin(cy), -Math.cos(cy)), R = this.sk.lift.range, best = null, bs = 1e9;
     (this.lift.plates || []).forEach(function (p) {
       var dx = p.x - C.pos.x, dz = p.z - C.pos.z, d = Math.hypot(dx, dz); if (d > R) return;
       var da = Math.abs(NS.math.angleDiff(fwd, Math.atan2(dx, dz))); if (da > 1.0) return;
@@ -1517,7 +1519,7 @@
     if (this.mouseMode() && (this.tZdrag || this.tHoldCell) && this.tCell) return this.tCell;   // 左鍵調 Z 時位置固定
     if (this.mouseMode() && (this.mouseAim(true), this.aimPt)) { x = this.aimPt.x; z = this.aimPt.z; }
     else if (!this.mouseMode() && this.tDrag) { x = this.tDrag.x; z = this.tDrag.z; }
-    else { var fy = this.o.camYaw ? Math.atan2(-Math.sin(this.o.camYaw()), -Math.cos(this.o.camYaw())) : C.yaw; x = C.pos.x + Math.sin(fy) * T.dist; z = C.pos.z + Math.cos(fy) * T.dist; }
+    else { var fy = this.o.camYaw ? Math.atan2(-Math.sin(this.fwdYaw()), -Math.cos(this.fwdYaw())) : C.yaw; x = C.pos.x + Math.sin(fy) * T.dist; z = C.pos.z + Math.cos(fy) * T.dist; }
     if (this.mouseMode() || !this.tLock) {                       // 超過最遠距離就拉回（手機鎖定後不再跟著角色）
       var dx = x - C.pos.x, dz = z - C.pos.z, d = Math.hypot(dx, dz), lim = T.range - 0.5;
       if (d > lim) { x = C.pos.x + dx / d * lim; z = C.pos.z + dz / d * lim; }
@@ -1682,7 +1684,7 @@
   };
   /** 瞄準點：電腦＝游標下的地面；手機＝拖曳；直接點一下＝還沒標記的敵人，沒有敵人就在前方左、右、中交錯。站不住或被擋住就往回收 */
   P.starAim = function () {
-    var sk = this.sk, B = sk.astral, A = sk.area, C = this.player.controller, P0 = C.pos, L = this.ss ? this.ss.list : [], cy = this.o.camYaw ? this.o.camYaw() : C.yaw + Math.PI, yaw = Math.atan2(-Math.sin(cy), -Math.cos(cy)), d = A.range, self = this, a, x, z, g, y, hit = false, tries = null;
+    var sk = this.sk, B = sk.astral, A = sk.area, C = this.player.controller, P0 = C.pos, L = this.ss ? this.ss.list : [], cy = this.o.camYaw ? this.fwdYaw() : C.yaw + Math.PI, yaw = Math.atan2(-Math.sin(cy), -Math.cos(cy)), d = A.range, self = this, a, x, z, g, y, hit = false, tries = null;
     if (this.mouseMode() && !(this.mouse && this.mouse.ui)) { this.mouseAim(true); this.lock = null; if (this.aimPt) { yaw = Math.atan2(this.aimPt.x - P0.x, this.aimPt.z - P0.z); d = Math.min(d, Math.hypot(this.aimPt.x - P0.x, this.aimPt.z - P0.z)); } }
     else if (this.aoeDrag) { yaw = this.aoeDrag.yaw; d = this.aoeDrag.dist; }
     else {
@@ -2058,7 +2060,7 @@
       return this.tunnelBack(Math.atan2(D.x, D.z), A.range);                       // 指著天空：朝那個方向最遠的平台
     }
     if (this.aoeDrag) return this.tunnelBack(this.aoeDrag.yaw, this.aoeDrag.dist);
-    var cy = this.o.camYaw ? this.o.camYaw() : C.yaw + Math.PI, yaw = Math.atan2(-Math.sin(cy), -Math.cos(cy)), gap = false, last = P0.y;
+    var cy = this.o.camYaw ? this.fwdYaw() : C.yaw + Math.PI, yaw = Math.atan2(-Math.sin(cy), -Math.cos(cy)), gap = false, last = P0.y;
     for (d = 2; d <= A.range; d += 0.5) { x = P0.x + Math.sin(yaw) * d; z = P0.z + Math.cos(yaw) * d; g = this.farGround(x, z); if (g == null || Math.abs(g - last) > 2) gap = true; if (g != null) { last = g; if (gap && d >= B.min && this.farGround(x + Math.sin(yaw) * 1.8, z + Math.cos(yaw) * 1.8) != null) return this.tunnelBack(yaw, d + 1.8); } }
     return this.tunnelBack(yaw, A.dist);
   };
@@ -2175,7 +2177,7 @@
       pos.x = q.x + Math.cos(a) * r; pos.z = q.z + Math.sin(a) * r; pos.y = A.y + (top - A.y) * Math.min(1, e); C.yaw = -a; R.last = { x: pos.x, y: pos.y, z: pos.z }; return u >= 1;
     } }], onEnd: function () {
       if (self.lf === R) self.lf = null; if (self.status) self.status.immune = false; if (R.moved || R.t < go) return;
-      var cy = self.o.camYaw ? self.o.camYaw() : C.yaw, f = Math.atan2(-Math.sin(cy), -Math.cos(cy)); C.grounded = false; C.jumpPhase = "air"; C.phaseT = 0; C.yaw = C.targetYaw = f; C.faceOverride = null; C.vel.x = Math.sin(f) * 2.5; C.vel.z = Math.cos(f) * 2.5; C.vel.y = 1.2; self.startGlide();
+      var cy = self.o.camYaw ? self.fwdYaw() : C.yaw, f = Math.atan2(-Math.sin(cy), -Math.cos(cy)); C.grounded = false; C.jumpPhase = "air"; C.phaseT = 0; C.yaw = C.targetYaw = f; C.faceOverride = null; C.vel.x = Math.sin(f) * 2.5; C.vel.z = Math.cos(f) * 2.5; C.vel.y = 1.2; self.startGlide();
     } });
   };
   P.startGlide = function () {

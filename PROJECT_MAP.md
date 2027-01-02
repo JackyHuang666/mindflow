@@ -82,6 +82,7 @@
 | `character/js/FlameGuard.js` | 火元素特殊技能 3「烈焰反制」特效 |
 | `character/js/PhoenixRise.js` | 火元素特殊技能 4「浴火涅槃」火鳳凰特效 |
 | `character/js/MeteorSlam.js` | 火元素特殊技能 5「破陣火隕」特效 |
+| `character/js/ViewMode.js` | 2.5D 視角的開關、俯角與固定方向（3D 學院、練習場共用）；任何 `[data-view25]` 按鈕自動變成開關 |
 | `character/js/SoundSwitch.js` | 音效開關（設定選單「音效」），發聲前先問 `SoundSwitch.off()` |
 | `character/js/WindFX.js` | 風元素特殊技能共用特效：聚風起手、陣風、落葉、風聲；草與斗篷的陣風力道 |
 | `character/js/WindBeacon.js` | 風元素特殊技能 1「順風傳音」光蝶、光柱信標、方向標籤 |

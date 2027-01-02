@@ -318,13 +318,15 @@
    *   pitch：鏡頭仰角（弧度，0.4＝正常視角；負＝從低處往上看、大＝往下俯視），放開後維持拖曳後的角度
    *   zoom：縮放（1＝正常；電腦滾輪、手機／平板雙指開合） */
   var cam = { yaw: 0, dist: 4.4, height: 2.35, pitch: 0.4, pitch0: 0.4, zoom: 1, look: new THREE.Vector3(), pos: new THREE.Vector3(), target: new THREE.Vector3() };
-  /* 戰鬥視角（2027-01-02）：怪獸追過來或靠近 7 公尺內自動拉高拉遠，10 公尺內都沒有怪 4 秒後回到原本的視角。
-   *   平常、戰鬥各自記住玩家手動調過的角度與遠近；沒調過時，戰鬥的角度看對手決定（FIGHT：俯角、縮放）。方向不會自動轉 */
-  var FIGHT = { mob: [0.66, 2.2], boss: [0.5, 2.7], fly: [0.06, 2.7], tilt: 0.09, near: 7, far: 10, hold: 4 }, fight = { on: false, t: 0, chk: 0, kind: "mob", k: 0, keep: [0.4, 1], own: null };
+  /* 鏡頭模式（2027-01-02）：norm 平常、mob 一般怪獸、boss／fly 噴火龍在地面／飛行、v25 玩家選的 2.5D（ViewMode.js）
+   *   怪獸追過來或靠近 7 公尺內自動拉高拉遠，10 公尺內都沒有怪 4 秒後回復。2.5D 時一般怪獸不切換，只有噴火龍會（俯視看不到飛起來的龍）。
+   *   VIEWS＝預設的俯角、縮放；每種模式各自記住玩家手動調過的值。除了 2.5D，方向都由玩家決定 */
+  var VIEW = NS.ViewMode, VIEWS = { norm: [0.4, 1], mob: [0.66, 2.2], boss: [0.5, 2.7], fly: [0.06, 2.7], v25: [VIEW ? VIEW.PITCH : 0.87, 2.4] }, FIGHT = { tilt: 0.09, near: 7, far: 10, hold: 4 };
+  var fight = { on: false, t: 0, chk: 0, kind: "mob", k: 0, mode: "norm", own: {}, tk: 0 };
   cam.tp = cam.pitch; cam.tz = cam.zoom;                          // 目標角度、目標縮放：切換時平順移過去；手動操作立刻生效
-  function camTo(p, z) { cam.tp = p; cam.tz = z; }
   function fightStep(dt) {
-    fight.k += ((fight.on ? 1 : 0) - fight.k) * (1 - Math.exp(-4 * dt));
+    fight.tk += ((fight.mode !== "norm" && fight.mode !== "v25" ? 1 : 0) - fight.tk) * (1 - Math.exp(-4 * dt));   // 2.5D 角色放在正中
+    fight.k += ((fight.mode !== "norm" ? 1 : 0) - fight.k) * (1 - Math.exp(-4 * dt));
     if ((fight.chk -= dt) <= 0) {
       fight.chk = 0.2; var P = player.controller.pos, hot = false, warm = false, kind = null;
       if (typeof mons !== "undefined" && mons && !mons.dead) mons.list.forEach(function (m) {
@@ -334,13 +336,14 @@
       });
       if (warm) fight.t = 0; else fight.t += 0.2;
       if (mons && mons.site !== fight.site) { fight.site = mons.site; if (fight.on) fight.t = FIGHT.hold; }   // 換場景：立刻回到平常視角
-      if (!fight.on && hot) { fight.on = true; fight.keep = [cam.tp, cam.tz]; fight.kind = kind || "mob"; var F = fight.own || FIGHT[fight.kind]; camTo(F[0], F[1]); }
-      else if (fight.on && !warm && (fight.t >= FIGHT.hold || (mons && mons.dead))) { fight.on = false; camTo(fight.keep[0], fight.keep[1]); }
-      else if (fight.on && warm && !fight.own && (kind || "mob") !== fight.kind) { fight.kind = kind || "mob"; camTo(FIGHT[fight.kind][0], FIGHT[fight.kind][1]); }
+      if (warm) fight.kind = kind || "mob";
+      if (!fight.on && hot) fight.on = true; else if (fight.on && !warm && (fight.t >= FIGHT.hold || (mons && mons.dead))) fight.on = false;
+      var top = VIEW && VIEW.on(), md = fight.on && (!top || fight.kind !== "mob") ? fight.kind : top ? "v25" : "norm";
+      if (md !== fight.mode) { fight.mode = md; cam.v25 = md === "v25"; var F = fight.own[md] || VIEWS[md]; cam.tp = F[0]; cam.tz = F[1]; }
     }
     var e = 1 - Math.exp(-3 * dt); cam.pitch += (cam.tp - cam.pitch) * e; cam.zoom += (cam.tz - cam.zoom) * e;
   }
-  function camHand() { if (fight.on) fight.own = [cam.tp, cam.tz]; }   // 戰鬥中手動調過：以玩家的為準，下次戰鬥沿用
+  function camHand() { fight.own[fight.mode] = [cam.tp, cam.tz]; }   // 手動調過：以玩家的為準，下次同一種情況沿用
   var ZOOM = [0.45, 2.8];
   var PITCH = [-0.55, 1.35];
   if (w.__mfLab) { w.__mfLab.cam = cam; w.__mfLab.fight = fight; }
@@ -359,7 +362,7 @@
     var g = camGround(cam.pos.x, cam.pos.z) + 0.3;               // 不鑽到地面、土塊裡
     if (cam.pos.y < g) cam.pos.y = g;
     cam.look.set(T.x, T.y + (cam.pitch < 0 ? -cam.pitch * R * 0.4 : 0), T.z);   // 仰角：鏡頭貼近地面、視線往上抬
-    camera.position.copy(cam.pos); camera.lookAt(cam.look); if (fight.k > 0.001) camera.rotateX(FIGHT.tilt * fight.k);   // 戰鬥時角色放低一點，前方看得更遠
+    camera.position.copy(cam.pos); camera.lookAt(cam.look); if (fight.tk > 0.001) camera.rotateX(FIGHT.tilt * fight.tk);   // 戰鬥時角色放低一點，前方看得更遠
     sun.position.set(P.x + 3, P.y + 6, P.z + 4); sun.target.position.set(P.x, P.y, P.z);   // 影子跟著角色高度（多場景有起伏地形）
   }
   function resize() {
@@ -988,7 +991,7 @@
     fallAt: function (x, z, y) { var h = SCN && SCN.h; return !!h && h.fallY != null && y < h.fallY; }, glideFloor: function () { var h = SCN && SCN.h; return h && h.fallY != null ? h.fallY + 0.8 : -1e6; },      // 托舉旋風：滑翔不會落進雲海
     linkables: function () { return (at("partner") ? [PARTNER] : []).concat(ROOMS ? ROOMS.mates() : []); },      // 氣流鎖鏈的隊友；多人連線後加上真正的隊友
     liftObjects: LIFT, plates: PLATES, onPlate: onPlate,          // 巨岩搬運：可以舉起的重物與機關壓板   // ground：大地藍圖挖坑時把地面挖空；onAvail：換元素導師時特殊技能鈕顯示／隱藏
-    loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
+    loadClip: loadClip, enabled: function () { return hasSkills() && NS.SkillBook.isMain(); }, camYaw: function () { return cam.yaw; }, topView: function () { return !!cam.v25; }, slot: 9, camera: camera, dom: canvas,   // camera＋dom：電腦版滑鼠瞄準
     targets: function () { return mons ? DUMMIES.concat(mons.targets()) : DUMMIES; }, obstacles: inter.obstacles.filter(function (o) { return !/^dummy/.test(o.id || ""); }), bounds: FIELD - 0.5
   }) : null;
   if (NS.SkillLevelPanel && sks && sks.lvfx) NS.SkillLevelPanel({ sks: sks });   // 技能等級測試台（Lv.1～5）
@@ -1230,8 +1233,8 @@
 
     if (spin.checked && player.sm.state === "IDLE") player.controller.faceTo(player.controller.yaw + 0.9);
     var s = input.sample(dt);
-    cam.yaw -= s.cameraDelta * 0.006;
-    if (s.cameraDeltaY) { var pd = s.cameraDeltaY * 0.005; cam.tp = Math.max(PITCH[0], Math.min(PITCH[1], cam.tp + pd)); cam.pitch = Math.max(PITCH[0], Math.min(PITCH[1], cam.pitch + pd)); camHand(); }
+    if (cam.v25) cam.yaw = VIEW.yaw(cam.yaw, s.cameraDelta, dt); else cam.yaw -= s.cameraDelta * 0.006;
+    if (s.cameraDeltaY && !cam.v25) { var pd = s.cameraDeltaY * 0.005; cam.tp = Math.max(PITCH[0], Math.min(PITCH[1], cam.tp + pd)); cam.pitch = Math.max(PITCH[0], Math.min(PITCH[1], cam.pitch + pd)); camHand(); }
     fightStep(dt);   // 上下拖曳：往下拉＝俯視、往上拉＝仰角
     var C = player.controller, wasAir = !C.grounded;
     if (TRIAL && at("trial")) TRIAL.update(dt, C);
