@@ -49,6 +49,7 @@
     var mat = function (f, col, h) { box("paint", col, f, 0, 0.014, 0, 0.96, 0.024, 1.95); k.cushion(mul(f, new T.Matrix4().makeScale(1.1, 1.1, 1.1)), 0, -0.44, "#fbf4e6"); box("wood", LW[0], f, -0.24, 0.06, 0.68, 0.26, 0.07, 0.14, 0.1); box("wood", LW[2], f, 0.22, 0.045, 0.66, 0.14, 0.04, 0.4, -0.06); post(f, 0, -0.49, 0.36, h || 0.4); };
     var nicheL = k.niche(q, aL, null, HW, DP, ND), nicheR = k.niche(q, aR, null, HW, DP, ND); [[nicheL, cells[1]], [nicheR, cells[2]]].forEach(function (e) { say(e[0], e[1], 0, 4.46, 0.13, HW * 1.55); K3.back0(e[0], ins ? "#f3e6cf" : "#efdfc3"); [-1, 1].forEach(function (s) { box("plaster", "#efe2cc", e[0], s * (HW + 0.36), 1.75, -DP / 2 - 0.1, 0.08, 3.5, DP + 0.5); }); box("plaster", "#efe2cc", e[0], 0, 1.75, -DP - 0.3, HW * 2 + 0.8, 3.5, 0.08); box("plaster", "#efe2cc", e[0], 0, 3.5, -DP / 2 - 0.1, HW * 2 + 0.8, 0.06, DP + 0.5); });      // 角落外側補一層外皮
     if (ins) inner(); else mindful();
+    if (A.live) A.live(k, ins ? "live-inner" : "live-mindful");      // 教學投影
 
     // ══ 內在探索會館 ══
     function inner() {
