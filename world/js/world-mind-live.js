@@ -168,5 +168,5 @@
     });
     (A.liveDbg || (A.liveDbg = {}))[id] = { G: G, uO: uO, mem: function () { return !!cv; } };
   };
-  A.liveMedia = media;
+  A.liveMedia = media; A.liveWatch = watch; A.liveSheet = sheet;      // 互動電視牆（world-tvwall.js）共用
 })(window);

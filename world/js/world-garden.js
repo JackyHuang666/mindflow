@@ -144,7 +144,7 @@
     var g = M.build(T), n = g.attributes.position.count, uv = new Float32Array(n * 2); for (j = 0; j < n; j++) { uv[j * 2] = 0.9375; uv[j * 2 + 1] = 0.125; } g.setAttribute("uv", new T.BufferAttribute(uv, 2)); return (geoCache.sprout = g); }
   function geo(id, y) { var k = id + y; if (!geoCache[k]) { MW.eco.young = y; MW.eco.bare = 1; try { geoCache[k] = MW.eco.generators["pl_" + id](T, 0, MW.eco.defs["eco_pl_" + id].seed); } finally { MW.eco.young = MW.eco.bare = 0; } } return geoCache[k]; }
   var F, m4, qt, ev, col;
-  function many(b, s) { return Math.min(G.plants[s.id].n, b.nmax || 9); }
+  function many(b, s) { var P = G.plants[s.id]; return P.kind === "vine" ? P.n : Math.min(P.n, b.nmax || 9); }
   function plantMesh(b, s) {
     var P = G.plants[s.id], i = G.stage(s), sig = s.id + i + (s.shade ? "n" : ""); b.net.visible = !!s.shade; b.lampG.visible = !!s.lamp; b.mistG.visible = !!s.mist; if (b.sig === sig) return; b.sig = sig; if (b.fr) b.fr.visible = i < 2; if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; }
     if (i === 0) { b.im = new T.InstancedMesh(new T.SphereGeometry(0.13, 12, 7, 0, 6.3, 0, 1.4), b.soil.material, many(b, s)); b.k = [1, 0.55]; b.col = 0; return add(); }
