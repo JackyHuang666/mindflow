@@ -279,7 +279,7 @@
   function B() { return window.MFAppBridge; }
   function say(m) { var b = B(); if (b) b.toast(m); }
   function newCode() { var c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "", a = new Uint32Array(6); crypto.getRandomValues(a); for (var i = 0; i < 6; i++) s += c[a[i] % c.length]; return s; }
-  function mapMember(r) { var x = { id: r.id, name: r.name, email: r.email || "", role: r.role, academy: r.academy, code: r.code || "", linked: !!r.user_id, createdAt: r.created_at }; if (r.parent) x.parent = r.parent; return x; }
+  function mapMember(r) { var x = { id: r.id, name: r.name, email: r.email || "", role: r.role, academy: r.academy, code: r.code || "", linked: !!r.user_id, uid: r.user_id || "", createdAt: r.created_at }; if (r.parent) x.parent = r.parent; return x; }
   function memberRow(x) { return { name: x.name, email: x.email || null, role: x.role, academy: x.academy || null, parent: x.parent || null, code: x.code || null }; }
   function mapGrant(r) { return { id: r.id, adminId: r.admin_id, mode: r.mode, games: r.games || [], cats: r.cats || [], start: r.start_date || "", end: r.end_date || "", status: r.status, grantedBy: r.granted_by, updatedAt: r.updated_at }; }
   function grantRow(g) { return { id: g.id, admin_id: g.adminId, mode: g.mode, games: g.games || [], cats: g.cats || [], start_date: g.start || "", end_date: g.end || "", status: g.status || "active", granted_by: g.grantedBy || null, updated_at: g.updatedAt || new Date().toISOString() }; }
@@ -299,11 +299,14 @@
   // 教室教學投影的內容（room_boards）：GM 與被指派的講師各存各的，不和 GM 的整包設定混在一起。讀不到時不影響其他同步
   function pullRooms() { return api("/rest/v1/room_boards?select=id,data").then(function (r) { var o = {}; (r || []).forEach(function (x) { o[x.id] = x.data; }); return o; }).catch(function (e) { console.warn("[MFOrg] 教室內容", e); return null; }); }
   function saveRoom(id, data) { return fresh().then(function () { return api("/rest/v1/rpc/room_save", { method: "POST", auth: true, body: { p_id: id, p_data: data } }); }).catch(function (e) { throw new Error(zh(e.message)); }); }
+  // 導師認證（tutor_certs）：玩家讀得到自己的，GM 讀得到全部；審核、指派教室都由雲端函式檢查權限
+  function pullCerts() { return fresh().then(function () { return q("/rest/v1/tutor_certs?select=*&order=at.desc&limit=500"); }).catch(function (e) { console.warn("[MFOrg] 導師認證", e); return null; }); }
+  function certRpc(fn, body) { return fresh().then(function () { return api("/rest/v1/rpc/" + fn, { method: "POST", auth: true, body: body }); }).catch(function (e) { throw new Error(zh(e.message)); }); }
   function pullOrg() {
     var signed = !!(sess && sess.user), rooms = pullRooms();
     var jobs = [q("/rest/v1/org?select=games,rw&id=eq.1"), q("/rest/v1/game_status?select=acad,num,open,by_name,at")];
     if (signed) jobs.push(fresh().then(function () { return Promise.all([q("/rest/v1/members?select=*"), q("/rest/v1/grants?select=*"),
-      q("/rest/v1/comments?select=*&order=at.desc&limit=500"), q("/rest/v1/logs?select=*&order=at.desc&limit=400"), q("/rest/v1/room_teachers?select=member_id,rooms").catch(function () { return []; })]); }));
+      q("/rest/v1/comments?select=*&order=at.desc&limit=500"), q("/rest/v1/logs?select=*&order=at.desc&limit=400"), q("/rest/v1/room_teachers?select=member_id,rooms").catch(function () { return []; }), pullCerts()]); }));
     return Promise.all(jobs.concat(rooms)).then(function (r) { var rb = r[r.length - 1]; if (rb && B()) B().db().roomBrd = rb; applyOrg(r[0] && r[0][0], r[1] || [], signed ? r[2] : null); })
       .catch(function (e) { console.warn("[MFOrg]", e); });
   }
@@ -316,9 +319,9 @@
     }
     if (mine) {
       var ms = mine[0] || [], uid = sess.user.id, meRow = ms.filter(function (m) { return m.user_id === uid; })[0];
-      DB.admins = ms.map(mapMember); (mine[4] || []).forEach(function (t) { DB.admins.forEach(function (x) { if (x.id === t.member_id) x.rooms = t.rooms || []; }); }); DB.grants = (mine[1] || []).map(mapGrant); DB.comments = (mine[2] || []).map(mapComment); DB.logs = (mine[3] || []).map(mapLog);
+      DB.admins = ms.map(mapMember); (mine[4] || []).forEach(function (t) { DB.admins.forEach(function (x) { if (x.id === t.member_id) x.rooms = t.rooms || []; }); }); if (mine[5]) DB.certs = mine[5]; DB.grants = (mine[1] || []).map(mapGrant); DB.comments = (mine[2] || []).map(mapComment); DB.logs = (mine[3] || []).map(mapLog);
       DB.currentId = meRow ? meRow.id : null; org.me = meRow ? mapMember(meRow) : null;
-    } else org.me = null;
+    } else { org.me = null; DB.certs = null; }
     org.applying = true; b.saveRaw(); org.base = pick(DB); org.applying = false; org.loaded = true;
     b.refresh(); render();
     if (org.me && org.me.role === "SUPER_ADMIN" && !(row && row.games && row.games.length)) seedOrg();
@@ -366,7 +369,7 @@
       .then(function () { return pullOrg(); }).then(function () { setState("ok"); if (org.me) say("已綁定學院身分：" + org.me.name + "（" + ROLE_ZH[org.me.role] + "）"); })
       .catch(function (e) { lastErr = zh(e.message); setState("err"); });
   }
-  window.MFOrg = { changed: orgChanged, newCode: newCode, pull: pullOrg, pullRooms: pullRooms, saveRoom: saveRoom, me: function () { return org.me; } };
+  window.MFOrg = { changed: orgChanged, newCode: newCode, pull: pullOrg, pullRooms: pullRooms, saveRoom: saveRoom, pullCerts: pullCerts, certRpc: certRpc, me: function () { return org.me; } };
 
   // 閃退紀錄（diag.js）用：有登入就帶身分，沒登入用匿名寫入
   function sbPost(path, body) { var a = !!sess; return (a ? fresh().catch(function () {}) : Promise.resolve()).then(function () { return api(path, { method: "POST", auth: a && !!sess, headers: { Prefer: "return=minimal" }, body: body, keepalive: true }); }); }

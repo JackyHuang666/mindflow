@@ -152,6 +152,7 @@
 | `grants`、`org`、`game_status`、`rpc/set_status` | 遊戲授權中心（GM）：授權、組織、遊戲開放狀態 |
 | `logs`、`comments` | 紀錄、留言 |
 | `room_teachers`、`rpc/room_assign` | 哪位講師（`members.id`）負責哪些教室；講師只讀得到自己的，只有 GM 能指派 |
+| `tutor_certs`、`rpc/cert_request`、`cert_decide`、`tutor_rooms` | 導師認證（Lv.51–60）：玩家送申請（附等級摘要）、GM 審核；審核時可一起指派教室，`tutor_rooms` 會替已認證玩家建立講師身分。玩家只讀得到自己的，GM 讀得到全部；前端不能直接寫表。玩家端由 `certSync()` 套用結果。設定備份 `world/tutor_certs.sql`（已套用，不要重跑） |
 | `room_boards`、`rpc/room_save` | 每間教室的教學投影內容（id `live-*`）；所有人可讀，只有 GM 與被指派的講師能存。不放 `org.rw`，避免被 GM 整包存檔蓋掉。設定備份 `world/rooms.sql`（已套用，不要重跑） |
 | `chat_msgs`、`chat_users` | 學院頻道的訊息（只存第幾句快捷語）、聊天玩家（學院、顯示名稱、禁言到期）；**不開放前端直接讀寫**，只能用 `rpc/chat_feed`、`chat_send`、`chat_mod`、`chat_muted`、`chat_unmute`（後三個限 GM） |
 | `friends`、`friend_blocks`、`friend_msgs` | 夥伴關係（一對一列，`wait`／`ok`／`no`）、封鎖名單、夥伴頻道訊息；**不開放前端直接讀寫**，只能用 `rpc/friend_sync`、`friend_invite`、`friend_act`、`friend_send`、`chat_confirm` |
