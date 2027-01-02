@@ -243,7 +243,7 @@
     "create policy \"crash delete\" on public.crash_logs for delete to authenticated",
     "  using (exists (select 1 from public.members m where m.user_id = auth.uid() and m.role = 'SUPER_ADMIN'));"
   ].join("\n");
-  var KIND = { crash: ["💥", "疑似閃退"], "gl-lost": ["🖼️", "3D 畫面被系統回收"], error: ["⚠️", "程式錯誤"], rejection: ["⚠️", "程式錯誤"], mem: ["🧠", "記憶體偏高"], test: ["🧪", "測試紀錄"] };
+  var KIND = { crash: ["💥", "疑似閃退"], "gl-lost": ["🖼️", "3D 畫面被系統回收"], load: ["⏱️", "載入時間"], error: ["⚠️", "程式錯誤"], rejection: ["⚠️", "程式錯誤"], mem: ["🧠", "記憶體偏高"], test: ["🧪", "測試紀錄"] };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function devName(ua, e) {
     ua = ua || ""; var d = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) || (/Macintosh/.test(ua) && e && e.touch > 1) ? "iPad" : /Android.+Mobile/.test(ua) ? "Android 手機" : /Android/.test(ua) ? "Android 平板" : "電腦";

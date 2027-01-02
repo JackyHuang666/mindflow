@@ -564,17 +564,21 @@
     var THREE = this.THREE, ph = this.phys, r = rng(77), n = Math.round((nMax || 90000) * this.realQ()), self = this;
     var geo = this.geo("realBlade", function () { var g = new THREE.PlaneGeometry(0.03, 0.2, 1, 3); g.translate(0, 0.1, 0); var p = g.attributes.position; for (var i = 0; i < p.count; i++) { var t = p.getY(i) / 0.2; p.setX(i, p.getX(i) * (1 - t)); p.setZ(i, t * t * 0.07); } return g; });
     var mat = this.mats.realBladeMat || (this.mats.realBladeMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 }));
-    var im = new THREE.InstancedMesh(geo, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color(), cnt = 0, tries = 0;
-    while (cnt < n && tries < n * 12) {
-      tries++; var a = r() * 6.283, rr = Math.sqrt(r()) * R, x = X + Math.cos(a) * rr, z = Z + Math.sin(a) * rr;
-      if (r() > dens(x, z)) continue;
-      var cov = false; for (var i = 0; i < ph.regions.length; i++) { var g = ph.regions[i]; if ((g.tag === "plaza" || g.tag === "realAve") && ph.heightIn(g, x, z, -0.1) != null) { cov = true; break; } }
-      if (cov || ph.blocked(x, z, h, 0.05)) continue;
-      e.set((r() - 0.5) * 0.5, r() * 6.28, (r() - 0.5) * 0.5); q.setFromEuler(e); var ss = 0.7 + r() * 0.9;
-      m4.compose(v.set(x, (yAt ? yAt(x, z) : h) - 0.02, z), q, s3.set(ss, ss * (0.5 + r() * 0.9), ss)); im.setMatrixAt(cnt, m4);
-      im.setColorAt(cnt, col.setHSL(0.22 + r() * 0.06, 0.45 + r() * 0.25, 0.14 + r() * 0.14)); cnt++;
+    function* run() {
+      var im = new THREE.InstancedMesh(geo, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color(), cnt = 0, tries = 0;
+      while (cnt < n && tries < n * 12) {
+        tries++; if (tries % 200 === 0) yield; var a = r() * 6.283, rr = Math.sqrt(r()) * R, x = X + Math.cos(a) * rr, z = Z + Math.sin(a) * rr;
+        if (r() > dens(x, z)) continue;
+        var cov = false; for (var i = 0; i < ph.regions.length; i++) { var g = ph.regions[i]; if ((g.tag === "plaza" || g.tag === "realAve") && ph.heightIn(g, x, z, -0.1) != null) { cov = true; break; } }
+        if (cov || ph.blocked(x, z, h, 0.05)) continue;
+        e.set((r() - 0.5) * 0.5, r() * 6.28, (r() - 0.5) * 0.5); q.setFromEuler(e); var ss = 0.7 + r() * 0.9;
+        m4.compose(v.set(x, (yAt ? yAt(x, z) : h) - 0.02, z), q, s3.set(ss, ss * (0.5 + r() * 0.9), ss)); im.setMatrixAt(cnt, m4);
+        im.setColorAt(cnt, col.setHSL(0.22 + r() * 0.06, 0.45 + r() * 0.25, 0.14 + r() * 0.14)); cnt++;
+      }
+      im.count = cnt; im.receiveShadow = true; self.realAdd(im, 70);
     }
-    im.count = cnt; im.receiveShadow = true; this.realAdd(im, 70);
+    if (this._later) { this._later.push({ x: X, z: Z, r: R, run: run }); return; }                  // 手機載入中：排隊，進場後再長（world-far.js growLater）
+    for (var it = run(); !it.next().done;);
   };
 
 

@@ -70,7 +70,15 @@
   // 舊世界樹模型（models/world_tree.glb，只有 ?wt=old 才載入）＋碰撞格（models/world_tree_grid.js）：任一個載入失敗就用原本程式產生的世界樹
   if (THREE.GLTFLoader && oldTree && window.MFWorldTreeData) artJobs.push(new Promise(function (ok) { new THREE.GLTFLoader().load("models/world_tree.glb?v=1", function (g) { art.worldTree = g.scene; ok(); }, undefined, function () { ok(); }); }));
   if (!/[?&]pcg=0/.test(location.search) && window.fetch) artJobs.push(fetch("scenes/pcg/forest_valley_lite.json?v=1").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) art.pcgValley = d; }).catch(function () {}));   // 養生村：Vision PCG 森林河谷資料（地形、樹木岩石位置；?pcg=0 可關掉比對）
-  Promise.all(artJobs).then(start);
+  // 載入計時：各階段完成的毫秒數（從開啟頁面起算），進場後記到閃退紀錄的「載入」一筆，方便比較不同手機
+  var LT = { js: Math.round(performance.now()) }; function mark(k) { LT[k] = Math.round(performance.now()); }
+  /* 角色檔案和地圖同時下載：只先放進瀏覽器快取，不解開、不佔記憶體；applyChar 用到時就不必再等網路 */
+  (function () {
+    var id = QS.get("char"), L = (window.MFCHAR_MODELS || []).concat(window.MFCHAR_LAB_MODELS || []), m = L.filter(function (q) { return q.id === id; })[0]; if (!m || !window.fetch || !/\.json/.test(m.url)) return;
+var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r) { return r.blob(); }).catch(function () {}); }; if (m.tex) get(BASE + m.tex);
+    fetch(U).then(function (r) { return r.text(); }).then(function (t) { var dir = U.split("?")[0].replace(/[^/]*$/, ""), re = /"uri":"([^":]{1,120}\.(?:jpg|png|webp))"/g, k; while ((k = re.exec(t))) get(dir + k[1]); }).catch(function () {});
+  })();
+  Promise.all(artJobs).then(function () { mark("files"); return start(); });
   async function start() {
   // 程式化 PBR 細節貼圖：用 Canvas 在執行時畫出大理石磚紋、石牆、屋瓦、凹凸岩石、金邊雕花、水波法線、葉片（world-tex.js）
   if (Q !== "low" && MW.genTextures) { var GT = MW.genTextures(phone || Q === "mid" ? 256 : 512); Object.keys(GT).forEach(function (k) { if (k !== "ms") art[k] = GT[k]; }); }
@@ -79,7 +87,8 @@
   var t0b = performance.now();
   var bld = MAP.build(c);                                                 // 地圖的 build 可以分段（產生器，在各村之間停一下）
   if (bld && bld.next) { if (c.buildStaged && (phone || Q === "low") && !MW.farOff) await c.buildStaged(bld, renderer, new THREE.Vector3(MAP.spawn.x, 0, MAP.spawn.z)); else while (!bld.next().done); }   // 手機：建完一村就存好、釋放，再建下一村；電腦：一次建完
-  var stats = c.finish();
+  mark("build");
+  var stats = c.finish(); mark("finish");
   c.realism();                                                            // 寫實細節：石材、地磚、屋瓦、岩層的凹凸與粗糙度、水波
   // 實例化物件分區塊（P3 實驗，預設關閉）：?ic=N 開啟，N=格子邊長（公尺）。實測 draw calls 增加 2～3 倍、三角面幾乎不減，故預設不用
   var icM = /[?&]ic=(\d+)/.exec(location.search), icS = /[?&]ics=(\d+)/.exec(location.search);
@@ -658,10 +667,20 @@
 
   /* ===== 主迴圈 ===== */
   var last = performance.now(), readyFlag = false, clockT = 0;
-  function ready() { readyFlag = true; boot.classList.add("done"); toast("歡迎來到 " + MAP.title.split("・")[0] + "！走到建築大門前可以進入"); }
+  var onChar = null;
+  function ready() { readyFlag = true; mark("char"); if (onChar) onChar(); boot.classList.add("done"); toast("歡迎來到 " + MAP.title.split("・")[0] + "！走到建築大門前可以進入"); }
   toSpawn(); updateCamera(0, true, false, null);
   $("wTime").textContent = TIME_LABEL[timeMode]; applyTod(todCur);
   if (AI.length) { player.object.visible = false; applyChar(function () { player.object.visible = true; ready(); }); } else ready();
+  function first(now) {                                                      // 第一格畫面：之後記下載入時間
+    frame(now); mark("play");
+    var wait = setInterval(function () {
+      if (!readyFlag) return; clearInterval(wait); LT.total = Math.max(LT.play, LT.char || 0); var D = null; try { D = EMBED && window.parent.MFDiag; } catch (e) { D = null; }
+      var R = performance.getEntriesByType ? performance.getEntriesByType("resource") : [], net = R.filter(function (r) { return r.transferSize > 2000; }).length, kb = Math.round(R.reduce(function (a, r) { return a + (r.transferSize || 0); }, 0) / 1024);
+      LT.files_n = R.length; LT.net_n = net; LT.kb = kb; LT.q = Q; if (c.farStat) { var F = c.farStat(); if (F) { LT.save = F.stagedMs; LT.wait = F.waitMs; } }
+      window.__mfLoad = LT; if (D && D.log) D.log("load", "3D 學院載入 " + (LT.total / 1000).toFixed(1) + " 秒", LT);
+    }, 500);
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     var cap = window.__world.fpsCap; if (cap && now - last < 1000 / cap - 2) return;   // 除錯資訊：30／60 FPS 測試
@@ -682,7 +701,7 @@
     liftPanel();
     var wp = c.warps ? c.updateWarps(dt, C.pos) : null, warped = !!wp;            // 光門：走進去就傳送到另一邊（世界樹頂層：電梯廳 ↔ 外側觀景台）
     if (wp) { C.vel.x = C.vel.y = C.vel.z = 0; C.yaw = C.targetYaw = wp.yaw; cam.yaw = wp.yaw + Math.PI; phys.prev.x = C.pos.x; phys.prev.z = C.pos.z; if (wp.msg) toast(wp.msg); }
-    if (c.updateZones) c.updateZones(C.pos); if (c.updateFar) { c.updateFar(C.pos); c.updateFarTex(C.pos); }   // 沒有靠近的室內不佔記憶體：走進去才建、離開就釋放（world-zones.js）
+    if (c.updateZones) c.updateZones(C.pos); if (c._growList) c.growLater(C.pos); if (c.updateFar) { c.updateFar(C.pos); c.updateFarTex(C.pos); }   // 沒有靠近的室內不佔記憶體：走進去才建、離開就釋放（world-zones.js）
     if (TRIAL) TRIAL.update(dt); windStones(dt);
     if (TOTEMS) TOTEMS.update(dt, C.pos);
     if (c.stoneTick) c.stoneTick(dt, C.pos);
@@ -765,7 +784,7 @@
   }
   var texFree = (phone || Q === "low") && MW.freeTextures ? MW.freeTextures(renderer, c, function () { return player; }) : null;   // 手機：貼圖上傳顯示卡後放開原稿（world-texfree.js，B-64）
   if (c._far) { scene.updateMatrixWorld(true); c.updateFar(C.pos, true); c.farTextures(renderer); if (c._far.tex) c._far.tex.tick(C.pos, true); }   // 手機：遠處只留低面數模型與小貼圖（world-far.js）
-  if (c.farReady) c.farReady(4000).then(function () { requestAnimationFrame(frame); }); else requestAnimationFrame(frame);   // 手機：先把遠處的模型與原圖存好、放掉，才開始畫（建圖暫存和顯示記憶體的高峰錯開）
+  if (c.farReady) Promise.all([c.farReady(4000), new Promise(function (ok) { if (readyFlag) ok(); else { onChar = ok; setTimeout(ok, 6000); } })]).then(function () { requestAnimationFrame(first); }); else requestAnimationFrame(first);   // 手機：先把遠處的模型與原圖存好、放掉，才開始畫（建圖暫存和顯示記憶體的高峰錯開）
 
   // 給自動化測試使用
   window.__world = { mirror: [function () { shootMirror(); }, function () { castMirror(); }], texFree: texFree, stones: function () { return STONES; }, totems: TOTEMS, trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,

@@ -127,9 +127,9 @@
     var all = [];
     now.forEach(function (pc) {                                                                   // 每一格這一批的零件合成一整塊資料
       var H = [], n = 0; pc.parts.forEach(function (q) { var r = { m: q.m, cast: q.cast, rec: q.rec, f: [] }; ["p", "u", "n", "c", "i"].forEach(function (a) { var v = q.A[a]; if (!v) return; r.f.push([a, n, v.length, v.constructor]); n += Math.ceil(v.byteLength / 4) * 4; }); r.src = q.A; H.push(r); });
-      var B = new ArrayBuffer(n), bl = { id: "g" + (L.blobs++), head: H, data: B }; H.forEach(function (r) { r.f.forEach(function (f) { new f[3](B, f[1], f[2]).set(r.src[f[0]]); }); r.src = null; }); pc.cell.blobs.push(bl); all.push(bl); L.stat.all += n / 1048576;
+      var B = new ArrayBuffer(n), bl = { id: "g" + (L.blobs++), head: H, data: B }; H.forEach(function (r) { r.f.forEach(function (f) { new f[3](B, f[1], f[2]).set(r.src[f[0]]); }); r.src = null; }); pc.cell.blobs.push(bl); all.push(bl); L.stat.all += n / 1048576; hold(L, n);
     });
-    for (var i = 0; i < all.length; i += 8) (function (a) { L.queue = L.queue.then(function () { return Promise.all(a.map(function (q) { return L.store.put(q.id, q.data).then(function () { q.data = null; }); })); }); })(all.slice(i, i + 8));
+    for (var i = 0; i < all.length; i += 8) (function (a) { L.queue = L.queue.then(function () { return Promise.all(a.map(function (q) { var nb = q.data.byteLength; return L.store.put(q.id, q.data).then(function () { q.data = null; hold(L, -nb); }); })); }); })(all.slice(i, i + 8));
   };
   /** 取代 batch.build（world-kit.js finish 呼叫）。回傳常駐網格 */
   P.farBuild = function (batch, root) {
@@ -147,15 +147,26 @@
   /** 分段建圖（world.js 呼叫，it＝地圖 build 的產生器）：建完一村就存好、釋放，再建下一村。Q：玩家出生點 */
   P.buildStaged = async function (it, renderer, Q) {
     var c = this, L = init(c), t0 = 0; c.farTextures(renderer);
-    async function rest() {
+    async function rest() {                                                                     // 邊建邊存：等著存的資料不超過 CAP 就繼續建，只讓畫面喘口氣
       var t = performance.now(); c.farFlush(); if (L.tex) L.tex.tick(Q, true, true);
-      await Promise.race([L.queue.then(function () { return Promise.all(L.lanes); }), new Promise(function (ok) { setTimeout(ok, 1500); })]).catch(function () { }); t0 += performance.now() - t;
+      await new Promise(function (ok) { setTimeout(ok, 0); }); await room(L, CAP, 1500); t0 += performance.now() - t;
     }
+    c._later = [];                                                                               // 草地等進場後再長（world-real.js realBlades）
     while (!it.next().done) await rest();
     await rest();
     var J = c.railJobs, i; c.railJobs = [];                                                       // 欄杆、草皮、河岸：順序不變，累積一定數量就收一次
     for (i = 0; i < J.length; i++) { J[i](); J[i] = null; if (count(c.batch) > 3e5) await rest(); }
-    await rest(); L.staged = Math.round(t0);
+    await rest(); c._growList = c._later; c._later = null; L.staged = Math.round(t0);
+  };
+  /* 等著存檔、還佔在記憶體裡的量（L.held）；room：等它降到 cap 以下（最多 ms 毫秒） */
+  var capq = /[?&]cap=(\d+)/.exec(w.location.search), CAP = (capq ? +capq[1] : 32) * 1048576;
+  function hold(L, n) { L.held = (L.held || 0) + n; L.heldMax = Math.max(L.heldMax || 0, L.held); if (n < 0 && L.roomers) L.roomers = L.roomers.filter(function (r) { if (L.held > r.cap) return true; r.ok(); return false; }); }
+  function room(L, cap, ms) { if ((L.held || 0) <= cap) return Promise.resolve(); return new Promise(function (ok) { (L.roomers || (L.roomers = [])).push({ cap: cap, ok: ok }); setTimeout(ok, ms); }); }
+  /** 進場後長草（world.js 每幀呼叫）：離玩家近的先長，每幀最多約 5 毫秒 */
+  P.growLater = function (Q) {
+    var G = this._growList, t = performance.now(), k, b, d; if (!G || (!G.length && !G.cur)) return;
+    if (!G.cur) { b = 1e9; G.forEach(function (g, i) { d = Math.hypot(g.x - Q.x, g.z - Q.z) - g.r; if (d < b) { b = d; k = i; } }); G.cur = G.splice(k, 1)[0]; G.it = G.cur.run(); }
+    while (performance.now() - t < 5) if (G.it.next().done) { G.cur = G.it = null; if (!G.length) { this._growList = null; } break; }
   };
   function count(b) { var n = 0; b.groups.forEach(function (g) { g.parts.forEach(function (p) { n += p.attributes.position.count; }); }); return n; }
   function hideFar(cell, hide) { cell.ranges.forEach(function (r) { var at = r[0].mesh.geometry.index; if (hide) at.array.fill(0, r[1], r[2]); else at.array.set(r[0].src.subarray(r[1], r[2]), r[1]); at.needsUpdate = true; }); }
@@ -180,9 +191,9 @@
   /** 開場前等資料存好（最多 ms 毫秒）；回傳 Promise。c._far.wait＝實際等了多久 */
   P.farReady = function (ms) {
     var L = this._far, t0 = performance.now(); if (!L) return Promise.resolve();
-    return Promise.race([L.queue.then(function () { return Promise.all(L.lanes); }), new Promise(function (ok) { setTimeout(ok, ms); })]).catch(function () { }).then(function () { L.wait = Math.round(performance.now() - t0); });
+return room(L, CAP, ms).then(function () { L.wait = Math.round(performance.now() - t0); });
   };
-  P.farStat = function () { var L = this._far; return L ? { waitMs: L.wait, stagedMs: L.staged, cells: L.cells.size, on: L.stat.near, farMB: +L.stat.far.toFixed(1), diskMB: +(L.store.bytes / 1048576).toFixed(1), mem: Object.keys(L.store.mem).length, tex: L.tex ? L.tex.stat() : null } : null; };
+  P.farStat = function () { var L = this._far; return L ? { heldMB: Math.round((L.held || 0) / 1048576), heldMax: Math.round((L.heldMax || 0) / 1048576), waitMs: L.wait, stagedMs: L.staged, cells: L.cells.size, on: L.stat.near, farMB: +L.stat.far.toFixed(1), diskMB: +(L.store.bytes / 1048576).toFixed(1), mem: Object.keys(L.store.mem).length, tex: L.tex ? L.tex.stat() : null } : null; };
 
   /* ---------- 貼圖 ---------- */
   var FULLPX = 800, KEYS = ["map", "emissiveMap", "alphaMap", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "bumpMap", "specularMap"];   // FULLPX：1 公尺的東西在 1 公尺外約佔幾個畫素（手機 2 倍螢幕，略寬）
@@ -228,8 +239,8 @@
     function source(im, z, url) {
       var o = SRC.get(im); if (o) return o; o = { W: z[0], H: z[1], id: "t" + (++seq), url: null, full: null, ref: null }; SRC.set(im, o);
       if (url) { o.url = url; return o; }                                                        // 圖檔：之後照網址再讀一次就好，不用存
-      o.full = im; if (w.WeakRef) o.ref = new w.WeakRef(im); X.busy++;
-      var ln = seq % 6; L.lanes[ln] = (L.lanes[ln] || L.queue).then(function () { var cv = o.full; if (!cv.toBlob) cv = toSmall(cv, o.W, o.H); return new Promise(function (ok, no) { cv.toBlob(function (b) { if (b) ok(b); else no(); }, "image/png"); }); }).then(function (b) { return L.store.put(o.id, b); }).then(function () { o.full = null; X.busy--; }, function () { X.busy--; });
+      o.full = im; if (w.WeakRef) o.ref = new w.WeakRef(im); X.busy++; hold(L, o.W * o.H * 4);
+      var ln = seq % 6; L.lanes[ln] = (L.lanes[ln] || L.queue).then(function () { var cv = o.full; if (!cv.toBlob) cv = toSmall(cv, o.W, o.H); return new Promise(function (ok, no) { cv.toBlob(function (b) { if (b) ok(b); else no(); }, "image/png"); }); }).then(function (b) { return L.store.put(o.id, b); }).then(function () { o.full = null; X.busy--; hold(L, -o.W * o.H * 4); }, function () { X.busy--; hold(L, -o.W * o.H * 4); });
       return o;
     }
     function shrink(t, s) {
