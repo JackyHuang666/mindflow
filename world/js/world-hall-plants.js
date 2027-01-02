@@ -39,7 +39,7 @@
         if (p[4] >= 2.5 && p[2] < 0.3) id = Q.big[seq.big++ % Q.big.length];
         else { own = Q.own.length && seq.desk % 3 === 2 && p[4] >= 1.2; L = own ? Q.own : Q.desk; id = L[(own ? (seq.desk / 3 | 0) : seq.desk) % L.length]; if (id === last && L.length > 1) id = L[(L.indexOf(id) + 1) % L.length]; last = id; seq.desk++; }
       } else { L = Q[kind]; var w2 = R0 < 6 ? 0.62 : 0.115, s = Math.floor(a / w2), h = Math.abs(Math.sin(s * 12.99 + (kind === "fern" ? 3.1 : 7.7)) * 43758.5); id = L[Math.floor((h - Math.floor(h)) * L.length)]; }   // 依方位分段：同一段種同一種
-      return { p: p, own: own, id: "eco_pl_" + id, ry: r() * 6.283, k: 0.88 + r() * 0.26, t: 0.88 + r() * 0.22 };
+      return { p: p, own: own, gone: false, id: "eco_pl_" + id, ry: r() * 6.283, k: 0.88 + r() * 0.26, t: 0.88 + r() * 0.22 };
     });
     var f = field(c), ids = {}; plan.forEach(function (q) { ids[q.id] = 1; });
     Promise.all(Object.keys(ids).map(function (id) { return f.preload(id).catch(function (e) { console.warn("室內植栽 " + id + "：" + e.message); }); })).then(function () {
@@ -50,8 +50,11 @@
         for (j = 0; j < m; j++) { var a = j * 3, px = P[a] * s, pz = P[a + 2] * s; b.p.push(x + px * cs + pz * sn, y + P[a + 1] * s, z - px * sn + pz * cs); b.n.push(N[a] * cs + N[a + 2] * sn, N[a + 1], -N[a] * sn + N[a + 2] * cs); b.u.push(U ? U[j * 2] : 0, U ? U[j * 2 + 1] : 0); if (C) b.c.push(C[a] * t, C[a + 1] * t, C[a + 2] * t); else b.c.push(t, t, t); }
         if (g.index) for (j = 0; j < g.index.count; j++) b.i.push(b0 + g.index.getX(j)); else for (j = 0; j < m; j++) b.i.push(b0 + j);
       };
-      var tris = 0; plan.forEach(function (q) {
-        var L = f.geometryOf(q.id, lod); if (!L) return; var p = q.p, s = p[4], bb = L.geo.boundingBox, h = bb.max.y, rad = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z), y = p[2], k;
+      var tris = 0, made = [];
+      var draw = function () {
+      made.forEach(function (m) { o.G.remove(m); m.geometry.dispose(); }); made = []; B = {}; tris = 0;
+      plan.forEach(function (q) {
+        var L = f.geometryOf(q.id, lod); if (!L || q.gone) return; var p = q.p, s = p[4], bb = L.geo.boundingBox, h = bb.max.y, rad = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z), y = p[2], k;
         if (p[0] === "pot" || Q.round) {
           var ph = p[7], pr = p[6], desk = p[0] !== "pot"; if (Q.round) { pr = desk ? Math.min(0.24, 0.07 + 0.13 * s) : Math.max(0.1, pr * (s >= 2.5 ? 1.08 : 1.15)); ph = pr * 1.42; }
           if (q.own) k = Math.min(0.35 * s / h, 0.21 * s / rad);
@@ -66,11 +69,22 @@
       });
       Object.keys(B).forEach(function (k) {
         var b = B[k]; if (!b.i.length) return; var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i); g.computeBoundingSphere();
-        var m = new THREE.Mesh(g, mat(THREE, b.map)); m.name = "hall-plants"; m.receiveShadow = true; o.G.add(m);
+        var m = new THREE.Mesh(g, mat(THREE, b.map)); m.name = "hall-plants"; m.receiveShadow = true; o.G.add(m); made.push(m);
       });
+      };
+      register(c, o, plan, f); draw(); plan.ready = draw;
       (NS.hallPlantStat || (NS.hallPlantStat = {}))[o.theme] = ((NS.hallPlantStat || {})[o.theme] || 0) + tris;
     });
   };
+  /** 每一株登記到 GM 佈置模式：可以單獨點選刪除，刪完整批重建一次（仍是同樣的繪製次數） */
+  function register(c, o, plan, f) {
+    var LN = NS.liveNative; if (!LN) return; var V = new c.THREE.Vector3(); o.G.updateWorldMatrix(true, false);
+    plan.forEach(function (q) {
+      var p = q.p, big = p[0] === "pot" && p[4] >= 2.5 && p[2] < 0.3, h = big ? 1.5 : Math.max(0.3, Math.min(0.9, p[4] * 0.5)), d = NS.eco.defs[q.id]; if (!d) return; V.set(p[1], p[2], p[3]).applyMatrix4(o.G.matrixWorld);
+      LN.add({ kind: "hp:" + o.theme, name: d.name + (p[0] === "pot" ? "（盆栽）" : ""), id: "hp:" + o.theme + "@" + p[1].toFixed(2) + "," + p[2].toFixed(2) + "," + p[3].toFixed(2), x: V.x, y: V.y, z: V.z, pick: big ? 0.4 : 0.2, ring: big ? 0.6 : 0.3, h: h, root: o.G, room: true, post: big,
+        set: function (v) { q.gone = v; if (plan.ready) plan.ready(); } }, c.phys);
+    });
+  }
   /** 陶盆：收底、盆口有一圈厚邊、盆土；單位尺寸（盆口半徑 1、高 1） */
   function pot(THREE, low, round) {
     var pf = round ? [[0, 0], [0.5, 0], [0.8, 0.13], [0.98, 0.34], [1.02, 0.52], [0.95, 0.76], [0.8, 0.95], [0.78, 1], [0.7, 1], [0.7, 0.88], [0, 0.88]] : [[0, 0], [0.62, 0], [0.67, 0.03], [0.93, 0.8], [1.05, 0.82], [1.05, 1], [0.9, 1], [0.88, 0.88], [0, 0.88]], n = round ? (low ? 14 : 22) : low ? 8 : 14, g = new THREE.LatheGeometry(pf.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), n), m = g.attributes.position.count, s = [], v = [], K = pf.length;

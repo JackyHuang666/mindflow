@@ -206,7 +206,12 @@
       return ids.reduce(function (pr, id) { return pr.then(function () { return g.parent && F.preload("eco_pl_" + id); }).then(function () { if (!g.parent) return;      // 還沒種完人就離開了
        
         var mt = F.geometryOf("eco_pl_" + id, 0).mat, im = new T.InstancedMesh(E.generators["pl_" + id](T, 0, E.defs["eco_pl_" + id].seed), mt, PL[id].length); if (mt.customDepth) im.customDepthMaterial = mt.customDepth;
-        PL[id].forEach(function (q, j) { fit(q, im.geometry.attributes.position.array); ev.set(q[5], q[4], 0); m4.compose(new T.Vector3(q[0], q[1], q[2]), qt.setFromEuler(ev), new T.Vector3(q[3], q[3], q[3])); im.setMatrixAt(j, m4); im.setColorAt(j, WH); }); im.frustumCulled = false; im.castShadow = PL[id][0][3] > 1; im.receiveShadow = true; g.add(im); A.plants += PL[id].length; }); }, Promise.resolve(first)).then(function () { if (!g.parent) return; A.ready = true; });
+        PL[id].forEach(function (q, j) { fit(q, im.geometry.attributes.position.array); ev.set(q[5], q[4], 0); m4.compose(new T.Vector3(q[0], q[1], q[2]), qt.setFromEuler(ev), new T.Vector3(q[3], q[3], q[3])); im.setMatrixAt(j, m4); im.setColorAt(j, WH); }); im.frustumCulled = false; im.castShadow = PL[id][0][3] > 1; im.receiveShadow = true; g.add(im); A.plants += PL[id].length;
+        if (NS.liveNative) { g.updateWorldMatrix(true, false); PL[id].forEach(function (q, j) {                                                     // 每一株都能在佈置模式刪除：藏起那一個實例
+          var mj = new T.Matrix4(), v = new T.Vector3(q[0], q[1], q[2]).applyMatrix4(g.matrixWorld), b = im.geometry.boundingBox; im.getMatrixAt(j, mj);
+          NS.liveNative.add({ kind: "gh:" + id, name: E.defs["eco_pl_" + id].name, id: "gh:" + id + "@" + q[0].toFixed(2) + "," + q[1].toFixed(2) + "," + q[2].toFixed(2), x: v.x, y: v.y, z: v.z, pick: 0.25 * q[3], ring: Math.max(0.3, 0.45 * q[3]), h: Math.max(0.3, b.max.y * q[3]), root: g, room: true,
+            set: function (k) { im.setMatrixAt(j, k ? new T.Matrix4().makeScale(0, 0, 0) : mj); im.instanceMatrix.needsUpdate = true; } }, c.phys); }); }
+      }); }, Promise.resolve(first)).then(function () { if (!g.parent) return; A.ready = true; });
     };
     (function () {      // 育苗盤的小苗：兩片子葉
       var v = [], n = [], k; [0, PI].forEach(function (t) { var x1 = C(t), z1 = S(t); v.push(0, 0.05, 0, x1 * 0.03 - z1 * 0.016, 0.07, z1 * 0.03 + x1 * 0.016, x1 * 0.062, 0.078, z1 * 0.062, 0, 0.05, 0, x1 * 0.062, 0.078, z1 * 0.062, x1 * 0.03 + z1 * 0.016, 0.07, z1 * 0.03 - x1 * 0.016); }); v.push(-0.004, 0, 0, 0.004, 0, 0, 0, 0.055, 0); for (k = 0; k < v.length / 3; k++) n.push(0, 1, 0);

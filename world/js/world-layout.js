@@ -64,6 +64,45 @@
     } else if (o.solid) ph.addCircleObstacle(o.x, o.z, o.solid, o.y - 0.5, o.y + (o.h || 4));
     for (var i = n0; i < ph.circles.length; i++) ph.circles[i].ghost = true;
   }
+  /* ---------- 隨時可刪的原有物件（室內植栽、溫室植物、地圖石頭）：建好後由各模組登記，刪除、還原立刻生效，不用重新載入 ----------
+     MFWorld.liveNative.add({ kind, name, id（kind@x,y,z，建議用該場景的區域座標）, x, y, z 世界座標, pick, ring, h, root 所屬群組, room 只在同一層樓附近才選得到, post 連同盆栽的碰撞圓, set(刪除?) })
+       加入時若已在刪除清單，會馬上呼叫 set(true)。root 離開場景（區域釋放）後自動失效；下次建好重新登記。 */
+  var PH = null, LIVEID = /^(hp|gh|stone)[:@]/;
+  function alive(o) { var g = o.root; if (!g) return true; while (g.parent) g = g.parent; return !!g.isScene; }
+  /** 刪除清單裡有沒有它：不同畫質的位置可能差一點，同種類 tol 公尺內視為同一個；回傳清單裡的 id */
+  function goneId(id, tol) {
+    if (REMOVED.has(id)) return id; var i = id.lastIndexOf("@"), k = id.slice(0, i + 1), p = id.slice(i + 1).split(","), hit = null, bd = tol || 0.04;
+    REMOVED.forEach(function (r) { if (r.lastIndexOf(k, 0) !== 0) return; var q = r.slice(i + 1).split(","), d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); if (d < bd) { bd = d; hit = r; } }); return hit;
+  }
+  function liveSet(o, gone) {
+    if (!!o.gone === gone) return; o.gone = gone; if (!alive(o)) return; o.set(gone);
+    if (o.post && PH) {                                                    // 落地盆栽的碰撞圓：刪掉後不能留下看不見的障礙
+      if (gone) { o.cols = PH.circles.filter(function (q) { return !q.gm && q.r < 0.7 && q.base != null && Math.abs(q.base - o.y) < 1 && Math.hypot(q.x - o.x, q.z - o.z) < 0.3; }).map(function (q) { var r = { q: q, x: q.x }; q.x = 1e7; return r; }); }
+      else (o.cols || []).forEach(function (r) { r.q.x = r.x; });
+      PH._cc = PH._pn = null;
+    }
+  }
+  if (w.MFWorld) w.MFWorld.liveNative = {
+    add: function (o, phys) {
+      PH = phys || PH; o.live = true; for (var i = NATIVE.length - 1; i >= 0; i--) if (NATIVE[i].live && (NATIVE[i].id === o.id || !alive(NATIVE[i]))) NATIVE.splice(i, 1);
+      var r = goneId(o.id, o.tol); if (r) { o.rid = r; liveSet(o, true); } if (GM || r || o.room) NATIVE.push(o); if (o.room && REMOVED.size) settle(o.kind); return o;
+    },
+    /** 這一個是不是已經被刪除（建之前先問，省得建了又拿掉） */
+    gone: function (id, tol) { return !!goneId(id, tol); }
+  };
+  /** 省電畫質的層架小盆位置和其他畫質差幾公分：刪除清單裡對不到的，改刪同一層、35 公分內最近的那一盆（整間登記完才比對） */
+  var STM = {};
+  function settle(kind) {
+    clearTimeout(STM[kind]); STM[kind] = setTimeout(function () {
+      var L = NATIVE.filter(function (o) { return o.live && o.kind === kind && alive(o); }), P = function (id) { return id.slice(kind.length + 1).split(",").map(Number); };
+      REMOVED.forEach(function (r) {
+        if (r.lastIndexOf(kind + "@", 0) !== 0 || L.some(function (o) { return o.rid === r; })) return; var q = P(r), hit = null, bd = 0.35;
+        L.forEach(function (o) { if (o.gone) return; var p = P(o.id), d = Math.hypot(p[0] - q[0], p[2] - q[2]); if (Math.abs(p[1] - q[1]) < 0.1 && d < bd) { bd = d; hit = o; } });
+        if (hit) { hit.rid = r; liveSet(hit, true); }
+      });
+    }, 500);
+  }
+  function liveSync() { NATIVE.forEach(function (o) { if (o.live) { var r = o.rid && REMOVED.has(o.rid) ? o.rid : goneId(o.id, o.tol); o.rid = r; liveSet(o, !!r); } }); }
   (function hook() {
     var NS = w.MFWorld; if (!NS || !NS.Ctx) return; var P = NS.Ctx.prototype;
     function wrap(name, info) {
@@ -296,8 +335,8 @@
       items.slice().forEach(function (it) { remove(it); }); KEEP.length = 0;
       marks.forEach(function (k) { scene.remove(k.m); }); marks = [];
       var was = Array.from(REMOVED); REMOVED.clear();
-      (dr.removed || []).forEach(function (id) { REMOVED.add(id); var o = NATIVE.filter(function (u) { return u.id === id; })[0]; if (o) marks.push({ o: o, m: markOf(o) }); });
-      if (JSON.stringify(was.sort()) !== JSON.stringify((dr.removed || []).slice().sort())) reloadNeed = true;
+      (dr.removed || []).forEach(function (id) { REMOVED.add(id); var o = NATIVE.filter(function (u) { return u.id === id; })[0]; if (o && !o.live) marks.push({ o: o, m: markOf(o) }); });
+      liveSync(); var old = function (L) { return JSON.stringify(L.filter(function (id) { return !LIVEID.test(id); }).sort()); }; if (old(was) !== old(dr.removed || [])) reloadNeed = true;
       var left = dr.items.length; hist.length = 0;
       dr.items.forEach(function (d) { bring(d, function () { if (--left <= 0) { dirty = true; ui(); } }); });
       if (!dr.items.length) { dirty = true; ui(); }
@@ -325,8 +364,9 @@
       if (e) {
         var R = cv.getBoundingClientRect(), fy = R.height / 2 / Math.tan(camera.fov * Math.PI / 360), cam = camera.position;
         NATIVE.forEach(function (o) {
-          if (REMOVED.has(o.id)) return;
-          var dist = Math.hypot(o.x - cam.x, o.y - cam.y, o.z - cam.z); if (dist > 180) return;
+          if (REMOVED.has(o.id) || o.gone || o.live && !alive(o)) return;
+          if (o.room) { var dy = o.y - W.player.controller.pos.y; if (dy < -2 || dy > 6) return; }   // 室內：隔著樓板的不選
+          var dist = Math.hypot(o.x - cam.x, o.y - cam.y, o.z - cam.z); if (dist > (o.room ? 40 : 180)) return;
           var A = scr(pa.set(o.x, o.y, o.z), R), B = scr(pb.set(o.x, o.y + (o.h || 1), o.z), R); if (A.z > 1 || B.z > 1) return;
           var vx = B.x - A.x, vy = B.y - A.y, L2 = vx * vx + vy * vy, t = L2 ? Math.max(0, Math.min(1, ((e.clientX - A.x) * vx + (e.clientY - A.y) * vy) / L2)) : 0;
           var d = Math.hypot(e.clientX - (A.x + vx * t), e.clientY - (A.y + vy * t)), tol = Math.max(14, o.pick * fy / Math.max(1, dist));   // 物件在畫面上的寬度，至少 14 px
@@ -349,6 +389,10 @@
       g.position.set(o.x, o.y, o.z); g.visible = open; scene.add(g); return g;
     }
     function removeNative(o) {
+      if (o.live) {                                                        // 立刻消失；按「✓ 套用」後同步給所有玩家
+        o.rid = o.id; REMOVED.add(o.id); liveSet(o, true); dirty = true; nselect(null);
+        rec("刪除原有 " + o.name, function () { REMOVED.delete(o.rid || o.id); liveSync(); }); ui(); return;
+      }
       var group = [o].concat(o.kind === "clump" ? NATIVE.filter(function (u) { return u !== o && u.kind === "clump" && !REMOVED.has(u.id) && Math.abs(u.y - o.y) < 1 && Math.hypot(u.x - o.x, u.z - o.z) < Math.max(0.6, (u.ring + o.ring) * 0.7); })   // 一片花叢常是好幾叢疊在一起：重疊的一起刪
       : o.kind === "understory" ? [] : NATIVE.filter(function (u) { return u.kind === "understory" && Math.hypot(u.x - o.x, u.z - o.z) < 0.2; }));   // 樹下植被跟著樹一起刪
       var added = [];
@@ -357,8 +401,8 @@
       reloadNeed = true; dirty = true; nselect(null);
     }
     function restoreAll() {
-      var cnt = REMOVED.size; REMOVED.clear(); marks.forEach(function (k) { scene.remove(k.m); }); marks = []; reloadNeed = true; dirty = true; ui();
-      toast("已復原 " + cnt + " 個原有植栽／燈柱（儲存後重新載入）");
+      var cnt = REMOVED.size, old = Array.from(REMOVED).some(function (id) { return !LIVEID.test(id); }); REMOVED.clear(); liveSync(); marks.forEach(function (k) { scene.remove(k.m); }); marks = []; if (old) reloadNeed = true; dirty = true; ui();
+      toast("已復原 " + cnt + " 個原有物件" + (old ? "（套用後重新載入）" : "，按「✓ 套用」存檔"));
     }
 
     /* ---------- 點地面：沿著鏡頭射線往前走，碰到可走的地面就停（用碰撞地形，不用逐面射線，比較省） ---------- */

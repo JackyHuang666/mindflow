@@ -25,6 +25,15 @@
           var im = new T.InstancedMesh(g, mat, Math.max(1, cap[i])); im.name = "stones:" + i; im.count = 0; im.visible = false; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.userData.noChunk = true;
           im.receiveShadow = true; im.castShadow = i < KIND.length && !c.low && !c.phone; c.live.add(im); return im;
         }); F.dirty = true;
+        if (NS.liveNative) F.recs.forEach(function (r) {                    // GM 佈置模式：地圖上的石頭也能刪除（外觀、碰撞、巨岩搬運一起拿掉）
+          if (r.R < 0.3) return; var ob = (c.liftStones || []).filter(function (o) { return o.rec === r; })[0];
+          NS.liveNative.add({ kind: "stone", name: "石頭", id: "stone@" + r.x.toFixed(1) + "," + r.y.toFixed(1) + "," + r.z.toFixed(1), tol: 0.3, x: r.x, y: r.y - r.R * 0.4, z: r.z, pick: r.R * 0.8, ring: Math.max(0.4, r.R), h: r.R,
+            set: function (k) {
+              if (ob && ob.mesh) { c.live.remove(ob.mesh); ob.mesh.geometry.dispose(); ob.mesh = null; ob.asleep = true; ob.x = ob.home.x; ob.y = ob.home.y; ob.z = ob.home.z; if (ob.col && ob.col0) Object.assign(ob.col, ob.col0); }
+              r.hide = k; F.dirty = true; if (!ob) return; var L = c.liftStones, i = L.indexOf(ob); if (k && i >= 0) L.splice(i, 1); else if (!k && i < 0) L.push(ob);
+              if (ob.col) ob.col.x = k ? 1e7 : (ob.col0 || ob.home).x;
+            } }, c.phys);
+        });
       }).catch(function (e) { w.console.error("石頭材質載入失敗", e); });
     });
     return F;
