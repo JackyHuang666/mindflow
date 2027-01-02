@@ -312,12 +312,17 @@
     for (i = 0; i < L.length; i++) { Z = L[i]; if (!Z.room || P.y < Z.y0 || P.y > Z.y1) continue; d = Math.hypot(P.x - Z.x, P.z - Z.z) - Z.r; if (d < 0) return Z; if (d < 3.5) { n++; if (!near) near = Z; } }
     return n > 1 ? near : null;
   }
-  function roomHas(Z, x, z, m) { for (var L = c.indoors, i = 0; i < L.length; i++) if (L[i].room === Z.room && Math.hypot(x - L[i].x, z - L[i].z) < L[i].r - m) return L[i]; return null; }
+  function roomHas(Z, x, z, m) { for (var L = c.indoors, i = 0; i < L.length; i++) if (L[i].room === Z.room && C.pos.y >= L[i].y0 && C.pos.y <= L[i].y1 && Math.hypot(x - L[i].x, z - L[i].z) < L[i].r - m) return L[i]; return null; }
+  function roomShut(Z, x, z) {   // near＝相通的房間 id；牆另一邊不相通的房間，鏡頭不能進去
+    for (var L = c.indoors, i = 0, no = false; i < L.length; i++) { var q = L[i]; if (q.room !== Z.room || C.pos.y < q.y0 || C.pos.y > q.y1 || Math.hypot(x - q.x, z - q.z) > q.r) continue; if (q === Z || Z.near.indexOf(q.id) >= 0) return false; no = true; }
+    return no;
+  }
   function roomCam(dt, snap, Z, pt) {
     var P = C.pos, t = cam.target, sx = Math.sin(cam.yaw), sz = Math.cos(cam.yaw), i, fl = Z.floors[0]; for (i = 0; i < Z.floors.length; i++) if (Z.floors[i] < P.y + 0.6) fl = Z.floors[i];
     // 往後退最多能退多遠（水平）：碰到圓牆為止
     var m = Math.min(0.8, Math.max(0.15, Z.r - Math.hypot(t.x - Z.x, t.z - Z.z) - 0.3)), D = Math.min(cam.dist, ROOM.max), hm = D, a = 0;
-    function out(h) { var x = t.x + sx * h, z = t.z + sz * h; return !roomHas(Z, x, z, m) && (Z.room === "tree" || phys.camSolid(x, t.y + 0.6, z)); }
+    function out(h) { var x = t.x + sx * h, z = t.z + sz * h; if (Z.near && roomShut(Z, x, z)) return true;
+      return !roomHas(Z, x, z, m) && (Z.room === "tree" || Z.tight || phys.camSolid(x, t.y + 0.6, z)); }
     for (i = 1; i <= 16; i++) { var h = D * i / 16; if (out(h)) { for (var b = 0; b < 6; b++) { var q = (a + h) / 2; if (out(q)) h = q; else a = q; } hm = a; break; } a = h; }
     // 靠牆：先把鏡頭抬高來保持距離（最多 43°），還是太近才再抬高
     var el = pt, d = D; if (D * Math.cos(pt) > hm) { var dm = Math.min(D, 3); el = Math.max(pt, Math.min(0.75, Math.acos(Math.min(1, hm / D)))); d = Math.min(D, hm / Math.cos(el)); if (d < dm && pt > 0) { el = Math.max(el, Math.min(1.3, Math.acos(Math.min(1, hm / dm)))); d = Math.min(dm, hm / Math.cos(el)); } }
@@ -358,7 +363,7 @@
     // 進出室內：換成那一邊上次調好的距離與角度
     var RM = (c.lifts || []).some(function (l) { return l.rider; }) ? cam.room : roomAt(P); if (!RM !== !cam.room) { var old = cam.room ? "inn" : "outn", now = RM ? "inn" : "outn"; cam[old] = [cam.dist, cam.ease != null ? cam.ease : cam.pitch]; var nw = cam[now] || [ROOM.pre[1], 0.38]; cam.dist = nw[0]; cam.ease = nw[1]; cam.el = null; } cam.room = RM;
     if (cam.ease != null) { if (cam.pitchD) cam.ease = null; else { cam.pitch = snap ? cam.ease : cam.pitch + (cam.ease - cam.pitch) * (1 - Math.exp(-5 * dt)); if (Math.abs(cam.pitch - cam.ease) < 0.004) cam.ease = null; } }
-    var under = !!c.mirrors && c.mirrors.some(function (q) { return Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && Math.abs(P.y - q.pos.y) < 6; });      // 頭上是鏡面天花：可以再往上抬頭，看見鏡中的自己
+    var under = !!c.mirrors && c.mirrors.some(function (q) { return Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && P.y < q.top && P.y > q.top - 9; });      // 頭上是鏡面天花：可以再往上抬頭，看見鏡中的自己
     cam.pitch = THREE.MathUtils.clamp(cam.pitch + cam.pitchD * 0.0045, under ? -1.1 : Math.min(-0.55, cam.pitch + 1.6 * dt), 1.35); cam.pitchD = 0; var pt = Math.max(cam.pitch, -0.55);   // 負＝從低處往上看（仰角）、大＝往下俯視
     cam.manualT += dt;
     // 移動時鏡頭慢慢回到角色斜後方（玩家手動轉鏡頭後 3 秒內不干擾；斜走、橫移、滑鼠點地移動時不跟，鏡頭不會自己轉）
@@ -423,7 +428,7 @@
   var MP = null;
   function castMirror() {
     var P = player.object.position, on = null;
-    c.mirrors.forEach(function (q) { q.uP.value = 0; if (q.face > 5 && Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && Math.abs(P.y - q.pos.y) < 6) on = q; }); if (!on) return;
+    c.mirrors.forEach(function (q) { q.uP.value = 0; if (q.face > 5 && Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && P.y < q.top && P.y > q.top - 9) on = q; }); if (!on) return;
     if (!MP) { MP = { sc: new THREE.Scene(), up: new THREE.Object3D(), fr: new THREE.Frustum(), m: new THREE.Matrix4(), sp: new THREE.Sphere(), s: new THREE.Vector2(), L: [], rt: new THREE.WebGLRenderTarget(4, 4) }; MP.sc.autoUpdate = false; MP.rt.texture.encoding = POST ? THREE.LinearEncoding : THREE.sRGBEncoding; scene.traverse(function (o) { if (o.isLight) MP.L.push(o); }); }
     camera.updateMatrixWorld(); MP.fr.setFromProjectionMatrix(MP.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); MP.sp.center.setFromMatrixPosition(on.mesh.matrixWorld); MP.sp.radius = 5.2; if (!MP.fr.intersectsSphere(MP.sp)) return;
     renderer.getDrawingBufferSize(MP.s).multiplyScalar(0.6).floor(); if (MP.rt.width !== MP.s.x || MP.rt.height !== MP.s.y) MP.rt.setSize(MP.s.x, MP.s.y);
@@ -572,7 +577,7 @@
     function back() { cur = null; mn.classList.remove("long"); sub.hidden = true; list.hidden = tab !== "list"; gm.hidden = tab !== "gm"; head(""); if (GM && window.MFWorld && MFWorld.Board) gm.querySelector('[data-sub="board"]').hidden = false; }
     function seg(k, items, on) { return '<div class="wseg" role="group">' + items.map(function (it) { return '<button class="wbtn" data-set="' + k + '" data-v="' + it[0] + '" aria-pressed="' + (it[0] === on) + '">' + it[1] + "</button>"; }).join("") + "</div>"; }
     function line(name, h) { return '<div class="wrow"><span>' + name + "</span>" + h + "</div>"; }
-    function floor() { var f = 0; (c.lifts || []).forEach(function (L) { if (!L.names || Math.hypot(C.pos.x - L.x, C.pos.z - L.z) > 40 || C.pos.y < L.stops[0] - 3) return; var k = 0; L.stops.forEach(function (y, i) { if (Math.abs(y - C.pos.y) < Math.abs(L.stops[k] - C.pos.y)) k = i; }); var m = /(\d+)F/.exec(L.names[k]); f = m ? +m[1] : 0; }); return f; }
+    function floor() { var f = 0; (c.lifts || []).forEach(function (L) { if (!L.names || Math.hypot(C.pos.x - L.x, C.pos.z - L.z) > 40 || C.pos.y < L.stops[0] - 3) return; var k = 0; L.stops.forEach(function (y, i) { if (Math.abs(y - C.pos.y) < Math.abs(L.stops[k] - C.pos.y)) k = i; }); var m = /(\d+)F/.exec(L.names[k]); f = m ? +m[1] + (L.fb || 0) : 0; }); return f; }
     var SUB = {
       char: { title: "角色", draw: function () { return '<div class="wgrid">' + AI.map(function (m, i) { return '<button class="wbtn" data-set="char" data-v="' + i + '" aria-pressed="' + (i === charIdx) + '">' + m.label + "</button>"; }).join("") + "</div>"; } },
       set: { title: "設定", draw: function () {
@@ -584,7 +589,7 @@
       } },
       board: { title: "看板編輯", draw: function () {   // 玩家所在樓層的看板排前面
         var f = floor(), a = MFWorld.Board.list(); a.sort(function (x, y) { return (y.f === f) - (x.f === f) || x.f - y.f; });
-        return '<div class="wgrid">' + a.map(function (b) { return '<button class="wbtn' + (f && b.f === f ? " near" : "") + '" data-set="board" data-v="' + b.id + '"><small>' + (b.f ? b.f + "F" : "") + "</small>" + b.name + "</button>"; }).join("") + "</div>";
+        return '<div class="wgrid">' + a.map(function (b) { return '<button class="wbtn' + (f && b.f === f ? " near" : "") + '" data-set="board" data-v="' + b.id + '"><small>' + (b.f > 100 ? "智慧村 " + (b.f - 100) + "F" : b.f ? b.f + "F" : "") + "</small>" + b.name + "</button>"; }).join("") + "</div>";
       } }
     };
     var SET = {

@@ -1,6 +1,6 @@
 /*!
  * MFWorld Board — 世界樹室內「可編輯看板」：內容設定、畫面繪製、GM 編輯面板，2026-12-25
- *   目前的看板：世界樹 2F 營運市場中心：market＝即時營運數據看板（world-tree-hall2.js）、world＝全球市場地圖牆、goals＝今日目標白板、brand＝品牌展示桌的印刷品（world-tree-hall2-team.js）；3F 內容傳播中心：calendar＝社群內容行事曆（world-tree-hall3.js）；4F 課程研發中心：path＝十階成長路徑白板、kmap＝課程知識地圖（world-tree-hall4.js）；5F 研發實驗室：rnd＝研發流程圖（world-tree-hall5.js）；6F 品牌總策劃：bstrat＝品牌與世界觀展示牆＋核心價值立牌（world-tree-hall6.js）；7F 晁海總院：hq＝全球戰略藍圖巨幕＋願景、使命立牌＋會議桌名牌（world-tree-hall7.js）。
+ *   目前的看板：世界樹 2F 營運市場中心：market＝即時營運數據看板（world-tree-hall2.js）、world＝全球市場地圖牆、goals＝今日目標白板、brand＝品牌展示桌的印刷品（world-tree-hall2-team.js）；3F 內容傳播中心：calendar＝社群內容行事曆（world-tree-hall3.js）；4F 課程研發中心：path＝十階成長路徑白板、kmap＝課程知識地圖（world-tree-hall4.js）；5F 研發實驗室：rnd＝研發流程圖（world-tree-hall5.js）；6F 品牌總策劃：bstrat＝品牌與世界觀展示牆＋核心價值立牌（world-tree-hall6.js）；7F 晁海總院：hq＝全球戰略藍圖巨幕＋願景、使命立牌＋會議桌名牌（world-tree-hall7.js）；智慧村 2F 村長室：mind＝村長公告（world-mind-2f.js）。
  *   內容來源：localStorage「swt-board-<id>」（主畫面 index.html 從雲端 DB.rw.brd[id] 寫進來）；沒有設定過就用下面的 DEF 示意內容。
  *   GM（網址 gm=1）：走到看板前按「✏️ 編輯」，或設定選單「📊 看板名稱（GM）」→ 改完按「套用」：牆面立刻更新，並請主畫面上傳雲端（只有 GM 帳號會成功）。
  *   要加新欄位：DEF 補預設值 → FORM 補一列 → 在 draw 裡用；要加新看板：BOARDS 加一筆 { name, def, form, draw, w, h }。
@@ -338,6 +338,25 @@
     { k: "tablet", t: "平板畫面", f: [["title", "標題"], ["sub", "副標題"]] }
   ];
   var CELLS = { poster: [0, 0, 480, 640], co: [480, 0, 480, 640], guide: [960, 0, 640, 480], report: [960, 480, 640, 480], tablet: [0, 640, 480, 320], laptop: [480, 640, 480, 320] };
+  // ── 智慧村村長公告（2F 村長室主牆）：標題、置頂的一句話、公告清單 ──────────────────
+  var DEFM = {
+    head: { title: "村長公告", note: "示意內容" },
+    top: { on: 1, text: "覺察，是智慧的開始。歡迎來到智慧村，先讓自己慢下來。" },
+    news: { on: 1, rows: [["公告", "身體覺察會館、情緒探索會館開放參觀", "1F"], ["活動", "每天留三分鐘，練習覺察自己的呼吸", "每日"], ["預告", "靜心冥想、內在探索、正念覺察會館籌備中", "3F"], ["提醒", "會館內請放輕腳步，保持安靜", "全館"]] }
+  };
+  var FORMM = [
+    { k: "head", t: "標題", f: [["title", "看板標題"], ["note", "右上角標示（清空就不顯示）"]] },
+    { k: "top", t: "村長的話", f: [["text", "內容", 80]] },
+    { k: "news", t: "公告清單", cols: [{ n: "類別", opt: ["公告", "活動", "預告", "提醒", "獎勵"], w: 76 }, { n: "內容", len: 60 }, { n: "時間／地點", w: 96 }], min: 1, max: 6 }
+  ];
+  function drawMind(cv, d) {
+    var W = 1600, H = 800, g = cv.getContext("2d"), S = cv.width / W, KC = { "公告": "#8a6a3c", "活動": "#6f8a55", "預告": "#5f8796", "提醒": "#b07a4a", "獎勵": "#b8902e" }, n, y; g.setTransform(S, 0, 0, S, 0, 0); g.textBaseline = "alphabetic"; stone(g, W, H, 21);
+    g.strokeStyle = "rgba(169,131,78,.75)"; g.lineWidth = 2.5; g.strokeRect(26, 26, W - 52, H - 52); g.lineWidth = 1; g.strokeRect(36, 36, W - 72, H - 72);
+    txt(g, d.head.title, W / 2, 138, W - 620, 78, "800", "#3b2f26", "center"); if (d.head.note) txt(g, d.head.note, W - 74, 92, 240, 26, "500", "#9a8060", "right"); g.fillStyle = "#b8945c"; g.fillRect(W / 2 - 60, 164, 120, 4); y = 206;
+    if (d.top.on) { g.font = "500 36px " + SANS; g.fillStyle = "#6a5238"; g.textAlign = "center"; n = wrap(g, d.top.text, W / 2, 232, W - 300, 50, 2); y = 232 + n * 50; }
+    if (d.news.on) { var R = d.news.rows, rh = Math.min(118, (H - 62 - y) / R.length); R.forEach(function (r, i) { var c = y + rh * (i + 0.5); if (i) { g.fillStyle = "rgba(169,131,78,.28)"; g.fillRect(96, y + rh * i, W - 192, 1.5); } var h = Math.min(54, rh * 0.62); g.fillStyle = KC[r[0]] || "#8a6a3c"; g.beginPath(); g.moveTo(96 + h / 2, c - h / 2); g.arc(96 + 128 - h / 2, c, h / 2, -Math.PI / 2, Math.PI / 2); g.arc(96 + h / 2, c, h / 2, Math.PI / 2, Math.PI * 1.5); g.fill(); var f = Math.min(42, rh * 0.46); txt(g, r[0], 160, c + f * 0.3, 104, f * 0.8, "700", "#fffaf0", "center"); txt(g, r[1], 256, c + f * 0.36, W - 256 - 300, f, "600", "#3b2f26"); txt(g, r[2], W - 96, c + f * 0.34, 180, f * 0.82, "500", "#8a6a48", "right"); }); }
+  }
+
   function logo(g, x, y, s) { var K = NS.hallKit; if (!K || !K.emblem) return; var c = document.createElement("canvas"); c.width = c.height = 512; K.emblem(c.getContext("2d"), 512); g.drawImage(c, x - s / 2, y - s / 2, s, s); }
   function hills(g, W, y0, H, C, seed) { C.forEach(function (c, n) { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (var x = 0; x <= W; x += W / 24) g.lineTo(x, y0 + n * (H - y0) / (C.length + 0.6) + Math.sin(x / W * (4 + n * 1.7) + seed + n * 2.1) * W * 0.045); g.lineTo(W, H); g.closePath(); g.fill(); }); }
   var ART = {   // 每一件：原點在自己格子的左上角
@@ -370,6 +389,7 @@
     kmap: { name: "課程知識地圖", def: DEFK, form: FORMK, draw: drawKmap, w: 1280, h: 720 },
     rnd: { name: "研發流程圖白板", def: DEFR, form: FORMR, draw: drawRnd, w: 2400, h: 800, rename: function (d, k, ci, a, b) { if (k === "mod" && ci === 0) d.note.rows.forEach(function (p) { if (p[0] === a) p[0] = b; }); } },
     bstrat: { name: "品牌與世界觀展示牆", def: DEFS, form: FORMS, draw: drawStrat, w: 2400, h: 800 },
+    mind: { name: "智慧村村長公告", def: DEFM, form: FORMM, draw: drawMind, w: 1600, h: 800 },
     hq: { name: "全球戰略藍圖巨幕", def: DEFH, form: FORMH, draw: drawHq, w: HW, h: HH },
     brand: { name: "品牌展示桌", def: DEFB, form: FORMB, draw: drawBrand, w: 1600, h: 960, only: true, pages: function () { return PAGES.length; }, page: pageBrand }   // only：查看時只有分頁，沒有總覽
   };
@@ -423,7 +443,7 @@
     open[B.form[0].k] = 1; form(); document.body.appendChild(box); paint();
   }
   // GM 的「看板編輯」入口在 3D 學院選單的 GM 分頁（world.js），這裡只提供清單；f＝世界樹樓層
-  var FLOOR = { market: 2, world: 2, brand: 2, goals: 2, calendar: 3, path: 4, kmap: 4, rnd: 5, bstrat: 6, hq: 7 };
+  var FLOOR = { market: 2, world: 2, brand: 2, goals: 2, calendar: 3, path: 4, kmap: 4, rnd: 5, bstrat: 6, hq: 7, mind: 102 };                                       // 100 以上＝智慧村（102＝2F）
   NS.Board = { isGM: GM, get: get, edit: edit, list: function () { return Object.keys(BOARDS).map(function (id) { return { id: id, name: BOARDS[id].name, f: FLOOR[id] || 0 }; }); }, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land, cells: CELLS, pics: pics, scene: scene, values: drawValues, creed: drawCreed, hqArcs: hqArcs,
     hubs: function (d) { return d.hubs.on ? d.hubs.rows.map(function (o) { return hubXY(o[1]); }).filter(Boolean).map(function (p) { return [p[0] / WW, p[1] / WH]; }) : []; },   // 連線地點在畫面上的比例座標
     view: function (id, c) { var B = BOARDS[id], d = get(id); c.viewer && c.viewer({ n: (B.only ? 0 : 1) + (B.pages ? B.pages(d) : 0), i: 0, draw: function (cv, i) { cv.width = 1800; cv.height = Math.round(1800 * B.h / B.w); if (B.only || i) return B.page(cv, d, B.only ? i : i - 1); B.draw(cv, d); return d.head.title; } }); }, subs: subs, onChange: function (id, f) { (subs[id] || (subs[id] = [])).push(f); } };
