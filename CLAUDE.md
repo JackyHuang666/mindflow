@@ -34,7 +34,7 @@
 ### 本專案的建置與發布
 - 純靜態網站，push 到 `main` 即由 GitHub Pages 上線，無打包步驟。
 - 改了被引用的 JS／CSS，要同步把引用處的 `?v=N` 加一號。
-- 要讓玩家自動更新時，執行 `python3 tools/stamp-version.py`，另外 commit「更新版本號」。
+- 發布：自己的修改先 commit，再執行 `bash tools/publish.sh`（合併遠端、檢查衝突標記與語法、更新版本號、推送；任何一步失敗就停止）。不要自己組 pull／push 指令（B-85）。
 - 改了 `character/js/` 的模組時，確認遊戲頁實際載入的合併版 `character/mindflow-character.js` 也同步。
 - 有自動測試時要跑（例：`node q11/test.js`）。
 
