@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>素材庫石頭：外觀、面數、縮圖</title>
+<style>body{margin:0;background:#dfe6ea;font:14px system-ui}canvas{display:block}</style>
+<body>
+<!-- 從網站根目錄開：/tools/rocks/view.html　?lod=0～2 看三階　?set=m 只看苔蘚巨石　?one=basalt 放大一顆　?thumb=1 產生素材列縮圖（128px 透明底，window.__thumbs） -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../world/js/world-eco.js"></script><script src="../../world/js/world-eco-rocks.js"></script>
+<script>
+var Q=new URLSearchParams(location.search),T=THREE,E=MFWorld.eco,lod=+(Q.get("lod")||0),one=Q.get("one"),TH=Q.get("thumb");E.rockBase="../../world/models/rocks/";
+var IDS=E.rocks.filter(function(i){var k=i.slice(7),S=Q.get("set");return one?one.split(",").indexOf(k)>=0:S==="m"?/^m_/.test(k):S==="base"?!/^m_/.test(k):true}),NC=one?IDS.length:6,W=TH?128:one?900/NC|0:300,H=TH?128:one?560:230;
+var R=new T.WebGLRenderer({antialias:true,alpha:!!TH,preserveDrawingBuffer:true});R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.88;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+var nR=Math.ceil(IDS.length/NC);R.setSize(TH?128:NC*W,TH?128:nR*H);document.body.appendChild(R.domElement);
+var cv=document.createElement("canvas");cv.width=64;cv.height=32;var g=cv.getContext("2d"),gr=g.createLinearGradient(0,0,0,32);gr.addColorStop(0,"#5b9be8");gr.addColorStop(.48,"#dcebf7");gr.addColorStop(.52,"#7f8a5c");gr.addColorStop(1,"#4e5838");g.fillStyle=gr;g.fillRect(0,0,64,32);var et=new T.CanvasTexture(cv);et.mapping=T.EquirectangularReflectionMapping;et.encoding=T.sRGBEncoding;
+var env=new T.PMREMGenerator(R).fromEquirectangular(et).texture;
+var dims={};
+E.rockMat(T,{}).then(function(mat){
+  if(!TH){R.autoClear=false;R.setClearColor(0xdfe6ea);R.clear();R.setScissorTest(true);} window.__thumbs=[];
+  IDS.forEach(function(id,i){var k=id.slice(7),sc=new T.Scene();sc.environment=env;if(!TH)sc.background=new T.Color(0xdfe6ea);
+    var tr=[0,1,2].map(function(l){var q=E.generators["rk_"+k](T,l,101+E.rocks.indexOf(id)*7);return q.index.count/3}),geo=E.generators["rk_"+k](T,lod,101+E.rocks.indexOf(id)*7),b=geo.boundingBox,m=new T.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;sc.add(m);
+    var w2=Math.max(b.max.x-b.min.x,b.max.z-b.min.z);dims[k]=[tr,[+((b.max.x+b.min.x)/2).toFixed(2),+((b.max.z+b.min.z)/2).toFixed(2),+(((b.max.x-b.min.x)+(b.max.z-b.min.z))/4*.92).toFixed(2),+b.max.y.toFixed(2)],+b.min.y.toFixed(2)];
+    var s=new T.DirectionalLight(0xffe4b8,2.05);s.position.set(-4,5,4);s.castShadow=true;s.shadow.mapSize.set(1024,1024);s.shadow.camera.left=s.shadow.camera.bottom=-3;s.shadow.camera.right=s.shadow.camera.top=3;s.shadow.bias=-.0006;s.shadow.normalBias=.02;sc.add(s);sc.add(new T.HemisphereLight(0xbcd8ff,0xd9b27a,.35));
+    if(!TH){var f=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshStandardMaterial({color:new T.Color("#7f9448").convertSRGBToLinear(),roughness:1,envMapIntensity:.3}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;sc.add(f);}
+    var cam=new T.PerspectiveCamera(28,W/H,.1,60),ce=new T.Vector3((b.max.x+b.min.x)/2,b.max.y*.45,(b.max.z+b.min.z)/2),D=Math.max(w2/Math.min(1,W/H)*.72,b.max.y*.72)/Math.tan(14*Math.PI/180)*(TH?.9:1.02);cam.position.copy(ce).add(new T.Vector3(.35,.42,.9).normalize().multiplyScalar(D));cam.lookAt(ce);
+    if(TH){R.render(sc,cam);__thumbs.push(R.domElement.toDataURL("image/png"));}else{var x=(i%NC)*W,y=(nR-1-Math.floor(i/NC))*H;R.setViewport(x,y,W,H);R.setScissor(x,y,W,H);R.render(sc,cam);}
+  });window.__dims=dims;window.__ok=1;
+}).catch(function(e){window.__ok=String(e)});
+</script>

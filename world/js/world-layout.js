@@ -34,7 +34,7 @@
   var ECO = w.MFWorld && w.MFWorld.eco, OLDSET = { cherry_tree: 1, zelkova_tree: 1, cypress: 1, maple_tree: 1, pine_tree: 1, bamboo_grove: 1, birch_trio: 1, flower_bush: 1 };
   if (ECO) Object.keys(ECO.defs).forEach(function (id, k) {
     var q = ECO.defs[id], t = q.category, a = { id: id, name: q.name, icon: q.icon, eco: q, water: id === "eco_flower_lotus", th: k, cat: q.codex ? "圖鑑植物" : t === "rock" ? "石頭" : t !== "tree" ? "灌木花草" : /_(pine|juniper|cypress|spruce)/.test(id) ? "松柏" : "闊葉樹" };
-    ASSETS.push(a); BY_ID[id] = a;
+    if (!q.hide) ASSETS.push(a); BY_ID[id] = a;                            // hide：已下架，只給舊佈置用
   });
   var CATO = ["闊葉樹", "松柏", "灌木花草", "圖鑑植物", "石頭", "花卉植栽", "道具"]; ASSETS.sort(function (a, b) { return CATO.indexOf(a.cat) - CATO.indexOf(b.cat); });   // 頁籤順序
 
@@ -199,8 +199,10 @@
       var A = BY_ID[d.a], inst = A && A.plant ? { group: new THREE.Group(), circles: [] } : A && A.eco ? ecoInst(A) : instance(d.a), it = { d: d, g: inst.group, base: inst.circles, phys: [], plant: A && A.plant ? A : null };
       if (it.plant) { if (d.sd == null) d.sd = Math.floor(Math.random() * 1e6); it.g.name = "GMPlant:" + it.plant.plant; }
       if (A && A.eco) it.eco = FE.put(d);
-      it.g.userData.layoutItem = it; root.add(it.g); items.push(it); sync(it); return it;
+      it.g.userData.layoutItem = it; root.add(it.g); items.push(it); sync(it); stoneOn(it); return it;
     }
+    /* 素材庫的石頭也能用「巨岩搬運」（world-boulders.js 的 c.gmStone）；搬走中被 GM 編輯或刪除時先歸位 */
+    function stoneOn(it) { if (it.eco && BY_ID[it.d.a].eco.category === "rock" && c.gmStone) it.stone = c.gmStone(it, FE, sync); }
     function buildPlant(it) {   // 一片植栽：依位置、半徑、數量、種子，用植栽登記工具重建（密度、陰影、預算照登記規則）
       var P = w.MFWorld.plants, d = it.d, A = it.plant, sc = d.s || 1;
       P.disposePatch(it.g);
@@ -209,6 +211,7 @@
     }
     function sync(it) {
       if (it.plant) { buildPlant(it); if (it === sel) outline(); return; }
+      if (it.stone) it.stone.place();
       var d = it.d, g = it.g; g.position.set(d.x, d.y, d.z); g.rotation.set(0, d.r * Math.PI / 180, 0); g.scale.setScalar(d.s); g.updateMatrixWorld(true); if (it.eco) FE.update(it.eco, d);
       it.phys.forEach(function (o) { var k = ph.circles.indexOf(o); if (k >= 0) ph.circles.splice(k, 1); });
       var cs = Math.cos(d.r * Math.PI / 180), sn = Math.sin(d.r * Math.PI / 180);
@@ -217,13 +220,14 @@
       if (it === sel) outline();
     }
     function remove(it) {
+      if (it.stone) { it.stone.gone(); it.stone = null; }
       it.phys.forEach(function (o) { var k = ph.circles.indexOf(o); if (k >= 0) ph.circles.splice(k, 1); });
       it.phys = [];
       if (it.plant) w.MFWorld.plants.disposePatch(it.g);
       if (it.eco) { FE.remove(it.eco); it.eco = null; }
       root.remove(it.g); var k = items.indexOf(it); if (k >= 0) items.splice(k, 1); if (sel === it) select(null);
     }
-    function restore(it) { if (items.indexOf(it) >= 0) return; if (BY_ID[it.d.a].eco) it.eco = FE.put(it.d); root.add(it.g); items.push(it); sync(it); }   // 還原：把刪掉的同一個物件放回去
+    function restore(it) { if (items.indexOf(it) >= 0) return; if (BY_ID[it.d.a].eco) it.eco = FE.put(it.d); root.add(it.g); items.push(it); sync(it); stoneOn(it); }   // 還原：把刪掉的同一個物件放回去
 
     /* ---------- 還原（↶）：每個動作記一筆反向操作，最多 50 筆 ---------- */
     var hist = [];
@@ -626,7 +630,7 @@
     css.textContent += ".gmb{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:61;width:min(760px,calc(100% - 20px));background:rgba(14,20,34,.92);color:#eef4ff;border:1px solid rgba(120,200,255,.45);border-radius:12px;padding:6px 8px 8px;font:13px/1.35 system-ui,'Noto Sans TC',sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4);user-select:none;-webkit-user-select:none;touch-action:none}" +
       ".gmb .tabs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px}.gmb .sp{flex:1}.gmb button{background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}.gmb button.on{background:#2a7fd4;border-color:#7fd0ff}.gmb button.dim{opacity:.45}.gmb button.sv{background:#2f9e5b;border-color:#7be3a6}.gmb button.sv.d{background:#d08a1c;border-color:#ffd27a}" +
       ".gmb .cards{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.gmb .card{flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.06);cursor:grab;touch-action:none}" +
-      ".gmb .card .th{width:64px;height:64px;border-radius:8px;background:url(models/plants/eco-thumbs.webp?v=8) 0 0/640px auto no-repeat}.gmb .card span{text-align:center}.gmb .card b{font-size:22px;line-height:1.2}.gmb .card small{opacity:.7;font-size:11px}.gmb .card.on{border-color:#7fd0ff;background:rgba(42,127,212,.45)}.gmb .none{opacity:.7;padding:10px}.gmb.drop-cancel{border-color:#ff8a8a;background:rgba(80,20,20,.92)}" +
+      ".gmb .card .th{width:64px;height:64px;border-radius:8px;background:url(models/plants/eco-thumbs.webp?v=9) 0 0/640px auto no-repeat}.gmb .card span{text-align:center}.gmb .card b{font-size:22px;line-height:1.2}.gmb .card small{opacity:.7;font-size:11px}.gmb .card.on{border-color:#7fd0ff;background:rgba(42,127,212,.45)}.gmb .none{opacity:.7;padding:10px}.gmb.drop-cancel{border-color:#ff8a8a;background:rgba(80,20,20,.92)}" +
       ".gmbn{position:fixed;left:50%;transform:translateX(-50%);top:12px;z-index:62;display:flex;gap:8px;align-items:center;background:rgba(42,127,212,.95);color:#fff;border-radius:10px;padding:6px 8px 6px 12px;font:13px/1.35 system-ui,'Noto Sans TC',sans-serif;max-width:calc(100% - 180px)}.gmbn button{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer;white-space:nowrap}" +
       ".gmx{position:fixed;left:50%;top:55%;z-index:59;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none}.gmx:before,.gmx:after{content:'';position:absolute;background:#fff;box-shadow:0 0 3px #000}.gmx:before{left:16px;top:0;width:2px;height:34px}.gmx:after{top:16px;left:0;height:2px;width:34px}" +
       ".gml{left:auto;right:12px;top:96px;width:260px}.gmb .dr{font-size:12px;color:#ffd27a;margin:-2px 0 6px}.gmb .dr.ask{color:#fff;background:rgba(208,138,28,.35);border:1px solid #ffd27a;border-radius:8px;padding:4px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.gmb .dr button{padding:2px 8px}" +

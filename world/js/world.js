@@ -254,7 +254,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
     truths: function () { return TRIAL ? TRIAL.truths() : []; },
     washables: function () { return TRIAL ? TRIAL.list() : []; },               // 柔水化勁的水掌：可以推動、澆熄的機關
     bridgeCollide: function (P, v, r) { phys.collide(P, v, r, true); },
-    liftStones: c.liftStones, liftGround: function (x, z) { var g = C.groundAt(x, z, C.pos.y + 1); return g == null ? C.pos.y : g; },            // 巨岩搬運：落點高度；不能丟到水裡、建築裡、島外
+    liftStones: c.liftStones || (c.liftStones = []), liftGround: function (x, z) { var g = C.groundAt(x, z, C.pos.y + 1); return g == null ? C.pos.y : g; },            // 巨岩搬運：落點高度；不能丟到水裡、建築裡、島外
     liftOk: function (x, z) { var g = C.groundAt(x, z, C.pos.y + 1); return g != null && Math.abs(g - C.pos.y) < 6 && !phys.blocked(x, z, g + 0.3, 0.5); },
     totems: function () { return TOTEMS ? TOTEMS.list : []; }, faceCam: function (y) { cam.yaw = y; cam.manualT = 0; }, skyBlock: function () { return inHall() ? "室內不能施放，請到戶外" : (c.lifts || []).some(function (l) { return l.rider; }) ? "搭乘光梯時不能施放" : null; },      // 天穹聖眼
     solidAt: function (x, y, z) { return phys.solidAt(x, y, z); },               // 風脈傳送：風洞不能穿過建築

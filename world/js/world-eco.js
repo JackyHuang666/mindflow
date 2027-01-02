@@ -17,7 +17,7 @@
   var MW = w.MFWorld = w.MFWorld || {}, E = MW.eco = { defs: {}, SCHEMA_VERSION: 1 };
 
   // 每類 LOD0 三角面硬上限：超過就拒絕登記／載入，不是只警告
-  E.TRI_LIMIT = { grass: 180, flower: 180, shrub: 180, tree: 900, rock: 450, bridge: 1500 };
+  E.TRI_LIMIT = { grass: 180, flower: 180, shrub: 180, tree: 900, rock: 100, bridge: 1500 };
   E.MODES = ["instanced", "merged"];
   E.PIVOTS = ["ground-center", "deck-start-center"];
   var LOD_SCALE = { low: 0.6, mid: 0.8, high: 1, ultra: 1.3 };   // 畫質 → 換模距離倍率
@@ -279,7 +279,7 @@
     if (!SHARED) { var U = { value: 0 }, m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); m.defines = { ECO_VC: 1 }; m.name = "eco-shared"; m.onBeforeCompile = patch(U); SHARED = { mat: m, U: U, n: 0 }; }
     SHARED.n++; return SHARED;
   }
-  function releaseShared() { if (SHARED && --SHARED.n <= 0) { SHARED.mat.dispose(); var k, X = SHARED.tex || {}; for (k in X) { X[k].mat.customDepth.dispose(); freeMat(X[k].mat); } SHARED = null; } }
+  function releaseShared() { if (SHARED && --SHARED.n <= 0) { SHARED.mat.dispose(); var k, X = SHARED.tex || {}; for (k in X) { if (X[k].mat.customDepth) X[k].mat.customDepth.dispose(); (X[k].extra || []).forEach(function (t) { t.dispose(); }); freeMat(X[k].mat); } SHARED = null; } }
   /** 葉片圖集材質：登記資料有 tex（圖集網址）的素材用這個；同一張圖集共用一個材質，透明處用裁切 */
   function texMat(T, sh, url) {
     var X = sh.tex || (sh.tex = {}); if (X[url]) return X[url].p;
@@ -344,6 +344,7 @@
       d.lodLevels.forEach(function (L, i) {
         chain = chain.then(function () {
           if (R.dead) return; var s = L.source;
+          if (s.generator && d.rock) return E.rockMat(T, sh).then(function (m) { return { geo: G[s.generator](T, s.lod == null ? i : s.lod, d.seed || 1), mat: m, ownMat: false }; });   // 石頭 30 種：world-eco-rocks.js
           if (s.generator && d.tex) return texMat(T, sh, d.tex).then(function (m) { return { geo: G[s.generator](T, s.lod == null ? i : s.lod, d.seed || 1), mat: m, ownMat: false }; });
           if (s.generator) return { geo: G[s.generator](T, s.lod == null ? i : s.lod, d.seed || 1), mat: sh.mat, ownMat: false };
           if (s.glb) return loadGlb(T, s.glb, sh.U);
@@ -428,6 +429,7 @@
     F.geometryOf = function (id, lod) { var t = types[id]; return t && t.L ? t.L[Math.min(lod || 0, t.L.length - 1)].src : null; };
     F.update = function (it, p) { if (items.indexOf(it) < 0) return false; ["x", "y", "z", "r", "s"].forEach(function (k) { if (p[k] != null) it.d[k] = p[k]; }); it.d.s = clamp(it.d.s, 0.3, 3); sync(it); return true; };
     F.remove = function (it) { var i = items.indexOf(it); if (i < 0) return false; items.splice(i, 1); if (o.phys) clearPhys(it); untype(it.d.a); dirty = true; return true; };
+    F.hide = function (it, v) { it.hide = v; dirty = true; };
     F.clear = function () { items.slice().forEach(F.remove); missing.length = 0; };
 
     /** 射線點選：轉到物件座標，跟包圍盒相交，取最近（不逐面檢查，三百個也很快） */
@@ -444,6 +446,7 @@
       dirty = false; lastP.copy(cp); lastQ.copy(qt); lastF = f; fr.setFromProjectionMatrix(pm);
       var id, t, i; for (id in types) { t = types[id]; if (t.L) for (i = 0; i < t.L.length; i++) t.L[i].k = 0; }
       items.forEach(function (it) {
+        if (it.hide) return;                                                // 正被「巨岩搬運」搬走：由 world-boulders.js 的單獨網格顯示
         var L = it.t.L, D = Math.hypot(it.c[0] - cp.x, it.c[1] - cp.y, it.c[2] - cp.z), d = Math.max(0, D - it.rad) / (q * it.d.s), n = 0;     // 物件越大，換模距離越遠
         while (n < L.length && d > L[n].src.def.maxDistance * (it.lod >= 0 && it.lod <= n ? 1.08 : 1)) n++;                                     // 8% 緩衝，邊界上不會來回閃
         it.lod = n; if (n >= L.length) return;
@@ -481,5 +484,7 @@
   E.kit = { Mesh: Mesh, pal: pal, rng: rng, mix: mix, mix3: mix3, clamp: clamp, norm: norm, ico: ico, foliage: foliage, tube: tube, limb: limb, curve: curve, def: def };
   def("eco_shrub_round", "圓葉灌木", "🌿", "shrub", "shrub_round", 5, [179, 60, 18], [16, 38, 160], 1);
   def("eco_flower_tuft", "花草叢", "🌼", "flower", "flower_tuft", 3, [143, 25, 11], [12, 26, 90], 0);
-  def("eco_rock_soft", "圓潤岩石", "🪨", "rock", "rock_soft", 11, [334, 89, 18], [20, 50, 300], 1, [{ x: 0, z: 0, r: 0.85, h: 0.95 }, { x: 0.98, z: 0.42, r: 0.36, h: 0.45 }]);
+  // 舊的「圓潤岩石」：已下架（素材列不顯示），只給以前放好的佈置用；近景改用 89 面版（石頭一律 ≤100 面，2027-01-02）
+  E.define({ id: "eco_rock_soft", version: 1, name: "圓潤岩石", icon: "🪨", cat: "石頭", category: "rock", hide: true, triangleCount: 89, renderMode: "instanced", pivot: { type: "ground-center", up: "+Y", forward: "+Z", unit: "m" }, seed: 11,
+    lodLevels: [{ level: 0, triangleCount: 89, maxDistance: 50, castShadow: true, source: { generator: "rock_soft", lod: 1 } }, { level: 1, triangleCount: 18, maxDistance: 300, castShadow: false, source: { generator: "rock_soft", lod: 2 } }], colliders: [{ x: 0, z: 0, r: 0.85, h: 0.95 }, { x: 0.98, z: 0.42, r: 0.36, h: 0.45 }], license: "自製（程式生成）" });
 })(window);

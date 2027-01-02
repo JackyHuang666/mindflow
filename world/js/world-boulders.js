@@ -44,12 +44,31 @@
   P.stoneTick = function (dt, pos) {
     var L = this.liftStones; if (!L) return;
     for (var i = 0; i < L.length; i++) {
-      var o = L[i]; if (o.asleep || o.held || o.flying) continue; o.left -= dt; if (o.left > 0) continue;
+      var o = L[i]; if (o.gone && !o.held && !o.flying) { if (o.back) o.back(); L.splice(i--, 1); continue; } if (o.asleep || o.held || o.flying) continue; o.left -= dt; if (o.left > 0) continue;
       if (Math.hypot(pos.x - o.home.x, pos.z - o.home.z) < o.r + 1.5 || Math.hypot(pos.x - o.x, pos.z - o.z) < o.r + 1.5) continue;      // 玩家在旁邊：等他走開
+      if (o.back) { o.back(); o.resync(); continue; }
       this.live.remove(o.mesh); o.mesh.geometry.dispose(); o.mesh = null; o.asleep = true; o.x = o.home.x; o.y = o.home.y; o.z = o.home.z;
       o.im.setMatrixAt(o.i, o.m0); o.im.instanceMatrix.needsUpdate = true;
       if (o.col0) Object.assign(o.col, o.col0); else if (o.col) { this.phys.circles.splice(this.phys.circles.indexOf(o.col), 1); o.col = null; }
     }
+  };
+  /** GM 素材庫擺放的石頭（world-layout.js）：it＝佈置物件、FE＝渲染場、sync＝佈置的同步函式（重算位置與碰撞）。規則同上：放下 2 分鐘後回原位，佈置存檔不受影響 */
+  P.gmStone = function (it, FE, sync) {
+    var self = this, T = this.THREE, L = this.liftStones || (this.liftStones = []), A = FE.geometryOf(it.d.a, 0), b = A.geo.boundingBox, o = { id: "gm" + (this._gmN = (this._gmN || 0) + 1), name: it.eco.t.def.name, kind: "boulder", asleep: true, mesh: null, home: {}, left: 0 };
+    o.place = function () {                                          // GM 移動、縮放後：更新原位
+      if (o.mesh && !o.held && !o.flying) o.back(); var d = it.d, s = d.s; o.home = { x: d.x, y: d.y, z: d.z }; o.r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2 * 0.9 * s; o.h = b.max.y * s; if (o.asleep) { o.x = d.x; o.y = d.y; o.z = d.z; }
+    };
+    o.wake = function () {
+      if (o.mesh) return; var m = o.mesh = new T.Mesh(A.geo, A.mat); m.name = "liftStone"; m.scale.setScalar(it.d.s); m.rotation.y = it.d.r * Math.PI / 180; m.position.set(o.x, o.y, o.z); m.castShadow = !self.low; m.receiveShadow = true; self.live.add(m); FE.hide(it.eco, true); o.asleep = false;
+    };
+    o.onState = function (s) {
+      if (s === "up") { it.phys.forEach(function (c) { c.x = c.z = 1e7; }); return; }
+      var y = o.mesh.rotation.y, c = Math.cos(y), n = Math.sin(y), k = it.d.s; o.mesh.rotation.set(0, y, 0); it.phys.forEach(function (q, i) { var e = it.base[i]; q.x = o.x + (e.x * c + e.z * n) * k; q.z = o.z + (-e.x * n + e.z * c) * k; q.base = o.y + e.b * k; q.top = o.y + e.t * k; }); o.left = BACK;
+    };
+    o.back = function () { if (o.mesh) { self.live.remove(o.mesh); o.mesh = null; } if (it.eco) FE.hide(it.eco, false); o.asleep = true; o.x = o.home.x; o.y = o.home.y; o.z = o.home.z; };      // 幾何、材質是共用的，不釋放
+    o.resync = function () { sync(it); };
+    o.place(); L.push(o);
+    return { place: o.place, gone: function () { o.gone = true; if (!o.held && !o.flying) { o.back(); var i = L.indexOf(o); if (i >= 0) L.splice(i, 1); } }, ob: o };
   };
   /** 記住原本的碰撞（addStone、addCircleObstacle 建好後呼叫） */
   P.stoneCol = function (o, c) { if (o && c) { o.col = c; o.col0 = { x: c.x, z: c.z, r: c.r, base: c.base, top: c.top }; } };
