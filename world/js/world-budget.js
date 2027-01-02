@@ -56,6 +56,7 @@
     cam.fov = W.camera.fov; cam.aspect = Math.max(W.camera.aspect, 1); cam.near = W.camera.near; cam.far = W.camera.far; cam.updateProjectionMatrix(); cam.position.set(pos.x, pos.y + 3, pos.z);
     (function walk(o) {
       if (!o.visible || o === ecoRoot || (o.userData.layoutItem && o.userData.layoutItem.eco)) return;
+      if (o.__mfb) { for (var z = 0; z < o.children.length; z++) walk(o.children[z]); return; }      // 已經合批的（world-batch.js）：由合批的網格代表
       if (o.isSprite) list.push(["fx", 2, 1, o.getWorldPosition(new T.Vector3()), Math.max(o.scale.x, o.scale.y)]);
       else if (o.isPoints) list.push(["fx", 0, 1, null, 0]);
       else if (o.isMesh && (!o.isInstancedMesh || o.count)) {

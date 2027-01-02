@@ -3,6 +3,7 @@
  *   模型、貼圖、身高都讀 character/monsters/monsters.js（和練習場同一份）；只站在原地待機，不追擊、不攻擊，也不能被打，會擋路。
  *   第一次用到才下載；同一種共用幾何、材質、貼圖，每隻各自一副骨架。手機、低畫質用小尺寸貼圖（_s）。
  *   省效能：離鏡頭 32 m 以外不動（骨架不算），85 m 以外不畫；畫面外由外框裁切。
+ *   設成「可戰鬥」的：離開佈置模式後這裡的擺設收起來（userData.off），改由 world-combat.js 的怪獸上場
  *   用法：MFWorld.monsters.list → 素材清單；load(THREE, 素材, { small, cast }) → Promise<{ group, circles }>；clone(素材原型) → group；tick(groups, camera, dt)
  */
 (function (w) {
@@ -10,11 +11,11 @@
   var MW = w.MFWorld = w.MFWorld || {}, MM = w.MF_MONSTERS; if (!MM) return;
   var BASE = "../character/monsters/", NEAR = 32, FAR = 85;
   var TRIS = { tree: 3000, vampire: 6000, giant: 3500, crystal: 2961, guard: 2500, dragon: 4000 }, ICON = { tree: "🌋", vampire: "🧛", giant: "🌳", crystal: "🪨", guard: "💎", dragon: "🐉" };
-  var list = [];
+  var list = [], cur = null;
   MM.list.forEach(function (d) {
     if (!TRIS[d.id]) return;
     (d.variants || [null]).forEach(function (v) {
-      list.push({ id: "mon_" + d.id + (v ? "_" + v.key : ""), name: d.name + (v ? "・" + v.zh : ""), cat: "怪獸", icon: ICON[d.id], mon: d, tris: TRIS[d.id], tex: v ? Object.assign({}, d.tex, { map: v.map }) : d.tex, mth: list.length });
+      list.push({ id: "mon_" + d.id + (v ? "_" + v.key : ""), name: d.name + (v ? "・" + v.zh : ""), cat: "怪獸", icon: ICON[d.id], mon: d, variant: v ? v.key : "", tris: TRIS[d.id], tex: v ? Object.assign({}, d.tex, { map: v.map }) : d.tex, mth: list.length });
     });
   });
   function cutHole(sh) { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tif (texelColor.a < 0.5) discard;"); }   // 貼圖透明處鏤空（吸血鬼的布料）
@@ -69,11 +70,13 @@
   }
   function tick(T, groups, camera, dt) {
     groups.forEach(function (g) {
-      var u = g.userData, m = u.mon, D = g.position.distanceTo(camera.position); g.visible = D < FAR * Math.max(1, g.scale.x); if (!g.visible || D > NEAR * Math.max(1, g.scale.x)) return;
+      var u = g.userData, m = u.mon; if (u.off) { g.visible = false; return; } var D = g.position.distanceTo(camera.position); g.visible = D < FAR * Math.max(1, g.scale.x); if (!g.visible || D > NEAR * Math.max(1, g.scale.x)) return;
       if (m.dragon) { u.t += dt; dragon(T, g, u.t); return; }
       if (!u.mx) { u.mx = new T.AnimationMixer(g.children[0]); var a = u.mx.clipAction(m.clip); a.play(); a.time = m.loop ? u.t % m.clip.duration : 0; if (!m.loop) a.paused = true; u.mx.update(0); return; }   // 沒有循環待機動作的（樹妖、吸血鬼）停在站姿，和練習場一樣
       if (m.loop) u.mx.update(dt);
     });
   }
-  MW.monsters = { list: list, load: load, clone: clone, tick: tick };
+  /** 這款素材的怪獸設定（含 GM「怪獸資訊」調整過的重生時間） */
+  function def(id) { var a = list.filter(function (q) { return q.id === id; })[0]; cur = cur || MM.merged(MM.load()); return a && cur.filter(function (d) { return d.id === a.mon.id; })[0]; }
+  MW.monsters = { list: list, def: def, load: load, clone: clone, tick: tick };
 })(window);

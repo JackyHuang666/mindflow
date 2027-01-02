@@ -127,7 +127,7 @@
 
   P.spawn = function (def) {
     var THREE = this.THREE, self = this, base = this.base;
-    var m = { site: def.site || "field", def: def, id: "mon_" + def.id, name: def.name, x: def.home[0], z: def.home[1], y: 0, r: def.radius, h: def.height,
+    var m = { site: def.site || "field", def: def, id: "mon_" + def.id, name: def.name, x: def.home[0], z: def.home[1], y: def.home[2] || 0, r: def.radius, h: def.height,
       hp: def.hp, down: true, ready: false, state: "LOAD", yaw: Math.PI, t: 0, flash: 0, aggro: false, roared: 0, cd: 0, hitDone: false,
       wx: def.home[0], wz: def.home[1], wait: 1 + Math.random() * 2, fade: 1 };
     m.hit = function (dmg, pos, dir, r) { self.onHit(m, dmg, pos, dir, r); };
@@ -230,7 +230,7 @@
   P.reset = function (m) {
     if (m.ctl) { m.ctl.reset(); return; }
     m.x = m.wx = m.def.home[0]; m.z = m.wz = m.def.home[1]; m.hp = m.def.hp; m.down = false; m.aggro = false; m.state = "IDLE";
-    m.yaw = Math.PI; m.wait = 1 + Math.random() * 2; m.fade = 1; m.cd = 0;
+    m.yaw = m.def.yaw != null ? m.def.yaw : Math.PI; m.wait = 1 + Math.random() * 2; m.fade = 1; m.cd = 0; if (m.def.home[2] != null) m.y = m.def.home[2];
     m.obstacle.r = m.r * 0.85;
     m.hidden = !!m.def.stealth; m.stK = m.hidden ? 1 : 0; m.revealT = 0;   // 隱形能力（吸血鬼）：重生時是隱形的
     m.lift = 0; m.hurtT2 = 0; m.seq = m.def.seq; m.mcd = {}; m.think = 0.4; m.sd = Math.random() < 0.5 ? 1 : -1; m.sdT = 1.5;   // 招式池：目前連段、各招式冷卻、下一次挑招的時間、繞圈方向
@@ -354,7 +354,7 @@
       var pl = this.o.player, c = this.clips.flyBackDeath;
       if (c && pl.sm && pl.sm.hurt) pl.sm.hurt({ clip: c.name, dur: c.duration, hold: 9, rise: 0.6 });
       this.dead = 2; this.hits = []; this.burnT = 0;
-      if (this.o.toast) this.o.toast(byFire ? "你被" + (this.fireBy || "火焰") + "的火焰燒倒了！2 秒後復活" : "你被熔岩燒傷倒下了！2 秒後復活");
+      if (this.o.toast) this.o.toast(byFire ? "你被" + (this.fireBy || "火焰") + "的火焰燒倒了！" + (this.o.reviveText || "2 秒後復活") : "你被熔岩燒傷倒下了！2 秒後復活");
       this.list.forEach(function (k) { if (!k.down) { k.aggro = false; k.state = "RETURN"; } });
     }
   };
@@ -385,7 +385,7 @@
     if (ex && ex.stun && !down && !armor) this.stunFx(ex.stun);
     if (this.hp <= 0) {
       this.dead = 2;                                         // 2 秒後在起點復活
-      if (this.o.toast) this.o.toast("你被" + m.name + "擊倒了！2 秒後在起點復活");
+      if (this.o.toast) this.o.toast("你被" + m.name + "擊倒了！" + (this.o.reviveText || "2 秒後在起點復活"));
       this.list.forEach(function (k) { if (!k.down) { k.aggro = false; k.state = "RETURN"; } });
     }
   };
@@ -406,11 +406,12 @@
     var dt0 = dt, SZ = NS.SlowZones && NS.SlowZones.any() ? NS.SlowZones : null;
     this.list.forEach(function (m) {
       if (!m.ready) return;
+      self.cur = m; var x0 = m.x, z0 = m.z;      // cur：正在更新的怪獸（3D 學院的多層地形用牠的高度找地面）
       var dt = SZ ? dt0 * SZ.at(m.x, (m.y || 0) + 0.8, m.z) : dt0;      // 止水領域內：整隻怪獸（移動、動作、招式時間）一起變慢
       if (m.site !== self.site) { m.bar.style.display = "none"; if (m.ctl && !m.slept) { m.slept = true; m.ctl.sleep(); } return; }   // 其他場地的怪獸：不動
-      if (m.ctl) { m.slept = false; m.ctl.update(dt, C, Math.hypot(C.pos.x - m.x, C.pos.z - m.z), !self.dead); return; }
-      var def = m.def, dp = Math.hypot(C.pos.x - m.x, C.pos.z - m.z), alive = !self.dead;
-      if (def.sleep && dp > def.sleep && m.state === "IDLE") { m.obj.visible = false; m.bar.style.display = "none"; return; }   // 離玩家很遠又沒在追：休眠（不畫、不播動作，手機省效能）
+      if (m.ctl) { m.slept = false; m.ctl.update(dt, C, Math.hypot(C.pos.x - m.x, C.pos.z - m.z), !self.dead && !(self.o.ignore && self.o.ignore(m))); return; }
+      var def = m.def, dp = Math.hypot(C.pos.x - m.x, C.pos.z - m.z), alive = !self.dead && !(self.o.ignore && self.o.ignore(m));      // ignore（選用）：這隻怪獸現在不理玩家
+      if (def.sleep && dp > def.sleep && m.state === "IDLE" && !(def.far && m.fade > 0)) { m.obj.visible = !!def.far && dp < def.far; m.bar.style.display = "none"; return; }   // 離玩家很遠又沒在追：休眠（不畫、不播動作，手機省效能）
       if (m.shv && !(m.state === "ATTACK" && m.seq && m.seq[m.ph] && m.seq[m.ph].leap)) self.shoveStep(m, dt0);      // 跳躍重擊在空中：落地後才推開
       m.t += dt; m.cd = Math.max(0, m.cd - dt);
       if (m.mcd) for (var mk in m.mcd) if (m.mcd[mk] > 0) m.mcd[mk] -= dt;   // 各招式自己的冷卻
@@ -501,6 +502,7 @@
         var dx = m.x - k.x, dz = m.z - k.z, dd = Math.hypot(dx, dz), mn = m.r + k.r;
         if (dd > 0.001 && dd < mn) { m.x += dx / dd * (mn - dd) * 0.5; m.z += dz / dd * (mn - dd) * 0.5; }
       });
+      if (self.o.settle && m.state !== "DEAD") self.o.settle(m, x0, z0, dt);      // settle（選用）：地形碰撞、活動範圍
       if (m.state !== "DEAD" && m.fade > 0) m.fade = Math.max(0, m.fade - dt * 2);   // 重生淡入
       m.y = (self.o.groundAt ? self.o.groundAt(m.x, m.z) : 0) + (m.lift || 0);   // lift：後跳時離地
       m.obj.position.set(m.x, m.y, m.z); m.obj.rotation.y = m.yaw;
@@ -533,6 +535,7 @@
         }
       } else m.bar.style.display = "none";
     });
+    this.cur = null;
   };
 
   /** 水晶礦脈：岩座＋6 根同色六角水晶（發光），玩家不能穿過 */
