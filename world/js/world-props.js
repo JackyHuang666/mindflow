@@ -1083,7 +1083,7 @@
     var ANG = Math.PI / 2 - rot;                                                     // 區域 +Z 在世界中的方位角（瀑布用）
     var g = grp(this, x, y, z, rot); g.scale.setScalar(S);
     var WK = S > 1 ? 3 : 1, winW = this.matRepeat("winWarm", 10 * WK, 2 * WK);
-    var tube = function (pts, r, mk) { g.addM(taperTube(THREE, pts, r, r, Math.max(16, pts.length * 4)), mk || "stone", 0, 0, 0); };
+    var tube = function (pts, r, mk) { (RG || g).addM(taperTube(THREE, pts, r, r, Math.max(16, pts.length * 4)), mk || "stone", 0, 0, 0); }, RG = null;
     // 台基＋主殿（橢圓兩層，暖光窗）
     g.addM(new THREE.CylinderGeometry(1, 1, 1, 64), "stoneDark", 0, -0.2, -2.3, 7.4, 0.45, 4.6);
     var IN = S > 1 && w.MFWorld && w.MFWorld.mindInside, shut = null;                  // 室內（world-mind-inside.js）開放時：外牆留門洞與窗洞、一樓樓板改成環形；shut＝還沒走近時補上的原本外觀
@@ -1107,8 +1107,17 @@
     // 扁長玻璃殼＋白色肋骨（橫向拱肋、縱向肋、底緣）
     var A = 7, B = 2.7, C = 4.3, Y0 = 2.35, Z0 = -2.4, ell = function (xk, th) { var f = Math.sqrt(Math.max(0, 1 - xk * xk / (A * A))); return [xk, Y0 + B * f * Math.sin(th), Z0 + C * f * Math.cos(th)]; };
     var shell = g.addM(new THREE.SphereGeometry(1, 64, 20, 0, Math.PI * 2, 0, Math.PI / 2), "glass", 0, Y0, Z0, A, B, C); shell.userData.batch = { cast: false };
+    if (IN && IN.F3) {      // 拱肋自己一組：鏡頭在 3F 室內時不畫，天窗與拱窗才看得到乾淨的天空；從外面看照舊
+      RG = grp(this, x, y, z, rot); RG.scale.setScalar(S); var ribs = RG;
+      this.anims.push(function () { var p = self._camPos || (w.__world && w.__world.camera && w.__world.camera.position), q, h; if (!p) return; h = p.y - y; q = W(0, -2.6 * S); q = [p.x - q[0], p.z - q[1]]; ribs.visible = !(h > IN.F3 - 0.2 && h < IN.F3 + 8 && Math.pow((q[0] * cs - q[1] * sn) / (5.9 * S), 2) + Math.pow((q[0] * sn + q[1] * cs) / (3.7 * S), 2) < 1); });
+    }
     [-6.2, -4.6, -3, -1.5, 0, 1.5, 3, 4.6, 6.2].forEach(function (xk) { var pts = []; for (var i = 0; i <= 12; i++) pts.push(ell(xk, i / 12 * Math.PI)); tube(pts, 0.07); });
     [0.35, 0.75, Math.PI / 2, Math.PI - 0.75, Math.PI - 0.35].forEach(function (th) { var pts = []; for (var i = 0; i <= 24; i++) pts.push(ell(-A * 0.98 + i / 24 * A * 1.96, th)); tube(pts, 0.06); });
+    if (RG) {      // 14 根合成一個模型（一次繪製），放在 live：不和其他靜態建築合併才能單獨開關
+      var bp = [], bn = [], bu = [], bi = []; RG.children.forEach(function (m) { var e = m.geometry, n0 = bp.length / 3, t; [["position", bp], ["normal", bn], ["uv", bu]].forEach(function (q) { var v = e.attributes[q[0]].array; for (t = 0; t < v.length; t++) q[1].push(v[t]); }); for (t = 0; t < e.index.count; t++) bi.push(e.index.getX(t) + n0); e.dispose(); });
+      RG.clear(); var bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3)); bg.setAttribute("normal", new THREE.Float32BufferAttribute(bn, 3)); bg.setAttribute("uv", new THREE.Float32BufferAttribute(bu, 2)); bg.setIndex(bi);
+      var bm = RG.addM(bg, "stone", 0, 0, 0); bm.castShadow = bm.receiveShadow = true; RG.updateMatrixWorld(true); this.live.add(RG); RG = null;
+    }
     (function () { var pts = []; for (var i = 0; i <= 48; i++) { var a = i / 48 * Math.PI * 2; pts.push([Math.cos(a) * A, Y0, Z0 + Math.sin(a) * C]); } tube(pts, 0.12); })();
     [-1, 1].forEach(function (sd) { [-0.9, -2.4, -3.9].forEach(function (cz) { g.addM(new THREE.CylinderGeometry(0.15, 0.2, Y0, 10), "stone", sd * 6.25, Y0 / 2, cz); }); });   // 兩端撐起玻璃殼的列柱
     // 前方玻璃圓頂＋白色肋＋冥想光門（白色厚圓框、金色內環）
