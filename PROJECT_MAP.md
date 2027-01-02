@@ -97,7 +97,7 @@
 | `character/js/ChairModels.js` | 造型椅模型（蘑菇、荷葉、貝殼、月亮，程式建模）；商店圖示在 `bag/chairs/<id>.png` |
 | `character/js/SitPose.js` | 共用坐姿：依腿長貼合椅子、衣服與背包不穿過椅子（釣魚、3D 學院 `c.requestSit` 共用） |
 | `character/scenes/` | 練習場多場景：`SceneKit.js`（`MFSceneKit`：場景規範、登錄、`SceneManager` 切換、邊緣收斂／傳送區／散佈／釋放工具）；一個場景一個檔案（`earth-moss.js` 地｜青苔古林、`water-bamboo.js` 水｜竹林溪澗、`fire-lava.js` 火｜熔岩裂谷、`wind-islands.js` 風｜浮空群島、`light-crystal.js` 光｜水晶洞窟）；`SceneKit.Bloom` 練習場輝光（手機關閉、`?bloom=0` 關閉） | 練習場 設定 → 場景選擇，或 `lab.html?scene=earth-moss`（`water-bamboo`、`fire-lava`、`wind-islands`、`light-crystal`） |
-| `character/monsters/` | 練習場測試怪獸的 Mixamo 模型與動作（`*_model.fbx` 含模型、其他只含動作）＋貼圖 `.jpg`；`monsters.js` 怪獸資料（編號、參數、說明，練習場與 GM「👾 怪獸資訊」共用） | — |
+| `character/monsters/` | 練習場測試怪獸的 Mixamo 模型與動作（`*_model.fbx` 含模型、其他只含動作）＋貼圖 `.webp`（`_color` 顏色、`_normal` 法線，`_s` 結尾＝手機用小尺寸；低面數重製流程：`character/tools/monster_weights.py` → `monster_bake.py` → `monster_textures.py`，噴火龍用 `monster_glb_simplify.py`）；`monsters.js` 怪獸資料（編號、參數、說明，練習場與 GM「👾 怪獸資訊」共用） | — |
 | `character/anims/` | `library.js` 動作庫清單；`mixamo/` 82 個 Mixamo 動作 | — |
 | `character/tools/` | Python 模型修補工具（`neckfix.py` 權重／貼圖補色、`face_export.py`、`fix_neck.py`、`gltfmesh.py`） | 離線使用 |
 | `world/` | **3D 學院全景**（MFWorld，free-roam） | `world/index.html?map=academy-hub&char=…&embed=1&q=…`（`?perf=1` 效能面板） |

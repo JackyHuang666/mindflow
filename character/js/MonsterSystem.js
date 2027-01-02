@@ -56,7 +56,7 @@
       if (!def.variants) { self.spawn(def); return; }
       def.variants.forEach(function (v) {                    // 同一種怪獸的不同顏色（水晶守護獸：地水火風光），參數共用、各自一隻
         var d = JSON.parse(JSON.stringify(def)); delete d.variants;
-        d.id = def.id + "_" + v.key; d.name = def.name + "（" + v.zh + "）"; d.home = v.home.slice(); d.tex = { map: v.map }; d.vein = v.color; d.veinKey = v.key; d.veinZh = v.zh;
+        d.id = def.id + "_" + v.key; d.name = def.name + "（" + v.zh + "）"; d.home = v.home.slice(); d.tex = Object.assign({}, def.tex, { map: v.map }); d.vein = v.color; d.veinKey = v.key; d.veinZh = v.zh;
         if (v.special) { d.moves = [v.special].concat(d.moves || []); if (NS.GuardSkills) { self.gskill = self.gskill || new NS.GuardSkills(self); self.gskill.prepare(site); } }   // 該屬性的專屬技能：放在招式池最前面
         self.spawn(d);
       });
@@ -81,6 +81,8 @@
       g.setIndex(new THREE.BufferAttribute(ix, 1));
     });
   }
+  /** 貼圖透明處鏤空（tex.cut）：只看貼圖自己的透明度，不受隱形、消失時的整體半透明影響；半透明時不畫內側面，避免疊加變暗 */
+  function cutHole(sh) { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tif (texelColor.a < 0.5 || (opacity < 0.97 && !gl_FrontFacing)) discard;"); }
   function cloneSkinned(src) {
     var map = new Map(), back = new Map(), dst = src.clone(true);
     (function walk(a, b) { map.set(a, b); back.set(b, a); for (var i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]); })(src, dst);
@@ -137,18 +139,18 @@
     this.list.push(m);
     if (def.boss === "dragon") { m.ctl = NS.DragonBoss(this, m, def); return; }   // BOSS 噴火龍：自己的模型、動作與狀態（DragonBoss.js）
 
-    var ML = NS.MixamoClip, tl = new THREE.TextureLoader();
+    var ML = NS.MixamoClip, tl = new THREE.TextureLoader(), small = !!(this.o.vfx && this.o.vfx.low);   // small：手機載入小尺寸貼圖（檔名 _s）
     function tex(f, srgb) {                                    // 同一張貼圖多隻怪獸共用（青苔古林每種 10 隻）
-      if (!f) return null; var key = base + f + (srgb ? "|s" : ""), TC = self.texCache;
+      if (!f) return null; if (small && def.tex.small) f = f.replace(/\.webp$/, "_s.webp"); var key = base + f + (srgb ? "|s" : ""), TC = self.texCache;
       if (TC[key]) return TC[key];
-      var t = tl.load(base + f); if (srgb) t.encoding = THREE.sRGBEncoding; return (TC[key] = t);
+      var t = tl.load(base + f); if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = small ? 2 : 4; return (TC[key] = t);
     }
     function clip(f) { return ML.load(THREE, base + f).then(function (r) { return self.cleanClip(r.clip); }); }
     var extra = Object.keys(def.clips).filter(function (k) { return !/^(move|attack|death|combo)$/.test(k); });   // 連段第三段以後的動作（例如水晶守護獸的右拳）
     Promise.all([ML.load(THREE, base + def.model), clip(def.clips.move), clip(def.clips.attack), clip(def.clips.death), def.clips.combo ? clip(def.clips.combo) : null,
       Promise.all(extra.map(function (k) { return clip(def.clips[k]); }))]).then(function (r) {
       mergeGroups(r[0].root, THREE);
-      var g = cloneSkinned(r[0].root), map = tex(def.tex.map, true), alpha = tex(def.tex.alpha), emi = tex(def.tex.emissive, true), maps = {};
+      var g = cloneSkinned(r[0].root), map = tex(def.tex.map, true), alpha = tex(def.tex.alpha), emi = tex(def.tex.emissive, true), nrm = tex(def.tex.normal), cutAll = !!def.tex.cut, maps = {};
       function matMap(nm) {                                  // 多材質模型（例如地晶怪 6 個部位）：依材質名稱裡的編號找各自的貼圖
         if (!def.tex.maps) return map;
         var k = (new RegExp(def.tex.mat).exec(nm || "") || [])[1];
@@ -161,8 +163,9 @@
         var mats = (Array.isArray(c.material) ? c.material : [c.material]).map(function (old) {
           var cut = alpha && /transparent/i.test(old.name || "");
           var mt = new THREE.MeshStandardMaterial({ map: matMap(old.name), roughness: 0.85, metalness: 0, skinning: !!c.isSkinnedMesh,
-            alphaMap: cut ? alpha : null, alphaTest: cut ? 0.5 : 0, side: cut ? THREE.DoubleSide : THREE.FrontSide,
+            alphaMap: cut ? alpha : null, alphaTest: cut ? 0.5 : 0, side: cut || cutAll || def.tex.double ? THREE.DoubleSide : THREE.FrontSide, normalMap: nrm,
             emissive: emi ? new THREE.Color(1, 1, 1) : new THREE.Color(0, 0, 0), emissiveMap: emi });
+          if (cutAll) mt.onBeforeCompile = cutHole;
           mt.name = old.name; return mt;                    // 原始材質留在快取的模型上（同一模型可能複製給多隻怪獸）
         });
         c.material = Array.isArray(c.material) ? mats : mats[0];

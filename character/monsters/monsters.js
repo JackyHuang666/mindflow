@@ -16,7 +16,7 @@
   var LIST = [
     { id: "tree", no: "001", name: "熔岩樹妖", hp: 100, damage: 10, detect: 3, lose: 8, reach: 1.1, height: 1.5, radius: 0.42,
       home: [0, 17], speed: 1.0, wander: 0.55, respawn: 30,
-      model: "tree_model.fbx", clips: { move: "tree_walk.fbx", attack: "tree_attack.fbx", death: "tree_death.fbx" },
+      model: "tree_model.fbx?v=2", clips: { move: "tree_walk.fbx", attack: "tree_attack.fbx", death: "tree_death.fbx" },
       moveScale: 1, wanderScale: 0.7,
       seq: [{ act: "attack", speed: 1.1, hitAt: 0.5, range: 1.55, arc: 70 }],          // 雙手錘擊：前方扇形
       moves: [                                                 // 招式池（2026-12-24 示意）：依距離挑招，各自冷卻
@@ -27,7 +27,7 @@
       ],
       enrage: { at: 0.35, speed: 1.35, anim: 1.25, cd: 0.5 },   // 血量 35% 以下狂暴：移動、出招變快，冷卻減半
       strafe: true, call: 8, cd: 1.0,                           // 冷卻中繞著玩家走位；發現玩家時呼叫 8 m 內的同伴
-      tex: { map: "tree_color.jpg" },
+      tex: { map: "tree_color.webp", normal: "tree_normal.webp", small: true },
       gm: [{ k: "seq.0.range", label: "錘擊範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
            { k: "seq.0.arc", label: "錘擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
            { k: "moves.0.seq.0.dmg", label: "熔岩衝撞傷害", unit: "", min: 0, max: 999, step: 1 },
@@ -38,7 +38,7 @@
            { k: "call", label: "呼叫同伴範圍", unit: "m", min: 0, max: 30, step: 1, note: "發現玩家時，這個範圍內的同種怪獸一起追過來；0＝不呼叫" }] },
     { id: "vampire", no: "002", name: "能量吸血鬼", hp: 200, damage: 20, detect: 3, lose: 8, reach: 2.2, height: 1.7, radius: 0.38,
       home: [12.9, 15.3], speed: 2.2, wander: 0.6, respawn: 30,
-      model: "vampire_model.fbx", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx", combo: "vampire_punch.fbx" },
+      model: "vampire_model.fbx?v=2", clips: { move: "vampire_run.fbx", attack: "vampire_attack.fbx", death: "vampire_death.fbx", combo: "vampire_punch.fbx" },
       moveScale: 1, wanderScale: 0.45,
       // 攻擊連段：跳落重擊（起跳時以玩家位置為紅色範圍中心，跳向中心，落地時玩家在範圍內才算擊中）→ 落地蹲伏時接右手抓擊（前方扇形，抓中時吸取玩家能量的特效）
       seq: [{ act: "attack", speed: 1.2, hitAt: 0.44, end: 0.56, area: 1, leap: { from: 0.13, to: 0.43, max: 3 } },
@@ -52,7 +52,7 @@
       ],
       enrage: { at: 0.35, speed: 1.3, anim: 1.25, cd: 0.5 },
       strafe: true, cd: 1.0,
-      tex: { map: "vampire_color.jpg", alpha: "vampire_alpha.jpg", emissive: "vampire_emit.jpg" },
+      tex: { map: "vampire_color.webp", normal: "vampire_normal.webp", emissive: "vampire_emit.webp", cut: true, small: true },
       stealth: { alpha: 0.25, reveal: 8 },                    // 隱形能力：平常半透明、打不到；水元素「靈泉聲納」波前碰到時現形，秒數＝聲納的標記時間（技能 sonar.mark，目前 8 秒；reveal 只在沒有傳秒數時備用）
       gm: [{ k: "stealth.alpha", label: "隱形時的透明度", unit: "", min: 0.05, max: 0.9, step: 0.05, note: "0＝完全看不見、1＝不透明" },
            { k: "seq.0.area", label: "跳落重擊範圍（紅圈半徑）", unit: "m", min: 0.3, max: 5, step: 0.1 },
@@ -65,7 +65,7 @@
            { k: "enrage.at", label: "狂暴血量門檻", unit: "", min: 0, max: 1, step: 0.05, note: "血量低於這個比例時狂暴（0.35＝35%）" }] },
     { id: "giant", no: "003", name: "樹之巨人", hp: 250, damage: 30, detect: 4, lose: 9, reach: 1.4, height: 2.75, radius: 0.6,
       home: [19.7, 3.5], speed: 1.3, wander: 0.5, respawn: 30,
-      model: "giant_model.fbx", clips: { move: "giant_walk.fbx", attack: "giant_kick.fbx", death: "giant_death.fbx", combo: "giant_slash.fbx" },
+      model: "giant_model.fbx?v=2", clips: { move: "giant_walk.fbx", attack: "giant_kick.fbx", death: "giant_death.fbx", combo: "giant_slash.fbx" },
       moveScale: 1, wanderScale: 0.55, idleLoop: true, roar: false,          // 待機動作（Orc Idle）循環播放；沒有吼叫動作，發現玩家直接追擊
       // 攻擊連段：① 踢擊（前方扇形）→ ② 手部橫掃（前方扇形）；被踢中時第二下必定命中（chain）
       //   踢擊動作前段是 1.2 秒的預備，從 23% 開始播；腳踢到最前方約在 52%（2.7 s），收腳到 60% 時接手部橫掃（右手最前方約 0.8 s＝38%）
@@ -79,7 +79,7 @@
       ],
       enrage: { at: 0.35, speed: 1.3, anim: 1.2, cd: 0.5 },
       strafe: true, call: 10, cd: 1.2,
-      tex: { map: "giant_color.jpg" },
+      tex: { map: "giant_color.webp", normal: "giant_normal.webp", small: true },
       gm: [{ k: "seq.0.range", label: "踢擊範圍（前方距離）", unit: "m", min: 0.5, max: 6, step: 0.05 },
            { k: "seq.0.arc", label: "踢擊角度（左右各）", unit: "°", min: 10, max: 180, step: 5 },
            { k: "seq.1.range", label: "手部攻擊範圍（前方距離）", unit: "m", min: 0.5, max: 6, step: 0.05 },
@@ -93,7 +93,7 @@
            { k: "call", label: "呼叫同伴範圍", unit: "m", min: 0, max: 30, step: 1, note: "0＝不呼叫" }] },
     { id: "crystal", no: "004", name: "地晶怪", hp: 150, damage: 50, detect: 5, lose: 12, reach: 6, height: 1.7, radius: 0.42,
       home: [15.6, -9], speed: 1.4, wander: 0.5, cd: 1.6, stun: 0.5, respawn: 30,
-      model: "crystal_model.fbx", clips: { move: "crystal_walk.fbx", attack: "crystal_throw.fbx", death: "crystal_death.fbx" },
+      model: "crystal_model.fbx?v=2", clips: { move: "crystal_walk.fbx", attack: "crystal_throw.fbx", death: "crystal_death.fbx" },
       moveScale: 1, wanderScale: 0.6, idleLoop: true, roar: false,
       // 遠距離攻擊：投擲石頭（Goalie Throw），出手時從右手丟向玩家胸口，最遠飛 10 m；打中扣 50，玩家暈眩 0.5 秒
       //   右手往後拉（1.4 s）→ 從頭上往前甩出（約 1.62 s＝42%）出手；之後收手到 65% 就結束，進入投擲間隔
@@ -104,7 +104,7 @@
       ],
       enrage: { at: 0.35, speed: 1.3, anim: 1.25, cd: 0.5 },
       kite: 3.5, call: 10,                                     // 玩家靠近到 3.5 m 內就往後退，保持投擲距離
-      tex: { mat: "part_(\\d+)_", maps: { "1": "crystal_p1.jpg", "2": "crystal_p2.jpg", "4": "crystal_p4.jpg", "5": "crystal_p5.jpg", "6": "crystal_p6.jpg", "11": "crystal_p11.jpg" } },
+      tex: { map: "crystal_color.webp", normal: "crystal_normal.webp", double: true, small: true },
       gm: [{ k: "seq.0.throw.max", label: "投擲距離（石頭最遠飛行）", unit: "m", min: 1, max: 30, step: 0.5 },
            { k: "seq.0.throw.speed", label: "石頭飛行速度", unit: "m/s", min: 2, max: 40, step: 0.5 },
            { k: "stun", label: "被擊中暈眩時間", unit: "秒", min: 0, max: 5, step: 0.1 },
@@ -120,26 +120,26 @@
       patrol: 5, leash: 10, respawn: 30,                     // 在礦脈半徑 5 m 內巡邏；玩家靠近礦脈（5 m 內）就追擊；追擊範圍＝礦脈半徑 10 m；被打倒 30 秒後重生
       // 2026-12-25 移到「光｜水晶洞窟」：五隻沿半徑 18 m 的一圈平均分開（相鄰約 21 m），守護範圍不重疊；光在入口正前方
       // 五種顏色＝地、水、火、風、光元素導師法杖水晶的顏色（skills.js 的 crystalGlow）；各自守護一座同色的水晶礦脈（vein），參數共用
-      variants: [{ key: "earth", zh: "地", map: "guard_color_earth.jpg", color: 0x23d06a, home: [8.2, 16.0],
+      variants: [{ key: "earth", zh: "地", map: "guard_color_earth.webp", color: 0x23d06a, home: [8.2, 16.0],
                    special: { id: "special", name: "裂地岩脊", min: 0, max: 8, cd: 9, chance: 0.7, first: true,
                      seq: [{ act: "attack", speed: 1.45, hitAt: 0.44, end: 0.68, noHit: true, skill: { type: "earth", r: 9.5, n: 3, rage: 5, arc: 56, width: 1.5, speed: 11, stun: 0.5, dmg: 45 } }] } },
-                 { key: "water", zh: "水", map: "guard_color_water.jpg", color: 0x4aa8ff, home: [-15.6, -9.0],
+                 { key: "water", zh: "水", map: "guard_color_water.webp", color: 0x4aa8ff, home: [-15.6, -9.0],
                    special: { id: "special", name: "深淵漩渦", min: 0, max: 7, cd: 12, chance: 0.7, first: true,
                      seq: [{ act: "attack", speed: 1.45, hitAt: 0.44, end: 0.68, noHit: true, skill: { type: "water", r: 7.5, pull: 2.6, dur: 3.2, burst: 2.8, rage: 1.3, dmg: 50 } }] } },
-                 { key: "fire", zh: "火", map: "guard_color_fire.jpg", color: 0xff4a2a, home: [17.9, -1.9],
+                 { key: "fire", zh: "火", map: "guard_color_fire.webp", color: 0xff4a2a, home: [17.9, -1.9],
                    // 專屬技能「焚天炎環」（GuardSkills.js）：雙拳砸地 → 火牆往外擴散（跳起來躲過）→ 留下燃燒地面；狂暴時連放兩圈
                    special: { id: "special", name: "焚天炎環", min: 0, max: 7, cd: 9, chance: 0.7, first: true,
                      seq: [{ act: "attack", speed: 1.45, hitAt: 0.44, end: 0.68, noHit: true, skill: { type: "fire", r: 8, speed: 6.5, core: 2, dmg: 45, n: 6, pr: 1.25, dps: 15, dur: 4.5, rings: 1, rage: 2, gap: 0.75 } }] } },
-                 { key: "wind", zh: "風", map: "guard_color_wind.jpg", color: 0x9fe8ff, home: [-10.6, 14.6],
+                 { key: "wind", zh: "風", map: "guard_color_wind.webp", color: 0x9fe8ff, home: [-10.6, 14.6],
                    special: { id: "special", name: "疾風連刃", min: 0, max: 9, cd: 8, chance: 0.7, first: true,
                      seq: [{ hop: { dist: 3, dur: 0.4, h: 0.8, dust: [0xdff8ff, 0x9fe8ff] } },
                            { act: "combo", speed: 0.75, hitAt: 0.28, end: 0.5, fade: 0.12, noHit: true, skill: { type: "wind", r: 13, n: 1, rage: 1, speed: 11, width: 1.7, dmg: 30 } },
                            { act: "hook", speed: 1.5, hitAt: 0.43, end: 0.6, fade: 0.12, noHit: true, skill: { type: "wind", r: 13, n: 3, rage: 5, arc: 50, speed: 11, width: 1.7, dmg: 30 } },
                            { act: "combo", speed: 0.75, hitAt: 0.28, end: 0.55, fade: 0.12, noHit: true, skill: { type: "wind", r: 13, n: 1, rage: 3, arc: 36, speed: 13, width: 1.7, dmg: 30 } }] } },
-                 { key: "light", zh: "光", map: "guard_color_light.jpg", color: 0xffe9a0, home: [3.7, -17.6],
+                 { key: "light", zh: "光", map: "guard_color_light.webp", color: 0xffe9a0, home: [3.7, -17.6],
                    special: { id: "special", name: "聖光橫掃", min: 0, max: 8, cd: 11, chance: 0.7, first: true,
                      seq: [{ act: "combo", speed: 0.32, hitAt: 0.28, end: 0.75, noHit: true, skill: { type: "light", r: 9, arc: 150, sweep: 1.35, rage: 2, shield: 80, shieldT: 7, dmg: 45 } }] } }],
-      model: "guard_model.fbx", clips: { move: "guard_run.fbx", attack: "guard_jump.fbx", death: "guard_death.fbx", combo: "guard_jab.fbx", hook: "guard_hook.fbx" },
+      model: "guard_model.fbx?v=2", clips: { move: "guard_run.fbx", attack: "guard_jump.fbx", death: "guard_death.fbx", combo: "guard_jab.fbx", hook: "guard_hook.fbx" },
       moveScale: 1, wanderScale: 0.5, roar: false,           // 站立待機：出拳架式（Lead Jab 第一格）
       // 複合式攻擊：① 跳躍攻擊（紅色範圍）→ ② 左拳（Lead Jab）→ ③ 右拳（Hook）；每一下各自判定、各扣 40，玩家中途可以閃開
       //   骨架分析：跳躍攻擊 4.77 s — 0.64 s 起跳、1.27 s 最高、約 2.1 s 雙拳砸地（44%），之後蹲伏到 3.0 s；
@@ -162,7 +162,7 @@
               { act: "combo", speed: 1.25, hitAt: 0.28, end: 0.6, fade: 0.15, range: 2.5, arc: 60, hand: "LeftHand", punch: true },
               { act: "hook", speed: 1.25, hitAt: 0.43, end: 0.7, fade: 0.15, range: 2.5, arc: 70, hand: "RightHand", punch: true }] },
       strafe: true,
-      tex: { map: "guard_color_earth.jpg" },
+      tex: { map: "guard_color_earth.webp", normal: "guard_normal.webp", small: true },
       gm: [{ k: "seq.0.area", label: "跳躍攻擊範圍（紅圈半徑）", unit: "m", min: 0.3, max: 5, step: 0.1 },
            { k: "seq.0.leap.max", label: "最遠跳躍距離", unit: "m", min: 0.5, max: 8, step: 0.1 },
            { k: "seq.1.range", label: "左拳範圍（前方距離）", unit: "m", min: 0.5, max: 5, step: 0.05 },
@@ -200,7 +200,7 @@
            { k: "leash", label: "追擊範圍（礦脈半徑）", unit: "m", min: 2, max: 30, step: 0.5, note: "玩家離礦脈超過這個距離，守護獸回去守護（受的傷不回補）" }] },
     // BOSS：模型只有骨架，動作與狀態在 character/js/DragonBoss.js；seq 只是讓共用程式讀得到（不使用）
     { id: "dragon", no: "101", name: "噴火龍", boss: "dragon", hp: 2000, damage: 40, detect: 14, lose: 34, reach: 8, height: 4.2, radius: 1.5,
-      home: [24, -19], speed: 2.4, wander: 1.2, respawn: 1800, model: "dragon.glb", clips: {}, seq: [{}], tex: {},
+      home: [24, -19], speed: 2.4, wander: 1.2, respawn: 1800, model: "dragon.glb?v=2", clips: {}, seq: [{}], tex: {},
       fly: { height: 6, speed: 8, patrol: 16 },                                                  // 飛行高度、速度、閒置時的空中巡邏秒數
       breath: { warn: 1.1, dur: 2.6, range: 10, arc: 40, dps: 45, cd: 2.2, times: 2 },           // 烈焰吐息：扇形；噴 times 次後起飛
       strafe: { warn: 1.3, len: 24, width: 6, speed: 11, dmg: 50 },                              // 天火燎原：空中俯衝，長條火海
