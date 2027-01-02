@@ -3683,9 +3683,10 @@
   // ---- 左上角玩家卡 ----
   var hpName = document.querySelector("#h-player .name"), hpRank = document.querySelector("#h-player .rank"),
     hpXp = document.querySelector("#h-player .xp"), hpAv = document.querySelector("#h-player .ring img"), hpBar = hpXp.querySelector("i"), hpTxt = hpXp.querySelector("b"), hpShown = null;
-  // 右上角功能的解鎖等級：成就 Lv.11、學習地圖 Lv.21、學院 Lv.31（GM測試模式不受限；有負責教室的講師可以直接進學院）
+  // 右上角功能的解鎖等級：成就 Lv.11、學習地圖 Lv.21、學院 Lv.31（GM測試模式不受限；已用加入碼綁定學院身分的學員、講師、管理者可以直接進學院）
   var NAV_LV = { "nav-album": 11, "nav-map": 21, "nav-team": 31 };
-  function navLockLv(id) { var lv = NAV_LV[id]; return lv && !testMode() && !(id === "nav-team" && roomsOf(me()).length) && (curP().level || 1) < lv ? lv : 0; }
+  function bound() { var m = window.MFOrg && MFOrg.me(); return !!m && m.role !== "GUEST"; }   // 只認雲端身分，本機的示範身分不算
+  function navLockLv(id) { var lv = NAV_LV[id]; return lv && !testMode() && !(id === "nav-team" && bound()) && (curP().level || 1) < lv ? lv : 0; }
   function navLocks() {
     Object.keys(NAV_LV).forEach(function (id) {
       var b = document.getElementById(id); if (!b) return;
