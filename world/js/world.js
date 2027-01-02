@@ -302,6 +302,40 @@
   /* ===== 鏡頭：第三人稱斜後方跟隨；拖曳旋轉（左右＋上下）、滾輪／雙指縮放、避開建築與地形 ===== */
   var cam = { yaw: 0, pitch: 0.32, pitch0: 0.32, dist: 6.5, cur: 6.5, min: 2.2, max: WS > 1 ? 70 : 16, target: new THREE.Vector3(), manualT: 9, pitchD: 0 };
   var PRESETS = [[3.6, 0.22, "近"], [6.5, 0.32, "中"], [11, 0.5, "遠"]].concat(WS > 1 ? [[42, 0.42, "全景"]] : []), preset = 1;
+  /* 室內（c.indoors 裡有 room 的：世界樹各樓層、智慧村）用自己的鏡頭（2027-01-02）
+   *   範圍只看房間的圓牆、地板、天花，不被家具推來推去；擋住角色的東西改成半透明（world-cut.js）；縮放 2.5～8 公尺；不自動轉；室內外各自記住距離與角度 */
+  var ROOM = { min: 2.5, max: 8, pre: [3.2, 5, 8, 8] };
+  function zoomCam(k) { var R = cam.room; cam.dist = THREE.MathUtils.clamp(cam.dist * k, R ? ROOM.min : cam.min, R ? ROOM.max : cam.max); }
+  function presetCam(i) { preset = i; cam.dist = cam.room ? ROOM.pre[i] : PRESETS[i][0]; cam.pitch = cam.pitch0 = PRESETS[i][1]; cam.ease = null; $("wCam").textContent = "🎥 " + PRESETS[i][2]; }
+  function roomAt(P) {   // 人在哪個房間；站在兩間之間的走道也算
+    var L = c.indoors, near = null, n = 0, i, Z, d; if (!L) return null;
+    for (i = 0; i < L.length; i++) { Z = L[i]; if (!Z.room || P.y < Z.y0 || P.y > Z.y1) continue; d = Math.hypot(P.x - Z.x, P.z - Z.z) - Z.r; if (d < 0) return Z; if (d < 3.5) { n++; if (!near) near = Z; } }
+    return n > 1 ? near : null;
+  }
+  function roomHas(Z, x, z, m) { for (var L = c.indoors, i = 0; i < L.length; i++) if (L[i].room === Z.room && Math.hypot(x - L[i].x, z - L[i].z) < L[i].r - m) return L[i]; return null; }
+  function roomCam(dt, snap, Z, pt) {
+    var P = C.pos, t = cam.target, sx = Math.sin(cam.yaw), sz = Math.cos(cam.yaw), i, fl = Z.floors[0]; for (i = 0; i < Z.floors.length; i++) if (Z.floors[i] < P.y + 0.6) fl = Z.floors[i];
+    // 往後退最多能退多遠（水平）：碰到圓牆為止
+    var m = Math.min(0.8, Math.max(0.15, Z.r - Math.hypot(t.x - Z.x, t.z - Z.z) - 0.3)), D = Math.min(cam.dist, ROOM.max), hm = D, a = 0;
+    function out(h) { var x = t.x + sx * h, z = t.z + sz * h; return !roomHas(Z, x, z, m) && (Z.room === "tree" || phys.camSolid(x, t.y + 0.6, z)); }
+    for (i = 1; i <= 16; i++) { var h = D * i / 16; if (out(h)) { for (var b = 0; b < 6; b++) { var q = (a + h) / 2; if (out(q)) h = q; else a = q; } hm = a; break; } a = h; }
+    // 靠牆：先把鏡頭抬高來保持距離（最多 43°），還是太近才再抬高
+    var el = pt, d = D; if (D * Math.cos(pt) > hm) { var dm = Math.min(D, 3); el = Math.max(pt, Math.min(0.75, Math.acos(Math.min(1, hm / D)))); d = Math.min(D, hm / Math.cos(el)); if (d < dm && pt > 0) { el = Math.max(el, Math.min(1.3, Math.acos(Math.min(1, hm / dm)))); d = Math.min(dm, hm / Math.cos(el)); } }
+    cam.el = snap || cam.el == null ? el : cam.el + (el - cam.el) * (1 - Math.exp(-12 * dt)); d = Math.min(d, hm / Math.max(0.05, Math.cos(cam.el)));
+    var here = roomHas(Z, t.x + sx * d * Math.cos(cam.el), t.z + sz * d * Math.cos(cam.el), 0) || Z, top = Math.min(Z.top != null ? Z.top : fl + Z.h, here.top != null ? here.top : fl + Z.h) - 0.15;
+    if (cam.el > 0.02) d = Math.min(d, (top - t.y) / Math.sin(cam.el));
+    d = Math.max(0.5, d); cam.cur = snap ? d : cam.cur + (d - cam.cur) * (1 - Math.exp(-12 * dt)); cam.cur = Math.min(cam.cur, Math.max(0.5, hm / Math.max(0.05, Math.cos(cam.el)))); cam.free = 0; cam.thin = 0;
+    var ce = Math.cos(cam.el); camera.position.set(t.x + sx * ce * cam.cur, t.y + Math.sin(cam.el) * cam.cur, t.z + sz * ce * cam.cur);
+    var g = phys.groundAt(camera.position.x, camera.position.z, fl + 1.2), lo = (g != null && g > fl ? g : fl) + 0.35; camera.position.y = THREE.MathUtils.clamp(camera.position.y, lo, Math.max(lo, top)); cam.up = 0;   // 永遠留在這一層的地板與天花之間
+  }
+  var CUT = window.MFWorld && window.MFWorld.cut, _cv = new THREE.Vector3();
+  function cutOn() {   // 只在畫主畫面時打開（倒影、環境貼圖不挖洞）
+    if (!CUT || !cam.room || !player.object.visible) return;
+    var t = POST && POST.comp.renderTarget1, W = t ? t.width : renderer.domElement.width, H = t ? t.height : renderer.domElement.height; camera.updateMatrixWorld();
+    _cv.set(C.pos.x, C.pos.y + 0.95, C.pos.z); var d = _cv.distanceTo(camera.position); _cv.project(camera);
+    var r0 = H / 2 / Math.tan(camera.fov * Math.PI / 360) * 0.9 / d; CUT.z = Math.max(r0, H * 0.2);   // 離得遠也至少佔畫面高度四成；下緣固定在腳邊，不挖到地板
+    CUT.x = (_cv.x + 1) / 2 * W; CUT.y = (_cv.y + 1) / 2 * H + CUT.z - r0; CUT.w = d - 0.95;
+  }
   (function camInput() {
     var ch = input.camHandler, pts = new Map();
     ch.multi = true;                                                     // 讓第二根手指也能落在鏡頭區（雙指縮放）
@@ -309,23 +343,26 @@
     ch.onDown = function (p) { pts.set(p.id, { x: p.x, y: p.y }); };
     ch.onMove = function (p) {
       var o = pts.get(p.id); if (!o) return;
-      if (pts.size >= 2) { var b = spread(); o.x = p.x; o.y = p.y; var a = spread(); if (a > 0 && b > 0) cam.dist = THREE.MathUtils.clamp(cam.dist * b / a, cam.min, cam.max); }
+      if (pts.size >= 2) { var b = spread(); o.x = p.x; o.y = p.y; var a = spread(); if (a > 0 && b > 0) zoomCam(b / a); }
       else { input.camDelta += p.x - o.x; cam.pitchD += p.y - o.y; o.x = p.x; o.y = p.y; }   // 往下拉＝俯視、往上拉＝仰角（放開後維持角度）
       cam.manualT = 0;
     };
     ch.onUp = function (p) { pts.delete(p.id); };
-    stage.addEventListener("wheel", function (e) { e.preventDefault(); cam.dist = THREE.MathUtils.clamp(cam.dist * (1 + Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.0015)), cam.min, cam.max); cam.manualT = 0; }, { passive: false });
+    stage.addEventListener("wheel", function (e) { e.preventDefault(); zoomCam(1 + Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.0015)); cam.manualT = 0; }, { passive: false });
   })();
-  $("wCam").onclick = function () { preset = (preset + 1) % PRESETS.length; cam.dist = PRESETS[preset][0]; cam.pitch = cam.pitch0 = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; };
+  $("wCam").onclick = function () { presetCam((preset + 1) % PRESETS.length); };
   var _dir = new THREE.Vector3(), _p = new THREE.Vector3();
   function updateCamera(dt, snap, moving, s) {
     var P = C.pos;
     cam.yaw -= (s ? s.cameraDelta : 0) * 0.0065;
+    // 進出室內：換成那一邊上次調好的距離與角度
+    var RM = (c.lifts || []).some(function (l) { return l.rider; }) ? cam.room : roomAt(P); if (!RM !== !cam.room) { var old = cam.room ? "inn" : "outn", now = RM ? "inn" : "outn"; cam[old] = [cam.dist, cam.ease != null ? cam.ease : cam.pitch]; var nw = cam[now] || [ROOM.pre[1], 0.38]; cam.dist = nw[0]; cam.ease = nw[1]; cam.el = null; } cam.room = RM;
+    if (cam.ease != null) { if (cam.pitchD) cam.ease = null; else { cam.pitch = snap ? cam.ease : cam.pitch + (cam.ease - cam.pitch) * (1 - Math.exp(-5 * dt)); if (Math.abs(cam.pitch - cam.ease) < 0.004) cam.ease = null; } }
     var under = !!c.mirrors && c.mirrors.some(function (q) { return Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && Math.abs(P.y - q.pos.y) < 6; });      // 頭上是鏡面天花：可以再往上抬頭，看見鏡中的自己
     cam.pitch = THREE.MathUtils.clamp(cam.pitch + cam.pitchD * 0.0045, under ? -1.1 : Math.min(-0.55, cam.pitch + 1.6 * dt), 1.35); cam.pitchD = 0; var pt = Math.max(cam.pitch, -0.55);   // 負＝從低處往上看（仰角）、大＝往下俯視
     cam.manualT += dt;
     // 移動時鏡頭慢慢回到角色斜後方（玩家手動轉鏡頭後 3 秒內不干擾；斜走、橫移、滑鼠點地移動時不跟，鏡頭不會自己轉）
-    var fwT = moving && cam.manualT > 3 && s && !s.clickMove ? (1 - THREE.MathUtils.smoothstep(Math.abs(s.moveX), 0.3, 0.6)) * THREE.MathUtils.smoothstep(s.moveY, -0.35, 0) : 0;
+    var fwT = !RM && moving && cam.manualT > 3 && s && !s.clickMove ? (1 - THREE.MathUtils.smoothstep(Math.abs(s.moveX), 0.3, 0.6)) * THREE.MathUtils.smoothstep(s.moveY, -0.35, 0) : 0;
     cam.fw = (cam.fw || 0) + (fwT - (cam.fw || 0)) * (1 - Math.exp(-4 * dt));             // 跟轉的力道漸進，不會在斜向時忽開忽關
     if (cam.fw > 0.01) cam.yaw = NS.math.dampAngle(cam.yaw, C.yaw + Math.PI, 1.3 * cam.fw, dt);
     var ky = snap ? 1 : 1 - Math.exp(-6 * dt);
@@ -336,10 +373,12 @@
     cam.target.y += (P.y + 1.05 - cam.target.y) * ky;
     var cp = Math.cos(pt);
     _dir.set(Math.sin(cam.yaw) * cp, Math.sin(pt), Math.cos(cam.yaw) * cp);
+    var ride = null; if (c.lifts) for (var lk = 0; lk < c.lifts.length; lk++) if (c.lifts[lk].rider) ride = c.lifts[lk];
+    if (RM && !ride) roomCam(dt, snap, RM, pt); else {
     // 鏡頭碰撞：從角色往鏡頭方向逐段檢查，碰到建築、浮島或地面就拉近
     var allow = cam.dist, steps = cam.dist > 20 ? 44 : 22, t0 = 0.5;
     // 地面只看「這一段視線附近」的那一層：世界樹、橋、浮島上方還有別的樓層，不能拿最高的那層來比（B-50）
-    var ride = null, zone = null; if (c.lifts) for (var lk = 0; lk < c.lifts.length; lk++) if (c.lifts[lk].rider) ride = c.lifts[lk];
+    var zone = null;
     if (c.indoors && !ride) for (var zi = 0; zi < c.indoors.length; zi++) { var Z = c.indoors[zi]; if (P.y > Z.y0 && P.y < Z.y1 && Math.hypot(P.x - Z.x, P.z - Z.z) < Z.r) zone = Z; }
     var zr = zone ? Math.max(zone.r - 0.8, Math.hypot(cam.target.x - zone.x, cam.target.z - zone.z) + 0.3) : 0;
     function camHit(t) {
@@ -360,8 +399,9 @@
     cam.free = allow < cam.cur - 0.02 ? 0 : (cam.free || 0) + dt;                              // 障礙離開 0.25 秒後才慢慢退回去，經過一排柱子不會一直前後拉
     cam.cur = snap ? allow : allow < cam.cur ? cam.cur - Math.min((cam.cur - allow) * (1 - Math.exp(-7 * dt)), 9 * dt) : cam.free > 0.25 ? cam.cur + (allow - cam.cur) * (1 - Math.exp(-2.2 * dt)) : cam.cur;
     camera.position.copy(cam.target).addScaledVector(_dir, cam.cur);
-    var cg = phys.groundAt(camera.position.x, camera.position.z, camera.position.y + 0.9), up = cg == null ? 0 : Math.max(0, cg + 0.35 - camera.position.y);
+    var cg = phys.groundAt(camera.position.x, camera.position.z, Math.max(camera.position.y, P.y - 0.6) + 0.9), up = cg == null ? 0 : Math.max(0, cg + 0.35 - camera.position.y);
     cam.up = snap ? up : (cam.up || 0) + (up - (cam.up || 0)) * (1 - Math.exp(-(up > (cam.up || 0) ? 14 : 5) * dt)); camera.position.y += cam.up;   // 不鑽到地面下（平順抬高，不瞬移）
+    }
     camera.lookAt(cam.target.x, cam.target.y + 0.12 + (pt < 0 ? -pt * cam.cur * 0.4 : 0), cam.target.z);   // 仰角：鏡頭貼近地面、視線往上抬
     if (cam.pitch < pt) camera.rotateX((pt - cam.pitch) * 1.45);              // 鏡面天花下再抬頭：鏡頭位置不動，只有視線往上
     player.object.visible = cam.cur > 0.9;                                   // 鏡頭被擠到角色身上時暫時隱藏角色
@@ -550,7 +590,7 @@
     var SET = {
       char: function (i) { i = +i; if (i === charIdx) return; charIdx = i; applyChar(); var q = new URLSearchParams(location.search); q.set("char", AI[charIdx].id); history.replaceState(null, "", "?" + q); },
       time: function (k) { setTime(k); },
-      cam: function (i) { preset = +i; cam.dist = PRESETS[preset][0]; cam.pitch = cam.pitch0 = PRESETS[preset][1]; $("wCam").textContent = "🎥 " + PRESETS[preset][2]; },
+      cam: function (i) { presetCam(+i); },
       bgm: function () { BGM.setOn(!BGM.get().on); },
       sfx: function () { SFX.set(!SFX.get().on); if (SFX.get().on) SFX.test(); },
       board: function (id) { show(false); MFWorld.Board.edit(id); }
@@ -676,7 +716,7 @@
     if (WSK && WSK.setLinear) WSK.setLinear(!!POST);
     if (WSK && WSK.preRender) WSK.preRender(camera);                          // 範圍魔法的鏡頭震動
     if (c.mirrors && c.mirrors.length) castMirror();
-    if (POST) POST.comp.render(dt); else renderer.render(scene, camera);
+    cutOn(); if (POST) POST.comp.render(dt); else renderer.render(scene, camera); if (CUT) CUT.z = 0;
     FX.renderOverlay();
   }
   /* ===== 6 種效果的強度（跟主畫面同一組開關）與時段 ===== */

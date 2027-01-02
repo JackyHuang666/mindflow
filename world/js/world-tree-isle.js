@@ -176,7 +176,7 @@
     // ── 5. 電梯：螺旋光梯，每層都停 ──
     var lift = this.spiralLift({ x: sp[0], z: sp[1], y0: oy + FL[0][1], y1: oy + DECK, r: SH.r, stops: FL.slice(1).map(function (f) { return oy + f[1]; }), names: FL.map(function (f) { return f[0]; }).concat(["頂層 觀景台"]) });
     var lp = W(L0[0], L0[1]), dW = W(GATE.outTo[0], GATE.outTo[1]);
-    (this.indoors || (this.indoors = [])).push({ x: o.x, z: o.z, r: 14.8, y0: oy - 1, y1: oy + 70.5 });   // 鏡頭在樹裡：外面的地名牌隱藏
+    (this.indoors || (this.indoors = [])).push({ x: o.x, z: o.z, r: 14.8, y0: oy - 1, y1: oy + 70.5, room: "tree", floors: lift.stops, h: 6.9 });   // 鏡頭在樹裡：外面的地名牌隱藏
     // 各樓層室內：走進去才建立、離開就釋放（world-zones.js）。從外面看不到室內（單向玻璃），所以沒建也不影響外觀；光梯出發時先建目的樓層；觀景台的玻璃地板看得到 7F
     //   1F world-tree-hall-s.js、2F～7F world-tree-hall2.js～7.js
     ["treeHallS", "treeHall2", "treeHall3", "treeHall4", "treeHall5", "treeHall6", "treeHall7"].forEach(function (fn, k) {

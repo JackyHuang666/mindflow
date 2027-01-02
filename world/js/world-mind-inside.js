@@ -329,7 +329,7 @@
       [[W(-10, L.z), 3, 5], [W(10, L.z), 3, 5], [W(E.x + C(EA.back * R) * 9.2, E.z + S(EA.back * R) * 9.2), 6.8, 4, EA.back], [W(E.x + C(EA.front * R) * 8.6, E.z + S(EA.front * R) * 8.6), EA.hw * 2, 2.8, EA.front], [W(B.x + C(-ALC * R) * 9.2, B.z + S(-ALC * R) * 9.2), 6.8, 4, -ALC], [W(L.x + C(LD * R) * 9.5, L.z + S(LD * R) * 9.5), 8.5, 4, LD]].forEach(function (e) { ph.addRect(e[0][0], e[0][1], e[1], e[2], o.rot + (e[3] == null ? 0 : PI / 2 - e[3] * R), y + F, y + F, "mindIn"); });
 A.steps.forEach(function (q) { p = W(D.x, q[2]); ph.addRect(p[0], p[1], q[3], q[1], o.rot, y + q[0], y + q[0], "mindIn", 0); });      // 門前台階：與畫面同高、同寬
     });
-    (c.indoors || (c.indoors = [])).push.apply(c.indoors, [[D, 12.3, 10.2], [L, 9.7, TOPL - 0.75], [B, 8.3, TOPB - 0.3], [E, 8.3, TOPB - 0.3]].map(function (e) { var p = W(e[0].x, e[0].z); return { x: p[0], z: p[1], r: e[1], y0: y + F - 0.6, y1: y + 12, top: y + e[2] }; }));
+    (c.indoors || (c.indoors = [])).push.apply(c.indoors, [[D, 12.3, 10.2], [L, 9.7, TOPL - 0.75], [B, 8.3, TOPB - 0.3], [E, 8.3, TOPB - 0.3]].map(function (e) { var p = W(e[0].x, e[0].z); return { x: p[0], z: p[1], r: e[1], y0: y + F - 0.6, y1: y + 12, top: y + e[2], room: "mind", floors: [y + F] }; }));
     A.at = o; A.W = W; if (!c.zone) return build(c, o);
     var z = c.zone({ id: "mind-1F", name: "智慧村", build: function () { build(c, o); }, want: function (P) {
       var dx = P.x - o.x, dz = P.z - o.z, lx = dx * C(o.rot) - dz * S(o.rot), lz = dx * S(o.rot) + dz * C(o.rot), far = Math.abs(P.y - y) > 40, e = Math.hypot(lx, lz - E0), inn = !far && P.y > y + 0.3 && (Math.hypot(lx - D.x, lz - D.z) < 13 || inE(lx, lz, 1));
