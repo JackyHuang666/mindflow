@@ -357,6 +357,41 @@
     if (d.news.on) { var R = d.news.rows, rh = Math.min(118, (H - 62 - y) / R.length); R.forEach(function (r, i) { var c = y + rh * (i + 0.5); if (i) { g.fillStyle = "rgba(169,131,78,.28)"; g.fillRect(96, y + rh * i, W - 192, 1.5); } var h = Math.min(54, rh * 0.62); g.fillStyle = KC[r[0]] || "#8a6a3c"; g.beginPath(); g.moveTo(96 + h / 2, c - h / 2); g.arc(96 + 128 - h / 2, c, h / 2, -Math.PI / 2, Math.PI / 2); g.arc(96 + h / 2, c, h / 2, Math.PI / 2, Math.PI * 1.5); g.fill(); var f = Math.min(42, rh * 0.46); txt(g, r[0], 160, c + f * 0.3, 104, f * 0.8, "700", "#fffaf0", "center"); txt(g, r[1], 256, c + f * 0.36, W - 256 - 300, f, "600", "#3b2f26"); txt(g, r[2], W - 96, c + f * 0.34, 180, f * 0.82, "500", "#8a6a48", "right"); }); }
   }
 
+  // ── 智慧村課程直播投影（1F 入口大廳，world-mind-live.js）：左＝接下來的課程、中＝主畫面、右＝這堂課 ──────────────────
+  var DEFLV = {
+    head: { title: "智慧村・課程直播", note: "示意內容" },
+    now: { rows: [["待機", "正念呼吸・安住當下", "講師姓名"]] },
+    info: { time: "每週三 19:30", place: "實體教室＋線上同步", text: "在教室、在家裡，都能一起練習。", url: "" },
+    list: { on: 1, rows: [["週三 19:30", "正念呼吸・安住當下"], ["週五 20:00", "情緒覺察・聽見自己"], ["週日 10:00", "身體掃描・放鬆練習"]] }
+  };
+  var FORMLV = [
+    { k: "now", t: "目前狀態（選「直播中」投影會一直展開）", cols: [{ n: "狀態", opt: ["待機", "直播中"], w: 92 }, { n: "課程名稱" }, { n: "講師", w: 96 }], min: 1, max: 1 },
+    { k: "info", t: "這堂課", f: [["time", "時間"], ["place", "地點"], ["text", "一句話介紹", 60], ["url", "影像網址（https 開頭；YouTube 直播，或 mp4、m3u8 影片）", 300]] },
+    { k: "list", t: "接下來的課程", cols: [{ n: "時間", w: 110 }, { n: "課程名稱" }], min: 1, max: 5 },
+    { k: "head", t: "標題", f: [["title", "標題"], ["note", "角落標示（清空就不顯示）"]] }
+  ];
+  /** 畫布 2560×900：左 480、中 1600、右 480。mode＝"video" 時中間留空（影像由投影填進去），只留上下資訊列 */
+  function drawLive(cv, d, mode) {
+    var W = 2560, H = 900, g = cv.getContext("2d"), S = cv.width / W, N = d.now.rows[0], on = N[0] === "直播中", CY = "#8ff0ff", WH2 = "#f2fdff", DM = "#bfe6f0", vid = mode === "video"; g.setTransform(S, 0, 0, S, 0, 0); g.clearRect(0, 0, W, H); g.textBaseline = "alphabetic"; g.lineCap = "butt";
+    var pane = function (x, w0, a) { var q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "rgba(22,112,146," + a + ")"); q.addColorStop(0.45, "rgba(12,70,104," + a + ")"); q.addColorStop(1, "rgba(24,128,158," + a + ")"); g.fillStyle = q; g.fillRect(x, 0, w0, H); }, grid = function (x, w0) { g.strokeStyle = "rgba(150,238,255,.10)"; g.lineWidth = 1.5; for (var i = 0; i <= w0; i += 40) { g.beginPath(); g.moveTo(x + i, 0); g.lineTo(x + i, H); g.stroke(); } for (i = 10; i < H; i += 40) { g.beginPath(); g.moveTo(x, i); g.lineTo(x + w0, i); g.stroke(); } };
+    var frame = function (x, w0) { g.strokeStyle = "rgba(143,240,255,.45)"; g.lineWidth = 2.5; g.strokeRect(x + 14, 14, w0 - 28, H - 28); g.strokeStyle = CY; g.lineWidth = 9; [[x + 14, 14, 1, 1], [x + w0 - 14, 14, -1, 1], [x + 14, H - 14, 1, -1], [x + w0 - 14, H - 14, -1, -1]].forEach(function (c) { g.beginPath(); g.moveTo(c[0] + c[2] * 58, c[1]); g.lineTo(c[0], c[1]); g.lineTo(c[0], c[1] + c[3] * 58); g.stroke(); }); };
+    var pill = function (x, y, al) { var t = on ? "LIVE 直播中" : "課程預告", w0; g.font = "800 40px " + SANS; w0 = g.measureText(t).width + 92; if (al) x -= w0; rr(g, x, y, w0, 66, 33); g.fillStyle = on ? "#ff3d5a" : "rgba(60,190,220,.28)"; g.fill(); if (!on) { g.strokeStyle = CY; g.lineWidth = 2.5; g.stroke(); } g.fillStyle = on ? "#fff" : CY; g.beginPath(); g.arc(x + 38, y + 33, 10, 0, 7); g.fill(); txt(g, t, x + 62, y + 48, 0, 40, "800", on ? "#fff" : WH2); };
+    // 中：主畫面
+    var X = 480, C = X + 800; if (vid) { pane(X, 1600, 0); var q = g.createLinearGradient(0, 0, 0, 150); q.addColorStop(0, "rgba(3,18,32,.85)"); q.addColorStop(1, "rgba(3,18,32,0)"); g.fillStyle = q; g.fillRect(X, 0, 1600, 150); q = g.createLinearGradient(0, H - 190, 0, H); q.addColorStop(0, "rgba(3,18,32,0)"); q.addColorStop(1, "rgba(3,18,32,.9)"); g.fillStyle = q; g.fillRect(X, H - 190, 1600, 190); } else { pane(X, 1600, 0.76); grid(X, 1600); }
+    frame(X, 1600); pill(X + 1600 - 56, 48, true); txt(g, d.head.title, X + 62, 98, 900, 46, "700", CY);
+    if (vid) { txt(g, N[1], X + 62, H - 58, 1060, 62, "800", "#ffffff"); txt(g, N[2], X + 1538, H - 60, 380, 42, "600", CY, "right"); }
+    else {
+      var h = g.createRadialGradient(C, 440, 30, C, 440, 560); h.addColorStop(0, "rgba(60,200,235,.3)"); h.addColorStop(1, "rgba(60,200,235,0)"); g.fillStyle = h; g.fillRect(X + 20, 130, 1560, 640); g.save(); g.shadowColor = "rgba(110,235,255,.9)"; g.shadowBlur = 34 * S; txt(g, N[1], C, 450, 1400, 128, "800", "#ffffff", "center"); g.restore();
+      txt(g, on ? "直播訊號準備中" : d.info.time, C, 560, 1300, 62, "700", CY, "center"); txt(g, d.info.text, C, 650, 1300, 44, "500", "#cfeaf2", "center"); if (d.head.note) txt(g, d.head.note, C, 838, 500, 32, "500", DM, "center"); txt(g, d.info.place, X + 62, 838, 560, 36, "600", DM); txt(g, N[2], X + 1538, 838, 420, 38, "600", DM, "right");
+      for (var s = -1; s < 2; s += 2) { q = g.createLinearGradient(C + s * 60, 0, C + s * 620, 0); q.addColorStop(0, CY); q.addColorStop(1, "rgba(143,240,255,0)"); g.fillStyle = q; g.fillRect(s > 0 ? C + 60 : C - 620, 492, 560, 3); }
+    }
+    // 左：接下來的課程
+    pane(0, 480, 0.74); grid(0, 480); frame(0, 480); txt(g, "接下來的課程", 50, 104, 380, 44, "800", WH2); txt(g, "UPCOMING", 52, 142, 300, 24, "600", CY); var R = d.list.on ? d.list.rows : [], rh = Math.min(186, 690 / Math.max(1, R.length)); R.forEach(function (r, i) { var y = 176 + i * rh; g.fillStyle = "rgba(110,225,250,.10)"; g.fillRect(40, y, 400, rh - 18); g.fillStyle = i ? "rgba(143,240,255,.5)" : CY; g.fillRect(40, y, 6, rh - 18); var f = Math.min(36, rh * 0.25); txt(g, r[0], 66, y + rh * 0.34, 360, f, "700", CY); txt(g, r[1], 66, y + rh * 0.34 + f * 1.45, 356, f * 1.08, "700", WH2); });
+    // 右：這堂課
+    X = 2080; pane(X, 480, 0.74); grid(X, 480); frame(X, 480); txt(g, "這堂課", X + 50, 104, 380, 44, "800", WH2); txt(g, "SESSION", X + 52, 142, 300, 24, "600", CY); [["講師", N[2]], ["時間", d.info.time], ["地點", d.info.place]].forEach(function (r, i) { var y = 216 + i * 128; txt(g, r[0], X + 50, y, 300, 28, "600", CY); txt(g, r[1], X + 50, y + 50, 384, 40, "700", WH2); g.fillStyle = "rgba(143,240,255,.25)"; g.fillRect(X + 50, y + 74, 380, 2); });
+    g.strokeStyle = "rgba(143,240,255,.35)"; g.lineWidth = 3; [44, 78, 112].forEach(function (r, i) { g.beginPath(); g.arc(X + 240, 742, r, Math.PI * 1.2, Math.PI * 1.8); g.globalAlpha = on ? 1 : 0.6; g.lineWidth = 8 - i; g.strokeStyle = on ? "#ff6b80" : CY; g.stroke(); }); g.globalAlpha = 1; g.fillStyle = on ? "#ff6b80" : CY; g.beginPath(); g.arc(X + 240, 746, 15, 0, 7); g.fill(); txt(g, on ? "教室與線上同步中" : "等待開課", X + 240, 826, 400, 34, "700", WH2, "center");
+  }
+
   function logo(g, x, y, s) { var K = NS.hallKit; if (!K || !K.emblem) return; var c = document.createElement("canvas"); c.width = c.height = 512; K.emblem(c.getContext("2d"), 512); g.drawImage(c, x - s / 2, y - s / 2, s, s); }
   function hills(g, W, y0, H, C, seed) { C.forEach(function (c, n) { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (var x = 0; x <= W; x += W / 24) g.lineTo(x, y0 + n * (H - y0) / (C.length + 0.6) + Math.sin(x / W * (4 + n * 1.7) + seed + n * 2.1) * W * 0.045); g.lineTo(W, H); g.closePath(); g.fill(); }); }
   var ART = {   // 每一件：原點在自己格子的左上角
@@ -390,6 +425,7 @@
     rnd: { name: "研發流程圖白板", def: DEFR, form: FORMR, draw: drawRnd, w: 2400, h: 800, rename: function (d, k, ci, a, b) { if (k === "mod" && ci === 0) d.note.rows.forEach(function (p) { if (p[0] === a) p[0] = b; }); } },
     bstrat: { name: "品牌與世界觀展示牆", def: DEFS, form: FORMS, draw: drawStrat, w: 2400, h: 800 },
     mind: { name: "智慧村村長公告", def: DEFM, form: FORMM, draw: drawMind, w: 1600, h: 800 },
+    live: { name: "智慧村課程直播投影", def: DEFLV, form: FORMLV, draw: drawLive, w: 2560, h: 900 },
     hq: { name: "全球戰略藍圖巨幕", def: DEFH, form: FORMH, draw: drawHq, w: HW, h: HH },
     brand: { name: "品牌展示桌", def: DEFB, form: FORMB, draw: drawBrand, w: 1600, h: 960, only: true, pages: function () { return PAGES.length; }, page: pageBrand }   // only：查看時只有分頁，沒有總覽
   };
@@ -443,7 +479,7 @@
     open[B.form[0].k] = 1; form(); document.body.appendChild(box); paint();
   }
   // GM 的「看板編輯」入口在 3D 學院選單的 GM 分頁（world.js），這裡只提供清單；f＝世界樹樓層
-  var FLOOR = { market: 2, world: 2, brand: 2, goals: 2, calendar: 3, path: 4, kmap: 4, rnd: 5, bstrat: 6, hq: 7, mind: 102 };                                       // 100 以上＝智慧村（102＝2F）
+  var FLOOR = { market: 2, world: 2, brand: 2, goals: 2, calendar: 3, path: 4, kmap: 4, rnd: 5, bstrat: 6, hq: 7, mind: 102, live: 101 };                                       // 100 以上＝智慧村（102＝2F）
   NS.Board = { isGM: GM, get: get, edit: edit, list: function () { return Object.keys(BOARDS).map(function (id) { return { id: id, name: BOARDS[id].name, f: FLOOR[id] || 0 }; }); }, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land, cells: CELLS, pics: pics, scene: scene, values: drawValues, creed: drawCreed, hqArcs: hqArcs,
     hubs: function (d) { return d.hubs.on ? d.hubs.rows.map(function (o) { return hubXY(o[1]); }).filter(Boolean).map(function (p) { return [p[0] / WW, p[1] / WH]; }) : []; },   // 連線地點在畫面上的比例座標
     view: function (id, c) { var B = BOARDS[id], d = get(id); c.viewer && c.viewer({ n: (B.only ? 0 : 1) + (B.pages ? B.pages(d) : 0), i: 0, draw: function (cv, i) { cv.width = 1800; cv.height = Math.round(1800 * B.h / B.w); if (B.only || i) return B.page(cv, d, B.only ? i : i - 1); B.draw(cv, d); return d.head.title; } }); }, subs: subs, onChange: function (id, f) { (subs[id] || (subs[id] = [])).push(f); } };
