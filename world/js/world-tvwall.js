@@ -3,6 +3,7 @@
  *   和世界樹看板同一套：走近電視牆 → GM「✏️ 編輯」、玩家「查看」；內容存在看板（world-board.js），套用後同步雲端。
  *   玩家可以走近按「查看」開大面板，也可以直接點牆上的格子。
  *   ★ 加新功能：KIND 加一筆 { name, tag, hint, opts(選單；沒有＝自己輸入), ok(目標能不能用), run(目標, 名稱, 看板 id) }，編輯面板會自動出現。
+ *   ★ 加新的功能頁（牆上是小儀表板、點進去是互動畫面）：NS.TV.app(…)，範例見 world-tvwall-tech.js。
  *   ★ 加新電視牆：WALLS 加一筆（代號、名稱、樓層、預設內容），在那間的 build 呼叫 NS.TV.mount(k, 代號, 螢幕矩陣, 寬, 高)。一面牆 1 次繪製。
  *   要寫在 world-board.js、world-mind-live.js 後面載入。
  */
@@ -15,7 +16,9 @@
   function ask(m) { if (!w.parent || w.parent === w) { toast("請從學院主畫面開啟 3D 學院，才能使用這個功能"); return; } w.parent.postMessage(m, location.origin === "null" ? "*" : location.origin); toast("開啟中…"); }
 
   // ── 功能清單 ────────────────────────────────────
+  var LIVE = {}, APPS = {};      // 功能頁（儀表板）：world-tvwall-tech.js 等檔案用 NS.TV.app 登記
   var KIND = {
+    app: { name: "功能頁", tag: "功能", opts: function () { return Object.keys(APPS).map(function (k) { return [k, APPS[k].name]; }); }, page: function (p, v, H) { return APPS[v].page(p, NS.Board.get(v), H); } },
     text: { name: "文字說明", tag: "說明", hint: "輸入說明文字（最多 200 字）", ok: function (v) { return !!v; }, page: function (p, v) { el("div", p, "white-space:pre-wrap;font-size:20px;line-height:1.8;max-width:760px;margin:auto", v); } },
     video: { name: "影片・直播", tag: "影片", hint: "貼上公開連結：YouTube、Vimeo、雲端硬碟、mp4", ok: function (v) { return !!media(v); }, run: function (v, n) { A.liveWatch(media(v), n); } },
     link: { name: "網頁・Zoom", tag: "連結", hint: "貼上 https 開頭的網址（另開分頁）", ok: function (v) { return !!media(v); }, run: function (v) { w.open(media(v).u, "_blank", "noopener"); } },
@@ -54,11 +57,11 @@
 
   // ── 畫面：格數自動排版（1～12 格） ────────────────────────
   function cells(n) { var c = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4, r = Math.ceil(n / c), g = 12, x0 = 16, a = (W - 2 * x0 + g) / c, b = (H - 2 * x0 + g) / r, o = []; for (var i = 0; i < n; i++) { var m = Math.floor(i / c), k = m === r - 1 ? n - m * c : c; o.push([x0 + (c - k) * a / 2 + (i % c) * a, x0 + m * b, a - g, b - g]); } return o; }
-  function fit(q, s, x, y, mw, size, wt, col, al) { q.textAlign = al || "left"; q.fillStyle = col; do { q.font = wt + " " + size + "px " + SANS; } while (q.measureText(s).width > mw && --size > 12); q.fillText(s, x, y); }
+  function fit(q, s, x, y, mw, size, wt, col, al) { q.textAlign = al || "left"; q.fillStyle = col; do { q.font = wt + " " + size + "px " + SANS; } while (q.measureText(s).width > mw && --size > 10); if (q.measureText(s).width > mw) { s = String(s); while (s.length > 1 && q.measureText(s + "…").width > mw) s = s.slice(0, -1); s += "…"; } q.fillText(s, x, y); }
   function draw(cv, d) {
     var q = cv.getContext("2d"), S = cv.width / W, R = d.tile.rows; q.setTransform(S, 0, 0, S, 0, 0); q.textBaseline = "middle"; q.fillStyle = "#071731"; q.fillRect(0, 0, W, H);
     cells(R.length).forEach(function (c, i) { var r = R[i], K = KIND[r[2]] || KIND.soon, on = ready(r), f = Math.min(38, c[3] * 0.17), b = q.createLinearGradient(0, c[1], 0, c[1] + c[3]); b.addColorStop(0, "#11325f"); b.addColorStop(1, "#0a2246"); q.fillStyle = b; q.fillRect(c[0], c[1], c[2], c[3]); q.strokeStyle = on ? "rgba(92,198,255,.6)" : "rgba(92,198,255,.28)"; q.lineWidth = 2; q.strokeRect(c[0], c[1], c[2], c[3]);
-      fit(q, r[1], c[0] + 18, c[1] + 12 + f * 0.7, c[2] - 36, f, "600", "#f3dca8"); var top = c[1] + 12 + f * 1.3, bot = c[1] + c[3] - 36; icon(q, r[0], c[0] + c[2] / 2, (top + bot) / 2, Math.min(1.5, (bot - top) / 138));
+      fit(q, r[1], c[0] + 18, c[1] + 12 + f * 0.7, c[2] - 36, f, "600", "#f3dca8"); var top = c[1] + 12 + f * 1.3, bot = c[1] + c[3] - 36; if (on && r[2] === "app") { q.save(); APPS[r[3]].mini(q, c[0] + 16, top + 2, c[2] - 32, c[1] + c[3] - 14 - top, NS.Board.get(r[3])); q.restore(); return; } icon(q, r[0], c[0] + c[2] / 2, (top + bot) / 2, Math.min(1.5, (bot - top) / 138));
       fit(q, (on ? "▸ " : "") + (on ? K.tag : "即將開放"), c[0] + c[2] - 16, c[1] + c[3] - 20, c[2] - 32, 22, "500", on ? "#9fe0ff" : "#7f9cc0", "right"); });
   }
 
@@ -69,25 +72,32 @@
   ];
   var WALLS = {
     "tv-cocreate-tech": { name: "技術開發工坊・電視牆", f: 201, def: { head: { title: "技術開發工坊", note: "示意內容" }, tile: { rows: [
-      ["架構", "系統架構", "text", "規劃平台的整體架構，讓每個功能都能順利接在一起。"], ["長條圖", "數據整合", "text", "把分散的資料整理在一起，看見真正重要的變化。"], ["積木", "工具導入", "text", "挑選合適的工具，讓團隊把時間留給更有價值的事。"], ["文件", "技術授權", "text", "說明技術與教材的授權方式，讓合作清楚、安心。"],
-      ["立方體", "原型開發", "text", "把想法快速做成看得到、試得到的原型。"], ["趨勢", "效能優化", "text", "持續調整，讓系統更快、更穩、更省資源。"], ["人員", "技術培訓", "text", "陪伴夥伴學會使用與維護，讓能力留在團隊裡。"], ["燈泡", "創新研發", "text", "探索新的可能，把靈感變成下一個作品。"]] } } }
+      ["架構", "系統架構", "app", "tv-tech-arch"], ["長條圖", "數據整合", "app", "tv-tech-data"], ["積木", "工具導入", "app", "tv-tech-tool"], ["文件", "技術授權", "app", "tv-tech-lic"],
+      ["立方體", "原型開發", "app", "tv-tech-proto"], ["趨勢", "效能優化", "app", "tv-tech-perf"], ["人員", "技術培訓", "app", "tv-tech-train"], ["燈泡", "創新研發", "app", "tv-tech-idea"]] } } }
   };
-  Object.keys(WALLS).forEach(function (id) { NS.Board.add(id, { name: WALLS[id].name, def: WALLS[id].def, form: FORM, draw: draw, w: W, h: H, tv: true }, WALLS[id].f); });
+  var OLD = { "系統架構": "規劃平台的整體架構，讓每個功能都能順利接在一起。", "數據整合": "把分散的資料整理在一起，看見真正重要的變化。", "工具導入": "挑選合適的工具，讓團隊把時間留給更有價值的事。", "技術授權": "說明技術與教材的授權方式，讓合作清楚、安心。", "原型開發": "把想法快速做成看得到、試得到的原型。", "效能優化": "持續調整，讓系統更快、更穩、更省資源。", "技術培訓": "陪伴夥伴學會使用與維護，讓能力留在團隊裡。", "創新研發": "探索新的可能，把靈感變成下一個作品。" };      // 2027-01-02 第一版的示意文字：存檔裡還是這些字的格子，自動換成功能頁
+  Object.keys(WALLS).forEach(function (id) { NS.Board.add(id, { name: WALLS[id].name, def: WALLS[id].def, form: FORM, draw: draw, w: W, h: H, tv: true, fix: function (d) { d.tile.rows.forEach(function (r) { if (r[2] === "text") WALLS[id].def.tile.rows.forEach(function (o) { if (o[1] === r[1] && OLD[o[1]] === r[3]) { r[2] = o[2]; r[3] = o[3]; } }); }); } }, WALLS[id].f); });
+
+  /** 登記功能頁：內容自己一塊看板（不列在 GM 的看板清單，從功能頁按「✏️ 編輯」進入） */
+  function app(id, o) {
+    APPS[id] = o; if (!o.def.head) { o.def.head = { title: o.name }; o.form = o.form.concat([{ k: "head", t: "標題", f: [["title", "標題"]] }]); } else o.def.head.title = o.def.head.title || o.name;
+    NS.Board.add(id, { name: "電視牆・" + o.name, def: o.def, form: o.form, w: W, h: H, tv: true, sub: true, draw: function (cv, d) { var q = cv.getContext("2d"), S = cv.width / W; q.setTransform(S, 0, 0, S, 0, 0); q.textBaseline = "middle"; q.fillStyle = "#0a2246"; q.fillRect(0, 0, W, H); q.save(); q.translate(40, 30); q.scale(4, 4); fit(q, d.head.title, 0, 12, 290, 20, "600", "#f3dca8"); o.mini(q, 0, 28, 300, 110, d); q.restore(); } });
+    NS.Board.onChange(id, function () { Object.keys(LIVE).forEach(function (k) { if (LIVE[k]) LIVE[k](NS.Board.get(k)); }); });
+  }
 
   // ── 玩家面板 ─────────────────────────────────────
   function el(t, p, css, txt) { var e = document.createElement(t); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; if (p) p.appendChild(e); return e; }
   var BTN = "min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(140,200,255,.45);background:rgba(255,255,255,.08);color:#eaf5ff;font:600 16px/1.2 " + SANS + ";cursor:pointer";
   function open(id, at) {
-    var S = A.liveSheet("background:rgba(4,12,28,.95);font-family:" + SANS + ";display:flex;flex-direction:column;gap:12px"), d = NS.Board.get(id), hd = el("div", S.box, "display:flex;gap:10px;align-items:center;flex-wrap:wrap"), back = el("button", hd, BTN, "‹ 返回"), tt = el("b", hd, "flex:1;min-width:120px;font-size:20px;color:#f6dfa8"), nt = el("small", hd, "opacity:.75"), x, body = el("div", S.box, "flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y");
-    if (NS.Board.can(id)) el("button", hd, BTN + ";background:#e0b050;color:#2c1c00;border-color:#ffe2a0", "✏️ 編輯").onclick = function () { S.shut(); NS.Board.edit(id); };
+    var S = A.liveSheet("background:rgba(4,12,28,.95);font-family:" + SANS + ";display:flex;flex-direction:column;gap:8px", function () { off(); }), d = NS.Board.get(id), stop = null, at0 = 0, off = function () { if (stop) stop(); stop = null; }, hd = el("div", S.box, "display:flex;gap:10px;align-items:center;flex-wrap:wrap"), back = el("button", hd, BTN, "‹ 返回"), tt = el("b", hd, "flex:1;min-width:120px;font-size:20px;color:#f6dfa8"), nt = el("small", hd, "opacity:.75"), x, body = el("div", S.box, "flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y");
+    if (NS.Board.can(id)) el("button", hd, BTN + ";background:#e0b050;color:#2c1c00;border-color:#ffe2a0", "✏️ 編輯").onclick = function () { var r = at0 && d.tile.rows[at0 - 1], e = r && r[2] === "app" ? r[3] : id, n = at0; S.shut(); NS.Board.edit(e, function () { open(id, n); }); };
     x = el("button", hd, BTN, "✕"); x.setAttribute("aria-label", "關閉"); x.onclick = S.shut;
-    function home() { back.style.display = "none"; tt.textContent = d.head.title; nt.textContent = d.head.note; body.textContent = ""; var g = el("div", body, "display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(200px,44%),1fr));max-width:1100px;margin:auto");
-      d.tile.rows.forEach(function (r, i) { var on = ready(r), K = KIND[r[2]] || KIND.soon, b = el("button", g, "display:grid;gap:4px;justify-items:center;padding:14px 8px;border-radius:12px;border:1px solid rgba(92,198,255," + (on ? ".6" : ".25") + ");background:linear-gradient(#11325f,#0a2246);color:#f3dca8;font:600 18px/1.3 " + SANS + ";cursor:pointer;opacity:" + (on ? 1 : 0.6)), c = el("canvas", b, "width:min(120px,90%);height:auto"); c.width = 260; c.height = 180; icon(c.getContext("2d"), r[0], 130, 90, 1.15); el("span", b, "", r[1]); el("small", b, "color:#9fe0ff;font-weight:500", on ? K.tag : "即將開放"); b.onclick = function () { go(r); }; }); }
-    function go(r) { var K = KIND[r[2]]; if (!ready(r)) { toast("「" + r[1] + "」即將開放"); return; } if (K.run) { S.shut(); K.run(r[3], r[1], id); return; } back.style.display = ""; tt.textContent = r[1]; nt.textContent = ""; body.textContent = ""; K.page(el("div", body, "min-height:100%;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:8px"), r[3]); back.focus(); }
-    back.onclick = home; home(); if (at && d.tile.rows[at - 1]) go(d.tile.rows[at - 1]); else x.focus();
+    function home() { off(); at0 = 0; back.style.display = "none"; tt.textContent = d.head.title; nt.textContent = d.head.note; body.textContent = ""; var g = el("div", body, "display:grid;gap:10px;height:100%;grid-auto-rows:minmax(0,1fr);grid-template-columns:repeat(" + (function (n, p) { return p ? (n > 4 ? 3 : 2) : n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4; })(d.tile.rows.length, w.innerWidth < w.innerHeight) + ",minmax(0,1fr));max-width:1100px;margin:auto");
+      d.tile.rows.forEach(function (r, i) { var on = ready(r), K = KIND[r[2]] || KIND.soon, b = el("button", g, "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;overflow:hidden;padding:6px;border-radius:12px;border:1px solid rgba(92,198,255," + (on ? ".6" : ".25") + ");background:linear-gradient(#11325f,#0a2246);color:#f3dca8;font:600 clamp(14px,3.4vh,20px)/1.25 " + SANS + ";cursor:pointer;opacity:" + (on ? 1 : 0.6)), c = el("canvas", b, "flex:0 1 110px;min-height:0;max-width:90%;object-fit:contain"); c.width = 260; c.height = 180; icon(c.getContext("2d"), r[0], 130, 90, 1.15); el("span", b, "", r[1]); el("small", b, "color:#9fe0ff;font-weight:500", on ? K.tag : "即將開放"); b.onclick = function () { go(r, i + 1); }; }); }
+    function go(r, n) { var K = KIND[r[2]]; if (!ready(r)) { toast("「" + r[1] + "」即將開放"); return; } if (K.run) { S.shut(); K.run(r[3], r[1], id); return; } off(); at0 = n; back.style.display = ""; tt.textContent = r[1]; nt.textContent = ""; body.textContent = ""; stop = K.page(el("div", body, r[2] === "app" ? "height:100%" : "min-height:100%;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:8px"), r[3], { close: S.shut }) || null; back.focus(); }
+    back.onclick = home; home(); if (at && d.tile.rows[at - 1]) go(d.tile.rows[at - 1], at); else x.focus();
   }
 
-  var LIVE = {};
   /** 把電視牆裝到室內：k＝室內積木（world-mind-inside.js 的 build），mx＝螢幕中心的矩陣（+Z 朝向觀看的人），sw、sh＝寬、高（公尺） */
   function mount(k, id, mx, sw, sh) {
     var T = k.T, c = k.c, e = document.createElement("canvas"); e.width = k.low ? 1024 : 1600; e.height = Math.round(e.width * H / W); draw(e, NS.Board.get(id)); var t = new T.CanvasTexture(e); t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.generateMipmaps = true;
@@ -98,5 +108,5 @@
     (c.clickables || (c.clickables = [])).push({ mesh: m, near: [q[0], q[1], 7], onClick: function (h) { var x = h.uv.x * W, y = (1 - h.uv.y) * H, n = -1; cells(NS.Board.get(id).tile.rows.length).forEach(function (b, i) { if (x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]) n = i; }); if (n < 0) return; var r = NS.Board.get(id).tile.rows[n], K = KIND[r[2]]; if (!ready(r)) toast("「" + r[1] + "」即將開放"); else if (K.run) K.run(r[3], r[1], id); else open(id, n + 1); } });
     return m;
   }
-  NS.TV = { kinds: KIND, icons: ICON, walls: WALLS, mount: mount, open: open };
+  NS.TV = { app: app, apps: APPS, ui: { el: el, fit: fit, BTN: BTN, SANS: SANS }, kinds: KIND, icons: ICON, walls: WALLS, mount: mount, open: open };
 })(window);

@@ -120,6 +120,7 @@
 | `world/js/world-life-inside.js` | 圓滿村主殿室內（GM；第 1 段：大門通道、國際交流會館、商務洽談工坊）。積木與材質借用 `world-mind-inside.js` 的 `build`（登記在 `A.rooms`）；外牆門洞由 `world-props.js` 的 `lifeHall` 讀 `NS.lifeInside` 留出。字圖與世界地圖 `world/tex/life/`，用 `tools/life/signs.js` 重新產生 |
 | `world/js/world-mind-live.js` | 智慧村 1F 課程投影布幕（`live`，跟 1F 一起建）：平台清單 `PROV`（公開連結 → 播放器；加新平台改這裡）、布幕挖空露出網頁播放器（`holo`，由 `world.js` 的 `c.holo` 每格呼叫）、選單 `menu`、放大觀看 `watch`。內容是 `world-board.js` 的看板 `live`；五間會館的教學投影在 `ROOM`（位置）與 `LVROOM`（看板 `live-body` 等） |
 | `world/js/world-tvwall.js` | 互動電視牆：`KIND`＝功能清單、`WALLS`＝電視牆清單、`NS.TV.mount` 裝到室內；內容存在看板 `tv-…`，GM 編輯 |
+| `world/js/world-tvwall-tech.js` | 共創村技術開發工坊電視牆的八個功能頁（`NS.TV.app`：`mini`＝牆上小儀表板、`page`＝點進去的畫面）；內容存在看板 `tv-tech-…` |
 | `world/classes.sql` | 班級加入碼的雲端設定備份（已套用，不要重跑） | 不載入 |
 | `src/vendor/qrcode.js` | QR code 產生器（qrcode-generator 2.0.4，MIT） | `index.html` 打開班級 QR code 時才載入 |
 | `world/tutor_certs.sql` | 導師認證的雲端設定備份（已套用，不要重跑） | 不載入 |
