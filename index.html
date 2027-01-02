@@ -4513,6 +4513,12 @@
     closeCharLab(); closeDrawer();
     setTimeout(function () { if (window.__mfSwitchScene) window.__mfSwitchScene(m.scene); }, 120);
   });
+  window.addEventListener("message", function (e) {   // 3D 學院的互動電視牆（world/js/world-tvwall.js）開啟站內遊戲
+    var m = e.data, box = document.getElementById("mfc-lab"), f = box && box.querySelector("iframe");
+    if (!m || m.type !== "mf-world-game" || !f || e.source !== f.contentWindow || (e.origin !== location.origin && location.origin !== "null")) return;
+    var g = STAR_GAMES[m.game] && gameByNum(m.game); if (!g || !g.url || g.superLock) { toast("這款遊戲目前沒有開放。"); return; }
+    closeCharLab(); closeDrawer(); setTimeout(function () { launchGame(g.num); }, 120);
+  });
   window.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.getElementById("mfc-lab")) closeCharLab(); });
   function renderMe(p) {
     var need = needXP(p.level), evh = (function () { var ev = rwEvent(); return ev ? '<div class="pd-evs">🎉 <b>' + esc(ev.name) + "</b> 進行中：經驗值 ×" + ev.xm + "、智慧幣 ×" + ev.cm + (ev.lm > 1 ? "、寵物親密度 ×" + ev.lm : "") + (ev.end ? "（到 " + ev.end + "）" : "") + "</div>" : ""; })(), today = todayStr(), checked = p.checkin.last === today, h = "", S = {};
