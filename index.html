@@ -1392,7 +1392,7 @@
 <div id="warp" aria-hidden="true"></div>
 
 <link rel="stylesheet" href="q11/q11.css?v=2">
-<script src="cloud.js?v=15"></script>
+<script src="cloud.js?v=16"></script>
 <script src="character/skills/skills.js?v=55"></script>
 <script src="character/skills/skillLevels.js?v=13"></script>
 <script src="character/skills/books.js?v=7"></script>
@@ -3698,7 +3698,7 @@
   // ---- 🏫 班級（2027-01-02）：一組代碼／QR code 全班共用。資料在雲端 classes、class_members，只透過 class_* 函式讀寫（world/classes.sql）----
   var CLS = null, clsErr = "", clsOpen = {};
   function clsLoad() { if (!certCloud()) return Promise.resolve(); return MFOrg.certRpc("class_data", {}).then(function (r) { CLS = r || []; clsErr = ""; }, function (e) { clsErr = e.message; }).then(function () { if (authTab === "class" && !authEl.hidden && !modalEl) renderAuth(); }); }
-  function clsLink(c) { return location.origin + location.pathname + "?join=" + c.code; }
+  function clsLink(c) { return location.origin + location.pathname + "?join=" + c.code + "&openExternalBrowser=1"; }   // openExternalBrowser：LINE 官方參數，從 LINE 掃碼或點連結時改用手機瀏覽器開啟（LINE 內建瀏覽器不能用 Google 登入）
   function clsState(c) { return !c.on ? ["off", "已停止加入"] : c.expires && c.expires < todayStr() ? ["warn", "代碼已過期"] : c.list.length >= c.max ? ["warn", "已額滿"] : ["on", "開放加入"]; }
   function clsGrant(g) { return !g ? "沒有設定" : (g.mode === "all" ? "全部遊戲" : g.cats.map(function (x) { return (catById(x) || {}).zh || x; }).join("、")) + "（" + (g.end ? "到 " + g.end : "永久") + "）"; }
   function renderClasses() {

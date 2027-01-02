@@ -212,7 +212,7 @@
   var JOIN_KEY = "swt-join", joinInfo = null, joinBusy = false;
   (function () {
     var m = /[?&]join=([A-Za-z0-9]{6,12})(?=&|$)/.exec(location.search); if (!m) return;
-    try { ls.setItem(JOIN_KEY, m[1].toUpperCase()); history.replaceState(null, "", location.pathname + location.search.replace(/([?&])join=[^&]*&?/, "$1").replace(/[?&]$/, "") + location.hash); } catch (e) {}
+    try { ls.setItem(JOIN_KEY, m[1].toUpperCase()); history.replaceState(null, "", location.pathname + location.search.replace(/([?&])join=[^&]*&?/, "$1").replace(/([?&])openExternalBrowser=[^&]*&?/, "$1").replace(/[?&]$/, "") + location.hash); } catch (e) {}
   })();
   function joinCode() { try { return ls.getItem(JOIN_KEY) || ""; } catch (e) { return ""; } }
   function joinEnd() { try { ls.removeItem(JOIN_KEY); } catch (e) {} joinInfo = null; joinBusy = false; var g = document.getElementById("mf-join"); if (g) g.remove(); }
