@@ -342,7 +342,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
     // 靠牆：先把鏡頭抬高來保持距離（最多 43°），還是太近才再抬高
     var el = pt, d = D; if (D * Math.cos(pt) > hm) { var dm = Math.min(D, 3); el = Math.max(pt, Math.min(0.75, Math.acos(Math.min(1, hm / D)))); d = Math.min(D, hm / Math.cos(el)); if (d < dm && pt > 0) { el = Math.max(el, Math.min(1.3, Math.acos(Math.min(1, hm / dm)))); d = Math.min(dm, hm / Math.cos(el)); } }
     cam.el = snap || cam.el == null ? el : cam.el + (el - cam.el) * (1 - Math.exp(-12 * dt)); d = Math.min(d, hm / Math.max(0.05, Math.cos(cam.el)));
-    var here = roomHas(Z, t.x + sx * d * Math.cos(cam.el), t.z + sz * d * Math.cos(cam.el), 0) || Z, top = Math.min(Z.top != null ? Z.top : fl + Z.h, here.top != null ? here.top : fl + Z.h) - 0.15;
+    var here = roomHas(Z, t.x + sx * d * Math.cos(cam.el), t.z + sz * d * Math.cos(cam.el), 0) || Z, top = Math.min(Z.top != null ? Z.top : fl + Z.h, here.top != null ? here.top : fl + (here.h || Z.h)) - 0.15;
     if (cam.el > 0.02) d = Math.min(d, (top - t.y) / Math.sin(cam.el));
     d = Math.max(0.5, d); cam.cur = snap ? d : cam.cur + (d - cam.cur) * (1 - Math.exp(-12 * dt)); cam.cur = Math.min(cam.cur, Math.max(0.5, hm / Math.max(0.05, Math.cos(cam.el)))); cam.free = 0; cam.thin = 0;
     var ce = Math.cos(cam.el); camera.position.set(t.x + sx * ce * cam.cur, t.y + Math.sin(cam.el) * cam.cur, t.z + sz * ce * cam.cur);
@@ -449,7 +449,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
   var MP = null;
   function castMirror() {
     var P = player.object.position, on = null;
-    c.mirrors.forEach(function (q) { q.uP.value = 0; if (q.face > 5 && Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && P.y < q.top && P.y > q.top - 9) on = q; }); if (!on) return;
+    c.mirrors.forEach(function (q) { q.uP.value = 0; if (q.face > 5 && !q.noCast && Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && P.y < q.top && P.y > q.top - 9) on = q; }); if (!on) return;
     if (!MP) { MP = { sc: new THREE.Scene(), up: new THREE.Object3D(), fr: new THREE.Frustum(), m: new THREE.Matrix4(), sp: new THREE.Sphere(), s: new THREE.Vector2(), L: [], rt: new THREE.WebGLRenderTarget(4, 4) }; MP.sc.autoUpdate = false; MP.rt.texture.encoding = POST ? THREE.LinearEncoding : THREE.sRGBEncoding; scene.traverse(function (o) { if (o.isLight) MP.L.push(o); }); }
     camera.updateMatrixWorld(); MP.fr.setFromProjectionMatrix(MP.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); MP.sp.center.setFromMatrixPosition(on.mesh.matrixWorld); MP.sp.radius = 5.2; if (!MP.fr.intersectsSphere(MP.sp)) return;
     renderer.getDrawingBufferSize(MP.s).multiplyScalar(0.6).floor(); if (MP.rt.width !== MP.s.x || MP.rt.height !== MP.s.y) MP.rt.setSize(MP.s.x, MP.s.y);

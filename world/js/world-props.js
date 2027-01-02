@@ -1074,7 +1074,11 @@
       rim(g, CT.door[1], CT.door[0] + TU); rim(shut, CT.door[0], CT.door[1]);
       CT.win.concat(CT.arch[0], CT.arch[1]).forEach(function (a) { g.addM(new THREE.BoxGeometry(0.09, 1.1, 0.09), "stone", Math.sin(a) * 5.62, 0.6, -2.6 + Math.cos(a) * 3.42, 1, 1, 1, a); });
     }
-    g.addM(new THREE.CylinderGeometry(1, 1, 1, 64), "stone", 0, 2.32, -2.6, 5.9, 0.2, 3.7);
+    if (!(IN && IN.F3)) g.addM(new THREE.CylinderGeometry(1, 1, 1, 64), "stone", 0, 2.32, -2.6, 5.9, 0.2, 3.7);
+    else {      // 三樓樓板留一個光梯洞（外觀相同）
+      g.addM(new THREE.CylinderGeometry(1, 1, 1, 64, 1, true), "stone", 0, 2.32, -2.6, 5.9, 0.2, 3.7);
+      [1, -1].forEach(function (u) { var sh = new THREE.Shape(), hl = new THREE.Path(), i, a; for (i = 0; i <= 64; i++) { a = i / 64 * Math.PI * 2; sh[i ? "lineTo" : "moveTo"](Math.cos(a), Math.sin(a)); } for (i = 0; i <= 24; i++) { a = i / 24 * Math.PI * 2; hl[i ? "lineTo" : "moveTo"]((IN.LF.x + Math.cos(a) * 1.62) / 29.5, -u * (IN.LF.z + 13 + Math.sin(a) * 1.62) / 18.5); } sh.holes.push(hl); var q = new THREE.ShapeGeometry(sh), t = q.attributes.uv; for (i = 0; i < t.count; i++) t.setXY(i, t.getX(i) / 2 + 0.5, t.getY(i) / 2 + 0.5); q.rotateX(-u * Math.PI / 2); g.addM(q, "stone", 0, 2.32 + u * 0.1, -2.6, 5.9, 1, 3.7); });
+    }
     // 扁長玻璃殼＋白色肋骨（橫向拱肋、縱向肋、底緣）
     var A = 7, B = 2.7, C = 4.3, Y0 = 2.35, Z0 = -2.4, ell = function (xk, th) { var f = Math.sqrt(Math.max(0, 1 - xk * xk / (A * A))); return [xk, Y0 + B * f * Math.sin(th), Z0 + C * f * Math.cos(th)]; };
     var shell = g.addM(new THREE.SphereGeometry(1, 64, 20, 0, Math.PI * 2, 0, Math.PI / 2), "glass", 0, Y0, Z0, A, B, C); shell.userData.batch = { cast: false };
@@ -1128,7 +1132,7 @@
     var near = 0; this.anims.push(function (t) { gate.tick(t, near); });
     // 碰撞
     // 主殿碰撞：照實際的橢圓台基（長半徑 7.4、短半徑 4.6），用一串圓形貼合，四個角可以走過去
-    if (IN) IN.mount(this, { x: x, y: y, z: z, rot: rot, onLoad: function (on, d) { shut.visible = !on; if (sG) sG.visible = !on; near = on ? Math.max(0, Math.min(1, (13 - d) / 10)) : 0; } });
+    if (IN) IN.mount(this, { x: x, y: y, z: z, rot: rot, onLoad: function (on, d) { shut.visible = !on; if (sG) sG.visible = !on && d !== 99; near = on ? Math.max(0, Math.min(1, (13 - d) / 10)) : 0; } });
     else for (var ex = -6.6; ex <= 6.61; ex += 1.1) { var er = 4.6 * Math.sqrt(Math.max(0.05, 1 - ex * ex / (7.4 * 7.4))), ec = W(ex * S, -2.3 * S); this.phys.addCircleObstacle(ec[0], ec[1], Math.max(0.9, er * 0.92) * S, y - 1, y + 6 * S); }
     var d0 = W(FX * S, FZ * S); if (!IN) this.phys.addCircleObstacle(d0[0], d0[1], (FR + 0.25) * S, y - 1, y + 3 * S);
     var p1 = W(-3.6 * S, 2.4 * S); this.phys.addBoxObstacle(p1[0], p1[1], 5.0 * S, 3.4 * S, rot, y - 1, y + 0.6 * S + 1);

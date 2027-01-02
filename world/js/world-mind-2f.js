@@ -43,6 +43,7 @@
   }
 
   // ══ 環廊、弧形樓梯、樓梯平台、光梯井 ══
+  A.kit2 = kit2;
   A.lobby2 = function (k) {
     var T = k.T, low = k.low, V3 = T.Vector3, put = k.put, box = k.box, cyl = k.cyl, fr = k.fr, X = kit2(k), U = F2 - F1, LW = k.LW, j, m, a, s;
     // 環廊：半透明玻璃地面、內外圈香檳金樑、樑下燈條、放射細骨
@@ -76,9 +77,9 @@
     [[DC - A.DH, DC - DW], [DC + DW, DC + A.DH]].forEach(function (q) { k.ringHitY(D, D.r, q[0], q[1], F2 - 0.2, F2 + 5); });
     [[DC - 11, 11.9], [DC + 11, 11.9]].forEach(function (q) { var f = fr(D, q[0], q[1]); k.pot(f, 0, U, 0, 2.5); k.postY(f, 0, 0, 0.34, F2 - 0.05, F2 + 1.3); });
     // 光梯井：圓筒、豎燈條、每 1.3 公尺一圈光；1F 開口的門框與招牌
-    var Q0 = { x: LF.x, z: LF.z }, back = LF.phi + 180, oh = 50, TOP = F2 + 4.5; k.arc("plaster", "#f3e6cf", Q0, 1.66, back + oh, back + 360 - oh, F1 - 0.3, TOP); k.arc("glass", "#d6fbf4", Q0, 1.56, back + oh, back + 360 - oh, F1, TOP);
+    var Q0 = { x: LF.x, z: LF.z }, back = LF.phi + 180, oh = 50, TOP = A.F3 ? A.F3 - 0.06 : F2 + 4.5; k.arc("plaster", "#f3e6cf", Q0, 1.66, back + oh, back + 360 - oh, F1 - 0.3, TOP); k.arc("glass", "#d6fbf4", Q0, 1.56, back + oh, back + 360 - oh, F1, TOP);
     for (j = 0; j < 9; j++) { a = back + oh + 8 + j * (360 - oh * 2 - 16) / 8; m = fr(Q0, a, 1.62); box("glow", j % 2 ? "#dffcf4" : "#ffeccb", m, 0, (TOP - F1) / 2, 0, 0.03, TOP - F1, 0.02); } for (a = F1 + 1.2; a < TOP; a += 1.3) X.tube("glow", "#bff2e6", X.line(Q0, 1.6, back + oh, back + 360 - oh, a, 10), 0.018, 4);
-    k.flat("plaster", "#f3e6cf", Q0, 0, 1.7, TOP, true); k.flat("glow", "#e6fff8", Q0, 0.9, 1.0, TOP - 0.01, true); k.arc("plaster", "#f3e2c4", Q0, 1.5, back - oh, back + oh, F1 + LF.h, F2 - 0.02); k.arc("plaster", "#f3e2c4", Q0, 1.5, back - oh, back + oh, F2 + LF.h, TOP);
+    if (!A.F3) { k.flat("plaster", "#f3e6cf", Q0, 0, 1.7, TOP, true); k.flat("glow", "#e6fff8", Q0, 0.9, 1.0, TOP - 0.01, true); } k.arc("plaster", "#f3e2c4", Q0, 1.5, back - oh, back + oh, F1 + LF.h, F2 - 0.02); k.arc("plaster", "#f3e2c4", Q0, 1.5, back - oh, back + oh, F2 + LF.h, TOP);
     for (j = 0; j < 10; j++) { a = back + oh - 4 + (j + 0.5) * (360 - oh * 2 + 8) / 10; k.hitY(fr(Q0, a, 1.66 + 0.25), 0, 0, 1.25, 0.5, F1 - 0.3, TOP + 1); }
     m = fr(L, LF.phi, L.r); [-1, 1].forEach(function (s) { box("wood", LW[1], m, s * (LF.hw + 0.06), LF.h / 2, -0.45, 0.16, LF.h, 1.15); box("metal", "#d8ab5a", m, s * (LF.hw + 0.06), LF.h / 2, 0.135, 0.05, LF.h - 0.3, 0.02); k.hit(m, s * (LF.hw + 0.2), -0.45, 0.4, 1.2, 5); }); box("wood", LW[1], m, 0, LF.h + 0.06, -0.45, LF.hw * 2 + 0.3, 0.16, 1.15); k.plate(m, k.archPts(0.95, LF.h + 0.36, LF.h + 0.98, 0.3), 0.06, "#fff3dc", "plaster", 0.3); kit2.text(k, m, CELL.lift, 0, LF.h + 0.67, 0.17, 1.75, k.INK);
     put("marble", new T.PlaneGeometry(LF.hw * 2, 1.7), k.mul(m, k.m4(0, 0.006, -0.6, 0, -PI / 2)), "#f0dcb8"); k.glows.push([new V3(0, 1.6, -2.2).applyMatrix4(m), 3.4, 0.3]);
@@ -168,9 +169,10 @@
       l0 = L.r - 0.3; p = W(L.x + C(LF.phi * R) * (l0 + l1) / 2, L.z + S(LF.phi * R) * (l0 + l1) / 2); ph.addRect(p[0], p[1], LF.hw * 2, l1 - l0, o.rot + PI / 2 - LF.phi * R, y + F1, y + F1, "mindIn");
       [A.NL, A.NR].forEach(function (q) { p = W(L.x + C(q * R) * 8.7, L.z + S(q * R) * 8.7); ph.addRect(p[0], p[1], 4.4, 2.2, o.rot + PI / 2 - q * R, y + F2, y + F2, "mindIn"); });
     });
-    var q = W(LF.x, LF.z); A.lift = c.lift({ x: q[0], z: q[1], y0: y + F1, y1: y + F2, r: LF.r, speed: 3.2, beam: false, camMax: 1.15, stops: [y + F1, y + F2], names: ["1F 前廳", "2F 村長室"], title: "智慧光梯" }); A.lift.fb = 100; var dm = A.lift.plat.children[2].material; dm.blending = c.THREE.NormalBlending; dm.color.set(0x7fcdbd);
-    q = W(L.x, L.z); c.indoors.push({ x: q[0], z: q[1], r: OR - 0.25, y0: y + F2 - 0.6, y1: y + F2 + 5, top: y + F2 + 4.0, room: "mind", id: "2", near: "DF", floors: [y + F2] });
-    q = W(LF.x, LF.z); c.indoors.push({ x: q[0], z: q[1], r: 2.2, y0: y + F1 - 0.6, y1: y + F2 + 3, top: y + F2 + 3.9, room: "mind", id: "F", near: "L2", tight: true, floors: [y + F1, y + F2] });      // 光梯井：鏡頭留在井裡和門口
+    var q = W(LF.x, LF.z); A.lift = c.lift({ x: q[0], z: q[1], y0: y + F1, y1: y + (A.F3 || F2), r: LF.r, speed: 3.2, beam: false, camMax: 1.15, stops: [y + F1, y + F2].concat(A.F3 ? [y + A.F3] : []), names: ["1F 前廳", "2F 村長室"].concat(A.F3 ? ["3F 靜心冥想會館"] : []), title: "智慧光梯" }); A.lift.fb = 100; var dm = A.lift.plat.children[2].material; dm.blending = c.THREE.NormalBlending; dm.color.set(0x7fcdbd);
+    q = W(L.x, L.z); c.indoors.push({ x: q[0], z: q[1], r: OR - 0.25, y0: y + F2 - 0.6, y1: y + F2 + 4.9, top: y + F2 + 4.0, room: "mind", id: "2", near: "DFUV", floors: [y + F2] });
+    [[A.NL, "U"], [A.NR, "V"]].forEach(function (e) { var t = W(L.x + C(e[0] * R) * 8.1, L.z + S(e[0] * R) * 8.1); c.indoors.push({ x: t[0], z: t[1], r: 1.7, y0: y + F2 - 0.6, y1: y + F2 + 5, top: y + F2 + 2.8, room: "mind", id: e[1], near: "2", tight: true, floors: [y + F2] }); });      // 會客角落、閱讀茶席
+    q = W(LF.x, LF.z); c.indoors.push({ x: q[0], z: q[1], r: 2.2, y0: y + F1 - 0.6, y1: y + (A.F3 || F2) + 3, h: 3.6, room: "mind", id: "F", near: "L23", tight: true, floors: [y + F1, y + F2].concat(A.F3 ? [y + A.F3] : []) });      // 光梯井：鏡頭留在井裡和門口
   };
   A.NL = DC - 68; A.NR = DC + 68;
 })(window);
