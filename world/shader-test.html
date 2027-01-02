@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>編譯測試</title>
+<style>body{margin:0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));font:18px/1.7 -apple-system,"PingFang TC",sans-serif;background:#fffaf0;color:#3a2f22}h1{font-size:22px;margin:0 0 4px}table{border-collapse:collapse;width:100%;margin:14px 0}td,th{border-bottom:1px solid #e4d8c2;padding:8px 4px;text-align:left}td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}#s{font-weight:600}small{color:#7a6a52}</style></head>
+<body><h1>3D 學院編譯測試</h1><small>不會載入遊戲。請停在這一頁，出現「完成」後截圖給 Claude。</small><p id="s">準備中…</p><table><tr><th>方式</th><th>秒</th></tr><tbody id="t"></tbody></table><small id="e"></small>
+<script>
+/* 量手機第一次編譯著色程式的時間（B-64）。每次都加上不同的編號，所以一定是「第一次」。A＝目前遊戲的做法（逐一等），B＝同時送出再一起等 */
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, R = {}, wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+  function row(a, b) { var r = document.createElement("tr"); r.innerHTML = "<td>" + a + "</td><td>" + b + "</td>"; $("t").appendChild(r); }
+  var cv = document.createElement("canvas"); cv.width = cv.height = 64; var gl = cv.getContext("webgl2"); if (!gl) { $("s").textContent = "這台裝置不支援"; return; }
+  var ext = gl.getExtension("KHR_parallel_shader_compile"); ["EXT_color_buffer_float", "OES_texture_float_linear"].forEach(function (x) { gl.getExtension(x); });
+  var px = new Uint8Array(4), bad = 0;
+  function salt(s, n) { return s.replace(/void main\(\s*\)\s*\{/, "const float mfSalt = " + (n * 1e-9).toFixed(12) + ";\n$&") .replace(/(gl_Position\s*=[^;]*;)/, "$1\ngl_Position.x += mfSalt;").replace(/(\n\s*)(gl_FragColor|pc_fragColor)(\s*=\s*vec4[^;]*;)/, "$1$2$3\n$2.r += mfSalt;"); }
+  function make(d, p, n) { var g = gl.createProgram(), a = [[gl.VERTEX_SHADER, p[1]], [gl.FRAGMENT_SHADER, p[2]]].map(function (q) { var s = gl.createShader(q[0]); gl.shaderSource(s, salt(d.src[q[1]], n)); gl.compileShader(s); gl.attachShader(g, s); return s; }); gl.linkProgram(g); a.forEach(function (s) { gl.deleteShader(s); }); return g; }
+  function ask(g) { if (!gl.getProgramParameter(g, gl.LINK_STATUS)) bad++; }
+  function draw(g) { gl.useProgram(g); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  function sync() { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); while (gl.getError()) {} }
+  fetch("shader-test.json?v=1").then(function (r) { return r.json(); }).then(async function (d) {
+    var n = Date.now() % 1e6, N = d.p.length, k = d.total / N, i, t, G, sec = function (x) { return (x / 1000).toFixed(1); };
+    $("s").textContent = "測試 A（約 10～20 秒）…"; await wait(300);
+    t = performance.now(); G = []; for (i = 0; i < N; i++) { G.push(make(d, d.p[i], n)); ask(G[i]); } var A1 = performance.now() - t; await wait(50);
+    t = performance.now(); G.forEach(draw); sync(); var A2 = performance.now() - t; G.forEach(function (g) { gl.deleteProgram(g); });
+    row("A 逐一編譯", sec(A1)); row("A 第一次畫", sec(A2));
+    $("s").textContent = "測試 B…"; await wait(300);
+    t = performance.now(); G = []; for (i = 0; i < N; i++) G.push(make(d, d.p[i], n + 7)); var B0 = performance.now() - t, mx = 0, l = performance.now();
+    if (ext) for (;;) { var left = G.filter(function (g) { return !gl.getProgramParameter(g, ext.COMPLETION_STATUS_KHR); }).length; if (!left || performance.now() - t > 90000) break; await wait(30); mx = Math.max(mx, performance.now() - l); l = performance.now(); }
+    G.forEach(ask); var B1 = performance.now() - t; await wait(50); t = performance.now(); G.forEach(draw); sync(); var B2 = performance.now() - t; G.forEach(function (g) { gl.deleteProgram(g); });
+    row("B 同時編譯", sec(B1)); row("B 第一次畫", sec(B2)); row("B 送出時卡住", sec(B0)); row("B 等待中最長停頓", sec(mx));
+    row("換算整個 3D 學院：A", sec((A1 + A2) * k)); row("換算整個 3D 學院：B", sec((B1 + B2) * k));
+    $("s").textContent = "完成，請截圖"; $("e").textContent = "樣本 " + N + "／" + d.total + "　同時編譯：" + (ext ? "支援" : "不支援") + "　失敗 " + bad; window.__done = [A1, A2, B1, B2, bad];
+  }).catch(function (e) { $("s").textContent = "測試失敗：" + e.message; });
+})();
+</script></body></html>
