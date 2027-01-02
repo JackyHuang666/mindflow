@@ -233,7 +233,7 @@
    * 現在保留來源幾何的索引，合併時只做索引位移；位置、法線、uv、顏色與三角形順序完全不變，畫面相同，
    * 但頂點資料與頂點著色工作大幅減少。網址 ?idx=0 可關閉（回到舊的非索引），方便比對。 */
   function idxOn() { try { if (new URLSearchParams(location.search).get("idx") === "0") return false; } catch (e) { } return true; }
-  if (!/[?&]batch=0(&|$)/.test(location.search) && w.WebGL2RenderingContext) NS.heldArrays = [];
+  if (/[?&]batch=1(&|$)/.test(location.search) && w.WebGL2RenderingContext) NS.heldArrays = [];
   NS.dropArray = function () {
     if (NS.heldArrays && this.array && this.array.length < 80000) { NS.heldArrays.push([this, w.performance.now()]); w.__mfArraysFreed = true; return; }      // 小零件：等即時合批（world-batch.js）用完再放掉
     this.array = null; w.__mfArraysFreed = true; };

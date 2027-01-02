@@ -7,12 +7,12 @@
  *   自動維護：新出現的物件每秒檢查一次，形狀或材質換掉的會退出、重新分組；離開場景的會釋放。
  *   材質：自訂著色（onBeforeCompile）會試跑兩次，產生的程式與參數都相同才算同一種；只差貼圖的，一批裡最多放 8 張圖，照編號取用。
  *   不合併：批次植栽、角色、面數很多的建築、頂點會變動的、自訂繪製程序的。
- *   three r128、WebGL2。用法：ctx.liveBatch(renderer, scene, camera)；開關 ?batch=0
+ *   three r128、WebGL2。用法：ctx.liveBatch(renderer, scene, camera)。預設關閉，?batch=1 才開（2027-01-02：進場後陸續編譯著色器、每格重傳資料貼圖，實測比不合批更卡，見 BUG_LOG B-BT1；改良後再改回預設開）
  */
 (function (w) {
   "use strict";
   var NS = w.MFWorld; if (!NS || !NS.Ctx) return;
-  var off = /[?&]batch=0(&|$)/.test(w.location.search), TRI = 8000, BIG = 12000, TMAX = 12, NEAR = 45, W8 = 7;   // TRI：單一零件面數上限；BIG：整批超過這個面數就剔除鏡頭外的零件
+  var off = !/[?&]batch=1(&|$)/.test(w.location.search), TRI = 8000, BIG = 12000, TMAX = 12, NEAR = 45, W8 = 7;   // TRI：單一零件面數上限；BIG：整批超過這個面數就剔除鏡頭外的零件
 
   NS.Ctx.prototype.liveBatch = function (renderer, scene, camera) {
     var c = this, T = c.THREE; if (off || c._batch || !renderer.capabilities.isWebGL2) return null;
