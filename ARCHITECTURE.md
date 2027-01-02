@@ -152,6 +152,7 @@
 | `grants`、`org`、`game_status`、`rpc/set_status` | 遊戲授權中心（GM）：授權、組織、遊戲開放狀態 |
 | `logs`、`comments` | 紀錄、留言 |
 | `room_teachers`、`rpc/room_assign` | 哪位講師（`members.id`）負責哪些教室；講師只讀得到自己的，只有 GM 能指派 |
+| `classes`、`class_members`、`rpc/class_*` | 班級加入碼：`class_save`／`class_code`／`class_drop`／`class_delete` 只有 GM；`class_data` GM 看全部、講師看自己的班；`class_peek` 查班級狀態；`class_join` 加入（鎖班級列，不會超過上限）。**不開放前端直接讀寫**。整班授權寫進 `grants`，`granted_by = class:<id>`，個別授權優先。自動建立的學員 id 以 `s-` 開頭。設定備份 `world/classes.sql`（已套用，不要重跑） |
 | `tutor_certs`、`rpc/cert_request`、`cert_decide`、`tutor_rooms` | 導師認證（Lv.51–60）：玩家送申請（附等級摘要）、GM 審核；審核時可一起指派教室，`tutor_rooms` 會替已認證玩家建立講師身分。玩家只讀得到自己的，GM 讀得到全部；前端不能直接寫表。玩家端由 `certSync()` 套用結果。設定備份 `world/tutor_certs.sql`（已套用，不要重跑） |
 | `room_boards`、`rpc/room_save` | 每間教室的教學投影內容（id `live-*`）；所有人可讀，只有 GM 與被指派的講師能存。不放 `org.rw`，避免被 GM 整包存檔蓋掉。設定備份 `world/rooms.sql`（已套用，不要重跑） |
 | `chat_msgs`、`chat_users` | 學院頻道的訊息（只存第幾句快捷語）、聊天玩家（學院、顯示名稱、禁言到期）；**不開放前端直接讀寫**，只能用 `rpc/chat_feed`、`chat_send`、`chat_mod`、`chat_muted`、`chat_unmute`（後三個限 GM） |

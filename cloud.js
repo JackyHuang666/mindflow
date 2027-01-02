@@ -168,6 +168,7 @@
     ".cl-box h5{margin:0 0 6px;font-size:15px}.cl-box p{margin:4px 0;font-size:13px;opacity:.85}#cloud-box .cl-box input{width:100%;height:auto;accent-color:auto;box-sizing:border-box;margin:4px 0;padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit;font-size:14px}" +
     ".cl-row{display:flex;gap:8px;margin-top:6px}.cl-row button{flex:1;padding:9px;border-radius:10px;border:0;font-weight:700;cursor:pointer;background:#f3c969;color:#3a2a10}.cl-row button.sec{background:rgba(255,255,255,.18);color:inherit}" +
     ".cl-pw{position:relative;display:block}.cl-pw input{padding-right:44px}.cl-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;margin:0;padding:0;border:0;background:none;color:inherit;opacity:.75;cursor:pointer;display:flex;align-items:center;justify-content:center}.cl-eye:hover{opacity:1}.cl-eye svg{width:20px;height:20px}.cl-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:auto;margin:8px 0 2px;padding:10px 12px;border-radius:10px;border:1px solid #dadce0;background:#fff;color:#3c4043;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)}.cl-google:active{background:#f1f3f4}.cl-google svg{width:20px;height:20px;flex:none}.cl-form p.cl-gtip{font-size:12px;opacity:.7;text-align:center;margin:2px 0 6px}.cl-or{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:12px;opacity:.7}.cl-or:before,.cl-or:after{content:'';flex:1;height:1px;background:rgba(255,255,255,.25)}.cl-form input{width:100%;height:auto;accent-color:auto;box-sizing:border-box;margin:3px 0 0;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit;font-size:16px}.cl-lb{display:block;margin:8px 0 0;font-size:13px;opacity:.95}.cl-tabs{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(0,0,0,.25);margin:4px 0 2px}.cl-tabs button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:inherit;font-weight:700;font-size:14px;cursor:pointer;opacity:.7}.cl-tabs button[aria-selected=true]{background:rgba(255,255,255,.16);opacity:1}.cl-form .cl-row button{min-height:44px;font-size:15px}.cl-gid{display:flex;align-items:center;gap:8px;margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(243,201,105,.14);border:1px solid rgba(243,201,105,.4)}.cl-gid span{font-size:13px;opacity:.85}.cl-gid b{flex:1;font-size:20px;letter-spacing:2px;color:#f3c969;font-variant-numeric:tabular-nums}.cl-gid button.done{background:#8fd17a;color:#16310d}.cl-gid button{padding:6px 10px;border-radius:8px;border:0;background:rgba(255,255,255,.18);color:inherit;font-weight:700;cursor:pointer}#mf-gate{position:fixed;inset:0;z-index:99990;overflow-y:auto;display:flex;justify-content:center;align-items:flex-start;padding:max(24px,env(safe-area-inset-top)) 16px 32px;background:radial-gradient(900px 500px at 70% -10%,rgba(60,96,170,.75),transparent 60%),linear-gradient(180deg,rgba(12,20,42,.9),rgba(20,16,40,.94));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#f4f1e8;font-family:inherit}#mf-gate .gt-card{width:100%;max-width:420px;margin:auto 0}#mf-gate h1{margin:4px 0 2px;text-align:center;font-size:30px;line-height:1.15;color:#f3c969;text-shadow:0 2px 12px rgba(243,201,105,.35)}#mf-gate h1 span{font-size:24px;color:#fff}#mf-gate .gt-lead{text-align:center;margin:4px 0 14px;opacity:.8;font-size:14px}#mf-gate .gt-sec{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:14px 16px}#mf-gate h2{margin:0;font-size:18px}#mf-gate .gt-note{margin:4px 0 2px;font-size:13px;opacity:.8;line-height:1.5}#mf-gate .gt-guest button{width:100%;min-height:50px;border-radius:12px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:inherit;font-size:16px;font-weight:700;cursor:pointer}#mf-gate button:focus-visible,#mf-gate input:focus-visible{outline:3px solid #f3c969;outline-offset:2px}.cl-err{color:#ffb4a8}.cl-ok{color:#bfe8a8}.adm-code{display:block;font-size:11px;color:#f3c969;margin-top:2px}.adm-code b{letter-spacing:1px}";
+  css.textContent += css.textContent.match(/#mf-gate[^{}]*\{[^{}]*\}/g).map(function (r) { return r.replace(/#mf-gate/g, "#mf-join"); }).join("") + "#mf-join .gt-card{margin:auto}#mf-join input{display:block;width:100%;box-sizing:border-box;margin:6px 0 4px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.25);color:inherit;font-size:16px}#mf-join .cl-row{margin-top:12px}#mf-join .cl-row button{min-height:46px}#mf-join,.jn-tip{font-size:14px}.jn-name{margin:8px 0 2px;font-size:22px;font-weight:700;color:#f3c969;overflow-wrap:anywhere}.jn-tip{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(243,201,105,.18);border:1px solid rgba(243,201,105,.5);text-align:center}";   // 加入班級卡沿用入口畫面的樣式
   document.head.appendChild(css);
   var STATE_TXT = { idle: "", busy: "連線中…", dirty: "有新的進度，稍後自動上傳…", ok: "☁️ 已同步到雲端", confirm: "註冊成功！請到信箱點確認連結，再回來登入。" };
   function setState(s) { state = s; render(); }
@@ -194,8 +195,8 @@
     var kv = keepVals(box);
     var msg = state === "err" ? '<p class="cl-err">⚠️ ' + esc(lastErr || "發生錯誤") + "</p>" : STATE_TXT[state] ? '<p class="cl-ok">' + STATE_TXT[state] + "</p>" : "";
     if (sess && sess.user) {
-      var om = typeof org === "object" && org ? org : {}; var who = om.me ? "<p>學院身分：<b>" + esc(om.me.name) + "</b>（" + ROLE_ZH[om.me.role] + "）</p>"
-        : om.loaded ? '<p>還沒有學院身分。請輸入老師給你的加入碼：</p><input id="cl-code" placeholder="加入碼（6 碼）" maxlength="12" autocapitalize="characters"><div class="cl-row"><button data-cl="claim">綁定身分</button></div>' : "";
+      var om = typeof org === "object" && org ? org : {}; var who = om.me ? "<p>學院身分：<b>" + esc(om.me.name) + "</b>（" + ROLE_ZH[om.me.role] + "）</p>" + (om.me.role === "STUDENT" || om.me.role === "GUEST" ? '<p>加入另一個班級：</p><input id="cl-code" placeholder="班級加入碼（8 碼）" maxlength="12" autocapitalize="characters"><div class="cl-row"><button data-cl="claim">加入班級</button></div>' : "")
+        : om.loaded ? '<p>還沒有學院身分。請輸入老師給你的加入碼：</p><input id="cl-code" placeholder="加入碼（6 碼）或班級加入碼（8 碼）" maxlength="12" autocapitalize="characters"><div class="cl-row"><button data-cl="claim">綁定身分</button></div>' : "";
       var gid = gameId();
       box.innerHTML = '<div class="cl-box"><h5>☁️ 學員帳號</h5>' +
         (gid ? '<div class="cl-gid"><span>🆔 遊戲 ID</span><b>' + gid + '</b><button type="button" data-cl="copyid">複製</button></div>' : "<p>遊戲 ID 產生中…</p>") +
@@ -207,8 +208,36 @@
       putVals(box, kv);
     }
   }
+  // ---- 班級加入碼：網址 ?join=代碼（QR code）先記在這台裝置，登入（含 Google 來回、重新整理）後跳出加入卡 ----
+  var JOIN_KEY = "swt-join", joinInfo = null, joinBusy = false;
+  (function () {
+    var m = /[?&]join=([A-Za-z0-9]{6,12})(?=&|$)/.exec(location.search); if (!m) return;
+    try { ls.setItem(JOIN_KEY, m[1].toUpperCase()); history.replaceState(null, "", location.pathname + location.search.replace(/([?&])join=[^&]*&?/, "$1").replace(/[?&]$/, "") + location.hash); } catch (e) {}
+  })();
+  function joinCode() { try { return ls.getItem(JOIN_KEY) || ""; } catch (e) { return ""; } }
+  function joinEnd() { try { ls.removeItem(JOIN_KEY); } catch (e) {} joinInfo = null; joinBusy = false; var g = document.getElementById("mf-join"); if (g) g.remove(); }
+  function joinPeek() {   // 查班級名稱：登入前的提示、登入後的加入卡都用
+    var c = joinCode(); if (!c) return Promise.resolve(null); if (joinInfo && joinInfo.code === c) return Promise.resolve(joinInfo);
+    return api("/rest/v1/rpc/class_peek", { method: "POST", body: { p_code: c } }).then(function (r) { joinInfo = Object.assign({ code: c, name: "", state: "none" }, r || {}); return joinInfo; });
+  }
+  var JOIN_ST = { none: "班級代碼不正確或已更換，請向老師確認。", off: "這個班級已停止加入，請洽老師。", expired: "班級代碼已過期，請洽老師。", full: "這個班級已額滿，請洽老師。" };
+  function joinCard(err) {
+    if (!joinCode() || !sess || !sess.user || joinBusy) return;
+    joinPeek().then(function (k) {
+      if (!k) return; var g = document.getElementById("mf-join"); if (!g) { g = document.createElement("div"); g.id = "mf-join"; g.className = "gt-wrap"; g.setAttribute("role", "dialog"); g.setAttribute("aria-label", "加入班級"); document.body.appendChild(g); }
+      var bad = JOIN_ST[k.state], old = g.querySelector("input"), nm = old ? old.value : org.me ? org.me.name : player && player.name || "";
+      g.innerHTML = '<div class="gt-card"><section class="gt-sec"><h2>🏫 ' + (bad ? "無法加入班級" : "加入班級") + "</h2>" + (k.name ? '<p class="jn-name">' + esc(k.name) + "</p>" : "") + (k.teacher ? '<p class="gt-note">講師：' + esc(k.teacher) + "</p>" : "") +
+        (bad ? '<p class="cl-err">' + bad + "</p>" : (org.me ? "" : '<label class="cl-lb">名單上的名字（老師看得到）<input id="jn-nm" maxlength="30"></label>') + (err ? '<p class="cl-err">⚠️ ' + esc(err) + "</p>" : "") + '<p class="gt-note">加入後可以直接進入 3D 學院上課，原本的遊戲進度會保留。</p>') +
+        '<div class="cl-row">' + (bad ? "" : '<button type="button" data-cl="join">加入班級</button>') + '<button type="button" class="sec" data-cl="joinno">' + (bad ? "關閉" : "先不要") + "</button></div></section></div>";
+      var i = g.querySelector("#jn-nm"); if (i) i.value = nm;
+    }).catch(function (e) { say("查不到班級：" + zh(e.message)); });
+  }
+  function joinClass(code, name) {
+    return fresh().then(function () { return api("/rest/v1/rpc/class_join", { method: "POST", auth: true, body: { p_code: code, p_name: name || "" } }); })
+      .then(function (r) { return pullOrg().then(function () { var b = B(); if (b && b.setClass) b.setClass(r.name); say(r.again ? "你已經在「" + r.name + "」了。" : "🎉 已加入「" + r.name + "」！"); return r; }); });
+  }
   // ---- 開場入口：沒登入、也還沒選訪客時，先選「學員登入」或「訪客快速體驗」----
-  function needGate() { return !sess && ls.getItem(ENTRY_KEY) !== "guest" && location.hash.indexOf("access_token=") < 0; }
+  function needGate() { return !sess && (ls.getItem(ENTRY_KEY) !== "guest" || joinCode()) && location.hash.indexOf("access_token=") < 0; }
   function renderGate() {
     var g = document.getElementById("mf-gate");
     if (!needGate()) { if (g) g.remove(); return; }
@@ -216,10 +245,11 @@
     if (!g) { g = document.createElement("div"); g.id = "mf-gate"; g.setAttribute("role", "dialog"); g.setAttribute("aria-label", "進入學院"); document.body.appendChild(g); }
     var keep = keepVals(g);
     g.innerHTML = '<div class="gt-card"><h1>SWT MindFlow<br><span>身心智慧學院</span></h1><p class="gt-lead">在遊戲中覺察，在學習中成長</p>' +
+      (joinCode() ? '<p class="jn-tip" id="jn-tip">🏫 ' + (joinInfo && joinInfo.name ? "登入後就能加入「" + esc(joinInfo.name) + "」" : "登入後就能加入班級") + "</p>" : "") +
       '<section class="gt-sec"><h2>🎒 學員登入</h2><p class="gt-note">進度存到雲端、取得專屬遊戲 ID，可以領取獎勵與禮物。</p>' + formHTML("gate") + "</section>" +
       '<div class="cl-or"><span>還沒有帳號，只想先玩玩看？</span></div>' +
       '<section class="gt-sec gt-guest"><button type="button" data-cl="guest">🙋 訪客快速體驗</button><p class="gt-note">不用帳號密碼，馬上開始玩。進度只存在這台裝置，不會計入雲端玩家資料。之後隨時可以到「設定 → 遊戲登出/登入」註冊成學員。</p></section></div>';
-    putVals(g, keep);
+    putVals(g, keep); if (joinCode() && !joinInfo) joinPeek().then(function (k) { var t = document.getElementById("jn-tip"); if (!t || !k) return; t.textContent = JOIN_ST[k.state] && k.state !== "ok" ? "⚠️ " + JOIN_ST[k.state] : "🏫 登入後就能加入「" + k.name + "」"; }).catch(function () {});
   }
   function entered(isNew) {
     var g = document.getElementById("mf-gate"); if (g) g.remove();
@@ -236,7 +266,10 @@
       pws.forEach(function (x) { x.type = show ? "text" : "password"; }); ey.innerHTML = EYE[show ? 1 : 0]; ey.title = ey.ariaLabel = show ? "隱藏密碼" : "顯示密碼"; pws[0].focus(); return; }
     var b = e.target.closest && e.target.closest("[data-cl]"); if (!b) return;
     var act = b.dataset.cl;
-    if (act === "guest") { rawSet(ENTRY_KEY, "guest"); lastErr = ""; state = "idle"; entered(); say("以訪客身分進入：進度只存在這台裝置。"); return; }
+    if (act === "join") { var ji = document.getElementById("jn-nm"); if (ji && !ji.value.trim()) { ji.focus(); return; } b.disabled = true; joinBusy = true;
+      joinClass(joinCode(), ji ? ji.value.trim() : "").then(joinEnd, function (e) { joinBusy = false; joinInfo = null; joinCard(zh(e.message)); }); return; }
+    if (act === "joinno") return joinEnd();
+    if (act === "guest") { joinEnd(); rawSet(ENTRY_KEY, "guest"); lastErr = ""; state = "idle"; entered(); say("以訪客身分進入：進度只存在這台裝置。"); return; }
     if (act === "mode-in" || act === "mode-up") { formMode = act.slice(5); lastErr = ""; if (state === "err") state = "idle"; return render(); }
     if (act === "google") return google();
     if (act === "copyid") { copyId(b); return; }
@@ -323,7 +356,7 @@
       DB.currentId = meRow ? meRow.id : null; org.me = meRow ? mapMember(meRow) : null;
     } else { org.me = null; DB.certs = null; }
     org.applying = true; b.saveRaw(); org.base = pick(DB); org.applying = false; org.loaded = true;
-    b.refresh(); render();
+    b.refresh(); render(); if (mine) joinCard();
     if (org.me && org.me.role === "SUPER_ADMIN" && !(row && row.games && row.games.length)) seedOrg();
   }
   function seedOrg() {                                   // 第一次：把目前的遊戲清單與開放狀態寫進雲端
@@ -364,7 +397,8 @@
       .then(function () { org.busy = false; if (org.again) { org.again = false; syncOrg(); } });
   }
   function claim(code) {
-    setState("busy");
+    setState("busy"); code = code.replace(/\s+/g, "").toUpperCase();
+    if (code.length === 8 || org.me) return joinClass(code).then(function () { setState("ok"); }, function (e) { lastErr = zh(e.message); setState("err"); });   // 8 碼＝班級加入碼
     return fresh().then(function () { return api("/rest/v1/rpc/claim_member", { method: "POST", auth: true, body: { p_code: code } }); })
       .then(function () { return pullOrg(); }).then(function () { setState("ok"); if (org.me) say("已綁定學院身分：" + org.me.name + "（" + ROLE_ZH[org.me.role] + "）"); })
       .catch(function (e) { lastErr = zh(e.message); setState("err"); });
