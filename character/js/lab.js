@@ -318,9 +318,32 @@
    *   pitch：鏡頭仰角（弧度，0.4＝正常視角；負＝從低處往上看、大＝往下俯視），放開後維持拖曳後的角度
    *   zoom：縮放（1＝正常；電腦滾輪、手機／平板雙指開合） */
   var cam = { yaw: 0, dist: 4.4, height: 2.35, pitch: 0.4, pitch0: 0.4, zoom: 1, look: new THREE.Vector3(), pos: new THREE.Vector3(), target: new THREE.Vector3() };
-  var ZOOM = [0.45, 2.4];
+  /* 戰鬥視角（2027-01-02）：怪獸追過來或靠近 7 公尺內自動拉高拉遠，10 公尺內都沒有怪 4 秒後回到原本的視角。
+   *   平常、戰鬥各自記住玩家手動調過的角度與遠近；沒調過時，戰鬥的角度看對手決定（FIGHT：俯角、縮放）。方向不會自動轉 */
+  var FIGHT = { mob: [0.66, 2.2], boss: [0.5, 2.7], fly: [0.06, 2.7], tilt: 0.09, near: 7, far: 10, hold: 4 }, fight = { on: false, t: 0, chk: 0, kind: "mob", k: 0, keep: [0.4, 1], own: null };
+  cam.tp = cam.pitch; cam.tz = cam.zoom;                          // 目標角度、目標縮放：切換時平順移過去；手動操作立刻生效
+  function camTo(p, z) { cam.tp = p; cam.tz = z; }
+  function fightStep(dt) {
+    fight.k += ((fight.on ? 1 : 0) - fight.k) * (1 - Math.exp(-4 * dt));
+    if ((fight.chk -= dt) <= 0) {
+      fight.chk = 0.2; var P = player.controller.pos, hot = false, warm = false, kind = null;
+      if (typeof mons !== "undefined" && mons && !mons.dead) mons.list.forEach(function (m) {
+        if (m.site !== mons.site || !m.ready || m.down || (m.hidden && !m.aggro)) return;      // 隱形的怪不觸發，才不會洩漏位置
+        var d = Math.hypot(m.x - P.x, m.z - P.z) - (m.r || 0), b = m.def.boss; if (Math.abs(m.y - P.y) > (b ? 30 : 6)) return;
+        if (m.aggro || d < (b ? 14 : FIGHT.near)) hot = true; if (m.aggro || d < (b ? 18 : FIGHT.far)) { warm = true; if (b) kind = m.y - P.y > 2 ? "fly" : "boss"; }
+      });
+      if (warm) fight.t = 0; else fight.t += 0.2;
+      if (mons && mons.site !== fight.site) { fight.site = mons.site; if (fight.on) fight.t = FIGHT.hold; }   // 換場景：立刻回到平常視角
+      if (!fight.on && hot) { fight.on = true; fight.keep = [cam.tp, cam.tz]; fight.kind = kind || "mob"; var F = fight.own || FIGHT[fight.kind]; camTo(F[0], F[1]); }
+      else if (fight.on && !warm && (fight.t >= FIGHT.hold || (mons && mons.dead))) { fight.on = false; camTo(fight.keep[0], fight.keep[1]); }
+      else if (fight.on && warm && !fight.own && (kind || "mob") !== fight.kind) { fight.kind = kind || "mob"; camTo(FIGHT[fight.kind][0], FIGHT[fight.kind][1]); }
+    }
+    var e = 1 - Math.exp(-3 * dt); cam.pitch += (cam.tp - cam.pitch) * e; cam.zoom += (cam.tz - cam.zoom) * e;
+  }
+  function camHand() { if (fight.on) fight.own = [cam.tp, cam.tz]; }   // 戰鬥中手動調過：以玩家的為準，下次戰鬥沿用
+  var ZOOM = [0.45, 2.8];
   var PITCH = [-0.55, 1.35];
-  if (w.__mfLab) w.__mfLab.cam = cam;
+  if (w.__mfLab) { w.__mfLab.cam = cam; w.__mfLab.fight = fight; }
   function camGround(x, z) { var C0 = player.controller; return sks && sks.terrain ? Math.max(0, sks.terrain.groundAt(x, z)) : C0.groundAt ? Math.max(0, C0.groundAt(x, z)) : 0; }
   function updateCamera(dt, snap) {
     var P = player.controller.pos, portrait = w.innerHeight > w.innerWidth;
@@ -336,7 +359,7 @@
     var g = camGround(cam.pos.x, cam.pos.z) + 0.3;               // 不鑽到地面、土塊裡
     if (cam.pos.y < g) cam.pos.y = g;
     cam.look.set(T.x, T.y + (cam.pitch < 0 ? -cam.pitch * R * 0.4 : 0), T.z);   // 仰角：鏡頭貼近地面、視線往上抬
-    camera.position.copy(cam.pos); camera.lookAt(cam.look);
+    camera.position.copy(cam.pos); camera.lookAt(cam.look); if (fight.k > 0.001) camera.rotateX(FIGHT.tilt * fight.k);   // 戰鬥時角色放低一點，前方看得更遠
     sun.position.set(P.x + 3, P.y + 6, P.z + 4); sun.target.position.set(P.x, P.y, P.z);   // 影子跟著角色高度（多場景有起伏地形）
   }
   function resize() {
@@ -350,7 +373,7 @@
   updateCamera(0, true);
   // 縮放：電腦滾輪、手機／平板雙指開合（兩根手指都放在鏡頭區）
   (function camZoom() {
-    function setZoom(z) { cam.zoom = Math.max(ZOOM[0], Math.min(ZOOM[1], z)); }
+    function setZoom(z) { var k = z / cam.zoom; cam.tz = Math.max(ZOOM[0], Math.min(ZOOM[1], cam.tz * k)); cam.zoom = Math.max(ZOOM[0], Math.min(ZOOM[1], z)); camHand(); }
     canvas.addEventListener("wheel", function (e) { e.preventDefault(); setZoom(cam.zoom * (1 + Math.sign(e.deltaY) * Math.min(0.2, Math.abs(e.deltaY) * 0.0012))); }, { passive: false });
     var ch = input.camHandler; if (!ch) return;
     var pts = new Map(), d0 = ch.onDown, m0 = ch.onMove, u0 = ch.onUp;
@@ -1208,7 +1231,8 @@
     if (spin.checked && player.sm.state === "IDLE") player.controller.faceTo(player.controller.yaw + 0.9);
     var s = input.sample(dt);
     cam.yaw -= s.cameraDelta * 0.006;
-    cam.pitch = Math.max(PITCH[0], Math.min(PITCH[1], cam.pitch + (s.cameraDeltaY || 0) * 0.005));   // 上下拖曳：往下拉＝俯視、往上拉＝仰角
+    if (s.cameraDeltaY) { var pd = s.cameraDeltaY * 0.005; cam.tp = Math.max(PITCH[0], Math.min(PITCH[1], cam.tp + pd)); cam.pitch = Math.max(PITCH[0], Math.min(PITCH[1], cam.pitch + pd)); camHand(); }
+    fightStep(dt);   // 上下拖曳：往下拉＝俯視、往上拉＝仰角
     var C = player.controller, wasAir = !C.grounded;
     if (TRIAL && at("trial")) TRIAL.update(dt, C);
     player.update(dt, cam.yaw, s);
@@ -1272,7 +1296,9 @@
     if (vfx) vfx.update(dt, camera, renderer);                 // 特效（同一個主迴圈，不另開迴圈）
     updateFx(dt); var c0 = DN && DN.st ? performance.now() : 0; if (DN) DN.update(dt); if (c0) dnCost = performance.now() - c0;
     if (sks) sks.preRender(camera);                            // 範圍魔法的鏡頭震動（鏡頭位置算好之後才加）
+    var CUT = w.MFWorld && w.MFWorld.cut; if (CUT && fight.k > 0.3 && player.object.visible) { var bz = renderer.getDrawingBufferSize(new THREE.Vector2()); w.MFWorld.cutFor(camera, player.controller.pos, bz.x, bz.y); }   // 戰鬥視角：樹、竹子擋住角色時挖半透明的窗
     if (SCN && SCN.bloom) SCN.bloom.render(); else renderer.render(scene, camera);   // 場景有 Bloom 時走後處理
+    if (CUT) CUT.z = 0;
     if (DN) { c0 = DN.st ? performance.now() : 0; DN.render(renderer, camera); if (c0) dnCost += performance.now() - c0; }      // 傷害數字疊在最上面
   }
   CK.tick("idle");

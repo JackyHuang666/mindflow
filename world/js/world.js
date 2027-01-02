@@ -342,13 +342,10 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
     var ce = Math.cos(cam.el); camera.position.set(t.x + sx * ce * cam.cur, t.y + Math.sin(cam.el) * cam.cur, t.z + sz * ce * cam.cur);
     var g = phys.groundAt(camera.position.x, camera.position.z, fl + 1.2), lo = (g != null && g > fl ? g : fl) + 0.35; camera.position.y = THREE.MathUtils.clamp(camera.position.y, lo, Math.max(lo, top)); cam.up = 0;   // 永遠留在這一層的地板與天花之間
   }
-  var CUT = window.MFWorld && window.MFWorld.cut, _cv = new THREE.Vector3();
+  var CUT = window.MFWorld && window.MFWorld.cut;
   function cutOn() {   // 只在畫主畫面時打開（倒影、環境貼圖不挖洞）
     if (!CUT || !cam.room || !player.object.visible) return;
-    var t = POST && POST.comp.renderTarget1, W = t ? t.width : renderer.domElement.width, H = t ? t.height : renderer.domElement.height; camera.updateMatrixWorld();
-    _cv.set(C.pos.x, C.pos.y + 0.95, C.pos.z); var d = _cv.distanceTo(camera.position); _cv.project(camera);
-    var r0 = H / 2 / Math.tan(camera.fov * Math.PI / 360) * 0.9 / d; CUT.z = Math.max(r0, H * 0.2);   // 離得遠也至少佔畫面高度四成；下緣固定在腳邊，不挖到地板
-    CUT.x = (_cv.x + 1) / 2 * W; CUT.y = (_cv.y + 1) / 2 * H + CUT.z - r0; CUT.w = d - 0.95;
+    var t = POST && POST.comp.renderTarget1; MFWorld.cutFor(camera, C.pos, t ? t.width : renderer.domElement.width, t ? t.height : renderer.domElement.height);
   }
   (function camInput() {
     var ch = input.camHandler, pts = new Map();
