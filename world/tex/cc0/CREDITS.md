@@ -25,6 +25,8 @@
 | pave_sandstone_*（導師村圓形鋪面） | [ambientCG Bricks112B](https://ambientcg.com/view?id=Bricks112B)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 | pave_cobble_*（圓滿村圓形鋪面） | [ambientCG PavingStones145](https://ambientcg.com/view?id=PavingStones145)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 | moss_ground_*（草地與石板交界） | [ambientCG Ground086](https://ambientcg.com/view?id=Ground086)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
+| marble004_*（共創村室內牆、柱、地面；提亮） | [ambientCG Marble004](https://ambientcg.com/view?id=Marble004)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
+| onyx006_*（共創村室內風紋石；提亮） | [ambientCG Onyx006](https://ambientcg.com/view?id=Onyx006)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 | travertine001_*（3D 學院戶外鋪路磁磚、橋面） | [ambientCG Travertine001](https://ambientcg.com/view?id=Travertine001)（使用者提供的材質球，ambientCG 素材為 CC0） | ambientCG |
 
 授權全文：https://creativecommons.org/publicdomain/zero/1.0/
