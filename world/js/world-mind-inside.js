@@ -33,7 +33,7 @@
 
   /** id：不給＝1F（含環廊、樓梯、光梯井）；"2F"＝村長室（world-mind-2f.js 的 office）；"3F"＝靜心冥想會館（world-mind-3f.js 的 hall3）；"3I"、"3M"＝內在探索、正念覺察會館（world-mind-3s.js 的 side3）。F 在這裡是「這一層的地面高度」 */
   function build(c, o, id) {
-    var up2 = !!id, up3 = up2 && id[0] === "3", F = id === "2F" ? A.F2 : up3 ? A.F3 : A.F;
+    var EXT = A.rooms && A.rooms[id], up2 = !!id, up3 = up2 && id[0] === "3", tone = [1, 1, 1], F = EXT ? EXT.F : id === "2F" ? A.F2 : up3 ? A.F3 : A.F;
     var T = c.THREE, low = c.low || c.phone, r = NS.util.rng(415), g = new T.Group(), K = {}, V3 = T.Vector3, i, k; g.name = "MindInside" + (id || ""); g.position.set(o.x, o.y, o.z); g.rotation.y = o.rot; c.live.add(g);
     var lin = function (h) { return new T.Color(h).convertSRGBToLinear(); }, sg = function (a, b) { return low ? b || Math.max(6, a >> 1) : a; };
     var ctex = function (e, rep) { var t = new T.CanvasTexture(e); t.encoding = T.sRGBEncoding; t.anisotropy = 4; if (rep !== 0) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
@@ -150,7 +150,7 @@
     /** 蒲團：鼓起的圓墊、中央拉扣凹下、側面一道滾邊 */
     function cushion(m, x, z, col) { var pf = [[0.001, 0], [0.2, 0], [0.3, 0.03], [0.345, 0.1], [0.35, 0.125], [0.345, 0.15], [0.3, 0.225], [0.21, 0.262], [0.1, 0.25], [0.035, 0.215], [0.001, 0.21]], q = new T.LatheGeometry(pf.map(function (e) { return new T.Vector2(e[0], e[1]); }), sg(26, 14)); put("plaster", q, mul(m, m4(x, 0.025, z)), col || "#f1dfbf"); put("paint", new T.TorusGeometry(0.349, 0.009, 4, sg(26, 14)), mul(m, m4(x, 0.15, z, 0, PI / 2)), "#c7ab80"); cyl("paint", "#c7ab80", m, x, 0.24, z, 0.022, 0.022, 0.012, 8); shade(m, x, z, 1.05, 1.05); }
 
-    if (up2) A[id === "3F" ? "hall3" : up3 ? "side3" : "office"]({ id: id,  c: c, o: o, T: T, g: g, low: low, r: r, F: F, lin: lin, sg: sg, ctex: ctex, canvas: canvas, std: std, uW: uW, ID: ID, m4: m4, mul: mul, put: put, box: box, cyl: cyl, fr: fr, arc: arc, band: band, flat: flat, fade: fade, arcFade: arcFade, plate: plate, archPts: archPts, strip: strip, shade: shade, sq: sq, pot: pot, wp: wp, hit: hit, post: post, ringHit: ringHit, bamboo: bamboo, glows: glows, lantern: lantern, sconce: sconce, cushion: cushion, niche: niche, flow: flow, stone: stone, hitY: hitY, discPts: discPts, uG: uG, INK: INK, CR: CR, LW: LW });
+    if (EXT || up2) (EXT ? EXT : A)[EXT ? "draw" : id === "3F" ? "hall3" : up3 ? "side3" : "office"]({ id: id,  c: c, o: o, T: T, g: g, low: low, r: r, F: F, lin: lin, sg: sg, ctex: ctex, canvas: canvas, std: std, uW: uW, ID: ID, m4: m4, mul: mul, put: put, box: box, cyl: cyl, fr: fr, arc: arc, band: band, flat: flat, fade: fade, arcFade: arcFade, plate: plate, archPts: archPts, strip: strip, shade: shade, sq: sq, pot: pot, wp: wp, hit: hit, post: post, ringHit: ringHit, bamboo: bamboo, glows: glows, lantern: lantern, sconce: sconce, cushion: cushion, niche: niche, flow: flow, stone: stone, hitY: hitY, discPts: discPts, uG: uG, INK: INK, CR: CR, LW: LW, M: M, TEXD: TEXD, tone: tone });      // A.rooms[id] = { F, draw(kit) }：其他村莊的室內借用這套積木（共創村 world-cocreate-inside.js）；M、TEXD 可以加新材質，tone＝環境亮度的色調
     else {
     // ══ 一、身體覺察會館 ══
     (function () {
@@ -327,8 +327,8 @@
     if (NS.hallPlants) { NS.hallPlantTheme.mind = { big: ["fiddle", "parlour", "schefflera", "strelitzia"], round: true, desk: ["pilea", "peperomia", "snake"], own: [], fern: ["maidenhair", "rabbitfoot", "asparagus", "parlour"], broad: ["peru", "clarinervium", "schefflera", "parlour"] }; NS.hallPlants(c, { G: g, low: low, theme: "mind", list: plants }); }
     glows.forEach(function (q) { var p = wp(q[0].x, q[0].z); c.glowSprite(p[0], o.y + q[0].y, p[1], q[1], "#ffc888", q[2]); });
     c.anims.push(function (t) { uW.value = t; });
-    (c.todHooks || (c.todHooks = [])).push(function (q) { var h = (q && q.night) || 0; uE.value.set(0.34 + 0.2 * h, 0.29 + 0.09 * h, 0.21 + 0.01 * h).multiplyScalar(up3 ? (low ? 0.95 : 0.78 + 0.22 * h) : low ? 1.35 : 1); uI.value = (1 - 0.62 * h) * (up3 ? 0.86 : 1); uL.value = (0.09 + 0.12 * h) * (low ? 1.2 : 1); (c.mirrors || []).forEach(function (e) { if (Math.abs((e.h == null ? -9 : e.h) - h) > 0.24) { e.h = h; e.face = 0; } }); });
-    A["group" + (!id ? "" : id === "3F" || id === "2F" ? id[0] : id)] = g;
+    (c.todHooks || (c.todHooks = [])).push(function (q) { var h = (q && q.night) || 0; uE.value.set(0.34 + 0.2 * h, 0.29 + 0.09 * h, 0.21 + 0.01 * h).multiplyScalar(up3 ? (low ? 0.95 : 0.78 + 0.22 * h) : low ? 1.35 : 1); uE.value.x *= tone[0]; uE.value.y *= tone[1]; uE.value.z *= tone[2]; uI.value = (1 - 0.62 * h) * (up3 ? 0.86 : 1); uL.value = (0.09 + 0.12 * h) * (low ? 1.2 : 1); (c.mirrors || []).forEach(function (e) { if (Math.abs((e.h == null ? -9 : e.h) - h) > 0.24) { e.h = h; e.face = 0; } }); });
+    if (!EXT) A["group" + (!id ? "" : id === "3F" || id === "2F" ? id[0] : id)] = g;
   }
 
   /** 常駐：外牆與玻璃圓頂的碰撞、室內地面高度、鏡頭範圍；室內佈置走近才建。o：{ x, y, z, rot, onLoad(是否已建好) } */
