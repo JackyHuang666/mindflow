@@ -223,7 +223,7 @@
       c.bridge({ pts: EV ? [[16, -22, 2.4], [20, -21.6, 2.4], [23.3, -21.15, 2.85], [25.9, -20.95, 2.85], [28.4, -20.8, 2.4]] : [[16, -22, 2.4], [19.6, -21.5, 2.4], [24, -21, 2.4]], w: 3.6, lampEvery: 5, real: REAL, glow: GLW && GLW.road });
       var mentor = c.mentorHall({ x: 35.4, y: 2.4, z: -20, rot: -PI / 2 });
       c.label(35.4, 2.4 + 15, -20, "導師村・知識殿堂", "心智突破", "#ffd58a");
-      c.portal({ id: "mentor", name: "導師村", sub: "心智突破・火學院", x: mentor.door[0], z: mentor.door[1], r: 3.4 });
+      if (!mentor.inside) c.portal({ id: "mentor", name: "導師村", sub: "心智突破・火學院", x: mentor.door[0], z: mentor.door[1], r: 3.4 });
 
       yield;
       // 世界樹＋浮島（使用者提供的「世界樹與浮島.glb」，2026-12-24 取代舊的樹與浮島）：實際公尺比例，島寬約 235 m、模型 0＝Y 60；

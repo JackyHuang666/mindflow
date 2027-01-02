@@ -991,9 +991,11 @@
     var WK = S > 1 ? 3 : 1, box = new THREE.BoxGeometry(1, 1, 1), gab = gableGeo(THREE), cone4 = new THREE.ConeGeometry(1, 1, 4);
     var wA = this.matRepeat("winWarm", 2 * WK, 1 * WK), wB = this.matRepeat("winWarm", 1.4 * WK, 1.4 * WK), wC = this.matRepeat("winWarm", 1 * WK, 1 * WK);
     var trim = function (px, py, pz, w, d) { g.addM(box, "gold", px, py, pz, w, 0.12, d); };
+    var IN = S > 1 && w.MFWorld && w.MFWorld.mentorInside, shut = null;                // 室內（world-mentor-inside.js，只有 GM）：拿掉建築內部互相擋住的牆、大門留洞；外觀不變。shut＝還沒走近時大門後面補上的牆
     // 台基、主樓（兩層）、主屋頂（橫向山牆）
     g.addM(box, "stoneDark", 0, -0.15, -2.6, 17, 0.4, 10.6);
-    g.addM(box, wA, 0, 2.2, -3.5, 8, 4.4, 6.5); trim(0, 4.45, -3.5, 8.3, 6.8); trim(0, 2.2, -3.5, 8.1, 6.6);
+    if (!IN) g.addM(box, wA, 0, 2.2, -3.5, 8, 4.4, 6.5); else IN.shell(THREE, g, wA, 0, 2.2, -3.5, 8, 4.4, 6.5, { front: [1.9 / 8, 0, 6.1 / 8, 1], left: [0.9 / 6.5, 0, 1, 3.6 / 4.4], right: [0, 0, 5.6 / 6.5, 3.6 / 4.4] });
+    trim(0, 4.45, -3.5, 8.3, 6.8); if (!IN) trim(0, 2.2, -3.5, 8.1, 6.6); else IN.trim(g, box, 0, 2.2, -3.5, 8.1, 6.6, 4.1);
     g.addM(gab, "goldRoof", 0, 4.5, -3.5, 7.2, 2.3, 8.8, Math.PI / 2);
     // 中央穹頂：暖光鼓座＋金色肋穹頂＋火焰冠刺＋火焰尖頂
     g.addM(new THREE.CylinderGeometry(2.5, 2.6, 1.3, 32, 1, true), wC, 0, 6.35, -3.6);
@@ -1004,7 +1006,8 @@
     var fl = flameGeo(THREE);
     [0, Math.PI / 2].forEach(function (ry) { g.addM(fl, "goldRoof", 0, 9.45, -3.6, 1.05, 1.05, 1.05, ry); g.addM(fl, "glowGold", 0, 9.75, -3.6, 0.6, 0.6, 1.4, ry); });
     // 正面中央兩層突出樓＋山牆（太陽羅盤圓窗）
-    g.addM(box, wB, 0, 3.2, 0.6, 4.2, 6.4, 2.0); trim(0, 6.42, 0.6, 4.5, 2.3); trim(0, 3.2, 0.6, 4.3, 2.1);
+    if (!IN) g.addM(box, wB, 0, 3.2, 0.6, 4.2, 6.4, 2.0); else IN.shell(THREE, g, wB, 0, 3.2, 0.6, 4.2, 6.4, 2.0, { front: [0.6 / 4.2, 0, 3.6 / 4.2, 2.6 / 6.4], back: [0, 0, 1, 4.4 / 6.4] });
+    trim(0, 6.42, 0.6, 4.5, 2.3); if (!IN) trim(0, 3.2, 0.6, 4.3, 2.1); else IN.trim(g, box, 0, 3.2, 0.6, 4.3, 2.1);
     g.addM(gab, "goldRoof", 0, 6.5, 0.4, 5.0, 2.5, 2.8);
     g.addM(gab, "stone", 0, 6.5, 1.62, 4.3, 2.1, 0.06);
     var roseM = new THREE.MeshBasicMaterial({ map: this.tex.roseSun(), transparent: true }); this.glowables.push({ m: roseM, base: 1, kind: "basic" });
@@ -1012,13 +1015,16 @@
     g.addM(new THREE.TorusGeometry(1.2, 0.1, 8, 48), "gold", 0, 5.1, 1.66);
     g.addM(new THREE.TorusGeometry(1.75, 0.07, 6, 32, Math.PI), "gold", 0, 6.45, 1.68, 1, 0.55, 1);
     // 門廊（發光拱門、雙柱、小山牆）
-    g.addM(box, "stone", 0, 1.3, 2.3, 3.0, 2.6, 1.4); trim(0, 2.62, 2.3, 3.2, 1.6);
+    if (!IN) g.addM(box, "stone", 0, 1.3, 2.3, 3.0, 2.6, 1.4);
+    else { var DR = [0.98 / 3, 0, 2.02 / 3, 1.68 / 2.6]; IN.shell(THREE, g, "stone", 0, 1.3, 2.3, 3.0, 2.6, 1.4, { front: DR, back: "off" }); g.addM(IN.doorCorner(THREE), "stone", 0, 0, 3.0); shut = grp(this, x, y, z, rot); shut.scale.setScalar(S); shut.addM(new THREE.PlaneGeometry(1.04, 1.68), "stone", 0, 0.84, 3.0); shut.updateMatrixWorld(true); this.live.add(shut); }
+    trim(0, 2.62, 2.3, 3.2, 1.6);
     g.addM(gab, "goldRoof", 0, 2.66, 2.3, 3.5, 1.3, 1.8);
     [-1.25, 1.25].forEach(function (cx) { g.addM(new THREE.CylinderGeometry(0.14, 0.16, 2.6, 10), "stone", cx, 1.3, 3.05); });
     g.addM(new THREE.TorusGeometry(0.95, 0.1, 6, 20, Math.PI), "gold", 0, 1.45, 3.03);
     // 兩翼（前山牆）
     [-1, 1].forEach(function (sd) {
-      g.addM(box, wA, sd * 5.5, 1.8, -2.8, 3.4, 3.6, 5.6); trim(sd * 5.5, 3.62, -2.8, 3.6, 5.8);
+      if (!IN) g.addM(box, wA, sd * 5.5, 1.8, -2.8, 3.4, 3.6, 5.6); else { var cut = { }; cut[sd > 0 ? "left" : "right"] = sd > 0 ? [0, 0, 5.35 / 5.6, 1] : [0.25 / 5.6, 0, 1, 1]; IN.shell(THREE, g, wA, sd * 5.5, 1.8, -2.8, 3.4, 3.6, 5.6, cut); }
+      trim(sd * 5.5, 3.62, -2.8, 3.6, 5.8);
       g.addM(gab, "goldRoof", sd * 5.5, 3.66, -2.8, 3.9, 1.9, 6.0);
       g.addM(new THREE.CircleGeometry(0.45, 24), "winWarm", sd * 5.5, 4.35, 0.03);
       g.addM(new THREE.TorusGeometry(0.48, 0.06, 6, 24), "gold", sd * 5.5, 4.35, 0.05);
@@ -1056,14 +1062,17 @@
     var sr = W(0, 0); this.glowSprite(sr[0], y + 9.9 * S, sr[1] - 0, 2.6 * S, "#ffd58a", 0.5);
     this.anims.push(function (t) { roseM.opacity = 0.9 + Math.sin(t * 1.5) * 0.1; });
     // 碰撞
-    var b0 = W(0, -3.0 * S); this.phys.addBoxObstacle(b0[0], b0[1], 14.6 * S, 7.8 * S, rot, y - 1, y + 10 * S);
-    var b1 = W(0, 1.1 * S); this.phys.addBoxObstacle(b1[0], b1[1], 4.4 * S, 2.2 * S, rot, y - 1, y + 7 * S);
-    var b2 = W(0, 2.4 * S); this.phys.addBoxObstacle(b2[0], b2[1], 3.3 * S, 1.4 * S, rot, y - 1, y + 3 * S);
+    if (IN) IN.mount(this, { x: x, y: y, z: z, rot: rot, onLoad: function (on) { shut.visible = !on; } });
+    else {
+      var b0 = W(0, -3.0 * S); this.phys.addBoxObstacle(b0[0], b0[1], 14.6 * S, 7.8 * S, rot, y - 1, y + 10 * S);
+      var b1 = W(0, 1.1 * S); this.phys.addBoxObstacle(b1[0], b1[1], 4.4 * S, 2.2 * S, rot, y - 1, y + 7 * S);
+      var b2 = W(0, 2.4 * S); this.phys.addBoxObstacle(b2[0], b2[1], 3.3 * S, 1.4 * S, rot, y - 1, y + 3 * S);
+    }
     var b3 = W(6.9 * S, -5.8 * S); this.phys.addBoxObstacle(b3[0], b3[1], 1.7 * S, 1.7 * S, rot, y - 1, y + 12 * S);
     var b4 = W(-7.9 * S, -1.4 * S); this.phys.addBoxObstacle(b4[0], b4[1], 2.8 * S, 2.8 * S, rot, y - 1, y + 3 * S);
     var b5 = W(6.3 * S, 3.5 * S); this.phys.addCircleObstacle(b5[0], b5[1], 1.0 * S, y - 1, y + 2.5 * S);
     var dd = W(0, fz + 2.6);
-    return { door: dd };
+    return { door: dd, inside: !!IN };
   };
 
   /** 智慧村・靜心空間：白色兩層主殿上覆蓋扁長玻璃殼（白色肋骨，左端以列柱撐起）＋前方玻璃圓頂與冥想光門＋
