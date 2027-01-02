@@ -271,6 +271,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
     var p = NS.Totems.spot(q.x, q.z, q.yaw, function (x, z) { var g = phys.groundAt(x, z, y + 0.3); return g != null && Math.abs(g - y) < 0.25 && phys.walkable(x, z, g, 0.7) && !phys.blocked(x, z, g + 0.2, 0.75) ? g : null; }); if (p) TOTEMS.add({ id: n[0], name: n[1], x: p.x, y: p.y, z: p.z, ax: q.x, ay: y, az: q.z, yaw: q.yaw });
   });
   // 怪獸戰鬥（world-combat.js）：GM 佈置模式設成「可戰鬥」的怪獸。被打倒 2 秒後在最近一座已解鎖的圖騰復活，沒有就回入口
+  var BT;
   var COMBAT = WSK && MW.combat ? MW.combat({ THREE: THREE, scene: scene, phys: phys, player: player, camera: camera, renderer: renderer, dom: renderer.domElement, toast: function (t) { toast(t); }, vfx: WSK.vfx, low: Q === "low" || phone, loadClip: WSK.loadClip, sks: function () { return WSK.sks; },
     waterAt: function (x, z, y) { return c.waterAt ? c.waterAt(x, z, y) : null; }, busy: function () { return !readyFlag || !!intro || !!SIT || !!(WSK.fishing && WSK.fishing.active) || (c.lifts || []).some(function (l) { return l.rider; }); },
     revive: function (P) { var b = null, bd = 1e9; (TOTEMS ? TOTEMS.list : []).forEach(function (t) { var d = Math.hypot(t.ax - P.x, t.ay - P.y, t.az - P.z); if (t.on && d < bd) { bd = d; b = t; } }); var s = MAP.spawn; return b ? { x: b.ax, y: b.ay, z: b.az, yaw: b.yaw || 0 } : { x: s.x, y: phys.groundAt(s.x, s.z) || 0, z: s.z, yaw: s.yaw }; } }) : null;
@@ -762,6 +763,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
     if (WSK && WSK.setLinear) WSK.setLinear(!!POST);
     if (WSK && WSK.preRender) WSK.preRender(camera);                          // 範圍魔法的鏡頭震動
     if (c.mirrors && c.mirrors.length) castMirror();
+    if (readyFlag && c.liveBatch && !BT && BT !== null && !(c._warm && c._warm.busy())) BT = c.liveBatch(renderer, scene, camera); if (BT) BT.tick();      // 即時合批（world-batch.js）：減少繪製次數
     cutOn(); if (POST) POST.comp.render(dt); else renderer.render(scene, camera); if (COMBAT) COMBAT.render(); if (CUT) CUT.z = 0;
     FX.renderOverlay(); if (c.holo) c.holo(renderer, camera, !!POST, player.object);      // 投影布幕上的網頁播放器：把布幕挖空，露出墊在畫布後面的播放器（world-mind-live.js）
   }
@@ -809,7 +811,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
   if (c.farReady) Promise.all([c._warm ? c._warm.ready(600, 3000) : 0, c.farReady(c._warm ? 800 : 4000), new Promise(function (ok) { if (readyFlag) ok(); else { onChar = ok; setTimeout(ok, 6000); } })]).then(function () { requestAnimationFrame(first); }); else requestAnimationFrame(first);   // 手機：先把遠處的模型與原圖存好、放掉，才開始畫（建圖暫存和顯示記憶體的高峰錯開）
 
   // 給自動化測試使用
-  window.__world = { mirror: [function () { shootMirror(); }, function () { castMirror(); }], texFree: texFree, stones: function () { return STONES; }, totems: TOTEMS, trial: TRIAL, combat: COMBAT, get mons() { return COMBAT && COMBAT.sys; }, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
+  window.__world = { mirror: [function () { shootMirror(); }, function () { castMirror(); }], texFree: texFree, stones: function () { return STONES; }, totems: TOTEMS, trial: TRIAL, combat: COMBAT, get batch() { return BT; }, get mons() { return COMBAT && COMBAT.sys; }, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
     get ready() { return readyFlag; }, get near() { return near; }, get post() { return !!POST; }, get postPasses() { return POST; }, get time() { return todName; }, get intro() { return !!intro; }, fx: FX, fxSet: function () { return FXSET; }, art: art,
     get shadowEvery() { return SHE; }, set shadowEvery(n) { setSHE(n); },
     toSpawn: toSpawn, warp: warp, enter: enter, setTime: setTime, skipIntro: function () { endIntro(); } };
