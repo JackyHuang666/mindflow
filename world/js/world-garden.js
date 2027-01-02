@@ -226,7 +226,7 @@
   var tEl = d.createElement("div"), tT; tEl.className = "gd-toast"; d.body.appendChild(tEl); function toast(t) { tEl.textContent = t; tEl.classList.add("on"); clearTimeout(tT); tT = setTimeout(function () { tEl.classList.remove("on"); }, 2600); }
 
   function near() { var p = W.player.controller.pos, k = -1, D = 3.4; beds.forEach(function (b, i) { var e = Math.hypot(b.wp.x - p.x, b.wp.z - p.z); if (e < D && Math.abs(b.wp.y - p.y) < 2.5) { D = e; k = i; } }); return k; }
-  A.use = function () { if (!W || !A.ready) toast("花園還在準備"); else { var k = near(); if (k < 0) toast("走到養生村的後山梯田、森林高台或溫室的種植格旁邊，再種植"); else show(k); } return Promise.resolve(0.1); };
+  A.use = function () { if (!W || !A.ready) toast("花園還在準備"); else { var k = near(); if (k < 0) toast("走到養生村的雲嶺梯田、森林高台或溫室的種植格旁邊，再種植"); else show(k); } return Promise.resolve(0.1); };
   function draw() { beds.forEach(function (b, i) { var s = st.beds[i]; if (s) { plantMesh(b, s); pose(b, s); } else { if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; } b.sig = ""; if (b.fr) b.fr.visible = true; b.net.visible = b.lampG.visible = b.mistG.visible = false; pose(b, null); } b.tag.innerHTML = tagHTML(s); b.ico = !s ? "" : G.done(s) ? "✨" : (todo(s)[0] || {}).ico || ""; b.tag.setAttribute("data-i", b.ico); }); }
 
   var last = 0, v3, sec = 0, lifeT = -1e9;

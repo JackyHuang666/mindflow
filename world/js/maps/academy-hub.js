@@ -192,7 +192,7 @@
           var aB = PCGV ? Math.atan2(LFW[1] - H15.z, LFW[0] - H15.x) : Math.atan2(Lz - H15.z, Lx - H15.x), L15 = [H15.x + Math.cos(aB) * (R15 - 9), H15.z + Math.sin(aB) * (R15 - 9)], S15 = PCGV ? [LFW[0] + Math.cos(aB) * 3, LFW[1] + Math.sin(aB) * 3] : [Lx - Math.cos(aB) * 53, Lz - Math.sin(aB) * 53];
           var yL = bh.ground(L15[0], L15[1]); if (yL == null) yL = H15.y; for (var w15 = -6; w15 <= 6; w15 += 2) { var g15 = bh.ground(L15[0] - Math.sin(aB) * w15, L15[1] + Math.cos(aB) * w15); if (g15 != null) yL = Math.max(yL, g15 + 0.02); }   // 橋寬範圍內最高的地面：橋面不會被草皮蓋住
           c.bridge({ pts: [[S15[0] / S, S15[1] / S, 3.2], [(S15[0] - Math.cos(aB) * 11) / S, (S15[1] - Math.sin(aB) * 11) / S, 3.23], [(S15[0] + L15[0]) / 2 / S, (S15[1] + L15[1]) / 2 / S, (3.2 * S + yL) / 2 / S + 0.25], [L15[0] / S, L15[1] / S, yL / S]], w: 2.6, lampEvery: 5, real: REAL, glow: GLW && GLW.road });
-          c.label(H15.x / S, bh.tiers[bh.tiers.length - 1] / S + 8, (H15.z + 22 * K15) / S, "養生村・後山梯田藥圃", "藥草梯田", "#c9ffb0");
+          c.label(H15.x / S, (bh.tiers[bh.tiers.length - 1] + 4) / S, (H15.z + 24 * K15) / S, "養生村・雲嶺梯田", "種植園圃", "#c9ffb0");
           c.warp15 = [H15.x + Math.cos(aB) * (R15 - 12), H15.z + Math.sin(aB) * (R15 - 12), yL, H15.x / S, (H15.z + (31 * K15 + 3.6)) / S];   // GM 地圖傳送：橋頭上島的地方；面向梯田石階的坡底
         }
       }
@@ -276,7 +276,7 @@
         ["map_10", "智慧村・靜心殿", WP - 0.6, WZ - WE - 0.1, mind.door[0] / S, mind.door[1] / S, WH],
         ["map_13", "養生橋", -20.6, -24.6, -35.5, -26, 2.8],
         ["map_14", "養生村・溫室殿", -25.6, -25, -39.2, -26.2, 3.2],
-        ["map_15", "養生村・後山梯田藥圃", c.warp15 ? c.warp15[0] / S : -52, c.warp15 ? c.warp15[1] / S : -37, c.warp15 ? c.warp15[3] : -55, c.warp15 ? c.warp15[4] : -33, c.warp15 ? c.warp15[2] / S : 4],
+        ["map_15", "養生村・雲嶺梯田", c.warp15 ? c.warp15[0] / S : -52, c.warp15 ? c.warp15[1] / S : -37, c.warp15 ? c.warp15[3] : -55, c.warp15 ? c.warp15[4] : -33, c.warp15 ? c.warp15[2] / S : 4],
         PCGV ? ["pcg", "養生村・後山森林高台", -150 / S, -292 / S, -96 / S, -212 / S, 5.2] : null,
         ["map_17", "共創橋", 15, 3, 29.5, 4, 0.2],
         ["map_18", "共創村・紫穹宮", EV ? 24 : 20.5, EV ? 4 : 3.8, chess.door[0] / S, chess.door[1] / S, 0.4],
