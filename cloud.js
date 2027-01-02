@@ -293,15 +293,18 @@
     var st = {}; Object.keys(DB.status || {}).forEach(function (a) { Object.keys(DB.status[a] || {}).forEach(function (n) { st[a + "|" + n] = DB.status[a][n]; }); });
     var lg = {}; (DB.logs || []).forEach(function (l) { lg[logKey(l)] = 1; });
     return { games: JSON.stringify(DB.games || []), rw: JSON.stringify(DB.rw || null), status: st, admins: byKey(DB.admins, "id", memberRow),
-      grants: byKey(DB.grants, "adminId", function (g) { var r = grantRow(g); delete r.updated_at; return r; }), comments: byKey(DB.comments, "id", commentRow), logs: lg };
+      rooms: byKey((DB.admins || []).filter(function (x) { return x.rooms; }), "id", function (x) { return x.rooms.slice().sort(); }), grants: byKey(DB.grants, "adminId", function (g) { var r = grantRow(g); delete r.updated_at; return r; }), comments: byKey(DB.comments, "id", commentRow), logs: lg };
   }
   function q(path) { return api(path, { auth: !!(sess && sess.user) }); }
+  // 教室教學投影的內容（room_boards）：GM 與被指派的講師各存各的，不和 GM 的整包設定混在一起。讀不到時不影響其他同步
+  function pullRooms() { return api("/rest/v1/room_boards?select=id,data").then(function (r) { var o = {}; (r || []).forEach(function (x) { o[x.id] = x.data; }); return o; }).catch(function (e) { console.warn("[MFOrg] 教室內容", e); return null; }); }
+  function saveRoom(id, data) { return fresh().then(function () { return api("/rest/v1/rpc/room_save", { method: "POST", auth: true, body: { p_id: id, p_data: data } }); }).catch(function (e) { throw new Error(zh(e.message)); }); }
   function pullOrg() {
-    var signed = !!(sess && sess.user);
+    var signed = !!(sess && sess.user), rooms = pullRooms();
     var jobs = [q("/rest/v1/org?select=games,rw&id=eq.1"), q("/rest/v1/game_status?select=acad,num,open,by_name,at")];
     if (signed) jobs.push(fresh().then(function () { return Promise.all([q("/rest/v1/members?select=*"), q("/rest/v1/grants?select=*"),
-      q("/rest/v1/comments?select=*&order=at.desc&limit=500"), q("/rest/v1/logs?select=*&order=at.desc&limit=400")]); }));
-    return Promise.all(jobs).then(function (r) { applyOrg(r[0] && r[0][0], r[1] || [], signed ? r[2] : null); })
+      q("/rest/v1/comments?select=*&order=at.desc&limit=500"), q("/rest/v1/logs?select=*&order=at.desc&limit=400"), q("/rest/v1/room_teachers?select=member_id,rooms").catch(function () { return []; })]); }));
+    return Promise.all(jobs.concat(rooms)).then(function (r) { var rb = r[r.length - 1]; if (rb && B()) B().db().roomBrd = rb; applyOrg(r[0] && r[0][0], r[1] || [], signed ? r[2] : null); })
       .catch(function (e) { console.warn("[MFOrg]", e); });
   }
   function applyOrg(row, status, mine) {
@@ -313,7 +316,7 @@
     }
     if (mine) {
       var ms = mine[0] || [], uid = sess.user.id, meRow = ms.filter(function (m) { return m.user_id === uid; })[0];
-      DB.admins = ms.map(mapMember); DB.grants = (mine[1] || []).map(mapGrant); DB.comments = (mine[2] || []).map(mapComment); DB.logs = (mine[3] || []).map(mapLog);
+      DB.admins = ms.map(mapMember); (mine[4] || []).forEach(function (t) { DB.admins.forEach(function (x) { if (x.id === t.member_id) x.rooms = t.rooms || []; }); }); DB.grants = (mine[1] || []).map(mapGrant); DB.comments = (mine[2] || []).map(mapComment); DB.logs = (mine[3] || []).map(mapLog);
       DB.currentId = meRow ? meRow.id : null; org.me = meRow ? mapMember(meRow) : null;
     } else org.me = null;
     org.applying = true; b.saveRaw(); org.base = pick(DB); org.applying = false; org.loaded = true;
@@ -340,6 +343,7 @@
       if (!(x.id in b.admins)) ops.push(J("/rest/v1/members", "POST", Object.assign({ id: x.id }, memberRow(x)), "return=minimal"));
       else if (b.admins[x.id] !== cur.admins[x.id]) ops.push(J("/rest/v1/members?id=eq." + encodeURIComponent(x.id), "PATCH", memberRow(x), "return=minimal"));
     });
+    (DB.admins || []).forEach(function (x) { if (x.rooms && cur.rooms[x.id] !== (b.rooms[x.id] || "[]")) ops.push(J("/rest/v1/rpc/room_assign", "POST", { p_member: x.id, p_rooms: x.rooms })); });   // 講師負責的教室（只有 GM 改得動）
     Object.keys(b.admins).forEach(function (id) { if (!(id in cur.admins)) dels.push(J("/rest/v1/members?id=eq." + encodeURIComponent(id), "DELETE")); });
     (DB.grants || []).forEach(function (g) { if (b.grants[g.adminId] !== cur.grants[g.adminId]) ops.push(J("/rest/v1/grants?on_conflict=admin_id", "POST", grantRow(g), "resolution=merge-duplicates,return=minimal")); });
     Object.keys(b.grants).forEach(function (id) { if (!(id in cur.grants)) dels.push(J("/rest/v1/grants?admin_id=eq." + encodeURIComponent(id), "DELETE")); });
@@ -362,7 +366,7 @@
       .then(function () { return pullOrg(); }).then(function () { setState("ok"); if (org.me) say("已綁定學院身分：" + org.me.name + "（" + ROLE_ZH[org.me.role] + "）"); })
       .catch(function (e) { lastErr = zh(e.message); setState("err"); });
   }
-  window.MFOrg = { changed: orgChanged, newCode: newCode, pull: pullOrg, me: function () { return org.me; } };
+  window.MFOrg = { changed: orgChanged, newCode: newCode, pull: pullOrg, pullRooms: pullRooms, saveRoom: saveRoom, me: function () { return org.me; } };
 
   // 閃退紀錄（diag.js）用：有登入就帶身分，沒登入用匿名寫入
   function sbPost(path, body) { var a = !!sess; return (a ? fresh().catch(function () {}) : Promise.resolve()).then(function () { return api(path, { method: "POST", auth: a && !!sess, headers: { Prefer: "return=minimal" }, body: body, keepalive: true }); }); }

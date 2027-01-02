@@ -151,7 +151,7 @@
       if (pick >= 0 && (live || st() === "播放影片")) go(live ? "↩ 回到直播" : "↩ 回到預設影片", function () { pick = -1; choose(); });
       if (L.length) { h("課程影片（在布幕上播放，只有自己看得到選擇）"); L.forEach(function (q, i) { go("▶ " + q.t + (q.m.name === "YouTube" ? "" : "（" + q.m.name + "）"), function () { if (q.m.join) { openTab(q.m); return; } pick = i; choose(); face(); if (q.m.win) watch(q.m, q.t); else if (q.m.file) sound(true); }); }); }
       if (pick >= 0 && !live && st() !== "播放影片") go("⏹ 停止播放", function () { pick = -1; choose(); });
-      h("其他"); go("⏏ 收起布幕", fold); go("📋 課程表", function () { NS.Board.view(id, c); }); if (NS.Board.isGM) go("✏️ 編輯布幕內容（GM）", function () { NS.Board.edit(id); }); x.focus();
+      h("其他"); go("⏏ 收起布幕", fold); go("📋 課程表", function () { NS.Board.view(id, c); }); if (NS.Board.can(id)) go("✏️ 編輯布幕內容（" + (NS.Board.isGM ? "GM" : "講師") + "）", function () { NS.Board.edit(id); }); x.focus();
     }
     ep.act = function () { if (want) menu(); else openUp(); }; (c.interacts || (c.interacts = [])).push(ep);
     NS.Board.onChange(id, function (n) { if (!alive()) return; d = n; pick = -1; choose(); });

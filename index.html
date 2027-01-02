@@ -1386,7 +1386,7 @@
 <div id="warp" aria-hidden="true"></div>
 
 <link rel="stylesheet" href="q11/q11.css?v=2">
-<script src="cloud.js?v=12"></script>
+<script src="cloud.js?v=13"></script>
 <script src="character/skills/skills.js?v=55"></script>
 <script src="character/skills/skillLevels.js?v=13"></script>
 <script src="character/skills/books.js?v=7"></script>
@@ -1920,12 +1920,23 @@
   (function () { var g = (DB.games || []).filter(function (x) { return x.num === 3; })[0]; if (g && (!g.url || !/weather\/index\.html$/.test(g.url))) { g.url = "weather/index.html"; try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} } })();
   function saveDB() { try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} if (window.MFOrg) MFOrg.changed(); }
   window.MFAppBridge = { playerName: function () { try { return curP().name; } catch (e) { return ""; } }, playerCard: function () { try { var p = curP(); return { lv: p.level, av: new URL(avatarOf(p), location.href).href }; } catch (e) { return {}; } }, setCloudName: function (n) { try { var cp = PDB.profiles.cloud; if (cp && cp.autoName && n) { cp.name = n; delete cp.autoName; saveP(); renderPlayerHud(false); } } catch (e) {} }, db: function () { return DB; }, saveRaw: function () { try { localStorage.setItem(AUTH_KEY, JSON.stringify(DB)); } catch (e) {} }, toast: function (m) { toast(m); },
-    refresh: function () { [function () { rwApply(); }, function () { var g3 = gameByNum(3); if (g3 && g3.url !== "weather/index.html") g3.url = "weather/index.html"; }, function () { if (typeof qfApply === "function") qfApply(); }, function () { if (typeof monApply === "function") monApply(); }, function () { if (typeof layApply === "function") layApply(); }, function () { if (typeof shopExtApply === "function" && FIGS) shopExtApply(); }, function () { refreshGameWorld(); }, function () { renderPlayerHud(false); }, function () { if (!authEl.hidden) renderAuth(); }, function () { renderLoginPane(); updateLoginSub(); }].forEach(function (f) { try { f(); } catch (e) {} }); } };
+    refresh: function () { [function () { rwApply(); }, function () { var g3 = gameByNum(3); if (g3 && g3.url !== "weather/index.html") g3.url = "weather/index.html"; }, function () { if (typeof qfApply === "function") qfApply(); }, function () { if (typeof monApply === "function") monApply(); }, function () { if (typeof layApply === "function") layApply(); }, function () { if (typeof brdApply === "function") brdApply(); }, function () { if (typeof shopExtApply === "function" && FIGS) shopExtApply(); }, function () { refreshGameWorld(); }, function () { renderPlayerHud(false); }, function () { if (!authEl.hidden) renderAuth(); }, function () { renderLoginPane(); updateLoginSub(); }].forEach(function (f) { try { f(); } catch (e) {} }); } };
 
   function gameByNum(n) { for (var i = 0; i < DB.games.length; i++) if (DB.games[i].num === n) return DB.games[i]; return null; }
   function adminById(id) { for (var i = 0; i < DB.admins.length; i++) if (DB.admins[i].id === id) return DB.admins[i]; return null; }
   function me() { return adminById(DB.currentId); }
   function isSuper(a) { return !!a && a.role === "SUPER_ADMIN"; }
+  // 講師負責的教室（3D 學院的教學投影）：代號＝看板 id（world/js/world-board.js 的 LVROOM）。新增教室時兩邊都加；權限由雲端 room_save／room_assign 檢查
+  var TROOMS = [["live-body", "身體覺察會館"], ["live-emo", "情緒探索會館"], ["live-calm", "靜心冥想會館"], ["live-inner", "內在探索會館"], ["live-mindful", "正念覺察會館"]];
+  function isRoom(id) { return TROOMS.some(function (r) { return r[0] === id; }); }
+  function roomsOf(a) { return a && a.role === "INSTRUCTOR" && a.rooms || []; }
+  function roomNames(ids) { return TROOMS.filter(function (r) { return ids.indexOf(r[0]) >= 0; }).map(function (r) { return r[1]; }).join("、") || "（沒有）"; }
+  function roomBoxes(ids, edit) { return '<div class="cat-boxes">' + TROOMS.map(function (r) { return '<label><input type="checkbox" class="troom" value="' + r[0] + '"' + (ids.indexOf(r[0]) >= 0 ? " checked" : "") + (edit ? "" : " disabled") + ">" + r[1] + "</label>"; }).join("") + "</div>"; }
+  function roomPicked(el) { return [].map.call(el.querySelectorAll(".troom:checked"), function (x) { return x.value; }); }
+  function setRooms(id, ids) {
+    var a = me(), t = adminById(id); if (!isSuper(a)) return fail("只有GM可以指派教室。"); if (!t || t.role !== "INSTRUCTOR") return fail("只有講師可以指派教室。");
+    t.rooms = ids.filter(isRoom); log("指派講師教室", null, t.name + "｜" + roomNames(t.rooms)); saveDB(); return true;
+  }
   // 測試模式：以GM登入時預設開啟，遊戲內所有體驗功能都不受限制（可在遊戲授權中心關掉，改看一般玩家的畫面）
   function testMode() { return isSuper(me()) && DB.testMode !== false; }
   function grantOf(adminId) { for (var i = 0; i < DB.grants.length; i++) if (DB.grants[i].adminId === adminId && DB.grants[i].status !== "revoked") return DB.grants[i]; return null; }
@@ -2034,8 +2045,9 @@
     var id = "u-" + Date.now();
     var x = { id: id, name: data.name.trim(), email: data.email.trim(), role: data.role, academy: data.role === "SUPER_ADMIN" ? null : data.academy, createdAt: nowISO(), code: window.MFOrg ? MFOrg.newCode() : "" };
     if (!isSuper(a)) x.parent = a.id;
+    if (isSuper(a) && x.role === "INSTRUCTOR") x.rooms = (data.rooms || []).filter(isRoom);
     DB.admins.push(x);
-    log("建立" + ROLE_NAME[data.role], null, x.name + "（" + roleLabel(x) + "）");
+    log("建立" + ROLE_NAME[data.role], null, x.name + "（" + roleLabel(x) + "）" + (x.rooms ? "｜教室：" + roomNames(x.rooms) : ""));
     saveDB(); return id;
   }
   function creatableRoles(a) {
@@ -2158,7 +2170,7 @@
           (x.role !== "SUPER_ADMIN" ? '<i class="gs ' + gs + '"></i>' : "") + (x.code && !x.linked ? '<small class="adm-code">加入碼 <b>' + esc(x.code) + "</b>（尚未綁定）</small>" : x.linked ? '<small class="adm-code">✓ 已綁定帳號</small>' : "") + "</button>";
       }).join("") + "</div>";
     }).join("");
-    var left = '<div class="adm-list">' + (creatableRoles(a).length ? '<button class="a-btn gold wide" id="a-add-admin">＋ 新增' + (sup ? "人員" : a.role === "ACADEMY_ADMIN" ? "講師／學員／訪客" : "學員／訪客") + "</button>" : "") +
+    var left = '<div class="adm-list">' + (creatableRoles(a).length ? '<button class="a-btn gold wide" id="a-add-admin">＋ 新增' + (sup ? "人員" : a.role === "ACADEMY_ADMIN" ? "講師／學員／訪客" : "學員／訪客") + "</button>" : "") + (sup ? '<button class="a-btn wide" id="a-add-teacher">＋ 新增講師</button>' : "") +
       (sup ? "" : '<p class="muted small">你可以把自己被授權的遊戲，轉授權給' + (a.role === "ACADEMY_ADMIN" ? "本學院的講師、學員與訪客" : "你的學員與訪客") + "。</p>") + groups + "</div>";
     var t = adminById(grantSel), right;
     if (!t) right = '<p class="a-empty">沒有可管理的對象。</p>';
@@ -2174,6 +2186,7 @@
       var permanent = !g.end;
       right = '<div class="grant-ed" data-target="' + t.id + '"><div class="ge-head"><div><h4>' + esc(t.name) + '</h4><div class="muted small">' + roleLabel(t) + (t.email ? "・" + esc(t.email) : "") + "</div></div>" +
         '<span class="chip ' + (gs === "active" ? "on" : gs === "none" ? "off" : "warn") + '">' + GSTATE_NAME[gs] + "</span></div>" +
+        (t.role === "INSTRUCTOR" && (sup || t.id === a.id) ? '<div class="ge-row"><span class="ge-l">負責教室</span><div>' + roomBoxes(roomsOf(t), sup) + '<p class="muted small">' + (sup ? "勾選後按「儲存教室」。講師只能修改自己教室的教學投影（影片、直播、課表）；全部取消就收回權限。" : "進入 3D 學院，走到自己的教室打開布幕，按「選單 → 編輯布幕內容」。") + "</p>" + (sup ? '<button class="a-btn gold" id="g-rooms">儲存教室</button>' : "") + "</div></div>" : "") +
         (editable ? "" : '<p class="muted">你只能查看，不能修改這個人的授權。</p>') +
         '<div class="ge-row"><span class="ge-l">授權方式</span><div class="seg3">' +
         [["all", "全部遊戲"], ["category", "指定分類"], ["games", "指定遊戲"]].filter(function (m) { return sup || m[0] !== "all"; }).map(function (m) {
@@ -2316,18 +2329,21 @@
       "<dt>開放狀態</dt><dd>" + (game.superLock ? "已被GM鎖定" : statusOf(a.academy, num) === "OPEN" ? "OPEN 開放中" : "CLOSED 已關閉") + "</dd>" +
       "<dt>可以做的事</dt><dd>開啟／關閉這款遊戲、體驗遊戲。不能更換網址" + (a.role === "ACADEMY_ADMIN" ? "；可轉授權給本學院的講師、學員與訪客" : "；可轉授權給你的學員與訪客") + "。</dd></dl>"));
   }
-  function addAdminModal() {
+  function addAdminModal(role) {   // role＝預先選好的身分（「＋ 新增講師」）
     var me0 = me(), sup0 = isSuper(me0);
-    openModal(sup0 ? "新增人員" : "新增" + creatableRoles(me0).map(function (r) { return ROLE_NAME[r]; }).join("／"),
+    openModal(sup0 ? role ? "新增" + ROLE_NAME[role] : "新增人員" : "新增" + creatableRoles(me0).map(function (r) { return ROLE_NAME[r]; }).join("／"),
       '<label class="f">名稱<input id="n-name" maxlength="30"></label><label class="f">Email（選填，方便辨認）<input id="n-mail" placeholder="name@gmail.com"></label><p class="muted small">建立後會產生一組「加入碼」，請交給對方：對方用自己的 Email 註冊登入後，在「設定 → 遊戲登出/登入」輸入加入碼，就會綁定這個身分。</p>' +
       '<label class="f">身分<select id="n-role">' + creatableRoles(me0).map(function (r) { return '<option value="' + r + '">' + ROLE_LV[r] + "｜" + ROLE_NAME[r] + "</option>"; }).join("") + "</select></label>" +
       (sup0 ? '<label class="f" id="n-acad-f">所屬學院<select id="n-acad">' + ACADS.map(function (ac) { return '<option value="' + ac.id + '">' + ac.zh + "</option>"; }).join("") + "</select></label>" +
         '<p class="muted small">講師與訪客不冠學院名稱；所屬學院決定由哪位學院管理者負責，以及講師可以開關哪個學院的遊戲。</p>' : "") +
+      (sup0 ? '<div class="f" id="n-room-f">負責教室（可以改自己教室的教學投影）' + roomBoxes([], true) + "</div>" : "") +
       '<div class="ge-actions"><button class="a-btn gold" id="n-save">建立</button><button class="a-btn" data-close>取消</button></div>',
       function (m) {
+        var nr = m.querySelector("#n-role"), rf = m.querySelector("#n-room-f"); if (role) { nr.value = role; var na = m.querySelector("#n-acad"); if (na && role === "INSTRUCTOR") na.value = "water"; }   // 教室都在智慧村（水學院）
+        if (rf) { var vis = function () { rf.hidden = nr.value !== "INSTRUCTOR"; }; nr.addEventListener("change", vis); vis(); }
         m.querySelector("#n-save").addEventListener("click", function () {
-          var id = addAdmin({ name: m.querySelector("#n-name").value, email: m.querySelector("#n-mail").value, role: m.querySelector("#n-role").value, academy: (m.querySelector("#n-acad") || {}).value });
-          if (id) { grantSel = id; authTab = "admins"; closeModal(); toast("已建立，請設定授權。"); renderAuth(); }
+          var id = addAdmin({ name: m.querySelector("#n-name").value, email: m.querySelector("#n-mail").value, role: m.querySelector("#n-role").value, academy: (m.querySelector("#n-acad") || {}).value, rooms: roomPicked(m) });
+          if (id) { grantSel = id; authTab = "admins"; closeModal(); toast(adminById(id).role === "INSTRUCTOR" ? "已建立。請把「加入碼」交給講師綁定帳號。" : "已建立，請設定授權。"); renderAuth(); }
         });
       });
   }
@@ -2343,6 +2359,8 @@
     if (t.dataset.cat && t.parentNode.classList.contains("a-filter")) { authFilter = t.dataset.cat; return renderAuth(); }
     if (t.id === "a-add") return editGameModal(null);
     if (t.id === "a-add-admin") return addAdminModal();
+    if (t.id === "a-add-teacher") return addAdminModal("INSTRUCTOR");
+    if (t.id === "g-rooms") { var re = t.closest(".grant-ed"); if (setRooms(re.dataset.target, roomPicked(re))) { toast("已儲存負責教室。"); renderAuth(); } return; }
     if (t.dataset.sel) { grantSel = t.dataset.sel; return renderAuth(); }
     var n = +t.dataset.n;
     if (t.dataset.act === "edit") return editGameModal(n);
@@ -3167,6 +3185,7 @@
       if (cur && cur.at && d.at && cur.at > d.at) return;   // 這台有比雲端新、還沒上傳成功的內容：先保留
       try { localStorage.setItem(k, JSON.stringify(d)); } catch (e) {}
     });
+    var R = DB.roomBrd || {}; TROOMS.forEach(function (r) { if (R[r[0]]) try { localStorage.setItem("swt-board-" + r[0], JSON.stringify(R[r[0]])); } catch (e) {} });   // 教室：多人會改，一律以雲端為準
   }
   function brdClean(x, dep) {   // 只留數字、短字串、陣列、物件
     if (typeof x === "number") return isFinite(x) ? x : 0; if (typeof x === "string") return x.slice(0, 300); if (dep > 4 || !x || typeof x !== "object") return undefined;
@@ -3177,9 +3196,10 @@
     var m = e.data, box = document.getElementById("mfc-lab"), f = box && box.querySelector("iframe");
     if (!m || m.type !== "mf-board-save" || !f || e.source !== f.contentWindow || (e.origin !== location.origin && location.origin !== "null")) return;
     function reply(ok, msg) { try { f.contentWindow.postMessage({ type: "mf-board-saved", ok: ok, msg: msg }, location.origin === "null" ? "*" : location.origin); } catch (er) {} }
-    var a = me(); if (!isSuper(a)) return reply(false, "只有GM帳號能同步到雲端；這次只存在這台裝置");
+    var a = me(), rm = isRoom(m.id); if (!isSuper(a) && !(rm && roomsOf(a).indexOf(m.id) >= 0)) return reply(false, rm ? "你沒有這間教室的編輯權限，沒有上傳" : "只有GM帳號能同步到雲端；這次只存在這台裝置");
     if (!/^[a-z0-9-]{1,40}$/.test(m.id || "") || !m.data || typeof m.data !== "object" || JSON.stringify(m.data).length > 20000) return reply(false, "看板資料格式不對，沒有上傳");
     var rec = brdClean(m.data, 0); rec.by = a.name;
+    if (rm && window.MFOrg && MFOrg.me()) { MFOrg.saveRoom(m.id, rec).then(function (d) { DB.roomBrd = DB.roomBrd || {}; DB.roomBrd[m.id] = d; brdApply(); log("更新教室教學投影", null, roomNames([m.id])); saveDB(); reply(true, "已同步到雲端，所有玩家下次進入 3D 學院生效"); }, function (er) { reply(false, "沒有上傳：" + er.message + "。請再按一次「編輯」→「套用」"); }); return; }
     DB.rw = DB.rw || { v: {}, ev: {} }; DB.rw.brd = Object.assign({}, brdAll()); DB.rw.brd[m.id] = rec;
     log("更新 3D 學院看板內容", null, m.id); saveDB();
     reply(true, window.MFOrg && MFOrg.me() ? "已同步到雲端，所有玩家下次進入 3D 學院生效" : "已存在這台裝置（沒有登入雲端 GM 帳號，沒有上傳）");
@@ -3613,9 +3633,9 @@
   // ---- 左上角玩家卡 ----
   var hpName = document.querySelector("#h-player .name"), hpRank = document.querySelector("#h-player .rank"),
     hpXp = document.querySelector("#h-player .xp"), hpAv = document.querySelector("#h-player .ring img"), hpBar = hpXp.querySelector("i"), hpTxt = hpXp.querySelector("b"), hpShown = null;
-  // 右上角功能的解鎖等級：成就 Lv.11、學習地圖 Lv.21、學院 Lv.31（GM測試模式不受限）
+  // 右上角功能的解鎖等級：成就 Lv.11、學習地圖 Lv.21、學院 Lv.31（GM測試模式不受限；有負責教室的講師可以直接進學院）
   var NAV_LV = { "nav-album": 11, "nav-map": 21, "nav-team": 31 };
-  function navLockLv(id) { var lv = NAV_LV[id]; return lv && !testMode() && (curP().level || 1) < lv ? lv : 0; }
+  function navLockLv(id) { var lv = NAV_LV[id]; return lv && !testMode() && !(id === "nav-team" && roomsOf(me()).length) && (curP().level || 1) < lv ? lv : 0; }
   function navLocks() {
     Object.keys(NAV_LV).forEach(function (id) {
       var b = document.getElementById(id); if (!b) return;
@@ -4294,7 +4314,7 @@
   }
   window.__mfMap = { get: function () { return curP().wmap || null; }, set: function (o) { curP().wmap = { v: 1, m: String(o.m || "").slice(0, 1200), pin: o.pin | 0, t: o.t | 0 }; saveP(); } };   // 3D 學院地圖的探索紀錄（src/ui/worldMap.js），跟著玩家存檔同步
   // ---------- 角色動作測試（嵌入 character/lab.html，與主畫面完全隔離） ----------
-  function ownQS() { var cs = window.MFWardrobe && MFWardrobe.chars3d ? MFWardrobe.chars3d(curP()) : []; return (cs.length ? "&own=" + cs.map(function (c) { return c.id; }).join(",") : "") + (testMode() ? "&gm=1" : ""); }   // gm=1：練習場顯示 GM 測試開關
+  function ownQS() { var cs = window.MFWardrobe && MFWardrobe.chars3d ? MFWardrobe.chars3d(curP()) : []; return (cs.length ? "&own=" + cs.map(function (c) { return c.id; }).join(",") : "") + (testMode() ? "&gm=1" : "") + (roomsOf(me()).length ? "&rooms=" + roomsOf(me()).join(",") : ""); }   // gm=1：練習場顯示 GM 測試開關
   function openCharLab(ch, url) {
     if (document.getElementById("mfc-lab")) return;
     slvSync();                                                   // 技能等級帶進練習場、3D 學院
@@ -4316,6 +4336,7 @@
     var p = curP();
     if (((window.MF_SAFE || 0) >= 3 || window.MF_LITE) &&
         !confirm(window.MF_TIER === "desktop" ? "這台電腦的顯示卡之前開啟 3D 時曾經停止回應，3D 學院全景可能會讓電腦當機。\n\n如果已經更新過顯示卡驅動，可以試試看。要開啟嗎？" : (window.MF_TIER === "phone" ? "這支手機" : "這台平板") + "之前開啟 3D 畫面時曾被系統關閉，3D 學院全景比較耗資源，可能會讓遊戲中斷（進度會保留）。\n\n要開啟嗎？")) return;
+    if (window.MFOrg && MFOrg.pullRooms) MFOrg.pullRooms().then(function (o) { if (o) { DB.roomBrd = o; brdApply(); } });   // 進場時抓最新的教室教學投影，不必重新開網頁
     // 身上穿的是已購買的 3D 造型（例如地元素導師）就用那個角色進學院
     var c3 = window.MFWardrobe ? MFWardrobe.chars3d(p).filter(function (c) { return p.wd && c.outfit === p.wd.cur && c.g === p.wd.g; })[0] : null;
     return openCharLab(null, "world/index.html?embed=1&char=" + (c3 ? c3.id : p.wd && p.wd.g === "f" ? "girl-ai" : "boy-ai") + ownQS());
