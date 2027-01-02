@@ -29,7 +29,7 @@
   var QS_CAP = { low: 1, mid: 1.25, high: 1.5, ultra: 2 }[Q], phone = device.kind === "phone" || device.kind === "tablet";   // 平板記憶體和手機一樣有限（B-23）：一起用省記憶體模式（貼圖、葉片、陰影、解析度）
 
   /* ===== 繪圖器與場景 ===== */
-  var renderer = new THREE.WebGLRenderer({ canvas: $("cv"), antialias: Q !== "low", powerPreference: "high-performance" });
+  var renderer = new THREE.WebGLRenderer({ canvas: $("cv"), antialias: Q !== "low", alpha: true, powerPreference: "high-performance" });
   var PRQ = parseFloat(QS.get("pr"));                                                  // 測試用：?pr=1 強制繪圖解析度倍率（0.5～2），後製緩衝跟著走
   renderer.setPixelRatio(PRQ >= 0.5 && PRQ <= 2 ? PRQ : Math.min(window.devicePixelRatio || 1, QS_CAP, phone ? 1.5 : 2));
   if (window.MFGLGuard) MFGLGuard.watch(renderer);
@@ -757,7 +757,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
     if (WSK && WSK.preRender) WSK.preRender(camera);                          // 範圍魔法的鏡頭震動
     if (c.mirrors && c.mirrors.length) castMirror();
     cutOn(); if (POST) POST.comp.render(dt); else renderer.render(scene, camera); if (CUT) CUT.z = 0;
-    FX.renderOverlay();
+    FX.renderOverlay(); if (c.holo) c.holo(renderer, camera, !!POST, player.object);      // 投影布幕上的網頁播放器：把布幕挖空，露出墊在畫布後面的播放器（world-mind-live.js）
   }
   /* ===== 6 種效果的強度（跟主畫面同一組開關）與時段 ===== */
   var _sv = new THREE.Vector3();

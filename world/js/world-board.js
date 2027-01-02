@@ -360,36 +360,38 @@
   // ── 智慧村課程直播投影（1F 入口大廳，world-mind-live.js）：左＝接下來的課程、中＝主畫面、右＝這堂課 ──────────────────
   var DEFLV = {
     head: { title: "智慧村・課程直播", note: "示意內容" },
-    now: { rows: [["待機", "正念呼吸・安住當下", "講師姓名"]] },
-    info: { time: "每週三 19:30", place: "實體教室＋線上同步", text: "在教室、在家裡，都能一起練習。", url: "" },
+    now: { rows: [["播放影片", "正念呼吸・安住當下", "講師姓名"]] },
+    info: { time: "每週三 19:30", place: "實體教室＋線上同步", text: "在教室、在家裡，都能一起練習。", url: "", zoom: "" },
+    vids: { rows: [["【正念小學堂】01_什麼是正念", "https://www.youtube.com/watch?v=QiEW4EEI818&list=PL8J9l5amuQ-DESNJDdpCoj3S_Xv9d-YU2"]] },
     list: { on: 1, rows: [["週三 19:30", "正念呼吸・安住當下"], ["週五 20:00", "情緒覺察・聽見自己"], ["週日 10:00", "身體掃描・放鬆練習"]] }
   };
   var FORMLV = [
-    { k: "now", t: "目前狀態（選「直播中」投影會一直展開）", cols: [{ n: "狀態", opt: ["待機", "直播中"], w: 92 }, { n: "課程名稱" }, { n: "講師", w: 96 }], min: 1, max: 1 },
-    { k: "info", t: "這堂課", f: [["time", "時間"], ["place", "地點"], ["text", "一句話介紹", 60], ["url", "影像網址（https 開頭；YouTube 直播，或 mp4、m3u8 影片）", 300]] },
+    { k: "now", t: "布幕現在放什麼", cols: [{ n: "狀態", opt: ["待機", "直播中", "播放影片"], w: 104 }, { n: "課程名稱" }, { n: "講師", w: 96 }], min: 1, max: 1 },
+    { k: "info", t: "這堂課", f: [["time", "時間"], ["place", "地點"], ["text", "一句話介紹", 60], ["url", "直播連結（貼公開連結：YouTube 直播會出現在布幕上；Zoom 會議會變成「加入」按鈕）", 300], ["zoom", "Zoom 互動連結（可不填；直播用 YouTube、又想讓學員進 Zoom 互動時填）", 300]] },
+    { k: "vids", t: "預錄影片（狀態選「播放影片」從第一部開始放；玩家走近也能自己點播）", cols: [{ n: "影片名稱", w: 120 }, { n: "公開連結（YouTube 等）", len: 300 }], min: 0, max: 10 },
     { k: "list", t: "接下來的課程", cols: [{ n: "時間", w: 110 }, { n: "課程名稱" }], min: 1, max: 5 },
     { k: "head", t: "標題", f: [["title", "標題"], ["note", "角落標示（清空就不顯示）"]] }
   ];
-  /** 畫布 2560×900：左 480、中 1600、右 480。mode＝"video" 時中間留空（影像由投影填進去），只留上下資訊列 */
+  /** 畫布 2560×900：左 480、中 1600、右 480。mode＝"video" 時中間留空（影像由投影填進去），只留上下資訊列；"frame"＝中間是網頁播放器，只畫底色 */
   function drawLive(cv, d, mode) {
-    var W = 2560, H = 900, g = cv.getContext("2d"), S = cv.width / W, N = d.now.rows[0], on = N[0] === "直播中", CY = "#8ff0ff", WH2 = "#f2fdff", DM = "#bfe6f0", vid = mode === "video"; g.setTransform(S, 0, 0, S, 0, 0); g.clearRect(0, 0, W, H); g.textBaseline = "alphabetic"; g.lineCap = "butt";
+    var W = 2560, H = 900, g = cv.getContext("2d"), S = cv.width / W, N = d.now.rows[0], on = N[0] === "直播中", vp = N[0] === "播放影片", CY = "#8ff0ff", WH2 = "#f2fdff", DM = "#bfe6f0", vid = mode === "video", web = mode === "frame"; if (vp && !d.vt && d.vids.rows.length) N = [N[0], d.vids.rows[0][0], ""]; if (d.vt) N = [N[0], d.vt, ""]; g.setTransform(S, 0, 0, S, 0, 0); g.clearRect(0, 0, W, H); g.textBaseline = "alphabetic"; g.lineCap = "butt";
     var pane = function (x, w0, a) { var q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "rgba(22,112,146," + a + ")"); q.addColorStop(0.45, "rgba(12,70,104," + a + ")"); q.addColorStop(1, "rgba(24,128,158," + a + ")"); g.fillStyle = q; g.fillRect(x, 0, w0, H); }, grid = function (x, w0) { g.strokeStyle = "rgba(150,238,255,.10)"; g.lineWidth = 1.5; for (var i = 0; i <= w0; i += 40) { g.beginPath(); g.moveTo(x + i, 0); g.lineTo(x + i, H); g.stroke(); } for (i = 10; i < H; i += 40) { g.beginPath(); g.moveTo(x, i); g.lineTo(x + w0, i); g.stroke(); } };
     var frame = function (x, w0) { g.strokeStyle = "rgba(143,240,255,.45)"; g.lineWidth = 2.5; g.strokeRect(x + 14, 14, w0 - 28, H - 28); g.strokeStyle = CY; g.lineWidth = 9; [[x + 14, 14, 1, 1], [x + w0 - 14, 14, -1, 1], [x + 14, H - 14, 1, -1], [x + w0 - 14, H - 14, -1, -1]].forEach(function (c) { g.beginPath(); g.moveTo(c[0] + c[2] * 58, c[1]); g.lineTo(c[0], c[1]); g.lineTo(c[0], c[1] + c[3] * 58); g.stroke(); }); };
-    var pill = function (x, y, al) { var t = on ? "LIVE 直播中" : "課程預告", w0; g.font = "800 40px " + SANS; w0 = g.measureText(t).width + 92; if (al) x -= w0; rr(g, x, y, w0, 66, 33); g.fillStyle = on ? "#ff3d5a" : "rgba(60,190,220,.28)"; g.fill(); if (!on) { g.strokeStyle = CY; g.lineWidth = 2.5; g.stroke(); } g.fillStyle = on ? "#fff" : CY; g.beginPath(); g.arc(x + 38, y + 33, 10, 0, 7); g.fill(); txt(g, t, x + 62, y + 48, 0, 40, "800", on ? "#fff" : WH2); };
+    var pill = function (x, y, al) { var t = on ? "LIVE 直播中" : vp || d.vt ? "課程影片" : "課程預告", w0; g.font = "800 40px " + SANS; w0 = g.measureText(t).width + 92; if (al) x -= w0; rr(g, x, y, w0, 66, 33); g.fillStyle = on ? "#ff3d5a" : "rgba(60,190,220,.28)"; g.fill(); if (!on) { g.strokeStyle = CY; g.lineWidth = 2.5; g.stroke(); } g.fillStyle = on ? "#fff" : CY; g.beginPath(); g.arc(x + 38, y + 33, 10, 0, 7); g.fill(); txt(g, t, x + 62, y + 48, 0, 40, "800", on ? "#fff" : WH2); };
     // 中：主畫面
-    var X = 480, C = X + 800; if (vid) { pane(X, 1600, 0); var q = g.createLinearGradient(0, 0, 0, 150); q.addColorStop(0, "rgba(3,18,32,.85)"); q.addColorStop(1, "rgba(3,18,32,0)"); g.fillStyle = q; g.fillRect(X, 0, 1600, 150); q = g.createLinearGradient(0, H - 190, 0, H); q.addColorStop(0, "rgba(3,18,32,0)"); q.addColorStop(1, "rgba(3,18,32,.9)"); g.fillStyle = q; g.fillRect(X, H - 190, 1600, 190); } else { pane(X, 1600, 0.76); grid(X, 1600); }
-    frame(X, 1600); pill(X + 1600 - 56, 48, true); txt(g, d.head.title, X + 62, 98, 900, 46, "700", CY);
-    if (vid) { txt(g, N[1], X + 62, H - 58, 1060, 62, "800", "#ffffff"); txt(g, N[2], X + 1538, H - 60, 380, 42, "600", CY, "right"); }
+    var X = 480, C = X + 800; if (web) { g.fillStyle = "rgba(2,12,20,.97)"; g.fillRect(X, 0, 1600, H); } else if (vid) { pane(X, 1600, 0); var q = g.createLinearGradient(0, 0, 0, 150); q.addColorStop(0, "rgba(3,18,32,.85)"); q.addColorStop(1, "rgba(3,18,32,0)"); g.fillStyle = q; g.fillRect(X, 0, 1600, 150); q = g.createLinearGradient(0, H - 190, 0, H); q.addColorStop(0, "rgba(3,18,32,0)"); q.addColorStop(1, "rgba(3,18,32,.9)"); g.fillStyle = q; g.fillRect(X, H - 190, 1600, 190); } else { pane(X, 1600, 0.76); grid(X, 1600); }
+    if (!web) frame(X, 1600), pill(X + 1600 - 56, 48, true), txt(g, d.head.title, X + 62, 98, 900, 46, "700", CY);
+    if (web) {} else if (vid) { txt(g, N[1], X + 62, H - 58, 1060, 62, "800", "#ffffff"); txt(g, N[2], X + 1538, H - 60, 380, 42, "600", CY, "right"); }
     else {
       var h = g.createRadialGradient(C, 440, 30, C, 440, 560); h.addColorStop(0, "rgba(60,200,235,.3)"); h.addColorStop(1, "rgba(60,200,235,0)"); g.fillStyle = h; g.fillRect(X + 20, 130, 1560, 640); g.save(); g.shadowColor = "rgba(110,235,255,.9)"; g.shadowBlur = 34 * S; txt(g, N[1], C, 450, 1400, 128, "800", "#ffffff", "center"); g.restore();
-      txt(g, on ? "直播訊號準備中" : d.info.time, C, 560, 1300, 62, "700", CY, "center"); txt(g, d.info.text, C, 650, 1300, 44, "500", "#cfeaf2", "center"); if (d.head.note) txt(g, d.head.note, C, 838, 500, 32, "500", DM, "center"); txt(g, d.info.place, X + 62, 838, 560, 36, "600", DM); txt(g, N[2], X + 1538, 838, 420, 38, "600", DM, "right");
+      txt(g, d.msg || (on ? "直播訊號準備中" : vp || d.vt ? "影片準備中" : d.info.time), C, 560, 1300, 62, "700", CY, "center"); txt(g, d.info.text, C, 650, 1300, 44, "500", "#cfeaf2", "center"); if (d.head.note) txt(g, d.head.note, C, 838, 500, 32, "500", DM, "center"); txt(g, d.info.place, X + 62, 838, 560, 36, "600", DM); txt(g, N[2], X + 1538, 838, 420, 38, "600", DM, "right");
       for (var s = -1; s < 2; s += 2) { q = g.createLinearGradient(C + s * 60, 0, C + s * 620, 0); q.addColorStop(0, CY); q.addColorStop(1, "rgba(143,240,255,0)"); g.fillStyle = q; g.fillRect(s > 0 ? C + 60 : C - 620, 492, 560, 3); }
     }
     // 左：接下來的課程
     pane(0, 480, 0.74); grid(0, 480); frame(0, 480); txt(g, "接下來的課程", 50, 104, 380, 44, "800", WH2); txt(g, "UPCOMING", 52, 142, 300, 24, "600", CY); var R = d.list.on ? d.list.rows : [], rh = Math.min(186, 690 / Math.max(1, R.length)); R.forEach(function (r, i) { var y = 176 + i * rh; g.fillStyle = "rgba(110,225,250,.10)"; g.fillRect(40, y, 400, rh - 18); g.fillStyle = i ? "rgba(143,240,255,.5)" : CY; g.fillRect(40, y, 6, rh - 18); var f = Math.min(36, rh * 0.25); txt(g, r[0], 66, y + rh * 0.34, 360, f, "700", CY); txt(g, r[1], 66, y + rh * 0.34 + f * 1.45, 356, f * 1.08, "700", WH2); });
     // 右：這堂課
-    X = 2080; pane(X, 480, 0.74); grid(X, 480); frame(X, 480); txt(g, "這堂課", X + 50, 104, 380, 44, "800", WH2); txt(g, "SESSION", X + 52, 142, 300, 24, "600", CY); [["講師", N[2]], ["時間", d.info.time], ["地點", d.info.place]].forEach(function (r, i) { var y = 216 + i * 128; txt(g, r[0], X + 50, y, 300, 28, "600", CY); txt(g, r[1], X + 50, y + 50, 384, 40, "700", WH2); g.fillStyle = "rgba(143,240,255,.25)"; g.fillRect(X + 50, y + 74, 380, 2); });
-    g.strokeStyle = "rgba(143,240,255,.35)"; g.lineWidth = 3; [44, 78, 112].forEach(function (r, i) { g.beginPath(); g.arc(X + 240, 742, r, Math.PI * 1.2, Math.PI * 1.8); g.globalAlpha = on ? 1 : 0.6; g.lineWidth = 8 - i; g.strokeStyle = on ? "#ff6b80" : CY; g.stroke(); }); g.globalAlpha = 1; g.fillStyle = on ? "#ff6b80" : CY; g.beginPath(); g.arc(X + 240, 746, 15, 0, 7); g.fill(); txt(g, on ? "教室與線上同步中" : "等待開課", X + 240, 826, 400, 34, "700", WH2, "center");
+    X = 2080; pane(X, 480, 0.74); grid(X, 480); frame(X, 480); txt(g, vp || d.vt ? "正在播放" : "這堂課", X + 50, 104, 380, 44, "800", WH2); txt(g, vp || d.vt ? "NOW PLAYING" : "SESSION", X + 52, 142, 300, 24, "600", CY); (vp || d.vt ? [["影片", N[1]], ["類型", "預錄影片"], ["觀看", "走近選影片、開聲音"]] : [["講師", N[2]], ["時間", d.info.time], ["地點", d.info.place]]).forEach(function (r, i) { var y = 216 + i * 128; txt(g, r[0], X + 50, y, 300, 28, "600", CY); txt(g, r[1], X + 50, y + 50, 384, 40, "700", WH2); g.fillStyle = "rgba(143,240,255,.25)"; g.fillRect(X + 50, y + 74, 380, 2); });
+    g.strokeStyle = "rgba(143,240,255,.35)"; g.lineWidth = 3; [44, 78, 112].forEach(function (r, i) { g.beginPath(); g.arc(X + 240, 742, r, Math.PI * 1.2, Math.PI * 1.8); g.globalAlpha = on ? 1 : 0.6; g.lineWidth = 8 - i; g.strokeStyle = on ? "#ff6b80" : CY; g.stroke(); }); g.globalAlpha = 1; g.fillStyle = on ? "#ff6b80" : CY; g.beginPath(); g.arc(X + 240, 746, 15, 0, 7); g.fill(); txt(g, on ? "教室與線上同步中" : vp || d.vt ? "影片播放中" : "等待開課", X + 240, 826, 400, 34, "700", WH2, "center");
   }
 
   function logo(g, x, y, s) { var K = NS.hallKit; if (!K || !K.emblem) return; var c = document.createElement("canvas"); c.width = c.height = 512; K.emblem(c.getContext("2d"), 512); g.drawImage(c, x - s / 2, y - s / 2, s, s); }
