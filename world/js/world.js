@@ -291,7 +291,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
     if (!m) { if (done) done(); return; }
     if (rigCache[m.id]) { player.setCharacter({ rig: rigCache[m.id] }); shadowOn(); if (done) done(); return; }
     NS.GLBCharacterLoader.load(THREE, m.url, Object.assign({ height: 1 }, m, { name: m.label })).then(function (rig) {
-      rig.keep = true; rigCache[m.id] = rig; if (WSK) WSK.attach(rig, m); if (AI[charIdx] === m) { player.setCharacter({ rig: rig }); shadowOn(); } if (done) done();
+      rig.keep = true; rigCache[m.id] = rig; if (WSK) WSK.attach(rig, m); if (AI[charIdx] === m) { player.setCharacter({ rig: rig }); shadowOn(); if (c._warm) c._warm.add(player.object); } if (done) done();
     }, function (err) { console.error(err); toast("角色模型載入失敗，先用備用角色"); if (done) done(); });
   }
   function shadowOn() {
@@ -436,7 +436,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
   // 鏡面天花的倒影（c.mirrors，由室內區登記）：每格只拍六面中的一面，拍完就停；時段明暗改變時重拍
   var MCC = null, MCN = 0;
   function shootMirror() {
-    var e = c.mirrors.find(function (q) { return q.face < 6; }); if (!e || ++MCN % 2 || (c.zoneLoading && c.zoneLoading(e))) return;
+    var e = c.mirrors.find(function (q) { return q.face < 6; }); if (!e || (c.warmBusy && c.warmBusy()) || ++MCN % 2 || (c.zoneLoading && c.zoneLoading(e))) return;
     if (!MCC) MCC = new THREE.CubeCamera(0.2, 120, e.rt);
     MCC.position.copy(e.pos); MCC.updateMatrixWorld(true);
     var pv = player.object.visible, vis = c.mirrors.map(function (q) { return q.mesh.visible; }), oc = renderer.getClearColor(new THREE.Color()), oa = renderer.getClearAlpha(), sh = renderer.shadowMap.autoUpdate;
@@ -683,6 +683,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
   function ready() { readyFlag = true; mark("char"); if (onChar) onChar(); boot.classList.add("done"); toast("歡迎來到 " + MAP.title.split("・")[0] + "！走到建築大門前可以進入"); }
   toSpawn(); updateCamera(0, true, false, null);
   $("wTime").textContent = TIME_LABEL[timeMode]; applyTod(todCur);
+  if ((phone || Q === "low") && c.warmStart) { if (envDirty) updateEnv(); scene.updateMatrixWorld(true); c.warmStart(renderer, scene, camera); }   // 手機：材質在背景編譯（world-warm.js）；要在天色與環境反光設定好之後，編出來的版本才和實際用的相同
   if (AI.length) { player.object.visible = false; applyChar(function () { player.object.visible = true; ready(); }); } else ready();
   function first(now) {                                                      // 第一格畫面：之後記下載入時間
     frame(now); mark("play");
@@ -690,7 +691,8 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
       if (!readyFlag) return; clearInterval(wait); LT.total = Math.max(LT.play, LT.char || 0); var D = null; try { D = EMBED && window.parent.MFDiag; } catch (e) { D = null; }
       var R = performance.getEntriesByType ? performance.getEntriesByType("resource") : [], net = R.filter(function (r) { return r.transferSize > 2000; }).length, kb = Math.round(R.reduce(function (a, r) { return a + (r.transferSize || 0); }, 0) / 1024);
       LT.files_n = R.length; LT.net_n = net; LT.kb = kb; LT.q = Q; if (c.farStat) { var F = c.farStat(); if (F) { LT.save = F.stagedMs; LT.wait = F.waitMs; } }
-      window.__mfLoad = LT; if (D && D.log) D.log("load", "3D 學院載入 " + (LT.total / 1000).toFixed(1) + " 秒", LT);
+      if (c._warm) LT.sh_enter = c._warm.enter; window.__mfLoad = LT; if (D && D.log) D.log("load", "3D 學院載入 " + (LT.total / 1000).toFixed(1) + " 秒", LT);
+      if (c._warm && D && D.log) { var tw = 0, iw = setInterval(function () { if (c._warm.busy() && ++tw < 60) return; clearInterval(iw); D.log("load", "3D 學院材質編譯 " + (c._warm.ms / 1000).toFixed(1) + " 秒", { n: c._warm.n, ms: c._warm.ms, late: c._warm.late, left: c._warm.left() }); }, 2000); }
     }, 500);
   }
   function frame(now) {
@@ -796,7 +798,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
   }
   var texFree = (phone || Q === "low") && MW.freeTextures ? MW.freeTextures(renderer, c, function () { return player; }) : null;   // 手機：貼圖上傳顯示卡後放開原稿（world-texfree.js，B-64）
   if (c._far) { scene.updateMatrixWorld(true); c.updateFar(C.pos, true); c.farTextures(renderer); if (c._far.tex) c._far.tex.tick(C.pos, true); }   // 手機：遠處只留低面數模型與小貼圖（world-far.js）
-  if (c.farReady) Promise.all([c.farReady(4000), new Promise(function (ok) { if (readyFlag) ok(); else { onChar = ok; setTimeout(ok, 6000); } })]).then(function () { requestAnimationFrame(first); }); else requestAnimationFrame(first);   // 手機：先把遠處的模型與原圖存好、放掉，才開始畫（建圖暫存和顯示記憶體的高峰錯開）
+  if (c.farReady) Promise.all([c._warm ? c._warm.ready(600, 3000) : 0, c.farReady(c._warm ? 800 : 4000), new Promise(function (ok) { if (readyFlag) ok(); else { onChar = ok; setTimeout(ok, 6000); } })]).then(function () { requestAnimationFrame(first); }); else requestAnimationFrame(first);   // 手機：先把遠處的模型與原圖存好、放掉，才開始畫（建圖暫存和顯示記憶體的高峰錯開）
 
   // 給自動化測試使用
   window.__world = { mirror: [function () { shootMirror(); }, function () { castMirror(); }], texFree: texFree, stones: function () { return STONES; }, totems: TOTEMS, trial: TRIAL, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
