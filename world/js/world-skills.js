@@ -11,14 +11,15 @@
   function init(o) {
     var THREE = o.THREE, player = o.player, input = o.input, toast = o.toast, BASE = o.base;
     var LIST = NS.slotSkills();                              // 技能姿態＋月・情緒的八種情緒
-    var cur = null, src = {};
+    var cur = null, src = {}, loadClip = null;
+    function mons() { return o.mons ? o.mons() : null; }
     // 技能 1「能量球」（和練習場相同的 CharacterSkillSystem＋VFXManager；火元素導師＝火球，其他元素＝法杖水晶色的能量球）
     var vfx = NS.VFXManager && o.scene ? new NS.VFXManager({ THREE: THREE, scene: o.scene, low: !!o.low }) : null;
     var sks = NS.CharacterSkillSystem && vfx && w.MFCHAR_SKILLS ? new NS.CharacterSkillSystem({
       THREE: THREE, scene: o.scene, player: player, input: input, vfx: vfx, config: w.MFCHAR_SKILLS, skills: "ready",   // 技能設定檔裡所有已完成的技能（和技能樹、練習場同步）
       terrainBase: o.groundAt ? function (x, z) { return o.groundAt(x, z); } : null, terrainNoDig: true, terrainLifetime: 120,   // 大地藍圖：疊在學院原本的地面上；原本的地面不能往下挖；改變的地形 2 分鐘後自動恢復（多人共用的地圖不會被改壞）
       onAvail: function () { placeAll(); },
-      loadClip: function (id) {
+      loadClip: loadClip = function (id) {
         var e = (w.MFCHAR_ANIMS || []).filter(function (x) { return x.id === id && x.file; })[0], rig = player.rig;
         if (!e || !rig) return Promise.reject(new Error("動作庫沒有 " + id));
         if (!src[e.id]) src[e.id] = NS.MixamoClip.load(THREE, BASE + e.file);
@@ -36,7 +37,10 @@
       bridgeCollide: o.bridgeCollide || null,                                // 創世光橋：走在光磚上時只被建築擋住
       liftObjects: o.liftStones || null, liftGround: o.liftGround || null, liftOk: o.liftOk || null,      // 巨岩搬運：岸邊、草地上的石頭（world-boulders.js）
       washables: o.washables || null,                                        // 柔水化勁的水掌可以影響的機關（world-water-trial.js）
-      targets: function () { return []; }, obstacles: [], bounds: 1e6
+      onArea: function (p, R) { var M = mons(); if (M) M.missHidden(p, R); }, shove: function (m, ux, uz, d, q) { var M = mons(); return M ? M.shove(m, ux, uz, d, q) : false; },      // 3D 學院的怪獸（world-combat.js）
+      payHp: function (k) { var M = mons(); return M ? M.payHp(k) : 0; }, cleanse: function () { var M = mons(); if (M) M.cleanse(); }, downed: function () { var M = mons(); return !!(M && M.dead); },
+      heal: function (mb, frac) { var M = mons(); if (mb.id !== "me" || !M || M.dead) return; var a = Math.min(M.hpMax - M.hp, Math.round(M.hpMax * frac)); if (a > 0) { M.hp += a; M.drawHp(); } },
+      monsters: function () { var M = mons(); return M ? M.sensed() : []; }, targets: function () { var M = mons(); return M ? M.targets() : []; }, obstacles: [], bounds: 1e6
     }) : null;
     var SS = NS.SkillSlots({ input: input, list: LIST, toast: toast, fixed: sks ? NS.CharacterSkillSystem.fixedKeys(w.MFCHAR_SKILLS) : {} }), N = SS.N, entry = SS.entry;
     function placeAll() { if (sks) sks.placeSlots(SS); }        // 有位置編號的技能（能量球 1、範圍魔法 3、元素導師特殊技能 4～8）
@@ -159,7 +163,7 @@
     /** 後製（線性緩衝）開啟時，等級特效的顏色要換算，畫面才會和練習場一致 */
     function setLinear(on) { var E = NS.EarthCataclysm; if (E && E.LIN) E.LIN.value = on ? 1 : 0; }
     function preRender(camera) { if (sks) sks.preRender(camera); }   // 範圍魔法的鏡頭震動：鏡頭位置算好之後、繪製之前
-    return { attach: attach, refresh: refresh, update: update, preRender: preRender, timeScale: timeScale, setLinear: setLinear, vfx: vfx, sks: sks, element: function () { return sks && cur && cur.props && !cur.basic ? sks.elementNow() : ""; }, terrain: sks && sks.terrain };
+    return { attach: attach, refresh: refresh, update: update, preRender: preRender, timeScale: timeScale, setLinear: setLinear, vfx: vfx, sks: sks, loadClip: loadClip, fishing: fishing, element: function () { return sks && cur && cur.props && !cur.basic ? sks.elementNow() : ""; }, terrain: sks && sks.terrain };
   }
   w.MFWorldSkills = { init: init };
 })(window);

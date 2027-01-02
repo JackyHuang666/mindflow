@@ -18,7 +18,7 @@
   function GL() { return w.__lab || w.__world || null; }
   function B() { return LAB ? null : GEAR(); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function mons() { var lab = w.__lab; return lab && lab.mons ? lab.mons : null; }
+  function mons() { var lab = w.__lab || w.__world; return lab && lab.mons ? lab.mons : null; }
 
   // ---- 提示 ----
   var tEl = d.createElement("div"); tEl.className = "mfb-toast"; d.body.appendChild(tEl);

@@ -290,6 +290,21 @@
       readyPot(p).then(function () { if (items.indexOf(it) < 0) return; var b = snap(it.d); it.d.p = p || undefined; repot(it); sync(it); rec("換花盆", function () { Object.assign(it.d, b); if (items.indexOf(it) >= 0) { repot(it); sync(it); } }); dirty = true; ui(); });
     }
 
+    /* ---------- 怪獸：擺設／可戰鬥、重生時間（戰鬥由 world-combat.js 執行）。佈置模式開著時全部停在擺放的位置，不會攻擊 ---------- */
+    var RS = [[10, "10 秒"], [30, "30 秒"], [60, "1 分鐘"], [120, "2 分鐘"], [180, "3 分鐘"], [300, "5 分鐘"], [600, "10 分鐘"], [900, "15 分鐘"], [1800, "30 分鐘"], [3600, "1 小時"], [10800, "3 小時"], [86400, "1 天"]], fightT = 0;
+    function mobs() { return items.filter(function (it) { return !!BY_ID[it.d.a].mon; }); }
+    function rsOf(d) { var m = MON.def(d.a); return d.rs || (m && m.respawn) || 30; }
+    function rsSel(v, all) { var L = RS.slice(); if (v && !L.some(function (q) { return q[0] === v; })) L.push([v, v + " 秒"]); return '<label>⏱ ' + (all ? "全部重生" : "重生") + ' <select data-k="' + (all ? "rsall" : "rs") + '">' + (all ? "<option value=\"\">選擇…</option>" : "") + L.map(function (q) { return '<option value="' + q[0] + '"' + (q[0] === v ? " selected" : "") + ">" + q[1] + "</option>"; }).join("") + "</select></label>"; }
+    function setMob(list, ch, label) { if (!list.length) return; var b = list.map(function (it) { return [it, snap(it.d)]; }); list.forEach(function (it) { Object.assign(it.d, ch); }); rec(label, function () { b.forEach(function (q) { Object.assign(q[0].d, q[1]); }); }); dirty = true; ui(); }
+    function fightSoon() { clearTimeout(fightT); fightT = setTimeout(function () { fight(); }, 250); }
+    function fight(say) {
+      var F = W.combat, L = mobs(); if (!MON || !F) return;
+      if (open) { F.stop(); L.forEach(function (it) { if (it.g.userData.off) { it.g.userData.off = false; it.g.visible = true; sync(it); } }); return; }
+      var on = L.filter(function (it) { return it.d.cb; });
+      on.forEach(function (it) { it.g.userData.off = true; it.g.visible = false; it.phys.forEach(function (o) { var k = ph.circles.indexOf(o); if (k >= 0) ph.circles.splice(k, 1); }); it.phys = []; });
+      F.start(on.map(function (it) { var d = it.d, A = BY_ID[d.a]; return { mon: A.mon.id, variant: A.variant, x: d.x, y: d.y, z: d.z, r: d.r, s: d.s, rs: rsOf(d) }; }));
+      if (say && L.length) toast(on.length ? "⚔️ " + on.length + " 隻怪獸進入戰鬥" + (dirty ? "（試玩；按「✓ 套用」才會存檔、給所有玩家）" : "") : "怪獸都是擺設，不會攻擊");
+    }
     function remove(it) {
       if (it.stone) { it.stone.gone(); it.stone = null; }
       it.phys.forEach(function (o) { var k = ph.circles.indexOf(o); if (k >= 0) ph.circles.splice(k, 1); });
@@ -303,7 +318,7 @@
     /* ---------- 還原（↶）：每個動作記一筆反向操作，最多 50 筆 ---------- */
     var hist = [];
     function rec(label, undo) { hist.push({ label: label, undo: undo }); if (hist.length > 50) hist.shift(); }
-    function snap(d) { return { x: d.x, y: d.y, z: d.z, r: d.r, s: d.s, sd: d.sd, p: d.p, f: d.f }; }
+    function snap(d) { return { x: d.x, y: d.y, z: d.z, r: d.r, s: d.s, sd: d.sd, p: d.p, f: d.f, cb: d.cb, rs: d.rs }; }
     function recEdit(it, before, label) { rec(label, function () { Object.assign(it.d, before); if (items.indexOf(it) >= 0) sync(it); }); }
     function undo() {
       var h = hist.pop(); if (!h) { toast("沒有可以還原的動作"); return; }
@@ -319,14 +334,14 @@
       var m = e.data; if (!m || m.type !== "mf-layout-saved" || e.source !== w.parent) return;
       setTimeout(function () { toast((m.ok ? "☁️ " : "⚠️ ") + m.msg); }, 700);   // 等「已套用」的提示先出現，再顯示雲端結果
     });
-    function payload() { return { v: 1, mv: (c.layoutMoves || []).length, map: MAP_ID, at: new Date().toISOString(), removed: Array.from(REMOVED), items: items.map(function (it) { var d = it.d, A = BY_ID[d.a]; return { a: d.a, v: A && A.eco ? A.eco.version : undefined, x: +d.x.toFixed(2), y: +d.y.toFixed(2), z: +d.z.toFixed(2), r: Math.round(d.r), s: +d.s.toFixed(d.s < 0.5 ? 3 : 2), sd: d.sd, p: d.p || undefined, f: d.f ? 1 : undefined }; }).concat(KEEP) }; }
+    function payload() { return { v: 1, mv: (c.layoutMoves || []).length, map: MAP_ID, at: new Date().toISOString(), removed: Array.from(REMOVED), items: items.map(function (it) { var d = it.d, A = BY_ID[d.a]; return { a: d.a, v: A && A.eco ? A.eco.version : undefined, x: +d.x.toFixed(2), y: +d.y.toFixed(2), z: +d.z.toFixed(2), r: Math.round(d.r), s: +d.s.toFixed(d.s < 0.5 ? 3 : 2), sd: d.sd, p: d.p || undefined, f: d.f ? 1 : undefined, cb: d.cb ? 1 : undefined, rs: d.rs || undefined }; }).concat(KEEP) }; }
     /** 依存檔資料放回一個物件；先放進 KEEP，成功才移除（載入途中按「套用」也不會遺失） */
     function bring(d, done) {
       if (OLDSET[d.a]) { if (done) done(); return; }                   // 已下架的高面數植栽：不再放回
       KEEP.push(d); var A = BY_ID[d.a], fin = function (e) { if (e) console.warn("[layout] 素材載入失敗，保留原始資料", d.a, e); if (done) done(); };
       if (!A) return fin(new Error("沒有這個素材"));
       if (A.eco && d.v > A.eco.version) return fin(new Error("存檔版本較新"));
-      ready(d.a).then(function () { return readyPot(d.p); }).then(function () { var k = KEEP.indexOf(d); if (k < 0) return; var q = A.eco && A.eco.upgrade && (d.v || 1) < A.eco.version ? A.eco.upgrade(d, d.v || 1) || d : d; place({ a: q.a, x: q.x, y: q.y, z: q.z, r: q.r || 0, s: q.s || 1, sd: q.sd, p: q.p, f: q.f }); KEEP.splice(KEEP.indexOf(d), 1); }).then(function () { fin(); }, fin);
+      ready(d.a).then(function () { return readyPot(d.p); }).then(function () { var k = KEEP.indexOf(d); if (k < 0) return; var q = A.eco && A.eco.upgrade && (d.v || 1) < A.eco.version ? A.eco.upgrade(d, d.v || 1) || d : d; place({ a: q.a, x: q.x, y: q.y, z: q.z, r: q.r || 0, s: q.s || 1, sd: q.sd, p: q.p, f: q.f, cb: q.cb, rs: q.rs }); if (A.mon) fightSoon(); KEEP.splice(KEEP.indexOf(d), 1); }).then(function () { fin(); }, fin);
     }
     var lastDraft = "";
     function draftSoon() { clearTimeout(draftT); draftT = setTimeout(function () {
@@ -577,6 +592,7 @@
         + (dirty ? '<div class="dr">' + (draftAt ? "草稿已自動保存（" + new Date(draftAt).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + "）・" : "") + "有尚未套用的修改</div>" : "")
         + (draftAsk ? '<div class="dr ask">有上次沒套用的草稿（' + new Date(draftAsk.at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + "，" + draftAsk.items.length + ' 個物件）<button data-k="drok">恢復草稿</button><button data-k="drno">捨棄</button></div>' : "");
       var list = ASSETS.filter(function (a) { return a.cat === curCat; });
+      if (curCat === "怪獸" && MON) { var MB = mobs(), fn = MB.filter(function (it) { return it.d.cb; }).length; h += '<div class="mo"><span>已放 ' + MB.length + " 隻，可戰鬥 " + fn + ' 隻</span><button data-k="cball"' + (MB.length && fn === MB.length ? ' class="on"' : "") + '>⚔️ 全部可戰鬥</button><button data-k="cbnone">🛡 全部改擺設</button>' + rsSel(0, true) + "<small>離開佈置模式後才會開始戰鬥</small></div>"; }
       h += '<div class="cards">' + (list.length ? list.map(function (a) { var tt = assetTris(a);
         return '<div class="card' + (armed === a.id ? " on" : "") + '" data-a="' + a.id + '" title="' + a.name + '">' + (a.mon ? '<i class="th mon" style="background-position:' + -a.mth * 64 + 'px 0"></i>' : a.eco ? '<i class="th" style="background-position:' + -(a.th % 10) * 64 + "px " + -Math.floor(a.th / 10) * 64 + 'px"></i>' : "<b>" + a.icon + "</b>") + "<span>" + a.name + "</span><small>" + (tt == null ? "面數待量測" : fmtN(tt) + (a.plant ? " 面/株" : " 面")) + "</small></div>"; }).join("")
         : '<div class="none">下一步開放</div>') + "</div>";
@@ -611,9 +627,12 @@
       if (b.dataset.k === "save") return save();
       if (b.dataset.k === "exit") return toggle(false);
       if (b.dataset.k === "top") return setTop(!topView);
+      if (b.dataset.k === "cball") return setMob(mobs(), { cb: 1 }, "全部可戰鬥");
+      if (b.dataset.k === "cbnone") return setMob(mobs(), { cb: 0 }, "全部改擺設");
       if (b.dataset.k === "drok") { var dr = draftAsk; draftAsk = null; restoreDraft(dr); return; }
       if (b.dataset.k === "drno") { draftAsk = null; try { localStorage.removeItem(DKEY); } catch (e) {} ui(); toast("已捨棄草稿"); return; }
     });
+    bar.addEventListener("change", function (e) { if (e.target.dataset.k === "rsall" && +e.target.value) { var t = e.target.selectedOptions[0].textContent; setMob(mobs(), { rs: +e.target.value }, "全部重生時間"); toast("全部怪獸的重生時間改成 " + t); } });
     /* ---------- 俯視編輯視角：鏡頭拉高到接近正上方、拉遠；再按一次回到原本視角 ---------- */
     var topView = false, camBefore = null, draftAsk = null;
     function setTop(v) {
@@ -665,6 +684,7 @@
     document.body.appendChild(chip); document.body.appendChild(tb);
     [chip, tb].forEach(function (el) { ["pointerdown", "pointerup", "touchstart", "wheel"].forEach(function (ev) { el.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); }); });
     tb.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && b.dataset.k) act(b.dataset.k); });
+    tb.addEventListener("change", function (e) { if (e.target.dataset.k === "rs" && sel) setMob([sel], { rs: +e.target.value }, "重生時間"); });
     // 工具列放在物件底部（地面）下方，不會被樹冠、光暈撐得離物件太遠
     function tools() {
       if (!open || !(sel || nsel) || armed) { tb.hidden = true; return; }
@@ -674,7 +694,8 @@
         h = '<div class="t">' + A.icon + " " + A.name + "<small>" + (st == null ? "面數待量測" : fmtN(st) + " 面") + (pl ? "・半徑 " + (A.pr * sel.d.s).toFixed(1) + " m" : "・" + Math.round(sel.d.r) + "°") + "・" + sel.d.s.toFixed(2) + " 倍</small></div><div class=\"r\">"
           + (pl ? "" : '<button data-k="rl" title="左轉 15°（,）">⟲</button><button data-k="rr" title="右轉 15°（.）">⟳</button>')
           + (potable(A) ? '<button data-k="pot" title="換花盆">🪴</button>' : "")
-          + '<button data-k="sd" title="縮小（[）">－</button><button data-k="su" title="放大（]）">＋</button><button data-k="cp" title="複製（Ctrl＋D）">⧉</button><button data-k="del" class="del" title="刪除（Delete）">🗑</button><button data-k="undo" title="還原（Ctrl＋Z）">↶</button><button data-k="desel" title="取消選取（Esc）">✕</button></div>';
+          + '<button data-k="sd" title="縮小（[）">－</button><button data-k="su" title="放大（]）">＋</button><button data-k="cp" title="複製（Ctrl＋D）">⧉</button><button data-k="del" class="del" title="刪除（Delete）">🗑</button><button data-k="undo" title="還原（Ctrl＋Z）">↶</button><button data-k="desel" title="取消選取（Esc）">✕</button></div>'
+          + (A.mon ? '<div class="r mo"><button data-k="cb"' + (sel.d.cb ? ' class="on"' : "") + ">" + (sel.d.cb ? "⚔️ 可戰鬥" : "🛡 擺設（不攻擊）") + "</button>" + rsSel(rsOf(sel.d)) + "</div>" : "");
       } else {
         h = '<div class="t">原有：' + nsel.name + '<small>' + (nsel.live ? "刪除後立刻消失，可以還原" : "刪除後先蓋灰色預覽，按「套用並重新載入」才真的消失") + '</small></div><div class="r"><button data-k="ndel" class="del">🗑 刪除這個</button><button data-k="undo">↶</button><button data-k="desel">✕</button></div>';
       }
@@ -687,7 +708,7 @@
       var r = cv.getBoundingClientRect(), x = r.left + (pv.x + 1) / 2 * r.width, y = r.top + (1 - pv.y) / 2 * r.height;
       if (pv.z > 1) { tb.style.visibility = "hidden"; return; }
       tb.style.visibility = ""; var w2 = tb.offsetWidth, h2 = tb.offsetHeight;
-      tb.style.left = Math.max(8, Math.min(innerWidth - w2 - 8, x - w2 / 2)) + "px"; tb.style.top = Math.max(56, Math.min((bar.hidden ? innerHeight : bar.getBoundingClientRect().top) - h2 - 6, y + 22)) + "px";
+      tb.style.left = Math.max(8, Math.min(innerWidth - w2 - 8, x - w2 / 2)) + "px"; tb.style.top = Math.max(56, Math.min((!bar.hidden && bar.offsetHeight ? bar.getBoundingClientRect().top : innerHeight) - h2 - 6, y + 22)) + "px";
     }
     (function follow() { if (open) { placeTools(); placeHandle(); } requestAnimationFrame(follow); })();
 
@@ -756,7 +777,7 @@
       ".gml{left:auto;right:12px;top:96px;width:260px}.gmb .dr{font-size:12px;color:#ffd27a;margin:-2px 0 6px}.gmb .dr.ask{color:#fff;background:rgba(208,138,28,.35);border:1px solid #ffd27a;border-radius:8px;padding:4px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.gmb .dr button{padding:2px 8px}" +
       ".gmc{position:fixed;right:12px;top:58px;z-index:61;background:rgba(14,20,34,.9);color:#eef4ff;border:1px solid #5fd48a;border-radius:10px;padding:5px 10px;font:13px/1.3 system-ui,'Noto Sans TC',sans-serif;cursor:pointer}.gmc.warn{border-color:#ffc94a;color:#ffe29a}.gmc.bad{border-color:#ff6a6a;color:#ffb0b0}" +
       ".gmt{position:fixed;z-index:62;background:rgba(14,20,34,.94);color:#eef4ff;border:1px solid rgba(120,200,255,.55);border-radius:10px;padding:5px 6px;font:13px/1.3 system-ui,'Noto Sans TC',sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);white-space:nowrap}" +
-      ".gmt .t{padding:0 4px 4px;font-size:12px}.gmt .t small{opacity:.7;margin-left:6px}.gmt .r{display:flex;gap:4px}.gmt button{min-width:34px;height:32px;background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.2);border-radius:8px;font:inherit;font-size:15px;cursor:pointer;padding:0 8px}.gmt button:hover{background:rgba(120,200,255,.22)}.gmt button.del{color:#ffb0b0}" +
+      ".gmt .t{padding:0 4px 4px;font-size:12px}.gmt .t small{opacity:.7;margin-left:6px}.gmt .r{display:flex;gap:4px}.gmt button{min-width:34px;height:32px;background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.2);border-radius:8px;font:inherit;font-size:15px;cursor:pointer;padding:0 8px}.gmt button:hover{background:rgba(120,200,255,.22)}.gmt button.del{color:#ffb0b0}.gmt .mo{margin-top:4px;align-items:center;font-size:13px}.gmt .mo button{font-size:13px}.gmt button.on,.gmb .mo button.on{background:#b3361f;border-color:#ffb08a}.gmt select,.gmb select{height:32px;background:#1c2740;color:#eef4ff;border:1px solid rgba(255,255,255,.25);border-radius:8px;font:inherit;padding:0 4px}.gmb .mo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.gmb .mo select{height:28px}.gmb .mo small{opacity:.7}" +
       "body.gm-dragging,body.gm-dragging *{cursor:grabbing!important}body.gm-layout-open .mfs-root{display:none!important}";   // 佈置模式開著時收起技能列（素材列在同一個位置）
     document.head.appendChild(css);
     var pan = document.createElement("div"); pan.className = "gml"; pan.hidden = true; pan.setAttribute("data-mfc-pass", ""); pan.setAttribute("data-mfc-scroll", "");
@@ -828,7 +849,8 @@
       if (k === "rl" || k === "rr") { recEdit(sel, snap(sel.d), "旋轉"); sel.d.r = (sel.d.r + (k === "rr" ? -15 : 15) + 360) % 360; sync(sel); }
       if (k === "sd" || k === "su") { recEdit(sel, snap(sel.d), "縮放"); sel.d.s = Math.min(3, Math.max(sel.eco ? 0.05 : 0.3, sel.d.s * (k === "su" ? 1.1 : 1 / 1.1))); sync(sel); }
       if (k === "mv") { if (mode === "move" && moveBefore) { Object.assign(sel.d, moveBefore); sync(sel); } moveBefore = null; mode = mode === "move" ? null : "move"; armed = null; setGhost(); }
-      if (k === "cp") { if (items.length >= MAX) return toast("已達上限 " + MAX + " 個物件"); var ob2 = overBudget(itemTris(sel), itemCalls(sel)); if (ob2) return toast(ob2 + "，不能再複製"); var d = sel.d, n = place({ a: d.a, x: d.x + (d.p ? 0.8 : 2), y: d.y, z: d.z + (d.p ? 0.8 : 2), r: d.r, s: d.s, sd: d.sd != null ? d.sd + 1 : null, p: d.p, f: d.f }); if (d.f) { n.d.x = d.x + 0.35; n.d.z = d.z; } n.d.y = d.f || wet(d.a) || ground(n.d.x, n.d.z, d.y) == null ? d.y : ground(n.d.x, n.d.z, d.y); sync(n); rec("複製", function () { remove(n); }); select(n); }
+      if (k === "cp") { if (items.length >= MAX) return toast("已達上限 " + MAX + " 個物件"); var ob2 = overBudget(itemTris(sel), itemCalls(sel)); if (ob2) return toast(ob2 + "，不能再複製"); var d = sel.d, n = place({ a: d.a, x: d.x + (d.p ? 0.8 : 2), y: d.y, z: d.z + (d.p ? 0.8 : 2), r: d.r, s: d.s, sd: d.sd != null ? d.sd + 1 : null, p: d.p, f: d.f, cb: d.cb, rs: d.rs }); if (d.f) { n.d.x = d.x + 0.35; n.d.z = d.z; } n.d.y = d.f || wet(d.a) || ground(n.d.x, n.d.z, d.y) == null ? d.y : ground(n.d.x, n.d.z, d.y); sync(n); rec("複製", function () { remove(n); }); select(n); }
+      if (k === "cb") return setMob([sel], { cb: sel.d.cb ? 0 : 1 }, sel.d.cb ? "改成擺設" : "改成可戰鬥");
       if (k === "del") { var gone = sel; remove(gone); rec("刪除 " + BY_ID[gone.d.a].name, function () { restore(gone); }); }
       dirty = true; ui();
     }
@@ -905,7 +927,7 @@
     function toggle(v) {
       open = v == null ? !open : v; bar.hidden = !open; if (!open) { tb.hidden = true; handle.visible = false; details = false; if (topView) setTop(false); }
       if (open && !draftAsk && !dirty) draftAsk = pendingDraft(); document.body.classList.toggle("gm-layout-open", open); if (!open) { if (mode === "move" && moveBefore && sel) { Object.assign(sel.d, moveBefore); sync(sel); } moveBefore = null; armed = null; mode = null; setGhost(); }
-      outline(); nring.visible = open && !!nsel; marks.forEach(function (k) { k.m.visible = open; }); ui();
+      outline(); nring.visible = open && !!nsel; marks.forEach(function (k) { k.m.visible = open; }); ui(); fight(!open);
     }
     addEventListener("keydown", function (e) {
       if (!open) return;

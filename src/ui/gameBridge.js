@@ -204,7 +204,7 @@
     }
     hud.root.classList.add("mfs-hp");
     /* ---------- 玩家生命值：練習場讀怪獸系統；3D 學院還沒有會扣血的東西，固定顯示滿血（基礎生命 300） ---------- */
-    function playerHp() { return mons ? { hp: Math.max(0, Math.round(mons.hp)), max: mons.hpMax } : { hp: 300, max: 300 }; }
+    function playerHp() { var mons = L.mons; return mons ? { hp: Math.max(0, Math.round(mons.hp)), max: mons.hpMax } : { hp: 300, max: 300 }; }
     // 3D 學院：上方血條列＋頭頂名牌（partyHUD.js，多人連線的前置）；練習場：頭頂血條
     if (WORLD && U.mountPartyHUD) {
       var ph = w.__mfParty = U.mountPartyHUD({ THREE: THREE, camera: camera, player: player, store: store, hud: hud, name: myName(), card: myCard(), playerHp: playerHp });
@@ -238,7 +238,7 @@
     var bcN = 0; w.setInterval(function () { var n = (w.MFChar && w.MFChar.WindBeacon && w.MFChar.WindBeacon.live.length) || 0; if (n || bcN) hud.minimap.redraw(); bcN = n; }, 100);
     // 小地圖：怪獸紅點、面向
     hud.minimap.addLayer(function (g, toMM) {
-      if (mons && mons.targets) mons.targets().forEach(function (m) {
+      var mons = L.mons; if (mons && mons.targets) mons.targets().forEach(function (m) {
         if (m.down) return; var q = toMM(m.x, m.z); g.fillStyle = "#ff5a5a"; g.beginPath(); g.arc(q[0], q[1], 3.2, 0, Math.PI * 2); g.fill();
       });
       ((w.MFChar && w.MFChar.WindBeacon && w.MFChar.WindBeacon.live) || []).forEach(function (b) {      // 順風傳音的信標
