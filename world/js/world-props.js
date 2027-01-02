@@ -874,17 +874,20 @@
     var arches = function (n, r, yc, rad, tube, cx, cz) { ring(n, r, function (ax, az, a) { var b = a + Math.PI / n; g.addM(new THREE.TorusGeometry(rad, tube, 6, 14, Math.PI), "stone", (cx || 0) + Math.cos(b) * r, yc, (cz || 0) + Math.sin(b) * r, 1, 1, 1, -b + Math.PI / 2); }); };
     // 台基、一樓拱廊、陽台、二樓鼓座
     g.addM(new THREE.CylinderGeometry(5.6, 5.8, 0.5, 64), "stoneDark", 0, -0.22, 0);
-    g.addM(new THREE.CylinderGeometry(4.4, 4.4, 2.4, 48, 1, true), winW, 0, 1.2, 0);
+    var drum = new THREE.CylinderGeometry(4.4, 4.4, 2.4, 48, 1, true), DC = S > 1 && w.MFWorld && w.MFWorld.cocreateInside ? 0.127 : 0;
+    if (DC) { drum = new THREE.CylinderGeometry(4.4, 4.4, 2.4, 48, 1, true, DC, Math.PI * 2 - DC * 2); for (var du = drum.attributes.uv, dq = 0; dq < du.count; dq++) du.setX(dq, (DC + du.getX(dq) * (Math.PI * 2 - DC * 2)) / (Math.PI * 2)); }      // 室內開放時：門廊後方留出通道（從外面被門廊擋住，看不到缺口）
+    g.addM(drum, winW, 0, 1.2, 0);
     ring(22, 4.9, function (cx, cz) { g.addM(colG, "stone", cx, 1.15, cz, 1, 2.3, 1); g.addM(capG, "stone", cx, 2.3, cz); });
     arches(22, 4.9, 1.8, 0.66, 0.08);
-    g.addM(new THREE.CylinderGeometry(5.2, 5.2, 0.26, 64), "stone", 0, 2.5, 0);
+    var IN = S > 1 && w.MFWorld && w.MFWorld.cocreateInside, slab = function (r, h, y, ri) { if (!IN) { g.addM(new THREE.CylinderGeometry(r, r, h, 64), "stone", 0, y, 0); return; } g.addM(new THREE.CylinderGeometry(r, r, h, 64, 1, true), "stone", 0, y, 0); [1, -1].forEach(function (u) { var q = new THREE.RingGeometry(ri, r, 64); q.rotateX(-u * Math.PI / 2); g.addM(q, "stone", 0, y + u * h / 2, 0); }); };      // 室內（world-cocreate-inside.js）開放時：兩片樓板中間挖空，中庭直通穹頂；外觀不變
+    slab(5.2, 0.26, 2.5, 1.96);
     g.addM(new THREE.TorusGeometry(5.21, 0.06, 6, 72), "gold", 0, 2.4, 0, 1, 1, 1, 0, Math.PI / 2);
     ring(60, 5.05, function (cx, cz) { g.addM(postG, "stone", cx, 2.78, cz); });
     g.addM(new THREE.TorusGeometry(5.05, 0.05, 6, 72), "gold", 0, 2.94, 0, 1, 1, 1, 0, Math.PI / 2);
     g.addM(new THREE.CylinderGeometry(3.95, 3.95, 1.6, 48, 1, true), winW2, 0, 3.4, 0);
     ring(18, 4.08, function (cx, cz) { g.addM(colG, "stone", cx, 3.4, cz, 0.8, 1.6, 0.8); });
     arches(18, 4.08, 3.72, 0.6, 0.06);
-    g.addM(new THREE.CylinderGeometry(4.25, 4.25, 0.24, 64), "stone", 0, 4.3, 0);
+    slab(4.25, 0.24, 4.3, 3.9);
     g.addM(new THREE.TorusGeometry(4.26, 0.07, 6, 72), "gold", 0, 4.42, 0, 1, 1, 1, 0, Math.PI / 2);
     // 紫色彩繪玻璃穹頂＋白肋＋金環＋尖頂
     var DR = 3.95, DY = 4.42;
@@ -894,7 +897,8 @@
     g.addM(new THREE.CylinderGeometry(0.35, 0.55, 0.5, 16), "stone", 0, DY + DR + 0.1, 0);
     g.addM(new THREE.ConeGeometry(0.16, 1.4, 10), "gold", 0, DY + DR + 1.0, 0);
     // 正面三拱門廊（中央拱門發光、兩側暖光窗）＋屋頂欄杆
-    g.addM(box, "stone", 0, 1.45, 4.9, 6.6, 2.9, 1.4);
+    var pbox = box; if (IN) { pbox = box.clone(); pbox.setIndex(Array.prototype.slice.call(box.index.array, 0, 24)); var fs = new THREE.Shape(), dw = IN.PW / 33, dh = (IN.F + 5.2) / 14.5; [[-0.5, -0.5], [-dw, -0.5], [-dw, dh - 0.5], [dw, dh - 0.5], [dw, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].forEach(function (q, i) { fs[i ? "lineTo" : "moveTo"](q[0], q[1]); }); var fg = new THREE.ShapeGeometry(fs), fu = fg.attributes.uv; for (var fi = 0; fi < fu.count; fi++) fu.setXY(fi, fu.getX(fi) + 0.5, fu.getY(fi) + 0.5); g.addM(fg, "stone", 0, 1.45, 5.6, 6.6, 2.9, 1); }      // 門廊：朝室內的那一面不畫，正面在光門後方留門洞（室內還沒建好時由 mount 補上）
+    g.addM(pbox, "stone", 0, 1.45, 4.9, 6.6, 2.9, 1.4);
     g.addM(box, "gold", 0, 2.95, 4.9, 6.8, 0.12, 1.55);
     for (var pp = -3.2; pp <= 3.21; pp += 0.27) g.addM(postG, "stone", pp, 3.18, 5.55);
     g.addM(box, "gold", 0, 3.34, 5.55, 6.6, 0.05, 0.08);
@@ -964,11 +968,12 @@
     var lt = W(0, fz + 14); this.light(lt[0], y + 3, lt[1], "#d9b8ff", 0.9, 9 * S);
     this.anims.push(function (t) { eM.opacity = 0.85 + Math.sin(t * 1.2) * 0.15; cr.rotation.y = t * 0.7; });
     // 碰撞：主殿、門廊、翼廊、涼亭
+    if (IN) IN.mount(this, { x: x, y: y, z: z, rot: rot }); else {
     var c00 = W(0, 0); this.phys.addCircleObstacle(c00[0], c00[1], 5.25 * S, y - 1, y + 9 * S);
-    var b1 = W(0, 4.9 * S); this.phys.addBoxObstacle(b1[0], b1[1], 6.9 * S, 1.6 * S, rot, y - 1, y + 3.5 * S);
+    var b1 = W(0, 4.9 * S); this.phys.addBoxObstacle(b1[0], b1[1], 6.9 * S, 1.6 * S, rot, y - 1, y + 3.5 * S); }
     [-1, 1].forEach(function (sd) { var bw = W(sd * 5.95 * S, 2.0 * S); self.phys.addBoxObstacle(bw[0], bw[1], 2.9 * S, 1.6 * S, rot, y - 1, y + 2.5 * S); var gz = W(sd * 7.8 * S, 2.0 * S); self.phys.addCircleObstacle(gz[0], gz[1], 1.55 * S, y - 1, y + 4 * S); });
     var dd = W(0, fz + 2.6 + 2.8);
-    return { door: dd };
+    return { door: dd, inside: !!IN };
   };
 
   function gableGeo(THREE) { var s = new THREE.Shape(); s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0, 1); s.lineTo(-0.5, 0); var e = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); e.translate(0, 0, -0.5); return e; }

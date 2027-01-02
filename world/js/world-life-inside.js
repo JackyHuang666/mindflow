@@ -2,7 +2,7 @@
  * world-life-inside — 圓滿村主殿室內（2027-01-02）第 1 段小示意：大門通道、國際交流會館、商務洽談工坊
  *   只有 GM（網址 gm=1）看得到；life=0 關閉。world-props.js 的 lifeHall 看到 NS.lifeInside 就在大門後面留門洞、把整塊碰撞改成牆，並呼叫 mount(ctx, o)。
  *   外觀不變：主殿外牆只畫外側，所以從室內的拱窗直接看得到真實戶外，外牆不用挖窗洞。
- *   積木與材質借用 world-mind-inside.js 的 build（id 傳物件）；走近才建、離開就釋放（world-zones.js）。
+ *   積木與材質借用 world-mind-inside.js 的 build，登記在 A.rooms（和共創村相同）；走近才建、離開就釋放（world-zones.js）。
  *   座標：主殿區域座標、單位公尺、大門在 +z、y＝0 是村莊地面、室內地面 F。角度 φ：0°＝+x、90°＝+z（大門方向）。
  *   主殿（比例 5）：前廳是圓心 (0, −3.5)、半徑 19 的半圓；後殿 x ±19.5、z −23.5～−3.5；樓板底 y＝15.5。
  *   字圖 tex/life/signs.webp、世界地圖 tex/life/land.webp 由 tools/life/signs.js 產生。
@@ -23,8 +23,9 @@
 
   function hall(k) {
     var T = k.T, c = k.c, g = k.g, low = k.low, V3 = T.Vector3, V2 = T.Vector2, put = k.put, box = k.box, cyl = k.cyl, fr = k.fr, m4 = k.m4, mul = k.mul, sq = k.sq, sg = k.sg, hit = k.hit, post = k.post, shade = k.shade, pot = k.pot, j, m, a;
+    A.group = g; k.M.lsign = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, map: tex(T, "signs") });
     var V = function (q) { return new V2(q[0], q[1]); }, O = m4(Q.x, F, Q.z), arcA = function (kd, col, a0, a1, y0, y1, rr) { k.arc(kd, col, Q, rr || Q.r, a0, a1, y0, y1); };
-    var say = function (m, cell, x, y, z, wd) { var e = new T.PlaneGeometry(wd, wd * cell[3] / cell[2]), u = e.attributes.uv, j; for (j = 0; j < 4; j++) u.setXY(j, (cell[0] + u.getX(j) * cell[2]) / 1536, 1 - (cell[1] + (1 - u.getY(j)) * cell[3]) / 1024); put("sign", e, mul(m, m4(x, y, z)), "#ffffff"); };
+    var say = function (m, cell, x, y, z, wd) { var e = new T.PlaneGeometry(wd, wd * cell[3] / cell[2]), u = e.attributes.uv, j; for (j = 0; j < 4; j++) u.setXY(j, (cell[0] + u.getX(j) * cell[2]) / 1536, 1 - (cell[1] + (1 - u.getY(j)) * cell[3]) / 1024); put("lsign", e, mul(m, m4(x, y, z)), "#ffffff"); };
     var lathe = function (kd, col, m, L, n, t0, t1) { put(kd, new T.LatheGeometry(L.map(V), n || sg(96, 56), t0 || 0, t1 || 2 * PI), m, col); };
     var tube = function (kd, col, P, rd, close) { put(kd, new T.TubeGeometry(new T.CatmullRomCurve3(P, !!close), Math.max(4, P.length * (low ? 1 : 2)), rd, low ? 4 : 6, !!close), null, col); };
     var frame = function (m, x, y, wd, ht, t, z) { [-1, 1].forEach(function (s) { box("metal", GO, m, x + s * wd / 2, y, z || 0.03, t, ht + t, 0.05); box("metal", GO, m, x, y + s * ht / 2, z || 0.03, wd, t, 0.05); }); };
@@ -170,7 +171,7 @@
       for (i = 0; i < 5; i++) { p = W(0, 18.95 + i * 0.7); ph.addRect(p[0], p[1], 12, 0.72, o.rot, y + 0.8 - i * 0.16, y + 0.8 - i * 0.16, "mindIn", 0); }      // 門前台階：和畫面同高
     });
     (c.indoors || (c.indoors = [])).push.apply(c.indoors, [[0, Q.z, Q.r - 0.3, H + 2.6, "G", "HA"], [0, 15.7, 2.3, DH - 0.3, "H", "G"], [-11.3, Q.z, 3.3, AH - 0.4, "A", "G"]].map(function (e) { p = W(e[0], e[1]); return { x: p[0], z: p[1], r: e[2], y0: y + F - 0.6, y1: y + 15, top: y + F + e[3], room: "life", label: "1F 國際交流會館", id: e[4], near: e[5], tight: e[4] !== "G", floors: [y + F] }; }));
-    var id = { id: "life-1F", F: F, sign: function (T) { return tex(T, "signs"); }, hook: hall }, build = function () { A.group = MI.build(c, o, id); };
+    MI.rooms = MI.rooms || {}; MI.rooms.life1 = { F: F, draw: hall }; var build = function () { MI.build(c, o, "life1"); };
     A.at = o; A.W = W; if (!c.zone) { build(); return; }
     var z = c.zone({ id: "life-1F", name: "圓滿村", build: build, want: function (P) {
       var dx = P.x - o.x, dz = P.z - o.z, lx = dx * C(o.rot) - dz * S(o.rot), lz = dx * S(o.rot) + dz * C(o.rot), far = Math.abs(P.y - y) > 40, on = !!(z && z.rec); o.onLoad(on);

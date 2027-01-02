@@ -210,7 +210,7 @@
       var chess = c.cocreateHall({ x: 30.2, y: 0.4, z: 4, rot: -PI / 2 });
       [-1, 1].forEach(function (sd) { c.lotusPool({ x: EV ? 23.9 : 22.8, y: 0.4, z: 4 + sd * 4.9, r: EV ? 1.15 : 1.5, simple: true }); });
       c.label(30.2, 0.4 + 12, 4, "共創村・風學院", "智慧棋局", "#d9b8ff");
-      c.portal({ id: "chess", name: "共創村", sub: "智慧棋局・風學院", x: chess.door[0], z: chess.door[1], r: 3.4 });
+      if (!chess.inside) c.portal({ id: "chess", name: "共創村", sub: "智慧棋局・風學院", x: chess.door[0], z: chess.door[1], r: 3.4 });
 
       yield;
       /* ---------- 東北：導師村（火學院，金色殿堂）→ 世界樹 ---------- */
