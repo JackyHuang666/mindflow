@@ -261,7 +261,7 @@
       c.bridge({ pts: [[1.2, 22.4, 0], [7, 24, 0], [14.6, 25.6, 0]], w: 3.4, lampEvery: 6, real: REAL, glow: GLW && GLW.road, clip: PFX ? [2.2 * S - 2000, 114, 2000, 0] : null });   // clip：很大的圓＝沿主步道邊緣切齊，兩層石板不重疊
       var lifeV = c.lifeHall({ x: 25.2, y: 0, z: 26.4, rot: -PI / 2 });
       c.label(25.2, 11.5, 26.4, "圓滿村・光學院", "生命價值", "#ffd0e4");
-      c.portal({ id: "life", name: "圓滿村", sub: "生命價值・光學院", x: lifeV.door[0], z: lifeV.door[1], r: 3.4 });
+      if (!lifeV.inside) c.portal({ id: "life", name: "圓滿村", sub: "生命價值・光學院", x: lifeV.door[0], z: lifeV.door[1], r: 3.4 });
 
       /* ---------- GM 地圖傳送（50 地圖總藍圖的編號；位置跟著目前的地圖算，島移動過也會對） ---------- */
       // [編號, 名稱, x, z（配置單位）, 面向的點 x, z（配置單位）, 大約高度（配置單位，多層的地方選對那一層）]

@@ -751,10 +751,17 @@
     // 台基、後殿、半圓形前廳（暖光拱窗＋列柱）
     g.addM(new THREE.CylinderGeometry(4.6, 4.8, 0.5, 64), "stoneDark", 0, -0.22, 0.3);
     g.addM(box, "stoneDark", 0, -0.22, -2.8, 9.2, 0.5, 4.6);
-    g.addM(box, winB, 0, 1.6, -2.7, 7.8, 3.2, 4.0);
     g.addM(box, "gold", 0, 3.25, -2.7, 8.0, 0.12, 4.2);
-    g.addM(new THREE.CylinderGeometry(3.8, 3.8, 3.2, 48, 1, true, -Math.PI / 2, Math.PI), winW, 0, 1.6, -0.7);
-    for (var i = 0; i <= 10; i++) { var a = -Math.PI / 2 + i / 10 * Math.PI; g.addM(colG, "stone", Math.sin(a) * 4.0, 1.55, -0.7 + Math.cos(a) * 4.0, 1, 3.1, 1); }
+    var IN = S > 1 && w.MFWorld && w.MFWorld.lifeInside, shut = null;                  // 室內（world-life-inside.js）開放時：前廳牆在大門後面留一個門洞；shut＝室內還沒建好時補上的牆與柱
+    if (!IN) g.addM(box, winB, 0, 1.6, -2.7, 7.8, 3.2, 4.0);
+    if (!IN) g.addM(new THREE.CylinderGeometry(3.8, 3.8, 3.2, 48, 1, true, -Math.PI / 2, Math.PI), winW, 0, 1.6, -0.7);
+    else {
+      shut = grp(this, x, y, z, rot); shut.scale.setScalar(S); var HF = Math.PI / 2, seg = function (G, a0, a1, y0, y1) { var q = new THREE.CylinderGeometry(3.8, 3.8, y1 - y0, Math.max(2, Math.round((a1 - a0) * 15)), 1, true, a0, a1 - a0), u = q.attributes.uv, n; for (n = 0; n < u.count; n++) u.setXY(n, (a0 + HF + u.getX(n) * (a1 - a0)) / Math.PI, (y0 + u.getY(n) * (y1 - y0)) / 3.2); G.addM(q, winW, 0, (y0 + y1) / 2, -0.7); };
+      // 後殿：朝前的那一面在前廳裡面，外面看不到，會穿進室內，所以拿掉（只留兩側各半公尺的邊）
+      var rb = new THREE.BoxGeometry(1, 1, 1), ri = Array.prototype.slice.call(rb.index.array); ri.splice(24, 6); rb.setIndex(ri); rb.clearGroups(); g.addM(rb, winB, 0, 1.6, -2.7, 7.8, 3.2, 4.0); [-1, 1].forEach(function (sd) { g.addM(box, "stone", sd * 3.85, 1.6, -0.72, 0.1, 3.2, 0.04); });
+      seg(g, -HF, -IN.dh, 0, 3.2); seg(g, IN.dh, HF, 0, 3.2); seg(g, -IN.dh, IN.dh, IN.dy / S, 3.2); seg(shut, -IN.dh, IN.dh, 0, IN.dy / S); shut.addM(colG, "stone", 0, 1.55, 3.3, 1, 3.1, 1);
+    }
+    for (var i = 0; i <= 10; i++) { if (IN && i === 5) continue; var a = -Math.PI / 2 + i / 10 * Math.PI; g.addM(colG, "stone", Math.sin(a) * 4.0, 1.55, -0.7 + Math.cos(a) * 4.0, 1, 3.1, 1); }
     g.addM(new THREE.CylinderGeometry(4.2, 4.2, 0.3, 48, 1, false, -Math.PI / 2, Math.PI), "stone", 0, 3.25, -0.7);
     g.addM(new THREE.TorusGeometry(4.21, 0.06, 6, 48, Math.PI), "gold", 0, 3.12, -0.7, 1, 1, 1, Math.PI, Math.PI / 2);
     // 主穹頂：鼓座（拱窗）＋白色穹頂＋金肋＋金環＋燈籠亭與金頂尖
@@ -793,6 +800,7 @@
     for (var r2 = 0; r2 < 6; r2++) g.addM(new THREE.TorusGeometry(1.06, 0.03, 4, 16, Math.PI), "gold", GX, 1.82, GZ, 1, 0.85, 1, r2 / 6 * Math.PI);
     g.addM(new THREE.ConeGeometry(0.07, 0.5, 8), "gold", GX, 2.95, GZ);
     this.batch.addObject(g);
+    if (shut) { shut.updateMatrixWorld(true); this.live.add(shut); }
     g.remove(fwin); fwin.applyMatrix4(g.matrixWorld); this.live.add(fwin);
 
     // 真人尺寸：發光大門、門前台階、兩側青色水晶花台、水晶方尖碑、花瓣倒影池、地面青色光紋、金葉盆景
@@ -843,12 +851,15 @@
     [-1, 1].forEach(function (sd) { [8, 16].forEach(function (lz) { var lp = W(sd * 8.5, fz + 4 + lz); self.lamp(lp[0], y, lp[1]); self.glowSprite(lp[0], y + 2.15, lp[1], 1.8, "#ffe2a0", 0.55); }); });
     [[-5.6, 4.6, 1.15], [5.4, 5.6, 1.0], [-6.6, 1.4, 1.0], [3.9, 7.6, 0.85], [-4.6, -4.6, 1.1], [5.6, -4.2, 1.0]].forEach(function (q4) { var tp = W(q4[0] * S, q4[1] * S); self.tree(tp[0], y, tp[1], q4[2] * self.TS, "pink", true); });
     // 碰撞
+    if (IN) IN.mount(this, { x: x, y: y, z: z, rot: rot, onLoad: function (on) { shut.visible = !on; } });
+    else {
     var b0 = W(0, -1.6 * S); this.phys.addBoxObstacle(b0[0], b0[1], 9.6 * S, 5.8 * S, rot, y - 1, y + 9 * S);
     var b1 = W(0, -0.7 * S); this.phys.addCircleObstacle(b1[0], b1[1], 4.15 * S, y - 1, y + 9 * S);
     var b2 = W(0, az * S); this.phys.addBoxObstacle(b2[0], b2[1], 4.0 * S, 0.9 * S, rot, y - 1, y + 5 * S);
+    }
     var b3 = W(GX * S, GZ * S); this.phys.addCircleObstacle(b3[0], b3[1], 1.6 * S, y - 1, y + 3 * S);
     var dd = W(0, fz + 2.6 + 3.5);
-    return { door: dd };
+    return { door: dd, inside: !!IN };
   };
 
   /** 共創村・風學院：白色兩層拱廊宮殿＋紫色彩繪玻璃大穹頂（白肋、正面發光神聖幾何徽章）＋三拱門廊；
