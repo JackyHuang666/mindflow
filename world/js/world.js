@@ -613,7 +613,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
       } },
       board: { title: "看板編輯", draw: function () {   // 玩家所在樓層的看板排前面
         var f = floor(), a = MFWorld.Board.list(); a.sort(function (x, y) { return (y.f === f) - (x.f === f) || x.f - y.f; });
-        return '<div class="wgrid">' + a.map(function (b) { return '<button class="wbtn' + (f && b.f === f ? " near" : "") + '" data-set="board" data-v="' + b.id + '"><small>' + (b.f > 100 ? "智慧村 " + (b.f - 100) + "F" : b.f ? b.f + "F" : "") + "</small>" + b.name + "</button>"; }).join("") + "</div>";
+        return '<div class="wgrid">' + a.map(function (b) { return '<button class="wbtn' + (f && b.f === f ? " near" : "") + '" data-set="board" data-v="' + b.id + '"><small>' + (b.f > 200 ? "共創村 " + (b.f - 200) + "F" : b.f > 100 ? "智慧村 " + (b.f - 100) + "F" : b.f ? b.f + "F" : "") + "</small>" + b.name + "</button>"; }).join("") + "</div>";
       } }
     };
     var SET = {

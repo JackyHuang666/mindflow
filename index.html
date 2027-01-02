@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20270102-142358"><script src="update.js?v=2"></script></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>身心智慧學院</title><!-- 加入主畫面：名稱、圖示、獨立 App 視窗（PWA / iOS） --><link rel="manifest" href="manifest.webmanifest?v=2"><meta name="application-name" content="身心智慧學院"><meta name="theme-color" content="#0e1838"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="身心智慧學院"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2"><link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png?v=2"><link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png?v=2"><link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png?v=2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2"><link rel="icon" href="favicon.ico?v=2" sizes="any"><meta name="app-version" content="20270102-144245"><script src="update.js?v=2"></script></head><body>
 <title>身心智慧學院</title>
 <script src="diag.js?v=14"></script>
 <meta name="description" content="電影質感的身心智慧學院主畫面：光束、柔光暈、飛鳥與櫻花、雲海外圍、明亮的夜晚村莊。">
@@ -1392,7 +1392,7 @@
 <div id="warp" aria-hidden="true"></div>
 
 <link rel="stylesheet" href="q11/q11.css?v=2">
-<script src="cloud.js?v=15"></script>
+<script src="cloud.js?v=16"></script>
 <script src="character/skills/skills.js?v=55"></script>
 <script src="character/skills/skillLevels.js?v=13"></script>
 <script src="character/skills/books.js?v=7"></script>
@@ -3698,7 +3698,7 @@
   // ---- 🏫 班級（2027-01-02）：一組代碼／QR code 全班共用。資料在雲端 classes、class_members，只透過 class_* 函式讀寫（world/classes.sql）----
   var CLS = null, clsErr = "", clsOpen = {};
   function clsLoad() { if (!certCloud()) return Promise.resolve(); return MFOrg.certRpc("class_data", {}).then(function (r) { CLS = r || []; clsErr = ""; }, function (e) { clsErr = e.message; }).then(function () { if (authTab === "class" && !authEl.hidden && !modalEl) renderAuth(); }); }
-  function clsLink(c) { return location.origin + location.pathname + "?join=" + c.code; }
+  function clsLink(c) { return location.origin + location.pathname + "?join=" + c.code + "&openExternalBrowser=1"; }   // openExternalBrowser：LINE 官方參數，從 LINE 掃碼或點連結時改用手機瀏覽器開啟（LINE 內建瀏覽器不能用 Google 登入）
   function clsState(c) { return !c.on ? ["off", "已停止加入"] : c.expires && c.expires < todayStr() ? ["warn", "代碼已過期"] : c.list.length >= c.max ? ["warn", "已額滿"] : ["on", "開放加入"]; }
   function clsGrant(g) { return !g ? "沒有設定" : (g.mode === "all" ? "全部遊戲" : g.cats.map(function (x) { return (catById(x) || {}).zh || x; }).join("、")) + "（" + (g.end ? "到 " + g.end : "永久") + "）"; }
   function renderClasses() {
@@ -4512,6 +4512,12 @@
     if (!/^(gate|mind|mentor|chess|life|hallin)$/.test(m.scene || "")) return;
     closeCharLab(); closeDrawer();
     setTimeout(function () { if (window.__mfSwitchScene) window.__mfSwitchScene(m.scene); }, 120);
+  });
+  window.addEventListener("message", function (e) {   // 3D 學院的互動電視牆（world/js/world-tvwall.js）開啟站內遊戲
+    var m = e.data, box = document.getElementById("mfc-lab"), f = box && box.querySelector("iframe");
+    if (!m || m.type !== "mf-world-game" || !f || e.source !== f.contentWindow || (e.origin !== location.origin && location.origin !== "null")) return;
+    var g = STAR_GAMES[m.game] && gameByNum(m.game); if (!g || !g.url || g.superLock) { toast("這款遊戲目前沒有開放。"); return; }
+    closeCharLab(); closeDrawer(); setTimeout(function () { launchGame(g.num); }, 120);
   });
   window.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.getElementById("mfc-lab")) closeCharLab(); });
   function renderMe(p) {
