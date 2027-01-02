@@ -444,7 +444,7 @@
     var B = BOARDS[id], d = copy(B.def); if (!s || typeof s !== "object") return d;
     B.form.forEach(function (F) { var o = s[F.k]; if (!o || typeof o !== "object") return; if ("on" in d[F.k]) d[F.k].on = o.on === 0 || o.on === false ? 0 : 1; (F.f || []).forEach(function (q) { if (o[q[0]] != null) d[F.k][q[0]] = str(o[q[0]], q[2]); });
       if (F.cols && Array.isArray(o.rows)) { var r = o.rows.filter(Array.isArray).slice(0, F.max).map(function (a) { return F.cols.map(function (c, n) { return str(a[n], c.len); }); }); if (r.length >= F.min) d[F.k].rows = r; } });
-    if (s.at) d.at = str(s.at); return d;
+    if (B.fix) B.fix(d); if (s.at) d.at = str(s.at); return d;
   }
   function get(id) { var s = null; try { s = JSON.parse(localStorage.getItem("swt-board-" + id) || "null"); } catch (e) {} return norm(id, s); }
   function toast(t) { var el = document.getElementById("wToast"); if (!el) return; el.textContent = t; el.classList.add("on"); clearTimeout(toast.k); toast.k = setTimeout(function () { el.classList.remove("on"); }, 3200); }
@@ -465,7 +465,7 @@
     "@media(max-width:640px){.bdE{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}.bdE .pv{order:1}.bdE .fm{order:2}.bdE .pv small{display:none}}";
   function el(t, p, x) { var e = document.createElement(t); if (x) for (var k in x) e[k] = x[k]; if (p) p.appendChild(e); return e; }
   function can(id) { return GM || ROOMS.indexOf(id) >= 0; }   // 講師（網址 rooms=）只能改自己的教室；真正的權限由雲端 room_save 檢查
-  function edit(id) {
+  function edit(id, then) {
     if (!can(id) || document.querySelector(".bdE")) return; var B = BOARDS[id], d = get(id), dirty = false, W = w.__world, inp = W && W.input;
     if (!document.getElementById("bdCss")) el("style", document.head, { id: "bdCss", textContent: CSS });
     var box = el("div", null, { className: "bdE" }); box.setAttribute("data-mfc-pass", ""); ["pointerdown", "touchstart", "wheel"].forEach(function (n) { box.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); }); if (inp) inp.enabled = false;
@@ -485,13 +485,13 @@
     };
     var close = function () { box.remove(); w.removeEventListener("keydown", esc, true); if (inp) inp.enabled = true; }, cancel = function () { if (dirty && !bX.dataset.sure) { bX.dataset.sure = "1"; bX.textContent = "放棄修改？再按一次"; return; } close(); };
     var esc = function (e) { if (e.code === "Escape") { e.stopPropagation(); cancel(); } }; w.addEventListener("keydown", esc, true);
-    bX.onclick = cancel; bDef.onclick = function () { d = copy(B.def); ch(); form(); }; bOk.onclick = function () { save(id, norm(id, d)); close(); };
+    bX.onclick = cancel; bDef.onclick = function () { d = copy(B.def); ch(); form(); }; bOk.onclick = function () { save(id, norm(id, d)); close(); if (then) then(); };
     open[B.form[0].k] = 1; form(); document.body.appendChild(box); paint();
   }
   // GM 的「看板編輯」入口在 3D 學院選單的 GM 分頁（world.js），這裡只提供清單；f＝世界樹樓層
   var FLOOR = { market: 2, world: 2, brand: 2, goals: 2, calendar: 3, path: 4, kmap: 4, rnd: 5, bstrat: 6, hq: 7, mind: 102, live: 101 }; LVROOM.forEach(function (r) { FLOOR[r[0]] = r[2]; });                                       // 100 以上＝智慧村（102＝2F）
   NS.Board = { add: function (id, B, f) { BOARDS[id] = B; FLOOR[id] = f; }, isTV: function (id) { return !!BOARDS[id].tv; },      // 其他檔案登記的看板（互動電視牆 world-tvwall.js）
-    isGM: GM, can: can, get: get, edit: edit, list: function () { return Object.keys(BOARDS).map(function (id) { return { id: id, name: BOARDS[id].name, f: FLOOR[id] || 0 }; }); }, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land, cells: CELLS, pics: pics, scene: scene, values: drawValues, creed: drawCreed, hqArcs: hqArcs,
+    isGM: GM, can: can, get: get, edit: edit, list: function () { return Object.keys(BOARDS).filter(function (id) { return !BOARDS[id].sub; }).map(function (id) { return { id: id, name: BOARDS[id].name, f: FLOOR[id] || 0 }; }); }, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land, cells: CELLS, pics: pics, scene: scene, values: drawValues, creed: drawCreed, hqArcs: hqArcs,
     hubs: function (d) { return d.hubs.on ? d.hubs.rows.map(function (o) { return hubXY(o[1]); }).filter(Boolean).map(function (p) { return [p[0] / WW, p[1] / WH]; }) : []; },   // 連線地點在畫面上的比例座標
     view: function (id, c) { var B = BOARDS[id], d = get(id); c.viewer && c.viewer({ n: (B.only ? 0 : 1) + (B.pages ? B.pages(d) : 0), i: 0, draw: function (cv, i) { cv.width = 1800; cv.height = Math.round(1800 * B.h / B.w); if (B.only || i) return B.page(cv, d, B.only ? i : i - 1); B.draw(cv, d); return d.head.title; } }); }, subs: subs, onChange: function (id, f) { (subs[id] || (subs[id] = [])).push(f); } };
 })(window);

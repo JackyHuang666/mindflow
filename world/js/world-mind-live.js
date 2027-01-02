@@ -40,9 +40,10 @@
   function el(t, p, css, txt) { var e = document.createElement(t); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; if (p) p.appendChild(e); return e; }
   function frameOf(m, snd, loop) { var f = document.createElement("iframe"); f.allow = ALLOW; f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin"; f.src = m.embed(snd, loop); return f; }
   /** 全畫面視窗的外框：Esc、關閉鈕、擋住遊戲操作；回傳 { box, bar, shut } */
+  var SHT = [];      // 疊在一起的視窗：Esc 只關最上面那個，全部關掉才恢復操作
   function sheet(css, onShut) {
-    var W = w.__world, inp = W && W.input, box = el("div", null, "position:fixed;inset:0;z-index:72;box-sizing:border-box;color:#eafcff;font:16px/1.4 sans-serif;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));" + css), esc = function (e) { if (e.code === "Escape") { e.stopPropagation(); shut(); } }, shut = function () { if (!box.parentNode) return; box.remove(); w.removeEventListener("keydown", esc, true); if (inp) inp.enabled = true; if (onShut) onShut(); };
-    box.setAttribute("data-mfc-pass", ""); w.addEventListener("keydown", esc, true); ["pointerdown", "touchstart", "wheel"].forEach(function (n) { box.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); }); if (inp) inp.enabled = false; document.body.appendChild(box); return { box: box, shut: shut };
+    var W = w.__world, inp = W && W.input, box = el("div", null, "position:fixed;inset:0;z-index:72;box-sizing:border-box;color:#eafcff;font:16px/1.4 sans-serif;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));" + css), esc = function (e) { if (e.code === "Escape" && SHT[SHT.length - 1] === box) { e.stopImmediatePropagation(); shut(); } }, shut = function () { if (!box.parentNode) return; box.remove(); SHT.splice(SHT.indexOf(box), 1); w.removeEventListener("keydown", esc, true); if (inp && !SHT.length) inp.enabled = true; if (onShut) onShut(); };
+    box.setAttribute("data-mfc-pass", ""); w.addEventListener("keydown", esc, true); ["pointerdown", "touchstart", "wheel"].forEach(function (n) { box.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); }); if (inp) inp.enabled = false; document.body.appendChild(box); SHT.push(box); return { box: box, shut: shut };
   }
   function openTab(m) { w.open(m.u, "_blank", "noopener"); }
   /** 放大觀看（有聲音） */

@@ -3,7 +3,7 @@
  *   由 world-kit.js 的 cliffGreen 呼叫；只有外觀，不影響碰撞。岩塊外緣不超過草緣，所以從島面往下看不會凸出來。
  *   this.cliffRocks({ x, z, R, sx, sz, h, owner, falls, gap, surf(角度, 高度) → 岩面離島心的距離 })
  *   崖壁往外加厚的區段登記在 this.cliffOver：[{ x, z, a0, a1（弧度）, add（公尺） }]
- *   每座島各合成一個網格（草唇、岩塊共兩個），鏡頭外的島會自動略過。
+ *   草唇每座島一個網格；岩塊的外觀由 world-boulders.js 統一畫（近 80、中 48、遠 20 面），這裡只決定位置、大小與碰撞。
  */
 (function (w) {
   "use strict";
@@ -75,7 +75,7 @@
   };
 
   P.cliffRocks = function (o) {
-    var THREE = this.THREE, M = this.cliffMats(), ph = this.phys, r = NS.util.rng(((o.x * 17 + o.z * 29) | 0) + 404), x0 = o.x, z0 = o.z, h = o.h, PI2 = Math.PI * 2, per = Math.PI * o.R * (o.sx + o.sz);
+    var self = this, THREE = this.THREE, M = this.cliffMats(), ph = this.phys, r = NS.util.rng(((o.x * 17 + o.z * 29) | 0) + 404), x0 = o.x, z0 = o.z, h = o.h, PI2 = Math.PI * 2, per = Math.PI * o.R * (o.sx + o.sz);
     var B = this._cliffB || (this._cliffB = [[0, 1, 2, 3].map(function (q) { return block(THREE, 2, 31 + q * 7); }), [0, 1, 2].map(function (q) { return block(THREE, 1, 71 + q * 7); })]);
     var dA = function (a, b) { return Math.abs(((a - b + Math.PI * 3) % PI2 + PI2) % PI2 - Math.PI); };
     var over = (this.cliffOver || []).filter(function (q) { return Math.hypot(q.x - x0, q.z - z0) < 1; });
@@ -94,6 +94,7 @@
         var d = Math.min(sf + th * 0.18, top ? A.L * eg + A.ov * 0.9 + A.add - th * 0.5 + k1 * 0.7 : A.L * 1.005 + A.add - th * 0.5 - (row - 1) * 0.5 - k1 * 1.2); if (A.L - d > 16) continue;   // 岩體在這裡縮進去很多：不放，免得懸空
         if (d + th * 0.5 > A.L * eg - 1.5) stones.push([x0 + A.c * d, z0 + A.s * d, A.c, A.s, th, wd, h - dy - ht * 0.42, h - dy + ht * 0.42]);
         q4.setFromEuler(e.set((k1 - 0.5) * 0.42, -A.a + tw, (r() - 0.5) * 0.36, "YXZ")); mt.compose(ct.set(x0 + A.c * d, h - dy, z0 + A.s * d), q4, sc.set(th / 2, ht / 2, wd / 2));
+        if (self.cliffBlock && self.cliffBlock(ct.x, ct.y, ct.z, q4, th, top ? ht * 0.78 : ht, wd, pick.indexOf(G))) continue;   // 2027-01-02：改用低面數岩塊，依距離換模（world-boulders.js）；?oldstone=1 看回舊的
         var b0 = pos.length / 3; for (var j = 0; j < G.v.length; j += 3) { v.set(G.v[j], G.v[j + 1], G.v[j + 2]); var edge = Math.min(1, 0.42 + 0.75 * Math.max(0, v.x)); v.applyMatrix4(mt); pos.push(v.x, v.y, v.z); col.push(edge * sh, 0, 0); }   // 靠岩壁那側壓暗＝石縫的陰影
         for (j = 0; j < G.ix.length; j++) ix.push(b0 + G.ix[j]);
       }
