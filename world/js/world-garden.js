@@ -10,9 +10,9 @@
   var MW = w.MFWorld, G = w.MFGarden, d = w.document; if (!MW || !G || new URLSearchParams(location.search).get("gm") !== "1") return;
   var A = MW.garden = {}, KEY = "mf-garden-demo-v1", BK = w.MFCHAR_BOOKS, C = Math.cos, S = Math.sin;
   if (BK && BK.life && !BK.books[1][2]) { BK.books[1][2] = "gardening"; BK.life.gardening = { act: "garden", name: "種植", brief: "到養生村的園圃播種、澆水、施肥。先看看植物缺什麼，再照顧它。", icon: ((d.currentScript && d.currentScript.src) || "").replace(/world\/js\/.*$/, "") + "character/skills/life/gardening.svg?v=1" }; }
-  var SPOT = ["terrace", "terrace", "terrace", "nursery", "nursery", "rain", "rain", "dry", "dry", "wall", "wall", "pot", "pot", "dome", "dome", "grove", "grove", "grove", "vine", "vine", "glade", "glade", "glade", "terrace", "terrace", "terrace", "terrace2", "terrace2", "terrace2", "terrace2", "terrace2", "terrace2", "terrace3", "terrace3", "terrace3", "terrace3", "terrace3", "terrace3", "orchard", "orchard", "orchard", "orchard"], GH = 3, FO = 15, TE = 23, N = SPOT.length, st = load(), beds = new Array(N), T, W, open = -1, tab = "now", sub = "env", pend = null, was = true, geoCache = {}, fly = [], page = 0;
+  var SPOT = ["terrace", "terrace", "terrace", "nursery", "nursery", "rain", "rain", "dry", "dry", "wall", "wall", "pot", "pot", "dome", "dome", "grove", "grove", "grove", "vine", "vine", "glade", "glade", "glade", "terrace", "terrace", "terrace", "terrace2", "terrace2", "terrace2", "terrace2", "terrace2", "terrace2", "terrace3", "terrace3", "terrace3", "terrace3", "terrace3", "terrace3", "orchard", "orchard", "orchard", "orchard", "dome", "dome", "dome", "dome"], GH = 3, FO = 15, TE = 23, HT = 42, N = SPOT.length, st = load(), beds = new Array(N), T, W, open = -1, tab = "now", sub = "env", pend = null, was = true, geoCache = {}, fly = [], page = 0;
   function host() { try { var B = w.parent !== w && w.parent.__mfBag; return B && B.garden && B.garden.get && B.garden.get() ? B.garden : null; } catch (e) { return null; } }
-  /** 紀錄：{ t 上次時間, beds[42], own 永久用品數量, m 每種種成幾次 }；帳號裡還沒有時，接手這台裝置的試玩紀錄 */
+  /** 紀錄：{ t 上次時間, beds[46], own 永久用品數量, m 每種種成幾次 }；帳號裡還沒有時，接手這台裝置的試玩紀錄 */
   function load() {
     var H = host(), v = null, o = H && H.get(); try { v = JSON.parse(o && o.data || localStorage.getItem(KEY)); } catch (e) {} if (!v || !v.beds) v = { t: Date.now(), beds: [] };
     v.own = v.own || {}; v.m = v.m || {}; for (var i = 0; i < N; i++) { v.beds[i] = v.beds[i] || null; if (v.beds[i]) { v.beds[i].at = SPOT[i]; v.beds[i].cost = +v.beds[i].cost || 0; G.upgrade(v.beds[i]); } } v.beds.length = N; return v;
@@ -35,8 +35,8 @@
     return t + "，長了 " + up + "%。" + (w1.length ? "其中" + w1.join("、") + "，所以變慢。先照顧再快轉。" : "照顧得很好！");
   }
   /** 格子的名字：梯田第 1 格、溫室 1 號格 */
-  function ter(i) { return i < GH || i >= TE; }
-  function bedName(i) { return ter(i) ? "梯田 " + (i < GH ? i + 1 : i - TE + 4) + " 號格" : i >= FO ? "高台 " + (i - FO + 1) + " 號格" : "溫室 " + (i - 2) + " 號格"; }
+  function ter(i) { return i < GH || i >= TE && i < HT; }      // HT 起是後來加的圓頂樹穴 13～16 號格（接在最後面，之前的紀錄才不會跑掉）
+  function bedName(i) { return ter(i) ? "梯田 " + (i < GH ? i + 1 : i - TE + 4) + " 號格" : i >= HT ? "溫室 " + (i - HT + 13) + " 號格" : i >= FO ? "高台 " + (i - FO + 1) + " 號格" : "溫室 " + (i - 2) + " 號格"; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* ───────── 3D：木框園圃、土、植物 ───────── */
@@ -111,8 +111,8 @@
   /** 人在哪裡就建哪裡：梯田 150 公尺內、森林高台 150 公尺內、溫室跟著室內 */
   function life(p) {
     var q = tier(0), e = Math.hypot(q.x + C(q.a) * q.r - p.x, q.z + S(q.a) * q.r - p.z), H = MW.greenhouse, on = H && H.alive() && H.plots, t;
-    if (!beds[0] && e < 150) for (t = 0; t < 8; t++) build(t); else if (beds[0] && e > 180) { release(0, GH); release(TE, N); }
-    if (!beds[3] && on) { H.plots.forEach(function (q, n) { indoor(q, n, GH); }); placed(GH, FO); } else if (beds[3] && !on) release(GH, FO);
+    if (!beds[0] && e < 150) for (t = 0; t < 8; t++) build(t); else if (beds[0] && e > 180) { release(0, GH); release(TE, HT); }
+    if (!beds[3] && on) { H.plots.forEach(function (q, n) { indoor(q, n, n < FO - GH ? GH : HT - FO + GH); }); placed(GH, FO); placed(HT, N); } else if (beds[3] && !on) { release(GH, FO); release(HT, N); }
     var O = MW.forest; if (!O || !W.ctx.pcgLandY) return; e = Math.hypot(O.x - p.x, O.z - p.z);
     if (!beds[FO] && e < 150) { O.build(W); O.plots.forEach(function (q, n) { indoor(q, n, FO); }); placed(FO, TE); } else if (beds[FO] && e > 180) { release(FO, TE); O.free(W); }
   }
@@ -227,7 +227,8 @@
 
   function near() { var p = W.player.controller.pos, k = -1, D = 3.4; beds.forEach(function (b, i) { var e = Math.hypot(b.wp.x - p.x, b.wp.z - p.z); if (e < D && Math.abs(b.wp.y - p.y) < 2.5) { D = e; k = i; } }); return k; }
   A.use = function () { if (!W || !A.ready) toast("花園還在準備"); else { var k = near(); if (k < 0) toast("走到養生村的雲嶺梯田、森林高台或溫室的種植格旁邊，再種植"); else show(k); } return Promise.resolve(0.1); };
-  function draw() { beds.forEach(function (b, i) { var s = st.beds[i]; if (s) { plantMesh(b, s); pose(b, s); } else { if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; } b.sig = ""; if (b.fr) b.fr.visible = true; b.net.visible = b.lampG.visible = b.mistG.visible = false; pose(b, null); } b.tag.innerHTML = tagHTML(s); b.ico = !s ? "" : G.done(s) ? "✨" : (todo(s)[0] || {}).ico || ""; b.tag.setAttribute("data-i", b.ico); }); }
+  function draw() { beds.forEach(function (b, i) { if (!b.tag) return; var s = st.beds[i];      // 溫室分兩段掛標籤，還沒輪到的先跳過
+      if (s) { plantMesh(b, s); pose(b, s); } else { if (b.im) { b.g.remove(b.im); b.im.dispose(); b.im = null; } b.sig = ""; if (b.fr) b.fr.visible = true; b.net.visible = b.lampG.visible = b.mistG.visible = false; pose(b, null); } b.tag.innerHTML = tagHTML(s); b.ico = !s ? "" : G.done(s) ? "✨" : (todo(s)[0] || {}).ico || ""; b.tag.setAttribute("data-i", b.ico); }); }
 
   var last = 0, v3, sec = 0, lifeT = -1e9;
   function frame(now) {

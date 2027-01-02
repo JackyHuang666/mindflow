@@ -149,8 +149,8 @@
 
     // ── 6. 中央陽光圓頂（先放樹形感受比例）與後方預留區 ──
     put("paint", new T.CylinderGeometry(6.6, 6.7, 0.55, 64, 1, true), "#e4dccb", 0, 0.27, 0); put("paint", new T.RingGeometry(6.2, 6.75, 64, 1), "#f7f4ec", 0, 0.56, 0, 0, -PI / 2); put("soil", new T.CircleGeometry(6.3, 48), "#8a8a52", 0, 0.46, 0, 0, -PI / 2); put("metal", new T.TorusGeometry(6.72, 0.04, 6, 80), "#d4a848", 0, 0.5, 0, 0, PI / 2); solid.push([0, 0, 6.8]);
-    var DOME = [[-2.6, 4.3], [2.6, 4.3]], farD = function (x2, z2, m) { return DOME.every(function (q) { return Math.hypot(x2 - q[0], z2 - q[1]) > m; }); };      // 11、12 號格：正對大門的兩個樹穴
-    [["coconut", 0.3, -1.2, 2.1], ["mango", 3.4, -3.0, 1.15], ["date", -3.4, -3.0, 1.45], ["papaya", 5.0, 0.6, 1.1], ["starfruit", -4.8, 0.6, 0.85]].forEach(function (k) { P(k[0], k[1], 0.44, k[2], k[3]); });
+    var DOME = [[-2.6, 4.3], [2.6, 4.3], [5.02, 0], [2.6, -4.3], [-2.6, -4.3], [-5.02, 0]], farD = function (x2, z2, m) { return DOME.every(function (q) { return Math.hypot(x2 - q[0], z2 - q[1]) > m; }); };      // 11、12 號格正對大門；13～16 號格繞花圃一圈（六個樹穴，2027-01-02）
+    [["coconut", 0.95, -0.5, 2.1], ["date", -0.95, 0.5, 1.75], ["strelitzia", 0.2, 1.7, 1.5], ["strelitzia", -1.5, -1.1, 1.4], ["orbifolia", 1.9, 0.7, 1.3], ["orbifolia", -2.0, 0.4, 1.2], ["maranta", 0.3, -1.9, 1.3], ["whitestar", -0.6, 2.3, 1.2]].forEach(function (k) { P(k[0], k[1], 0.44, k[2], k[3]); });
     for (i = 0; i < 40; i++) { a = i / 40 * 2 * PI; if (farD(C(a) * 5.4, S(a) * 5.4, 1.55)) P(["whitestar", "maranta", "fittonia", "strelitzia", "perle"][i % 5], C(a) * (5.6 - (i % 3) * 0.35), 0.45, S(a) * (5.6 - (i % 3) * 0.35), 1.15); }
     DOME.forEach(function (q) { plots.push({ at: "dome", x: q[0], z: q[1], y: 0.44, yaw: Math.atan2(q[0], q[1]) }); });
     /** 扇形地面：a0～a1 度、r0～r1 公尺，h(角度比例, 半徑比例, x, z)＝高度 */
