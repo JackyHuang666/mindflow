@@ -2,6 +2,8 @@
 "note": "手機進 3D 學院會用到的圖檔與模型，主畫面在背景先下載（src/ui/preload3d.js）。程式檔不用列，會自動讀 world/index.html。清單過時只會少一點效果，不會出錯",
 "files": [
 "world/tex/hall/tree_logo.webp",
+"world/models/rocks/rock-a.webp?v=1",
+"world/models/rocks/rock-b.webp?v=1",
 "world/models/near_island.glb?v=1",
 "world/models/backhill_terrace.glb?v=1",
 "world/models/s/world_tree_isle.glb?v=1",

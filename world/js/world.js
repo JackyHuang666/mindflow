@@ -718,7 +718,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
     if (c.updateZones) c.updateZones(C.pos); if (c._growList) c.growLater(C.pos); if (c.updateFar) { c.updateFar(C.pos); c.updateFarTex(C.pos); }   // 沒有靠近的室內不佔記憶體：走進去才建、離開就釋放（world-zones.js）
     if (TRIAL) TRIAL.update(dt); windStones(dt);
     if (TOTEMS) TOTEMS.update(dt, C.pos);
-    if (c.stoneTick) c.stoneTick(dt, C.pos);
+    if (c.stoneTick) c.stoneTick(dt, C.pos, camera, { low: 0.7, mid: 0.9, high: 1.1, ultra: 1.3 }[Q] || 0.9);
     if (WSK && WSK.update) WSK.update(dt, camera, renderer);                   // 能量球技能（蓄力、飛行、冷卻）與特效
     if (CLIMB) CLIMB.update(dt);                                              // 攀爬提示（按跳躍攀附）
     if (C.pos.y < -20 * WS) { toSpawn(); toast("回到觀景台"); }                  // 保險：不應該發生，但萬一掉下去就回起點

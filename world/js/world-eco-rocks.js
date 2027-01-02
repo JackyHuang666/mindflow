@@ -169,6 +169,7 @@
 
   /* ── 材質：全部石頭共用 ── */
   E.rockMat = function (T, sh) {
+    if (E.rockKeep) return E.rockKeep;
     var X = sh.tex || (sh.tex = {}); if (X["#rock"]) return X["#rock"].p;
     var x = X["#rock"] = {}, m = x.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: 0.45 }); m.name = "eco-rocks"; m.extensions = { derivatives: true };
     function load(n) { return new Promise(function (ok, no) { var t = new T.TextureLoader().load(E.rockBase + n, function () { ok(t); }, null, function () { no(new Error("載入失敗 " + n)); }); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; }); }
@@ -184,7 +185,7 @@
             "diffuseColor.rgb *= mix(0.30, 1.72, rkH) * (0.93 + 0.14 * vRu.z);",
             "diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.20, 0.21, 0.24), diffuseColor.rgb * 2.4 + 0.04, step(rc, 5.5)), smoothstep(0.1, 0.55, rkV) * 0.85);",       // 石脈：深色石頭走亮線、淺色石頭走暗線
             "rkMo = smoothstep(0.34, 0.62, vRk.y + (ra.g - 0.5) * 0.75) * step(0.001, vRk.y);",
-            "diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.030, 0.048, 0.010), vec3(0.155, 0.190, 0.045), ra.g), rkMo * 0.9);"].join("\n"))
+            "diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.030, 0.048, 0.010), vec3(0.195, 0.225, 0.048), ra.g), rkMo * 0.9);"].join("\n"))
           .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness * vRk.z, 1.0, rkMo);")
           .replace("#include <normal_fragment_maps>", ["float hh = mix(rkH, ra.g * 1.1, rkMo); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 k1 = cross(sy, normal), k2 = cross(normal, sx); float dt = dot(sx, k1);",
             "vec3 gr = sign(dt) * (dFdx(hh) * k1 + dFdy(hh) * k2); float far = smoothstep(26.0, 8.0, length(vViewPosition)); normal = normalize(abs(dt) * normal - 0.020 * far * gr);"].join("\n"))
@@ -194,6 +195,13 @@
     }, function (e) { delete X["#rock"]; throw e; }));
   };
   E.rockBase = "models/rocks/";
+  /** 地圖上的石頭（world-boulders.js）：和素材庫共用同一個材質，載入後一直保留 */
+  E.rockShared = function (T) { return E.rockKeep || (E.rockKeep = E.rockMat(T, {})); };
+  /** 被舉起來的石頭：底部是空的，用雙面版材質，翻滾時看不到洞 */
+  E.rockLifted = function (m) { if (m.name !== "eco-rocks") return m; var q = m.userData.two; if (!q) { q = m.clone(); q.userData = {}; q.side = 2; q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; m.userData.two = q; } return q; };
+  /** 取一種石頭的幾何；river_c＝有稜角的封底岩塊（不在素材庫；斜放、懸在岩壁上也看不到洞） */
+  E.rockGeo = function (T, k, lod) { return G["rk_" + k](T, lod, 101 + E.rocks.indexOf("eco_rk_" + (k === "river_c" ? "river" : k)) * 7); };
+  G.rk_river_c = function (T, lod, seed) { var r = K.rng(seed), M = new Rock(Object.assign({}, LIST[0][4], { s: 0, sc: 0.5, sm: 0.22, moss: 1.1 }), K.pal(T, GY)); stone(M, T, r, { n: N1[lod], R: [1.0, 0.85, 0.85], pw: 3.4, cut: 10, cd: 0.34, am: 0.16, free: 1, lift: 0.5 }); return M.build(T, r); };
 
   /* ── 登記：DIM＝[近、中、遠面數, 碰撞 [x, z, r, 高]…]（面數不符時載入會報錯） ── */
   var DIM = E.rockDim = {
