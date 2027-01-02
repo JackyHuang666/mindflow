@@ -70,6 +70,17 @@
   /** 複製含骨架的模型（同一個 FBX 給多隻怪獸用，例如五色水晶守護獸）：骨頭重新對應到複製出來的骨頭 */
   /** 一隻怪獸所有招式的段落（基本連段 seq＋額外招式 moves[].seq） */
   function allPhases(def) { var a = def.seq.slice(); (def.moves || []).forEach(function (mv) { a = a.concat(mv.seq); }); if (def.enrage && def.enrage.seq) a = a.concat(def.enrage.seq); return a; }
+  /** 合併同材質的段落：FBX 匯出時同一種材質常被切成很多段，每段都要畫一次（能量吸血鬼 205 段 → 2 段）。只重排三角面的順序，面數與外觀不變 */
+  function mergeGroups(root, THREE) {
+    root.traverse(function (c) {
+      if (!c.isMesh || !Array.isArray(c.material)) return; var g = c.geometry, G = g.groups, i; if (g.userData.merged || G.length < 2) return; g.userData.merged = true;
+      var by = {}, keys = [], n = 0; G.forEach(function (q) { if (!by[q.materialIndex]) { by[q.materialIndex] = []; keys.push(q.materialIndex); } by[q.materialIndex].push(q); n += q.count; });
+      if (keys.length === G.length) return;                  // 每種材質本來就只有一段
+      var src = g.index, ix = new (g.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(n), at = 0; keys.sort(function (a, b) { return a - b; }); g.clearGroups();
+      keys.forEach(function (k) { var st = at; by[k].forEach(function (q) { for (i = q.start; i < q.start + q.count; i++) ix[at++] = src ? src.getX(i) : i; }); g.addGroup(st, at - st, k); });
+      g.setIndex(new THREE.BufferAttribute(ix, 1));
+    });
+  }
   function cloneSkinned(src) {
     var map = new Map(), back = new Map(), dst = src.clone(true);
     (function walk(a, b) { map.set(a, b); back.set(b, a); for (var i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]); })(src, dst);
@@ -136,6 +147,7 @@
     var extra = Object.keys(def.clips).filter(function (k) { return !/^(move|attack|death|combo)$/.test(k); });   // 連段第三段以後的動作（例如水晶守護獸的右拳）
     Promise.all([ML.load(THREE, base + def.model), clip(def.clips.move), clip(def.clips.attack), clip(def.clips.death), def.clips.combo ? clip(def.clips.combo) : null,
       Promise.all(extra.map(function (k) { return clip(def.clips[k]); }))]).then(function (r) {
+      mergeGroups(r[0].root, THREE);
       var g = cloneSkinned(r[0].root), map = tex(def.tex.map, true), alpha = tex(def.tex.alpha), emi = tex(def.tex.emissive, true), maps = {};
       function matMap(nm) {                                  // 多材質模型（例如地晶怪 6 個部位）：依材質名稱裡的編號找各自的貼圖
         if (!def.tex.maps) return map;
