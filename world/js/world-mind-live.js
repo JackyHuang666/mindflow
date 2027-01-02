@@ -1,6 +1,6 @@
 /*!
  * world-mind-live — 智慧村 1F 入口大廳「課程直播投影」（2027-01-02）
- *   待機且沒有人靠近：懸浮光球＋環繞字帶（不擋村名招牌）。走近 9 公尺內，或狀態是「直播中」：展開成弧形大螢幕＋左右資訊面板，兩面都看得到正字。
+ *   平時收起：懸浮光球＋環繞字帶（不擋村名招牌，也不載入影片）。玩家走近按「打開布幕」才展開成大螢幕＋左右資訊面板；選單可以收起，離開 22 公尺自動收起。每位玩家各自開關。
  *   內容：看板 live（world-board.js；GM 編輯、雲端同步）：直播連結、Zoom 互動連結、預錄影片清單。只要貼公開連結（https），由下面的 PROV 判斷平台。
  *     網頁播放器（YouTube 等）：播放器墊在 3D 畫布後面，布幕平面挖空露出來（c.holo，world.js 每格畫完呼叫）；角色走過去仍會擋在前面。預設靜音，按「開聲音」才有聲音。
  *     影片檔（mp4、webm、m3u8）：直接當貼圖。Zoom：官方不允許把會議連結嵌進網頁，布幕顯示「加入 Zoom」；要讓畫面上布幕，請在 Zoom 開「直播到 YouTube」再貼 YouTube 連結。
@@ -10,7 +10,7 @@
 (function (w) {
   "use strict";
   var NS = w.MFWorld, A = NS && NS.mindInside; if (!A || !NS.Board) return;
-  var PI = Math.PI, D = A.D, RC = 7, MW = 5.6, MH = 3.15, Y0 = 1.07, NEAR = 9, LEAVE = 11;      // 螢幕弧度半徑、主螢幕寬高、底緣離地高度、展開與收合距離
+  var PI = Math.PI, D = A.D, RC = 7, MW = 5.6, MH = 3.15, Y0 = 1.07;      // 螢幕弧度半徑、主螢幕寬高、底緣離地高度
 
   var qs = function (o) { return Object.keys(o).filter(function (k) { return o[k] != null && o[k] !== ""; }).map(function (k) { return k + "=" + encodeURIComponent(o[k]); }).join("&"); }, IDR = /^[\w-]{6,64}$/;
   /** 平台清單：test(u 網址物件, h 去掉 www/m 的網域) 認得就回傳物件：
@@ -83,18 +83,21 @@
     var pm = mat("attribute vec2 aQ;uniform float uT,uS;varying float vF;void main(){float f=fract(aQ.x+uT*.05*aQ.y);vec3 p=position;p.y=.05+f*5.2;p.x+=sin(uT*.4+aQ.x*20.)*.12;vF=sin(f*3.1416);vec4 e=modelViewMatrix*vec4(p,1.);gl_PointSize=uS*aQ.y/max(.5,-e.z);gl_Position=projectionMatrix*e;}", "varying float vF;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=fin(vec3(.45,.93,1.),smoothstep(1.,.1,r)*vF*.8);}", { uS: { value: low ? 26 : 34 } }); var pt = new T.Points(pg, pm); pt.renderOrder = 6; G.add(pt); k.glows.push([new V3(D.x, F + 0.25, D.z), 2.6, 0.12]);
 
     // ── 內容：布幕現在放什麼 ──
-    var cur = null, v = null, vt = null, vOk = false, last = 0, tape0 = "", pick = -1, snd = false, web = null, hold = false, near = false, err = "";      // cur＝{ m, t 標題, live }；pick＝玩家自己點播第幾部（-1＝跟著 GM 的設定）
+    var cur = null, v = null, vt = null, vOk = false, last = 0, tape0 = "", pick = -1, snd = false, web = null, hold = false, near = false, want = false, err = "";      // cur＝{ m, t 標題, live }；pick＝玩家自己點播第幾部（-1＝跟著 GM 的設定）
     var st = function () { return d.now.rows[0][0]; }, vids = function () { return d.vids.rows.map(function (r) { return { m: media(r[1]), t: r[0] || "課程影片" }; }).filter(function (q) { return q.m; }); };
     function paint() {
       var live = st() === "直播中", D2 = Object.assign({}, d); if (cur && !cur.live) D2.vt = cur.t; if (pick >= 0) D2.now = { rows: [["播放影片", d.now.rows[0][1], ""]] }; D2.msg = err || (cur && cur.m.join ? "走近按「加入 " + cur.m.name + "」" : cur && cur.m.win ? "走近按「放大觀看」" : "");
-      NS.Board.draw(id, cv, D2, vOk ? "video" : web && web.ok ? "frame" : true); tx.needsUpdate = true; var s = pick < 0 && live ? "● 直播中　" + d.now.rows[0][1] : cur && !cur.live ? "▶ " + cur.t : d.head.title + "　走近看課程", g = tc.getContext("2d"), j; if (s === tape0) return; tape0 = s;
+      NS.Board.draw(id, cv, D2, vOk ? "video" : web && web.ok ? "frame" : true); tx.needsUpdate = true; var s = pick < 0 && live ? "● 直播中　" + d.now.rows[0][1] : cur && !cur.live ? "▶ " + cur.t : d.head.title + "　走近打開布幕", g = tc.getContext("2d"), j; if (s === tape0) return; tape0 = s;
       g.clearRect(0, 0, 2048, 96); g.fillStyle = "rgba(4,34,52,.78)"; g.fillRect(0, 8, 2048, 80); g.fillStyle = live ? "#ff5570" : "#7feaff"; g.fillRect(0, 6, 2048, 4); g.fillRect(0, 86, 2048, 4); g.textAlign = "center"; g.textBaseline = "middle"; for (j = 0; j < 2; j++) { var z = 50; do { g.font = "800 " + z + "px sans-serif"; z -= 2; } while (g.measureText(s).width > 940 && z > 20); g.fillStyle = "#f2fdff"; g.fillText(s, 512 + j * 1024, 50); } tt.needsUpdate = true;
     }
     function drop() { if (v) { v.pause(); v.removeAttribute("src"); v.load(); v = null; } if (vt) { vt.dispose(); vt = null; } vOk = false; uN.value = 0; uV.value = null; unframe(); }
     function choose() {
       var L = vids(), q = null; if (pick >= 0 && L[pick]) q = { m: L[pick].m, t: L[pick].t }; else { pick = -1; if (st() === "直播中") { var m = media(d.info.url) || media(d.info.zoom); q = m && { m: m, t: d.now.rows[0][1], live: true }; } else if (st() === "播放影片" && L[0]) q = { m: L[0].m, t: L[0].t }; }
-      drop(); cur = q; err = ""; snd = false; uA.value = pick < 0 && st() === "直播中" ? 1 : 0; if (cur && cur.m.file) file(cur.m); paint(); tip();
+      drop(); cur = q; err = ""; snd = false; uA.value = pick < 0 && st() === "直播中" ? 1 : 0; if (want && cur && cur.m.file) file(cur.m); paint(); tip();
     }
+    /** 打開、收起布幕（只影響自己的畫面） */
+    function openUp() { want = true; if (cur && cur.m.file && !v) file(cur.m); face(); tip(); }
+    function fold() { want = false; pick = -1; choose(); }
     function file(m) { v = document.createElement("video"); v.crossOrigin = "anonymous"; v.muted = v.loop = v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("muted", ""); v.preload = "auto"; var v0 = v; v.addEventListener("playing", function () { if (v !== v0 || vOk) return; vt = new T.VideoTexture(v); vt.minFilter = vt.magFilter = T.LinearFilter; vt.generateMipmaps = false; uV.value = vt; uN.value = 1; vOk = true; paint(); }); v.addEventListener("error", function () { if (v === v0) { drop(); err = "影片暫時無法播放"; paint(); } }); v.src = m.u; }
     function sound(on) { snd = on; if (v) { v.muted = !on; if (on) v.play().catch(function () {}); } if (web) { if (cur.m.say) cur.m.say(on).forEach(post); else web.f.src = cur.m.embed(on, !cur.live); } hush(); }
     // 開始看影片時把鏡頭轉到正對布幕、略微仰看，整片布幕才進得了畫面；玩家之後可以自己轉
@@ -128,7 +131,7 @@
 
     // ── 走近的選單 ──
     var p = k.wp(D.x, D.z + 2.6), ep = { x: p[0], z: p[1], y: k.o.y + F, r: 4.2, name: "課程投影布幕" };
-    function tip() { var live = pick < 0 && st() === "直播中"; ep.sub = live ? "直播中：" + d.now.rows[0][1] : cur ? "播放中：" + cur.t : "直播、課程影片、課程表"; ep.btn = "📺 選單"; }
+    function tip() { var live = pick < 0 && st() === "直播中"; ep.sub = live ? "直播中：" + d.now.rows[0][1] : cur ? "播放中：" + cur.t : "直播、課程影片、課程表"; ep.btn = want ? "📺 選單" : "📺 打開布幕"; if (!want && cur && !live) ep.sub = "課程影片：" + cur.t; ep.v = (ep.v || 0) + 1; }
     function menu() {
       var S = sheet("background:rgba(3,14,26,.55);display:flex;align-items:center;justify-content:center"), c0 = el("div", S.box, "width:min(560px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;box-sizing:border-box;padding:16px;border-radius:16px;border:1px solid rgba(143,240,255,.5);background:rgba(6,34,52,.96);display:grid;gap:10px"), hd = el("div", c0, "display:flex;align-items:center;gap:10px"), x, L = vids(), z = media(d.info.zoom), live = st() === "直播中", lm = live ? media(d.info.url) : null;
       el("b", hd, "flex:1;font-size:18px", "📺 " + d.head.title); x = el("button", hd, BTN, "✕"); x.setAttribute("aria-label", "關閉"); x.onclick = S.shut; S.box.addEventListener("click", function (e) { if (e.target === S.box) S.shut(); });
@@ -138,18 +141,18 @@
       if (pick >= 0 && (live || st() === "播放影片")) go(live ? "↩ 回到直播" : "↩ 回到預設影片", function () { pick = -1; choose(); });
       if (L.length) { h("課程影片（在布幕上播放，只有自己看得到選擇）"); L.forEach(function (q, i) { go("▶ " + q.t + (q.m.name === "YouTube" ? "" : "（" + q.m.name + "）"), function () { if (q.m.join) { openTab(q.m); return; } pick = i; choose(); face(); if (q.m.win) watch(q.m, q.t); else if (q.m.file) sound(true); }); }); }
       if (pick >= 0 && !live && st() !== "播放影片") go("⏹ 停止播放", function () { pick = -1; choose(); });
-      h("其他"); go("📋 課程表", function () { NS.Board.view(id, c); }); if (NS.Board.isGM) go("✏️ 編輯布幕內容（GM）", function () { NS.Board.edit(id); }); x.focus();
+      h("其他"); go("⏏ 收起布幕", fold); go("📋 課程表", function () { NS.Board.view(id, c); }); if (NS.Board.isGM) go("✏️ 編輯布幕內容（GM）", function () { NS.Board.edit(id); }); x.focus();
     }
-    ep.act = menu; (c.interacts || (c.interacts = [])).push(ep);
+    ep.act = function () { if (want) menu(); else openUp(); }; (c.interacts || (c.interacts = [])).push(ep);
     NS.Board.onChange(id, function (n) { if (!alive()) return; d = n; pick = -1; choose(); });
     function alive() { var q = k.g; while (q.parent) q = q.parent; return !!q.isScene; }
     function end() { drop(); w.clearInterval(tm); w.removeEventListener("message", onMsg); }
     var wp = k.wp(D.x, D.z), open = false, lt = 0, tm = w.setInterval(function () { if (!alive()) return end(); hush(); if (Date.now() - last > 1500 && v && !v.paused) v.pause(); }, 1000); choose();
     c.anims.push(function (t) {
-      var W = w.__world, P = W && W.player && W.player.controller && W.player.controller.pos, dt = Math.min(0.1, Math.max(0, t - lt)); lt = t; uT.value = t % 3600; last = Date.now(); var q = P ? Math.hypot(P.x - wp[0], P.z - wp[1]) : 99, up = P && Math.abs(P.y - k.o.y - F) < 9; near = up && q < 15; open = !!cur || (up && q < (open ? LEAVE : NEAR));
+      var W = w.__world, P = W && W.player && W.player.controller && W.player.controller.pos, dt = Math.min(0.1, Math.max(0, t - lt)); lt = t; uT.value = t % 3600; last = Date.now(); var q = P ? Math.hypot(P.x - wp[0], P.z - wp[1]) : 99, up = P && Math.abs(P.y - k.o.y - F) < 9; near = up && q < 15; if (want && (!up || q > 22)) fold(); open = want;
       uO.value += ((open ? 1 : 0) - uO.value) * (1 - Math.exp(-dt * 3.2)); if (Math.abs((open ? 1 : 0) - uO.value) < 0.004) uO.value = open ? 1 : 0; var o = uO.value; scr.visible = o > 0.01; tape.visible = o < 0.5; var s = 1 - 0.74 * o; orb.scale.setScalar(s); orb.position.y = 3.15 + 1.5 * o + Math.sin(t * 0.9) * 0.05; orb.position.z = -1.3 * o; ico.rotation.y = t * 0.25; ico.rotation.x = t * 0.11; rings.forEach(function (r, n) { r.rotation.z = t * (0.5 + n * 0.22) * (n % 2 ? -1 : 1); });
       // 網頁播放器：走近 15 公尺內才載入，離開 22 公尺就移除；布幕同時攤平
-      if (!web && near && cur && o > 0.9 && !cur.bad) { frame(); if (web) paint(); } else if (web && (!up || q > 22)) { unframe(); snd = false; paint(); }
+      if (want && !web && near && cur && o > 0.9 && !cur.bad) { frame(); if (web) paint(); } else if (web && (!up || q > 22)) { unframe(); snd = false; paint(); }
       var fl1 = web ? 1 : 0; uF.value += (fl1 - uF.value) * (1 - Math.exp(-dt * 5)); if (Math.abs(fl1 - uF.value) < 0.006) uF.value = fl1;
       if (v && v.paused && up && q < 30 && !hold) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
     });

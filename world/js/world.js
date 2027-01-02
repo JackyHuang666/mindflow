@@ -486,8 +486,8 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
       var dd = Math.hypot(C.pos.x - p.x, C.pos.z - p.z); if (dd < (p.r || 2) && dd < bd) { bd = dd; best = p; }
     });
     if (SIT) best = SIT.it;
-    if (best !== near || nearSit !== !!SIT) {
-      near = best; nearSit = !!SIT; var el = $("wPrompt");
+    if (best !== near || nearSit !== !!SIT || (best && best.v !== near.v0)) {      // v：互動點自己改了按鈕文字時加一，提示就會跟著更新
+      near = best; if (best) best.v0 = best.v; nearSit = !!SIT; var el = $("wPrompt");
       if (!near) el.hidden = true;
       else {
         el.hidden = false;
