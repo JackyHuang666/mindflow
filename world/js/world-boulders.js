@@ -13,20 +13,22 @@
 
   /* ── 石頭的外觀：素材庫的新石頭（world-eco-rocks.js），每顆 ≤100 面 ──
      近景 4 種：封底岩塊（瀑布、斜放的都用它）、苔蘚巨石、河岸圓石、崖壁方岩；中景、遠景全部共用封底岩塊的低面數版 → 整張地圖最多 6 次繪製（電腦近景另有影子）。
+     崖壁岩塊另有 3 種（近 80 面），中、遠景共用一種（48、20 面）→ 最多 5 次繪製，近景有影子。
      每顆存「要佔多大」，近、中、遠各算好一個矩陣；每幀依距離換、鏡頭外不畫（stoneDraw）。 */
-  var KIND = [["river_c", 1], ["moss", 1], ["river", 1], ["block", 1]], DIST = [20, 55], NEW = function () { return !!(NS.eco && NS.eco.rockShared) && !/[?&]oldstone=1(&|$)/.test(w.location.search); };
+  var KIND = [["river_c", 1], ["moss", 1], ["river", 1], ["block", 1], ["cliff0", 1], ["cliff1", 1], ["cliff2", 1]], ROCKN = 4, DIST = [20, 55], NEW = function () { return !!(NS.eco && NS.eco.rockShared) && !/[?&]oldstone=1(&|$)/.test(w.location.search); };
   function field(c) {
     if (c.stones) return c.stones; var T = c.THREE, E = NS.eco, F = c.stones = { recs: [], im: null, dirty: true, n: [] };
-    F.geo = KIND.map(function (k) { return E.rockGeo(T, k[0], 0); }); F.geo.push(E.rockGeo(T, "river_c", 1), E.rockGeo(T, "river_c", 2));
+    F.geo = KIND.map(function (k) { return E.rockGeo(T, k[0], 0); }); F.geo.push(E.rockGeo(T, "river_c", 1), E.rockGeo(T, "river_c", 2), E.rockGeo(T, "cliff0", 1), E.rockGeo(T, "cliff0", 2));
     (c.lateJobs || (c.lateJobs = [])).push(function () {
       E.rockShared(T).then(function (mat) {
-        var cap = F.geo.map(function (g, i) { return i < KIND.length ? F.recs.filter(function (r) { return r.k === i; }).length : F.recs.length; });
+        var cap = F.geo.map(function (g, i) { return i < KIND.length ? F.recs.filter(function (r) { return r.k === i; }).length : F.recs.filter(function (r) { return (r.k >= ROCKN) === (i >= KIND.length + 2); }).length; });
         F.im = F.geo.map(function (g, i) {
           var im = new T.InstancedMesh(g, mat, Math.max(1, cap[i])); im.name = "stones:" + i; im.count = 0; im.visible = false; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.userData.noChunk = true;
-          im.receiveShadow = true; im.castShadow = i < KIND.length && !c.low && !c.phone; c.live.add(im); return im;
+          im.receiveShadow = true; im.castShadow = !c.low && (i < KIND.length ? i >= ROCKN || !c.phone : i === KIND.length + 2); c.live.add(im); return im;
         }); F.dirty = true;
         if (NS.liveNative) F.recs.forEach(function (r) {                    // GM 佈置模式：地圖上的石頭也能刪除（外觀、碰撞、巨岩搬運一起拿掉）
-          if (r.R < 0.3) return; var ob = (c.liftStones || []).filter(function (o) { return o.rec === r; })[0];
+          if (r.R < 0.3 || r.k >= ROCKN) return;                            // 崖壁岩塊是島的一部分，不開放刪除
+          var ob = (c.liftStones || []).filter(function (o) { return o.rec === r; })[0];
           NS.liveNative.add({ kind: "stone", name: "石頭", id: "stone@" + r.x.toFixed(1) + "," + r.y.toFixed(1) + "," + r.z.toFixed(1), tol: 0.3, x: r.x, y: r.y - r.R * 0.4, z: r.z, pick: r.R * 0.8, ring: Math.max(0.4, r.R), h: r.R,
             set: function (k) {
               if (ob && ob.mesh) { c.live.remove(ob.mesh); ob.mesh.geometry.dispose(); ob.mesh = null; ob.asleep = true; ob.x = ob.home.x; ob.y = ob.home.y; ob.z = ob.home.z; if (ob.col && ob.col0) Object.assign(ob.col, ob.col0); }
@@ -40,13 +42,17 @@
   }
   /** 登記一顆：b = { x, z, ry, rx 半寬, rz 半深, tx, tz 傾斜, g＋h（放在地上：地面高度、露出高度）或 y＋ry2（懸空、斜放：中心高度、半高） } */
   function addRec(c, k, b) {
-    var T = c.THREE, F = field(c), q = new T.Quaternion().setFromEuler(new T.Euler(b.tx || 0, b.ry || 0, b.tz || 0, "YXZ")), M = [k, KIND.length, KIND.length + 1].map(function (gi) {
+    var T = c.THREE, F = field(c), q = b.q || new T.Quaternion().setFromEuler(new T.Euler(b.tx || 0, b.ry || 0, b.tz || 0, "YXZ")), fa = KIND.length + (k >= ROCKN ? 2 : 0), M = [k, fa, fa + 1].map(function (gi) {
       var B = F.geo[gi].boundingBox, sx = b.rx * 2 / (B.max.x - B.min.x), sz = b.rz * 2 / (B.max.z - B.min.z), sy = b.g != null ? b.h / B.max.y : b.ry2 * 2 / (B.max.y - B.min.y);
       var m = new T.Matrix4().compose(new T.Vector3(b.x, b.g != null ? b.g : b.y, b.z), q, new T.Vector3(sx, sy, sz)); return m.multiply(new T.Matrix4().makeTranslation(-(B.max.x + B.min.x) / 2, b.g != null ? 0 : -(B.max.y + B.min.y) / 2, -(B.max.z + B.min.z) / 2));
     });
-    var R = Math.max(b.rx, b.rz), r = { k: k, M: M, x: b.x, y: b.g != null ? b.g + b.h / 2 : b.y, z: b.z, R: Math.hypot(R, b.h || b.ry2), s: Math.max(0.6, Math.min(2.2, R)) * KIND[k][1], hide: false };
+    var R = Math.max(b.rx, b.rz), r = { k: k, M: M, x: b.x, y: b.g != null ? b.g + b.h / 2 : b.y, z: b.z, R: Math.hypot(R, b.h || b.ry2), s: Math.max(0.6, Math.min(k >= ROCKN ? 3.2 : 2.2, R)) * KIND[k][1], far: fa, hide: false };
     F.recs.push(r); return r;
   }
+  /** 浮島崖壁的一塊岩石（world-cliff.js）：中心 x、y、z，朝向 q，厚 th、高 ht、寬 wd；回傳 false＝用舊做法 */
+  P.cliffBlock = function (x, y, z, q, th, ht, wd, n) {
+    if (!NEW()) return false; addRec(this, ROCKN + n % 3, { x: x, y: y, z: z, q: q.clone(), rx: th * 0.53, rz: wd * 0.57, ry2: ht * 0.56 }); return true;
+  };
   /** 取代 put(石頭幾何…)：參數相同（y＝石頭中心），給瀑布口、落水處、河邊的碎石 */
   P.rockPut = function (geo, mat, x, y, z, ry, sx, sy, sz, opt, rx, rz) {
     if (!NEW()) return this.put(geo, mat, x, y, z, ry, sx, sy, sz, opt, rx, rz);
@@ -66,14 +72,14 @@
   };
   /** 依距離換模、略過鏡頭外的；鏡頭沒動就不重算 */
   P.stoneDraw = function (cam, q) {
-    var F = this.stones; if (!F || !F.im || !cam) return; var T = this.THREE, U = F.U || (F.U = { fr: new T.Frustum(), pm: new T.Matrix4(), sp: new T.Sphere(), p: new T.Vector3(1e9, 0, 0), q: new T.Quaternion(), c: new T.Vector3(), cq: new T.Quaternion(), f: 0 }), N = KIND.length, i;
+    var F = this.stones; if (!F || !F.im || !cam) return; var T = this.THREE, U = F.U || (F.U = { fr: new T.Frustum(), pm: new T.Matrix4(), sp: new T.Sphere(), p: new T.Vector3(1e9, 0, 0), q: new T.Quaternion(), c: new T.Vector3(), cq: new T.Quaternion(), f: 0 }), i;
     cam.updateMatrixWorld(); U.c.setFromMatrixPosition(cam.matrixWorld); cam.getWorldQuaternion(U.cq); var f = cam.projectionMatrix.elements[0] * 31 + cam.projectionMatrix.elements[5];
     if (!F.dirty && f === U.f && U.c.distanceToSquared(U.p) < 0.04 && Math.abs(U.cq.dot(U.q)) > 0.99999) return; F.dirty = false; U.f = f; U.p.copy(U.c); U.q.copy(U.cq);
     U.fr.setFromProjectionMatrix(U.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); var n = F.n, R = F.recs; for (i = 0; i < F.im.length; i++) n[i] = 0;
     for (i = 0; i < R.length; i++) {
       var r = R[i]; if (r.hide) continue; var D = Math.sqrt((r.x - U.c.x) * (r.x - U.c.x) + (r.y - U.c.y) * (r.y - U.c.y) + (r.z - U.c.z) * (r.z - U.c.z)), d = D / (r.s * (q || 1)), l = d < DIST[0] * (r.l === 0 ? 1.08 : 1) ? 0 : d < DIST[1] * (r.l === 1 ? 1.08 : 1) ? 1 : 2;      // 8% 緩衝：邊界上不會來回跳
-      r.l = l; U.sp.center.set(r.x, r.y, r.z); U.sp.radius = r.R + 0.5 + D * 0.05 + (l ? 0 : 2); if (!U.fr.intersectsSphere(U.sp)) continue;
-      var g = l ? N + l - 1 : r.k; F.im[g].instanceMatrix.array.set(r.M[l].elements, n[g]++ * 16);
+      r.l = l; U.sp.center.set(r.x, r.y, r.z); U.sp.radius = r.R + 0.5 + D * 0.05 + (l ? 0 : r.k >= ROCKN ? r.R * 1.5 : 2); if (!U.fr.intersectsSphere(U.sp)) continue;
+      var g = l ? r.far + l - 1 : r.k; F.im[g].instanceMatrix.array.set(r.M[l].elements, n[g]++ * 16);
     }
     for (i = 0; i < F.im.length; i++) { var im = F.im[i]; im.count = n[i]; im.visible = n[i] > 0; if (n[i]) { im.instanceMatrix.updateRange.count = n[i] * 16; im.instanceMatrix.needsUpdate = true; } }
   };

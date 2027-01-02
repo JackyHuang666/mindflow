@@ -1,7 +1,7 @@
 /*!
  * MFWorld 素材庫石頭 60 種（2027-01-02；含苔石 30 種造型）— 在 world-eco.js 之後載入
  *   每顆近景 ≤100 面（使用者規定），三階距離模型；全部共用一個材質、兩張 512 質感圖（tools/rocks/bake.py）。
- *   表面：0 裂紋、1 苔石起伏、2 火山氣孔、3 層理、4 礦物顆粒、5 亮石脈、6 暗石脈。青苔長在朝上的面；每個像素只讀 2 次貼圖，凹凸由同一次取樣算出。
+ *   表面：0 裂紋、1 苔石起伏、2 火山氣孔、3 層理、4 礦物顆粒、5 亮石脈、6 暗石脈、7 崖壁（裂紋＋起伏＋灰白斑）。青苔長在朝上的面；每個像素只讀 2 次貼圖，凹凸由同一次取樣算出。
  *   新增一種：在 LIST 加一行 → 開 tools/rocks/view.html 看外觀與面數 → 把面數、碰撞填進 DIM。
  */
 (function (w) {
@@ -21,10 +21,13 @@
       var a = P[f[0]], b = P[f[1]], c = P[f[2]], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
       for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) N[f[i]][j] += n[j]; return norm(n);
     });
+    /* st.cr：夾角小的面共用圓滑法線，夾角大的保持銳利稜邊（鑿過的岩塊） */
+    var at = null; if (st.cr) { at = P.map(function () { return []; }); this.F.forEach(function (f, q) { var A = P[f[0]], b = P[f[1]], c = P[f[2]], u = [b[0] - A[0], b[1] - A[1], b[2] - A[2]], v = [c[0] - A[0], c[1] - A[1], c[2] - A[2]], ar = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); for (var i = 0; i < 3; i++) at[f[i]].push([q, ar]); }); }
     this.F.forEach(function (f, q) {
       var n = L[q], o = f[4], ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]), sm = o.sm == null ? st.sm : o.sm, sc = (o.sc || st.sc), t0 = 1 + (r() - 0.5) * 0.14, pl = o.pal || pal, ou = f[3] * 0.37, sf = o.s == null ? st.s : o.s;
       for (var i = 0; i < 3; i++) {
         var p = P[f[i]], h = clamp(p[1] / top, 0, 1), m = norm([n[0] + (norm(N[f[i]])[0] - n[0]) * sm, n[1] + (norm(N[f[i]])[1] - n[1]) * sm, n[2] + (norm(N[f[i]])[2] - n[2]) * sm]);
+        if (at) { m = [0, 0, 0]; at[f[i]].forEach(function (e) { var l = L[e[0]]; if (l[0] * n[0] + l[1] * n[1] + l[2] * n[2] > st.cr) { m[0] += l[0] * e[1]; m[1] += l[1] * e[1]; m[2] += l[2] * e[1]; } }); m = m[0] || m[1] || m[2] ? norm(m) : n; }
         var c = h < 0.5 ? mix3(pl[0], pl[1], h * 2) : mix3(pl[1], pl[2], h * 2 - 1), ao = 0.5 + 0.5 * smooth(-0.06, 0.3 * Math.min(1, top), p[1]), g = t0 * ao * (1 + 0.1 * wob(p, 2.3, k0)) * (0.9 + 0.1 * m[1]) * (o.dk || 1);
         pos.push(p[0], p[1], p[2]); nor.push(m[0], m[1], m[2]); col.push(c[0] * g, c[1] * g, c[2] * g);
         if (ay > ax && ay > az) uv.push(p[0] * sc + ou, p[2] * sc); else if (ax > az) uv.push(p[2] * sc + ou, p[1] * sc); else uv.push(p[0] * sc + ou, p[1] * sc);
@@ -181,17 +184,18 @@
         s.fragmentShader = "uniform sampler2D rkA, rkB; varying vec4 vRk; varying vec3 vRu; float rkH, rkMo, rkV;\n" + s.fragmentShader
           .replace("#include <color_fragment>", ["#include <color_fragment>",
             "vec3 ra = texture2D(rkA, vRu.xy).rgb, rb = texture2D(rkB, vRu.xy).rgb; float rc = floor(vRk.x + 0.5);",
-            "rkH = rc < 0.5 ? ra.r : rc < 1.5 ? ra.g : rc < 2.5 ? ra.b : rc < 3.5 ? rb.r : rc < 4.5 ? rb.g : 0.5 + 0.25 * (ra.g - 0.5); rkV = rc > 4.5 ? rb.b : 0.0;",
+            "rkH = rc > 6.5 ? clamp(0.5 + (ra.r - 0.5) * 1.1 + (ra.g - 0.5) * 0.5, 0.0, 1.0) : rc < 0.5 ? ra.r : rc < 1.5 ? ra.g : rc < 2.5 ? ra.b : rc < 3.5 ? rb.r : rc < 4.5 ? rb.g : 0.5 + 0.25 * (ra.g - 0.5); rkV = rc > 4.5 && rc < 6.5 ? rb.b : 0.0;",
             "diffuseColor.rgb *= mix(0.30, 1.72, rkH) * (0.93 + 0.14 * vRu.z);",
             "diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.20, 0.21, 0.24), diffuseColor.rgb * 2.4 + 0.04, step(rc, 5.5)), smoothstep(0.1, 0.55, rkV) * 0.85);",       // 石脈：深色石頭走亮線、淺色石頭走暗線
+            "if (rc > 6.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.36, 0.42, 0.3))) * 1.35, smoothstep(0.6, 0.95, rkH) * 0.55);",       // 崖壁：裂紋旁的灰白斑
             "rkMo = smoothstep(0.34, 0.62, vRk.y + (ra.g - 0.5) * 0.75) * step(0.001, vRk.y);",
             "diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.030, 0.048, 0.010), vec3(0.195, 0.225, 0.048), ra.g), rkMo * 0.9);"].join("\n"))
           .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness * vRk.z, 1.0, rkMo);")
           .replace("#include <normal_fragment_maps>", ["float hh = mix(rkH, ra.g * 1.1, rkMo); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 k1 = cross(sy, normal), k2 = cross(normal, sx); float dt = dot(sx, k1);",
-            "vec3 gr = sign(dt) * (dFdx(hh) * k1 + dFdy(hh) * k2); float far = smoothstep(26.0, 8.0, length(vViewPosition)); normal = normalize(abs(dt) * normal - 0.020 * far * gr);"].join("\n"))
+            "vec3 gr = sign(dt) * (dFdx(hh) * k1 + dFdy(hh) * k2); float cl = step(6.5, vRk.x), far = smoothstep(mix(26.0, 90.0, cl), mix(8.0, 25.0, cl), length(vViewPosition)); normal = normalize(abs(dt) * normal - mix(0.020, 0.038, cl) * far * gr);"].join("\n"))
           .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += vRk.w * (1.0 - rkMo) * (smoothstep(0.16, 0.6, rb.b) * 1.1 + smoothstep(0.22, 0.05, rkH) * 0.5) * vec3(2.6, 0.42, 0.03);");
       };
-      m.customProgramCacheKey = function () { return "ecoRocks1"; }; m.needsUpdate = true; return m;
+      m.customProgramCacheKey = function () { return "ecoRocks2"; }; m.needsUpdate = true; return m;
     }, function (e) { delete X["#rock"]; throw e; }));
   };
   E.rockBase = "models/rocks/";
@@ -202,6 +206,20 @@
   /** 取一種石頭的幾何；river_c＝有稜角的封底岩塊（不在素材庫；斜放、懸在岩壁上也看不到洞） */
   E.rockGeo = function (T, k, lod) { return G["rk_" + k](T, lod, 101 + E.rocks.indexOf("eco_rk_" + (k === "river_c" ? "river" : k)) * 7); };
   G.rk_river_c = function (T, lod, seed) { var r = K.rng(seed), M = new Rock(Object.assign({}, LIST[0][4], { s: 0, sc: 0.5, sm: 0.22, moss: 1.1 }), K.pal(T, GY)); stone(M, T, r, { n: N1[lod], R: [1.0, 0.85, 0.85], pw: 3.4, cut: 10, cd: 0.34, am: 0.16, free: 1, lift: 0.5 }); return M.build(T, r); };
+
+  /* ── 浮島崖壁的岩塊（world-cliff.js 用，不在素材庫）：封底圓角方石 3 種，近 80、中 48、遠 20 面；+x＝朝外，靠岩壁那側壓暗成石縫 ── */
+  [0, 1, 2].forEach(function (q) {
+    G["rk_cliff" + q] = function (T, lod) {
+      var r = K.rng(31 + q * 7), B = ball(T, [80, -2, 20][lod]), a = r() * 6, b = r() * 6, c = r() * 6, cut = [], i, M = new Rock({ s: 7, sc: 0.55, sm: 0, cr: 0.94, moss: 1.2, ro: 0.97 }, K.pal(T, ["#625d53", "#8e897c", "#a7a191"]));
+      for (i = 0; i < 13; i++) { var u = -0.62 + 1.24 * ((i * 0.618 + r() * 0.3) % 1), w1 = i * 2.4 + r() * 0.9, k1 = Math.sqrt(1 - u * u); cut.push([C(w1) * k1, u, S(w1) * k1, 0.6 + 0.24 * r()]); }      // 鑿面：切出大塊平面，三階共用同一組，換模時輪廓一致
+      M.add(B.v.map(function (d) {
+        var n = Math.pow(Math.pow(Math.abs(d[0]), 6) + Math.pow(Math.abs(d[1]), 6) + Math.pow(Math.abs(d[2]), 6), -1 / 6), x = d[0] * n, y = d[1] * n, z = d[2] * n; n = 0.92 + 0.17 * S(x * 2.6 + a + y * 1.7) + 0.2 * S(z * 3.1 + b - y * 2.2) + 0.14 * S(y * 4.3 + c + z * 2.6);
+        var p = [x * n, y * n, z * n]; cut.forEach(function (e) { var o = p[0] * e[0] + p[1] * e[1] + p[2] * e[2] - e[3]; if (o > 0) { p[0] -= e[0] * o; p[1] -= e[1] * o; p[2] -= e[2] * o; } });
+        return [p[0], p[1] + 1, p[2]];
+      }), B.t);
+      var g = M.build(T, r), p = g.attributes.position, k = g.attributes.color, e; for (i = 0; i < p.count; i++) { e = Math.min(1.1, 0.42 + 0.95 * Math.max(0, p.getX(i))); k.setXYZ(i, k.getX(i) * e, k.getY(i) * e, k.getZ(i) * e); } return g;
+    };
+  });
 
   /* ── 登記：DIM＝[近、中、遠面數, 碰撞 [x, z, r, 高]…]（面數不符時載入會報錯） ── */
   var DIM = E.rockDim = {
