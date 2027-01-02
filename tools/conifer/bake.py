@@ -106,6 +106,7 @@ for k,a in enumerate(np.arange(8)*.785+.2): spray(c,128+6*math.cos(a),128+6*math
 c.put(768,768)
 for x in(512,768):                                                       # 格子邊緣淨空，避免縮圖時互相滲色
     for y0,y1 in((0,512),(512,768),(768,1024)): q=A[y0:y1,x:x+256,3]; q[:3]=0; q[-3:]=q[-3:]*0; q[:,:3]=0; q[:,-3:]=0
+A[:,512:,3]=.12+.88*A[:,512:,3]                                           # 全透明的顏色在 Safari 會變黑、針葉出現黑邊；留 12% 底，著色器再扣掉
 to=lambda a:(np.clip(a,0,1)*255+.5).astype('uint8')
 def save(n,im,**k): im.save(OUT+n,method=6,**k); print(n,os.path.getsize(OUT+n)//1024,'KB')
 save('conifer-a.webp',Image.fromarray(to(A),'RGBA'),quality=86,exact=True); save('conifer-b.webp',Image.fromarray(to(B)),quality=88)

@@ -191,7 +191,7 @@
   /** 開場前等資料存好（最多 ms 毫秒）；回傳 Promise。c._far.wait＝實際等了多久 */
   P.farReady = function (ms) {
     var L = this._far, t0 = performance.now(); if (!L) return Promise.resolve();
-return room(L, CAP, ms).then(function () { L.wait = Math.round(performance.now() - t0); });
+return room(L, CAP * 1.5, ms).then(function () { L.wait = Math.round(performance.now() - t0); });
   };
   P.farStat = function () { var L = this._far; return L ? { heldMB: Math.round((L.held || 0) / 1048576), heldMax: Math.round((L.heldMax || 0) / 1048576), waitMs: L.wait, stagedMs: L.staged, cells: L.cells.size, on: L.stat.near, farMB: +L.stat.far.toFixed(1), diskMB: +(L.store.bytes / 1048576).toFixed(1), mem: Object.keys(L.store.mem).length, tex: L.tex ? L.tex.stat() : null } : null; };
 

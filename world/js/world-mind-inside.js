@@ -1,5 +1,5 @@
 /*!
- * world-mind-inside — 智慧村主殿室內（第 1 段：入口大廳、前廳、身體覺察會館；第 2 段：情緒探索會館，1F 完成；第 3 段：環廊、樓梯、光梯、2F 村長室在 world-mind-2f.js）
+ * world-mind-inside — 智慧村主殿室內（第 1 段：入口大廳、前廳、身體覺察會館；第 2 段：情緒探索會館，1F 完成；第 3 段：環廊、樓梯、光梯、2F 村長室在 world-mind-2f.js；第 4 段：3F 靜心冥想會館在 world-mind-3f.js）
  *   只有 GM（網址 gm=1）會打開：world-props.js 的 mindHall 看到 NS.mindInside 就把外牆留出門洞與窗洞、把碰撞改成牆，並呼叫 mount(ctx, o)。
  *   規劃：外觀不變、裡面分三層（專案文件「開發規劃（智慧村室內場景）」）。走近才建、離開就釋放（world-zones.js）。
  *   座標：主殿區域座標、單位公尺、大門在 +z、y＝0 是村莊地面、室內地面 F。角度 φ：0°＝+x、90°＝+z（大門方向）。
@@ -31,15 +31,15 @@
 
   var CV = {}, canvas = function (key, n, f) { if (CV[key]) return CV[key]; var e = document.createElement("canvas"); e.width = e.height = n; f(e.getContext("2d"), n); return (CV[key] = e); };
 
-  /** id：不給＝1F（含環廊、樓梯、光梯井）；"2F"＝村長室（world-mind-2f.js 的 office）。F 在這裡是「這一層的地面高度」 */
+  /** id：不給＝1F（含環廊、樓梯、光梯井）；"2F"＝村長室（world-mind-2f.js 的 office）；"3F"＝靜心冥想會館（world-mind-3f.js 的 hall3）。F 在這裡是「這一層的地面高度」 */
   function build(c, o, id) {
-    var up2 = id === "2F", F = up2 ? A.F2 : A.F;
-    var T = c.THREE, low = c.low || c.phone, r = NS.util.rng(415), g = new T.Group(), K = {}, V3 = T.Vector3, i, k; g.name = up2 ? "MindInside2F" : "MindInside"; g.position.set(o.x, o.y, o.z); g.rotation.y = o.rot; c.live.add(g);
+    var up2 = !!id, F = id === "2F" ? A.F2 : id === "3F" ? A.F3 : A.F;
+    var T = c.THREE, low = c.low || c.phone, r = NS.util.rng(415), g = new T.Group(), K = {}, V3 = T.Vector3, i, k; g.name = "MindInside" + (id || ""); g.position.set(o.x, o.y, o.z); g.rotation.y = o.rot; c.live.add(g);
     var lin = function (h) { return new T.Color(h).convertSRGBToLinear(); }, sg = function (a, b) { return low ? b || Math.max(6, a >> 1) : a; };
     var ctex = function (e, rep) { var t = new T.CanvasTexture(e); t.encoding = T.sRGBEncoding; t.anisotropy = 4; if (rep !== 0) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
 
     // ── 材質：室內沒有直射陽光，亮度靠 uE（白天柔和、夜晚暖燈） ──
-    var uE = { value: new T.Vector3(0.34, 0.29, 0.21) }, uW = { value: 0 }, uI = { value: 1 }, uL = { value: 0.1 }, uG = { value: c.low ? new T.Vector3(1, 0.87, 0.67) : new T.Vector3(1, 0.82, 0.56) }, std = function (q, em, sun) {
+    var uE = { value: new T.Vector3(0.34, 0.29, 0.21) }, uW = { value: 0 }, uI = { value: 1 }, uL = { value: 0.1 }, uG = { value: c.low ? new T.Vector3(1, 0.87, 0.67) : new T.Vector3(1, 0.82, 0.56) }, std = function (q, em, sun) { if (id === "3F" && low) sun = (sun || 0.3) * 0.3;      // 省電畫質沒有陰影：3F 上方是玻璃殼，直射光要先壓低
       var m = new T.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.8, envMapIntensity: 0.45 }, q)); m.userData.noEnhance = true;
       m.onBeforeCompile = function (s) { s.uniforms.uE = uE; s.uniforms.uI = uI; s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uE; uniform float uI;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uE * " + (em || 1).toFixed(2) + ";").replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.15; reflectedLight.indirectDiffuse *= uI; reflectedLight.directDiffuse *= uI * " + (sun || 0.3).toFixed(2) + ";"); };
       m.customProgramCacheKey = function () { return "mindIn" + (em || 1).toFixed(2) + (sun || 0); }; return m; };
@@ -54,9 +54,11 @@
       halo: new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false }),
       shade: new T.MeshBasicMaterial({ color: 0x3a2412, transparent: true, opacity: 0.42, depthWrite: false, map: ctex(canvas("sh", 64, function (q, n) { var gr = q.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.5, "rgba(255,255,255,.6)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.fillRect(0, 0, n, n); }), 0) }),
       sign2: A.sign2 && new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, map: A.sign2(T) }),
+      sign3: id === "3F" && new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, map: A.sign3(T) }),
       logo: !up2 && new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, map: (function () { var t = new T.TextureLoader().load((w.WORLD_TEX_BASE || "tex/") + "mind/logo.webp"); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; })() }),
       sign: !up2 && new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, map: (function () { var t = new T.TextureLoader().load((w.WORLD_TEX_BASE || "tex/") + "mind/signs.webp"); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; })() })
     };
+    if (id === "3F") M.halo.color.setScalar(low ? 0.42 : 0.58);      // 3F 有天光，光暈收一點
     var TEXD = { plaster: 0.34, wood: 0.8, rock: 0.5, marble: 0.16 };      // 貼圖每公尺重複幾次（依面的方向投影，不用管每個幾何的 uv）
 
     // ── 基本積木 ──
@@ -134,10 +136,10 @@
       flat("plaster", "#fae8ca", q, 5.1, 8.7, TOPB, true); arc("plaster", "#ffeccd", q, 5.1, 0, 360, TOPB, TOPB + 0.5); arcFade(q, 5.07, 5.07, 0, 360, TOPB + 0.46, TOPB + 0.02, "#ffb055"); arcFade(q, 5.14, 7.4, 0, 360, TOPB - 0.01, TOPB - 0.01, "#a8702f"); put("plaster", new T.TorusGeometry(5.12, 0.07, 8, sg(112, 80)), m4(q.x, TOPB, q.z, 0, PI / 2), "#fff3dd"); mirror(q, "wave", 5.1, TOPB + 0.46);
     };
     // 角落的共用外框：牆、開口、拱頂招牌
-    var niche = function (q, phi, cell, HW, dp) {
-      var m = fr(q, phi, 7.45), OH = 3.15; HW = HW || 3.4; dp = dp || 3.5; [-1, 1].forEach(function (s) { box("plaster", CR, m, s * (HW + 0.32), 3.0, -0.22, 0.64, 6.0, 0.5); box("wood", LW[0], m, s * HW, OH / 2, -0.1, 0.14, OH, 0.5); hit(m, s * (HW + 0.35), -0.3, 0.75, 0.8, 5); });
+    var niche = function (q, phi, cell, HW, dp, nd) {
+      var m = fr(q, phi, nd || 7.45), OH = 3.15; HW = HW || 3.4; dp = dp || 3.5; [-1, 1].forEach(function (s) { box("plaster", CR, m, s * (HW + 0.32), 3.0, -0.22, 0.64, 6.0, 0.5); box("wood", LW[0], m, s * HW, OH / 2, -0.1, 0.14, OH, 0.5); hit(m, s * (HW + 0.35), -0.3, 0.75, 0.8, 5); });
       box("plaster", CR, m, 0, OH + (6 - OH) / 2, -0.22, HW * 2 + 0.02, 6 - OH, 0.5); box("wood", LW[0], m, 0, OH - 0.02, -0.1, HW * 2 + 0.28, 0.12, 0.56);
-      plate(m, archPts(HW - 0.1, OH + 0.16, 5.78, 1.15), 0.03, "#fff3dc", "plaster", 0.38); text(m, cell, 0, OH + 1.33, 0.13, HW * 1.65, INK);
+      plate(m, archPts(HW - 0.1, OH + 0.16, 5.78, 1.15), 0.03, "#fff3dc", "plaster", 0.38); if (cell) text(m, cell, 0, OH + 1.33, 0.13, HW * 1.65, INK);
       box("wood", LW[1], m, 0, OH - 0.1, -dp / 2 - 0.2, HW * 2, 0.06, dp - 0.3); for (var j = 0; j < Math.floor((dp - 0.55) / 0.21); j++) box("wood", LW[j % 3], m, 0, OH - 0.16, -0.55 - j * 0.21, HW * 2, 0.07, 0.07);
       [-1, 1].forEach(function (s) { box("wood", LW[1], m, s * (HW + 0.03), OH / 2, -dp / 2 - 0.2, 0.08, OH, dp - 0.4); for (var j = 0; j < Math.round((dp - 0.5) / 0.33); j++) box("wood", LW[j % 3], m, s * (HW - 0.04), OH / 2, -0.6 - j * 0.33, 0.06, OH, 0.09); hit(m, s * (HW + 0.3), -dp / 2 - 0.25, 0.6, dp - 0.1, 4); }); hit(m, 0, -dp - 0.25, HW * 2 + 1, 0.7, 4);
       put("marble", new T.PlaneGeometry(HW * 2, dp), mul(m, m4(0, 0.004, -dp / 2, 0, -PI / 2)), "#f0dcb8"); [-2, 0, 2].forEach(function (x) { cyl("glow", "#fff2d8", m, x, OH - 0.2, -1.6, 0.06, 0.06, 0.03, 10); });
@@ -145,9 +147,9 @@
     };
 
     /** 蒲團：鼓起的圓墊、中央拉扣凹下、側面一道滾邊 */
-    function cushion(m, x, z) { var pf = [[0.001, 0], [0.2, 0], [0.3, 0.03], [0.345, 0.1], [0.35, 0.125], [0.345, 0.15], [0.3, 0.225], [0.21, 0.262], [0.1, 0.25], [0.035, 0.215], [0.001, 0.21]], q = new T.LatheGeometry(pf.map(function (e) { return new T.Vector2(e[0], e[1]); }), sg(26, 14)); put("plaster", q, mul(m, m4(x, 0.025, z)), "#f1dfbf"); put("paint", new T.TorusGeometry(0.349, 0.009, 4, sg(26, 14)), mul(m, m4(x, 0.15, z, 0, PI / 2)), "#c7ab80"); cyl("paint", "#c7ab80", m, x, 0.24, z, 0.022, 0.022, 0.012, 8); shade(m, x, z, 1.05, 1.05); }
+    function cushion(m, x, z, col) { var pf = [[0.001, 0], [0.2, 0], [0.3, 0.03], [0.345, 0.1], [0.35, 0.125], [0.345, 0.15], [0.3, 0.225], [0.21, 0.262], [0.1, 0.25], [0.035, 0.215], [0.001, 0.21]], q = new T.LatheGeometry(pf.map(function (e) { return new T.Vector2(e[0], e[1]); }), sg(26, 14)); put("plaster", q, mul(m, m4(x, 0.025, z)), col || "#f1dfbf"); put("paint", new T.TorusGeometry(0.349, 0.009, 4, sg(26, 14)), mul(m, m4(x, 0.15, z, 0, PI / 2)), "#c7ab80"); cyl("paint", "#c7ab80", m, x, 0.24, z, 0.022, 0.022, 0.012, 8); shade(m, x, z, 1.05, 1.05); }
 
-    if (up2) A.office({ c: c, o: o, T: T, g: g, low: low, r: r, F: F, lin: lin, sg: sg, ctex: ctex, canvas: canvas, std: std, uW: uW, ID: ID, m4: m4, mul: mul, put: put, box: box, cyl: cyl, fr: fr, arc: arc, band: band, flat: flat, fade: fade, arcFade: arcFade, plate: plate, archPts: archPts, strip: strip, shade: shade, sq: sq, pot: pot, wp: wp, hit: hit, post: post, ringHit: ringHit, bamboo: bamboo, glows: glows, lantern: lantern, sconce: sconce, cushion: cushion, INK: INK, CR: CR, LW: LW });
+    if (up2) A[id === "3F" ? "hall3" : "office"]({ c: c, o: o, T: T, g: g, low: low, r: r, F: F, lin: lin, sg: sg, ctex: ctex, canvas: canvas, std: std, uW: uW, ID: ID, m4: m4, mul: mul, put: put, box: box, cyl: cyl, fr: fr, arc: arc, band: band, flat: flat, fade: fade, arcFade: arcFade, plate: plate, archPts: archPts, strip: strip, shade: shade, sq: sq, pot: pot, wp: wp, hit: hit, post: post, ringHit: ringHit, bamboo: bamboo, glows: glows, lantern: lantern, sconce: sconce, cushion: cushion, niche: niche, flow: flow, stone: stone, hitY: hitY, discPts: discPts, uG: uG, INK: INK, CR: CR, LW: LW });
     else {
     // ══ 一、身體覺察會館 ══
     (function () {
@@ -317,13 +319,14 @@
           if (td) { var t0 = j - j % 3, ax = Math.abs(nn[t0 * 3]), ay = Math.abs(nn[t0 * 3 + 1]), az = Math.abs(nn[t0 * 3 + 2]); if (ay > ax && ay > az) { U[s * 2] = x * td; U[s * 2 + 1] = z * td; } else { U[s * 2] = (ax > az ? z : x) * td; U[s * 2 + 1] = y * td * (kd === "wood" ? 0.45 : 1); } } else if (u) { U[s * 2] = u[j * 2]; U[s * 2 + 1] = u[j * 2 + 1]; } }
         o2 += ct; });
       var e = new T.BufferGeometry(); [["position", P, 3], ["normal", N, 3], ["uv", U, 2], ["color", Q, 3]].forEach(function (q) { var at = new T.BufferAttribute(q[1], q[2]); e.setAttribute(q[0], at); }); e.computeBoundingSphere(); if (NS.dropArray) ["position", "normal", "uv", "color"].forEach(function (q) { e.attributes[q].onUploadCallback = NS.dropArray; });
-      var m = new T.Mesh(e, M[kd]); m.name = "mind-" + kd; m.receiveShadow = !/glow|halo|shade|sign|logo|glass/.test(kd); m.renderOrder = { shade: 1, glass: 4, halo: 3, sign: 2, sign2: 2, logo: 2 }[kd] || 0; g.add(m);
+      var m = new T.Mesh(e, M[kd]); m.name = "mind-" + kd; m.receiveShadow = !/glow|halo|shade|sign|logo|glass/.test(kd); m.renderOrder = { shade: 1, glass: 4, halo: 3, sign: 2, sign2: 2, sign3: 2, logo: 2 }[kd] || 0; if (id === "3F" && /plaster|wood/.test(kd)) m.castShadow = true;      // 3F 沒有樓板遮光，天花與牆自己擋太陽，陽光只從天窗與拱窗進來
+      g.add(m);
     });
     if (NS.hallPlants) { NS.hallPlantTheme.mind = { big: ["fiddle", "parlour", "schefflera", "strelitzia"], round: true, desk: ["pilea", "peperomia", "snake"], own: [], fern: ["maidenhair", "rabbitfoot", "asparagus", "parlour"], broad: ["peru", "clarinervium", "schefflera", "parlour"] }; NS.hallPlants(c, { G: g, low: low, theme: "mind", list: plants }); }
     glows.forEach(function (q) { var p = wp(q[0].x, q[0].z); c.glowSprite(p[0], o.y + q[0].y, p[1], q[1], "#ffc888", q[2]); });
     c.anims.push(function (t) { uW.value = t; });
-    (c.todHooks || (c.todHooks = [])).push(function (q) { var h = (q && q.night) || 0; uE.value.set(0.34 + 0.2 * h, 0.29 + 0.09 * h, 0.21 + 0.01 * h).multiplyScalar(low ? 1.35 : 1); uI.value = 1 - 0.62 * h; uL.value = (0.09 + 0.12 * h) * (low ? 1.2 : 1); (c.mirrors || []).forEach(function (e) { if (Math.abs((e.h == null ? -9 : e.h) - h) > 0.24) { e.h = h; e.face = 0; } }); });
-    if (!up2) A.group = g; else A.group2 = g;
+    (c.todHooks || (c.todHooks = [])).push(function (q) { var h = (q && q.night) || 0; uE.value.set(0.34 + 0.2 * h, 0.29 + 0.09 * h, 0.21 + 0.01 * h).multiplyScalar(id === "3F" ? (low ? 0.95 : 0.78 + 0.22 * h) : low ? 1.35 : 1); uI.value = (1 - 0.62 * h) * (id === "3F" ? 0.86 : 1); uL.value = (0.09 + 0.12 * h) * (low ? 1.2 : 1); (c.mirrors || []).forEach(function (e) { if (Math.abs((e.h == null ? -9 : e.h) - h) > 0.24) { e.h = h; e.face = 0; } }); });
+    A["group" + (id ? id[0] : "")] = g;
   }
 
   /** 常駐：外牆與玻璃圓頂的碰撞、室內地面高度、鏡頭範圍；室內佈置走近才建。o：{ x, y, z, rot, onLoad(是否已建好) } */
@@ -339,17 +342,23 @@
       [[W(-10, L.z), 3, 5], [W(10, L.z), 3, 5], [W(E.x + C(EA.back * R) * 9.2, E.z + S(EA.back * R) * 9.2), 6.8, 4, EA.back], [W(E.x + C(EA.front * R) * 8.6, E.z + S(EA.front * R) * 8.6), EA.hw * 2, 2.8, EA.front], [W(B.x + C(-ALC * R) * 9.2, B.z + S(-ALC * R) * 9.2), 6.8, 4, -ALC], [W(L.x + C(LD * R) * 9.5, L.z + S(LD * R) * 9.5), 8.5, 4, LD]].forEach(function (e) { ph.addRect(e[0][0], e[0][1], e[1], e[2], o.rot + (e[3] == null ? 0 : PI / 2 - e[3] * R), y + F, y + F, "mindIn"); });
 A.steps.forEach(function (q) { p = W(D.x, q[2]); ph.addRect(p[0], p[1], q[3], q[1], o.rot, y + q[0], y + q[0], "mindIn", 0); });      // 門前台階：與畫面同高、同寬
     });
+    var al = function (q, a) { return { x: q.x + C(a * R) * 8.5, z: q.z + S(a * R) * 8.5 }; };      // 會館左右角落：人走進去時鏡頭仍照室內規則
     var nk = function (d, s) { var a = EA.front * R; return { x: E.x + C(a) * d - S(a) * s, z: E.z + S(a) * d + C(a) * s }; };      // X＝感官療癒工坊的凹室（只和情緒探索會館相通）、W＝凹室與大廳之間的牆縫（鏡頭不能進去）
-    (c.indoors || (c.indoors = [])).push.apply(c.indoors, [[D, 12.3, 10.2, 0, "D", "L2"], [L, 9.7, TOPL - 0.75, A.F2 && A.F2 - 0.7, "L", "DBEF"], [B, 8.3, TOPB - 0.3, 0, "B", "L"], [E, 8.3, TOPB - 0.3, 0, "E", "LX"], [nk(6.9, 0), 3.0, F + 2.9, A.F2 && A.F2 - 0.7, "X", "E"], [nk(11.7, 0), 1.7, 9, 0, "W", "W"], [nk(11.7, 2.2), 1.7, 9, 0, "W", "W"], [nk(11.7, -2.2), 1.7, 9, 0, "W", "W"]].map(function (e) { var p = W(e[0].x, e[0].z); return { x: p[0], z: p[1], r: e[1], y0: y + F - 0.6, y1: y + (e[3] || 12), top: y + e[2], room: "mind", id: e[4], near: e[5], floors: e[0] === D && A.F2 ? [y + F, y + A.F2] : [y + F] }; }));
-    if (A.mount2) A.mount2(c, o, W);
-    A.at = o; A.W = W; if (!c.zone) { build(c, o); if (A.office) build(c, o, "2F"); return; }
+    (c.indoors || (c.indoors = [])).push.apply(c.indoors, [[D, 12.3, 10.2, 0, "D", "L2"], [L, 9.7, TOPL - 0.75, A.F2 && A.F2 - 0.7, "L", "DBEF"], [B, 8.3, TOPB - 0.3, 0, "B", "LPQ"], [E, 8.3, TOPB - 0.3, 0, "E", "LXR"], [al(B, ALC), 2.9, F + 2.9, A.F2 && A.F2 - 0.7, "P", "B"], [al(B, -ALC), 2.9, F + 2.9, A.F2 && A.F2 - 0.7, "Q", "B"], [al(E, EA.back), 2.9, F + 2.9, A.F2 && A.F2 - 0.7, "R", "E"], [nk(6.9, 0), 3.0, F + 2.9, A.F2 && A.F2 - 0.7, "X", "E"], [nk(11.7, 0), 1.7, 9, 0, "W", "W"], [nk(11.7, 2.2), 1.7, 9, 0, "W", "W"], [nk(11.7, -2.2), 1.7, 9, 0, "W", "W"]].map(function (e) { var p = W(e[0].x, e[0].z); return { x: p[0], z: p[1], r: e[1], y0: y + F - 0.6, y1: y + (e[3] || 12), top: y + e[2], room: "mind", id: e[4], near: e[5], tight: /[PQR]/.test(e[4]), floors: e[0] === D && A.F2 ? [y + F, y + A.F2] : [y + F] }; }));
+    if (A.mount2) A.mount2(c, o, W); if (A.mount3) A.mount3(c, o, W);
+    A.at = o; A.W = W; if (!c.zone) { build(c, o); if (A.office) build(c, o, "2F"); if (A.hall3) build(c, o, "3F"); return; }
+    var nearLift = function (lx, lz) { return Math.hypot(lx - A.LF.x, lz - A.LF.z) < 4.5; };      // 站在光梯附近：上下樓的那幾層先準備好
     var z = c.zone({ id: "mind-1F", name: "智慧村", build: function () { build(c, o); }, want: function (P) {
-      var dx = P.x - o.x, dz = P.z - o.z, lx = dx * C(o.rot) - dz * S(o.rot), lz = dx * S(o.rot) + dz * C(o.rot), far = Math.abs(P.y - y) > 40, e = Math.hypot(lx, lz - E0), inn = !far && P.y > y + 0.3 && (Math.hypot(lx - D.x, lz - D.z) < 13 || inE(lx, lz, 1));
+      var dx = P.x - o.x, dz = P.z - o.z, lx = dx * C(o.rot) - dz * S(o.rot), lz = dx * S(o.rot) + dz * C(o.rot), far = Math.abs(P.y - y) > 40, e = Math.hypot(lx, lz - E0); if (A.F3 && !far && P.y > y + A.F3 - 1 && !nearLift(lx, lz)) { o.onLoad(false, 99); return 0; /* 99＝人在 3F：外觀的大光暈也要收起來 */ } var inn = !far && P.y > y + 0.3 && (Math.hypot(lx - D.x, lz - D.z) < 13 || inE(lx, lz, 1));
       o.onLoad(!!(z && z.rec), Math.hypot(lx - D.x, lz - 17.1)); return far ? 0 : inn ? 2 : e < (z && z.rec ? 72 : 55) ? 1 : 0; } });
     // 2F 村長室：人在主殿裡才建，走出主殿就釋放
     if (A.office) c.zone({ id: "mind-2F", name: "智慧村 2F", build: function () { build(c, o, "2F"); }, want: function (P) {
-      var dx = P.x - o.x, dz = P.z - o.z, lx = dx * C(o.rot) - dz * S(o.rot), lz = dx * S(o.rot) + dz * C(o.rot); if (P.y < y + 0.3 || P.y > y + 30 || !(Math.hypot(lx - D.x, lz - D.z) < 13 || inE(lx, lz, 1))) return 0;
+      var dx = P.x - o.x, dz = P.z - o.z, lx = dx * C(o.rot) - dz * S(o.rot), lz = dx * S(o.rot) + dz * C(o.rot); if (P.y < y + 0.3 || P.y > y + 30 || !(Math.hypot(lx - D.x, lz - D.z) < 13 || inE(lx, lz, 1))) return 0; if (A.F3 && P.y > y + A.F3 - 1) return nearLift(lx, lz) ? 1 : 0;
       return P.y > y + A.F2 - 0.5 && Math.hypot(lx - L.x, lz - L.z) < A.OR + 2.5 ? 2 : 1; } });
+    // 3F 靜心冥想會館：靠近光梯才準備，離開 3F 就釋放
+    if (A.hall3) c.zone({ id: "mind-3F", name: "靜心冥想會館", build: function () { build(c, o, "3F"); }, want: function (P) {
+      var dx = P.x - o.x, dz = P.z - o.z, lx = dx * C(o.rot) - dz * S(o.rot), lz = dx * S(o.rot) + dz * C(o.rot); if (P.y < y + 0.3 || P.y > y + 30 || !inE(lx, lz, 1.06)) return 0;
+      return P.y > y + A.F3 - 1 ? 2 : nearLift(lx, lz) ? 1 : 0; } });
   }
   A.mount = mount; A.build = build;
 })(window);

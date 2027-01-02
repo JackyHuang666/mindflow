@@ -21,6 +21,9 @@ for f in sorted(glob.glob("character/models/*.jpg") + glob.glob("character/model
     w, h = Image.open(f).size
     if max(w, h) <= 1024: continue
     s = 1024 / max(w, h); k = f[len("character/"):]; put(f, "character/models/s/" + k[7:], round(w * s), round(h * s)); names.append(k)
+for f in sorted(glob.glob("world/models/plants/conifer-*.webp")):        # 松柏圖集：逐通道縮，透明處的顏色才不會變黑
+    k = f[len("world/"):]; im = Image.open(f); d = "world/models/s/" + k[7:]; os.makedirs(os.path.dirname(d), exist_ok=True)
+    Image.merge(im.mode, [c.resize((512, 512), Image.LANCZOS) for c in im.split()]).save(d, quality=88, method=6, **({"exact": True} if im.mode == "RGBA" else {})); names.append(k)
 def glb(src, dst):
     b = open(src, "rb").read(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); B = b[28 + n:]
     role = {}

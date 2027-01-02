@@ -297,7 +297,7 @@
       w.requestAnimationFrame(loop);
       var dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
       var s = store.get(), C = player.controller;
-      if (s.camLock && active() && NS.math) cam.yaw = NS.math.dampAngle(cam.yaw, C.yaw + Math.PI, 4, dt);   // Y：鏡頭跟在角色背後
+      if (s.camLock && !cam.v25 && active() && NS.math) cam.yaw = NS.math.dampAngle(cam.yaw, C.yaw + Math.PI, 4, dt);   // Y：鏡頭跟在角色背後
       if (s.moveTo && v3 && camera && canvas) {
         v3.set(s.moveTo.x, C.pos.y, s.moveTo.z).project(camera);
         var r = canvas.getBoundingClientRect();
