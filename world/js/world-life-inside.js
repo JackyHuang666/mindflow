@@ -1,5 +1,5 @@
 /*!
- * world-life-inside — 圓滿村主殿室內（2027-01-02）第 1 段小示意：大門通道、國際交流會館、商務洽談工坊
+ * world-life-inside — 圓滿村主殿室內（2027-01-02）大門通道、國際交流會館（含商務洽談工坊、全球領袖沙龍）
  *   只有 GM（網址 gm=1）看得到；life=0 關閉。world-props.js 的 lifeHall 看到 NS.lifeInside 就在大門後面留門洞、把整塊碰撞改成牆，並呼叫 mount(ctx, o)。
  *   外觀不變：主殿外牆只畫外側，所以從室內的拱窗直接看得到真實戶外，外牆不用挖窗洞。
  *   積木與材質借用 world-mind-inside.js 的 build，登記在 A.rooms（和共創村相同）；走近才建、離開就釋放（world-zones.js）。
@@ -12,12 +12,12 @@
   var NS = w.MFWorld, MI = NS && NS.mindInside, qs = new URLSearchParams(location.search); if (!MI || qs.get("gm") !== "1" || qs.get("life") === "0") return;
   var PI = Math.PI, R = PI / 180, C = Math.cos, S = Math.sin, F = 0.8, OC = -3.5, OR = 19;
   var Q = { x: 0, z: 3.5, r: 10.5 }, H = 9.4, TOP = F + H, DW = 2.35, DH = 5.4;                   // 國際交流會館；天花起點；大門通道半寬、高
-  var AP = 180, AQ = 0, AW = 3.7, AD = 3.5, AH = 7.2, WH = 13.5;                                   // 左角落（商務洽談）、右角落（全球領袖，還沒開）的方向；凹室半寬、深、高；拱窗半角
+  var AP = 180, AQ = 0, AW = 3.7, AD = 3.5, AH = 7.2, WH = 13.5;                                   // 左角落（商務洽談工坊）、右角落（全球領袖沙龍）的方向；凹室半寬、深、高；拱窗半角
   var WINS = [50, 130], DOORS = [226, 314], LAT = [248, 270, 292];                        // 看得到戶外的拱窗（對準外牆兩根列柱的中間）、兩扇籌備中的門、後方發光花窗
   var A = NS.lifeInside = { F: F, Q: Q, dh: 2.55 / OR, dy: 6.3 };
   var GO = "#e3b45a", GD = "#c08f42", IV = "#ffffff", CR = "#fffaf1", NV = "#1b2c50", CM = "#efe3cb", AM = "#9c7a4e", FL0 = "#fff1da";
   var tx = {}, tex = function (T, n) { if (!tx[n]) { var t = tx[n] = new T.TextureLoader().load((w.WORLD_TEX_BASE || "tex/") + "life/" + n + ".webp"); t.encoding = T.sRGBEncoding; t.anisotropy = 8; } return tx[n]; };
-  var CELL = { main: [0, 0, 760, 256], scr: [776, 0, 744, 420], biz: [0, 264, 560, 416], lead: [576, 432, 460, 196], heri: [1052, 432, 460, 196], cons: [576, 640, 460, 196], name: [1052, 640, 460, 196], ban: function (i) { return [i * 94, 700, 92, 300]; }, el: function (i) { return [576 + i * 124, 860, 120, 120]; } };
+  var CELL = { main: [0, 0, 760, 256], biz: [0, 264, 560, 416], lead: [776, 0, 560, 416], heri: [1052, 432, 460, 196], cons: [576, 640, 460, 196], name: [1052, 640, 460, 196], ban: function (i) { return [i * 94, 700, 92, 300]; }, el: function (i) { return [576 + i * 124, 860, 120, 120]; } };
   /** 從會館中心往 φ 走到外牆的距離 */
   var out = function (phi) { var s = S(phi * R), d = Q.z - OC; return -d * s + Math.sqrt(d * d * s * s + OR * OR - d * d); };
 
@@ -157,28 +157,27 @@
       sofa(G, 2.95, 8, 64); sofa(G, 2.95, 116, 172);
     })();
 
-    // ══ 商務洽談工坊（左）：牆面凹室，螢幕書櫃牆、弧形沙發、單椅 ══
-    (function () {
-      var f = fr(Q, AP, Q.r * C(wa * R)), W = AW, B = -AD; box("marble", CR, f, 0, (AH + H) / 2, -0.15, W * 2 + 0.04, H - AH, 0.3); frame(f, 0, (AH + H) / 2 + 0.02, W * 2 - 0.6, H - AH - 0.5, 0.05, 0.03);
+    // ══ 兩側凹室：左＝商務洽談工坊、右＝全球領袖沙龍。同一套格局：透光石主牆、牌匾、互動電視牆（world-tvwall.js 的 WALLS）、書櫃、弧形沙發、單椅；右側另有深藍地毯、邊櫃旗座、皇冠擺件 ══
+    [[AP, CELL.biz, "tv-life-biz", false], [AQ, CELL.lead, "tv-life-lead", true]].forEach(function (V0) {
+      var lead = V0[3], f = fr(Q, V0[0], Q.r * C(wa * R)), W = AW, B = -AD; box("marble", CR, f, 0, (AH + H) / 2, -0.15, W * 2 + 0.04, H - AH, 0.3); frame(f, 0, (AH + H) / 2 + 0.02, W * 2 - 0.6, H - AH - 0.5, 0.05, 0.03);
       [-1, 1].forEach(function (s) { box("marble", CR, f, s * (W + 0.1), AH / 2, B / 2, 0.2, AH, AD + 0.1); frame(mul(f, m4(s * (W - 0.01), 0, B / 2, -s * PI / 2)), 0, 3.6, AD - 0.9, 5.8, 0.045); box("metal", GO, f, s * (W - 0.04), AH / 2, 0.02, 0.08, AH, 0.08); hit(f, s * (W + 0.25), B / 2, 0.5, AD + 0.2, 6); }); box("metal", GO, f, 0, AH - 0.04, 0.02, W * 2, 0.08, 0.08);
       box("marble", "#f3e4c8", f, 0, AH / 2, B - 0.05, W * 2 + 0.2, AH, 0.1); box("marble", "#fdf0d8", f, 0, AH + 0.05, B / 2, W * 2 + 0.2, 0.1, AD + 0.1); box("marble", FL0, f, 0, -0.018, B / 2 + 0.3, W * 2, 0.04, AD + 0.7); hit(f, 0, B - 0.25, W * 2 + 1, 0.6, 7); for (j = -2; j < 3; j++) cyl("glow", "#fff0d0", f, j * 1.45, AH - 0.01, -1.5, 0.08, 0.08, 0.02, 12); glowLine(f, -W + 0.1, W - 0.1, AH - 0.05, 4.4, B + 0.02, "#a8702f");
       // 透光石主牆、牌匾
       plane("onyx", "#cdb896", f, 0, 5.5, B + 0.012, W * 2 - 0.1, 3.3); frame(f, 0, 5.5, W * 2 - 0.25, 3.15, 0.07, B + 0.05); [-2.15, 2.15].forEach(function (x) { box("metal", GO, f, x, 5.5, B + 0.04, 0.05, 3.1, 0.05); });
-      say(f, CELL.biz, 0, 5.3, B + 0.14, 3.9); box("paint", "#101b33", f, 0, 5.1, B + 0.06, 3.7, 2.25, 0.08);
+      say(f, V0[1], 0, 5.3, B + 0.14, 3.9); box("paint", "#101b33", f, 0, 5.1, B + 0.06, 3.7, 2.25, 0.08);
       // 書櫃牆：中間螢幕、左右書架、下方矮櫃
       var z = B + 0.28, WD = "#7a4a2a", WL = "#8f5b36"; box("wood", WD, f, 0, 0.42, z + 0.06, 6.3, 0.84, 0.56); box("marble", "#fff2da", f, 0, 0.86, z + 0.06, 6.4, 0.05, 0.62); for (j = 0; j < 8; j++) { frame(f, -2.74 + j * 0.782, 0.42, 0.62, 0.56, 0.022, z + 0.35); put("metal", new T.SphereGeometry(0.025, 8, 6), mul(f, m4(-2.74 + j * 0.782, 0.42, z + 0.37)), GO); } box("wood", WD, f, 0, 3.7, z, 6.3, 0.16, 0.5); box("metal", GO, f, 0, 3.8, z + 0.02, 6.36, 0.05, 0.54); hit(f, 0, z + 0.05, 6.3, 0.66, 3);
-      box("paint", "#0b1326", f, 0, 2.3, z - 0.08, 3.5, 2.06, 0.1); frame(f, 0, 2.3, 3.44, 2.0, 0.05, z); say(f, CELL.scr, 0, 2.3, z - 0.02, 3.34); k.glows.push([new V3(0, 2.3, z + 0.3).applyMatrix4(f), 3.4, 0.06]);
+      box("wood", WL, f, 0, 2.28, z - 0.1, 3.52, 2.76, 0.1); frame(f, 0, 2.28, 3.5, 2.5, 0.025, z - 0.04); frame(f, 0, 2.3, 3.44, 1.73, 0.05, z); if (NS.TV) NS.TV.mount(k, V0[2], mul(f, m4(0, 2.3, z - 0.02)), 3.34, 1.63, 3.7); k.glows.push([new V3(0, 2.3, z + 0.3).applyMatrix4(f), 3.4, 0.06]);
       [-1, 1].forEach(function (s) { var x0 = s * 2.45; box("wood", WD, f, x0, 2.28, z - 0.2, 1.3, 2.8, 0.05); [-0.67, 0.67].forEach(function (d) { box("wood", WD, f, x0 + d, 2.28, z, 0.07, 2.8, 0.44); }); for (var u = 0; u < 5; u++) { var y = 0.9 + u * 0.56; if (u) box("wood", WL, f, x0, y, z, 1.28, 0.04, 0.4); box("glow", "#ffe2ae", f, x0, y + 0.51, z - 0.14, 1.2, 0.014, 0.02); glowLine(f, x0 - 0.6, x0 + 0.6, y + 0.5, y + 0.08, z - 0.17, "#ffb860");
           var bk = function (xa, n) { for (var i = 0; i < n; i++) { var h = 0.27 + (i * 7 % 4) * 0.025; box("paint", ["#22385f", "#8c5a34", "#efe2c4", "#7b2f2a", "#c79f58"][(i * 3 + u) % 5], f, xa + i * 0.058, y + 0.02 + h / 2, z, 0.05, h, 0.22); } }, tro = function (x) { lathe("metal", "#e6bf6c", mul(f, m4(x, y + 0.02, z)), [[0.08, 0], [0.08, 0.05], [0.025, 0.08], [0.025, 0.14], [0.09, 0.22], [0.11, 0.33], [0.1, 0.33]], 14); };
           if ((u + (s > 0 ? 1 : 0)) % 3 === 0) { bk(x0 - 0.55, 9); tro(x0 + 0.35); } else if ((u + (s > 0 ? 1 : 0)) % 3 === 1) { pot(f, x0 - 0.35, y + 0.02, z, 0.95); bk(x0 - 0.02, 9); } else { bk(x0 - 0.55, 7); box("metal", GO, f, x0 + 0.2, y + 0.18, z + 0.02, 0.24, 0.3, 0.03); box("paint", "#dfe9ee", f, x0 + 0.2, y + 0.18, z + 0.04, 0.18, 0.24, 0.01); put("paint", new T.SphereGeometry(0.1, 14, 10), mul(f, m4(x0 + 0.47, y + 0.17, z)), "#2d5d8e"); cyl("metal", GO, f, x0 + 0.47, y + 0.045, z, 0.02, 0.06, 0.06, 10); } } });
       [-1.35, -0.8, 0.75, 1.3].forEach(function (x, n) { if (n % 3 === 0) flowers(f, x, 0.885, z + 0.12, 1.1); else { box("metal", GO, f, x, 1.03, z + 0.14, 0.24, 0.28, 0.025, 0, -0.12); box("paint", "#eef2ec", f, x, 1.03, z + 0.157, 0.19, 0.23, 0.01, 0, -0.12); } });
       // 沙發區：坐面朝會館中心
-      var sf = mul(f, m4(0, 0, 0.55)); sofa(sf, 1.75, 205, 335); lathe("paint", "#b8935a", sf, [[0.001, 0.016], [2.0, 0.016], [2.05, 0.005]], sg(56, 36)); lathe("metal", GO, sf, [[1.85, 0.019], [1.9, 0.019]], sg(56, 36)); table(mul(sf, m4(0, 0, 0)), 0.72, 0.46); flowers(sf, 0, 0.485, -0.1, 1.05); book(sf, -0.38, 0.485, 0.12, 0.3); book(sf, 0.38, 0.485, 0.14, -0.4, "#7b2f2a");
+      var sf = mul(f, m4(0, 0, 0.55)); sofa(sf, 1.75, 205, 335); lathe("paint", lead ? "#22396a" : "#b8935a", sf, [[0.001, 0.016], [2.0, 0.016], [2.05, 0.005]], sg(56, 36)); lathe("metal", GO, sf, [[1.85, 0.019], [1.9, 0.019]], sg(56, 36)); table(mul(sf, m4(0, 0, 0)), 0.72, 0.46); flowers(sf, 0, 0.485, -0.1, 1.05); book(sf, -0.38, 0.485, 0.12, 0.3); book(sf, 0.38, 0.485, 0.14, -0.4, "#7b2f2a");
       [-1, 1].forEach(function (s) { armchair(mul(f, m4(s * 2.25, 0, 1.75, -s * 2.15))); var st = mul(f, m4(s * 3.1, 0, -1.55)); table(st, 0.3, 0.6); lamp(st, 0, 0.625, 0, 1.15); pot(f, s * 3.2, 0, -2.55, 2.7); post(f, s * 3.2, -2.55, 0.34, 1.2); });
-    })();
-
-    // ══ 全球領袖沙龍（右）：這一段先封起來，只留牌匾 ══
-    (function () { var f = fr(Q, AQ, Q.r * C(wa * R)); box("marble", CR, f, 0, H / 2, -0.1, AW * 2 + 0.06, H, 0.2); box("metal", GO, f, 0, AH, 0.02, AW * 2, 0.08, 0.08); hit(f, 0, -0.3, AW * 2 + 0.4, 0.6, 9); for (j = 0; j < (low ? 18 : 30); j++) cyl("paint", j % 2 ? "#20345c" : "#182848", f, -AW + 0.2 + j * (AW * 2 - 0.4) / (low ? 17 : 29), AH / 2, 0.02, 0.15, 0.17, AH - 0.1, 8); [1.6].forEach(function (y) { box("metal", GO, f, 0, y, 0.19, AW * 2 - 0.1, 0.07, 0.03); }); box("paint", "#101b33", f, 0, 5.0, 0.2, 3.3, 1.3, 0.06); say(f, CELL.lead, 0, 5.0, 0.26, 3.5); })();
+      if (lead) { lathe("metal", GO, sf, [[1.2, 0.019], [1.23, 0.019]], sg(56, 36)); [-1, 1].forEach(function (s) { flag(mul(f, m4(s * 3.3 - 0.22, 0, -0.35)), s < 0 ? 4 : 5); post(f, s * 3.3 - 0.1, -0.35, 0.2, 1); });
+        var cr = mul(f, m4(0, 0.89, z + 0.12)); lathe("metal", GO, cr, [[0.17, 0.02], [0.18, 0.1], [0.17, 0.12]], 20); for (j = 0; j < 8; j++) { var t = j * PI / 4; put("metal", new T.ConeGeometry(0.045, 0.17, 4), mul(cr, m4(S(t) * 0.175, 0.19, C(t) * 0.175)), GO); put("metal", new T.SphereGeometry(0.022, 6, 5), mul(cr, m4(S(t) * 0.175, 0.285, C(t) * 0.175)), "#fff0c8"); } box("paint", NV, f, 0, 0.9, z + 0.12, 0.5, 0.05, 0.42); }
+    });
 
     [AP, AQ].forEach(function (ph) { glowLine(fr(Q, ph, Q.r * C(wa * R)), -AW, AW, H - 0.52, H - 2.0, 0.05, "#7a4f20"); }); WINS.forEach(function (ph) { glowLine(fr(Q, ph, Q.r * C(WH * R)), -Q.r * S(WH * R), Q.r * S(WH * R), H - 0.52, H - 1.5, 0.05, "#7a4f20"); });
 
@@ -193,15 +192,15 @@
     [-1, 1].forEach(function (s) { bx(s * 21.6, -8, 4.8, 29, 0, -1, 45); bx(s * 6.2, 16.5, 7.5, 4.5, 0, -1, 25); }); bx(0, -15.6, 48, 13.8, 0, -1, 45);      // 後殿左右、大門兩側、後殿（還沒開放的部分整塊實心）
     for (i = 0; i < n; i++) { a = (i + 0.5) / n * 180; if (Math.abs(a - 90) < 9) continue; bx(C(a * R) * 20, OC + S(a * R) * 20, 2.3, 1.9, PI / 2 - a * R, -1, 45); }      // 前廳外牆與列柱一圈
     ph.later(function () {
-      p = W(Q.x, Q.z); ph.addCircle(p[0], p[1], Q.r + 0.1, y + F, "mindIn"); p = W(0, 16); ph.addRect(p[0], p[1], DW * 2 + 0.2, 5.2, o.rot, y + F, y + F, "mindIn", 0); p = W(-(Q.r - 0.7 + AD / 2), Q.z); ph.addRect(p[0], p[1], AD + 1, AW * 2, o.rot, y + F, y + F, "mindIn", 0);
+      p = W(Q.x, Q.z); ph.addCircle(p[0], p[1], Q.r + 0.1, y + F, "mindIn"); p = W(0, 16); ph.addRect(p[0], p[1], DW * 2 + 0.2, 5.2, o.rot, y + F, y + F, "mindIn", 0); [-1, 1].forEach(function (s) { p = W(s * (Q.r - 0.7 + AD / 2), Q.z); ph.addRect(p[0], p[1], AD + 1, AW * 2, o.rot, y + F, y + F, "mindIn", 0); });
       for (i = 0; i < 5; i++) { p = W(0, 18.95 + i * 0.7); ph.addRect(p[0], p[1], 12, 0.72, o.rot, y + 0.8 - i * 0.16, y + 0.8 - i * 0.16, "mindIn", 0); }      // 門前台階：和畫面同高
     });
-    (c.indoors || (c.indoors = [])).push.apply(c.indoors, [[0, Q.z, Q.r - 0.3, H + 2.6, "G", "HA"], [0, 15.7, 2.3, DH - 0.3, "H", "G"], [-11.3, Q.z, 3.3, AH - 0.4, "A", "G"]].map(function (e) { p = W(e[0], e[1]); return { x: p[0], z: p[1], r: e[2], y0: y + F - 0.6, y1: y + 15, top: y + F + e[3], room: "life", label: "1F 國際交流會館", id: e[4], near: e[5], tight: e[4] !== "G", floors: [y + F] }; }));
+    (c.indoors || (c.indoors = [])).push.apply(c.indoors, [[0, Q.z, Q.r - 0.3, H + 2.6, "G", "HA"], [0, 15.7, 2.3, DH - 0.3, "H", "G"], [-11.3, Q.z, 3.3, AH - 0.4, "A", "G"], [11.3, Q.z, 3.3, AH - 0.4, "B", "G"]].map(function (e) { p = W(e[0], e[1]); return { x: p[0], z: p[1], r: e[2], y0: y + F - 0.6, y1: y + 15, top: y + F + e[3], room: "life", label: "1F 國際交流會館", id: e[4], near: e[5], tight: e[4] !== "G", floors: [y + F] }; }));
     MI.rooms = MI.rooms || {}; MI.rooms.life1 = { F: F, draw: hall }; var build = function () { MI.build(c, o, "life1"); };
     A.at = o; A.W = W; if (!c.zone) { build(); return; }
     var z = c.zone({ id: "life-1F", name: "圓滿村", build: build, want: function (P) {
       var dx = P.x - o.x, dz = P.z - o.z, lx = dx * C(o.rot) - dz * S(o.rot), lz = dx * S(o.rot) + dz * C(o.rot), far = Math.abs(P.y - y) > 40, on = !!(z && z.rec); o.onLoad(on);
-      return far ? 0 : P.y > y + 0.3 && (Math.hypot(lx - Q.x, lz - Q.z) < Q.r || (Math.abs(lx) < 3 && lz > 10 && lz < 18.4) || (Math.abs(lz - Q.z) < AW && lx < 0 && lx > -15)) ? 2 : Math.hypot(lx, lz - 4) < (on ? 60 : 44) ? 1 : 0; } });
+      return far ? 0 : P.y > y + 0.3 && (Math.hypot(lx - Q.x, lz - Q.z) < Q.r || (Math.abs(lx) < 3 && lz > 10 && lz < 18.4) || (Math.abs(lz - Q.z) < AW && Math.abs(lx) < 15)) ? 2 : Math.hypot(lx, lz - 4) < (on ? 60 : 44) ? 1 : 0; } });
     if (!z) o.onLoad(true);
   };
 })(window);

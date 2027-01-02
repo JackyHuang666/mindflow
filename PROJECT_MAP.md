@@ -117,7 +117,7 @@
 | `world/js/world-mentor-inside.js` | 導師村主殿室內（GM；第 1 段：大門門廊、挑高大廳、榮譽長廊、表達訓練會館含兩角落，自己一區 `mentor-1F`）。外牆由 `world-props.js` 的 `mentorHall` 讀 `NS.mentorInside` 處理（拿掉建築內部互擋的牆、大門留洞、碰撞中空）；燈光用 `lamp()` 寫進頂點顏色，不加即時光源。字與火焰徽 `world/tex/mentor/signs.webp`（`node tools/mentor/signs.js`） |
 | `world/js/world-mind-3f.js` | 智慧村室內第 4 段：3F 靜心冥想會館（`hall3`，自己一區 `mind-3F`）、常駐地面與鏡頭範圍（`mount3`）。鏡面蓮瓣登記在 `c.mirrors`（`noCast`＝不映玩家）。字圖 `tex/mind/signs3.webp`（`node tools/mind/signs.js 3`） |
 | `world/js/world-mind-3s.js` | 智慧村室內第 5 段：3F 內在探索（`3I`）、正念覺察（`3M`）兩館（`side3`，各自一區）、常駐地面與鏡頭範圍（`mount3s`）；共用積木 `kit3` 在 `world-mind-3f.js`。鏡水池與圓鏡登記在 `c.mirrors`。字圖 `tex/mind/signs4.webp`（`node tools/mind/signs.js 4`） |
-| `world/js/world-life-inside.js` | 圓滿村主殿室內（GM；第 1 段：大門通道、國際交流會館、商務洽談工坊）。積木與材質借用 `world-mind-inside.js` 的 `build`（登記在 `A.rooms`）；外牆門洞由 `world-props.js` 的 `lifeHall` 讀 `NS.lifeInside` 留出。字圖與世界地圖 `world/tex/life/`，用 `tools/life/signs.js` 重新產生 |
+| `world/js/world-life-inside.js` | 圓滿村主殿室內（GM；大門通道、國際交流會館、商務洽談工坊、全球領袖沙龍）。積木與材質借用 `world-mind-inside.js` 的 `build`（登記在 `A.rooms`）；外牆門洞由 `world-props.js` 的 `lifeHall` 讀 `NS.lifeInside` 留出。字圖與世界地圖 `world/tex/life/`，用 `tools/life/signs.js` 重新產生 |
 | `world/js/world-mind-live.js` | 智慧村 1F 課程投影布幕（`live`，跟 1F 一起建）：平台清單 `PROV`（公開連結 → 播放器；加新平台改這裡）、布幕挖空露出網頁播放器（`holo`，由 `world.js` 的 `c.holo` 每格呼叫）、選單 `menu`、放大觀看 `watch`。內容是 `world-board.js` 的看板 `live`；五間會館的教學投影在 `ROOM`（位置）與 `LVROOM`（看板 `live-body` 等） |
 | `world/js/world-tvwall.js` | 互動電視牆：`KIND`＝功能清單、`WALLS`＝電視牆清單、`NS.TV.mount` 裝到室內；內容存在看板 `tv-…`，GM 編輯 |
 | `world/js/world-tvwall-tech.js` | 共創村技術開發工坊電視牆的八個功能頁（`NS.TV.app`：`mini`＝牆上小儀表板、`page`＝點進去的畫面）；內容存在看板 `tv-tech-…` |

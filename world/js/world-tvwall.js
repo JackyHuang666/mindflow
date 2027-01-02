@@ -75,7 +75,13 @@
   var WALLS = {
     "tv-cocreate-tech": { name: "技術開發工坊・電視牆", f: 201, def: { head: { title: "技術開發工坊", note: "示意內容" }, tile: { rows: [
       ["架構", "系統架構", "app", "tv-tech-arch"], ["長條圖", "數據整合", "app", "tv-tech-data"], ["積木", "工具導入", "app", "tv-tech-tool"], ["文件", "技術授權", "app", "tv-tech-lic"],
-      ["立方體", "原型開發", "app", "tv-tech-proto"], ["趨勢", "效能優化", "app", "tv-tech-perf"], ["人員", "技術培訓", "app", "tv-tech-train"], ["燈泡", "創新研發", "app", "tv-tech-idea"]] } } }
+      ["立方體", "原型開發", "app", "tv-tech-proto"], ["趨勢", "效能優化", "app", "tv-tech-perf"], ["人員", "技術培訓", "app", "tv-tech-train"], ["燈泡", "創新研發", "app", "tv-tech-idea"]] } } },
+    "tv-life-biz": { name: "商務洽談工坊・電視牆", f: 211, def: { head: { title: "商務洽談工坊", note: "示意內容" }, tile: { rows: [
+      ["文件", "合約簽署", "text", "合約就是把雙方說好的事寫清楚：誰要做什麼、什麼時候完成、有問題怎麼處理。簽名之前，先逐條看懂，不清楚就問。"], ["連結", "資源對接", "text", "先說清楚「我有什麼」和「我需要什麼」，才能找到互相補足的夥伴。好的合作，是雙方都因此變得更好。"], ["趨勢", "市場開拓", "text", "走進新的地方之前，先認識那裡的人：他們在意什麼、遇到什麼困難？從真正的需要出發，再決定提供什麼。"],
+      ["長條圖", "風險管理", "text", "先想一想：可能發生什麼事？機會多大？影響多大？最需要注意的先準備，留一個備用計畫，心裡就會安穩。"], ["看板", "法律諮詢", "text", "遇到權利、義務或合約的疑問，請找合格的律師或法律扶助單位。事前多問一句，勝過事後補救。"], ["積木", "財務規劃", "text", "把收入分成「現在要用」「以後要用」「分享給別人」三份，養成記錄的習慣，就能看見錢去了哪裡。"]] } } },
+    "tv-life-lead": { name: "全球領袖沙龍・電視牆", f: 212, def: { head: { title: "全球領袖沙龍", note: "示意內容" }, tile: { rows: [
+      ["人員", "國際禮儀", "text", "每個地方打招呼、用餐、送禮的方式都不一樣。先觀察、先詢問、保持微笑，尊重就是最好的禮貌。"], ["公告", "跨域溝通", "text", "用對方聽得懂的話說明自己的想法，少用專有名詞。說完之後問一句：「我這樣說清楚嗎？」"], ["架構", "戰略思維", "text", "先決定最想到達的地方，再倒推每一步。資源有限時，選擇「不做什麼」和選擇「做什麼」一樣重要。"],
+      ["燈泡", "領袖魅力", "text", "讓人願意跟隨的，不是聲音大，而是說到做到、願意傾聽，並且把功勞分給夥伴。"], ["課程", "高階對話", "text", "重要的對話先聽後說。先把對方的意思說一遍，確認沒有誤會，再提出自己的看法。"], ["傳送", "影響力擴展", "text", "影響力從身邊開始：先幫助一個人，再影響一個團隊，最後讓好的改變自己傳下去。"]] } } }
   };
   var OLD = { "系統架構": "規劃平台的整體架構，讓每個功能都能順利接在一起。", "數據整合": "把分散的資料整理在一起，看見真正重要的變化。", "工具導入": "挑選合適的工具，讓團隊把時間留給更有價值的事。", "技術授權": "說明技術與教材的授權方式，讓合作清楚、安心。", "原型開發": "把想法快速做成看得到、試得到的原型。", "效能優化": "持續調整，讓系統更快、更穩、更省資源。", "技術培訓": "陪伴夥伴學會使用與維護，讓能力留在團隊裡。", "創新研發": "探索新的可能，把靈感變成下一個作品。" };      // 2027-01-02 第一版的示意文字：存檔裡還是這些字的格子，自動換成功能頁
   /** 登記一面電視牆：o＝{ name, f（樓層，201＝共創村 1F）, def: { head, tile } } */
@@ -103,11 +109,11 @@
   }
 
   /** 把電視牆裝到室內：k＝室內積木（world-mind-inside.js 的 build），mx＝螢幕中心的矩陣（+Z 朝向觀看的人），sw、sh＝寬、高（公尺） */
-  function mount(k, id, mx, sw, sh) {
+  function mount(k, id, mx, sw, sh, fd) {      // fd＝操作位置離螢幕幾公尺（預設 2.1；前面有沙發時往外移）
     var T = k.T, c = k.c, e = document.createElement("canvas"); e.width = k.low ? 1024 : 1600; e.height = Math.round(e.width * H / W); draw(e, NS.Board.get(id)); var t = new T.CanvasTexture(e); t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.generateMipmaps = true;
     var m = new T.Mesh(new T.PlaneGeometry(sw, sh), new T.MeshBasicMaterial({ map: t, toneMapped: false })); m.applyMatrix4(mx); k.g.add(m); m.name = id;
     if (!(id in LIVE)) NS.Board.onChange(id, function (d) { if (LIVE[id]) LIVE[id](d); }); LIVE[id] = function (d) { var p = m; while (p.parent) p = p.parent; if (!p.isScene) { LIVE[id] = null; return; } draw(e, d); t.needsUpdate = true; };      // 一面牆只登記一次，重新進入不會累積
-    var V = new T.Vector3(0, 0, 2.1).applyMatrix4(mx), q = k.wp(V.x, V.z), gm = NS.Board.isGM;
+    var V = new T.Vector3(0, 0, fd || 2.1).applyMatrix4(mx), q = k.wp(V.x, V.z), gm = NS.Board.isGM;
     (c.interacts || (c.interacts = [])).push({ x: q[0], z: q[1], y: k.o.y + k.F, r: 2.3, name: WALLS[id].name, sub: gm ? "GM 可以修改格子與串聯功能" : "點格子，或按查看", btn: "🖥️ 查看", act: function () { open(id); } });
     (c.clickables || (c.clickables = [])).push({ mesh: m, near: [q[0], q[1], 7], onClick: function (h) { var x = h.uv.x * W, y = (1 - h.uv.y) * H, n = -1; cells(NS.Board.get(id).tile.rows).forEach(function (b, i) { if (x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]) n = i; }); if (n < 0) return; var r = NS.Board.get(id).tile.rows[n], K = KIND[r[2]]; if (!ready(r)) toast("「" + r[1] + "」即將開放"); else if (K.run) K.run(r[3], r[1], id); else open(id, n + 1); } });
     return m;
