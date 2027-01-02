@@ -3169,7 +3169,7 @@
     });
   }
   function brdClean(x, dep) {   // 只留數字、短字串、陣列、物件
-    if (typeof x === "number") return isFinite(x) ? x : 0; if (typeof x === "string") return x.slice(0, 200); if (dep > 4 || !x || typeof x !== "object") return undefined;
+    if (typeof x === "number") return isFinite(x) ? x : 0; if (typeof x === "string") return x.slice(0, 300); if (dep > 4 || !x || typeof x !== "object") return undefined;
     if (Array.isArray(x)) return x.slice(0, 48).map(function (y) { return brdClean(y, dep + 1); });
     var o = {}; Object.keys(x).slice(0, 30).forEach(function (k) { if (/^[a-z][a-z0-9]{0,15}$/i.test(k)) o[k] = brdClean(x[k], dep + 1); }); return o;
   }
@@ -4305,7 +4305,7 @@
     if (window.MFWardrobe && MFWardrobe.hatQS && !/[?&]hat=/.test(src)) { var tq = MFWardrobe.hatQS(curP()); if (tq) src += (src.indexOf("?") < 0 ? "?" : "&") + "hat=" + tq; }   // 頭飾（男生導師）
     // 加上網站版本號：遊戲頁（3D 學院、迷宮、氣象站…）更新後不會讀到瀏覽器快取的舊版（GitHub Pages 的頁面會快取 10 分鐘）
     var mv = document.querySelector('meta[name="app-version"]'); if (mv) src += (src.indexOf("?") < 0 ? "?" : "&") + "_v=" + encodeURIComponent(mv.getAttribute("content"));
-    box.innerHTML = '<iframe title="' + (url ? "裝置預覽" : "練習場") + '" allow="fullscreen; vibrate" src="' + src + '"></iframe>';
+    box.innerHTML = '<iframe title="' + (url ? "裝置預覽" : "練習場") + '" allow="fullscreen; vibrate; autoplay; encrypted-media; picture-in-picture" src="' + src + '"></iframe>';
     document.body.appendChild(box); document.body.classList.add("mfc-lab-open");
     if (window.MFDiag) MFDiag.crumb("開啟遊戲 " + String(url || "character/lab.html").split("?")[0]);
     if (window.__mfSceneRelease) window.__mfSceneRelease();   // 遊戲開著時放掉主畫面的場景貼圖（v112 防閃退）
@@ -6539,7 +6539,8 @@
     bgmApply(t); return t;
   }
   function bgmAcOk() { return !bgmAc || bgmAc.state === "running"; }   // 有 Web Audio 時，要等它真的在執行才播（否則音樂接在暫停的音訊環境上會完全無聲）
-  function bgmWant() { return !(window.MF_X && window.MF_X.nomusic) && bgm.on && bgm.vol > 0 && bgmUnlocked && !document.hidden && !bgmIntroOpen() && bgmAcOk(); }
+  function bgmWant() { return !(window.MF_X && window.MF_X.nomusic) && bgm.on && bgm.vol > 0 && bgmUnlocked && !document.hidden && !bgmIntroOpen() && bgmAcOk() && Date.now() > bgmHush; }
+  var bgmHush = 0;   // 3D 學院的課程影片開聲音時，背景音樂先讓開（__mfBgm.hush；沒有續約就自動恢復，不改玩家的設定）
   function bgmStep() {
     var slot = bgmSlot(), want = bgmWant();
     if (slot !== bgmSlotNow) { bgmSlotNow = slot; bgmSubs(); }
@@ -6599,6 +6600,7 @@
     // 3D 學院選單的「音樂」讀取與修改同一組設定（world/js/world.js）
     window.__mfBgm = {
       get: function () { return { on: !!bgm.on, vol: bgm.vol, name: BGM_NAME[bgmSlot()] }; },
+      hush: function (ms) { bgmHush = Date.now() + Math.max(0, Math.min(10000, +ms || 0)); },
       setOn: function (v) { if (on.checked !== !!v) { on.checked = !!v; on.dispatchEvent(new Event("change")); } },
       setVol: function (v) { vol.value = Math.max(0, Math.min(100, Math.round(+v) || 0)); vol.dispatchEvent(new Event("input")); }
     };

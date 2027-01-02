@@ -114,7 +114,7 @@
 | `world/js/world-mind-2f.js` | 智慧村室內第 3 段：環廊、弧形樓梯、光梯井（`lobby2`，跟 1F 一起建）、2F 村長室（`office`，自己一區 `mind-2F`）、常駐地面與光梯（`mount2`）。字圖 `tex/mind/signs2.webp`（`node tools/mind/signs.js 2`）。村長公告是 `world-board.js` 的 `mind` |
 | `world/js/world-mind-3f.js` | 智慧村室內第 4 段：3F 靜心冥想會館（`hall3`，自己一區 `mind-3F`）、常駐地面與鏡頭範圍（`mount3`）。鏡面蓮瓣登記在 `c.mirrors`（`noCast`＝不映玩家）。字圖 `tex/mind/signs3.webp`（`node tools/mind/signs.js 3`） |
 | `world/js/world-mind-3s.js` | 智慧村室內第 5 段：3F 內在探索（`3I`）、正念覺察（`3M`）兩館（`side3`，各自一區）、常駐地面與鏡頭範圍（`mount3s`）；共用積木 `kit3` 在 `world-mind-3f.js`。鏡水池與圓鏡登記在 `c.mirrors`。字圖 `tex/mind/signs4.webp`（`node tools/mind/signs.js 4`） |
-| `world/js/world-mind-live.js` | 智慧村 1F 課程直播全息投影（`live`，跟 1F 一起建）：光球／展開螢幕、影像網址判斷（`media`）、播放視窗（`watch`）。內容是 `world-board.js` 的看板 `live` |
+| `world/js/world-mind-live.js` | 智慧村 1F 課程投影布幕（`live`，跟 1F 一起建）：平台清單 `PROV`（公開連結 → 播放器；加新平台改這裡）、布幕挖空露出網頁播放器（`holo`，由 `world.js` 的 `c.holo` 每格呼叫）、選單 `menu`、放大觀看 `watch`。內容是 `world-board.js` 的看板 `live` |
 | `world/js/world-greenhouse.js`、`world-forest.js`、`world-garden.js` | 溫室殿室內佈置與種植格位置、森林高台步道與種植格位置（GM）；種植玩法的 3D 與面板。規則與養護卡在 `character/garden-data.js`，種植地點條件＝`envs`，獎勵＝`reward`；紀錄 `p.garden`，經主畫面 `__mfBag.garden` 讀寫 |
 | `world/js/world-trail.js`、`world/scenes/backhill_trail.json` | 後山登山步道、山頂觀景台與涼亭（GM）；路線與支撐是離線量山的模型算好的資料。 |
 | `world/tex/hall/` | 世界樹 1F 室內貼圖（主背牆板岩、窗景、洞穴、樹皮），由使用者參考效果圖延伸，說明見 `README.md` |
