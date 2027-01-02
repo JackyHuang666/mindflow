@@ -121,11 +121,12 @@
 | `world/js/world-mind-live.js` | 智慧村 1F 課程投影布幕（`live`，跟 1F 一起建）：平台清單 `PROV`（公開連結 → 播放器；加新平台改這裡）、布幕挖空露出網頁播放器（`holo`，由 `world.js` 的 `c.holo` 每格呼叫）、選單 `menu`、放大觀看 `watch`。內容是 `world-board.js` 的看板 `live`；五間會館的教學投影在 `ROOM`（位置）與 `LVROOM`（看板 `live-body` 等） |
 | `world/js/world-tvwall.js` | 互動電視牆：`KIND`＝功能清單、`WALLS`＝電視牆清單、`NS.TV.mount` 裝到室內；內容存在看板 `tv-…`，GM 編輯 |
 | `world/js/world-tvwall-tech.js` | 共創村技術開發工坊電視牆的八個功能頁（`NS.TV.app`：`mini`＝牆上小儀表板、`page`＝點進去的畫面）；內容存在看板 `tv-tech-…` |
+| `world/js/world-tvwall-cross.js` | 共創村跨界合作沙龍電視牆的八個功能頁（世界地圖為主畫面 `big`）；內容存在看板 `tv-cross-…`；共用 `NS.TV.ui` |
 | `world/classes.sql` | 班級加入碼的雲端設定備份（已套用，不要重跑） | 不載入 |
 | `src/vendor/qrcode.js` | QR code 產生器（qrcode-generator 2.0.4，MIT） | `index.html` 打開班級 QR code 時才載入 |
 | `world/tutor_certs.sql` | 導師認證的雲端設定備份（已套用，不要重跑） | 不載入 |
 | `world/rooms.sql` | 講師教室權限的雲端設定備份（`room_teachers`、`room_boards`、`room_assign`、`room_save`；已套用，不要重跑） | 不載入 |
-| `world/js/world-cocreate-inside.js` | 共創村紫穹宮室內（GM；第 1 段：大門、平台共創會館中庭、技術開發工坊；自己一區 `cocreate-1F`）。積木借用 `world-mind-inside.js` 的 `build`（登記在 `mindInside.rooms[id] = { F, draw(kit) }`，其他村莊室內也可以這樣做）；`world-props.js` 的 `cocreateHall` 讀 `NS.cocreateInside` 挖空樓板與門洞。字圖 `world/tex/cocreate/signs.webp`（`node tools/cocreate/signs.js`） |
+| `world/js/world-cocreate-inside.js` | 共創村紫穹宮室內（GM；第 1 段：大門、平台共創會館中庭、技術開發工坊、跨界合作沙龍；自己一區 `cocreate-1F`）。積木借用 `world-mind-inside.js` 的 `build`（登記在 `mindInside.rooms[id] = { F, draw(kit) }`，其他村莊室內也可以這樣做）；`world-props.js` 的 `cocreateHall` 讀 `NS.cocreateInside` 挖空樓板與門洞。字圖 `world/tex/cocreate/signs.webp`（`node tools/cocreate/signs.js`） |
 | `world/js/world-greenhouse.js`、`world-forest.js`、`world-garden.js` | 溫室殿室內佈置與種植格位置、森林高台步道與種植格位置（GM）；種植玩法的 3D 與面板。規則與養護卡在 `character/garden-data.js`，種植地點條件＝`envs`，獎勵＝`reward`；紀錄 `p.garden`，經主畫面 `__mfBag.garden` 讀寫 |
 | `world/js/world-trail.js`、`world/scenes/backhill_trail.json` | 後山登山步道、山頂觀景台與涼亭（GM）；路線與支撐是離線量山的模型算好的資料。 |
 | `world/tex/hall/` | 世界樹 1F 室內貼圖（主背牆板岩、窗景、洞穴、樹皮），由使用者參考效果圖延伸，說明見 `README.md` |

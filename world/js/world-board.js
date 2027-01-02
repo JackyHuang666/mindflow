@@ -490,7 +490,7 @@
   }
   // GM 的「看板編輯」入口在 3D 學院選單的 GM 分頁（world.js），這裡只提供清單；f＝世界樹樓層
   var FLOOR = { market: 2, world: 2, brand: 2, goals: 2, calendar: 3, path: 4, kmap: 4, rnd: 5, bstrat: 6, hq: 7, mind: 102, live: 101 }; LVROOM.forEach(function (r) { FLOOR[r[0]] = r[2]; });                                       // 100 以上＝智慧村（102＝2F）
-  NS.Board = { add: function (id, B, f) { BOARDS[id] = B; FLOOR[id] = f; }, isTV: function (id) { return !!BOARDS[id].tv; },      // 其他檔案登記的看板（互動電視牆 world-tvwall.js）
+  NS.Board = { pos: POS, add: function (id, B, f) { BOARDS[id] = B; FLOOR[id] = f; }, isTV: function (id) { return !!BOARDS[id].tv; },      // 其他檔案登記的看板（互動電視牆 world-tvwall.js）
     isGM: GM, can: can, get: get, edit: edit, list: function () { return Object.keys(BOARDS).filter(function (id) { return !BOARDS[id].sub; }).map(function (id) { return { id: id, name: BOARDS[id].name, f: FLOOR[id] || 0 }; }); }, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land, cells: CELLS, pics: pics, scene: scene, values: drawValues, creed: drawCreed, hqArcs: hqArcs,
     hubs: function (d) { return d.hubs.on ? d.hubs.rows.map(function (o) { return hubXY(o[1]); }).filter(Boolean).map(function (p) { return [p[0] / WW, p[1] / WH]; }) : []; },   // 連線地點在畫面上的比例座標
     view: function (id, c) { var B = BOARDS[id], d = get(id); c.viewer && c.viewer({ n: (B.only ? 0 : 1) + (B.pages ? B.pages(d) : 0), i: 0, draw: function (cv, i) { cv.width = 1800; cv.height = Math.round(1800 * B.h / B.w); if (B.only || i) return B.page(cv, d, B.only ? i : i - 1); B.draw(cv, d); return d.head.title; } }); }, subs: subs, onChange: function (id, f) { (subs[id] || (subs[id] = [])).push(f); } };

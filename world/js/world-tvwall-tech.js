@@ -19,6 +19,8 @@
   function bar(q, x, y, a, b, c) { q.fillStyle = c; q.fillRect(x, y, a, b); }
   function donut(q, x, y, r, V, hot) { var s = V.reduce(function (a, b) { return a + b; }, 0) || 1, a = -PI / 2; V.forEach(function (v, i) { var b = a + v / s * 2 * PI; q.beginPath(); q.arc(x, y, i === hot ? r * 1.06 : r, a, b); q.arc(x, y, r * 0.58, b, a, true); q.closePath(); q.fillStyle = i === hot ? "#ffd479" : ["#2b6fb5", "#3f8fd6", "#5cb0ee", "#86caf8", "#b3e0ff"][i % 5]; q.fill(); q.strokeStyle = "#0a2246"; q.lineWidth = r * 0.03; q.stroke(); a = b; }); }
 
+  Object.assign(U, { stage: stage, dot: dot, press: press, bar: bar, donut: donut, num: num, mem: mem, CARD: CARD, CUT: CUT, CL2: CL2, FS: FS, SM: SM, BL: BL, GD: GD, TX: TX, DM: DM, OK: OK, WN: WN });      // 其他會館的功能頁共用
+
   // ① 系統架構 ─────────────────────────────────────
   TV.app("tv-tech-arch", { name: "系統架構", icon: "架構",
     def: { node: { rows: [["玩家看到的", "主畫面", "六個村莊的入口、角色、背包與商店。"], ["玩家看到的", "3D 學院", "自由探索的立體世界：五個村莊、智慧殿堂與世界樹。"], ["玩家看到的", "小遊戲", "迷宮尋寶、記憶星球、情緒氣象台等。"], ["玩家看到的", "練習場", "試用角色動作與技能，不影響正式資料。"], ["管理與內容", "遊戲授權中心", "GM 管理遊戲、獎勵、講師與班級。"], ["管理與內容", "看板與電視牆", "GM 直接在 3D 學院裡修改內容。"], ["管理與內容", "佈置模式", "GM 在 3D 學院擺放植物與物件。"], ["雲端資料", "帳號登入", "信箱或快速登入，每人一組遊戲編號。"], ["雲端資料", "進度存檔", "換裝置也能接著玩。"], ["雲端資料", "內容同步", "GM 修改的內容同步給所有玩家。"]] } },

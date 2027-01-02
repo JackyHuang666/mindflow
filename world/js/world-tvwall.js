@@ -4,7 +4,7 @@
  *   玩家可以走近按「查看」開大面板，也可以直接點牆上的格子。
  *   ★ 加新功能：KIND 加一筆 { name, tag, hint, opts(選單；沒有＝自己輸入), ok(目標能不能用), run(目標, 名稱, 看板 id) }，編輯面板會自動出現。
  *   ★ 加新的功能頁（牆上是小儀表板、點進去是互動畫面）：NS.TV.app(…)，範例見 world-tvwall-tech.js。
- *   ★ 加新電視牆：WALLS 加一筆（代號、名稱、樓層、預設內容），在那間的 build 呼叫 NS.TV.mount(k, 代號, 螢幕矩陣, 寬, 高)。一面牆 1 次繪製。
+ *   ★ 加新電視牆：NS.TV.wall(代號, { 名稱, 樓層, 預設內容 })，在那間的 build 呼叫 NS.TV.mount(k, 代號, 螢幕矩陣, 寬, 高)。一面牆 1 次繪製。
  *   要寫在 world-board.js、world-mind-live.js 後面載入。
  */
 (function (w) {
@@ -56,11 +56,13 @@
   function icon(q, n, x, y, s) { q.save(); q.translate(x, y); q.scale(s, s); q.strokeStyle = q.fillStyle = BL; q.lineWidth = 4; q.lineJoin = q.lineCap = "round"; (ICON[n] || ICON["文件"])(q, 0, 0); q.restore(); }
 
   // ── 畫面：格數自動排版（1～12 格） ────────────────────────
-  function cells(n) { var c = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4, r = Math.ceil(n / c), g = 12, x0 = 16, a = (W - 2 * x0 + g) / c, b = (H - 2 * x0 + g) / r, o = []; for (var i = 0; i < n; i++) { var m = Math.floor(i / c), k = m === r - 1 ? n - m * c : c; o.push([x0 + (c - k) * a / 2 + (i % c) * a, x0 + m * b, a - g, b - g]); } return o; }
+  function cells(R) { var n = R.length, big = -1; R.forEach(function (r, i) { if (big < 0 && r[2] === "app" && APPS[r[3]] && APPS[r[3]].big) big = i; });
+    if (n === 8 && big >= 0) { var L = [[820, 16, 216, 189], [1048, 16, 216, 189], [820, 217, 216, 189], [1048, 217, 216, 189], [16, 418, 408, 191], [436, 418, 408, 191], [856, 418, 408, 191]]; L.splice(big, 0, [16, 16, 792, 390]); return L; }      // 有主畫面（例如世界地圖）：左上一大格，其他七格圍在旁邊
+    var c = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4, r = Math.ceil(n / c), g = 12, x0 = 16, a = (W - 2 * x0 + g) / c, b = (H - 2 * x0 + g) / r, o = []; for (var i = 0; i < n; i++) { var m = Math.floor(i / c), k = m === r - 1 ? n - m * c : c; o.push([x0 + (c - k) * a / 2 + (i % c) * a, x0 + m * b, a - g, b - g]); } return o; }
   function fit(q, s, x, y, mw, size, wt, col, al) { q.textAlign = al || "left"; q.fillStyle = col; do { q.font = wt + " " + size + "px " + SANS; } while (q.measureText(s).width > mw && --size > 10); if (q.measureText(s).width > mw) { s = String(s); while (s.length > 1 && q.measureText(s + "…").width > mw) s = s.slice(0, -1); s += "…"; } q.fillText(s, x, y); }
   function draw(cv, d) {
     var q = cv.getContext("2d"), S = cv.width / W, R = d.tile.rows; q.setTransform(S, 0, 0, S, 0, 0); q.textBaseline = "middle"; q.fillStyle = "#071731"; q.fillRect(0, 0, W, H);
-    cells(R.length).forEach(function (c, i) { var r = R[i], K = KIND[r[2]] || KIND.soon, on = ready(r), f = Math.min(38, c[3] * 0.17), b = q.createLinearGradient(0, c[1], 0, c[1] + c[3]); b.addColorStop(0, "#11325f"); b.addColorStop(1, "#0a2246"); q.fillStyle = b; q.fillRect(c[0], c[1], c[2], c[3]); q.strokeStyle = on ? "rgba(92,198,255,.6)" : "rgba(92,198,255,.28)"; q.lineWidth = 2; q.strokeRect(c[0], c[1], c[2], c[3]);
+    cells(R).forEach(function (c, i) { var r = R[i], K = KIND[r[2]] || KIND.soon, on = ready(r), f = Math.min(38, c[3] * 0.17, c[2] * 0.125), b = q.createLinearGradient(0, c[1], 0, c[1] + c[3]); b.addColorStop(0, "#11325f"); b.addColorStop(1, "#0a2246"); q.fillStyle = b; q.fillRect(c[0], c[1], c[2], c[3]); q.strokeStyle = on ? "rgba(92,198,255,.6)" : "rgba(92,198,255,.28)"; q.lineWidth = 2; q.strokeRect(c[0], c[1], c[2], c[3]);
       fit(q, r[1], c[0] + 18, c[1] + 12 + f * 0.7, c[2] - 36, f, "600", "#f3dca8"); var top = c[1] + 12 + f * 1.3, bot = c[1] + c[3] - 36; if (on && r[2] === "app") { q.save(); APPS[r[3]].mini(q, c[0] + 16, top + 2, c[2] - 32, c[1] + c[3] - 14 - top, NS.Board.get(r[3])); q.restore(); return; } icon(q, r[0], c[0] + c[2] / 2, (top + bot) / 2, Math.min(1.5, (bot - top) / 138));
       fit(q, (on ? "▸ " : "") + (on ? K.tag : "即將開放"), c[0] + c[2] - 16, c[1] + c[3] - 20, c[2] - 32, 22, "500", on ? "#9fe0ff" : "#7f9cc0", "right"); });
   }
@@ -76,7 +78,9 @@
       ["立方體", "原型開發", "app", "tv-tech-proto"], ["趨勢", "效能優化", "app", "tv-tech-perf"], ["人員", "技術培訓", "app", "tv-tech-train"], ["燈泡", "創新研發", "app", "tv-tech-idea"]] } } }
   };
   var OLD = { "系統架構": "規劃平台的整體架構，讓每個功能都能順利接在一起。", "數據整合": "把分散的資料整理在一起，看見真正重要的變化。", "工具導入": "挑選合適的工具，讓團隊把時間留給更有價值的事。", "技術授權": "說明技術與教材的授權方式，讓合作清楚、安心。", "原型開發": "把想法快速做成看得到、試得到的原型。", "效能優化": "持續調整，讓系統更快、更穩、更省資源。", "技術培訓": "陪伴夥伴學會使用與維護，讓能力留在團隊裡。", "創新研發": "探索新的可能，把靈感變成下一個作品。" };      // 2027-01-02 第一版的示意文字：存檔裡還是這些字的格子，自動換成功能頁
-  Object.keys(WALLS).forEach(function (id) { NS.Board.add(id, { name: WALLS[id].name, def: WALLS[id].def, form: FORM, draw: draw, w: W, h: H, tv: true, fix: function (d) { d.tile.rows.forEach(function (r) { if (r[2] === "text") WALLS[id].def.tile.rows.forEach(function (o) { if (o[1] === r[1] && OLD[o[1]] === r[3]) { r[2] = o[2]; r[3] = o[3]; } }); }); } }, WALLS[id].f); });
+  /** 登記一面電視牆：o＝{ name, f（樓層，201＝共創村 1F）, def: { head, tile } } */
+  function wall(id, o) { WALLS[id] = o; NS.Board.add(id, { name: WALLS[id].name, def: WALLS[id].def, form: FORM, draw: draw, w: W, h: H, tv: true, fix: function (d) { d.tile.rows.forEach(function (r) { if (r[2] === "text") WALLS[id].def.tile.rows.forEach(function (o) { if (o[1] === r[1] && OLD[o[1]] === r[3]) { r[2] = o[2]; r[3] = o[3]; } }); }); } }, WALLS[id].f); }
+  Object.keys(WALLS).forEach(function (id) { wall(id, WALLS[id]); });
 
   /** 登記功能頁：內容自己一塊看板（不列在 GM 的看板清單，從功能頁按「✏️ 編輯」進入） */
   function app(id, o) {
@@ -105,8 +109,8 @@
     if (!(id in LIVE)) NS.Board.onChange(id, function (d) { if (LIVE[id]) LIVE[id](d); }); LIVE[id] = function (d) { var p = m; while (p.parent) p = p.parent; if (!p.isScene) { LIVE[id] = null; return; } draw(e, d); t.needsUpdate = true; };      // 一面牆只登記一次，重新進入不會累積
     var V = new T.Vector3(0, 0, 2.1).applyMatrix4(mx), q = k.wp(V.x, V.z), gm = NS.Board.isGM;
     (c.interacts || (c.interacts = [])).push({ x: q[0], z: q[1], y: k.o.y + k.F, r: 2.3, name: WALLS[id].name, sub: gm ? "GM 可以修改格子與串聯功能" : "點格子，或按查看", btn: "🖥️ 查看", act: function () { open(id); } });
-    (c.clickables || (c.clickables = [])).push({ mesh: m, near: [q[0], q[1], 7], onClick: function (h) { var x = h.uv.x * W, y = (1 - h.uv.y) * H, n = -1; cells(NS.Board.get(id).tile.rows.length).forEach(function (b, i) { if (x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]) n = i; }); if (n < 0) return; var r = NS.Board.get(id).tile.rows[n], K = KIND[r[2]]; if (!ready(r)) toast("「" + r[1] + "」即將開放"); else if (K.run) K.run(r[3], r[1], id); else open(id, n + 1); } });
+    (c.clickables || (c.clickables = [])).push({ mesh: m, near: [q[0], q[1], 7], onClick: function (h) { var x = h.uv.x * W, y = (1 - h.uv.y) * H, n = -1; cells(NS.Board.get(id).tile.rows).forEach(function (b, i) { if (x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]) n = i; }); if (n < 0) return; var r = NS.Board.get(id).tile.rows[n], K = KIND[r[2]]; if (!ready(r)) toast("「" + r[1] + "」即將開放"); else if (K.run) K.run(r[3], r[1], id); else open(id, n + 1); } });
     return m;
   }
-  NS.TV = { app: app, apps: APPS, ui: { el: el, fit: fit, BTN: BTN, SANS: SANS }, kinds: KIND, icons: ICON, walls: WALLS, mount: mount, open: open };
+  NS.TV = { app: app, wall: wall, apps: APPS, ui: { el: el, fit: fit, BTN: BTN, SANS: SANS }, kinds: KIND, icons: ICON, walls: WALLS, mount: mount, open: open };
 })(window);
