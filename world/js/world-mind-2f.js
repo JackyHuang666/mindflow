@@ -1,6 +1,6 @@
 /*!
  * world-mind-2f — 智慧村主殿室內第 3 段：玻璃環廊、左右弧形樓梯、智慧光梯、2F 村長室（2027-01-02）
- *   由 world-mind-inside.js 呼叫，積木（put、box、fr、plate…）從 k 傳進來；只有 GM 會載入。
+ *   由 world-mind-inside.js 呼叫，積木（put、box、fr、plate…）從 k 傳進來。
  *   lobby(k)：環廊、樓梯、樓梯平台、光梯井——從 1F 看得到，跟 1F 一起建。office(k)：村長室，自己一區（mind-2F），人在主殿裡才建。
  *   mount(c, o, W)：常駐的地面（環廊、樓梯用 path，坡度連續）、光梯平台、鏡頭範圍。
  *   座標同 1F：主殿區域座標、公尺；角度 φ 0°＝+x、90°＝+z（大門）。

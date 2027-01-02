@@ -379,7 +379,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
     if (!RM !== !cam.room) { var old = cam.room ? "inn" : "outn", now = RM ? "inn" : "outn"; cam[old] = [cam.dist, cam.ease != null ? cam.ease : cam.pitch]; var nw = cam[now] || [ROOM.pre[1], 0.38]; cam.dist = nw[0]; cam.ease = nw[1]; cam.el = null; } cam.room = RM;
     if (W25 && !cam.v25) { cam.v25 = true; cam.o25 = [cam.dist, cam.ease != null ? cam.ease : cam.pitch]; cam.dist = V25.dist; cam.ease = VIEW.PITCH; if (snap) cam.yaw = VIEW.yaw(0, 0, 0, true); }
     if (cam.ease != null) { if (cam.pitchD) cam.ease = null; else { cam.pitch = snap ? cam.ease : cam.pitch + (cam.ease - cam.pitch) * (1 - Math.exp(-5 * dt)); if (Math.abs(cam.pitch - cam.ease) < 0.004) cam.ease = null; } }
-    var under = !!c.mirrors && c.mirrors.some(function (q) { return Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && P.y < q.top && P.y > q.top - 9; });      // 頭上是鏡面天花：可以再往上抬頭，看見鏡中的自己
+    var under = !!c.mirrors && c.mirrors.some(function (q) { return !q.low && Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && P.y < q.top && P.y > q.top - 9; });      // 頭上是鏡面天花：可以再往上抬頭，看見鏡中的自己
     cam.pitch = THREE.MathUtils.clamp(cam.pitch + cam.pitchD * 0.0045, under ? -1.1 : Math.min(-0.55, cam.pitch + 1.6 * dt), 1.35); cam.pitchD = 0; var pt = Math.max(cam.pitch, -0.55);   // 負＝從低處往上看（仰角）、大＝往下俯視
     cam.manualT += dt;
     // 移動時鏡頭慢慢回到角色斜後方（玩家手動轉鏡頭後 3 秒內不干擾；斜走、橫移、滑鼠點地移動時不跟，鏡頭不會自己轉）
@@ -450,18 +450,19 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
   var MP = null;
   function castMirror() {
     var P = player.object.position, on = null;
-    c.mirrors.forEach(function (q) { q.uP.value = 0; if (q.face > 5 && !q.noCast && Math.hypot(P.x - q.pos.x, P.z - q.pos.z) < q.r && P.y < q.top && P.y > q.top - 9) on = q; }); if (!on) return;
+    c.mirrors.forEach(function (q) { q.uP.value = 0; if (q.face > 5 && !q.noCast && Math.hypot(P.x - (q.at || q.pos).x, P.z - (q.at || q.pos).z) < (q.cr || q.r) && P.y < q.top && P.y > q.top - 9) on = q; }); if (!on) return;
     if (!MP) { MP = { sc: new THREE.Scene(), up: new THREE.Object3D(), fr: new THREE.Frustum(), m: new THREE.Matrix4(), sp: new THREE.Sphere(), s: new THREE.Vector2(), L: [], rt: new THREE.WebGLRenderTarget(4, 4) }; MP.sc.autoUpdate = false; MP.rt.texture.encoding = POST ? THREE.LinearEncoding : THREE.sRGBEncoding; scene.traverse(function (o) { if (o.isLight) MP.L.push(o); }); }
     camera.updateMatrixWorld(); MP.fr.setFromProjectionMatrix(MP.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); MP.sp.center.setFromMatrixPosition(on.mesh.matrixWorld); MP.sp.radius = 5.2; if (!MP.fr.intersectsSphere(MP.sp)) return;
     renderer.getDrawingBufferSize(MP.s).multiplyScalar(0.6).floor(); if (MP.rt.width !== MP.s.x || MP.rt.height !== MP.s.y) MP.rt.setSize(MP.s.x, MP.s.y);
     var Y = MP.sp.center.y, who = [player.object].concat(c.mirrorCast || []), par = who.map(function (o) { return o.parent; }), vis = who.map(function (o) { return o.visible; }), rec = [], skn = [], lm = MP.L.map(function (l) { return l.matrixWorld.elements[13]; });
-    var K = 1.8;                                                              // 鏡中的人放大一點（像微凹的鏡面），以腳底為中心，抬頭才認得出來
+    var K = on.k || 1.8, NR = on.nrm; if (NR) { var e0 = on.at, pd = 2 * (NR.x * e0.x + NR.z * e0.z); MP.up.matrix.set(1 - 2 * NR.x * NR.x, 0, -2 * NR.x * NR.z, pd * NR.x, 0, 1, 0, 0, -2 * NR.x * NR.z, 0, 1 - 2 * NR.z * NR.z, pd * NR.z, 0, 0, 0, 1); } MP.up.matrixAutoUpdate = !NR;      // nrm＝立著的鏡子（水平法線）：左右翻轉；其他是水平鏡面：上下翻轉。k＝鏡中人的放大倍數、at＋cr＝人在哪裡才映
+                                                                 // 鏡中的人放大一點（像微凹的鏡面），以腳底為中心，抬頭才認得出來
     who.forEach(function (o, i) { MP.up.scale.set(K, -K, K); MP.up.position.set((1 - K) * o.position.x, 2 * Y + (K - 1) * o.position.y, (1 - K) * o.position.z); MP.up.updateMatrixWorld(true); o.parent = MP.up; if (!i) o.visible = true; o.updateMatrixWorld(true); o.traverse(function (m) { if (m.receiveShadow) { m.receiveShadow = false; rec.push(m); } if (m.isSkinnedMesh) { m.skeleton.update(); m.skeleton.frame = renderer.info.render.frame + (renderer.info.autoReset ? 1 : 0); skn.push([m, m.frustumCulled]); m.frustumCulled = false; } }); });
-    MP.L.forEach(function (l) { var e = l.matrixWorld.elements; e[13] = l.isHemisphereLight ? -e[13] : 2 * Y - e[13]; if (l.target) l.target.matrixWorld.elements[13] = 2 * Y - l.target.matrixWorld.elements[13]; });
+    if (!NR) MP.L.forEach(function (l) { var e = l.matrixWorld.elements; e[13] = l.isHemisphereLight ? -e[13] : 2 * Y - e[13]; if (l.target) l.target.matrixWorld.elements[13] = 2 * Y - l.target.matrixWorld.elements[13]; });
     MP.sc.fog = scene.fog; MP.sc.environment = scene.environment; MP.sc.children = MP.L.concat(who);
     var oc = renderer.getClearColor(new THREE.Color()), oa = renderer.getClearAlpha(), sh = renderer.shadowMap.autoUpdate, sn = renderer.shadowMap.needsUpdate; renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
     renderer.setClearColor(0, 0); renderer.setRenderTarget(MP.rt); renderer.clear(); renderer.render(MP.sc, camera); renderer.setRenderTarget(null); renderer.setClearColor(oc, oa); renderer.shadowMap.autoUpdate = sh; renderer.shadowMap.needsUpdate = sn;
-    MP.L.forEach(function (l, i) { l.matrixWorld.elements[13] = lm[i]; if (l.target) l.target.matrixWorld.elements[13] = 2 * Y - l.target.matrixWorld.elements[13]; });
+    MP.L.forEach(function (l, i) { l.matrixWorld.elements[13] = lm[i]; if (l.target && !NR) l.target.matrixWorld.elements[13] = 2 * Y - l.target.matrixWorld.elements[13]; });
     MP.sc.children = []; rec.forEach(function (m) { m.receiveShadow = true; }); who.forEach(function (o, i) { o.parent = par[i]; o.visible = vis[i]; o.updateMatrixWorld(true); }); skn.forEach(function (q) { q[0].frustumCulled = q[1]; q[0].skeleton.update(); q[0].skeleton.frame = -1; });
     on.tP.value = MP.rt.texture; on.uP.value = 1;
   }

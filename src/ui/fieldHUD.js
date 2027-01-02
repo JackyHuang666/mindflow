@@ -18,6 +18,7 @@
   if (!el) return;
   function place() {
     var W = w.__world, P = W.player.controller.pos, best = null, bd = NEAR;
+    (W.ctx.indoors || []).forEach(function (Z) { if (!best && Z.label && P.y > Z.y0 && P.y < Z.y1 && Math.hypot(P.x - Z.x, P.z - Z.z) < Z.r) best = Z.label; });      // 室內房間自己的名稱
     (W.ctx.lifts || []).forEach(function (L) {
       if (!best && L.stops && L.names && Math.hypot(P.x - L.x, P.z - L.z) < 40 && P.y > L.stops[0] - 3) {
         for (var i = 1, k = 0; i < L.stops.length; i++) if (Math.abs(L.stops[i] - P.y) < Math.abs(L.stops[k] - P.y)) k = i;

@@ -110,9 +110,10 @@
 | `world/tex/` | 貼圖；`cc0/` 為 Poly Haven／ambientCG CC0（見 `CREDITS.md`；`rock030/063/064_*` 是主要浮島岩石的三向投影材質，`world-kit.js` 的 `triRock()`） | — |
 | `world/js/world-portal.js` | 通用傳送門：主題（顏色、徽記、裝飾）、`c.warpGate`（直接傳送或開選單）、`c.villageGates`（村莊目的地選單）；新增目的地＝加一筆主題 |
 | `world/js/world-mind-gate.js` | 智慧村大門的智慧水幕（所有玩家）：一個材質畫完水紋、神經網路、光環（使用者指定不放標誌）。智慧村標誌原始檔與說明在 `tools/mind/logo/` |
-| `world/js/world-mind-inside.js` | 智慧村主殿室內（GM；1F：入口大廳、前廳、身體覺察會館、情緒探索會館；共用函式 `dome` 天花、`niche` 角落外框、`flow` 流水、`mirror` 鏡面天花（倒影由 `world.js` 的 `shootMirror`／`castMirror` 畫，登記在 `c.mirrors`））；外牆門洞與窗洞由 `world-props.js` 的 `mindHall` 讀 `NS.mindInside` 留出。牆面字圖集 `world/tex/mind/signs.webp`，用 `tools/mind/signs.js` 重新產生 |
+| `world/js/world-mind-inside.js` | 智慧村主殿室內（所有玩家，`mind=0` 可關；1F：入口大廳、前廳、身體覺察會館、情緒探索會館；共用函式 `dome` 天花、`niche` 角落外框、`flow` 流水、`mirror` 鏡面天花（倒影由 `world.js` 的 `shootMirror`／`castMirror` 畫，登記在 `c.mirrors`））；外牆門洞與窗洞由 `world-props.js` 的 `mindHall` 讀 `NS.mindInside` 留出。牆面字圖集 `world/tex/mind/signs.webp`，用 `tools/mind/signs.js` 重新產生 |
 | `world/js/world-mind-2f.js` | 智慧村室內第 3 段：環廊、弧形樓梯、光梯井（`lobby2`，跟 1F 一起建）、2F 村長室（`office`，自己一區 `mind-2F`）、常駐地面與光梯（`mount2`）。字圖 `tex/mind/signs2.webp`（`node tools/mind/signs.js 2`）。村長公告是 `world-board.js` 的 `mind` |
 | `world/js/world-mind-3f.js` | 智慧村室內第 4 段：3F 靜心冥想會館（`hall3`，自己一區 `mind-3F`）、常駐地面與鏡頭範圍（`mount3`）。鏡面蓮瓣登記在 `c.mirrors`（`noCast`＝不映玩家）。字圖 `tex/mind/signs3.webp`（`node tools/mind/signs.js 3`） |
+| `world/js/world-mind-3s.js` | 智慧村室內第 5 段：3F 內在探索（`3I`）、正念覺察（`3M`）兩館（`side3`，各自一區）、常駐地面與鏡頭範圍（`mount3s`）；共用積木 `kit3` 在 `world-mind-3f.js`。鏡水池與圓鏡登記在 `c.mirrors`。字圖 `tex/mind/signs4.webp`（`node tools/mind/signs.js 4`） |
 | `world/js/world-greenhouse.js`、`world-forest.js`、`world-garden.js` | 溫室殿室內佈置與種植格位置、森林高台步道與種植格位置（GM）；種植玩法的 3D 與面板。規則與養護卡在 `character/garden-data.js`，種植地點條件＝`envs`，獎勵＝`reward`；紀錄 `p.garden`，經主畫面 `__mfBag.garden` 讀寫 |
 | `world/js/world-trail.js`、`world/scenes/backhill_trail.json` | 後山登山步道、山頂觀景台與涼亭（GM）；路線與支撐是離線量山的模型算好的資料。 |
 | `world/tex/hall/` | 世界樹 1F 室內貼圖（主背牆板岩、窗景、洞穴、樹皮），由使用者參考效果圖延伸，說明見 `README.md` |
