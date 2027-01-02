@@ -308,6 +308,7 @@
       [[d0 - 5, 11.3], [d1 + 5, 11.3], [90 - 49, 10.7], [90 + 49, 10.7]].forEach(function (q, j) { m = fr(D, q[0], q[1]); if (j < 2) bamboo(m, 0, 0, A.lobby2 ? 2.5 : 4.4, 7); else { pot(m, 0, 0, 0, 3.3); post(m, 0, 0, 0.42, 1.2); } }); [[d0 - 10, 11.4], [d1 + 10, 11.4], [47, 10.3], [133, 10.3]].forEach(function (q) { lantern(fr(D, q[0], q[1]), 0, 0, 1.5); });
     })();
 
+    if (A.live) A.live({ c: c, o: o, T: T, g: g, low: low, F: F, sg: sg, m4: m4, put: put, cyl: cyl, wp: wp, glows: glows });      // 中央石盤上的課程直播投影
     if (A.lobby2) A.lobby2({ T: T, g: g, low: low, lin: lin, sg: sg, ID: ID, m4: m4, mul: mul, put: put, box: box, cyl: cyl, fr: fr, arc: arc, flat: flat, fade: fade, arcFade: arcFade, plate: plate, archPts: archPts, text: text, shade: shade, pot: pot, hit: hit, hitY: hitY, post: post, postY: postY, ringHitY: ringHitY, glows: glows, CELL: CELL, INK: INK, CR: CR, LW: LW });
     }
 
