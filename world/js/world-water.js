@@ -168,40 +168,57 @@
   P.fallSplash = function (x, y, z, ang, wd, k) {   // k：規模（選填，小瀑布用 0.2～0.4；預設 1）
     k = k || 1;
     var THREE = this.THREE, self = this, uT = this.waterClock(), lq = LOWQ(this), dot = this.softDotTex(), foam = this.foamTex();
-    // 泡沫斑（落水處）＋三圈擴散的泡沫環
-    var fm = new THREE.MeshBasicMaterial({ map: foam, color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, fog: true });
-    fm.onBeforeCompile = function (sh) { sh.uniforms.uT = uT; sh.fragmentShader = "uniform float uT;\n" + sh.fragmentShader.replace("#include <map_fragment>", [
-      "vec2 cq = vUv - 0.5; float rr = length(cq * vec2(1.0, 1.6)) * 2.0;",
-      "float f1 = texture2D(map, vUv * 3.0 + vec2(uT * 0.05, uT * 0.11)).r, f2 = texture2D(map, vUv * 5.0 - vec2(uT * 0.08, uT * 0.03)).r;",
-      "float fo = clamp((f1 + f2) * 0.9 - rr * 0.9, 0.0, 1.0);",
-      "diffuseColor = vec4(vec3(0.95), fo * opacity);"].join("\n")); };
-    var patch = new THREE.Mesh(new THREE.PlaneGeometry(wd * 1.7, wd * 1.7), fm); patch.rotation.x = -Math.PI / 2; patch.rotation.z = -ang; patch.position.set(x, y + 0.05, z); patch.renderOrder = 3; this.live.add(patch);
-    var rings = [];
-    var rm = new THREE.MeshBasicMaterial({ alphaMap: foam, color: 0xffffff, transparent: true, depthWrite: false, fog: true });
-    for (var i = 0; i < (lq ? 2 : 3); i++) {
-      var rg = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), rm.clone()); rg.rotation.x = -Math.PI / 2; rg.position.set(x, y + 0.04 + i * 0.005, z); rg.renderOrder = 3; this.live.add(rg); rings.push(rg);
+    // 全部瀑布的泡沫斑共用一種材質；泡沫環、水花、水霧收集起來，建圖最後各合成一次繪製（原本每座瀑布 5 次）
+    if (!this._foamM) {
+      var fm = this._foamM = new THREE.MeshBasicMaterial({ map: foam, color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, fog: true });
+      fm.onBeforeCompile = function (sh) { sh.uniforms.uT = uT; sh.fragmentShader = "uniform float uT;\n" + sh.fragmentShader.replace("#include <map_fragment>", [
+        "vec2 cq = vUv - 0.5; float rr = length(cq * vec2(1.0, 1.6)) * 2.0;",
+        "float f1 = texture2D(map, vUv * 3.0 + vec2(uT * 0.05, uT * 0.11)).r, f2 = texture2D(map, vUv * 5.0 - vec2(uT * 0.08, uT * 0.03)).r;",
+        "float fo = clamp((f1 + f2) * 0.9 - rr * 0.9, 0.0, 1.0);",
+        "diffuseColor = vec4(vec3(0.95), fo * opacity);"].join("\n")); };
     }
-    // 水花（往上噴、受重力落下）與水霧（慢慢翻湧上升）：粒子在顯示卡上算位置
-    var mkPts = function (n, kind) {
-      var g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), sd = new Float32Array(n * 4), r = rng(kind === 0 ? 5 : 9);
-      for (var q = 0; q < n; q++) { pos[q * 3] = (r() - 0.5) * wd; pos[q * 3 + 1] = 0; pos[q * 3 + 2] = (r() - 0.5) * wd * 0.35; sd[q * 4] = r(); sd[q * 4 + 1] = r(); sd[q * 4 + 2] = r(); sd[q * 4 + 3] = r(); }
-      g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("aSd", new THREE.BufferAttribute(sd, 4));
-      var S = Math.max(1, wd / 6) * k, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
-        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uTex: { value: dot }, uS: { value: S }, uPx: { value: 1 } }]),
-        vertexShader: ["uniform float uT, uS, uPx; attribute vec4 aSd; varying float vA;", "#include <fog_pars_vertex>", "void main(){",
-          kind === 0 ? "float life = fract(uT * (0.55 + aSd.x * 0.5) + aSd.y); vec3 p = position; p.x += (aSd.z - 0.5) * 3.0 * life * uS; p.z += (0.6 + aSd.w * 1.6) * life * uS; p.y += (4.5 + aSd.w * 4.0) * life * uS - 9.0 * life * life * uS; vA = (1.0 - life) * smoothstep(0.0, 0.08, life) * 0.38; float sz = (0.06 + aSd.x * 0.16) * uS;"
-                     : "float life = fract(uT * (0.07 + aSd.x * 0.05) + aSd.y); vec3 p = position; p.x += (aSd.z - 0.5) * 6.0 * life * uS; p.z += (1.0 + aSd.w * 3.0) * life * uS; p.y += (0.6 + life * (3.5 + aSd.w * 3.5)) * uS; vA = sin(3.1416 * life) * 0.2 * smoothstep(0.0, 1.0 * uS, p.y); float sz = (2.8 + aSd.x * 3.6 + life * 3.5) * uS;",
+    var patch = new THREE.Mesh(new THREE.PlaneGeometry(wd * 1.7, wd * 1.7), this._foamM); patch.rotation.x = -Math.PI / 2; patch.rotation.z = -ang; patch.position.set(x, y + 0.05, z); patch.renderOrder = 3; this.live.add(patch);
+    var Q = this._falls; if (!Q) { Q = this._falls = []; if (!this.stats) (this.lateJobs || (this.lateJobs = [])).push(function () { self.fallPool(); }); }
+    Q.push({ x: x, y: y, z: z, ang: ang, wd: wd, k: k }); if (this.stats) this.fallPool();      // stats 有值＝已經建完圖
+    this.waterSound({ x: x, y: y, z: z, r: Math.min(55, wd * 2.5 + 22) * Math.sqrt(k), vol: 0.9 * Math.sqrt(k), hi: 1 });
+  };
+
+  /** 把收集到的瀑布水花做成：泡沫環 2～3 個、水花 1 個、水霧 1 個（不管有幾座瀑布） */
+  P.fallPool = function () {
+    var THREE = this.THREE, self = this, F = this._falls, uT = this.waterClock(), lq = LOWQ(this), dot = this.softDotTex(), foam = this.foamTex(), NR = lq ? 2 : 3, rings = [], i; this._falls = null; if (!F || !F.length) return;
+    var join = function (list, n) { var a = new Float32Array(list.length * n); list.forEach(function (v, q) { a.set(v, q * n); }); return new THREE.BufferAttribute(a, n); };
+    for (i = 0; i < NR; i++) (function (i) {
+      var src = new THREE.RingGeometry(0.82, 1, 48), sp = src.attributes.position, su = src.attributes.uv, P0 = [], C0 = [], U = [], N = [], ix = [], uK = { value: 1 };
+      F.forEach(function (f) { var b = P0.length; for (var q = 0; q < sp.count; q++) { P0.push([sp.getX(q) * f.wd, 0, -sp.getY(q) * f.wd]); C0.push([f.x, f.y + 0.04 + i * 0.005, f.z]); U.push([su.getX(q), su.getY(q)]); N.push([0, 1, 0]); } for (q = 0; q < src.index.count; q++) ix.push(src.index.getX(q) + b); });
+      var g = new THREE.BufferGeometry(); g.setAttribute("position", join(P0, 3)); g.setAttribute("aC", join(C0, 3)); g.setAttribute("uv", join(U, 2)); g.setAttribute("normal", join(N, 3)); g.setIndex(ix);
+      var m = new THREE.MeshBasicMaterial({ alphaMap: foam, color: 0xffffff, transparent: true, depthWrite: false, fog: true });
+      m.onBeforeCompile = function (sh) { sh.uniforms.uK = uK; sh.vertexShader = "uniform float uK; attribute vec3 aC;\n" + sh.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = aC + position * uK;"); };
+      var o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 3; o.raycast = function () {}; self.live.add(o); rings.push({ m: m, k: uK });
+    })(i);
+    // 水花（往上噴、受重力落下）與水霧（慢慢翻湧上升）：粒子在顯示卡上算位置。aO＝落水處與方向、aS＝規模
+    var mk = function (kind) {
+      var pos = [], sd = [], O = [], sc = [];
+      F.forEach(function (f) {
+        var n = kind === 0 ? Math.max(12, Math.round((lq ? 60 : 480) * f.k)) : Math.max(3, Math.round((lq ? 8 : 30) * f.k)), r = rng(kind === 0 ? 5 : 9);
+        for (var q = 0; q < n; q++) { pos.push([(r() - 0.5) * f.wd, 0, (r() - 0.5) * f.wd * 0.35]); sd.push([r(), r(), r(), r()]); O.push([f.x, f.y, f.z, Math.PI / 2 - f.ang]); sc.push([Math.max(1, f.wd / 6) * f.k]); }
+      });
+      var g = new THREE.BufferGeometry(); g.setAttribute("position", join(pos, 3)); g.setAttribute("aSd", join(sd, 4)); g.setAttribute("aO", join(O, 4)); g.setAttribute("aS", join(sc, 1));
+      var m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
+        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uTex: { value: dot }, uPx: { value: 1 } }]),
+        vertexShader: ["uniform float uT, uPx; attribute vec4 aSd, aO; attribute float aS; varying float vA;", "#include <fog_pars_vertex>", "void main(){",
+          kind === 0 ? "float life = fract(uT * (0.55 + aSd.x * 0.5) + aSd.y); vec3 p = position; p.x += (aSd.z - 0.5) * 3.0 * life * aS; p.z += (0.6 + aSd.w * 1.6) * life * aS; p.y += (4.5 + aSd.w * 4.0) * life * aS - 9.0 * life * life * aS; vA = (1.0 - life) * smoothstep(0.0, 0.08, life) * 0.38; float sz = (0.06 + aSd.x * 0.16) * aS;"
+                     : "float life = fract(uT * (0.07 + aSd.x * 0.05) + aSd.y); vec3 p = position; p.x += (aSd.z - 0.5) * 6.0 * life * aS; p.z += (1.0 + aSd.w * 3.0) * life * aS; p.y += (0.6 + life * (3.5 + aSd.w * 3.5)) * aS; vA = sin(3.1416 * life) * 0.2 * smoothstep(0.0, 1.0 * aS, p.y); float sz = (2.8 + aSd.x * 3.6 + life * 3.5) * aS;",
+          "float cy = cos(aO.w), sy = sin(aO.w); p = vec3(p.x * cy + p.z * sy, p.y, p.z * cy - p.x * sy) + aO.xyz;",
           "vec4 mvPosition = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; gl_PointSize = sz * uPx / max(1.0, -mvPosition.z);", "#include <fog_vertex>", "}"].join("\n"),
         fragmentShader: ["uniform sampler2D uTex; varying float vA;", "#include <fog_pars_fragment>", "void main(){ float a = texture2D(uTex, gl_PointCoord).a; gl_FragColor = vec4(vec3(0.96, 0.98, 1.0), a * vA);", "#include <fog_fragment>", "}"].join("\n") });
-      m.extensions = {}; var pts = new THREE.Points(g, m); pts.position.set(x, y, z); pts.rotation.y = Math.PI / 2 - ang; pts.frustumCulled = false; pts.renderOrder = 4; self.live.add(pts); return m;
+      m.extensions = {}; var pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 4; pts.raycast = function () {}; self.live.add(pts); return m;
     };
-    var spray = mkPts(Math.max(12, Math.round((lq ? 60 : 480) * k)), 0), mist = mkPts(Math.max(3, Math.round((lq ? 8 : 30) * k)), 1);
-    this.anims.push(function (t) {
-      var T = uT.value, px = (self.renderer ? self.renderer.getPixelRatio() : 1) * (self.vh || innerHeight) * 0.8;
-      spray.uniforms.uT.value = T; mist.uniforms.uT.value = T; spray.uniforms.uPx.value = px; mist.uniforms.uPx.value = px;
-      rings.forEach(function (rg, i) { var f = (T * 0.32 + i / rings.length) % 1, s = wd * (0.45 + f * 1.25); rg.scale.set(s, s, 1); rg.material.opacity = (1 - f) * 0.55 * Math.min(1, f * 6); });
+    var spray = mk(0), mist = mk(1);
+    this.anims.push(function () {
+      var t = uT.value, px = (self.renderer ? self.renderer.getPixelRatio() : 1) * (self.vh || innerHeight) * 0.8;
+      spray.uniforms.uT.value = t; mist.uniforms.uT.value = t; spray.uniforms.uPx.value = px; mist.uniforms.uPx.value = px;
+      rings.forEach(function (r, q) { var f = (t * 0.32 + q / rings.length) % 1; r.k.value = 0.45 + f * 1.25; r.m.opacity = (1 - f) * 0.55 * Math.min(1, f * 6); });
     });
-    this.waterSound({ x: x, y: y, z: z, r: Math.min(55, wd * 2.5 + 22) * Math.sqrt(k), vol: 0.9 * Math.sqrt(k), hi: 1 });
   };
 
   // ── 河道：草地往下挖、寫實水面 ───────────────────────────────────

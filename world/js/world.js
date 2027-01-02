@@ -693,6 +693,10 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
   $("wTime").textContent = TIME_LABEL[timeMode]; applyTod(todCur);
   if ((phone || Q === "low") && c.warmStart) { if (envDirty) updateEnv(); scene.updateMatrixWorld(true); c.warmStart(renderer, scene, camera); }   // 手機：材質在背景編譯（world-warm.js）；要在天色與環境反光設定好之後，編出來的版本才和實際用的相同
   if (AI.length) { player.object.visible = false; applyChar(function () { player.object.visible = true; ready(); }); } else ready();
+  function merge() {                                                         // 合批：還在載入畫面時做完；失敗就照原本的方式畫
+    try { BT = c.mergeLive ? c.mergeLive(renderer, scene, camera) : null; } catch (e) { BT = null; console.error("合批失敗", e); } mark("merge");
+    return BT && c._warm ? c._warm.ready(0, 2500) : 0;
+  }
   function first(now) {                                                      // 第一格畫面：之後記下載入時間
     frame(now); mark("play");
     var wait = setInterval(function () {
@@ -763,7 +767,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
     if (WSK && WSK.setLinear) WSK.setLinear(!!POST);
     if (WSK && WSK.preRender) WSK.preRender(camera);                          // 範圍魔法的鏡頭震動
     if (c.mirrors && c.mirrors.length) castMirror();
-    if (readyFlag && c.liveBatch && !BT && BT !== null && !(c._warm && c._warm.busy())) BT = c.liveBatch(renderer, scene, camera); if (BT) BT.tick();      // 即時合批（world-batch.js）：減少繪製次數
+    if (BT) BT.tick(camera);      // 合批（world-batch.js）：減少繪製次數；載入畫面期間就合好
     cutOn(); if (POST) POST.comp.render(dt); else renderer.render(scene, camera); if (COMBAT) COMBAT.render(); if (CUT) CUT.z = 0;
     FX.renderOverlay(); if (c.holo) c.holo(renderer, camera, !!POST, player.object);      // 投影布幕上的網頁播放器：把布幕挖空，露出墊在畫布後面的播放器（world-mind-live.js）
   }
@@ -808,7 +812,7 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
   }
   var texFree = (phone || Q === "low") && MW.freeTextures ? MW.freeTextures(renderer, c, function () { return player; }) : null;   // 手機：貼圖上傳顯示卡後放開原稿（world-texfree.js，B-64）
   if (c._far) { scene.updateMatrixWorld(true); c.updateFar(C.pos, true); c.farTextures(renderer); if (c._far.tex) c._far.tex.tick(C.pos, true); }   // 手機：遠處只留低面數模型與小貼圖（world-far.js）
-  if (c.farReady) Promise.all([c._warm ? c._warm.ready(600, 3000) : 0, c.farReady(c._warm ? 800 : 4000), new Promise(function (ok) { if (readyFlag) ok(); else { onChar = ok; setTimeout(ok, 6000); } })]).then(function () { requestAnimationFrame(first); }); else requestAnimationFrame(first);   // 手機：先把遠處的模型與原圖存好、放掉，才開始畫（建圖暫存和顯示記憶體的高峰錯開）
+  if (c.farReady) Promise.all([c._warm ? c._warm.ready(600, 3000) : 0, c.farReady(c._warm ? 800 : 4000), new Promise(function (ok) { if (readyFlag) ok(); else { onChar = ok; setTimeout(ok, 6000); } })]).then(merge).then(function () { requestAnimationFrame(first); }); else { merge(); requestAnimationFrame(first); }   // 手機：先把遠處的模型與原圖存好、放掉，才開始畫（建圖暫存和顯示記憶體的高峰錯開）
 
   // 給自動化測試使用
   window.__world = { mirror: [function () { shootMirror(); }, function () { castMirror(); }], texFree: texFree, stones: function () { return STONES; }, totems: TOTEMS, trial: TRIAL, combat: COMBAT, get batch() { return BT; }, get mons() { return COMBAT && COMBAT.sys; }, stream: stream, post: function () { return POST; }, sit: function () { return SIT; }, standUp: standUp, THREE: THREE, scene: scene, camera: camera, renderer: renderer, player: player, input: input, phys: phys, ctx: c, cam: cam, stats: stats, quality: Q,
