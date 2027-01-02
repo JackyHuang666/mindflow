@@ -36,7 +36,9 @@
     var q = ECO.defs[id], t = q.category, a = { id: id, name: q.name, icon: q.icon, eco: q, water: id === "eco_flower_lotus", th: k, cat: q.codex ? "圖鑑植物" : t === "rock" ? "石頭" : t !== "tree" ? "灌木花草" : /_(pine|juniper|cypress|spruce)/.test(id) ? "松柏" : "闊葉樹" };
     if (!q.hide) ASSETS.push(a); BY_ID[id] = a;                            // hide：已下架，只給舊佈置用
   });
-  var CATO = ["闊葉樹", "松柏", "灌木花草", "圖鑑植物", "石頭", "花卉植栽", "道具"]; ASSETS.sort(function (a, b) { return CATO.indexOf(a.cat) - CATO.indexOf(b.cat); });   // 頁籤順序
+  // 怪獸（world-eco-monsters.js）：練習場的怪獸當擺設，原地待機、不攻擊
+  var MON = w.MFWorld && w.MFWorld.monsters; if (MON) MON.list.forEach(function (a) { ASSETS.push(a); BY_ID[a.id] = a; });
+  var CATO = ["闊葉樹", "松柏", "灌木花草", "圖鑑植物", "石頭", "花卉植栽", "道具", "怪獸"]; ASSETS.sort(function (a, b) { return CATO.indexOf(a.cat) - CATO.indexOf(b.cat); });   // 頁籤順序
 
   /* ---------- 原有植栽：建地圖時記下每一株（位置當 id），GM 刪除過的直接不建 ---------- */
   var SAVED = null; try { SAVED = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
@@ -123,6 +125,9 @@
     if (FE) {                                                          // 畫面真正要畫之前才挑階數與裁切，用的是這一幀的鏡頭
       var obr = scene.onBeforeRender; scene.onBeforeRender = function (rd, sc, cam) { if (obr) obr.apply(this, arguments); if (cam === camera) FE.tick(camera, performance.now() / 1000 % 3600); };
     }
+    if (MON) {
+      var obm = scene.onBeforeRender, mt0 = 0; scene.onBeforeRender = function (rd, sc, cam) { if (obm) obm.apply(this, arguments); if (cam !== camera) return; var n = performance.now() / 1000, L = []; items.forEach(function (it) { if (it.g.userData.mon) L.push(it.g); }); if (L.length && n - mt0 > 0.001) MON.tick(THREE, L, camera, Math.min(0.1, n - mt0)); mt0 = n; };
+    }
     var KEEP = [];                                                     // 找不到素材或載入失敗的物件：原始資料留著，存檔時原樣寫回，不會因為按「套用」而消失
     var items = [], proto = {}, sel = null, mode = null, armed = null, ghost = null, open = false;
 
@@ -179,7 +184,8 @@
         }, null, function (e) { delete glbWait[id]; no(e); });
       }));
     }
-    function ready(id) { return BY_ID[id] && BY_ID[id].eco ? FE.preload(id) : BY_ID[id] && BY_ID[id].glb ? loadGlb(id) : Promise.resolve(); }
+    function ready(id) { return BY_ID[id] && BY_ID[id].eco ? FE.preload(id) : BY_ID[id] && BY_ID[id].glb ? loadGlb(id) : BY_ID[id] && BY_ID[id].mon ? loadMon(id) : Promise.resolve(); }
+    function loadMon(id) { return glbWait[id] || (glbWait[id] = MON.load(THREE, BY_ID[id], { small: c.phone || c.q === "low", cast: c.q !== "low" }).then(function (P) { return (proto[id] = P); }, function (e) { delete glbWait[id]; throw e; })); }
     var pickM = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     function ecoInst(A) {                                              // 批次物件本身沒有網格：放一個看不見的簡化外形，給點選、選取圈、拖曳用
       var g = new THREE.Group(), G1 = FE.geometryOf(A.id, 1).geo, b = FE.geometryOf(A.id, 0).geo.boundingBox, m;
@@ -189,7 +195,7 @@
     }
     function instance(id) {   // 同一種素材只建一次，之後複製（共用幾何與材質）
       if (!proto[id]) proto[id] = capture(BY_ID[id]);
-      var P = proto[id], g = P.group.clone(true);
+      var P = proto[id], g = BY_ID[id].mon ? MON.clone(P.group) : P.group.clone(true);
       return { group: g, circles: P.circles };
     }
 
@@ -467,7 +473,7 @@
         + (draftAsk ? '<div class="dr ask">有上次沒套用的草稿（' + new Date(draftAsk.at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + "，" + draftAsk.items.length + ' 個物件）<button data-k="drok">恢復草稿</button><button data-k="drno">捨棄</button></div>' : "");
       var list = ASSETS.filter(function (a) { return a.cat === curCat; });
       h += '<div class="cards">' + (list.length ? list.map(function (a) { var tt = assetTris(a);
-        return '<div class="card' + (armed === a.id ? " on" : "") + '" data-a="' + a.id + '" title="' + a.name + '">' + (a.eco ? '<i class="th" style="background-position:' + -(a.th % 10) * 64 + "px " + -Math.floor(a.th / 10) * 64 + 'px"></i>' : "<b>" + a.icon + "</b>") + "<span>" + a.name + "</span><small>" + (tt == null ? "面數待量測" : fmtN(tt) + (a.plant ? " 面/株" : " 面")) + "</small></div>"; }).join("")
+        return '<div class="card' + (armed === a.id ? " on" : "") + '" data-a="' + a.id + '" title="' + a.name + '">' + (a.mon ? '<i class="th mon" style="background-position:' + -a.mth * 64 + 'px 0"></i>' : a.eco ? '<i class="th" style="background-position:' + -(a.th % 10) * 64 + "px " + -Math.floor(a.th / 10) * 64 + 'px"></i>' : "<b>" + a.icon + "</b>") + "<span>" + a.name + "</span><small>" + (tt == null ? "面數待量測" : fmtN(tt) + (a.plant ? " 面/株" : " 面")) + "</small></div>"; }).join("")
         : '<div class="none">下一步開放</div>') + "</div>";
       var oc = bar.querySelector(".cards"), ox = oc && bar._cat === curCat ? oc.scrollLeft : 0;
       bar.innerHTML = h; bar._cat = curCat; if (ox) bar.querySelector(".cards").scrollLeft = ox;   // 重畫後停在原本捲到的位置
@@ -479,7 +485,7 @@
     }
     function arm(id) {
       if (armed === id || id == null) { armed = null; setGhost(); ui(); return; }
-      if (BY_ID[id].glb && !proto[id]) toast("載入素材中…");
+      if ((BY_ID[id].glb || BY_ID[id].mon) && !proto[id]) toast("載入素材中…");
       ready(id).then(function () { armed = id; mode = null; setGhost(); ui(); }, function () { toast("素材載入失敗"); });
     }
     bn.addEventListener("click", function (e) {
@@ -511,7 +517,7 @@
       e.preventDefault(); try { cd.setPointerCapture(e.pointerId); } catch (er) {}
       var id = cd.dataset.a; cardDrag = { id: id, x: e.clientX, y: e.clientY, moved: false, ok: false, el: cd };
       ready(id).then(function () { if (cardDrag && cardDrag.id === id) cardDrag.ok = true; }, function () { toast("素材載入失敗"); cardDrag = null; });
-      if (BY_ID[id].glb && !proto[id]) toast("載入素材中…");
+      if ((BY_ID[id].glb || BY_ID[id].mon) && !proto[id]) toast("載入素材中…");
     });
     bar.addEventListener("wheel", function (e) { var q = bar.querySelector(".cards"); if (q) { q.scrollLeft += e.deltaY || e.deltaX; e.preventDefault(); e.stopPropagation(); } }, { passive: false });
     function overBar(e) { var r = bar.getBoundingClientRect(); return e.clientY >= r.top - 4; }
@@ -630,7 +636,7 @@
     css.textContent += ".gmb{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:61;width:min(760px,calc(100% - 20px));background:rgba(14,20,34,.92);color:#eef4ff;border:1px solid rgba(120,200,255,.45);border-radius:12px;padding:6px 8px 8px;font:13px/1.35 system-ui,'Noto Sans TC',sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4);user-select:none;-webkit-user-select:none;touch-action:none}" +
       ".gmb .tabs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:6px}.gmb .sp{flex:1}.gmb button{background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}.gmb button.on{background:#2a7fd4;border-color:#7fd0ff}.gmb button.dim{opacity:.45}.gmb button.sv{background:#2f9e5b;border-color:#7be3a6}.gmb button.sv.d{background:#d08a1c;border-color:#ffd27a}" +
       ".gmb .cards{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.gmb .card{flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.06);cursor:grab;touch-action:none}" +
-      ".gmb .card .th{width:64px;height:64px;border-radius:8px;background:url(models/plants/eco-thumbs.webp?v=9) 0 0/640px auto no-repeat}.gmb .card span{text-align:center}.gmb .card b{font-size:22px;line-height:1.2}.gmb .card small{opacity:.7;font-size:11px}.gmb .card.on{border-color:#7fd0ff;background:rgba(42,127,212,.45)}.gmb .none{opacity:.7;padding:10px}.gmb.drop-cancel{border-color:#ff8a8a;background:rgba(80,20,20,.92)}" +
+      ".gmb .card .th{width:64px;height:64px;border-radius:8px;background:url(models/plants/eco-thumbs.webp?v=9) 0 0/640px auto no-repeat}.gmb .card .th.mon{background-image:url(models/monster-thumbs.webp?v=1)}.gmb .card span{text-align:center}.gmb .card b{font-size:22px;line-height:1.2}.gmb .card small{opacity:.7;font-size:11px}.gmb .card.on{border-color:#7fd0ff;background:rgba(42,127,212,.45)}.gmb .none{opacity:.7;padding:10px}.gmb.drop-cancel{border-color:#ff8a8a;background:rgba(80,20,20,.92)}" +
       ".gmbn{position:fixed;left:50%;transform:translateX(-50%);top:12px;z-index:62;display:flex;gap:8px;align-items:center;background:rgba(42,127,212,.95);color:#fff;border-radius:10px;padding:6px 8px 6px 12px;font:13px/1.35 system-ui,'Noto Sans TC',sans-serif;max-width:calc(100% - 180px)}.gmbn button{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer;white-space:nowrap}" +
       ".gmx{position:fixed;left:50%;top:55%;z-index:59;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none}.gmx:before,.gmx:after{content:'';position:absolute;background:#fff;box-shadow:0 0 3px #000}.gmx:before{left:16px;top:0;width:2px;height:34px}.gmx:after{top:16px;left:0;height:2px;width:34px}" +
       ".gml{left:auto;right:12px;top:96px;width:260px}.gmb .dr{font-size:12px;color:#ffd27a;margin:-2px 0 6px}.gmb .dr.ask{color:#fff;background:rgba(208,138,28,.35);border:1px solid #ffd27a;border-radius:8px;padding:4px 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.gmb .dr button{padding:2px 8px}" +
@@ -680,7 +686,7 @@
       var b = e.target.closest("button"); if (!b || b.disabled) return;
       if (b.dataset.a) {
         var id = b.dataset.a; if (armed === id) { armed = null; setGhost(); ui(); return; }
-        if (BY_ID[id].glb && !proto[id]) toast("載入素材中…");
+        if ((BY_ID[id].glb || BY_ID[id].mon) && !proto[id]) toast("載入素材中…");
         ready(id).then(function () { armed = id; mode = null; setGhost(); ui(); }, function () { toast("素材載入失敗"); });
         return;
       }
@@ -688,7 +694,7 @@
       if (k === "close") { details = false; ui(); return; }
       if (k === "save") return save();
       if (k === "meas") {
-        toast("量測中…（模型素材要先下載）"); var todo = ASSETS.filter(function (a) { return !a.plant && !a.eco && !proto[a.id]; }), left = todo.length;
+        toast("量測中…（模型素材要先下載）"); var todo = ASSETS.filter(function (a) { return !a.plant && !a.eco && !a.mon && !proto[a.id]; }), left = todo.length;
         if (!left) { toast("全部素材都已量測"); return; }
         todo.forEach(function (a) {   // 每一種各自完成就更新面板，某一個載入失敗不影響其他
           ready(a.id).then(function () { if (!proto[a.id]) proto[a.id] = capture(a); }, function () { }).then(function () { ui(); if (--left === 0) toast("量測完成"); });
@@ -739,6 +745,7 @@
     function assetTris(a) {   // 單一個素材的面數（一棵樹、一叢花…）；還沒建過的素材回傳 null
       if (a.plant) return plantPer(a);
       if (a.eco) return a.eco.triangleCount;
+      if (a.mon) return a.tris;
       return proto[a.id] ? (a.tris != null ? a.tris : (a.tris = trisOf(proto[a.id].group))) : null;
     }
     function itemTris(it) {   // 已放的一個物件：植栽＝這一片所有株的面數
@@ -751,6 +758,7 @@
     function assetCalls(a, sc) {   // 再放一個這種素材會增加幾次 draw call；還沒量測回傳 null
       if (a.plant) { var q = w.MFWorld.plants.defs[a.plant], k = Math.max(1, Math.ceil(2 * a.pr * (sc || 1) / q.cell)); return Math.min(q.maxPatches, k * k) * 1; }
       if (a.eco) return ecoN(a.id) < 3 ? 1 : 0;
+      if (a.mon) return 1;
       return proto[a.id] ? meshCount(proto[a.id].group) : null;
     }
     function inventory() {
