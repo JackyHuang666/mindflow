@@ -345,6 +345,7 @@
         chain = chain.then(function () {
           if (R.dead) return; var s = L.source;
           if (s.generator && d.rock) return E.rockMat(T, sh).then(function (m) { return { geo: G[s.generator](T, s.lod == null ? i : s.lod, d.seed || 1), mat: m, ownMat: false }; });   // 石頭 30 種：world-eco-rocks.js
+          if (s.generator && d.conifer) return E.coniferMat(T, sh).then(function (m) { return { geo: G[s.generator](T, s.lod == null ? i : s.lod, d.seed || 1), mat: m, ownMat: false }; });   // 松柏：world-eco-conifer.js
           if (s.generator && d.tex) return texMat(T, sh, d.tex).then(function (m) { return { geo: G[s.generator](T, s.lod == null ? i : s.lod, d.seed || 1), mat: m, ownMat: false }; });
           if (s.generator) return { geo: G[s.generator](T, s.lod == null ? i : s.lod, d.seed || 1), mat: sh.mat, ownMat: false };
           if (s.glb) return loadGlb(T, s.glb, sh.U);

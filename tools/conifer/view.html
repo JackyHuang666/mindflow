@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>松柏：新舊外觀對照</title><style>body{margin:0;background:#dfe6ea}canvas{display:block}</style><body>
+<!-- 從網站根目錄開：/tools/conifer/view.html?ids=eco_tree_pine_2,…　?conifer=0 舊版　?a=角度　?d=距離倍率　?el=仰角　?ty=看的高度比例　?lod=1、2　?sun=side|back　?w=寬 ?h=高　?near=1 只看樹幹 -->
+<script>var Q=new URLSearchParams(location.search);document.write('<script src="'+(Q.get("three")||"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js")+'"><\/script>')</script>
+<script src="../../world/js/world-eco.js"></script><script src="../../world/js/world-eco-plants.js"></script><script src="../../world/js/world-eco-trees.js"></script><script src="../../world/js/world-eco-conifer.js"></script>
+<script>
+var T=THREE,E=MFWorld.eco,q=function(k,d){return Q.get(k)==null?d:+Q.get(k)},ids=(Q.get("ids")||"eco_tree_pine_2,eco_tree_juniper_2,eco_tree_cypress_1").split(","),W=q("w",1500),H=q("h",640);E.coniferBase="../../world/models/plants/";
+var R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.88;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.setSize(W,H);document.body.appendChild(R.domElement);
+var lin=function(h){return new T.Color(h).convertSRGBToLinear()},sc=new T.Scene(),cv=document.createElement("canvas");cv.width=64;cv.height=32;var g=cv.getContext("2d"),gr=g.createLinearGradient(0,0,0,32);gr.addColorStop(0,"#5b9be8");gr.addColorStop(.48,"#dcebf7");gr.addColorStop(.52,"#7f8a5c");gr.addColorStop(1,"#4e5838");g.fillStyle=gr;g.fillRect(0,0,64,32);var et=new T.CanvasTexture(cv);et.mapping=T.EquirectangularReflectionMapping;et.encoding=T.sRGBEncoding;
+sc.environment=new T.PMREMGenerator(R).fromEquirectangular(et).texture;sc.background=new T.Color(0xbfd4e2);sc.add(new T.HemisphereLight(lin("#cfe6ff"),lin("#cdb48a"),.72));
+var s=new T.DirectionalLight(lin("#ffe9c8"),2.2),sp={side:[7,8,3],back:[3,6,-9]}[Q.get("sun")]||[-5,8,7];s.position.set(sp[0],sp[1],sp[2]);s.castShadow=true;s.shadow.mapSize.set(2048,2048);var c=s.shadow.camera;c.left=c.bottom=-10;c.right=c.top=10;c.far=40;s.shadow.bias=-.0006;s.shadow.normalBias=.03;sc.add(s);
+var f=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:lin("#7f9448"),roughness:1,envMapIntensity:.3}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;sc.add(f);
+if(Q.get("lod"))ids.forEach(function(i){var d=E.defs[i],l=q("lod",0);d.lodLevels.forEach(function(L,k){L.maxDistance=k<l?.001*(k+1):900+k})});
+var F=E.createField({THREE:T,scene:sc,renderer:R,quality:"high",ambient:2.6}),n=q("n",1),gap=q("gap",4.6),list=[];
+for(var z=0;z<n;z++)ids.forEach(function(i,k){list.push({a:i,x:(k-(ids.length-1)/2)*gap,z:-z*5,y:0,r:q("a",0)+z*77,s:1})});
+F.load(list).then(function(r){var bad=r.filter(function(x){return !x.ok});if(bad.length){window.__ok="ERR "+JSON.stringify(bad);return}
+ var cam=new T.PerspectiveCamera(30,W/H,.05,300),D=q("d",1)*Math.max(6.2/2/Math.tan(.2618),gap*ids.length/2/Math.tan(.2618)/(W/H))*1.02,el=q("el",.08),ty=q("ty",.45)*5;cam.position.set(0,ty+Math.sin(el)*D,Math.cos(el)*D);cam.lookAt(0,ty,0);
+ F.tick(cam,1);R.render(sc,cam);window.__info={call:R.info.render.calls,tri:R.info.render.triangles,tex:R.info.memory.textures,prog:R.info.programs.length,rep:F.report()};window.__ok=1}).catch(function(e){window.__ok="ERR "+e});
+</script>
