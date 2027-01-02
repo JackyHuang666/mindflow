@@ -142,7 +142,7 @@
   function sprout() { if (geoCache.sprout) return geoCache.sprout; var K = MW.eco.kit, M = new K.Mesh(), c = [0.32, 0.6, 0.18], c2 = [0.5, 0.78, 0.3], j; function tri(a, b, e, q) { M.t(M.v(a, [0, 1, 0], c, 0.02), M.v(b, [0, 1, 0], q, 0.03), M.v(e, [0, 1, 0], q, 0.03)); }
     [0, 1.57].forEach(function (r) { tri([-0.012 * C(r), 0, -0.012 * S(r)], [0.012 * C(r), 0, 0.012 * S(r)], [0, 0.17, 0], c2); }); [0.3, 3.44].forEach(function (a) { var ox = C(a), oz = S(a), sx = -oz * 0.045, sz = ox * 0.045; for (j = 0; j < 2; j++) { var s = j ? 1 : -1; tri([0, 0.16, 0], [ox * 0.08 + sx * s, 0.2, oz * 0.08 + sz * s], [ox * 0.085, 0.19, oz * 0.085], c2); tri([ox * 0.085, 0.19, oz * 0.085], [ox * 0.08 + sx * s, 0.2, oz * 0.08 + sz * s], [ox * 0.17, 0.2, oz * 0.17], c2); } });
     var g = M.build(T), n = g.attributes.position.count, uv = new Float32Array(n * 2); for (j = 0; j < n; j++) { uv[j * 2] = 0.9375; uv[j * 2 + 1] = 0.125; } g.setAttribute("uv", new T.BufferAttribute(uv, 2)); return (geoCache.sprout = g); }
-  function geo(id, y) { var k = id + y; if (!geoCache[k]) { MW.eco.young = y; try { geoCache[k] = MW.eco.generators["pl_" + id](T, 0, MW.eco.defs["eco_pl_" + id].seed); } finally { MW.eco.young = 0; } } return geoCache[k]; }
+  function geo(id, y) { var k = id + y; if (!geoCache[k]) { MW.eco.young = y; MW.eco.bare = 1; try { geoCache[k] = MW.eco.generators["pl_" + id](T, 0, MW.eco.defs["eco_pl_" + id].seed); } finally { MW.eco.young = MW.eco.bare = 0; } } return geoCache[k]; }
   var F, m4, qt, ev, col;
   function many(b, s) { return Math.min(G.plants[s.id].n, b.nmax || 9); }
   function plantMesh(b, s) {
