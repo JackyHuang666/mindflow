@@ -341,7 +341,8 @@ var U = BASE + m.url, get = function (u) { return fetch(sml(u)).then(function (r
       return !roomHas(Z, x, z, m) && (Z.room === "tree" || Z.tight || phys.camSolid(x, t.y + 0.6, z)); }
     for (i = 1; i <= 16; i++) { var h = D * i / 16; if (out(h)) { for (var b = 0; b < 6; b++) { var q = (a + h) / 2; if (out(q)) h = q; else a = q; } hm = a; break; } a = h; }
     // 靠牆：先把鏡頭抬高來保持距離（最多 43°），還是太近才再抬高
-    var el = pt, d = D; if (D * Math.cos(pt) > hm) { var dm = Math.min(D, 3); el = Math.max(pt, Math.min(0.75, Math.acos(Math.min(1, hm / D)))); d = Math.min(D, hm / Math.cos(el)); if (d < dm && pt > 0) { el = Math.max(el, Math.min(1.3, Math.acos(Math.min(1, hm / dm)))); d = Math.min(dm, hm / Math.cos(el)); } }
+    var el = pt, d = D; if (cam.watch && pt < 0.15) d = Math.min(D, hm / Math.cos(pt));      // 看投影布幕時：靠牆就拉近，不抬高成俯視（world-mind-live.js）
+    else if (D * Math.cos(pt) > hm) { var dm = Math.min(D, 3); el = Math.max(pt, Math.min(0.75, Math.acos(Math.min(1, hm / D)))); d = Math.min(D, hm / Math.cos(el)); if (d < dm && pt > 0) { el = Math.max(el, Math.min(1.3, Math.acos(Math.min(1, hm / dm)))); d = Math.min(dm, hm / Math.cos(el)); } }
     cam.el = snap || cam.el == null ? el : cam.el + (el - cam.el) * (1 - Math.exp(-12 * dt)); d = Math.min(d, hm / Math.max(0.05, Math.cos(cam.el)));
     var here = roomHas(Z, t.x + sx * d * Math.cos(cam.el), t.z + sz * d * Math.cos(cam.el), 0) || Z, top = Math.min(Z.top != null ? Z.top : fl + Z.h, here.top != null ? here.top : fl + (here.h || Z.h)) - 0.15;
     if (cam.el > 0.02) d = Math.min(d, (top - t.y) / Math.sin(cam.el));

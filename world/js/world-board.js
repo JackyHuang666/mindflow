@@ -372,6 +372,9 @@
     { k: "list", t: "接下來的課程", cols: [{ n: "時間", w: 110 }, { n: "課程名稱" }], min: 1, max: 5 },
     { k: "head", t: "標題", f: [["title", "標題"], ["note", "角落標示（清空就不顯示）"]] }
   ];
+  // 五間會館（教室）的教學投影：欄位和大廳相同，內容各自獨立。[看板代號, 會館, 樓層, 一句話, 預設影片]
+  var LVROOM = [["live-body", "身體覺察會館", 101, "回到身體，感受每一次呼吸與伸展。"], ["live-emo", "情緒探索會館", 101, "看見情緒，也溫柔地陪伴自己。"], ["live-calm", "靜心冥想會館", 103, "慢下來，讓心安住在當下。"], ["live-inner", "內在探索會館", 103, "走進內在，遇見更完整的自己。"], ["live-mindful", "正念覺察會館", 103, "把注意力帶回此時此刻。", DEFLV.vids.rows[0]]];
+  function lvDef(r) { return { head: { title: r[1] + "・教學投影", note: "示意內容" }, now: { rows: [[r[4] ? "播放影片" : "待機", "課程待安排", "講師待定"]] }, info: { time: "時間待定", place: r[1], text: r[3], url: "", zoom: "" }, vids: { rows: r[4] ? [r[4]] : [] }, list: { on: 1, rows: [["時間待定", "課程待安排"]] } }; }
   /** 畫布 2560×900：左 480、中 1600、右 480。mode＝"video" 時中間留空（影像由投影填進去），只留上下資訊列；"frame"＝中間是網頁播放器，只畫底色 */
   function drawLive(cv, d, mode) {
     var W = 2560, H = 900, g = cv.getContext("2d"), S = cv.width / W, N = d.now.rows[0], on = N[0] === "直播中", vp = N[0] === "播放影片", CY = "#8ff0ff", WH2 = "#f2fdff", DM = "#bfe6f0", vid = mode === "video", web = mode === "frame"; if (vp && !d.vt && d.vids.rows.length) N = [N[0], d.vids.rows[0][0], ""]; if (d.vt) N = [N[0], d.vt, ""]; g.setTransform(S, 0, 0, S, 0, 0); g.clearRect(0, 0, W, H); g.textBaseline = "alphabetic"; g.lineCap = "butt";
@@ -379,7 +382,7 @@
     var frame = function (x, w0) { g.strokeStyle = "rgba(143,240,255,.45)"; g.lineWidth = 2.5; g.strokeRect(x + 14, 14, w0 - 28, H - 28); g.strokeStyle = CY; g.lineWidth = 9; [[x + 14, 14, 1, 1], [x + w0 - 14, 14, -1, 1], [x + 14, H - 14, 1, -1], [x + w0 - 14, H - 14, -1, -1]].forEach(function (c) { g.beginPath(); g.moveTo(c[0] + c[2] * 58, c[1]); g.lineTo(c[0], c[1]); g.lineTo(c[0], c[1] + c[3] * 58); g.stroke(); }); };
     var pill = function (x, y, al) { var t = on ? "LIVE 直播中" : vp || d.vt ? "課程影片" : "課程預告", w0; g.font = "800 40px " + SANS; w0 = g.measureText(t).width + 92; if (al) x -= w0; rr(g, x, y, w0, 66, 33); g.fillStyle = on ? "#ff3d5a" : "rgba(60,190,220,.28)"; g.fill(); if (!on) { g.strokeStyle = CY; g.lineWidth = 2.5; g.stroke(); } g.fillStyle = on ? "#fff" : CY; g.beginPath(); g.arc(x + 38, y + 33, 10, 0, 7); g.fill(); txt(g, t, x + 62, y + 48, 0, 40, "800", on ? "#fff" : WH2); };
     // 中：主畫面
-    var X = 480, C = X + 800; if (web) { g.fillStyle = "rgba(2,12,20,.97)"; g.fillRect(X, 0, 1600, H); } else if (vid) { pane(X, 1600, 0); var q = g.createLinearGradient(0, 0, 0, 150); q.addColorStop(0, "rgba(3,18,32,.85)"); q.addColorStop(1, "rgba(3,18,32,0)"); g.fillStyle = q; g.fillRect(X, 0, 1600, 150); q = g.createLinearGradient(0, H - 190, 0, H); q.addColorStop(0, "rgba(3,18,32,0)"); q.addColorStop(1, "rgba(3,18,32,.9)"); g.fillStyle = q; g.fillRect(X, H - 190, 1600, 190); } else { pane(X, 1600, 0.76); grid(X, 1600); }
+    var X = 480, C = X + 800; if (web) { g.fillStyle = "rgba(2,12,20,.97)"; g.fillRect(X, 0, 1600, H); } else if (vid) { pane(X, 1600, 0); var q = g.createLinearGradient(0, 0, 0, 150); q.addColorStop(0, "rgba(3,18,32,.85)"); q.addColorStop(1, "rgba(3,18,32,0)"); g.fillStyle = q; g.fillRect(X, 0, 1600, 150); q = g.createLinearGradient(0, H - 190, 0, H); q.addColorStop(0, "rgba(3,18,32,0)"); q.addColorStop(1, "rgba(3,18,32,.9)"); g.fillStyle = q; g.fillRect(X, H - 190, 1600, 190); } else { pane(X, 1600, 0.9); grid(X, 1600); }
     if (!web) frame(X, 1600), pill(X + 1600 - 56, 48, true), txt(g, d.head.title, X + 62, 98, 900, 46, "700", CY);
     if (web) {} else if (vid) { txt(g, N[1], X + 62, H - 58, 1060, 62, "800", "#ffffff"); txt(g, N[2], X + 1538, H - 60, 380, 42, "600", CY, "right"); }
     else {
@@ -432,6 +435,8 @@
     brand: { name: "品牌展示桌", def: DEFB, form: FORMB, draw: drawBrand, w: 1600, h: 960, only: true, pages: function () { return PAGES.length; }, page: pageBrand }   // only：查看時只有分頁，沒有總覽
   };
 
+  LVROOM.forEach(function (r) { BOARDS[r[0]] = { name: r[1] + "・教學投影", def: lvDef(r), form: FORMLV, draw: drawLive, w: 2560, h: 900 }; });
+
   // ── 讀寫：缺的欄位補預設、型別不對的丟掉（舊存檔加新欄位也不會壞） ─────────────
   var copy = function (o) { return JSON.parse(JSON.stringify(o)); }, str = function (s, n) { return String(s == null ? "" : s).slice(0, n || 60); }, subs = {};
   function norm(id, s) {
@@ -481,7 +486,7 @@
     open[B.form[0].k] = 1; form(); document.body.appendChild(box); paint();
   }
   // GM 的「看板編輯」入口在 3D 學院選單的 GM 分頁（world.js），這裡只提供清單；f＝世界樹樓層
-  var FLOOR = { market: 2, world: 2, brand: 2, goals: 2, calendar: 3, path: 4, kmap: 4, rnd: 5, bstrat: 6, hq: 7, mind: 102, live: 101 };                                       // 100 以上＝智慧村（102＝2F）
+  var FLOOR = { market: 2, world: 2, brand: 2, goals: 2, calendar: 3, path: 4, kmap: 4, rnd: 5, bstrat: 6, hq: 7, mind: 102, live: 101 }; LVROOM.forEach(function (r) { FLOOR[r[0]] = r[2]; });                                       // 100 以上＝智慧村（102＝2F）
   NS.Board = { isGM: GM, get: get, edit: edit, list: function () { return Object.keys(BOARDS).map(function (id) { return { id: id, name: BOARDS[id].name, f: FLOOR[id] || 0 }; }); }, size: function (id) { return [BOARDS[id].w, BOARDS[id].h]; }, draw: function (id, cv, d, onWall) { BOARDS[id].draw(cv, d || get(id), onWall); }, land: land, cells: CELLS, pics: pics, scene: scene, values: drawValues, creed: drawCreed, hqArcs: hqArcs,
     hubs: function (d) { return d.hubs.on ? d.hubs.rows.map(function (o) { return hubXY(o[1]); }).filter(Boolean).map(function (p) { return [p[0] / WW, p[1] / WH]; }) : []; },   // 連線地點在畫面上的比例座標
     view: function (id, c) { var B = BOARDS[id], d = get(id); c.viewer && c.viewer({ n: (B.only ? 0 : 1) + (B.pages ? B.pages(d) : 0), i: 0, draw: function (cv, i) { cv.width = 1800; cv.height = Math.round(1800 * B.h / B.w); if (B.only || i) return B.page(cv, d, B.only ? i : i - 1); B.draw(cv, d); return d.head.title; } }); }, subs: subs, onChange: function (id, f) { (subs[id] || (subs[id] = [])).push(f); } };

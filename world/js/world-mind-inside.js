@@ -18,7 +18,7 @@
   var inE = function (x, z, k) { return Math.pow(x / (EX * k), 2) + Math.pow((z - E0) / (EZ * k), 2) < 1; };
   /** 從會館中心往 φ 看，碰到外牆的位置對應的橢圓參數（CylinderGeometry 的角度：x＝sin、z＝cos） */
   function hitE(phi, q) { q = q || B; var t, x, z; for (t = q.r; t < 30; t += 0.02) { x = q.x + C(phi * R) * t; z = q.z + S(phi * R) * t; if (!inE(x, z, 1)) break; } return Math.atan2(x / EX, (z - E0) / EZ); }
-  var A = NS.mindInside = { F: F, D: D, L: L, LD: LD, DH: DH };
+  var A = NS.mindInside = { F: F, D: D, L: L, B: B, E: E, LD: LD, DH: DH };
   /** 外牆要留的洞（橢圓參數，弧度）：door＝入口大廳吃進主殿的那一段（整面到頂）；win＝身體覺察會館的大窗、arch＝情緒探索會館的兩扇拱窗（只有下層） */
   A.cuts = (function () { var a0 = null, a1 = null, t; for (t = -PI; t < PI; t += 0.004) if (Math.hypot(S(t) * EX - D.x, E0 + C(t) * EZ - D.z) < D.r + 0.1) { if (a0 == null) a0 = t; a1 = t; } var w0 = hitE(WIN[0] - 9), w1 = hitE(WIN[1] + 9); if (w0 > 0) w0 -= 2 * PI; if (w1 > 0) w1 -= 2 * PI; return { door: [a0, a1], win: [Math.min(w0, w1), Math.max(w0, w1)], arch: [EA.win[1], EA.win[0]].map(function (p) { return [hitE(p + EA.wh, E), hitE(p - EA.wh, E)]; }) }; })();
 
@@ -308,7 +308,7 @@
       [[d0 - 5, 11.3], [d1 + 5, 11.3], [90 - 49, 10.7], [90 + 49, 10.7]].forEach(function (q, j) { m = fr(D, q[0], q[1]); if (j < 2) bamboo(m, 0, 0, A.lobby2 ? 2.5 : 4.4, 7); else { pot(m, 0, 0, 0, 3.3); post(m, 0, 0, 0.42, 1.2); } }); [[d0 - 10, 11.4], [d1 + 10, 11.4], [47, 10.3], [133, 10.3]].forEach(function (q) { lantern(fr(D, q[0], q[1]), 0, 0, 1.5); });
     })();
 
-    if (A.live) A.live({ c: c, o: o, T: T, g: g, low: low, F: F, sg: sg, m4: m4, put: put, cyl: cyl, wp: wp, glows: glows });      // 中央石盤上的課程直播投影
+    if (A.live) { var lk = { c: c, o: o, T: T, g: g, low: low, F: F, sg: sg, m4: m4, put: put, cyl: cyl, wp: wp, glows: glows }; A.live(lk); A.live(lk, "live-body"); A.live(lk, "live-emo"); }      // 大廳石盤上的課程投影；兩間會館的教學投影
     if (A.lobby2) A.lobby2({ T: T, g: g, low: low, lin: lin, sg: sg, ID: ID, m4: m4, mul: mul, put: put, box: box, cyl: cyl, fr: fr, arc: arc, flat: flat, fade: fade, arcFade: arcFade, plate: plate, archPts: archPts, text: text, shade: shade, pot: pot, hit: hit, hitY: hitY, post: post, postY: postY, ringHitY: ringHitY, glows: glows, CELL: CELL, INK: INK, CR: CR, LW: LW });
     }
 
