@@ -1,7 +1,8 @@
 /*!
  * MFWorld Boulders — 3D 學院可以搬的石頭（地元素「巨岩搬運」，2026-12-27）
- *   岸邊、草地上的石頭改用 c.looseStone(...)（參數同 c.put，最後多一個 { g 地面高度, h 露出高度, r 碰撞半徑 }）登記：
- *     平常：同一種石頭一個 InstancedMesh（不和地形合併）；太小的（半徑不到 0.42 公尺）照舊用 c.put，不能搬。
+ *   2027-01-02：河岸、瀑布、草地的石頭全部換成素材庫的新石頭（?oldstone=1 可看回舊石頭比較，舊石頭不能搬）。
+ *   岸邊、草地上的石頭用 c.looseStone(...)（參數同 c.put，最後多一個 { g 地面高度, h 露出高度, r 碰撞半徑 }）登記；瀑布口、碎石用 c.rockPut(...)（參數同 c.put）：
+ *     平常：依距離換模、鏡頭外不畫；太小的（半徑不到 0.42 公尺）不能搬。
  *     被舉起：藏掉那一個實例，換成單獨的網格（紋路固定在石頭上，不會跟著移動滑動）。
  *     放下後 2 分鐘：自動回到原本的位置（多人共用的地圖不會被改壞，和大地藍圖同一個規則）；玩家站在旁邊時先等一下。
  *   c.liftStones：給 CharacterSkillSystem 的 liftObjects；c.stoneTick(dt, 玩家位置)：每幀呼叫。
@@ -10,45 +11,81 @@
   "use strict";
   var NS = w.MFWorld, P = NS.Ctx.prototype, MIN = 0.42, BACK = 120;
 
+  /* ── 石頭的外觀：素材庫的新石頭（world-eco-rocks.js），每顆 ≤100 面 ──
+     近景 4 種：封底岩塊（瀑布、斜放的都用它）、苔蘚巨石、河岸圓石、崖壁方岩；中景、遠景全部共用封底岩塊的低面數版 → 整張地圖最多 6 次繪製（電腦近景另有影子）。
+     每顆存「要佔多大」，近、中、遠各算好一個矩陣；每幀依距離換、鏡頭外不畫（stoneDraw）。 */
+  var KIND = [["river_c", 1], ["moss", 1], ["river", 1], ["block", 1]], DIST = [20, 55], NEW = function () { return !!(NS.eco && NS.eco.rockShared) && !/[?&]oldstone=1(&|$)/.test(w.location.search); };
+  function field(c) {
+    if (c.stones) return c.stones; var T = c.THREE, E = NS.eco, F = c.stones = { recs: [], im: null, dirty: true, n: [] };
+    F.geo = KIND.map(function (k) { return E.rockGeo(T, k[0], 0); }); F.geo.push(E.rockGeo(T, "river_c", 1), E.rockGeo(T, "river_c", 2));
+    (c.lateJobs || (c.lateJobs = [])).push(function () {
+      E.rockShared(T).then(function (mat) {
+        var cap = F.geo.map(function (g, i) { return i < KIND.length ? F.recs.filter(function (r) { return r.k === i; }).length : F.recs.length; });
+        F.im = F.geo.map(function (g, i) {
+          var im = new T.InstancedMesh(g, mat, Math.max(1, cap[i])); im.name = "stones:" + i; im.count = 0; im.visible = false; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.userData.noChunk = true;
+          im.receiveShadow = true; im.castShadow = i < KIND.length && !c.low && !c.phone; c.live.add(im); return im;
+        }); F.dirty = true;
+      }).catch(function (e) { w.console.error("石頭材質載入失敗", e); });
+    });
+    return F;
+  }
+  /** 登記一顆：b = { x, z, ry, rx 半寬, rz 半深, tx, tz 傾斜, g＋h（放在地上：地面高度、露出高度）或 y＋ry2（懸空、斜放：中心高度、半高） } */
+  function addRec(c, k, b) {
+    var T = c.THREE, F = field(c), q = new T.Quaternion().setFromEuler(new T.Euler(b.tx || 0, b.ry || 0, b.tz || 0, "YXZ")), M = [k, KIND.length, KIND.length + 1].map(function (gi) {
+      var B = F.geo[gi].boundingBox, sx = b.rx * 2 / (B.max.x - B.min.x), sz = b.rz * 2 / (B.max.z - B.min.z), sy = b.g != null ? b.h / B.max.y : b.ry2 * 2 / (B.max.y - B.min.y);
+      var m = new T.Matrix4().compose(new T.Vector3(b.x, b.g != null ? b.g : b.y, b.z), q, new T.Vector3(sx, sy, sz)); return m.multiply(new T.Matrix4().makeTranslation(-(B.max.x + B.min.x) / 2, b.g != null ? 0 : -(B.max.y + B.min.y) / 2, -(B.max.z + B.min.z) / 2));
+    });
+    var R = Math.max(b.rx, b.rz), r = { k: k, M: M, x: b.x, y: b.g != null ? b.g + b.h / 2 : b.y, z: b.z, R: Math.hypot(R, b.h || b.ry2), s: Math.max(0.6, Math.min(2.2, R)) * KIND[k][1], hide: false };
+    F.recs.push(r); return r;
+  }
+  /** 取代 put(石頭幾何…)：參數相同（y＝石頭中心），給瀑布口、落水處、河邊的碎石 */
+  P.rockPut = function (geo, mat, x, y, z, ry, sx, sy, sz, opt, rx, rz) {
+    if (!NEW()) return this.put(geo, mat, x, y, z, ry, sx, sy, sz, opt, rx, rz);
+    addRec(this, 0, { x: x, y: y, z: z, ry: ry, rx: sx * 0.95, rz: sz * 0.95, ry2: sy * 0.85, tx: ((rx || 0) % 0.9) * 0.5, tz: ((rz || 0) % 0.9) * 0.5 });
+  };
+  function pick(x, z, big) { if (!big) return 0; var v = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1; return v < 0.4 ? 0 : v < 0.66 ? 1 : v < 0.82 ? 2 : 3; }      // 依位置決定種類，每次進場都相同
+
   P.looseStone = function (geo, mat, x, y, z, ry, sx, sy, sz, opt, rx, rz, info) {
-    if (Math.max(sx, sz) < MIN || !info) { this.put(geo, mat, x, y, z, ry, sx, sy, sz, opt, rx, rz); return null; }
-    var T = this.THREE, self = this, L = this.liftStones;
-    if (!L) { L = this.liftStones = []; (this.lateJobs || (this.lateJobs = [])).push(function () { self.buildStones(); }); }
-    var m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx || 0, ry || 0, rz || 0, "YXZ")), new T.Vector3(sx, sy, sz));
-    var ob = { id: "stone" + L.length, name: "巨石", kind: "boulder", asleep: true, x: x, y: info.g, z: z, r: info.r, h: info.h, mesh: null, col: info.col || null, home: { x: x, y: info.g, z: z }, m0: m, geo: geo, mat: typeof mat === "string" ? this.mat(mat) : mat, cast: !(opt && opt.cast === false), left: 0 };
+    var big = Math.max(sx, sz) >= MIN; if (!NEW()) { this.put(geo, mat, x, y, z, ry, sx, sy, sz, opt, rx, rz); return null; }
+    if (!info) { this.rockPut(geo, mat, x, y, z, ry, sx, sy, sz, opt, rx, rz); return null; }
+    var k = pick(x, z, big), up = (k === 2 ? 1.05 : 1.2) + 0.65 * (Math.abs(Math.sin(x * 39.3 + z * 11.7) * 9137.7) % 1), vis = info.h * up + 0.05, sink = 0.38 * Math.min(1.5, Math.max(sx, sz)), rec = addRec(this, k, { x: x, z: z, ry: ry, g: info.g - sink, rx: sx * 0.95, rz: sz * 0.95, h: vis + sink, tx: ((rx || 0) % 0.2) - 0.1, tz: ((rz || 0) % 0.2) - 0.1 });
+    if (!big) return null;                                        // sink：埋進土裡的深度，斜坡上不會有一角懸空
+    var self = this, L = this.liftStones || (this.liftStones = []);
+    var ob = { id: "stone" + L.length, name: "巨石", kind: "boulder", asleep: true, x: x, y: info.g, z: z, r: info.r, h: vis - 0.05, mesh: null, col: info.col || null, home: { x: x, y: info.g, z: z }, rec: rec, left: 0 };
     ob.wake = function () { self.wakeStone(ob); }; ob.onState = function (s) { self.stoneState(ob, s); };
     L.push(ob); return ob;
   };
-  /** 地圖蓋好後：同幾何、同材質的石頭合成一個 InstancedMesh */
-  P.buildStones = function () {
-    var T = this.THREE, G = {}, self = this;
-    this.liftStones.forEach(function (o) { var k = o.geo.uuid + o.mat.uuid + o.cast; (G[k] || (G[k] = [])).push(o); });
-    Object.keys(G).forEach(function (k) {
-      var a = G[k], im = new T.InstancedMesh(a[0].geo, a[0].mat, a.length); im.name = "liftStones"; im.frustumCulled = false; im.castShadow = a[0].cast; im.receiveShadow = true;
-      a.forEach(function (o, i) { o.im = im; o.i = i; im.setMatrixAt(i, o.m0); }); im.instanceMatrix.needsUpdate = true; self.live.add(im);
-    });
+  /** 依距離換模、略過鏡頭外的；鏡頭沒動就不重算 */
+  P.stoneDraw = function (cam, q) {
+    var F = this.stones; if (!F || !F.im || !cam) return; var T = this.THREE, U = F.U || (F.U = { fr: new T.Frustum(), pm: new T.Matrix4(), sp: new T.Sphere(), p: new T.Vector3(1e9, 0, 0), q: new T.Quaternion(), c: new T.Vector3(), cq: new T.Quaternion(), f: 0 }), N = KIND.length, i;
+    cam.updateMatrixWorld(); U.c.setFromMatrixPosition(cam.matrixWorld); cam.getWorldQuaternion(U.cq); var f = cam.projectionMatrix.elements[0] * 31 + cam.projectionMatrix.elements[5];
+    if (!F.dirty && f === U.f && U.c.distanceToSquared(U.p) < 0.04 && Math.abs(U.cq.dot(U.q)) > 0.99999) return; F.dirty = false; U.f = f; U.p.copy(U.c); U.q.copy(U.cq);
+    U.fr.setFromProjectionMatrix(U.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); var n = F.n, R = F.recs; for (i = 0; i < F.im.length; i++) n[i] = 0;
+    for (i = 0; i < R.length; i++) {
+      var r = R[i]; if (r.hide) continue; var D = Math.sqrt((r.x - U.c.x) * (r.x - U.c.x) + (r.y - U.c.y) * (r.y - U.c.y) + (r.z - U.c.z) * (r.z - U.c.z)), d = D / (r.s * (q || 1)), l = d < DIST[0] * (r.l === 0 ? 1.08 : 1) ? 0 : d < DIST[1] * (r.l === 1 ? 1.08 : 1) ? 1 : 2;      // 8% 緩衝：邊界上不會來回跳
+      r.l = l; U.sp.center.set(r.x, r.y, r.z); U.sp.radius = r.R + 0.5 + D * 0.05 + (l ? 0 : 2); if (!U.fr.intersectsSphere(U.sp)) continue;
+      var g = l ? N + l - 1 : r.k; F.im[g].instanceMatrix.array.set(r.M[l].elements, n[g]++ * 16);
+    }
+    for (i = 0; i < F.im.length; i++) { var im = F.im[i]; im.count = n[i]; im.visible = n[i] > 0; if (n[i]) { im.instanceMatrix.updateRange.count = n[i] * 16; im.instanceMatrix.needsUpdate = true; } }
   };
   P.wakeStone = function (o) {
-    if (o.mesh) return; var T = this.THREE, g = o.geo.index ? o.geo.toNonIndexed() : o.geo.clone(), tri = o.mat.userData.tri;
-    g.applyMatrix4(o.m0);
-    if (tri) { g.setAttribute("aHP", g.attributes.position.clone()); g.setAttribute("aHN", g.attributes.normal.clone()); }      // 原本位置的座標：石材紋路用它算
-    g.translate(-o.home.x, -o.home.y, -o.home.z);
-    o.mesh = new T.Mesh(g, tri ? this.triRock(Object.assign({}, tri, { home: 1 })) : o.mat); o.mesh.name = "liftStone"; o.mesh.castShadow = !this.low; o.mesh.receiveShadow = true;
-    o.mesh.position.set(o.x, o.y, o.z); this.live.add(o.mesh);
-    o.im.setMatrixAt(o.i, new T.Matrix4().makeScale(0, 0, 0)); o.im.instanceMatrix.needsUpdate = true; o.asleep = false;
+    if (o.mesh) return; var T = this.THREE, F = this.stones, g = F.geo[o.rec.k].clone(); if (!F.im) return;
+    g.applyMatrix4(o.rec.M[0]); g.translate(-o.home.x, -o.home.y, -o.home.z);
+    o.mesh = new T.Mesh(g, NS.eco.rockLifted(F.im[0].material)); o.mesh.name = "liftStone"; o.mesh.castShadow = !this.low; o.mesh.receiveShadow = true; o.mesh.position.set(o.x, o.y, o.z); this.live.add(o.mesh); o.rec.hide = true; F.dirty = true; o.asleep = false;
   };
   P.stoneState = function (o, s) {
     if (s === "up") { if (o.col) o.col.x = o.col.z = 1e7; return; }                     // 舉起來：不擋路
     if (!o.col) this.phys.circles.push(o.col = {}); o.col.x = o.x; o.col.z = o.z; o.col.r = o.r * 0.9; o.col.base = o.y - 0.5; o.col.top = o.y + Math.max(0.45, o.h); o.left = BACK;
   };
-  P.stoneTick = function (dt, pos) {
+  P.stoneTick = function (dt, pos, cam, q) {
+    this.stoneDraw(cam, q);
     var L = this.liftStones; if (!L) return;
     for (var i = 0; i < L.length; i++) {
       var o = L[i]; if (o.gone && !o.held && !o.flying) { if (o.back) o.back(); L.splice(i--, 1); continue; } if (o.asleep || o.held || o.flying) continue; o.left -= dt; if (o.left > 0) continue;
       if (Math.hypot(pos.x - o.home.x, pos.z - o.home.z) < o.r + 1.5 || Math.hypot(pos.x - o.x, pos.z - o.z) < o.r + 1.5) continue;      // 玩家在旁邊：等他走開
       if (o.back) { o.back(); o.resync(); continue; }
       this.live.remove(o.mesh); o.mesh.geometry.dispose(); o.mesh = null; o.asleep = true; o.x = o.home.x; o.y = o.home.y; o.z = o.home.z;
-      o.im.setMatrixAt(o.i, o.m0); o.im.instanceMatrix.needsUpdate = true;
+      o.rec.hide = false; this.stones.dirty = true;
       if (o.col0) Object.assign(o.col, o.col0); else if (o.col) { this.phys.circles.splice(this.phys.circles.indexOf(o.col), 1); o.col = null; }
     }
   };
@@ -59,7 +96,7 @@
       if (o.mesh && !o.held && !o.flying) o.back(); var d = it.d, s = d.s; o.home = { x: d.x, y: d.y, z: d.z }; o.r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2 * 0.9 * s; o.h = b.max.y * s; if (o.asleep) { o.x = d.x; o.y = d.y; o.z = d.z; }
     };
     o.wake = function () {
-      if (o.mesh) return; var m = o.mesh = new T.Mesh(A.geo, A.mat); m.name = "liftStone"; m.scale.setScalar(it.d.s); m.rotation.y = it.d.r * Math.PI / 180; m.position.set(o.x, o.y, o.z); m.castShadow = !self.low; m.receiveShadow = true; self.live.add(m); FE.hide(it.eco, true); o.asleep = false;
+      if (o.mesh) return; var m = o.mesh = new T.Mesh(A.geo, NS.eco.rockLifted ? NS.eco.rockLifted(A.mat) : A.mat); m.name = "liftStone"; m.scale.setScalar(it.d.s); m.rotation.y = it.d.r * Math.PI / 180; m.position.set(o.x, o.y, o.z); m.castShadow = !self.low; m.receiveShadow = true; self.live.add(m); FE.hide(it.eco, true); o.asleep = false;
     };
     o.onState = function (s) {
       if (s === "up") { it.phys.forEach(function (c) { c.x = c.z = 1e7; }); return; }
@@ -71,5 +108,5 @@
     return { place: o.place, gone: function () { o.gone = true; if (!o.held && !o.flying) { o.back(); var i = L.indexOf(o); if (i >= 0) L.splice(i, 1); } }, ob: o };
   };
   /** 記住原本的碰撞（addStone、addCircleObstacle 建好後呼叫） */
-  P.stoneCol = function (o, c) { if (o && c) { o.col = c; o.col0 = { x: c.x, z: c.z, r: c.r, base: c.base, top: c.top }; } };
+  P.stoneCol = function (o, c) { if (o && c) { c.top = Math.max(c.top, o.y + o.h * 0.92); o.col = c; o.col0 = { x: c.x, z: c.z, r: c.r, base: c.base, top: c.top }; } };
 })(window);

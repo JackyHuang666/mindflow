@@ -82,7 +82,7 @@
         var t = Math.min(0.85, Math.max(0.12, L.z / D.size)), A = along(t), nx = -Math.sin(A.ang), nz = Math.cos(A.ang);
         if (L.kind === "cascade" && self.realFallLayers) {
           var wd = rwAt(t) * 0.95, wy = h - 0.45, drop = 0.75;
-          for (var s2 = -3; s2 <= 3; s2++) { var ps = 0.75 + r() * 0.5; self.put(stones, rockM, A.x + nx * s2 * wd / 6.5 - Math.cos(A.ang) * 0.5, wy + drop * 0.35, A.z + nz * s2 * wd / 6.5 - Math.sin(A.ang) * 0.5, r() * 6, ps, ps * 0.6, ps, { cast: false }, r() * 3, r() * 3); }
+          for (var s2 = -3; s2 <= 3; s2++) { var ps = 0.75 + r() * 0.5; self.rockPut(stones, rockM, A.x + nx * s2 * wd / 6.5 - Math.cos(A.ang) * 0.5, wy + drop * 0.35, A.z + nz * s2 * wd / 6.5 - Math.sin(A.ang) * 0.5, r() * 6, ps, ps * 0.6, ps, { cast: false }, r() * 3, r() * 3); }
           self.realFallLayers(A.x, wy + drop, A.z, A.ang, wd * 0.8, drop + 0.1, [0, 0.06, 0.16, 0.3, 0.48], 4, wy, null, 0.22);   // 內含落水處的小水花
           self.pcgCascade = [A.x, A.z];
         } else if (L.kind === "ancient") {
@@ -93,7 +93,7 @@
           if (tx == null) return;
           var ty = yAt(tx, tz);
           self.realTree({ x: tx, y: ty, z: tz, kind: "zelkova", seed: 7300 + li * 13, scale: 1.45 });
-          for (var q3 = 0; q3 < 9; q3++) { var a3 = q3 / 9 * 6.283 + r() * 0.3, d3 = 2.6 + r() * 0.9, s3 = 0.45 + r() * 0.5; self.put(stones, rockM, tx + Math.cos(a3) * d3, yAt(tx + Math.cos(a3) * d3, tz + Math.sin(a3) * d3) + s3 * 0.15, tz + Math.sin(a3) * d3, r() * 6, s3, s3 * 0.55, s3, { cast: false }, r() * 3, r() * 3); }
+          for (var q3 = 0; q3 < 9; q3++) { var a3 = q3 / 9 * 6.283 + r() * 0.3, d3 = 2.6 + r() * 0.9, s3 = 0.45 + r() * 0.5; self.rockPut(stones, rockM, tx + Math.cos(a3) * d3, yAt(tx + Math.cos(a3) * d3, tz + Math.sin(a3) * d3) + s3 * 0.15, tz + Math.sin(a3) * d3, r() * 6, s3, s3 * 0.55, s3, { cast: false }, r() * 3, r() * 3); }
           (self.pcgAncient || (self.pcgAncient = [])).push([tx, tz]);
         }
       });
@@ -249,7 +249,7 @@
       for (var t4 = 0; t4 < n4; t4++) { var f4 = (t4 + r()) / n4, px4 = a4[0] + (b4[0] - a4[0]) * f4, pz4 = a4[1] + (b4[1] - a4[1]) * f4, mx4 = (b4[1] - a4[1]) / L4, mz4 = -(b4[0] - a4[0]) / L4;
         if (inPoly(PL, px4 + mx4 * 3, pz4 + mz4 * 3)) { mx4 = -mx4; mz4 = -mz4; }
         var qx = px4 + mx4 * (2.2 + r() * 2), qz = pz4 + mz4 * (2.2 + r() * 2); if (sdPoly(O, qx, qz) < 3 || rampT(qx, qz)[1] < RP[4] / 2 + 4 || (fields.length && carveAt(qx, qz).e < 2)) continue;
-        var ss = 0.9 + r() * 1.6, yy4 = landY(qx, qz); self.put(stones, rockS, qx, yy4 + ss * 0.15, qz, r() * 6, ss, ss * (0.5 + r() * 0.3), ss * (0.8 + r() * 0.4), { cast: !lowq }, r() * 3, r() * 3); } }
+        var ss = 0.9 + r() * 1.6, yy4 = landY(qx, qz); self.rockPut(stones, rockS, qx, yy4 + ss * 0.15, qz, r() * 6, ss, ss * (0.5 + r() * 0.3), ss * (0.8 + r() * 0.4), { cast: !lowq }, r() * 3, r() * 3); } }
     // ── 森林（等建築與橋都好了才放）：PCG 的樹木、灌木、岩石位置，換成寫實樹種 ──
     this.railJobs.unshift(function () {
       var okAt = function (x, z, need) {
@@ -268,7 +268,7 @@
         var cas = lm.filter(function (L) { return L.kind === "cascade"; })[0];
         if (cas && self.realFallLayers) {
           var A = along(Math.min(0.8, Math.max(0.3, cas.z / D.size * 2))), nx5 = -Math.sin(A.ang), nz5 = Math.cos(A.ang), wd = o.riverW || 6, wy = h0 - 0.45, drop = 0.75;
-          for (var s2 = -3; s2 <= 3; s2++) { var pss = 0.75 + r() * 0.5; self.put(stones, rockS, A.x + nx5 * s2 * wd / 6.5 - Math.cos(A.ang) * 0.5, wy + drop * 0.35, A.z + nz5 * s2 * wd / 6.5 - Math.sin(A.ang) * 0.5, r() * 6, pss, pss * 0.6, pss, { cast: false }, r() * 3, r() * 3); }
+          for (var s2 = -3; s2 <= 3; s2++) { var pss = 0.75 + r() * 0.5; self.rockPut(stones, rockS, A.x + nx5 * s2 * wd / 6.5 - Math.cos(A.ang) * 0.5, wy + drop * 0.35, A.z + nz5 * s2 * wd / 6.5 - Math.sin(A.ang) * 0.5, r() * 6, pss, pss * 0.6, pss, { cast: false }, r() * 3, r() * 3); }
           self.realFallLayers(A.x, wy + drop, A.z, A.ang, wd * 0.8, drop + 0.1, [0, 0.06, 0.16, 0.3, 0.48], 4, wy, null, 0.22);
           self.pcgCascade = [A.x, A.z];
         }
@@ -279,7 +279,7 @@
         for (var tr2 = 0; tr2 < 90 && !got; tr2++) { var aa = tr2 * 2.4, dd = tr2 * 1.6, px = p0[0] + Math.cos(aa) * dd, pz = p0[1] + Math.sin(aa) * dd; if (okAt(px, pz, 7)) got = [px, pz]; }
         if (!got) return; var ty = landY(got[0], got[1]);
         self.realTree({ x: got[0], y: ty, z: got[1], kind: "zelkova", seed: 7300 + li * 13, scale: 1.5 });
-        for (var q3 = 0; q3 < 9; q3++) { var a3 = q3 / 9 * 6.283 + r() * 0.3, d3 = 2.6 + r() * 0.9, s3 = 0.45 + r() * 0.5, sx3 = got[0] + Math.cos(a3) * d3, sz3 = got[1] + Math.sin(a3) * d3; self.put(stones, rockS, sx3, landY(sx3, sz3) + s3 * 0.15, sz3, r() * 6, s3, s3 * 0.55, s3, { cast: false }, r() * 3, r() * 3); }
+        for (var q3 = 0; q3 < 9; q3++) { var a3 = q3 / 9 * 6.283 + r() * 0.3, d3 = 2.6 + r() * 0.9, s3 = 0.45 + r() * 0.5, sx3 = got[0] + Math.cos(a3) * d3, sz3 = got[1] + Math.sin(a3) * d3; self.rockPut(stones, rockS, sx3, landY(sx3, sz3) + s3 * 0.15, sz3, r() * 6, s3, s3 * 0.55, s3, { cast: false }, r() * 3, r() * 3); }
         (self.pcgAncient || (self.pcgAncient = [])).push(got); add("古樹");
       });
       // 樹木：PCG 的 8 種模型 → 學院的寫實樹種（櫸木、紅楓、松樹、櫻花、柏樹）
@@ -459,7 +459,7 @@
       if (!(o.sheet > si2)) self.realRiver(pts, WW, WW, function () { return wy; }, function (t) { return 0.1 + (si2 > 0 ? Math.max(0, 1 - t / 0.15) * 0.9 : 0) + Math.max(0, (t - 0.85) / 0.15) * 0.5; });
       if (si2 + 1 < segs.length) { var c = S[k1], drop = sg[2] - segs[si2 + 1][2], zO = []; for (var v0 = 0; v0 <= 6; v0++) zO.push(Math.sqrt(v0 / 6) * Math.max(2.5, Math.min(3.2, drop * 0.3)));
         self.realFallLayers(c.x, wy, c.z, Math.atan2(c.tz, c.tx), WW + 1.1, drop + 0.15, zO, 6, segs[si2 + 1][2] - 0.45, null, Math.min(0.7, 0.2 + drop * 0.06)); }
-      for (var kk2 = k0 + 1; kk2 < k1; kk2 += 3) [-1, 1].forEach(function (sd3) { if (r() < 0.45 || lowq) return; var c3 = S[kk2], ps = 0.4 + r() * 0.7, off = WW / 2 + 0.4 + r() * 1.2; if (cutF && o.cut(c3.x + c3.nx * off * sd3, c3.z + c3.nz * off * sd3).e < 0.5) return; self.put(self.geo("pebble", function () { return new THREE.IcosahedronGeometry(1, 0); }), rockC, c3.x + c3.nx * off * sd3, sg[2] - 0.35 + ps * 0.12, c3.z + c3.nz * off * sd3, r() * 6, ps, ps * 0.55, ps, { cast: false }, r() * 3, r() * 3); });
+      for (var kk2 = k0 + 1; kk2 < k1; kk2 += 3) [-1, 1].forEach(function (sd3) { if (r() < 0.45 || lowq) return; var c3 = S[kk2], ps = 0.4 + r() * 0.7, off = WW / 2 + 0.4 + r() * 1.2; if (cutF && o.cut(c3.x + c3.nx * off * sd3, c3.z + c3.nz * off * sd3).e < 0.5) return; self.rockPut(self.geo("pebble", function () { return new THREE.IcosahedronGeometry(1, 0); }), rockC, c3.x + c3.nx * off * sd3, sg[2] - 0.35 + ps * 0.12, c3.z + c3.nz * off * sd3, r() * 6, ps, ps * 0.55, ps, { cast: false }, r() * 3, r() * 3); });
     });
     var cl = S[NS], ang = Math.atan2(cl.tz, cl.tx), wyE = lv[lv.length - 1][1] - 0.45, cxh = cl.x - Math.cos(ang) * 100, czh = cl.z - Math.sin(ang) * 100;
     self.waterfall(cl.x, wyE, cl.z, ang, WW + 1.1, o.end && o.end.land != null ? 10 : 34, { real: true, vert: true, land: o.end && o.end.land != null ? o.end.land : null, hug: { cx: cxh, cz: czh, f: function (yy) { return yy < wyE - 12 ? null : 100 - 0.5; } } });

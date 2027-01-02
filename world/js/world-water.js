@@ -154,7 +154,7 @@
   P.fallRocks = function (x, y, z, ang, wd, len, land, zOut, hug) {
     var THREE = this.THREE, self = this, r = rng(((x * 13 + z * 7) | 0) + 71), lq = LOWQ(this), ca = Math.cos(ang), sa = Math.sin(ang), K = Math.max(0.75, Math.min(1.5, wd / 6)), N = zOut ? zOut.length - 1 : 0, mat = this.triRock ? this.triRock({ moss: 0.35 }) : "rockDark";
     var geo = this.boulders();
-    var put = function (out, side, yy, s, fl) { s *= 0.72 + r() * 0.6; self.put(geo[Math.floor(r() * 3)], mat, x + ca * out - sa * side, yy, z + sa * out + ca * side, r() * 6.28, s * (0.9 + r() * 0.5), s * (fl || 0.8), s * (0.85 + r() * 0.35), { cast: false }, (r() - 0.5) * 0.9, (r() - 0.5) * 0.9); };
+    var put = function (out, side, yy, s, fl) { s *= 0.72 + r() * 0.6; self.rockPut(geo[Math.floor(r() * 3)], mat, x + ca * out - sa * side, yy, z + sa * out + ca * side, r() * 6.28, s * (0.9 + r() * 0.5), s * (fl || 0.8), s * (0.85 + r() * 0.35), { cast: false }, (r() - 0.5) * 0.9, (r() - 0.5) * 0.9); };
     [-1, 1].forEach(function (sd) {
       put(-0.1, sd * (wd / 2 + 0.75 * K), y - 0.25, 1.15 * K); put(-1.7, sd * (wd / 2 + 1.0 * K), y - 0.15, 0.8 * K, 0.65); put(0.55, sd * (wd / 2 + 0.35 * K), y - 1.25 * K, 1.0 * K, 1);
       if (lq) return; put(0.12, sd * wd * (0.2 + r() * 0.12), y - 0.42, 0.42 * K, 0.7);
