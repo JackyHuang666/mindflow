@@ -410,7 +410,7 @@
       if (def.renderMode !== "instanced") return Promise.reject(new Error(raw.a + " 是 " + def.renderMode + "，要由地圖模組合併，不能放進渲染場"));
       if (raw.v != null && raw.v > def.version) return Promise.reject(new Error(raw.a + " 存檔版本 " + raw.v + " 比目前的 " + def.version + " 新"));
       if (raw.v != null && raw.v < def.version && def.upgrade) d = def.upgrade(d, raw.v) || d;      // 舊版資料升級（例：新版模型高度不同，修正 s）
-      d.v = def.version; d.s = clamp(+d.s || 1, 0.3, 3);
+      d.v = def.version; d.s = clamp(+d.s || 1, 0.05, 3);
       return type(d.a).then(function (t) {
         var i = missing.indexOf(hold); if (i < 0) { untype(d.a); throw new Error("已取消"); }
         missing.splice(i, 1); var it = { id: seq++, d: d, t: t, m: new Float32Array(16), lod: -1, phys: [] }; items.push(it); sync(it); return it;
@@ -423,12 +423,12 @@
     F.put = function (raw) {
       var t = types[raw.a]; if (!t || !t.L) throw new Error("素材還沒備妥 " + raw.a);
       if (items.length >= maxItems) throw new Error("已達上限 " + maxItems + " 個物件");
-      t.n++; var d = Object.assign({ x: 0, y: 0, z: 0, r: 0, s: 1 }, raw); d.v = t.def.version; d.s = clamp(+d.s || 1, 0.3, 3);
+      t.n++; var d = Object.assign({ x: 0, y: 0, z: 0, r: 0, s: 1 }, raw); d.v = t.def.version; d.s = clamp(+d.s || 1, 0.05, 3);
       var it = { id: seq++, d: d, t: t, m: new Float32Array(16), lod: -1, phys: [] }; items.push(it); sync(it); return it;
     };
     /** 某一階的幾何（佈置模式的預覽、點選用；共用，不要釋放） */
     F.geometryOf = function (id, lod) { var t = types[id]; return t && t.L ? t.L[Math.min(lod || 0, t.L.length - 1)].src : null; };
-    F.update = function (it, p) { if (items.indexOf(it) < 0) return false; ["x", "y", "z", "r", "s"].forEach(function (k) { if (p[k] != null) it.d[k] = p[k]; }); it.d.s = clamp(it.d.s, 0.3, 3); sync(it); return true; };
+    F.update = function (it, p) { if (items.indexOf(it) < 0) return false; ["x", "y", "z", "r", "s", "ls"].forEach(function (k) { if (p[k] != null) it.d[k] = p[k]; }); it.d.s = clamp(it.d.s, 0.05, 3); sync(it); return true; };
     F.remove = function (it) { var i = items.indexOf(it); if (i < 0) return false; items.splice(i, 1); if (o.phys) clearPhys(it); untype(it.d.a); dirty = true; return true; };
     F.hide = function (it, v) { it.hide = v; dirty = true; };
     F.clear = function () { items.slice().forEach(F.remove); missing.length = 0; };
@@ -448,7 +448,7 @@
       var id, t, i; for (id in types) { t = types[id]; if (t.L) for (i = 0; i < t.L.length; i++) t.L[i].k = 0; }
       items.forEach(function (it) {
         if (it.hide) return;                                                // 正被「巨岩搬運」搬走：由 world-boulders.js 的單獨網格顯示
-        var L = it.t.L, D = Math.hypot(it.c[0] - cp.x, it.c[1] - cp.y, it.c[2] - cp.z), d = Math.max(0, D - it.rad) / (q * it.d.s), n = 0;     // 物件越大，換模距離越遠
+        var L = it.t.L, D = Math.hypot(it.c[0] - cp.x, it.c[1] - cp.y, it.c[2] - cp.z), d = Math.max(0, D - it.rad) / (q * (it.d.ls || it.d.s)), n = 0;     // 物件越大，換模距離越遠
         while (n < L.length && d > L[n].src.def.maxDistance * (it.lod >= 0 && it.lod <= n ? 1.08 : 1)) n++;                                     // 8% 緩衝，邊界上不會來回閃
         it.lod = n; if (n >= L.length) return;
         var cast = L[n].src.def.castShadow && D < shadowR; sp.center.set(it.c[0], it.c[1], it.c[2]); sp.radius = it.rad + 0.3 + D * 0.01 + (cast ? it.rad * 2 : 0);   // 會投影的，畫面外多留一圈，影子才不會突然消失

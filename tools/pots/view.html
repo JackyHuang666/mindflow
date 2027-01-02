@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>花盆 10 款</title><body style="margin:0">
+<!-- 從網站根目錄開：/tools/pots/view.html　?thumb=1 產生選單縮圖（橫排，window.__url） -->
+<script>document.write('<script src="'+(new URLSearchParams(location.search).get("three")||"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js")+'"><\/script>')</script>
+<script src="../../world/js/world-eco.js"></script><script src="../../world/js/world-eco-pots.js"></script>
+<script>
+var T=THREE,E=MFWorld.eco,TH=/thumb=1/.test(location.search),ks=Object.keys(E.pots),W=TH?128*ks.length:1500,H=TH?128:620,R=new T.WebGLRenderer({antialias:true,alpha:TH,preserveDrawingBuffer:true});R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.88;R.setSize(W,H);document.body.appendChild(R.domElement);R.autoClear=false;R.setClearColor(0xdfe6ea,TH?0:1);R.clear();
+var sc=new T.Scene(),L=function(h){return new T.Color(h).convertSRGBToLinear()};sc.add(new T.HemisphereLight(L("#cfe6ff"),L("#cdb48a"),.72));var s=new T.DirectionalLight(L("#ffe9c8"),2);s.position.set(-4,6,5);sc.add(s);var F=E.createField({THREE:T,scene:sc,renderer:R,quality:"high",ambient:2.6});
+F.load(ks.map(function(k,i){return{a:E.pots[k].id,x:i*50,z:0,y:0,r:20,s:1}})).then(function(r){r.forEach(function(x){if(!x.ok)window.__ok="ERR "+x.reason});R.setScissorTest(true);var w=TH?128:300,h=TH?128:310;
+ks.forEach(function(k,i){var c=new T.PerspectiveCamera(26,w/h,.1,200),b=F.items[i].t.box,x=i*50,m=Math.max(b.max.y*.62,b.max.x*1.02);c.position.set(x+.2,b.max.y*.5+m*2.6,m*5.9);c.lookAt(x,b.max.y*.5,0);F.tick(c,1);var X=TH?i*w:i%5*w,Y=TH?0:(1-Math.floor(i/5))*h;R.setViewport(X,Y,w,h);R.setScissor(X,Y,w,h);R.render(sc,c)});window.__url=R.domElement.toDataURL("image/png");window.__ok=window.__ok||1});
+</script>
